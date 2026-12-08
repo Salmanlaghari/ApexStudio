@@ -39,7 +39,7 @@ class EditorFreezeControllerTest {
     fun `apply inserts freeze, ripples overlays and audio, and registers one undo`() {
         val audio = AudioTrack(
             id = "music", name = "Music", uri = "file:///music.m4a",
-            trimEndMs = 5_000L, startTimeMs = 8_000L
+            trimEndMs = 3_000L, startTimeMs = 8_000L
         )
         val project = Project(
             id = "p", name = "P", durationMs = 11_000L,
@@ -76,7 +76,7 @@ class EditorFreezeControllerTest {
     fun `with ripple off, overlays and audio stay in place`() {
         val audio = AudioTrack(
             id = "music", name = "Music", uri = "file:///music.m4a",
-            trimEndMs = 5_000L, startTimeMs = 8_000L
+            trimEndMs = 3_000L, startTimeMs = 8_000L
         )
         val project = Project(
             id = "p", name = "P", durationMs = 11_000L,

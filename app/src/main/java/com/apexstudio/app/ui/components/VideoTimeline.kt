@@ -495,6 +495,14 @@ fun VideoTimeline(
     activeFilterId: String? = null,
     filterIntensity: Float = 1f,
     adjustments: VideoAdjustments = VideoAdjustments(),
+    // Dedicated adjustment lane (above the video tracks). Empty by default.
+    adjustmentLayers: List<com.apexstudio.app.domain.model.AdjustmentLayerClip> = emptyList(),
+    hiddenAdjustmentLayers: Set<String> = emptySet(),
+    lockedAdjustmentLayers: Set<String> = emptySet(),
+    selectedAdjustmentLayerId: String? = null,
+    onSelectAdjustmentLayer: (String) -> Unit = {},
+    onMoveAdjustmentLayer: (String, Long) -> Unit = { _, _ -> },
+    onTrimAdjustmentLayer: (String, Long, Long) -> Unit = { _, _, _ -> },
     fxIntensity: Float = 1f,
     onSelectTextOverlay: (clipId: String, overlayId: String) -> Unit = { _, _ -> },
     onSelectSticker: (String?) -> Unit = {},
@@ -948,6 +956,9 @@ fun VideoTimeline(
     val textLaneHeight = timelineLaneRowCount(textLaneRows) * 40
     val stickerLaneHeight = timelineLaneRowCount(stickerLaneRows) * 40
     val fxLaneHeight = 40
+    val adjLaneHeight = adjustmentLaneRowCount(adjustmentLayers) *
+        ADJUSTMENT_LANE_ROW_HEIGHT_DP + 4
+    val adjLaneTotal = if (adjustmentLayers.isNotEmpty()) adjLaneHeight + 10 else 0
     // Same "something applied" test the FX lane itself uses for
     // its segments — the lane renders only when this is true.
     val hasFx = !activeFilterId.isNullOrBlank() || !activeFxId.isNullOrBlank() ||
@@ -979,7 +990,7 @@ fun VideoTimeline(
     val fixedHeaderHeight = rulerHeight.value.toInt() +
         (if (hasMainVideo) TIMELINE_HEADER_PAN_GAP_HEIGHT_DP + v1Height.value.toInt() else 0) +
         (if (showWaveformStrip) waveformStripSpacing + waveformStripHeight else 0)
-    val supportRowsTotal = overlayRowsTotal + textLaneTotal + stickerLaneTotal +
+    val supportRowsTotal = adjLaneTotal + overlayRowsTotal + textLaneTotal + stickerLaneTotal +
         fxLaneTotal + a0Total + a1Total + a2Total
     val timelineTotalDp = fixedHeaderHeight +
         (if (supportRowsTotal > 0) 10 else 0) +
@@ -1436,6 +1447,27 @@ fun VideoTimeline(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
 
+                            // ADJUSTMENT lane — dedicated lane above the
+                            // video tracks; renders only when layers exist.
+                            if (adjustmentLayers.isNotEmpty()) {
+                                TimelineAdjustmentLane(
+                                    layers = adjustmentLayers,
+                                    hiddenLayerIds = hiddenAdjustmentLayers,
+                                    lockedLayerIds = lockedAdjustmentLayers,
+                                    selectedLayerId = selectedAdjustmentLayerId,
+                                    msToDp = msToDp,
+                                    onSelectLayer = onSelectAdjustmentLayer,
+                                    onMoveLayer = onMoveAdjustmentLayer,
+                                    onTrimLayer = onTrimAdjustmentLayer,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(adjLaneHeight.dp)
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = "Adjustment layers"
+                                        }
+                                )
+                            }
+
                             // All PiP clips share one visual lane. Each chip
                             // still retains its original track for compositing
                             // order and per-layer hide/lock behavior.
@@ -1863,6 +1895,10 @@ fun VideoTimeline(
     onAutoCutSelected: () -> Unit = {},
     compactTimeline: Boolean = false,
     onAddOverlay: (() -> Unit)? = null,
+    // Adjustment lane wiring (defaults keep standalone callers working).
+    onSelectAdjustmentLayer: (String) -> Unit = {},
+    onMoveAdjustmentLayer: (String, Long) -> Unit = { _, _ -> },
+    onTrimAdjustmentLayer: (String, Long, Long) -> Unit = { _, _, _ -> },
 ) {
     val project = state.project
     val autoCutAvailable = state.selectedAudioTrackId?.let { trackId ->
@@ -1899,6 +1935,13 @@ fun VideoTimeline(
         activeFilterId = activeFilterId,
         filterIntensity = filterIntensity,
         adjustments = adjustments,
+        adjustmentLayers = project?.adjustmentLayers ?: emptyList(),
+        hiddenAdjustmentLayers = project?.hiddenAdjustmentLayers ?: emptySet(),
+        lockedAdjustmentLayers = project?.lockedAdjustmentLayers ?: emptySet(),
+        selectedAdjustmentLayerId = state.selectedAdjustmentLayerId,
+        onSelectAdjustmentLayer = onSelectAdjustmentLayer,
+        onMoveAdjustmentLayer = onMoveAdjustmentLayer,
+        onTrimAdjustmentLayer = onTrimAdjustmentLayer,
         fxIntensity = fxIntensity,
         onSelectTextOverlay = onSelectTextOverlay,
         onSelectSticker = onSelectSticker,

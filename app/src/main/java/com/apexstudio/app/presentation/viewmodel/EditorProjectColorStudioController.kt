@@ -57,10 +57,46 @@ internal fun commitProjectColorStudioGrade(
     return ProjectColorGradeCommitResult.ContentionExhausted
 }
 
+/**
+ * Commit a Color Studio draft to the targeted adjustment layer. Mirrors the
+ * project-wide commit semantics (invalid grades fail closed, a default grade
+ * persists as null) scoped to the layer's own grade slot.
+ */
+internal fun EditorViewModel.applyLayerColorStudioGrade(
+    layerId: String,
+    grade: ColorStudioGrade
+): ProjectColorGradeCommitResult {
+    if (!grade.hasValidRenderParameters()) return ProjectColorGradeCommitResult.InvalidGrade
+    val before = _state.value
+    val project = before.project ?: return ProjectColorGradeCommitResult.NoActiveProject
+    val layer = project.adjustmentLayers.firstOrNull { it.id == layerId }
+        ?: return ProjectColorGradeCommitResult.NoActiveProject
+    val persistedGrade = grade.takeUnless { it == ColorStudioGrade() }
+    if (layer.colorStudioGrade == persistedGrade) {
+        return ProjectColorGradeCommitResult.Unchanged(project.id)
+    }
+    val updated = before.copy(
+        project = project.copy(
+            adjustmentLayers = project.adjustmentLayers.map { existing ->
+                if (existing.id == layerId) existing.copy(colorStudioGrade = persistedGrade) else existing
+            }
+        )
+    )
+    if (!_state.compareAndSet(before, updated)) return ProjectColorGradeCommitResult.ContentionExhausted
+    pushUndo(before)
+    persistProject()
+    return ProjectColorGradeCommitResult.Applied(project.id, before)
+}
+
 /** Commit a Color Studio draft as the project-wide grade used by preview and the normal final export. */
 internal fun EditorViewModel.applyProjectColorStudioGrade(
     grade: ColorStudioGrade
 ): ProjectColorGradeCommitResult = synchronized(projectColorGradeCommitLock) {
+    // Grade target: when an adjustment layer is targeted, the same screen
+    // edits that layer's grade instead of the project-wide grade.
+    _state.value.gradeTargetLayerId?.let { layerId ->
+        return@synchronized applyLayerColorStudioGrade(layerId, grade)
+    }
     when (val commit = commitProjectColorStudioGrade(_state, grade)) {
         is ProjectColorGradeCommitResult.Applied -> {
             pushUndo(commit.previousState)

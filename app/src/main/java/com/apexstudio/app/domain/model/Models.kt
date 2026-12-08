@@ -1104,6 +1104,18 @@ data class Project(
     val manualLutOverride: ProjectLutSettings? = null,
     /** Optional project-wide Color Studio grade; null preserves legacy project appearance. */
     val colorStudioGrade: ColorStudioGrade? = null,
+    /**
+     * Time-ranged adjustment layers on the dedicated lane above the video
+     * tracks. List order is the stacking order (index 0 = bottom, last =
+     * topmost). Default-empty: legacy project JSON without this field decodes
+     * to no layers and renders pixel-identically to before (the resolver's
+     * legacy path). See [AdjustmentLayerClip] for the documented pixel order.
+     */
+    val adjustmentLayers: List<AdjustmentLayerClip> = emptyList(),
+    /** Adjustment layer ids hidden via the lane eye toggle (bypassed in preview AND export). */
+    val hiddenAdjustmentLayers: Set<String> = emptySet(),
+    /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
+    val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
     val originalVideoMuted: Boolean = false
 ) {

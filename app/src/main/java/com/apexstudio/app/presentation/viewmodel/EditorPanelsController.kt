@@ -20,10 +20,19 @@ fun EditorViewModel.toggleAdjustmentsCompareMode() = _state.update {
 fun EditorViewModel.updateAdjustments(transform: (VideoAdjustments) -> VideoAdjustments) {
     _state.update { state ->
         val updated = transform(state.adjustments)
-        state.copy(
-            adjustments = updated,
-            project = state.project?.copy(videoAdjustments = updated)
-        )
+        val project = state.project ?: return@update state.copy(adjustments = updated)
+        // Grade target: write to the targeted adjustment layer, else project-wide.
+        val targetId = state.gradeTargetLayerId
+        val updatedProject = if (targetId != null && project.adjustmentLayers.any { it.id == targetId }) {
+            project.copy(
+                adjustmentLayers = project.adjustmentLayers.map { layer ->
+                    if (layer.id == targetId) layer.copy(adjustments = updated) else layer
+                }
+            )
+        } else {
+            project.copy(videoAdjustments = updated)
+        }
+        state.copy(adjustments = updated, project = updatedProject)
     }
     persistProject()
 }

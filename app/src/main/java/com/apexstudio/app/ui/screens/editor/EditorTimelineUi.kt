@@ -126,6 +126,10 @@ fun TimelineTrackArea(
     onTrimAudioTrack: (trackId: String, trimStartMs: Long, trimEndMs: Long, startTimeMs: Long) -> Unit = { _, _, _, _ -> },
     playerPositionFlow: kotlinx.coroutines.flow.StateFlow<Long>? = null,
     modifier: Modifier = Modifier,
+    onAddAdjustmentLayer: () -> Unit = {},
+    onSelectAdjustmentLayer: (String) -> Unit = {},
+    onMoveAdjustmentLayer: (String, Long) -> Unit = { _, _ -> },
+    onTrimAdjustmentLayer: (String, Long, Long) -> Unit = { _, _, _ -> },
     onSetTextOverlayRange: ((clipId: String, overlayId: String, startMs: Long, endMs: Long) -> Unit)? = null,
     onSetStickerRange: ((stickerId: String, startMs: Long, endMs: Long) -> Unit)? = null,
     onSetClipStickerRange: ((ownerClipId: String, stickerId: String, projectStartMs: Long, projectEndMs: Long) -> Unit)? = null,
@@ -376,6 +380,7 @@ fun TimelineTrackArea(
                 onToggleFocus = onToggleFocus,
                 onToggleSnapping = onToggleMagneticSnapping,
                 onToggleRippleEditing = onToggleRippleEditing,
+                onAddAdjustmentLayer = onAddAdjustmentLayer,
             )
         }
         // Multi-Layer Video Timeline Component: Horizontal Scrolling, Multi-Layer Tracks (Video, Audio, Overlay), Drag-and-Drop Reordering
@@ -437,6 +442,9 @@ fun TimelineTrackArea(
             onOpenFxPanel = onOpenFx,
             onOpenAdjust = onOpenAdjust,
             onClearFx = onClearFx,
+            onSelectAdjustmentLayer = onSelectAdjustmentLayer,
+            onMoveAdjustmentLayer = onMoveAdjustmentLayer,
+            onTrimAdjustmentLayer = onTrimAdjustmentLayer,
             playerPositionFlow = playerPositionFlow,
             scrollState = timelineScrollState,
             vScrollState = timelineVScrollState,

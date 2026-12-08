@@ -104,8 +104,15 @@ fun ColorStudioScreen(
     val clip = candidates.firstOrNull { it.id == chosenClipId } ?: initiallySelected.also { chosenClipId = it?.id }
     var frameTime by rememberSaveable(clip?.id) { mutableLongStateOf(clip?.let { ColorMediaIO.previewTimeMs(it, it.trimStartMs) } ?: 0L) }
     var split by rememberSaveable { mutableFloatStateOf(.5f) }
-    var grade by rememberSaveable(projectId, state.project?.colorStudioGrade, saver = ColorStudioGradeSaver) {
-        mutableStateOf(state.project?.colorStudioGrade ?: ColorStudioGrade())
+    // Grade target: when an adjustment layer is targeted, this screen edits
+    // that layer's grade (the commit in applyProjectColorStudioGrade is
+    // target-aware); otherwise the project-wide grade.
+    val gradeTargetLayer = state.gradeTargetLayerId?.let { targetId ->
+        state.project?.adjustmentLayers?.firstOrNull { it.id == targetId }
+    }
+    val effectiveGrade = gradeTargetLayer?.colorStudioGrade ?: state.project?.colorStudioGrade
+    var grade by rememberSaveable(projectId, effectiveGrade, state.gradeTargetLayerId, saver = ColorStudioGradeSaver) {
+        mutableStateOf(effectiveGrade ?: ColorStudioGrade())
     }
     var curveChannel by remember(clip?.id) { mutableStateOf("R") }
     var curvePoint by remember(clip?.id) { mutableIntStateOf(2) }
@@ -183,6 +190,12 @@ fun ColorStudioScreen(
                 BeforeAfterPreview(sourceFrame?.bitmap, gradedFrame, split, { split = it.coerceIn(0f, 1f) },
                     if (embedded) 1.36f else 16f / 9f, Modifier.fillMaxWidth(),
                     loading = frameResult == null, error = processingError ?: frameResult?.exceptionOrNull()?.message)
+                if (gradeTargetLayer != null) {
+                    Text(
+                        "Editing: ${gradeTargetLayer.name} — applies ${gradeTargetLayer.timelineOffsetMs}ms → ${gradeTargetLayer.endMs}ms. Select a clip in Edit to return to the project grade.",
+                        color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                    )
+                }
                 Text("Paused source-frame preview. Apply & preview saves the grade and returns to Edit for live video preview; it affects all current and future main-track videos. Export when finished.",
                     color = ApexPalette.TextTertiary, fontSize = 9.sp)
                 BoxWithConstraints(Modifier.fillMaxWidth()) {

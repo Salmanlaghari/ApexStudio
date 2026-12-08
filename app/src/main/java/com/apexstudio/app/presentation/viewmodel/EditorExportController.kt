@@ -112,6 +112,12 @@ fun EditorViewModel.startExport(
         _export.update { it.copy(error = scopeReason, outputUri = null, warning = null) }
         return
     }
+    // Adjustment layers apply to the composite, which a single-clip export
+    // cannot represent; block rather than silently drop them.
+    s.project?.let { activeAdjustmentLayerExportBlockReason(it) }?.let { reason ->
+        _export.update { it.copy(error = reason, outputUri = null, warning = null) }
+        return
+    }
     selected?.let { com.apexstudio.app.data.export.backgroundReplaceExportIssue(it) }?.let { reason ->
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return

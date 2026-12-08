@@ -128,6 +128,14 @@ fun EditorViewModel.selectClip(id: String?) = _state.update { state ->
         selectedAudioTrackId = if (id != null) null else state.selectedAudioTrackId,
         selectedTextOverlayId = if (id != null) null else state.selectedTextOverlayId,
         selectedStickerId = if (id != null) null else state.selectedStickerId,
+        // Picking a clip returns grade editing to the project-wide grade.
+        selectedAdjustmentLayerId = if (id != null) null else state.selectedAdjustmentLayerId,
+        gradeTargetLayerId = if (id != null) null else state.gradeTargetLayerId,
+        adjustments = if (id != null) {
+            state.project?.videoAdjustments ?: state.adjustments
+        } else {
+            state.adjustments
+        },
         activeGpuFilterConfig = clip?.gpuFilterConfig ?: com.apexstudio.app.data.filter.GpuFilterConfig(),
         chromaKeySettings = clip?.chromaKeySettings ?: clip?.backgroundReplace?.chromaKeySettings
             ?: com.apexstudio.app.domain.model.ChromaKeySettings()

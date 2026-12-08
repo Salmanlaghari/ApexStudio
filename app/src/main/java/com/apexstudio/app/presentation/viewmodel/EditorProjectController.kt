@@ -194,6 +194,8 @@ internal fun EditorViewModel.loadProject() {
             it.copy(
                 project = updatedP,
                 adjustments = updatedP.videoAdjustments,
+                selectedAdjustmentLayerId = null,
+                gradeTargetLayerId = null,
                 activeFilterId = null,
                 filterIntensity = 1f,
                 activeFxId = null,

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ internal fun TimelineLayerControls(
     onToggleFocus: () -> Unit,
     onToggleSnapping: () -> Unit,
     onToggleRippleEditing: () -> Unit,
+    onOpenMarkerList: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val snapLabel = if (state.magneticSnapping) "Magnetic snapping enabled" else "Magnetic snapping disabled"
@@ -70,6 +72,37 @@ internal fun TimelineLayerControls(
             onClick = onToggleRippleEditing,
             modifier = Modifier.widthIn(min = 48.dp),
         )
+        // Timeline markers entry point, with a count badge when markers exist.
+        val markerCount = state.project?.markers?.size ?: 0
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(EditorPalette.BgSurface)
+                .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = onOpenMarkerList)
+                .semantics { contentDescription = "Open marker list, $markerCount markers" }
+                .testTag("timeline-markers-button"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Bookmark,
+                contentDescription = null,
+                tint = EditorPalette.TextSecondary,
+                modifier = Modifier.size(20.dp)
+            )
+            if (markerCount > 0) {
+                Text(
+                    text = markerCount.toString(),
+                    color = EditorPalette.NeonCyan,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 3.dp, end = 5.dp)
+                )
+            }
+        }
         Spacer(Modifier.weight(1f))
         Box(
             modifier = Modifier

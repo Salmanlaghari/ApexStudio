@@ -132,6 +132,9 @@ fun TimelineTrackArea(
     onToggleMagneticSnapping: () -> Unit = {},
     onToggleSnapToBeat: () -> Unit = {},
     onAutoCutSelected: () -> Unit = {},
+    onMarkerTap: (String) -> Unit = {},
+    onRulerLongPress: (Long) -> Unit = {},
+    onOpenMarkerList: () -> Unit = {},
     compactTimeline: Boolean = false,
     showLayerControls: Boolean = false,
     focused: Boolean = false,
@@ -376,12 +379,15 @@ fun TimelineTrackArea(
                 onToggleFocus = onToggleFocus,
                 onToggleSnapping = onToggleMagneticSnapping,
                 onToggleRippleEditing = onToggleRippleEditing,
+                onOpenMarkerList = onOpenMarkerList,
             )
         }
         // Multi-Layer Video Timeline Component: Horizontal Scrolling, Multi-Layer Tracks (Video, Audio, Overlay), Drag-and-Drop Reordering
         com.apexstudio.app.ui.components.VideoTimeline(
             state = state,
             compactTimeline = compactTimeline,
+            onMarkerTap = onMarkerTap,
+            onRulerLongPress = onRulerLongPress,
             onScrub = onScrub,
             onSelectClip = onSelectClip,
             onDeselect = onDeselect,

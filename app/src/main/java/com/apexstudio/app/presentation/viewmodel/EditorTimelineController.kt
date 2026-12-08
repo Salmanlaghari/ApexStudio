@@ -1039,6 +1039,7 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
         val trimTarget = proj.clips.firstOrNull { it.id == clipId }
         var rippled = proj.clips
         var audioTracks = proj.audioTracks
+        var markers = proj.markers
         if (s.rippleEditing && trimTarget != null && isMainTrack(trimTarget)) {
             val safeStart = startMs.coerceIn(0L, (trimTarget.durationMs - 1L).coerceAtLeast(0L))
             // Guard the clamp: minOf keeps coerceIn's min <= max when
@@ -1052,6 +1053,9 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
             val anchor = v1StartBefore(proj.clips, clipId) + minOf(oldDur, newDur)
             rippled = rippleOverlays(proj.clips, anchor, newDur - oldDur)
             audioTracks = rippleAudioTracks(proj.audioTracks, anchor, newDur - oldDur)
+            // Markers annotate content moments: they ride the same ripple
+            // in the same history snapshot, so one undo reverts both.
+            markers = TimelineMarkerOps.shiftForRipple(proj.markers, anchor, newDur - oldDur)
             if (audioTracks != proj.audioTracks) changedAudioTracks = audioTracks
         }
         val updatedClips = rippled.map { c ->
@@ -1090,6 +1094,7 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
                 clips = updatedClips,
                 audioTracks = audioTracks,
                 transitions = transitions,
+                markers = markers,
                 durationMs = newDuration
             ),
             durationMs = newDuration,
@@ -1366,10 +1371,13 @@ fun EditorViewModel.duplicateClip(clipId: String) {
             rippleAudioTracks(p.audioTracks, appendAnchor, extra)
         } else p.audioTracks
         if (audioTracks != p.audioTracks) changedAudioTracks = audioTracks
+        val markers = if (s.rippleEditing && extra > 0L) {
+            TimelineMarkerOps.shiftForRipple(p.markers, appendAnchor, extra)
+        } else p.markers
         val updated = rippled + newClip
         val newDur = computeTimelineDurationMs(updated, audioTracks, p.transitions)
         s.copy(
-            project = p.copy(clips = updated, audioTracks = audioTracks, durationMs = newDur),
+            project = p.copy(clips = updated, audioTracks = audioTracks, markers = markers, durationMs = newDur),
             durationMs = newDur,
             selectedClipId = newClip.id,
             selectedOverlayClipId = if (isOverlay) newClip.id else s.selectedOverlayClipId,
@@ -1405,13 +1413,16 @@ fun EditorViewModel.deleteClip(clipId: String) {
             rippleAudioTracks(p.audioTracks, anchor, delta)
         } else p.audioTracks
         if (audioTracks != p.audioTracks) changedAudioTracks = audioTracks
+        val markers = if (s.rippleEditing && mainTrackDeletion != null) {
+            TimelineMarkerOps.shiftForRipple(p.markers, anchor, delta)
+        } else p.markers
         val updated = rippled.filterNot { it.id == clipId }
         val newSelected = if (s.selectedClipId == clipId) updated.firstOrNull()?.id else s.selectedClipId
         val transitions = com.apexstudio.app.data.export.ProjectTransitionTimeline
             .normalizeTransitions(updated, p.transitions)
         val newDur = computeTimelineDurationMs(updated, audioTracks, transitions)
         s.copy(
-            project = p.copy(clips = updated, audioTracks = audioTracks, transitions = transitions, durationMs = newDur),
+            project = p.copy(clips = updated, audioTracks = audioTracks, transitions = transitions, markers = markers, durationMs = newDur),
             durationMs = newDur,
             selectedClipId = newSelected,
             // Phase D: deleting the active overlay clip clears the

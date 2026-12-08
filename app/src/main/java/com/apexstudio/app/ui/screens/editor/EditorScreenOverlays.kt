@@ -1268,6 +1268,53 @@ fun HelpDialogOverlay(
     HelpDialog(onDismiss = { vm.closeHelpDialog() })
 }
 
+/** Timeline marker list panel overlay. */
+@Composable
+fun MarkerListPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel,
+    onSeekToMarker: (Long) -> Unit
+) {
+    if (!state.markerListVisible) return
+    val project = state.project ?: return
+    MarkerListPanel(
+        markers = project.markers,
+        durationMs = state.durationMs,
+        selectedMarkerId = state.selectedMarkerId,
+        snapToMarkersEnabled = state.snapToMarkersEnabled,
+        onToggleSnapToMarkers = { vm.toggleSnapToMarkers() },
+        onMarkerClick = { id ->
+            vm.seekToMarker(id)
+            project.markers.firstOrNull { it.id == id }?.let { marker ->
+                onSeekToMarker(marker.timeMs)
+            }
+            vm.setMarkerListVisible(false)
+        },
+        onEditMarker = { id -> vm.openMarkerDialog(id, isNew = false) },
+        onDeleteMarker = { id -> vm.deleteMarker(id) },
+        onClose = { vm.setMarkerListVisible(false) }
+    )
+}
+
+/** Timeline marker add/edit dialog overlay. */
+@Composable
+fun MarkerDialogOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    val dialogId = state.markerDialogMarkerId ?: return
+    val marker = state.project?.markers?.firstOrNull { it.id == dialogId } ?: return
+    MarkerDialog(
+        marker = marker,
+        isNew = state.markerDialogIsNew,
+        onSave = { name, colorArgb -> vm.saveMarkerDialog(dialogId, name, colorArgb) },
+        onCancel = { vm.cancelMarkerDialog() },
+        onDelete = {
+            vm.deleteMarker(dialogId)
+        }
+    )
+}
+
 /** Keyframe editor bottom-sheet overlay.
  *
  * Opens the visually-designed Animation CARDS grid first (Prince: "manual
@@ -2214,6 +2261,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         focused = isTimelineFocusMode,
         onToggleFocus = { onTimelineFocusModeChange(!isTimelineFocusMode) },
         onToggleRippleEditing = { vm.toggleRippleEditing() },
+        onMarkerTap = { id -> vm.openMarkerDialog(id, isNew = false) },
+        onRulerLongPress = { timeMs ->
+            // Land the playhead where the user pressed, then add there.
+            seekPlayerAndState(timeMs)
+            vm.addMarkerAtTime(timeMs)
+        },
+        onOpenMarkerList = { vm.setMarkerListVisible(true) },
         onScrub = { targetMs ->
             val snapped = vm.findMagneticSnapPoint(targetMs)
             seekPlayerAndState(snapped)

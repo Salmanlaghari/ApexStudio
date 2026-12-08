@@ -170,7 +170,7 @@
       "id": "frz_moment",
       "name": "Freeze Moment",
       "type": "freeze_frame",
-      "description": "2s freeze with zoom-in",
+      "description": "Hold the frame at the playhead for 2s",
       "hold_duration": 2.0,
       "zoom": {
         "from": 1.0,
@@ -182,7 +182,7 @@
       "id": "frz_flash",
       "name": "Flash Freeze",
       "type": "freeze_frame",
-      "description": "Freeze with white flash",
+      "description": "Hold the frame at the playhead for 1.5s",
       "hold_duration": 1.5,
       "zoom": {
         "from": 1.0,
@@ -194,7 +194,7 @@
       "id": "frz_dramatic",
       "name": "Dramatic Hold",
       "type": "freeze_frame",
-      "description": "3s hold with slow zoom + desaturate",
+      "description": "Hold the frame at the playhead for 3s",
       "hold_duration": 3.0,
       "zoom": {
         "from": 1.0,

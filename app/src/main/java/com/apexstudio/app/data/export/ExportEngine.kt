@@ -541,6 +541,29 @@ class ExportEngine(private val context: Context) {
                     var projectCfrSourceRepeatIntervalUs: Long? = null
                     val items = plan.entries.map { entry ->
                         val clip = entry.clip
+                        if (clip.isFreezeFrame) {
+                            // Held still: an image item with an explicit
+                            // duration, framed by the same output-size
+                            // transform as video items so the sequence has
+                            // one resolution. No audio — the frozen span is
+                            // silent, exactly as in the preview.
+                            val imageItem = MediaItem.Builder()
+                                .setUri(Uri.parse(clip.uri))
+                                .setImageDurationMs(entry.durationMs)
+                                .build()
+                            return@map EditedMediaItem.Builder(imageItem)
+                                .setEffects(
+                                    Effects(
+                                        emptyList(),
+                                        listOf(
+                                            projectItemOutputSizeTransformation(
+                                                clip, outputWidth, outputHeight
+                                            )
+                                        )
+                                    )
+                                )
+                                .build()
+                        }
                         val itemConfig = config.copy(
                             trimStartMs = entry.sourceStartMs,
                             trimEndMs = entry.sourceEndMs,

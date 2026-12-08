@@ -206,7 +206,8 @@ fun EditorViewModel.closeMediaPicker() = _state.update { it.copy(isMediaPickerOp
 
 fun EditorViewModel.openEditPackPanel() = _state.update { it.copy(editPackPanelOpen = true) }
 
-fun EditorViewModel.closeEditPackPanel() = _state.update { it.copy(editPackPanelOpen = false) }
+fun EditorViewModel.closeEditPackPanel() =
+    _state.update { it.copy(editPackPanelOpen = false, freezeFrameMessage = null) }
 
 fun EditorViewModel.openAdjustPackPanel() = _state.update { it.copy(adjustPackPanelOpen = true) }
 

@@ -35,8 +35,16 @@ data class AdjustmentLayerClip(
     val colorStudioGrade: ColorStudioGrade? = null,
     val enabled: Boolean = true
 ) {
-    /** Exclusive end of the active range in project-timeline time. */
-    val endMs: Long get() = timelineOffsetMs + durationMs
+    /**
+     * Exclusive end of the active range in project-timeline time. Saturates
+     * to [Long.MAX_VALUE] on overflow so a huge offset + duration can never
+     * wrap negative and invert the half-open interval check.
+     */
+    val endMs: Long
+        get() {
+            val end = timelineOffsetMs + durationMs
+            return if (durationMs > 0L && end < timelineOffsetMs) Long.MAX_VALUE else end
+        }
 
     /** True when this layer carries any grade at all (LUT, adjustments, or Color Studio grade). */
     val hasGrade: Boolean

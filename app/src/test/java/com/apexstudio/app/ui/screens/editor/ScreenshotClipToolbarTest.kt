@@ -71,7 +71,9 @@ class ScreenshotClipToolbarTest {
             composeRule.onNodeWithText("Animation").fetchSemanticsNode().boundsInRoot.left)
         // T3 (TB-1/13, SEL-6): exactly one bar — while a clip is selected
         // the global dock is hidden, not stacked below the clip bar.
-        listOf("Media", "Audio", "Text", "Overlay", "Stickers", "FX", "Filters", "More")
+        // ("Filters" is excluded: the video clip bar has its own Filters
+        // item, so the label legitimately exists at this level.)
+        listOf("Media", "Audio", "Text", "Overlay", "Stickers", "FX", "More")
             .forEach { label ->
                 assertTrue("Global dock hidden while a clip is selected: $label",
                     composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isEmpty())

@@ -143,7 +143,9 @@ class PhaseZeroToolbarTest {
         composeRule.onNodeWithText("Media").performClick()
         composeRule.onNodeWithText("More").performClick()
         composeRule.onNodeWithText("Music").performScrollTo().performClick()
-        assertEquals(4, beforeCount)
+        // Trim + Deselect chevron + Media + More + Music each retain the
+        // hook (the chevron's onClick also runs onBeforeToolAction).
+        assertEquals(5, beforeCount)
         assertEquals(1, calls["trim"] ?: 0)
         assertEquals(1, calls["media"] ?: 0)
         assertEquals(1, calls["music"] ?: 0)

@@ -72,7 +72,7 @@ private const val FILMSTRIP_CELL_DP = 64f
  * 176×132 ARGB bitmaps) is an hour-plus of thumbnails at the default
  * zoom. Beyond this the extraction loop drops the entries farthest
  * from the visible window. Longer content is always recovered from
- * TimelineThumbnailCache (32 MB LRU + 128 MB disk) on scroll
+ * TimelineThumbnailCache (~80 MB LRU + 128 MB disk) on scroll
  */
 private const val MAX_STRIP_FRAMES = 512
 
@@ -80,6 +80,7 @@ private const val MAX_STRIP_FRAMES = 512
 fun TimelineTrackArea(
     state: com.apexstudio.app.presentation.state.EditorState,
     onScrub: (Long) -> Unit,
+    onScrubActiveChange: (Boolean) -> Unit = {},
     onSelectClip: (String?) -> Unit,
     // Tapping empty timeline space clears the selection (hides the clip
     // action bar). Wired to VideoTimeline's background tap.
@@ -395,6 +396,7 @@ fun TimelineTrackArea(
             onMarkerTap = onMarkerTap,
             onRulerLongPress = onRulerLongPress,
             onScrub = onScrub,
+            onScrubActiveChange = onScrubActiveChange,
             onSelectClip = onSelectClip,
             onDeselect = onDeselect,
             onReorderClips = onReorderClips,

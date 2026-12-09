@@ -2244,6 +2244,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     isFullscreenPreview: Boolean = false,
     horizontalProjectLayout: Boolean = false,
     timelinePaneResized: Boolean = false,
+    onScrubActiveChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
     // Compact transport frees vertical room for the layered timeline.
@@ -2350,6 +2351,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
             val snapped = vm.findMagneticSnapPoint(targetMs)
             seekPlayerAndState(snapped)
         },
+        onScrubActiveChange = onScrubActiveChange,
         onSelectClip = { id ->
             vm.selectClip(id)
             val clips = state.project?.clips.orEmpty()

@@ -1,0 +1,98 @@
+package com.apexstudio.app.data.preview
+
+/**
+ * Preview resolution tiers (gap report §3). The preview is permanently
+ * separated from export size: export keeps its own full-resolution
+ * pipeline, while the preview never exceeds these caps on any device.
+ *
+ * Ordinal order is severity: a higher ordinal is a LOWER quality tier.
+ */
+enum class PreviewTier(val capWidth: Int, val capHeight: Int) {
+    TIER_720(1280, 720),
+    TIER_540(960, 540),
+    TIER_360(640, 360),
+}
+
+/** Inputs for [PreviewResolutionPolicy]. Pure data — no Android types. */
+data class PreviewPolicyInputs(
+    val videoTrackCount: Int,
+    val hasActiveGlEffectOrTransition: Boolean,
+    val isThermalThrottling: Boolean,
+    val isScrubbing: Boolean,
+    val sourceWidth: Int,
+    val sourceHeight: Int,
+    val sourceFps: Float?,
+)
+
+/** Resolved preview cap: pixel size plus an optional frame-rate cap. */
+data class PreviewVideoSize(
+    val width: Int,
+    val height: Int,
+    val maxFrameRate: Float?,
+    val tier: PreviewTier,
+)
+
+/**
+ * Stateless preview-quality policy (gap report §3):
+ *
+ * - 720p for a single video track with no GL work.
+ * - 540p when 2+ video tracks are composited or any GL effect /
+ *   transition is active.
+ * - 360p while the device reports thermal THROTTLING.
+ * - Frame rate is capped at the source rate, and at 30fps while
+ *   scrubbing (a 60fps preview serves no editing purpose and doubles
+ *   GL load).
+ *
+ * Size math never upscales and forces even dimensions (encoders and
+ * several GL texture paths require them).
+ */
+object PreviewResolutionPolicy {
+
+    const val SCRUB_MAX_FPS = 30f
+
+    fun baseTier(inputs: PreviewPolicyInputs): PreviewTier = when {
+        inputs.isThermalThrottling -> PreviewTier.TIER_360
+        inputs.videoTrackCount >= 2 || inputs.hasActiveGlEffectOrTransition -> PreviewTier.TIER_540
+        else -> PreviewTier.TIER_720
+    }
+
+    /**
+     * Resolve the effective size. [downgradeSteps] comes from
+     * [PreviewAdaptiveDowngrader] and steps the base tier down,
+     * floored at TIER_360.
+     */
+    fun resolve(inputs: PreviewPolicyInputs, downgradeSteps: Int = 0): PreviewVideoSize {
+        val base = baseTier(inputs)
+        val tier = PreviewTier.entries[
+            (base.ordinal + downgradeSteps.coerceAtLeast(0)).coerceAtMost(PreviewTier.TIER_360.ordinal)
+        ]
+
+        val srcW = inputs.sourceWidth
+        val srcH = inputs.sourceHeight
+        val (w, h) = if (srcW <= 0 || srcH <= 0) {
+            tier.capWidth to tier.capHeight
+        } else {
+            // Caps are landscape-shaped (1280x720 etc.); for a portrait
+            // source, swap them so the tier means the same short-edge
+            // resolution in either orientation.
+            val capW = if (srcH > srcW) tier.capHeight else tier.capWidth
+            val capH = if (srcH > srcW) tier.capWidth else tier.capHeight
+            val scale = minOf(
+                1f,
+                capW.toFloat() / srcW.toFloat(),
+                capH.toFloat() / srcH.toFloat(),
+            )
+            val scaledW = (srcW * scale).toInt().coerceAtLeast(2)
+            val scaledH = (srcH * scale).toInt().coerceAtLeast(2)
+            // Force even dimensions, rounding down so we never exceed the cap.
+            (scaledW - scaledW % 2) to (scaledH - scaledH % 2)
+        }
+
+        val fpsCap = when {
+            inputs.isScrubbing -> minOf(inputs.sourceFps ?: SCRUB_MAX_FPS, SCRUB_MAX_FPS)
+            inputs.sourceFps != null && inputs.sourceFps > 0f -> inputs.sourceFps
+            else -> null
+        }
+        return PreviewVideoSize(width = w, height = h, maxFrameRate = fpsCap, tier = tier)
+    }
+}

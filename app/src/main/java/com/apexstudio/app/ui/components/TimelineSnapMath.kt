@@ -88,7 +88,12 @@ data class MoveSnapResult(
  * edge ([rawStartMs] + [spanMs]) are candidates; the winning edge pins
  * the clip so that edge lands exactly on the target. Tie-break: the
  * underlying [resolveSnap] order per edge, then START before END at
- * equal distance. The returned start is coerced to >= 0.
+ * equal distance. The returned start is never negative: start-edge
+ * pins land on a (non-negative) target directly, and an end-edge pin
+ * that would place the start below zero is NOT reported — the result
+ * falls back to the start-edge pin when one is in range, otherwise
+ * null — because the clip's end would not actually land on that
+ * target, so drawing a guide line / firing a haptic for it would lie.
  */
 fun resolveMoveSnap(
     rawStartMs: Long,
@@ -103,15 +108,17 @@ fun resolveMoveSnap(
     val endDistance = endResult?.let {
         saturatedDistance(saturatedAdd(rawStartMs, spanMs), it.snappedMs)
     }
+    // An end-edge pin is only honest when the pinned start stays >= 0:
+    // snappedMs >= 0 and spanMs >= 0, so this subtraction cannot
+    // overflow, and a negative result means the clip's end would land
+    // at spanMs rather than on the target.
+    val endPinnedStartMs = endResult?.let { it.snappedMs - spanMs }
+    val endPinHonest = endPinnedStartMs != null && endPinnedStartMs >= 0L
     return when {
-        startResult != null && (endResult == null || (startDistance ?: Long.MAX_VALUE) <= (endDistance ?: Long.MAX_VALUE)) ->
+        startResult != null && (endResult == null || !endPinHonest || (startDistance ?: Long.MAX_VALUE) <= (endDistance ?: Long.MAX_VALUE)) ->
             MoveSnapResult(startResult.snappedMs.coerceAtLeast(0L), startResult.target, SnapEdge.START)
-        endResult != null ->
-            MoveSnapResult(
-                (endResult.snappedMs - spanMs).coerceAtLeast(0L),
-                endResult.target,
-                SnapEdge.END
-            )
+        endResult != null && endPinHonest ->
+            MoveSnapResult(endPinnedStartMs!!, endResult.target, SnapEdge.END)
         else -> null
     }
 }
@@ -246,7 +253,7 @@ fun edgeAutoScrollVelocityPxPerSec(
     val zone = edgeZonePx.coerceAtMost(width / 2f)
     return when {
         pointerXPx < zone -> -maxVelocityPxPerSec * (zone - pointerXPx.coerceAtLeast(0f)) / zone
-        pointerXPx > width - zone -> maxVelocityPxPerSec * (pointerXPx - (width - zone)) / zone
+        pointerXPx > width - zone -> maxVelocityPxPerSec * ((pointerXPx - (width - zone)) / zone).coerceAtMost(1f)
         else -> 0f
     }
 }

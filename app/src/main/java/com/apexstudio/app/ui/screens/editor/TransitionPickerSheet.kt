@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -46,8 +45,6 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.CompletableDeferred
-import androidx.media3.common.Player
 
 /**
  * Professional Video Transitions Bottom Sheet UI Component.
@@ -201,14 +198,17 @@ fun TransitionPickerSheet(
 
         Spacer(Modifier.height(14.dp))
 
-        // Real shader preview. The illustrative canvas below is used only when
-        // Media3 cannot build/play this sample; it is never presented as export parity.
+        // Real preview: builtin transitions are composited from the actual
+        // boundary frames with the export shader's math. The illustrative
+        // canvas is used only for pack (glpro_) shaders, which have no CPU
+        // replica, and is labelled as such.
         PickerTransitionPreview(
             fromClip = fromClip,
             toClip = toClip,
             selectedType = selectedTypeId,
+            durationMs = durationMs,
             sample = pickerPreview,
-            modifier = Modifier.fillMaxWidth().height(110.dp)
+            modifier = Modifier.fillMaxWidth()
         )
 
         Spacer(Modifier.height(12.dp))
@@ -541,93 +541,174 @@ private fun PickerTransitionPreview(
     fromClip: MediaClip?,
     toClip: MediaClip?,
     selectedType: String,
+    durationMs: Long,
     sample: com.apexstudio.app.data.export.TransitionPreviewSample?,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
-    var player by remember { mutableStateOf<androidx.media3.transformer.CompositionPlayer?>(null) }
-    var ready by remember { mutableStateOf(false) }
-    var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(fromClip?.id, toClip?.id, selectedType, sample) {
-        player = null
-        ready = false
-        failed = false
-        if (selectedType == "none") {
-            ready = true
-            return@LaunchedEffect
-        }
-        if (sample == null || fromClip == null || toClip == null ||
-            !com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(selectedType)) {
-            failed = true; return@LaunchedEffect
-        }
-        var activePlayer: androidx.media3.transformer.CompositionPlayer? = null
-        try {
-            val next = com.apexstudio.app.data.export.createProjectTransitionPreviewPlayer(context)
-            activePlayer = next
-            next.volume = 0f
-            next.repeatMode = Player.REPEAT_MODE_OFF
-            val playbackFailure = CompletableDeferred<Unit>()
-            next.addListener(object : Player.Listener {
-                override fun onRenderedFirstFrame() { ready = true }
-                override fun onPlaybackStateChanged(playbackState: Int) {
-                    if (playbackState == Player.STATE_ENDED) {
-                        // Resume the short sample at the selected transition without polling playback time.
-                        next.seekTo(sample.transitionWindowStartMs)
-                        next.play()
-                    }
-                }
-                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    ready = false
-                    failed = true
-                    playbackFailure.complete(Unit)
-                }
-            })
-            val sourceEffectsByClipId = sample.plan.entries.associate { entry ->
-                entry.clip.id to com.apexstudio.app.data.effect.WorkspaceEffectGlEffect.createEffects(
-                    entry.clip.workspaceEffects,
-                    sourceTimeOffsetMs = entry.sourceStartMs
-                )
-            }
-            val composition = com.apexstudio.app.data.export.buildProjectTransitionPreviewComposition(
-                context, sample.plan, 960, 540, sourceEffectsByClipId
+    val builtinIndex = remember(selectedType) {
+        com.apexstudio.app.data.gl.PackedTransitionGlEffect.builtinTypeIndex(selectedType)
+    }
+    // Real preview for builtin transitions: the boundary frames are decoded
+    // once and composited on the CPU with the exact math of the export
+    // shader (TransitionCompositeMath). The previous implementation tried to
+    // spin up a full Media3 CompositionPlayer inside this sheet; any failure
+    // in that chain silently degraded the panel to the illustrative fallback
+    // below, which was also called without source frames.
+    var stillPreview by remember {
+        mutableStateOf<com.apexstudio.app.data.export.TransitionStillPreview?>(null)
+    }
+    var framesFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(sample, builtinIndex) {
+        stillPreview = null
+        framesFailed = false
+        if (builtinIndex != null && sample != null) {
+            val loaded = com.apexstudio.app.data.export.loadTransitionStillPreview(
+                context.applicationContext, sample
             )
-            next.setComposition(composition)
-            next.prepare()
-            next.seekTo(sample.transitionWindowStartMs)
-            next.play()
-            player = next
-            playbackFailure.await()
-        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            ready = false
-            failed = true
-        } finally {
-            activePlayer?.runCatching { pause(); release() }
-            if (player === activePlayer) player = null
+            if (loaded != null) stillPreview = loaded else framesFailed = true
         }
     }
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(ApexPalette.BgDeep).border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp))) {
-        when {
-            selectedType == "none" -> {
-                Row(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF1E1B4B), Color(0xFF312E81)))))
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)))))
-                }
-                Text("No transition · hard cut", color = ApexPalette.TextPrimary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
-            }
-            player != null && !failed -> AndroidView(
-                factory = { ctx -> android.view.LayoutInflater.from(ctx).inflate(com.apexstudio.app.R.layout.view_player, null) as androidx.media3.ui.PlayerView },
-                update = { it.player = player }, modifier = Modifier.fillMaxSize()
-            )
-            failed -> {
-                IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
-                Text("Illustrative fallback · real shader preview unavailable", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
-            }
-            else -> Unit
+    DisposableEffect(stillPreview) {
+        val preview = stillPreview
+        onDispose { preview?.release() }
+    }
+    var progress by remember(selectedType) { mutableStateOf(0f) }
+    var scrubbing by remember(selectedType) { mutableStateOf(false) }
+    LaunchedEffect(stillPreview, selectedType, durationMs, scrubbing) {
+        if (stillPreview == null || scrubbing) return@LaunchedEffect
+        val animMs = (durationMs * 2L).coerceIn(900L, 2200L)
+        val cycleMs = animMs + 500L
+        val startMs = withFrameMillis { it }
+        while (true) {
+            val nowMs = withFrameMillis { it }
+            progress = (((nowMs - startMs) % cycleMs).toFloat() / animMs.toFloat()).coerceAtMost(1f)
         }
-        if (!ready && !failed) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha=.65f)), contentAlignment=Alignment.Center) {
-            Column(horizontalAlignment=Alignment.CenterHorizontally) { CircularProgressIndicator(Modifier.size(22.dp), color=ApexPalette.NeonCyan, strokeWidth=2.dp); Text("Loading real shader preview…", color=ApexPalette.TextPrimary, fontSize=10.sp) }
+    }
+    var currentFrame by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(stillPreview, builtinIndex, progress) {
+        val preview = stillPreview
+        val index = builtinIndex
+        currentFrame = if (preview != null && index != null) {
+            withContext(Dispatchers.Default) { preview.frameAt(index, progress) }
+        } else {
+            null
+        }
+    }
+    Column(modifier) {
+        Box(
+            Modifier.fillMaxWidth().height(110.dp)
+                .clip(RoundedCornerShape(14.dp)).background(ApexPalette.BgDeep)
+                .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp))
+        ) {
+            when {
+                selectedType == "none" -> {
+                    Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF1E1B4B), Color(0xFF312E81)))))
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)))))
+                    }
+                    Text("No transition · hard cut", color = ApexPalette.TextPrimary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
+                }
+                builtinIndex != null -> {
+                    val frame = currentFrame
+                    when {
+                        frame != null -> {
+                            androidx.compose.foundation.Image(
+                                bitmap = frame.asImageBitmap(),
+                                contentDescription = "Transition preview",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                            )
+                            TransitionPreviewLabels(progress)
+                        }
+                        framesFailed -> {
+                            IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
+                            Text("Preview frames unavailable for this boundary", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
+                        }
+                        else -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .65f)), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CircularProgressIndicator(Modifier.size(22.dp), color = ApexPalette.NeonCyan, strokeWidth = 2.dp)
+                                Text("Loading transition preview…", color = ApexPalette.TextPrimary, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    // Pack (glpro_) shaders have no CPU replica; keep the
+                    // explicitly labelled illustrative fallback for those.
+                    IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
+                    Text("Illustrative fallback · real shader preview unavailable", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
+                }
+            }
+        }
+        if (builtinIndex != null && stillPreview != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { scrubbing = !scrubbing }, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        if (scrubbing) Icons.Default.PlayArrow else Icons.Default.Pause,
+                        contentDescription = if (scrubbing) "Play preview" else "Pause preview",
+                        tint = ApexPalette.NeonCyan,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Slider(
+                    value = progress,
+                    onValueChange = { scrubbing = true; progress = it },
+                    valueRange = 0f..1f,
+                    modifier = Modifier.weight(1f),
+                    colors = SliderDefaults.colors(
+                        thumbColor = ApexPalette.NeonCyan,
+                        activeTrackColor = ApexPalette.NeonCyan
+                    )
+                )
+            }
+        }
+    }
+}
+
+/** Shot A / progress / Shot B labels overlaid on a transition preview. */
+@Composable
+private fun TransitionPreviewLabels(progress: Float) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Bottom
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text("Shot A", color = Color(0xFF93C5FD), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                "Transition Preview (${(progress * 100).toInt()}%)",
+                color = ApexPalette.NeonCyan,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(Color.Black.copy(alpha = 0.6f))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text("Shot B", color = Color(0xFF6EE7B7), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -985,45 +1066,6 @@ private fun IllustrativeTransitionFallback(
             }
         }
 
-        // Overlay Labels for Shot A and Shot B
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text("Shot A", color = Color(0xFF93C5FD), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    "Transition Preview (${(progress * 100).toInt()}%)",
-                    color = ApexPalette.NeonCyan,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text("Shot B", color = Color(0xFF6EE7B7), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        TransitionPreviewLabels(progress)
     }
 }

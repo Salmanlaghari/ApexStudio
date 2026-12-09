@@ -172,6 +172,18 @@ fun EditorViewModel.enableBassBoost(enabled: Boolean, strength: Short = 0) {
     audioEngine?.enableBassBoost(enabled, strength)
 }
 
+// Wave 4-F: one-tap voice-changer presets. A preset is just a fixed
+// tuple over the same Phase E controls above, applied through the
+// same entry points so state, AudioEngine and the preview player all
+// stay in sync. Manual tweaks afterwards diverge from the preset and
+// the UI chip selection (VoiceEffectPreset.findMatching) clears.
+fun EditorViewModel.applyVoiceEffectPreset(preset: com.apexstudio.app.data.audio.VoiceEffectPreset) {
+    setPitch(preset.pitchSemitones)
+    enableReverb(preset.reverbEnabled, preset.reverbPreset)
+    enableEcho(preset.echoEnabled)
+    enableBassBoost(preset.bassBoostEnabled, preset.bassBoostStrength)
+}
+
 // Phase E: push pitch to the preview ExoPlayer. ExoPlayer exposes
 // pitch via PlaybackParameters(speed, pitch). speed stays at 1f
 // so we only change the pitch component.

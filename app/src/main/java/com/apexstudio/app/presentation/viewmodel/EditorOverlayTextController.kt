@@ -322,6 +322,50 @@ fun EditorViewModel.applyTextPreset(clipId: String, overlayId: String, preset: c
     updateTextOverlay(clipId, overlayId) { preset.applyTo(it) }
 
 
+fun EditorViewModel.applyTextStyleGallery(clipId: String, overlayId: String, preset: com.apexstudio.app.data.text.TextStylePreset) =
+    updateTextOverlay(clipId, overlayId) { preset.applyTo(it) }
+
+
+fun EditorViewModel.setTextOverlayStrokeWidth(clipId: String, overlayId: String, scale: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(strokeWidthScale = scale.coerceIn(0f, 3f)) }
+
+
+fun EditorViewModel.setTextOverlayShadowAngle(clipId: String, overlayId: String, angleDeg: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(shadowAngleDeg = angleDeg.coerceIn(0f, 360f)) }
+
+
+fun EditorViewModel.setTextOverlayShadowDistance(clipId: String, overlayId: String, scale: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(shadowDistanceScale = scale.coerceIn(0f, 3f)) }
+
+
+fun EditorViewModel.setTextOverlayShadowBlur(clipId: String, overlayId: String, scale: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(shadowBlurScale = scale.coerceIn(0f, 3f)) }
+
+
+fun EditorViewModel.setTextOverlayShadowOpacity(clipId: String, overlayId: String, opacity: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(shadowOpacity = opacity.coerceIn(0f, 1f)) }
+
+
+fun EditorViewModel.setTextOverlayGlow(clipId: String, overlayId: String, glowArgb: Long?) =
+    updateTextOverlay(clipId, overlayId) { it.copy(glowColorArgb = glowArgb) }
+
+
+fun EditorViewModel.setTextOverlayGlowBlur(clipId: String, overlayId: String, scale: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(glowBlurScale = scale.coerceIn(0f, 3f)) }
+
+
+fun EditorViewModel.setTextOverlayBgPadding(clipId: String, overlayId: String, scale: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(bgPaddingScale = scale.coerceIn(0.25f, 2.5f)) }
+
+
+fun EditorViewModel.setTextOverlayBgCornerRadius(clipId: String, overlayId: String, scale: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(bgCornerRadiusScale = scale.coerceIn(0f, 3f)) }
+
+
+fun EditorViewModel.setTextOverlayBgOpacity(clipId: String, overlayId: String, opacity: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(bgOpacity = opacity.coerceIn(0f, 1f)) }
+
+
 /** Apply one curated text look + supported motion as a single undoable edit. */
 fun EditorViewModel.applyTextDesignMotion(
     clipId: String,

@@ -236,6 +236,8 @@ fun GpuFilterPanelOverlay(
                 onReset = { vm.resetGpuFilter() },
                 onClose = { vm.closeGpuFilterPanel() },
                 onApplyOneTapLook = { vm.applyGpuFilterProfilePreset(it) },
+                filterAnimationId = activeClip?.let { clip -> state.project?.sharedVideoClip(clip.id)?.filterAnimationId },
+                onFilterAnimationSelected = { templateId -> vm.applyFilterAnimation(activeClip?.id, templateId) },
                 onRefreshLutThumbnails = { vm.refreshFilterThumbnailsFromVideo(force = true) }
             )
         }
@@ -622,6 +624,67 @@ fun TextPanelOverlay(
                     val targetOverlayId = ensureStyleTargetOverlayId()
                     if (textClip != null && targetOverlayId != null) {
                         vm.applyTextPreset(textClip.id, targetOverlayId, preset)
+                    }
+                },
+                onApplyStyleGallery = { style ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applyTextStyleGallery(textClip.id, targetOverlayId, style)
+                    }
+                },
+                onStrokeChange = { argb ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayStroke(textClip.id, activeOverlayId, argb)
+                    }
+                },
+                onStrokeWidthChange = { scale ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayStrokeWidth(textClip.id, activeOverlayId, scale)
+                    }
+                },
+                onShadowAngleChange = { angle ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayShadowAngle(textClip.id, activeOverlayId, angle)
+                    }
+                },
+                onShadowDistanceChange = { scale ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayShadowDistance(textClip.id, activeOverlayId, scale)
+                    }
+                },
+                onShadowBlurChange = { scale ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayShadowBlur(textClip.id, activeOverlayId, scale)
+                    }
+                },
+                onShadowOpacityChange = { opacity ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayShadowOpacity(textClip.id, activeOverlayId, opacity)
+                    }
+                },
+                onGlowChange = { argb ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayGlow(textClip.id, activeOverlayId, argb)
+                    }
+                },
+                onGlowBlurChange = { scale ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayGlowBlur(textClip.id, activeOverlayId, scale)
+                    }
+                },
+                onBgPaddingChange = { scale ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayBgPadding(textClip.id, activeOverlayId, scale)
+                    }
+                },
+                onBgRadiusChange = { scale ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayBgCornerRadius(textClip.id, activeOverlayId, scale)
+                    }
+                },
+                onBgOpacityChange = { opacity ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayBgOpacity(textClip.id, activeOverlayId, opacity)
                     }
                 },
                 onApplyDesignMotion = { preset ->
@@ -2688,6 +2751,14 @@ fun BackgroundRemovalPanelOverlay(
                 onToggle = { enabled ->
                     val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
                     vm.setBackgroundRemovalEnabled(clipId, enabled)
+                },
+                onFeatherChange = { featherPx ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalFeather(clipId, featherPx)
+                },
+                onSpillSuppressionChange = { spillSuppression ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalSpillSuppression(clipId, spillSuppression)
                 },
                 onClose = { vm.closeBackgroundRemovalPanel() }
             )

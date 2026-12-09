@@ -83,7 +83,7 @@ class StabilizationGlEffect private constructor(
     private class StabilizationShaderProgram(
         private val config: StabilizationRenderConfig,
         useHdr: Boolean
-    ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
+    ) : BaseGlShaderProgram(useHdr, STAB_TEXTURE_POOL_CAPACITY) {
 
         private val glProgram: GlProgram = try {
             GlProgram(VERTEX_SHADER, FRAGMENT_SHADER)
@@ -98,7 +98,7 @@ class StabilizationGlEffect private constructor(
                 GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
             )
             glProgram.setFloatsUniform("uTransformationMatrix", GlUtil.create4x4IdentityMatrix())
-            glProgram.setFloatsUniform("uTexTransformationMatrix", TEX_MATRIX)
+            glProgram.setFloatsUniform("uTexTransformationMatrix", STAB_TEX_MATRIX)
         }
 
         override fun configure(inputWidth: Int, inputHeight: Int): Size {
@@ -134,15 +134,6 @@ class StabilizationGlEffect private constructor(
         }
     }
 
-    private companion object {
-        const val TEXTURE_POOL_CAPACITY = 4
-        val TEX_MATRIX = floatArrayOf(
-            0.5f, 0f, 0f, 0f,
-            0f, 0.5f, 0f, 0f,
-            0f, 0f, 1f, 0f,
-            0.5f, 0.5f, 0f, 1f
-        )
-    }
 }
 
 /**
@@ -219,3 +210,12 @@ object StabilizationGlEffectFactory {
         )
     }
 }
+
+private const val STAB_TEXTURE_POOL_CAPACITY = 4
+
+private val STAB_TEX_MATRIX = floatArrayOf(
+    0.5f, 0f, 0f, 0f,
+    0f, 0.5f, 0f, 0f,
+    0f, 0f, 1f, 0f,
+    0.5f, 0.5f, 0f, 1f
+)

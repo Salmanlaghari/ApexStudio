@@ -176,6 +176,7 @@ fun EditorViewModel.generateTtsVoiceover(text: String) {
             }
         }
         } finally {
+            _state.update { it.copy(ttsGenerating = false) }
             ttsGenerationJob = null
         }
     }

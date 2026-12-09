@@ -55,6 +55,32 @@ class VoiceEffectPresetTest {
     }
 
     @Test
+    fun `stale bass boost strength is ignored while bass boost is off`() {
+        // Mirror of the stale-reverb case: disabling bass boost leaves
+        // the last strength in state; Original must still match.
+        assertEquals(
+            VoiceEffectPreset.ORIGINAL,
+            VoiceEffectPreset.findMatching(
+                pitchSemitones = 0f,
+                reverbEnabled = false,
+                reverbPreset = 0,
+                echoEnabled = false,
+                bassBoostEnabled = false,
+                bassBoostStrength = 600
+            )
+        )
+    }
+
+    @Test
+    fun `reverb preset ids match the PresetReverb constants they are named for`() {
+        // android.media.audiofx.PresetReverb: NONE=0, SMALLROOM=1,
+        // MEDIUMROOM=2, LARGEROOM=3, MEDIUMHALL=4, LARGEHALL=5, PLATE=6.
+        assertEquals(1.toShort(), VoiceEffectPreset.ROBOT.reverbPreset) // SMALLROOM
+        assertEquals(5.toShort(), VoiceEffectPreset.ECHO_HALL.reverbPreset) // LARGEHALL
+        assertEquals(2.toShort(), VoiceEffectPreset.TELEPHONE.reverbPreset) // MEDIUMROOM
+    }
+
+    @Test
     fun `preset values stay inside the engine ranges`() {
         VoiceEffectPreset.values().forEach { preset ->
             assertTrue(preset.pitchSemitones in -12f..12f)

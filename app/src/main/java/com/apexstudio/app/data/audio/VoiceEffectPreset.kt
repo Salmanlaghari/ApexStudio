@@ -21,7 +21,7 @@ enum class VoiceEffectPreset(
     val label: String,
     val pitchSemitones: Float,
     val reverbEnabled: Boolean,
-    /** android.media.audiofx.PresetReverb.PRESET_* value (0 = NONE, 1 = SMALLROOM, 3 = MEDIUMROOM, 5 = LARGEROOM, 6 = LARGEHALL). */
+    /** android.media.audiofx.PresetReverb.PRESET_* value (0 = NONE, 1 = SMALLROOM, 2 = MEDIUMROOM, 3 = LARGEROOM, 4 = MEDIUMHALL, 5 = LARGEHALL, 6 = PLATE). */
     val reverbPreset: Short,
     val echoEnabled: Boolean,
     val bassBoostEnabled: Boolean,
@@ -31,8 +31,8 @@ enum class VoiceEffectPreset(
     CHIPMUNK("Chipmunk", 8f, false, 0, false, false, 0),
     DEEP("Deep", -6f, false, 0, false, true, 600),
     ROBOT("Robot", -2f, true, 1, false, false, 0),
-    ECHO_HALL("Echo Hall", 0f, true, 6, true, false, 0),
-    TELEPHONE("Telephone", 2f, true, 3, false, false, 0);
+    ECHO_HALL("Echo Hall", 0f, true, 5, true, false, 0),
+    TELEPHONE("Telephone", 2f, true, 2, false, false, 0);
 
     companion object {
         /**

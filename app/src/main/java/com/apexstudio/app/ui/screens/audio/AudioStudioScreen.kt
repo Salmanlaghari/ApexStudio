@@ -611,7 +611,7 @@ private fun VoiceEffectPresetRow(selected: VoiceEffectPreset?, onSelect: (VoiceE
                         RoundedCornerShape(8.dp)
                     )
                     .clickable { onSelect(preset) }
-                    .testTag("voice-preset-${preset.name.lowercase()}")
+                    .testTag("voice-preset-${preset.name.lowercase(java.util.Locale.ROOT)}")
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Text(
@@ -627,12 +627,17 @@ private fun VoiceEffectPresetRow(selected: VoiceEffectPreset?, onSelect: (VoiceE
 
 @Composable
 private fun ReverbPresetRow(selected: Int, onSelect: (Int) -> Unit) {
+    // Labels follow the android.media.audiofx.PresetReverb.PRESET_*
+    // constants exactly: 0 NONE, 1 SMALLROOM, 2 MEDIUMROOM,
+    // 3 LARGEROOM, 4 MEDIUMHALL, 5 LARGEHALL, 6 PLATE.
     val presets = listOf(
         "None" to 0,
         "Small Room" to 1,
-        "Medium Hall" to 2,
-        "Large Hall" to 3,
-        "Plate" to 4
+        "Medium Room" to 2,
+        "Large Room" to 3,
+        "Medium Hall" to 4,
+        "Large Hall" to 5,
+        "Plate" to 6
     )
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(presets) { (name, presetId) ->

@@ -21,14 +21,6 @@ data class EditorState(
     val zoomLevel: Float = 1f,
     val selectedTool: EditorTool = EditorTool.TRIM,
     val selectedClipId: String? = null,
-    /** Selected adjustment layer on the dedicated lane; mutually exclusive with clip selection. */
-    val selectedAdjustmentLayerId: String? = null,
-    /**
-     * Grade-editing target: null = project-wide grade; otherwise the id of the
-     * adjustment layer whose LUT/adjustments/Color Studio grade the existing
-     * panels edit. Mirrors follow the target (see EditorAdjustmentLayerController).
-     */
-    val gradeTargetLayerId: String? = null,
     val selectedClipIds: Set<String> = emptySet(),
     val multiSelectMode: Boolean = false,
     val canUndo: Boolean = false,
@@ -186,6 +178,15 @@ data class EditorState(
     val photoEditTab: PhotoEditTab = PhotoEditTab.CROP,
     val stickerPanelOpen: Boolean = false,
     val voiceRecorderOpen: Boolean = false,
+    // TTS voiceover panel (Wave 2): stock device voices only. The text
+    // being typed lives in the panel composable, not here.
+    val ttsPanelOpen: Boolean = false,
+    val ttsGenerating: Boolean = false,
+    val ttsErrorMessage: String? = null,
+    val ttsInitFailed: Boolean = false,
+    val ttsVoices: List<com.apexstudio.app.data.tts.TtsVoice> = emptyList(),
+    val ttsSelectedVoiceId: String? = null,
+    val ttsAvailability: Map<String, com.apexstudio.app.data.tts.TtsAvailability> = emptyMap(),
     val cameraCaptureOpen: Boolean = false,
     val coverPanelOpen: Boolean = false,
     val coverFrameMs: Long? = null,

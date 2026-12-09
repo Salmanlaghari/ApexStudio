@@ -154,6 +154,18 @@ class EditorViewModel(
     internal var voiceOverStartMs: Long = 0L
 
     /**
+     * Stock-device TTS engine, created lazily by EditorTtsController and
+     * shut down in onCleared(). Held as the interface so tests can inject
+     * a fake synthesizer.
+     */
+    internal var ttsSynthesizer: com.apexstudio.app.data.tts.TtsSynthesizer? = null
+    internal var ttsGenerationJob: Job? = null
+
+    internal fun requireTtsSynthesizer(): com.apexstudio.app.data.tts.TtsSynthesizer =
+        ttsSynthesizer ?: com.apexstudio.app.data.tts.AndroidTtsSynthesizer(context)
+            .also { ttsSynthesizer = it }
+
+    /**
      * Live playback position, updated on EVERY position tick (~30/s) by
      * [setPlayerPosition]. This is the 60fps-safe playhead stream: the
      * timeline playhead overlay collects it in a tiny composable, so
@@ -308,6 +320,8 @@ class EditorViewModel(
         faceTrackReviewJob?.cancel()
         videoUpscaleJob?.cancel()
         photoAiEnhanceJob?.cancel()
+        ttsGenerationJob?.cancel()
+        ttsSynthesizer?.shutdown()
         endGestureEditing()
         audioEngine?.stopRecording()
         audioEngine?.release()

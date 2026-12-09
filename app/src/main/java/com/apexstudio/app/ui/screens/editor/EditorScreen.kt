@@ -1050,7 +1050,7 @@ private fun EditorScreenContent(
                 player.setTrackSelectionParameters(params)
             }
             if (player.seekParameters != seekParams) {
-                player.seekParameters = seekParams
+                player.setSeekParameters(seekParams)
             }
         }
     }

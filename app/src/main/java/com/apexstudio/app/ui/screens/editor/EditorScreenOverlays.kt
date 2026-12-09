@@ -517,6 +517,7 @@ fun TextPanelOverlay(
         return vm.state.value.selectedTextOverlayId
     }
     val captionUiState by vm.captionUi.collectAsState()
+    val captionTranslateUiState by vm.captionTranslateUi.collectAsState()
     val captionFillerReview by vm.captionFillerReview.collectAsState()
     Box(
         modifier = Modifier
@@ -665,7 +666,20 @@ fun TextPanelOverlay(
                 onReviewFillers = { vm.openCaptionFillerReview(it) },
                 onFillerSelected = { id, selected -> vm.setCaptionFillerSelected(id, selected) },
                 onApplyFillerRemoval = { vm.applyCaptionFillerRemoval() },
-                onCloseFillerReview = { vm.closeCaptionFillerReview() }
+                onCloseFillerReview = { vm.closeCaptionFillerReview() },
+                captionTranslateUiState = captionTranslateUiState,
+                onCaptionTranslateSourceChange = { vm.setCaptionTranslateSource(it) },
+                onCaptionTranslateTargetChange = { vm.setCaptionTranslateTarget(it) },
+                onTranslateCaptions = {
+                    textClip?.let { vm.requestCaptionTranslation(it.id) }
+                },
+                onConfirmCaptionDownload = { vm.confirmCaptionTranslationDownload() },
+                onCancelCaptionTranslation = { vm.cancelCaptionTranslation() },
+                onClearTranslatedCaptions = {
+                    textClip?.let { vm.clearTranslatedCaptions(it.id) }
+                },
+                translatedCaptionLanguage = textOverlays
+                    .firstOrNull { it.presetId == "caption_translated" }?.captionLanguage
             )
         }
     }

@@ -643,7 +643,13 @@ data class TextOverlay(
     val rangeEndExclusive: Boolean = false,
     // Explicit identity shared by the timed slices of one generated karaoke phrase.
     // Kept last so older positional constructors remain source-compatible.
-    val karaokePhraseGroupId: String? = null
+    val karaokePhraseGroupId: String? = null,
+    // Target language code (e.g. "ur") for overlays on the translated
+    // caption lane (presetId == "caption_translated"); null for every other
+    // overlay. Kept last so older positional constructors remain
+    // source-compatible; project JSON saved before caption translation
+    // existed deserialises as null.
+    val captionLanguage: String? = null
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs

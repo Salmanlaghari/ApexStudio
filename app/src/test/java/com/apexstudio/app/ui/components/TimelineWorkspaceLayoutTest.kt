@@ -209,7 +209,10 @@ class TimelineWorkspaceLayoutTest {
             workspace(
                 widthDp = 360,
                 heightDp = 300,
-                clips = listOf(clip("main", durationMs = 8_000L)),
+                clips = listOf(
+                    clip("main", durationMs = 2_000L),
+                    clip("second", offsetMs = 2_000L, durationMs = 2_000L),
+                ),
                 scrollState = scrollState,
             )
         }
@@ -222,7 +225,11 @@ class TimelineWorkspaceLayoutTest {
         // T4 (LN-4): floating lane identity chips are deleted — identity
         // is conveyed by lane order and clip content alone.
         composeRule.onNodeWithText("Main video · V1", useUnmergedTree = true).assertDoesNotExist()
-        val clipNode = composeRule.onNodeWithTag("timeline-clip-main", useUnmergedTree = true)
+        // A short clip fully inside the window: semantics bounds of a
+        // clip wider than the viewport are window-clipped and cannot
+        // track scroll (same pattern as the passing
+        // mainVideoTrackScrollsWithItsClipDuringHorizontalScroll).
+        val clipNode = composeRule.onNodeWithTag("timeline-clip-second", useUnmergedTree = true)
         val clipBefore = clipNode.fetchSemanticsNode().boundsInRoot
         val rulerTick = composeRule.onNodeWithTag("timeline-ruler-label-2", useUnmergedTree = true)
         val rulerTickBefore = rulerTick.fetchSemanticsNode().boundsInRoot.left

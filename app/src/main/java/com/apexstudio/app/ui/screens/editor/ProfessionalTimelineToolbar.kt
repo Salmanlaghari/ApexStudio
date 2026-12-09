@@ -43,6 +43,7 @@ internal fun TimelineLayerControls(
     onToggleRippleEditing: () -> Unit,
     onOpenMarkerList: () -> Unit = {},
     modifier: Modifier = Modifier,
+    onAddAdjustmentLayer: () -> Unit = {},
 ) {
     val snapLabel = if (state.magneticSnapping) "Magnetic snapping enabled" else "Magnetic snapping disabled"
     val rippleLabel = if (state.rippleEditing) "Ripple editing enabled" else "Ripple editing disabled"
@@ -103,6 +104,14 @@ internal fun TimelineLayerControls(
                 )
             }
         }
+        TimelineModeToggle(
+            text = "+ Adjustment",
+            enabled = false,
+            description = "Add an adjustment layer at the playhead",
+            testTag = "timeline-add-adjustment-layer",
+            onClick = onAddAdjustmentLayer,
+            modifier = Modifier.widthIn(min = 48.dp),
+        )
         Spacer(Modifier.weight(1f))
         Box(
             modifier = Modifier

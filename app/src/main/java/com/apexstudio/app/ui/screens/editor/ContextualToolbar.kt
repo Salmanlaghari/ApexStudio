@@ -74,7 +74,7 @@ internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
     "Challenge", "Subtitles", "Next", "Draw", "AI", "AR Face",
     "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack",
-    "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "History", "Signature", "Info"
+    "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
 )
 
 fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
@@ -215,6 +215,7 @@ fun ContextualBottomToolbar(
     // Audio-bar actions (previously the AUDIO_A1 quick-actions row).
     onAudioMix: () -> Unit,
     onRecord: () -> Unit,
+    onTtsVoiceover: () -> Unit = {},
     onRoyaltyMusic: () -> Unit,
     // Text / sticker-bar actions (previously the TEXT_TXT / STICKER_STK
     // quick-actions rows).
@@ -343,6 +344,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Device Music", Icons.Default.LibraryMusic, onClick = onDeviceAudio),
             CtxToolItem("Audio Mix", Icons.Default.GraphicEq, onClick = onAudioMix),
             CtxToolItem("Voiceover", Icons.Default.Mic, onClick = onRecord),
+            CtxToolItem("TTS Voice", Icons.Default.RecordVoiceOver, onClick = onTtsVoiceover),
             CtxToolItem("History", Icons.Default.History, onClick = onHistory),
             CtxToolItem("Signature", Icons.Default.Verified, onClick = onSignature),
             CtxToolItem("Info", Icons.Outlined.Info, onClick = { showToolbarNotes = true }, contentDescription = "Editing and export notes")
@@ -1413,6 +1415,7 @@ fun EditorBottomToolbarSection(
         onDuplicate = { state.selectedClipId?.let { vm.duplicateClip(it) } },
         onAudioMix = { vm.openAudioMixer() },
         onRecord = { vm.openVoiceRecorder() },
+        onTtsVoiceover = { vm.openTtsPanel() },
         onRoyaltyMusic = { vm.openRoyaltyMusicDialog() },
         onEditText = { vm.openTextPanel() },
         onToggleTextKeyframe = {

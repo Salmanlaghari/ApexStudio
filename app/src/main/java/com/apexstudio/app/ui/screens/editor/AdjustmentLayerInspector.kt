@@ -1,0 +1,178 @@
+package com.apexstudio.app.ui.screens.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.apexstudio.app.presentation.state.EditorState
+import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.deleteAdjustmentLayer
+import com.apexstudio.app.presentation.viewmodel.duplicateAdjustmentLayer
+import com.apexstudio.app.presentation.viewmodel.openAdjustmentsPanel
+import com.apexstudio.app.presentation.viewmodel.reorderAdjustmentLayer
+import com.apexstudio.app.presentation.viewmodel.selectAdjustmentLayer
+import com.apexstudio.app.presentation.viewmodel.setAdjustmentLayerRange
+import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerHidden
+import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerLocked
+import com.apexstudio.app.presentation.viewmodel.updateAdjustmentLayer
+
+/**
+ * Bottom-sheet inspector for the selected adjustment layer: name, numeric
+ * range, enabled/eye/lock, stacking order, duplicate/delete, and the entry
+ * point into the (retargeted) grade panels. Shown whenever a layer is
+ * selected on the lane; closing it (or selecting a clip) returns the grade
+ * target to the project-wide grade.
+ */
+@Composable
+fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
+    val layerId = state.selectedAdjustmentLayerId ?: return
+    val project = state.project ?: return
+    val layer = project.adjustmentLayers.firstOrNull { it.id == layerId } ?: return
+    val isHidden = layer.id in project.hiddenAdjustmentLayers
+    val isLocked = layer.id in project.lockedAdjustmentLayers
+
+    var nameText by remember(layer.id) { mutableStateOf(layer.name) }
+    var offsetText by remember(layer.id, layer.timelineOffsetMs) { mutableStateOf(layer.timelineOffsetMs.toString()) }
+    var durationText by remember(layer.id, layer.durationMs) { mutableStateOf(layer.durationMs.toString()) }
+
+    // Non-modal sheet: only the sheet itself consumes touches, so the
+    // timeline and preview stay usable while a layer is selected.
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF161D2E))
+                .clickable(enabled = false) {}
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Adjustment layer — applies ${formatMs(layer.timelineOffsetMs)} → ${formatMs(layer.endMs)}",
+                color = Color(0xFFD6C2FF),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            OutlinedTextField(
+                value = nameText,
+                onValueChange = { nameText = it },
+                label = { Text("Name") },
+                singleLine = true,
+                enabled = !isLocked,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = offsetText,
+                    onValueChange = { offsetText = it.filter { c -> c.isDigit() } },
+                    label = { Text("Start (ms)") },
+                    singleLine = true,
+                    enabled = !isLocked,
+                    modifier = Modifier.weight(1f)
+                )
+                OutlinedTextField(
+                    value = durationText,
+                    onValueChange = { durationText = it.filter { c -> c.isDigit() } },
+                    label = { Text("Duration (ms)") },
+                    singleLine = true,
+                    enabled = !isLocked,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Enabled", color = Color.White, fontSize = 12.sp)
+                Switch(
+                    checked = layer.enabled,
+                    onCheckedChange = { enabled ->
+                        vm.updateAdjustmentLayer(layer.id) { it.copy(enabled = enabled) }
+                    }
+                )
+                TextButton(onClick = { vm.toggleAdjustmentLayerHidden(layer.id) }) {
+                    Text(if (isHidden) "Show" else "Hide")
+                }
+                TextButton(onClick = { vm.toggleAdjustmentLayerLocked(layer.id) }) {
+                    Text(if (isLocked) "Unlock" else "Lock")
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { vm.reorderAdjustmentLayer(layer.id, +1) },
+                    enabled = !isLocked
+                ) { Text("Bring forward") }
+                OutlinedButton(
+                    onClick = { vm.reorderAdjustmentLayer(layer.id, -1) },
+                    enabled = !isLocked
+                ) { Text("Send backward") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    if (nameText.isNotBlank() && nameText != layer.name) {
+                        vm.updateAdjustmentLayer(layer.id) { it.copy(name = nameText) }
+                    }
+                    val newOffset = offsetText.toLongOrNull() ?: layer.timelineOffsetMs
+                    val newDuration = durationText.toLongOrNull() ?: layer.durationMs
+                    if (newOffset != layer.timelineOffsetMs || newDuration != layer.durationMs) {
+                        vm.setAdjustmentLayerRange(layer.id, newOffset, newDuration)
+                    }
+                }) { Text("Apply") }
+                OutlinedButton(onClick = { vm.openAdjustmentsPanel() }) { Text("Edit grade") }
+                OutlinedButton(
+                    onClick = { vm.duplicateAdjustmentLayer(layer.id) },
+                    enabled = !isLocked
+                ) { Text("Duplicate") }
+                OutlinedButton(
+                    onClick = { vm.deleteAdjustmentLayer(layer.id) },
+                    enabled = !isLocked
+                ) { Text("Delete") }
+                TextButton(onClick = { vm.selectAdjustmentLayer(null) }) { Text("Close") }
+            }
+            Text(
+                text = "Grade panels (Adjust, LUT, Color Studio) now edit this layer until a clip is selected. " +
+                    "Note: adjustment layers aren't exportable yet — exports are blocked while a layer is active.",
+                color = Color(0xFF9FB0CC),
+                fontSize = 11.sp
+            )
+        }
+    }
+}
+
+private fun formatMs(ms: Long): String {
+    val totalSeconds = ms / 1000
+    return "%02d:%02d.%03d".format(totalSeconds / 60, totalSeconds % 60, ms % 1000)
+}

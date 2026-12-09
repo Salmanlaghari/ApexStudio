@@ -514,6 +514,7 @@ fun TextPanelOverlay(
         return vm.state.value.selectedTextOverlayId
     }
     val captionUiState by vm.captionUi.collectAsState()
+    val captionTranslateUiState by vm.captionTranslateUi.collectAsState()
     val captionFillerReview by vm.captionFillerReview.collectAsState()
     Box(
         modifier = Modifier
@@ -662,7 +663,20 @@ fun TextPanelOverlay(
                 onReviewFillers = { vm.openCaptionFillerReview(it) },
                 onFillerSelected = { id, selected -> vm.setCaptionFillerSelected(id, selected) },
                 onApplyFillerRemoval = { vm.applyCaptionFillerRemoval() },
-                onCloseFillerReview = { vm.closeCaptionFillerReview() }
+                onCloseFillerReview = { vm.closeCaptionFillerReview() },
+                captionTranslateUiState = captionTranslateUiState,
+                onCaptionTranslateSourceChange = { vm.setCaptionTranslateSource(it) },
+                onCaptionTranslateTargetChange = { vm.setCaptionTranslateTarget(it) },
+                onTranslateCaptions = {
+                    textClip?.let { vm.requestCaptionTranslation(it.id) }
+                },
+                onConfirmCaptionDownload = { vm.confirmCaptionTranslationDownload() },
+                onCancelCaptionTranslation = { vm.cancelCaptionTranslation() },
+                onClearTranslatedCaptions = {
+                    textClip?.let { vm.clearTranslatedCaptions(it.id) }
+                },
+                translatedCaptionLanguage = textOverlays
+                    .firstOrNull { it.presetId == "caption_translated" }?.captionLanguage
             )
         }
     }
@@ -1318,53 +1332,6 @@ fun HelpDialogOverlay(
 ) {
     if (!state.helpDialogOpen) return
     HelpDialog(onDismiss = { vm.closeHelpDialog() })
-}
-
-/** Timeline marker list panel overlay. */
-@Composable
-fun MarkerListPanelOverlay(
-    state: EditorState,
-    vm: EditorViewModel,
-    onSeekToMarker: (Long) -> Unit
-) {
-    if (!state.markerListVisible) return
-    val project = state.project ?: return
-    MarkerListPanel(
-        markers = project.markers,
-        durationMs = state.durationMs,
-        selectedMarkerId = state.selectedMarkerId,
-        snapToMarkersEnabled = state.snapToMarkersEnabled,
-        onToggleSnapToMarkers = { vm.toggleSnapToMarkers() },
-        onMarkerClick = { id ->
-            vm.seekToMarker(id)
-            project.markers.firstOrNull { it.id == id }?.let { marker ->
-                onSeekToMarker(marker.timeMs)
-            }
-            vm.setMarkerListVisible(false)
-        },
-        onEditMarker = { id -> vm.openMarkerDialog(id, isNew = false) },
-        onDeleteMarker = { id -> vm.deleteMarker(id) },
-        onClose = { vm.setMarkerListVisible(false) }
-    )
-}
-
-/** Timeline marker add/edit dialog overlay. */
-@Composable
-fun MarkerDialogOverlay(
-    state: EditorState,
-    vm: EditorViewModel
-) {
-    val dialogId = state.markerDialogMarkerId ?: return
-    val marker = state.project?.markers?.firstOrNull { it.id == dialogId } ?: return
-    MarkerDialog(
-        marker = marker,
-        isNew = state.markerDialogIsNew,
-        onSave = { name, colorArgb -> vm.saveMarkerDialog(dialogId, name, colorArgb) },
-        onCancel = { vm.cancelMarkerDialog() },
-        onDelete = {
-            vm.deleteMarker(dialogId)
-        }
-    )
 }
 
 /** Keyframe editor bottom-sheet overlay.
@@ -2317,13 +2284,6 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         focused = isTimelineFocusMode,
         onToggleFocus = { onTimelineFocusModeChange(!isTimelineFocusMode) },
         onToggleRippleEditing = { vm.toggleRippleEditing() },
-        onMarkerTap = { id -> vm.openMarkerDialog(id, isNew = false) },
-        onRulerLongPress = { timeMs ->
-            // Land the playhead where the user pressed, then add there.
-            seekPlayerAndState(timeMs)
-            vm.addMarkerAtTime(timeMs)
-        },
-        onOpenMarkerList = { vm.setMarkerListVisible(true) },
         onScrub = { targetMs ->
             val snapped = vm.findMagneticSnapPoint(targetMs)
             seekPlayerAndState(snapped)
@@ -2395,10 +2355,6 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
             vm.moveTextMaskKeyframe(clipId, overlayId, kfId, newTimeMs)
         },
         onSetZoom = { zoom -> vm.setTimelineZoom(zoom) },
-        onAddAdjustmentLayer = { vm.addAdjustmentLayer() },
-        onSelectAdjustmentLayer = { id -> vm.selectAdjustmentLayer(id) },
-        onMoveAdjustmentLayer = { id, offsetMs -> vm.moveAdjustmentLayer(id, offsetMs) },
-        onTrimAdjustmentLayer = { id, offsetMs, durationMs -> vm.setAdjustmentLayerRange(id, offsetMs, durationMs) },
         playerPositionFlow = vm.playerPositionFlow,
         onOpenSpeed = { vm.openSpeedPanel() },
         onOpenTrim = { vm.openTrimPanel() },

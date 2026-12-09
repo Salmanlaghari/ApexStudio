@@ -71,6 +71,101 @@ class MattePostProcessorTest {
         assertEquals(0.5f, MattePostProcessor.sampleBilinear(mask, 2, 2, 0.5f, 0.5f), 0.001f)
     }
 
+    // ---- PR-C: feather band ----
+
+    @Test
+    fun `default feather band is exactly the legacy band`() {
+        val (low, high) = MattePostProcessor.featherBand(MattePostProcessor.DEFAULT_FEATHER_PX)
+        assertEquals(MattePostProcessor.ALPHA_LOW, low)
+        assertEquals(MattePostProcessor.ALPHA_HIGH, high)
+    }
+
+    @Test
+    fun `zero feather narrows the band to a near-hard edge`() {
+        val (low, high) = MattePostProcessor.featherBand(0f)
+        assertEquals(0.49f, low, 0.001f)
+        assertEquals(0.51f, high, 0.001f)
+        assertEquals(0f, MattePostProcessor.alphaForConfidence(0.49f, low, high), 0.001f)
+        assertEquals(0.5f, MattePostProcessor.alphaForConfidence(0.5f, low, high), 0.001f)
+        assertEquals(1f, MattePostProcessor.alphaForConfidence(0.51f, low, high), 0.001f)
+    }
+
+    @Test
+    fun `max feather widens the band but keeps the extremes`() {
+        val (low, high) = MattePostProcessor.featherBand(MattePostProcessor.MAX_FEATHER_PX)
+        assertEquals(0.02f, low, 0.001f)
+        assertEquals(0.98f, high, 0.001f)
+        assertEquals(0f, MattePostProcessor.alphaForConfidence(0f, low, high), 0.001f)
+        assertEquals(0.5f, MattePostProcessor.alphaForConfidence(0.5f, low, high), 0.001f)
+        assertEquals(1f, MattePostProcessor.alphaForConfidence(1f, low, high), 0.001f)
+    }
+
+    @Test
+    fun `wider feather lowers alpha above the band centre and raises it below`() {
+        val (dLow, dHigh) = MattePostProcessor.featherBand(MattePostProcessor.DEFAULT_FEATHER_PX)
+        val (wLow, wHigh) = MattePostProcessor.featherBand(MattePostProcessor.MAX_FEATHER_PX)
+        // Above the old high edge: default is fully opaque, wide feather is not.
+        assertEquals(1f, MattePostProcessor.alphaForConfidence(0.8f, dLow, dHigh), 0.001f)
+        assertTrue(MattePostProcessor.alphaForConfidence(0.8f, wLow, wHigh) < 1f)
+        // Below the old low edge: narrow feather is fully transparent sooner.
+        val (nLow, nHigh) = MattePostProcessor.featherBand(0f)
+        assertEquals(0f, MattePostProcessor.alphaForConfidence(0.4f, nLow, nHigh), 0.001f)
+        assertTrue(MattePostProcessor.alphaForConfidence(0.4f, dLow, dHigh) > 0f)
+    }
+
+    @Test
+    fun `applyMatte with defaulted edge params matches the legacy call byte for byte`() {
+        val pixels = intArrayOf(0xFFFF0000.toInt(), 0xFF00FF00.toInt(), 0xFF0000FF.toInt(), 0xFFFFFFFF.toInt())
+        val confidence = floatArrayOf(1f, 0.5f, 0.5f, 0f)
+        val legacy = MattePostProcessor.applyMatteToPixels(pixels, 4, 1, confidence, 4, 1)
+        val defaulted = MattePostProcessor.applyMatteToPixels(
+            pixels, 4, 1, confidence, 4, 1,
+            featherPx = MattePostProcessor.DEFAULT_FEATHER_PX, spillSuppression = 0f
+        )
+        assertTrue(legacy.contentEquals(defaulted))
+    }
+
+    // ---- PR-C: spill suppression ----
+
+    /** One-pixel frame whose matte alpha is driven by [confidence] (1x1 mask). */
+    private fun singlePixel(pixel: Int, confidence: Float, spill: Float): Int =
+        MattePostProcessor.applyMatteToPixels(
+            intArrayOf(pixel), 1, 1, floatArrayOf(confidence), 1, 1,
+            spillSuppression = spill
+        )[0]
+
+    @Test
+    fun `spill pulls a mid-alpha red pixel toward its luminance by the expected amount`() {
+        // Confidence 0.5 -> alpha 0.5 at the default band, edgeFactor 1,
+        // s = 0.85, luma(255,0,0) = 54.2 -> (84, 46, 46).
+        val out = singlePixel(0xFFFF0000.toInt(), confidence = 0.5f, spill = 1f)
+        assertEquals(127, (out ushr 24) and 0xFF)
+        assertEquals(84, (out ushr 16) and 0xFF)
+        assertEquals(46, (out ushr 8) and 0xFF)
+        assertEquals(46, out and 0xFF)
+    }
+
+    @Test
+    fun `spill leaves opaque and transparent pixels untouched`() {
+        val red = 0xFFFF0000.toInt()
+        assertEquals(0xFF0000, singlePixel(red, confidence = 1f, spill = 1f) and 0x00FFFFFF)
+        assertEquals(0xFF0000, singlePixel(red, confidence = 0f, spill = 1f) and 0x00FFFFFF)
+    }
+
+    @Test
+    fun `zero spill is the identity on edge pixels`() {
+        val red = 0xFFFF0000.toInt()
+        assertEquals(0xFF0000, singlePixel(red, confidence = 0.5f, spill = 0f) and 0x00FFFFFF)
+    }
+
+    @Test
+    fun `spill effect peaks at alpha one half`() {
+        val red = 0xFFFF0000.toInt()
+        val atHalf = 255 - ((singlePixel(red, confidence = 0.5f, spill = 1f) ushr 16) and 0xFF)
+        val nearEdge = 255 - ((singlePixel(red, confidence = 0.41f, spill = 1f) ushr 16) and 0xFF)
+        assertTrue("delta at alpha 0.5 ($atHalf) should exceed delta at alpha ~0.1 ($nearEdge)", atHalf > nearEdge)
+    }
+
     @Test
     fun `applyMatte writes matte alpha and keeps RGB`() {
         // 2x1 frame: left pixel person (mask 1), right pixel background (mask 0).

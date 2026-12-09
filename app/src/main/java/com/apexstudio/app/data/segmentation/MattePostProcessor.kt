@@ -1,5 +1,7 @@
 package com.apexstudio.app.data.segmentation
 
+import kotlin.math.roundToInt
+
 /**
  * Pure matte math for background removal — no Android types, so the
  * whole pipeline is covered by JVM unit tests.
@@ -11,8 +13,9 @@ package com.apexstudio.app.data.segmentation
  *
  * The smoothstep band mirrors the convention already used by
  * ChromaKeyProcessor and MediaPipePortraitEffects (0.35..0.65) so the
- * keying tools feel consistent; PR-C turns the band edges into the
- * per-clip feather controls.
+ * keying tools feel consistent. PR-C turns the band edges into the
+ * per-clip feather control (see [featherBand]) and adds optional
+ * spill suppression on edge pixels (see [applyMatteToPixels]).
  */
 object MattePostProcessor {
 
@@ -36,12 +39,43 @@ object MattePostProcessor {
      */
     const val TEMPORAL_RESET_GAP_MS = 500L
 
+    /**
+     * Feather value (nominal px) whose band is exactly the legacy
+     * [ALPHA_LOW]..[ALPHA_HIGH] band. Matches the default of
+     * BackgroundRemovalSettings.featherPx — keep the two in sync.
+     */
+    const val DEFAULT_FEATHER_PX = 6f
+
+    /** Largest supported feather value; its band is clamped to 0.02..0.98. */
+    const val MAX_FEATHER_PX = 24f
+
+    /**
+     * Maps a feather value to the confidence band (low, high) centred
+     * on 0.5: halfWidth = featherPx / 40, clamped to 0.01..0.48 so the
+     * band never degenerates (divide-by-zero) and never quite swallows
+     * the full 0..1 range. The scale puts slider travel in display-px
+     * terms: a confidence transition spans ~2 mask cells at 256px,
+     * i.e. ~15 display px at 1080p for the default band, and 40px of
+     * feather ≡ the full 0..1 confidence width. The default value
+     * returns the exact legacy constants, bit-for-bit.
+     */
+    fun featherBand(featherPx: Float): Pair<Float, Float> {
+        if (featherPx == DEFAULT_FEATHER_PX) return ALPHA_LOW to ALPHA_HIGH
+        val safe = if (featherPx.isFinite()) featherPx else DEFAULT_FEATHER_PX
+        val halfWidth = (safe / 40f).coerceIn(0.01f, 0.48f)
+        return (0.5f - halfWidth) to (0.5f + halfWidth)
+    }
+
     /** Hermite smoothstep of [confidence] across [ALPHA_LOW]..[ALPHA_HIGH]. */
-    fun alphaForConfidence(confidence: Float): Float {
+    fun alphaForConfidence(confidence: Float): Float =
+        alphaForConfidence(confidence, ALPHA_LOW, ALPHA_HIGH)
+
+    /** Hermite smoothstep of [confidence] across the [low]..[high] band. */
+    fun alphaForConfidence(confidence: Float, low: Float, high: Float): Float {
         val c = confidence.coerceIn(0f, 1f)
-        if (c <= ALPHA_LOW) return 0f
-        if (c >= ALPHA_HIGH) return 1f
-        val t = (c - ALPHA_LOW) / (ALPHA_HIGH - ALPHA_LOW)
+        if (c <= low) return 0f
+        if (c >= high) return 1f
+        val t = (c - low) / (high - low)
         return t * t * (3f - 2f * t)
     }
 
@@ -95,8 +129,22 @@ object MattePostProcessor {
      * [width]*[height]) and returns a NEW pixel array whose alpha
      * channel is the matte and whose RGB is the source pixel
      * unchanged. Background pixels become fully transparent; their
-     * RGB is kept (not zeroed) so a later composite can still use it
-     * for edge colour if PR-C spill handling wants it.
+     * RGB is kept (not zeroed) so a later composite can still use it.
+     *
+     * PR-C edge controls (both default to the pre-PR-C behaviour, so
+     * existing callers are unaffected):
+     * - [featherPx] widens/narrows the confidence→alpha band via
+     *   [featherBand]; the default reproduces the legacy band exactly.
+     * - [spillSuppression] (0..1) reduces background colour spill on
+     *   semi-transparent edge pixels: there is no known background
+     *   colour for a segmentation matte, so spill is treated as excess
+     *   saturation localised at the edge — pixels with 0 < alpha < 1
+     *   are pulled toward their own luminance by
+     *   spill × edgeFactor × 0.85, where edgeFactor = 4α(1−α) peaks
+     *   at α = 0.5 and vanishes at opaque/transparent. Opaque pixels
+     *   are trusted foreground and never touched; transparent pixels
+     *   keep their RGB (compositing discards it anyway). The 0.85 cap
+     *   means even full suppression never fully desaturates an edge.
      */
     fun applyMatteToPixels(
         argbPixels: IntArray,
@@ -104,20 +152,40 @@ object MattePostProcessor {
         height: Int,
         confidence: FloatArray,
         maskWidth: Int,
-        maskHeight: Int
+        maskHeight: Int,
+        featherPx: Float = DEFAULT_FEATHER_PX,
+        spillSuppression: Float = 0f
     ): IntArray {
         require(width > 0 && height > 0 && argbPixels.size == width * height) {
             "Pixel buffer does not match its dimensions"
         }
+        val (bandLow, bandHigh) = featherBand(featherPx)
+        val spill = if (spillSuppression.isFinite()) spillSuppression.coerceIn(0f, 1f) else 0f
         val out = IntArray(argbPixels.size)
         for (y in 0 until height) {
             val v = (y + 0.5f) / height
             for (x in 0 until width) {
                 val u = (x + 0.5f) / width
-                val alpha = alphaForConfidence(sampleBilinear(confidence, maskWidth, maskHeight, u, v))
+                val alpha = alphaForConfidence(
+                    sampleBilinear(confidence, maskWidth, maskHeight, u, v), bandLow, bandHigh
+                )
                 val i = y * width + x
                 val a = (alpha * 255f).toInt().coerceIn(0, 255)
-                out[i] = (a shl 24) or (argbPixels[i] and 0x00FFFFFF)
+                val src = argbPixels[i]
+                out[i] = if (spill > 0f && alpha > 0f && alpha < 1f) {
+                    val r = (src ushr 16) and 0xFF
+                    val g = (src ushr 8) and 0xFF
+                    val b = src and 0xFF
+                    val edgeFactor = 4f * alpha * (1f - alpha)
+                    val s = spill * edgeFactor * 0.85f
+                    val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b
+                    val nr = (r + s * (luma - r)).roundToInt().coerceIn(0, 255)
+                    val ng = (g + s * (luma - g)).roundToInt().coerceIn(0, 255)
+                    val nb = (b + s * (luma - b)).roundToInt().coerceIn(0, 255)
+                    (a shl 24) or (nr shl 16) or (ng shl 8) or nb
+                } else {
+                    (a shl 24) or (src and 0x00FFFFFF)
+                }
             }
         }
         return out

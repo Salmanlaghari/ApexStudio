@@ -2567,6 +2567,14 @@ fun BackgroundRemovalPanelOverlay(
                     val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
                     vm.setBackgroundRemovalEnabled(clipId, enabled)
                 },
+                onFeatherChange = { featherPx ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalFeather(clipId, featherPx)
+                },
+                onSpillSuppressionChange = { spillSuppression ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalSpillSuppression(clipId, spillSuppression)
+                },
                 onClose = { vm.closeBackgroundRemovalPanel() }
             )
         }

@@ -24,6 +24,7 @@ import com.apexstudio.app.data.segmentation.MatteProvider
 import com.apexstudio.app.data.segmentation.MediaPipeMatteProvider
 import com.apexstudio.app.domain.model.ClipTimeMapping
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.sanitized
 import com.apexstudio.app.domain.model.SpeedCurveMath
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -87,7 +88,15 @@ fun BackgroundRemovalMatteOverlay(
     val sourceTimeMs = clip.trimStartMs + ClipTimeMapping.mainSourceOffsetAtOutputMs(clip, localOutputTime)
     val grabKey = if (isPlaying) sourceTimeMs / PLAYING_GRAB_INTERVAL_MS else sourceTimeMs
 
-    val cutout by produceState<Bitmap?>(null, clip.id, clip.uri, grabKey, provider) {
+    // PR-C: edge controls ride along with the clip's settings; a
+    // slider change updates the clip, recomposes this overlay, and
+    // the new values apply to the next grabbed frame — the same
+    // floats the export bake uses (MatteClipBaker), so preview and
+    // export edges match by construction.
+    val edgeSettings = clip.backgroundRemoval.sanitized()
+    val cutout by produceState<Bitmap?>(
+        null, clip.id, clip.uri, grabKey, provider, edgeSettings.featherPx, edgeSettings.spillSuppression
+    ) {
         val activeProvider = provider
         if (activeProvider == null) {
             if (temporal.errorReportedForClipId != clip.id) {
@@ -115,7 +124,9 @@ fun BackgroundRemovalMatteOverlay(
                     frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
                     val cutPixels = MattePostProcessor.applyMatteToPixels(
                         pixels, frame.width, frame.height,
-                        smoothed, matte.maskWidth, matte.maskHeight
+                        smoothed, matte.maskWidth, matte.maskHeight,
+                        featherPx = edgeSettings.featherPx,
+                        spillSuppression = edgeSettings.spillSuppression
                     )
                     Bitmap.createBitmap(cutPixels, frame.width, frame.height, Bitmap.Config.ARGB_8888)
                 } finally {

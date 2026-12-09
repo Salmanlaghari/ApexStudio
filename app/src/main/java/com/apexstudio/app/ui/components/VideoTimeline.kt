@@ -514,6 +514,8 @@ fun VideoTimeline(
     totalDurationMs: Long,
     playheadMs: Long,
     timelineZoom: Float = 1.0f,
+    /** T1a playhead-centric mapping (padding + playhead-anchored zoom). */
+    playheadCentric: Boolean = false,
     selectedClipId: String? = null,
     multiSelectMode: Boolean = false,
     selectedClipIds: Set<String> = emptySet(),
@@ -704,6 +706,19 @@ fun VideoTimeline(
     // Scaling: 54dp/sec at 1x; bounds correspond to the supported 5–2000 ms/px range.
     val secondWidthDp = 54.dp * effectiveZoom
     val msToDp = secondWidthDp.value / 1000f
+    val msToPx = msToDp * density.density
+
+    // T1a: viewport geometry is view state (never EditorState). Measured
+    // via onSizeChanged on the timeline root below; the leading/trailing
+    // pads are half the viewport width so t=0 and t=end can sit under the
+    // fixed centre playhead (PH-7/PH-8). On a viewport-size change the
+    // scroll is re-derived from playheadMs — time is truth, pixels are not.
+    var timelineViewportWidthPx by remember { mutableIntStateOf(0) }
+    val leadingPadPx = if (playheadCentric && timelineViewportWidthPx > 0) {
+        timelineViewportWidthPx / 2
+    } else 0
+    val leadingPadDp = with(density) { leadingPadPx.toDp() }
+    val latestPlayheadMs = rememberUpdatedState(safePlayheadMs)
 
     // Pinch-to-zoom interactive state
     var isPinchZooming by remember { mutableStateOf(false) }
@@ -729,11 +744,20 @@ fun VideoTimeline(
         }
     }
 
-    // Total content width calculation
-    val timelineWidthDp = maxOf(
-        (safeDurationMs * msToDp).dp + 280.dp,
-        800.dp
-    )
+    // Total content width calculation. Playhead-centric: leading pad +
+    // duration + trailing pad (each pad = half the viewport width); the
+    // legacy fixed +280.dp tail is replaced (PH-7/PH-8).
+    val timelineWidthDp = if (playheadCentric) {
+        maxOf(
+            leadingPadDp + (safeDurationMs * msToDp).dp + leadingPadDp,
+            800.dp
+        )
+    } else {
+        maxOf(
+            (safeDurationMs * msToDp).dp + 280.dp,
+            800.dp
+        )
+    }
     val timelineWidthPx = with(density) { timelineWidthDp.toPx() }
 
     // CapCut-style FIXED-CENTRE playhead: while playing, the timeline
@@ -749,12 +773,20 @@ fun VideoTimeline(
         flow.collect { posMs ->
             val viewportWidth = scrollState.viewportSize
             if (viewportWidth <= 0) return@collect
-            val playheadPx = with(density) {
-                (posMs.coerceIn(0L, safeDurationMs) * msToDp).dp.toPx()
-            }.roundToInt()
-            scrollState.scrollTo(
-                centeredTimelineScrollTarget(playheadPx, viewportWidth, scrollState.maxValue)
-            )
+            if (playheadCentric) {
+                scrollState.scrollTo(
+                    scrollPxForPlayhead(
+                        posMs.coerceIn(0L, safeDurationMs), msToPx, viewportWidth, leadingPadPx
+                    ).roundToInt().coerceAtMost(scrollState.maxValue)
+                )
+            } else {
+                val playheadPx = with(density) {
+                    (posMs.coerceIn(0L, safeDurationMs) * msToDp).dp.toPx()
+                }.roundToInt()
+                scrollState.scrollTo(
+                    centeredTimelineScrollTarget(playheadPx, viewportWidth, scrollState.maxValue)
+                )
+            }
         }
     }
     // Snapshot-driven centre: no-flow fallback while playing (centre on
@@ -765,7 +797,10 @@ fun VideoTimeline(
     LaunchedEffect(safePlayheadMs) {
         val viewportWidth = scrollState.viewportSize
         if (viewportWidth <= 0) return@LaunchedEffect
-        val playheadPx = with(density) { (safePlayheadMs * msToDp).dp.toPx() }.roundToInt()
+        // Content-space playhead position; the leading pad shifts it when
+        // the playhead-centric mapping is on.
+        val playheadPx = leadingPadPx +
+            with(density) { (safePlayheadMs * msToDp).dp.toPx() }.roundToInt()
         val offScreen = playheadPx < scrollState.value ||
             playheadPx > scrollState.value + viewportWidth
         if (isPlaying) {
@@ -790,7 +825,8 @@ fun VideoTimeline(
     LaunchedEffect(scrollState.viewportSize) {
         if (isPlaying && scrollState.viewportSize > 0) {
             val playheadX = safePlayheadMs * msToDp
-            val playheadPx = with(density) { playheadX.dp.toPx() }.roundToInt()
+            val playheadPx = leadingPadPx +
+                with(density) { playheadX.dp.toPx() }.roundToInt()
             val viewportWidth = scrollState.viewportSize
             if (playheadPx > scrollState.value + viewportWidth || playheadPx < scrollState.value) {
                 val targetScroll = centeredTimelineScrollTarget(
@@ -800,6 +836,19 @@ fun VideoTimeline(
                 )
                 scrollState.scrollTo(targetScroll)
             }
+        }
+    }
+
+    // T1a: viewport-size (or zoom) change re-derives scroll from the
+    // current playheadMs — time is truth, pixels are not. Skipped during
+    // a pinch (the pinch path sets its own anchored targets).
+    LaunchedEffect(timelineViewportWidthPx, msToPx) {
+        if (playheadCentric && !isPinchZooming && timelineViewportWidthPx > 0) {
+            scrollState.scrollTo(
+                scrollPxForPlayhead(
+                    latestPlayheadMs.value, msToPx, timelineViewportWidthPx, leadingPadPx
+                ).roundToInt().coerceAtMost(scrollState.maxValue)
+            )
         }
     }
 
@@ -816,8 +865,9 @@ fun VideoTimeline(
         if (clip.type != ClipType.OVERLAY) return@LaunchedEffect
         val viewportWidth = scrollState.viewportSize
         if (viewportWidth <= 0) return@LaunchedEffect
-        val clipStartPx = with(density) { (clip.timelineOffsetMs * msToDp).dp.toPx() }.roundToInt()
-        val clipEndPx = with(density) {
+        val clipStartPx = leadingPadPx +
+            with(density) { (clip.timelineOffsetMs * msToDp).dp.toPx() }.roundToInt()
+        val clipEndPx = leadingPadPx + with(density) {
             ((clip.timelineOffsetMs + clip.effectiveDurationMs()) * msToDp).dp.toPx()
         }.roundToInt()
         val scroll = scrollState.value
@@ -856,10 +906,10 @@ fun VideoTimeline(
         // than the viewport), show its start; if the start is
         // already visible and the whole batch fits, scroll minimally
         // to reveal its end.
-        fun clipStartPx(clip: MediaClip) = with(density) {
+        fun clipStartPx(clip: MediaClip) = leadingPadPx + with(density) {
             (clip.timelineOffsetMs * msToDp).dp.toPx()
         }.roundToInt()
-        fun clipEndPx(clip: MediaClip) = with(density) {
+        fun clipEndPx(clip: MediaClip) = leadingPadPx + with(density) {
             ((clip.timelineOffsetMs + clip.effectiveDurationMs()) * msToDp).dp.toPx()
         }.roundToInt()
         val scroll = scrollState.value
@@ -1014,6 +1064,9 @@ fun VideoTimeline(
     BoxWithConstraints(
         modifier = modifier.fillMaxWidth().fillMaxHeight()
             .background(EditorPalette.BgBase)
+            // T1a: measure the timeline root so the half-viewport pads
+            // (and every scroll derived from them) track the real viewport.
+            .onSizeChanged { timelineViewportWidthPx = it.width }
     ) {
         // In compact/landscape layouts let ALL rows scroll vertically,
         // rather than letting a pinned V1 consume the whole track viewport.
@@ -1068,16 +1121,31 @@ fun VideoTimeline(
                                 activeZoomDisplay = targetZoom
                                 latestOnZoomChange.value(targetZoom)
                             }
-                            // Keep the same timeline time under the moving two-finger centroid.
-                            // This equation handles both pinch anchoring and pure two-finger panning.
-                            val desiredScroll = timelineScrollForCentroid(
-                                currentScrollPx = scrollState.value,
-                                previousCentroidX = previousCentroidX,
-                                centroidX = centroidX,
-                                oldZoom = oldZoom,
-                                newZoom = targetZoom,
-                                density = density.density
-                            )
+                            val desiredScroll = if (playheadCentric) {
+                                // ZM-2: zoom anchored on the PLAYHEAD — the
+                                // playhead time is invariant across the pinch;
+                                // the centroid position no longer anchors.
+                                val viewportDp = viewportWidthDp.value.roundToInt()
+                                (anchoredZoomScroll(
+                                    oldZoom = oldZoom,
+                                    newZoom = targetZoom,
+                                    playheadMs = latestPlayheadMs.value,
+                                    viewportPx = viewportDp,
+                                    leadingPadPx = viewportDp / 2
+                                ) * density.density).roundToInt()
+                                    .coerceAtMost(scrollState.maxValue)
+                            } else {
+                                // Keep the same timeline time under the moving two-finger centroid.
+                                // This equation handles both pinch anchoring and pure two-finger panning.
+                                timelineScrollForCentroid(
+                                    currentScrollPx = scrollState.value,
+                                    previousCentroidX = previousCentroidX,
+                                    centroidX = centroidX,
+                                    oldZoom = oldZoom,
+                                    newZoom = targetZoom,
+                                    density = density.density
+                                )
+                            }
                             pinchScrollTargets.trySend(desiredScroll)
                         },
                         onPinchEnd = {
@@ -1144,7 +1212,7 @@ fun VideoTimeline(
                         .fillMaxWidth()
                         .height(fixedHeaderHeight.dp)
                         .clipToBounds()
-                        .pointerInput(safeDurationMs, msToDp, scrollState, rulerHeight) {
+                        .pointerInput(safeDurationMs, msToDp, scrollState, rulerHeight, leadingPadPx) {
                             val pointerScope = this
                             // The ruler is a translated, unbounded child; receive taps in viewport coordinates.
                             val rulerBottomPx = rulerHeight.value * pointerScope.density
@@ -1160,10 +1228,16 @@ fun VideoTimeline(
                                 position.y
                             )
 
-                            fun scrubAt(contentPosition: Offset) {
-                                val scrubMs = ((contentPosition.x / pointerScope.density) / msToDp)
+                            // Content x → time. With the playhead-centric
+                            // pad, t=0 sits leadingPadPx into the content,
+                            // so the pad is subtracted exactly here (and in
+                            // the marker hit test below) — nowhere else.
+                            fun contentMs(contentX: Float): Long =
+                                (((contentX - leadingPadPx) / pointerScope.density) / msToDp)
                                     .toLong().coerceIn(0L, safeDurationMs)
-                                rulerScrubAction.value(scrubMs)
+
+                            fun scrubAt(contentPosition: Offset) {
+                                rulerScrubAction.value(contentMs(contentPosition.x))
                             }
 
                             fun flushPendingTap() {
@@ -1198,7 +1272,8 @@ fun VideoTimeline(
                                     val hitMarkerId = markersState.value
                                         .map { marker ->
                                             marker.id to abs(
-                                                marker.timeMs * msToDp * pointerScope.density -
+                                                leadingPadPx +
+                                                    marker.timeMs * msToDp * pointerScope.density -
                                                     downContentPosition.x
                                             )
                                         }
@@ -1226,9 +1301,9 @@ fun VideoTimeline(
                                                 if (hitMarkerId != null) {
                                                     markerTapAction.value(hitMarkerId)
                                                 } else {
-                                                    val pressMs = ((downContentPosition.x / pointerScope.density) / msToDp)
-                                                        .toLong().coerceIn(0L, safeDurationMs)
-                                                    rulerLongPressAction.value(pressMs)
+                                                    rulerLongPressAction.value(
+                                                        contentMs(downContentPosition.x)
+                                                    )
                                                 }
                                                 continue
                                             }
@@ -1329,7 +1404,10 @@ fun VideoTimeline(
                             .height(fixedHeaderHeight.dp)
                             .graphicsLayer { translationX = -scrollState.value.toFloat() }
                     ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
+                        // T1a: the leading pad is applied ONCE here (and
+                        // once in the support-lane root below) so ruler,
+                        // V1 and waveform all shift together.
+                        Column(modifier = Modifier.fillMaxSize().padding(start = leadingPadDp)) {
                             // TRACK 0: Time Ruler & Beat Markers
                             TimelineTimeRuler(
                                 durationMs = safeDurationMs,
@@ -1510,7 +1588,9 @@ fun VideoTimeline(
                                 // 4dp gap between the pinned V1 row and
                                 // the first scrolling row (was the
                                 // Column's spacedBy before the split).
-                                .padding(top = 10.dp),
+                                // T1a: leading pad applied once at this
+                                // content root (see pinned header above).
+                                .padding(top = 10.dp, start = leadingPadDp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
 
@@ -1784,6 +1864,8 @@ fun VideoTimeline(
                     fallbackMs = safePlayheadMs,
                     durationMs = safeDurationMs,
                     msToDp = msToDp,
+                    leadingPadDp = leadingPadDp,
+                    brightLine = playheadCentric,
                     isSnapped = isPlayheadSnapped,
                     // Provider, not a snapshot read: reading
                     // scrollState.value here would recompose the whole
@@ -2026,6 +2108,7 @@ fun VideoTimeline(
         totalDurationMs = state.durationMs,
         playheadMs = state.playerPositionMs,
         timelineZoom = state.timelineZoom,
+        playheadCentric = state.timelinePlayheadCentric,
         selectedClipId = state.selectedClipId,
         multiSelectMode = state.multiSelectMode,
         selectedClipIds = state.selectedClipIds,
@@ -2274,6 +2357,28 @@ private fun TimelineTimeRuler(
                         style = labelStyle,
                         modifier = Modifier.testTag("timeline-ruler-label-$sec")
                     )
+                }
+            }
+
+            // RU-3: at frame-level zoom (≥320 dp/s, reachable since the
+            // T1a zoom-cap raise) add sub-second labels at the half-second
+            // ticks so precision editing has a numeric readout.
+            if (secondWidthDp >= 320.dp) {
+                for (sec in 0..totalSec) {
+                    val halfMs = sec * 1000L + 500L
+                    if (halfMs > durationMs) break
+                    Box(
+                        modifier = Modifier
+                            .offset(x = (halfMs * msToDp).dp)
+                            .padding(start = 2.dp, top = 14.dp)
+                    ) {
+                        Text(
+                            text = "${TimeFormat.msToShort(halfMs)}.5",
+                            color = TIMELINE_RULER_LABEL_COLOR.copy(alpha = 0.75f),
+                            style = labelStyle,
+                            modifier = Modifier.testTag("timeline-ruler-label-half-$sec")
+                        )
+                    }
                 }
             }
 
@@ -4704,19 +4809,31 @@ private fun TimelinePlayhead(
     onScrub: (Long) -> Unit,
     msToDp: Float,
     isSnapped: Boolean = false,
+    brightLine: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     // A fine white cursor with a cyan locator cap; seeking stays on the ruler.
+    // Playhead-centric (PH-4/RU-7): bright white full-height line with a
+    // proper ruler-band cap, so the line is visible on the dark canvas.
     Box(
         modifier = modifier
             .offset(x = playheadX - 1.dp)
             .width(2.dp)
             .fillMaxHeight()
             .zIndex(200f)
-            .background(if (isSnapped) Color(0xFF00A99D) else Color(0xFF111827))
+            .background(
+                when {
+                    isSnapped -> Color(0xFF00A99D)
+                    brightLine -> Color.White
+                    else -> Color(0xFF111827)
+                }
+            )
     ) {
-        Box(Modifier.align(Alignment.TopCenter).size(8.dp, 5.dp)
-            .background(Color(0xFF00A99D), RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp)))
+        Box(Modifier.align(Alignment.TopCenter)
+            .size(if (brightLine) 12.dp else 8.dp, if (brightLine) 8.dp else 5.dp)
+            .background(
+                if (brightLine && !isSnapped) Color.White else Color(0xFF00A99D),
+                RoundedCornerShape(bottomStart = 2.dp, bottomEnd = 2.dp)))
     }
 }
 
@@ -4731,6 +4848,8 @@ private fun TimelinePlayheadOverlay(
     fallbackMs: Long,
     durationMs: Long,
     msToDp: Float,
+    leadingPadDp: Dp = 0.dp,
+    brightLine: Boolean = false,
     isSnapped: Boolean = false,
     // Horizontal scroll offset (px) provider of the canvas. The overlay
     // sits at canvas-root level (not inside the scrolled content), so
@@ -4759,11 +4878,14 @@ private fun TimelinePlayheadOverlay(
     // layer translation below, so scrolling never recomposes this.
     Box(modifier = Modifier.graphicsLayer { translationX = -scrollOffsetPx() }) {
         TimelinePlayhead(
-            playheadX = (posMs * msToDp).dp,
+            // Content-space X: with the T1a pad, t=0 sits leadingPadDp
+            // into the content; legacy callers pass 0.
+            playheadX = leadingPadDp + (posMs * msToDp).dp,
             playheadMs = posMs,
             onScrub = {},
             msToDp = msToDp,
             isSnapped = isSnapped,
+            brightLine = brightLine,
             modifier = modifier
         )
     }

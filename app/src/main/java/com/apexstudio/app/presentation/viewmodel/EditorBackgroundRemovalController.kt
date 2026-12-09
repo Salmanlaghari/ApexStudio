@@ -2,6 +2,7 @@ package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.sanitized
 import kotlinx.coroutines.flow.update
 
 // ---------------------------------------------------------------------------
@@ -38,6 +39,20 @@ fun MediaClip.isBackgroundRemovalSupported(): Boolean =
 fun EditorViewModel.setBackgroundRemovalEnabled(clipId: String, enabled: Boolean) {
     _state.update { it.copy(backgroundRemovalPreviewError = null) }
     updateClip(clipId) { clip -> clip.copy(backgroundRemoval = clip.backgroundRemoval.copy(enabled = enabled)) }
+}
+
+/** PR-C edge feather (nominal px, sanitized to 0..24 on write). */
+fun EditorViewModel.setBackgroundRemovalFeather(clipId: String, featherPx: Float) {
+    updateClip(clipId) { clip ->
+        clip.copy(backgroundRemoval = clip.backgroundRemoval.copy(featherPx = featherPx).sanitized())
+    }
+}
+
+/** PR-C spill suppression (sanitized to 0..1 on write). */
+fun EditorViewModel.setBackgroundRemovalSpillSuppression(clipId: String, spillSuppression: Float) {
+    updateClip(clipId) { clip ->
+        clip.copy(backgroundRemoval = clip.backgroundRemoval.copy(spillSuppression = spillSuppression).sanitized())
+    }
 }
 
 /** Records a preview-matte failure so the panel can explain the fallback to raw video. */

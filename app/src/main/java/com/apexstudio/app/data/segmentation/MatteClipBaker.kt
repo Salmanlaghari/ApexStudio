@@ -19,6 +19,8 @@ import android.os.SystemClock
 import android.util.Log
 import com.apexstudio.app.data.background.publishBackgroundOutput
 import com.apexstudio.app.data.photoedit.PhotoVideoEncoder
+import com.apexstudio.app.domain.model.BackgroundRemovalSettings
+import com.apexstudio.app.domain.model.sanitized
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -99,6 +101,11 @@ object MatteClipBaker {
      *
      * @param provider caller-owned; used but never closed.
      * @param onProgress 0..1, throttled to ~4 emissions/second.
+     * @param settings PR-C edge controls; only featherPx /
+     *   spillSuppression are read here (whether the clip is enabled
+     *   is the coordinator's concern). Sanitized on entry so a
+     *   hand-edited project file cannot reach the matte math
+     *   out-of-range. The default reproduces the PR-B bake exactly.
      * @throws Exception with a user-readable message on failure.
      */
     suspend fun bake(
@@ -106,8 +113,10 @@ object MatteClipBaker {
         sourceUri: String,
         provider: MatteProvider,
         outputFile: File,
-        onProgress: (Float) -> Unit = {}
+        onProgress: (Float) -> Unit = {},
+        settings: BackgroundRemovalSettings = BackgroundRemovalSettings()
     ): BakedMatteClip = withContext(bakeDispatcher) {
+        val edgeSettings = settings.sanitized()
         val appContext = context.applicationContext
         val outputDirectory = outputFile.parentFile
             ?: throw IllegalArgumentException("Output file needs a parent directory.")
@@ -390,7 +399,9 @@ object MatteClipBaker {
                                                 working.getPixels(sourcePixels, 0, outW, 0, 0, outW, outH)
                                                 val cutout = MattePostProcessor.applyMatteToPixels(
                                                     sourcePixels, outW, outH,
-                                                    smoothed, result.maskWidth, result.maskHeight
+                                                    smoothed, result.maskWidth, result.maskHeight,
+                                                    featherPx = edgeSettings.featherPx,
+                                                    spillSuppression = edgeSettings.spillSuppression
                                                 )
                                                 val flat = MatteCompositor.compositeOverSolid(
                                                     cutout, MatteCompositor.DEFAULT_BACKDROP_ARGB

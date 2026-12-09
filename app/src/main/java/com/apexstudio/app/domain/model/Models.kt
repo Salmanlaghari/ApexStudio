@@ -899,15 +899,33 @@ enum class SpeedCurve {
  * Per-clip background-removal settings (Workstream E, PR-A).
  * Persisted on [MediaClip.backgroundRemoval].
  *
- * PR-A carries only the enable toggle: the preview shows the
- * segmented person over a backdrop (see BackgroundRemovalMatteOverlay)
- * and export is blocked while it is on. PR-C adds edge feather /
- * spill fields here — with defaults, the same way this class itself
- * is defaulted on the clip, so project JSON stays compatible.
+ * PR-A carried only the enable toggle. PR-C adds the edge controls
+ * below — defaulted, the same way this class itself is defaulted on
+ * the clip, so project JSON saved before PR-C deserialises with
+ * exactly the pre-PR-C behaviour:
+ * - [featherPx] default (6) maps to the original 0.35..0.65
+ *   confidence→alpha smoothstep band in MattePostProcessor.
+ * - [spillSuppression] default (0) means no spill processing at
+ *   all, as in PR-A/PR-B. (Unlike ChromaKeySettings' 0.5 default:
+ *   chroma key knows its background colour, segmentation does not,
+ *   so spill suppression here is opt-in remediation only.)
+ *
+ * Use [sanitized] before processing: it clamps every knob so the
+ * matte pipeline never sees an out-of-range or non-finite value.
  */
 @Serializable
 data class BackgroundRemovalSettings(
-    val enabled: Boolean = false
+    val enabled: Boolean = false,
+    /** Edge feather, nominal px 0..24; 6 reproduces the legacy smoothstep band. */
+    val featherPx: Float = 6f,
+    /** Colour-spill suppression on matte edge pixels, 0..1; 0 = off (legacy). */
+    val spillSuppression: Float = 0f
+)
+
+/** Clamped copy: feather is 0..24, spill is 0..1; non-finite values fall back to the defaults. */
+fun BackgroundRemovalSettings.sanitized(): BackgroundRemovalSettings = copy(
+    featherPx = featherPx.takeIf { it.isFinite() }?.coerceIn(0f, 24f) ?: 6f,
+    spillSuppression = spillSuppression.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
 )
 
 /**

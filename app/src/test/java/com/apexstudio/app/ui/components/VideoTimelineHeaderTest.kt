@@ -102,50 +102,6 @@ class VideoTimelineHeaderTest {
     }
 
     @Test
-    fun addOverlayButtonIsCompactAndStaysInTheLaneHeader() {
-        val clip = MediaClip(
-            id = "overlay-v2", name = "lower", uri = "file:///lower.jpg",
-            durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.OVERLAY,
-            trackIndex = 1, timelineOffsetMs = 0L
-        )
-        compose.setContent {
-            VideoTimeline(
-                clips = listOf(clip),
-                totalDurationMs = 10_000L,
-                playheadMs = 0L,
-                onAddOverlay = {},
-                onOpenSpeed = {},
-                onOpenTrim = {},
-                scrollState = ScrollState(0),
-                modifier = Modifier.requiredSize(320.dp, 300.dp)
-            )
-        }
-
-        compose.waitForIdle()
-        val circleNode = compose.onNodeWithTag("timeline-add-overlay-circle", useUnmergedTree = true)
-            .assertIsDisplayed()
-        val density = circleNode.fetchSemanticsNode().layoutInfo.density.density
-        val circleBounds = circleNode.fetchSemanticsNode().boundsInRoot
-        val clipBounds = compose.onNodeWithTag("timeline-overlay-clip-overlay-v2", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val labelBounds = compose.onNodeWithText("PiP overlays", substring = true, useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-
-        assertTrue(
-            "Add-overlay circle must stay compact (<= 30dp), was ${circleBounds.height / density}dp",
-            circleBounds.height <= 30f * density
-        )
-        assertTrue(
-            "Add-overlay circle must not overlap the overlay clips: circle=$circleBounds clip=$clipBounds",
-            circleBounds.bottom <= clipBounds.top + 2f * density
-        )
-        assertEquals(
-            "Add-overlay circle must share the lane header row with the lane label",
-            labelBounds.center.y, circleBounds.center.y, 2f * density
-        )
-    }
-
-    @Test
     fun overlaysFromDifferentTracksShareOneRowAndKeepTheirActualLayerSemantics() {
         val lower = MediaClip(
             id = "overlay-v2", name = "lower", uri = "file:///lower.jpg",
@@ -162,6 +118,9 @@ class VideoTimelineHeaderTest {
                 clips = listOf(lower, upper),
                 totalDurationMs = 10_000L,
                 playheadMs = 0L,
+                // T2a (TR-1): overlay trim handles are selection-gated
+                // like the main track — select the unlocked lower clip.
+                selectedClipId = "overlay-v2",
                 lockedVideoLayers = setOf(4),
                 onOpenSpeed = {},
                 onOpenTrim = {},

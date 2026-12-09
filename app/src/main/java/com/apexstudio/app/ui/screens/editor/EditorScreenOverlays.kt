@@ -2394,12 +2394,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         },
         onScrubActiveChange = onScrubActiveChange,
         onSelectClip = { id ->
+            // T2a (PH-11 / Invariant 3): selection NEVER seeks. Tapping a
+            // clip only selects it — the playhead and preview stay put.
+            // Explicit seeks survive only for keyframe-diamond taps and
+            // marker taps.
             vm.selectClip(id)
-            val clips = state.project?.clips.orEmpty()
-            val clip = clips.firstOrNull { it.id == id && it.trackIndex == 0 && (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE) }
-            if (clip != null && timelinePreviewClip(clips, vm.playerPositionFlow.value)?.id != clip.id) {
-                seekPlayerAndState(com.apexstudio.app.domain.model.SpeedCurveMath.timelineStartMsForClip(clips, clip))
-            }
         },
         // Tapping empty timeline space clears the selection (hides the
         // clip action bar again).
@@ -2472,11 +2471,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onOpenFilter = { vm.openFilterPanel() },
         onOpenAdjust = { vm.openAdjustmentsPanel() },
         onSelectTextOverlay = { ownerId, overlayId ->
+            // T2a (PH-11 / Invariant 3): select only — no seek to the
+            // overlay's range start.
             vm.selectClip(ownerId)
             vm.selectTextOverlay(overlayId)
-            vm.textOverlayProjectRange(overlayId)?.let { range ->
-                if (state.playerPositionMs !in range.startMs until range.endMs) seekPlayerAndState(range.startMs)
-            }
         },
         onSetTextOverlayRange = { ownerId, overlayId, start, end ->
             vm.updateTextOverlayProjectRange(overlayId, start, end, ownerClipId = ownerId)
@@ -2690,14 +2688,6 @@ fun BackgroundRemovalPanelOverlay(
                 onToggle = { enabled ->
                     val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
                     vm.setBackgroundRemovalEnabled(clipId, enabled)
-                },
-                onFeatherChange = { featherPx ->
-                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
-                    vm.setBackgroundRemovalFeather(clipId, featherPx)
-                },
-                onSpillSuppressionChange = { spillSuppression ->
-                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
-                    vm.setBackgroundRemovalSpillSuppression(clipId, spillSuppression)
                 },
                 onClose = { vm.closeBackgroundRemovalPanel() }
             )

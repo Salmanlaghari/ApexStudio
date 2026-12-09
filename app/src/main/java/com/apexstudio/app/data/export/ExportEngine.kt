@@ -424,7 +424,8 @@ class ExportEngine(private val context: Context) {
     fun startProjectExport(
         clips: List<MediaClip>,
         config: ExportConfig,
-        outputFileName: String = "apex_studio_project_export.mp4"
+        outputFileName: String = "apex_studio_project_export.mp4",
+        outputDirectory: File? = null
     ) {
         val run = ProjectExportRun()
         synchronized(projectRunLock) {
@@ -485,7 +486,13 @@ class ExportEngine(private val context: Context) {
                             config.downloadedFxEffectId,
                             config.downloadedFxEffect
                         )
-                    val outputDir = File(context.getExternalFilesDir(null), "ApexStudio_Exports")
+                    // Default destination is the user-visible exports
+                    // folder; compound-clip nesting passes its own
+                    // app-private directory (filesDir/projects/<id>/nested)
+                    // so the intermediate render is published there with
+                    // the same temp-file + atomic-rename discipline.
+                    val outputDir = outputDirectory
+                        ?: File(context.getExternalFilesDir(null), "ApexStudio_Exports")
                     if (!outputDir.exists() && !outputDir.mkdirs()) {
                         throw IllegalStateException("Cannot create project export directory")
                     }

@@ -676,6 +676,8 @@ internal fun EditorViewModel.persistProject(
     }
     // Freeze-frame orphan GC on save (undo/redo snapshots keep their files).
     collectFreezeFrameOrphans(stamped)
+    // Nested-clip orphan GC on save (same undo/redo reference rule).
+    collectNestedClipOrphans(stamped)
     viewModelScope.launch {
         try {
             repo.saveProject(stamped)

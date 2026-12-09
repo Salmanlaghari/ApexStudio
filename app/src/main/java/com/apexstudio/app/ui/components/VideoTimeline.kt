@@ -564,6 +564,7 @@ fun VideoTimeline(
     onDeleteClips: (Set<String>) -> Unit = {},
     onDuplicateSelectedClips: () -> Unit = {},
     onGroupSelectedClips: () -> Unit = {},
+    onNestSelectedClips: () -> Unit = {},
     onAutoCutSelected: () -> Unit = {},
     autoCutAvailable: Boolean = false,
     onApplySpeedToSelectedClips: (Float) -> Unit = {},
@@ -1777,6 +1778,7 @@ fun VideoTimeline(
                     )
                     DropdownMenuItem(text = { Text("Duplicate selected") }, onClick = { actionsExpanded = false; onDuplicateSelectedClips() }, modifier = Modifier.testTag("timeline-action-duplicate"))
                     DropdownMenuItem(text = { Text("Group selected") }, onClick = { actionsExpanded = false; onGroupSelectedClips() }, modifier = Modifier.testTag("timeline-action-group"))
+                    DropdownMenuItem(text = { Text("Nest selected (flatten)") }, onClick = { actionsExpanded = false; onNestSelectedClips() }, modifier = Modifier.testTag("timeline-action-nest"))
                     DropdownMenuItem(text = { Text("Delete selected") }, onClick = { actionsExpanded = false; onDeleteClips(selectedClipIds); onClearMultiSelection() }, modifier = Modifier.testTag("timeline-action-delete"))
                     Text("Speed", color = Color(0xFF64748B), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     listOf(0.5f, 1f, 1.5f, 2f).forEach { speed ->
@@ -1847,6 +1849,7 @@ fun VideoTimeline(
     onDeleteClips: (Set<String>) -> Unit = {},
     onDuplicateSelectedClips: () -> Unit = {},
     onGroupSelectedClips: () -> Unit = {},
+    onNestSelectedClips: () -> Unit = {},
     onApplySpeedToSelectedClips: (Float) -> Unit = {},
     onApplyFilterToSelectedClips: (GpuFilterConfig) -> Unit = {},
     onApplyLutToSelectedClips: (String, Float) -> Unit = { _, _ -> },
@@ -1989,6 +1992,7 @@ fun VideoTimeline(
         onDeleteClips = onDeleteClips,
         onDuplicateSelectedClips = onDuplicateSelectedClips,
         onGroupSelectedClips = onGroupSelectedClips,
+        onNestSelectedClips = onNestSelectedClips,
         onApplySpeedToSelectedClips = onApplySpeedToSelectedClips,
         onApplyFilterToSelectedClips = onApplyFilterToSelectedClips,
         onApplyLutToSelectedClips = onApplyLutToSelectedClips,

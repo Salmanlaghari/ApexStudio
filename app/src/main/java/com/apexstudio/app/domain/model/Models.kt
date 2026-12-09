@@ -345,7 +345,18 @@ data class MediaClip(
     // Both default to null so older project JSON deserialises unchanged,
     // and ordinary photo clips are unaffected.
     val frozenSourceUri: String? = null,
-    val frozenAtSourceTimeMs: Long? = null
+    val frozenAtSourceTimeMs: Long? = null,
+    // Compound clip (flatten-on-nest) provenance. A nested clip is an
+    // ordinary VIDEO clip whose [uri] is an intermediate render of a
+    // flattened sub-timeline, stored in app-private project storage
+    // (filesDir/projects/<projectId>/nested/). [nestedRenderedFileName]
+    // is the basename of that rendered file (used by orphan collection);
+    // [nestedSourceClipIds] are the clips that were flattened, kept as
+    // provenance only — v1 has no un-nest or sub-timeline re-entry.
+    // All default so older project JSON deserialises unchanged.
+    val nestedRenderedFileName: String? = null,
+    val nestedSourceClipIds: List<String> = emptyList(),
+    val nestedSourceSpanDurationMs: Long? = null
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze
@@ -354,6 +365,14 @@ data class MediaClip(
      */
     val isFreezeFrame: Boolean
         get() = type == ClipType.IMAGE && frozenSourceUri != null
+
+    /**
+     * True only for a nested (flattened compound) clip. Computed (not
+     * stored) so serialization can never drift out of sync with
+     * [nestedRenderedFileName].
+     */
+    val isNestedClip: Boolean
+        get() = type == ClipType.VIDEO && nestedRenderedFileName != null
     /**
      * True when this overlay clip (type == [ClipType.OVERLAY]) should be
      * visible at [timeMs] on the timeline: from its [timelineOffsetMs]

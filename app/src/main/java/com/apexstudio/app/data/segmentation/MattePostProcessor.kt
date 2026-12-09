@@ -50,7 +50,13 @@ object MattePostProcessor {
     /** Largest supported feather value; its band is clamped to 0.02..0.98. */
     const val MAX_FEATHER_PX = 24f
 
-    /** Tolerance for treating a feather value as the default (see [featherBand]). */
+    /**
+     * Tolerance for treating a feather value as the default (see
+     * [featherBand]). 0.0001 is far larger than any float error from
+     * slider/JSON round-trips (~1e-7 at this magnitude) and far
+     * smaller than the least meaningful feather difference (0.01 px
+     * shifts the band edge by 0.00025), so only true defaults match.
+     */
     const val FEATHER_DEFAULT_TOLERANCE = 0.0001f
 
     /**
@@ -197,7 +203,7 @@ object MattePostProcessor {
                     val b = src and 0xFF
                     val edgeFactor = 4f * alpha * (1f - alpha)
                     val s = spill * edgeFactor * SPILL_MAX_EFFECT
-                    val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b
+                    val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b // Rec. 709 luma weights
                     val nr = (r + s * (luma - r)).roundToInt().coerceIn(0, 255)
                     val ng = (g + s * (luma - g)).roundToInt().coerceIn(0, 255)
                     val nb = (b + s * (luma - b)).roundToInt().coerceIn(0, 255)

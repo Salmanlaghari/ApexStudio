@@ -9,9 +9,13 @@ enum class ProjectSaveStatus {
     ERROR
 }
 
-/** Timeline scale bounds: approximately 5 ms/px at max and 2000 ms/px at min (54 dp/s base). */
+/**
+ * Timeline scale bounds (54 dp/s base): min ≈ 0.54 dp/s, max ≈ 540 dp/s.
+ * Max zoom reaches frame-level editing: at ≥320 dp/s the ruler's frame
+ * ticks render (RU-3); the previous 3.7 cap (~200 dp/s) left them dead code.
+ */
 const val TIMELINE_MIN_ZOOM: Float = 0.01f
-const val TIMELINE_MAX_ZOOM: Float = 3.7f
+const val TIMELINE_MAX_ZOOM: Float = 10.0f
 
 data class EditorState(
     val project: Project? = null,
@@ -313,7 +317,16 @@ data class EditorState(
     // The project is only mutated after the render succeeds.
     val nestInProgress: Boolean = false,
     val nestProgress: Float = 0f,
-    val nestMessage: String? = null
+    val nestMessage: String? = null,
+    /**
+     * Timeline overhaul T1 (playhead-centric model): when on, the timeline
+     * uses the single time↔scroll mapping in TimelineViewportMath — half-
+     * viewport leading/trailing padding so t=0 and t=end can sit under the
+     * fixed centre playhead, and pinch zoom anchored on the playhead time.
+     * Kept as a flag for rollback; T1b completes the model (scrub
+     * unification + playback driver) behind the same flag.
+     */
+    val timelinePlayheadCentric: Boolean = true
 ) {
     companion object {
         /** Manifest category id selected when a new editor state is created. */

@@ -80,4 +80,81 @@ class TimelineViewportMathTest {
     fun `invalid scale does not produce a negative scroll`() {
         assertEquals(0, timelineScrollForCentroid(0, 50f, 90f, 0f, 1f, 1f))
     }
+
+    // ---- T1a playhead-centric mapping ----
+
+    @Test
+    fun `playhead mapping round-trips across zooms and viewport pads`() {
+        val density = 2f
+        for (zoom in listOf(0.01f, 0.1f, 0.5f, 1f, 2f, 3.7f, 10f)) {
+            val msToPx = 54f * zoom / 1000f * density
+            for (viewportPx in listOf(200, 360, 720, 1080)) {
+                val pad = viewportPx / 2
+                for (timeMs in listOf(0L, 1L, 500L, 5_000L, 61_000L, 600_000L)) {
+                    val scroll = scrollPxForPlayhead(timeMs, msToPx, viewportPx, pad)
+                    assertEquals(
+                        "zoom=$zoom viewport=$viewportPx time=$timeMs",
+                        timeMs,
+                        playheadMsAtCentre(scroll, msToPx, pad)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `project start and end both reach the centre playhead`() {
+        val viewportPx = 1080
+        val pad = viewportPx / 2
+        val msToPx = 54f / 1000f * 2f
+        val durationMs = 120_000L
+
+        // t=0: scroll 0 (pad == half viewport, so the pads cancel).
+        assertEquals(0f, scrollPxForPlayhead(0L, msToPx, viewportPx, pad), 0.001f)
+        // t=end: scroll equals the padded content's max scroll
+        // (duration + 2*pad - viewport = duration at this scale).
+        val endScroll = scrollPxForPlayhead(durationMs, msToPx, viewportPx, pad)
+        assertEquals(durationMs * msToPx, endScroll, 0.01f)
+        assertEquals(durationMs, playheadMsAtCentre(endScroll, msToPx, pad))
+    }
+
+    @Test
+    fun `playhead mapping clamps at zero and rejects invalid input`() {
+        assertEquals(0f, scrollPxForPlayhead(-5_000L, 0.054f, 720, 360), 0.001f)
+        assertEquals(0L, playheadMsAtCentre(-100f, 0.054f, 360))
+        assertEquals(0f, scrollPxForPlayhead(1_000L, 0f, 720, 360), 0.001f)
+        assertEquals(0f, scrollPxForPlayhead(1_000L, Float.NaN, 720, 360), 0.001f)
+        assertEquals(0f, scrollPxForPlayhead(1_000L, 0.054f, 0, 360), 0.001f)
+        assertEquals(0L, playheadMsAtCentre(100f, 0f, 360))
+        assertEquals(0L, playheadMsAtCentre(Float.NaN, 0.054f, 360))
+    }
+
+    @Test
+    fun `anchored zoom keeps the playhead time invariant`() {
+        val viewportDp = 360
+        val pad = viewportDp / 2
+        for (playheadMs in listOf(0L, 250L, 3_000L, 45_000L, 300_000L)) {
+            for ((oldZoom, newZoom) in listOf(1f to 2f, 1f to 10f, 3.7f to 10f, 10f to 0.5f, 0.01f to 1f)) {
+                val scroll = anchoredZoomScroll(oldZoom, newZoom, playheadMs, viewportDp, pad)
+                val newMsToDp = 54f * newZoom / 1000f
+                assertEquals(
+                    "playhead=$playheadMs $oldZoom->$newZoom",
+                    playheadMs,
+                    playheadMsAtCentre(scroll, newMsToDp, pad)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `anchored zoom rejects invalid zoom values`() {
+        assertEquals(0f, anchoredZoomScroll(0f, 1f, 1_000L, 360, 180), 0.001f)
+        assertEquals(0f, anchoredZoomScroll(1f, Float.NaN, 1_000L, 360, 180), 0.001f)
+    }
+
+    @Test
+    fun `max zoom reaches the ruler frame-tick threshold`() {
+        // RU-3: frame ticks draw at >= 320 dp/s; max zoom must exceed it.
+        assertTrue(54f * com.apexstudio.app.presentation.state.TIMELINE_MAX_ZOOM >= 320f)
+    }
 }

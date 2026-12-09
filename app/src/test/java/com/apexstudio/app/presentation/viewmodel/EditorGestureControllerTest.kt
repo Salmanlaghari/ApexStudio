@@ -45,7 +45,10 @@ class EditorGestureControllerTest {
     }
 
     @Test fun zoomIsBoundedTimelineOnlyAndAvoidsNoOpUpdates() {
-        assertEquals(TIMELINE_MAX_ZOOM, GestureEditPlanner.timelineZoom(3.5f, 1.25f)!!, 0f)
+        // T1a raised TIMELINE_MAX_ZOOM to 10f: 3.5 * 1.25 = 4.375 is now in range…
+        assertEquals(4.375f, GestureEditPlanner.timelineZoom(3.5f, 1.25f)!!, 0f)
+        // …and the clamp now engages above the new cap (9 * 1.25 = 11.25).
+        assertEquals(TIMELINE_MAX_ZOOM, GestureEditPlanner.timelineZoom(9f, 1.25f)!!, 0f)
         assertEquals(TIMELINE_MIN_ZOOM, GestureEditPlanner.timelineZoom(.011f, .8f)!!, 0f)
         assertNull(GestureEditPlanner.timelineZoom(1f, 1f))
     }

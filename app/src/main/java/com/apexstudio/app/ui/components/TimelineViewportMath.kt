@@ -2,6 +2,10 @@ package com.apexstudio.app.ui.components
 
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+
+/** Base timeline scale at 1x zoom, in dp per second. */
+internal const val TIMELINE_BASE_SECOND_WIDTH_DP: Float = 54f
 
 private val TIMELINE_RULER_LABEL_STEPS_SECONDS = intArrayOf(
     1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1_800, 3_600, 7_200,
@@ -24,6 +28,74 @@ internal fun timelineRulerLabelStepSeconds(
         .toInt()
         .coerceAtLeast(baselineStep)
     return TIMELINE_RULER_LABEL_STEPS_SECONDS.firstOrNull { it >= requiredStep } ?: requiredStep
+}
+
+/**
+ * Playhead-centric mapping (timeline overhaul T1a) — the ONE time↔scroll
+ * mapping for the timeline. Content layout is:
+ *
+ *   [ leading pad ][ t=0 … t=duration ][ trailing pad ]
+ *
+ * where each pad is half the viewport width, so the viewport centre sits
+ * exactly [leadingPadPx] into the content when scrolled to t=0. All
+ * lengths share one unit space chosen by the caller (px at the Compose
+ * call sites); [msToDp] is the time scale in that same unit per ms.
+ *
+ * Scroll for a playhead time: `leadingPadPx + playheadMs × msToDp −
+ * viewportPx/2`, clamped to ≥ 0 (PH-6: no negative time). With the pad
+ * equal to half the viewport this is exactly `playheadMs × msToDp`, and
+ * at t=duration it equals the maximum scroll of the padded content, so
+ * both ends of the project can sit under the fixed centre playhead
+ * (PH-7/PH-8).
+ */
+internal fun scrollPxForPlayhead(
+    playheadMs: Long,
+    msToDp: Float,
+    viewportPx: Int,
+    leadingPadPx: Int
+): Float {
+    if (!msToDp.isFinite() || msToDp <= 0f || viewportPx <= 0 || leadingPadPx < 0) return 0f
+    val scroll = leadingPadPx + playheadMs.coerceAtLeast(0L) * msToDp - viewportPx / 2f
+    return scroll.coerceAtLeast(0f)
+}
+
+/**
+ * Inverse of [scrollPxForPlayhead]: the time under the fixed centre
+ * playhead for a given scroll offset. The centre sits [leadingPadPx]
+ * into the content (the pad IS half the viewport by construction), so
+ * the pad cancels: centre content position = scroll + pad, minus the
+ * pad that precedes t=0. Result is coerced to ≥ 0 (PH-6).
+ */
+internal fun playheadMsAtCentre(
+    scrollPx: Float,
+    msToDp: Float,
+    leadingPadPx: Int
+): Long {
+    if (!scrollPx.isFinite() || !msToDp.isFinite() || msToDp <= 0f || leadingPadPx < 0) return 0L
+    val centreContentPx = scrollPx + leadingPadPx
+    val timePx = centreContentPx - leadingPadPx
+    return (timePx / msToDp).roundToLong().coerceAtLeast(0L)
+}
+
+/**
+ * Scroll after a pinch zoom that keeps the PLAYHEAD time invariant
+ * (ZM-2): zoom is anchored on the playhead, never on the pinch centroid,
+ * so [oldZoom] does not enter the result — it is part of the signature
+ * so the pinch path (and its tests) state the before/after pair
+ * explicitly. Operates in dp space (the 54 dp/s base scale); callers
+ * convert the result to px with the display density. [viewportPx] and
+ * [leadingPadPx] are dp-valued here for the same reason.
+ */
+internal fun anchoredZoomScroll(
+    oldZoom: Float,
+    newZoom: Float,
+    playheadMs: Long,
+    viewportPx: Int,
+    leadingPadPx: Int
+): Float {
+    if (!oldZoom.isFinite() || !newZoom.isFinite() || oldZoom <= 0f || newZoom <= 0f) return 0f
+    val newMsToDp = TIMELINE_BASE_SECOND_WIDTH_DP * newZoom / 1000f
+    return scrollPxForPlayhead(playheadMs, newMsToDp, viewportPx, leadingPadPx)
 }
 
 /**

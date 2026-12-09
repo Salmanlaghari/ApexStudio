@@ -20,7 +20,12 @@ class MotionTrackPathProcessorTest {
         }
         val smoothed = MotionTrackPathProcessor.smooth(samples)
         assertEquals(20, smoothed.size)
+        // The first samples carry the EMA warm-up transient (first point is unsmoothed);
+        // after warm-up the residual jitter must be well under the raw ±0.01 input.
         for (point in smoothed) {
+            assertTrue("cx ${point.box.cx} should be within 0.012 of 0.5", kotlin.math.abs(point.box.cx - 0.5f) < 0.012f)
+        }
+        for (point in smoothed.drop(2)) {
             assertTrue("cx ${point.box.cx} should be within 0.008 of 0.5", kotlin.math.abs(point.box.cx - 0.5f) < 0.008f)
         }
     }

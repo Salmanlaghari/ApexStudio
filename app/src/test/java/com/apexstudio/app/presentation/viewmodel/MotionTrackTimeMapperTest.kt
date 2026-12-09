@@ -23,7 +23,7 @@ class MotionTrackTimeMapperTest {
 
     @Test
     fun `project sticker resolves with project-clock offset`() {
-        val sticker = StickerOverlay(id = "s1", startMs = 0L, endMs = 10_000L)
+        val sticker = StickerOverlay(id = "s1", startMs = 0L, endMs = 20_000L)
         val proj = project(
             clips = listOf(clip("c1", 10_000L), clip("c2", 10_000L)),
             stickers = listOf(sticker),

@@ -542,6 +542,9 @@ fun VideoTimeline(
     // 64dp of clip width). Lanes and the extractor share this value.
     frameIntervalMs: Long = 1000L,
     onScrub: (Long) -> Unit = {},
+    // Wave 3: ruler gesture lifecycle, so the preview can switch to
+    // sync-frame seeks + a 30fps cap only while actually scrubbing.
+    onScrubActiveChange: (Boolean) -> Unit = {},
     onSelectClip: (String) -> Unit = {},
     // Tapping empty timeline space (no clip/track consumed the tap)
     // clears the selection (hides the clip action bar).
@@ -1012,6 +1015,7 @@ fun VideoTimeline(
                 onScrub(snapToBeatTime(requestedMs, beatMarkersMs, snapToBeat, snapThresholdMs))
             }
         )
+        val scrubActiveAction = rememberUpdatedState(onScrubActiveChange)
         val rulerDoubleTapAction = rememberUpdatedState<() -> Unit>(
             newValue = {
                 val projectWidthDp = safeDurationMs.coerceAtLeast(1L).toFloat() / 1000f * 54f
@@ -1170,6 +1174,7 @@ fun VideoTimeline(
                                     if (down.position.y >= rulerBottomPx) {
                                         return@awaitEachGesture
                                     }
+                                    scrubActiveAction.value(true)
                                     val downContentPosition = contentPosition(down.position)
                                     var movedBeyondSlop = false
                                     var horizontalDrag = false
@@ -1248,6 +1253,7 @@ fun VideoTimeline(
                                             }
                                         }
                                     }
+                                    scrubActiveAction.value(false)
                                 }
                             } finally {
                                 pendingTapJob?.cancel()

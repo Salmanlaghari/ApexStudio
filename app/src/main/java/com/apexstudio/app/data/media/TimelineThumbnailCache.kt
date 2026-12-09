@@ -9,6 +9,7 @@ import android.util.Log
 import android.util.LruCache
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
@@ -23,15 +24,22 @@ import java.security.MessageDigest
  * seconds to fill, so only its first seconds ever showed real frames.
  * This cache instead serves ONE frame at a time, on demand:
  *
- * - Memory: [LruCache] (32 MB, byte-counted). Evicted entries are NOT
- *   recycled — an evicted bitmap may still be displayed by a lane, and
- *   recycling a displayed bitmap crashes the draw. GC reclaims the
- *   native memory once the last reference drops.
+ * - Memory: [LruCache] (up to ~80 MB, byte-counted; sized from the
+ *   device memory class so low-RAM devices get proportionally less).
+ *   Evicted entries are NOT recycled — an evicted bitmap may still be
+ *   displayed by a lane, and recycling a displayed bitmap crashes the
+ *   draw. GC reclaims the native memory once the last reference drops.
  * - Disk: JPEG files under `cacheDir/timeline_thumbs`, capped at 128 MB
  *   (oldest-first eviction), so frames survive app restarts and a
- *   revisited clip fills instantly.
- * - Key: `uri + time + size` — a frame is only reused for the exact
- *   (clip, clip-relative time, pixel size) it was decoded for.
+ *   revisited clip fills instantly. File names are prefixed with the
+ *   clip ID so [invalidateClip] can drop one clip's tiles.
+ * - Key: clip ID + uri + 500ms-bucketed source time + size + rotation
+ *   + preview crop (see [TimelineThumbnailCacheKey]).
+ * - Decode concurrency is capped at [MAX_DECODE_WORKERS] via a
+ *   semaphore around the retriever call only; disk reads stay
+ *   unlimited-IO.
+ * - Tiles are capped at [MAX_TILE_WIDTH_PX] wide — filmstrip cells
+ *   never need more, and bigger decodes are the main cost.
  *
  * Cancellation: [frameFor] checks [ensureActive] around the blocking
  * retriever call, so a scrolled-away range stops paying for frames it
@@ -40,25 +48,79 @@ import java.security.MessageDigest
 object TimelineThumbnailCache {
 
     private const val TAG = "TimelineThumbnailCache"
-    private const val MEMORY_MAX_BYTES = 32 * 1024 * 1024
+    private const val MEMORY_MAX_BYTES = 80 * 1024 * 1024
     private const val DISK_MAX_BYTES = 128L * 1024 * 1024
     private const val DISK_DIR = "timeline_thumbs"
     private const val JPEG_QUALITY = 92
+    private const val MAX_DECODE_WORKERS = 2
+    private const val MAX_TILE_WIDTH_PX = 160
 
-    private val memoryCache = object : LruCache<String, Bitmap>(MEMORY_MAX_BYTES) {
-        override fun sizeOf(key: String, value: Bitmap): Int =
-            value.byteCount.coerceAtLeast(1)
+    @Volatile
+    private var memoryCacheRef: LruCache<String, Bitmap>? = null
+
+    private fun memoryCache(context: Context): LruCache<String, Bitmap> {
+        memoryCacheRef?.let { return it }
+        return synchronized(this) {
+            memoryCacheRef ?: run {
+                val memoryClassMb = try {
+                    val am = context.applicationContext
+                        .getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+                    am.memoryClass
+                } catch (e: Exception) {
+                    256
+                }
+                // ~80MB on mainstream devices, a quarter of the app's
+                // memory class on constrained ones.
+                val budget = minOf(MEMORY_MAX_BYTES, memoryClassMb * 1024 * 1024 / 4)
+                    .coerceAtLeast(8 * 1024 * 1024)
+                val created = object : LruCache<String, Bitmap>(budget) {
+                    override fun sizeOf(key: String, value: Bitmap): Int =
+                        value.byteCount.coerceAtLeast(1)
+                }
+                memoryCacheRef = created
+                created
+            }
+        }
     }
+
+    private val decodeSemaphore = kotlinx.coroutines.sync.Semaphore(MAX_DECODE_WORKERS)
     private val diskWriteLock = Any()
 
     private fun cacheKey(clip: com.apexstudio.app.domain.model.MediaClip, timeMs: Long, w: Int, h: Int): TimelineThumbnailCacheKey =
         TimelineThumbnailCacheKey.from(clip, timeMs, w, h)
 
-    private fun diskFile(context: Context, key: String): File {
+    private fun diskPrefix(clipId: String): String =
+        clipId.replace(Regex("[^A-Za-z0-9._-]"), "_").take(48)
+
+    private fun diskFile(context: Context, key: String, clipId: String): File {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest(key.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
-        return File(File(context.cacheDir, DISK_DIR), "$digest.jpg")
+        return File(File(context.cacheDir, DISK_DIR), "${diskPrefix(clipId)}-$digest.jpg")
+    }
+
+    /**
+     * Drop every cached tile for [clipId] (memory + disk). Called on
+     * trim/split of that clip only — other clips' tiles stay warm.
+     * Old-format disk files (no clip prefix) are not matched; they age
+     * out through the disk cap.
+     */
+    fun invalidateClip(context: Context, clipId: String) {
+        memoryCacheRef?.let { cache ->
+            val prefix = "TimelineThumbnailCacheKey(clipId=$clipId,"
+            synchronized(cache) {
+                cache.snapshot().keys.filter { it.startsWith(prefix) }
+                    .forEach { cache.remove(it) }
+            }
+        }
+        try {
+            val dir = File(context.cacheDir, DISK_DIR)
+            val prefix = diskPrefix(clipId) + "-"
+            dir.listFiles { f -> f.isFile && f.name.startsWith(prefix) }
+                ?.forEach { it.delete() }
+        } catch (e: Exception) {
+            Log.w(TAG, "disk invalidate failed for $clipId", e)
+        }
     }
 
     /**
@@ -73,23 +135,33 @@ object TimelineThumbnailCache {
         w: Int,
         h: Int
     ): Bitmap? = withContext(Dispatchers.IO) {
+        // Tiles never exceed MAX_TILE_WIDTH_PX wide (gap report §3):
+        // scale the request down proportionally before keying so the
+        // cache, the decode and the stored bitmap all use the tile size.
+        val (tileW, tileH) = if (w > MAX_TILE_WIDTH_PX) {
+            val scale = MAX_TILE_WIDTH_PX.toFloat() / w.toFloat()
+            MAX_TILE_WIDTH_PX to (h * scale).toInt().coerceAtLeast(1)
+        } else {
+            w to h
+        }
         // Key on the SOURCE time (trimStart + clip-relative key), NOT
         // the clip-relative key alone: after a re-trim, key 0 is a
         // different source frame, and a clip-relative key would return
         // the old trim's frame. Same source frame -> same entry, so a
         // re-trim to an overlapping range reuses cached frames.
-        val keyData = cacheKey(clip, keyMs, w, h)
+        val cache = memoryCache(context)
+        val keyData = cacheKey(clip, keyMs, tileW, tileH)
         val key = keyData.toString()
-        synchronized(memoryCache) { memoryCache.get(key) }?.let { return@withContext it }
+        synchronized(cache) { cache.get(key) }?.let { return@withContext it }
 
         // Disk hit: decode + promote to memory.
-        val file = diskFile(context, key)
+        val file = diskFile(context, key, clip.id)
         if (file.exists()) {
             try {
                 val cached = BitmapFactory.decodeFile(file.absolutePath)
                 if (cached != null) {
                     val bmp = cached
-                    synchronized(memoryCache) { memoryCache.put(key, bmp) }
+                    synchronized(cache) { cache.put(key, bmp) }
                     return@withContext bmp
                 }
                 // A truncated/stale JPEG must not be retried on every scroll pass.
@@ -101,9 +173,13 @@ object TimelineThumbnailCache {
         }
 
         ensureActive()
-        val bmp = extractFrame(context, clip, keyData.sourceTimeMs, w, h) ?: return@withContext null
+        // Gate ONLY the expensive decode: at most MAX_DECODE_WORKERS
+        // retriever calls run at once, however many tiles are queued.
+        val bmp = decodeSemaphore.withPermit {
+            extractFrame(context, clip, keyData.sourceTimeMs, tileW, tileH)
+        } ?: return@withContext null
         ensureActive()
-        synchronized(memoryCache) { memoryCache.put(key, bmp) }
+        synchronized(cache) { cache.put(key, bmp) }
         try {
             writeDisk(file, bmp)
         } catch (e: Exception) {

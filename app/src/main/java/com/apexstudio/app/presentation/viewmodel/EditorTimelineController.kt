@@ -1029,6 +1029,9 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
         source.durationMs
     )
     if (requestedStart == source.trimStartMs && requestedEnd == source.trimEndMs) return
+    // Wave 3: invalidate ONLY this clip's filmstrip tiles on trim —
+    // every other clip keeps its warm cache (gap report §3).
+    context?.let { com.apexstudio.app.data.media.TimelineThumbnailCache.invalidateClip(it, clipId) }
     pushUndo()
     // Clamp from the LIVE playhead (the state mirror can lag it by up
     // to 100ms) for the STATE mirror. The LIVE flow is clamped
@@ -1278,6 +1281,8 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
         val span = preClip.trimEndMs - preClip.trimStartMs
         if (atMs < preClip.timelineOffsetMs || atMs > preClip.timelineOffsetMs + span) return
     }
+    // Wave 3: invalidate ONLY this clip's filmstrip tiles on split.
+    context?.let { com.apexstudio.app.data.media.TimelineThumbnailCache.invalidateClip(it, clipId) }
     pushUndo()
     _state.update { s ->
         val p = s.project ?: return@update s

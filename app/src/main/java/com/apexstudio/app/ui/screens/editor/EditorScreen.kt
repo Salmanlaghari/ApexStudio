@@ -178,6 +178,16 @@ private fun EditorScreenContent(
     val downloadedFilterRegistryVersion by com.apexstudio.app.data.filter.FilterManifest.downloadedRegistryVersion.collectAsStateWithLifecycle()
     val downloadedFxProfiles by com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.collectAsStateWithLifecycle()
     var exoPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
+    // Wave 3 smoothness controller — declared before the player-creation
+    // effects below, which feed it dropped-frame deltas.
+    val previewQuality = remember { com.apexstudio.app.data.preview.PreviewQualityController() }
+    val previewQualityRevision by previewQuality.revision.collectAsStateWithLifecycle()
+    var previewScrubbing by remember { mutableStateOf(false) }
+    var previewTierSize by remember {
+        mutableStateOf(
+            com.apexstudio.app.data.preview.PreviewVideoSize(1280, 720, null, com.apexstudio.app.data.preview.PreviewTier.TIER_720)
+        )
+    }
     var transitionPreviewPlayer by remember(projectId) { mutableStateOf<CompositionPlayer?>(null) }
     var transitionPreviewReady by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewFailed by remember(projectId) { mutableStateOf(false) }
@@ -441,6 +451,17 @@ private fun EditorScreenContent(
                     denoiseProcessor
                 }
             val player = ExoPlayer.Builder(context, renderersFactory).build()
+            // Wave 3: dropped-frame deltas feed the adaptive preview
+            // downgrader (gap report §3).
+            player.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
+                override fun onDroppedVideoFrames(
+                    eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
+                    droppedFrames: Int,
+                    elapsedMs: Long
+                ) {
+                    previewQuality.onDroppedVideoFrames(droppedFrames)
+                }
+            })
             player.addListener(object : Player.Listener {
                 override fun onPlaybackStateChanged(playbackState: Int) {
                     val ready = playbackState == Player.STATE_READY
@@ -959,6 +980,73 @@ private fun EditorScreenContent(
         }
     }
 
+    // ── Wave 3 smoothness: preview resolution scaling (gap report §3) ──
+    // The preview is capped independently of export size: 720p single
+    // track, 540p with 2+ video tracks or any GL effect/transition,
+    // 360p under thermal throttling, with adaptive step-down on dropped
+    // frames. See data/preview/PreviewResolutionPolicy.
+    DisposableEffect(previewQuality) {
+        previewQuality.start(context)
+        onDispose { previewQuality.stop() }
+    }
+    val previewVideoTrackCount = remember(state.project?.clips, overlayIsVideo) {
+        val clips = state.project?.clips.orEmpty()
+        val mainTracks = clips.filter { it.type == ClipType.VIDEO }.map { it.trackIndex }.distinct().size
+        val overlayTracks = if (overlayIsVideo.values.any { it }) 1 else 0
+        mainTracks + overlayTracks
+    }
+    val previewHasGlWork = currentEffects.isNotEmpty() || projectTransitionPlan.transitions.isNotEmpty()
+    LaunchedEffect(previewVideoTrackCount, previewHasGlWork) {
+        previewQuality.onBaseInputsChanged()
+    }
+    LaunchedEffect(
+        exoPlayer, overlayPlayer, transitionPreviewPlayer,
+        previewQualityRevision, previewScrubbing,
+        previewVideoTrackCount, previewHasGlWork,
+        state.videoWidth, state.videoHeight,
+    ) {
+        val size = previewQuality.resolve(
+            com.apexstudio.app.data.preview.PreviewPolicyInputs(
+                videoTrackCount = previewVideoTrackCount,
+                hasActiveGlEffectOrTransition = previewHasGlWork,
+                isThermalThrottling = false,
+                isScrubbing = previewScrubbing,
+                sourceWidth = state.videoWidth,
+                sourceHeight = state.videoHeight,
+                sourceFps = exoPlayer?.videoFormat?.frameRate?.takeIf { it > 0f },
+            )
+        )
+        previewTierSize = size
+        // TrackSelectionParameters is a selection constraint, not a
+        // scaler: for adaptive/multi-rendition sources it keeps decode
+        // at or below the cap, and the frame-rate cap is honoured by
+        // the renderer. The CompositionPlayer below gets the real
+        // re-render at the capped size. (True decode downscale for
+        // single-rendition files is a documented follow-up.)
+        val seekParams = if (previewScrubbing) {
+            androidx.media3.common.SeekParameters.CLOSEST_SYNC
+        } else {
+            androidx.media3.common.SeekParameters.EXACT
+        }
+        listOfNotNull(exoPlayer, overlayPlayer).forEach { player ->
+            val params = player.trackSelectionParameters.buildUpon()
+                .setMaxVideoSize(size.width, size.height)
+                .setMaxVideoFrameRate(size.maxFrameRate ?: Float.MAX_VALUE)
+                .build()
+            if (params != player.trackSelectionParameters) {
+                player.trackSelectionParameters = params
+            }
+            if (player.seekParameters != seekParams) {
+                player.seekParameters = seekParams
+            }
+        }
+        transitionPreviewPlayer?.let { player ->
+            if (player.seekParameters != seekParams) {
+                player.seekParameters = seekParams
+            }
+        }
+    }
+
     val transitionPreviewEffectsByClipId = remember(
         projectTransitionPlan,
         state.project?.clips,
@@ -1190,7 +1278,8 @@ private fun EditorScreenContent(
         projectTransitionPlan,
         state.project?.clips,
         state.project?.videoAspectRatio,
-        transitionPreviewEffectsByClipId
+        transitionPreviewEffectsByClipId,
+        previewTierSize
     ) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
         if (!transitionPreviewEligible || previewPlaybackSuspended) return@LaunchedEffect
@@ -1198,8 +1287,14 @@ private fun EditorScreenContent(
             transitionPreviewReady = false
             player.pause()
             val aspect = state.project?.videoAspectRatio?.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
-            val outputWidth = 960
-            val outputHeight = (outputWidth / aspect).toInt().coerceIn(240, 2_160)
+            // Wave 3: the transition preview renders at the policy
+            // tier size (540p or lower while transitions are active),
+            // never above the previous 960-wide cap.
+            val outputWidth = minOf(960, previewTierSize.width)
+            val outputHeight = minOf(
+                (outputWidth / aspect).toInt().coerceIn(240, 2_160),
+                previewTierSize.height
+            ).coerceAtLeast(240)
             val composition = com.apexstudio.app.data.export.buildProjectTransitionPreviewComposition(
                 context = context,
                 plan = projectTransitionPlan,
@@ -1640,6 +1735,7 @@ private fun EditorScreenContent(
                 isFullscreenPreview = state.isFullscreenPreview,
                 horizontalProjectLayout = horizontalProjectLayout,
                 timelinePaneResized = timelinePaneResized,
+                onScrubActiveChange = { active -> previewScrubbing = active },
                 // V2 track "+" adds DIRECTLY as an overlay clip: the flag is
                 // set here and the picker launches immediately, so the pick
                 // can never be misrouted to V1 (the old bug: the ClipType was

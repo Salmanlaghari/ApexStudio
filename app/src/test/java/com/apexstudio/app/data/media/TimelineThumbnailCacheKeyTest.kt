@@ -43,7 +43,9 @@ class TimelineThumbnailCacheKeyTest {
         val original = image()
         val key = TimelineThumbnailCacheKey.from(original, 500L, 160, 90)
         assertEquals(500L, key.sourceTimeMs)
-        assertNotEquals(key, TimelineThumbnailCacheKey.from(original.copy(trimStartMs = 100L), 500L, 160, 90))
+        // Bucketing is 500ms: a 100ms re-trim lands in the same bucket by
+        // design (filmstrip tiles are approximate), a 1s re-trim must not.
+        assertNotEquals(key, TimelineThumbnailCacheKey.from(original.copy(trimStartMs = 1_000L), 500L, 160, 90))
         assertNotEquals(key, TimelineThumbnailCacheKey.from(original, 500L, 320, 90))
         assertNotEquals(key, TimelineThumbnailCacheKey.from(original.copy(type = ClipType.VIDEO), 500L, 160, 90))
     }
@@ -90,5 +92,42 @@ class TimelineThumbnailCacheKeyTest {
     fun `source timestamp arithmetic saturates rather than wrapping`() {
         val clip = image().copy(trimStartMs = Long.MAX_VALUE - 10)
         assertEquals(Long.MAX_VALUE, TimelineThumbnailCacheKey.from(clip, 20L, 160, 90).sourceTimeMs)
+    }
+
+    @Test
+    fun `timestamps share a 500ms bucket`() {
+        val clip = image()
+        assertEquals(
+            TimelineThumbnailCacheKey.from(clip, 501L, 160, 90),
+            TimelineThumbnailCacheKey.from(clip, 999L, 160, 90),
+        )
+        assertNotEquals(
+            TimelineThumbnailCacheKey.from(clip, 999L, 160, 90),
+            TimelineThumbnailCacheKey.from(clip, 1_000L, 160, 90),
+        )
+    }
+
+    @Test
+    fun `clip identity participates in the key`() {
+        val clip = image()
+        assertNotEquals(
+            TimelineThumbnailCacheKey.from(clip, 0L, 160, 90),
+            TimelineThumbnailCacheKey.from(clip.copy(id = "image-2"), 0L, 160, 90),
+        )
+    }
+
+    @Test
+    fun `preview crop participates in the key`() {
+        val clip = MediaClip(
+            id = "video-1", name = "v.mp4", uri = "file:///v.mp4",
+            durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.VIDEO,
+        )
+        assertNotEquals(
+            TimelineThumbnailCacheKey.from(clip, 0L, 160, 90),
+            TimelineThumbnailCacheKey.from(
+                clip.copy(videoCrop = com.apexstudio.app.domain.model.VideoCropSettings(left = 0.1f, top = 0.1f, right = 0.9f, bottom = 0.9f)),
+                0L, 160, 90,
+            ),
+        )
     }
 }

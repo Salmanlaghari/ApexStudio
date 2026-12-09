@@ -152,6 +152,39 @@ class TimelineViewportMathTest {
         assertEquals(0f, anchoredZoomScroll(1f, Float.NaN, 1_000L, 360, 180), 0.001f)
     }
 
+    // ---- T1b scrub unification ----
+
+    @Test
+    fun `lane scrub derives playhead time from scroll through the centre mapping`() {
+        val density = 2f
+        for (zoom in listOf(0.1f, 1f, 3.7f, 10f)) {
+            val msToPx = 54f * zoom / 1000f * density
+            val pad = 540
+            val durationMs = 90_000L
+            for (timeMs in listOf(0L, 250L, 7_500L, 90_000L)) {
+                val scroll = scrollPxForPlayhead(timeMs, msToPx, pad * 2, pad)
+                assertEquals(
+                    "zoom=$zoom time=$timeMs",
+                    timeMs,
+                    scrubMsForScroll(scroll, msToPx, pad, durationMs)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `fling settle clamps scrub time to the project bounds`() {
+        val msToPx = 54f / 1000f * 2f
+        val pad = 540
+        val durationMs = 60_000L
+        // Overshoot past the end (fling into the trailing pad) settles
+        // at the end; scroll before the start settles at 0.
+        assertEquals(durationMs, scrubMsForScroll(1_000_000f, msToPx, pad, durationMs))
+        assertEquals(0L, scrubMsForScroll(-250f, msToPx, pad, durationMs))
+        assertEquals(0L, scrubMsForScroll(100f, 0f, pad, durationMs))
+        assertEquals(0L, scrubMsForScroll(100f, msToPx, pad, 0L))
+    }
+
     @Test
     fun `max zoom reaches the ruler frame-tick threshold`() {
         // RU-3: frame ticks draw at >= 320 dp/s; max zoom must exceed it.

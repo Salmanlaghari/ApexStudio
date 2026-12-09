@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.apexstudio.app.domain.model.AdjustmentLayerClip
 import kotlin.math.roundToLong
 
@@ -65,6 +66,15 @@ fun adjustmentLaneRowCount(layers: List<AdjustmentLayerClip>): Int =
 
 private enum class AdjDragMode { MOVE, TRIM_START, TRIM_END }
 
+/** T2a (TR-4): lane-level trim bubble state for the adjustment lane. */
+internal data class AdjTrimBubble(
+    val offsetMs: Long,
+    val durationMs: Long,
+    val deltaMs: Long,
+    val isStartEdge: Boolean,
+    val topDp: Int
+)
+
 /**
  * The dedicated adjustment lane, rendered above the video tracks inside the
  * timeline's scrollable track area (same `msToDp` scale as clips).
@@ -81,9 +91,18 @@ fun TimelineAdjustmentLane(
     onSelectLayer: (String) -> Unit,
     onMoveLayer: (String, Long) -> Unit,
     onTrimLayer: (String, Long, Long) -> Unit,
+    // T2a (TR-3/4): edge-trim drags seek the preview to the dragged edge
+    // and show the duration bubble, like every other lane's trims.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
+    // T2a (TR-4): bubble state hoisted to the lane root (the blocks clip
+    // their children): (offsetMs, durationMs, deltaMs, isStartEdge, topDp).
+    var trimBubble by remember { mutableStateOf<AdjTrimBubble?>(null) }
     val rowIndices = remember(layers) { adjustmentLaneRowIndices(layers) }
     val rowCount = (rowIndices.maxOrNull() ?: -1) + 1
     Box(
@@ -113,7 +132,31 @@ fun TimelineAdjustmentLane(
                 topDp = row * ADJUSTMENT_LANE_ROW_HEIGHT_DP + 2,
                 onSelect = { onSelectLayer(layer.id) },
                 onMove = { offsetMs -> onMoveLayer(layer.id, offsetMs) },
-                onTrim = { offsetMs, durationMs -> onTrimLayer(layer.id, offsetMs, durationMs) }
+                onTrim = { offsetMs, durationMs -> onTrimLayer(layer.id, offsetMs, durationMs) },
+                onScrub = onScrub,
+                onScrubActiveChange = onScrubActiveChange,
+                onTrimBubble = { trimBubble = it },
+                onTrimBubbleEnd = { trimBubble = null }
+            )
+        }
+        // T2a (TR-4): duration bubble above the dragged edge.
+        trimBubble?.let { bubble ->
+            TrimDurationBubble(
+                durationMs = bubble.durationMs,
+                deltaMs = bubble.deltaMs,
+                anchorLeft = trimBubbleAnchorLeft(
+                    (if (bubble.isStartEdge) bubble.offsetMs
+                    else bubble.offsetMs + bubble.durationMs) * msToDp * density,
+                    visibleWindowProvider(),
+                    isStartEdge = bubble.isStartEdge
+                ),
+                modifier = Modifier
+                    .offset(
+                        x = ((if (bubble.isStartEdge) bubble.offsetMs
+                        else bubble.offsetMs + bubble.durationMs) * msToDp).dp,
+                        y = (bubble.topDp - 20).dp
+                    )
+                    .zIndex(50f)
             )
         }
     }
@@ -130,10 +173,17 @@ private fun AdjustmentLayerBlock(
     topDp: Int,
     onSelect: () -> Unit,
     onMove: (Long) -> Unit,
-    onTrim: (Long, Long) -> Unit
+    onTrim: (Long, Long) -> Unit,
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    onTrimBubble: (AdjTrimBubble) -> Unit = {},
+    onTrimBubbleEnd: () -> Unit = {}
 ) {
     var dragMode by remember { mutableStateOf<AdjDragMode?>(null) }
     var dragAccumPx by remember { mutableStateOf(0f) }
+    // T2a (TR-4): preview range during an edge-trim drag, for the bubble.
+    var previewOffsetMs by remember { mutableStateOf(layer.timelineOffsetMs) }
+    var previewDurationMs by remember { mutableStateOf(layer.durationMs) }
     val startX = (layer.timelineOffsetMs * msToDp).dp
     val widthDp = ((layer.durationMs * msToDp).dp).coerceAtLeast(24.dp)
     val borderColor = when {
@@ -168,6 +218,10 @@ private fun AdjustmentLayerBlock(
                                 else -> AdjDragMode.MOVE
                             }
                             dragAccumPx = 0f
+                            previewOffsetMs = layer.timelineOffsetMs
+                            previewDurationMs = layer.durationMs
+                            // T2a (TR-3): only EDGE trims enter scrub mode.
+                            if (dragMode != AdjDragMode.MOVE) onScrubActiveChange(true)
                             onSelect()
                         },
                         onDragEnd = {
@@ -179,24 +233,65 @@ private fun AdjustmentLayerBlock(
                                 AdjDragMode.TRIM_START -> {
                                     val newOffset = (layer.timelineOffsetMs + deltaMs)
                                         .coerceIn(0L, layer.endMs - 100L)
+                                    // Final seek to the edge, then exit scrub mode.
+                                    onScrub(newOffset)
+                                    onScrubActiveChange(false)
                                     onTrim(newOffset, layer.endMs - newOffset)
                                 }
-                                AdjDragMode.TRIM_END -> onTrim(
-                                    layer.timelineOffsetMs,
-                                    (layer.durationMs + deltaMs).coerceAtLeast(100L)
-                                )
+                                AdjDragMode.TRIM_END -> {
+                                    val newDuration = (layer.durationMs + deltaMs).coerceAtLeast(100L)
+                                    onScrub(layer.timelineOffsetMs + newDuration)
+                                    onScrubActiveChange(false)
+                                    onTrim(layer.timelineOffsetMs, newDuration)
+                                }
                                 null -> Unit
                             }
+                            onTrimBubbleEnd()
                             dragMode = null
                             dragAccumPx = 0f
                         },
                         onDragCancel = {
+                            if (dragMode != null && dragMode != AdjDragMode.MOVE) {
+                                onScrubActiveChange(false)
+                            }
+                            onTrimBubbleEnd()
                             dragMode = null
                             dragAccumPx = 0f
                         },
                         onDrag = { change, dragAmount ->
                             change.consume()
                             dragAccumPx += dragAmount.x
+                            // T2a (TR-3/4): live seek to the dragged edge
+                            // (adjustment ranges are project time) + bubble
+                            // preview state.
+                            val deltaMs = if (msToDp > 0f && density > 0f) {
+                                (dragAccumPx / (msToDp * density)).roundToLong()
+                            } else 0L
+                            when (dragMode) {
+                                AdjDragMode.TRIM_START -> {
+                                    previewOffsetMs = (layer.timelineOffsetMs + deltaMs)
+                                        .coerceIn(0L, layer.endMs - 100L)
+                                    previewDurationMs = layer.endMs - previewOffsetMs
+                                    onScrub(previewOffsetMs)
+                                    onTrimBubble(
+                                        AdjTrimBubble(
+                                            previewOffsetMs, previewDurationMs,
+                                            previewDurationMs - layer.durationMs, true, topDp
+                                        )
+                                    )
+                                }
+                                AdjDragMode.TRIM_END -> {
+                                    previewDurationMs = (layer.durationMs + deltaMs).coerceAtLeast(100L)
+                                    onScrub(layer.timelineOffsetMs + previewDurationMs)
+                                    onTrimBubble(
+                                        AdjTrimBubble(
+                                            layer.timelineOffsetMs, previewDurationMs,
+                                            previewDurationMs - layer.durationMs, false, topDp
+                                        )
+                                    )
+                                }
+                                else -> Unit
+                            }
                         }
                     )
                 }

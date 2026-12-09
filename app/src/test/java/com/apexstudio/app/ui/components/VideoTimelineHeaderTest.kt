@@ -162,6 +162,9 @@ class VideoTimelineHeaderTest {
                 clips = listOf(lower, upper),
                 totalDurationMs = 10_000L,
                 playheadMs = 0L,
+                // T2a (TR-1): overlay trim handles are selection-gated
+                // like the main track — select the unlocked lower clip.
+                selectedClipId = "overlay-v2",
                 lockedVideoLayers = setOf(4),
                 onOpenSpeed = {},
                 onOpenTrim = {},

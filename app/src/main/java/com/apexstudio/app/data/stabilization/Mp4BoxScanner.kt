@@ -13,9 +13,17 @@ data class Mp4SampleTable(
 ) {
     val sampleCount: Int get() = sampleTimesUs.size
 
-    /** Duration of sample [index] in microseconds (gap to the next sample, else 0). */
-    fun sampleDurationUs(index: Int): Long =
-        if (index + 1 < sampleTimesUs.size) sampleTimesUs[index + 1] - sampleTimesUs[index] else 0L
+    /**
+     * Duration of sample [index] in microseconds: the gap to the next
+     * sample. The final sample has no successor, so it inherits the
+     * previous sample's duration (metadata tracks are near-constant
+     * cadence); a single-sample table yields 0.
+     */
+    fun sampleDurationUs(index: Int): Long = when {
+        index + 1 < sampleTimesUs.size -> sampleTimesUs[index + 1] - sampleTimesUs[index]
+        sampleTimesUs.size >= 2 -> sampleTimesUs[sampleTimesUs.lastIndex] - sampleTimesUs[sampleTimesUs.lastIndex - 1]
+        else -> 0L
+    }
 }
 
 /**

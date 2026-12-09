@@ -10,9 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -80,12 +85,34 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = "Adjustment layer — applies ${formatMs(layer.timelineOffsetMs)} → ${formatMs(layer.endMs)}",
-                color = Color(0xFFD6C2FF),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Adjustment layer — applies ${formatMs(layer.timelineOffsetMs)} → ${formatMs(layer.endMs)}",
+                    color = Color(0xFFD6C2FF),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                // Header close affordance, matching the X button other
+                // inspector panels put in their title row. Previously the
+                // only Close lived in the bottom action row, where it was
+                // pushed off-screen by the preceding buttons, trapping the
+                // user in this sheet.
+                IconButton(
+                    onClick = { vm.selectAdjustmentLayer(null) },
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Close adjustment layer inspector",
+                        tint = Color(0xFFD6C2FF),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
             OutlinedTextField(
                 value = nameText,
                 onValueChange = { nameText = it },
@@ -156,6 +183,11 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                     onClick = { vm.duplicateAdjustmentLayer(layer.id) },
                     enabled = !isLocked
                 ) { Text("Duplicate") }
+            }
+            // Second action row: Delete + Close used to share the row above,
+            // whose combined width exceeds the sheet on phone screens, so
+            // both were clipped off-screen and unreachable.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
                     onClick = { vm.deleteAdjustmentLayer(layer.id) },
                     enabled = !isLocked

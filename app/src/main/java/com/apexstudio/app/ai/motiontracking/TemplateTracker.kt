@@ -30,7 +30,7 @@ class TemplateTracker(
 
     /** Luminance standard deviation of the template patch; near-zero means a flat, untrackable patch. */
     val templateStdDev: Float
-        get() = if (template.isEmpty()) 0f else templateEnergy / template.size
+        get() = if (template.isEmpty()) 0f else templateEnergy / sqrt(template.size.toFloat())
 
     /**
      * Search [frame] for the template near ([predictedCx], [predictedCy]) within [radiusPx].

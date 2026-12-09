@@ -112,6 +112,9 @@ object MotionTrackPathProcessor {
      */
     fun emit(points: List<SmoothedPoint>, baseScale: Float, stickerClockOffsetMs: Long): EmittedKeyframes {
         if (points.isEmpty()) return EmittedKeyframes(emptyList(), emptyList())
+        // A zero/NaN base scale (uninitialised sticker at the range start) must not poison
+        // the deviation math below; fall back to the neutral scale (Kilo WARNING, PR #366).
+        val safeBaseScale = baseScale.takeIf { it.isFinite() && it > 0f } ?: 1f
         val reference = points.first().box
         val position = points.map { point ->
             Keyframe(
@@ -130,7 +133,7 @@ object MotionTrackPathProcessor {
             val keys = ArrayList<Keyframe<Float>>()
             var lastEmittedScale: Float? = null
             for (point in points) {
-                val value = scaleFor(point.box, reference, baseScale)
+                val value = scaleFor(point.box, reference, safeBaseScale)
                 val last = lastEmittedScale
                 if (last == null) {
                     // Pin the first point only if scale actually departs from base later;
@@ -142,7 +145,7 @@ object MotionTrackPathProcessor {
                     lastEmittedScale = value
                 }
             }
-            val maxDeviation = keys.maxOfOrNull { abs(it.value - baseScale) / baseScale } ?: 0f
+            val maxDeviation = keys.maxOfOrNull { abs(it.value - safeBaseScale) / safeBaseScale } ?: 0f
             if (maxDeviation < MIN_SCALE_CHANGE) emptyList() else keys
         }
         return EmittedKeyframes(position, scale)

@@ -19,7 +19,7 @@ object MotionTrackTimeMapper {
 
     const val MIN_RANGE_MS = 300L
 
-    data class Resolved(
+    internal data class Resolved(
         val clip: MediaClip,
         val entry: ProjectCompositionTimeline.Entry,
         val clipTimelineStartMs: Long,
@@ -31,12 +31,12 @@ object MotionTrackTimeMapper {
         val clipAttached: Boolean,
     )
 
-    sealed interface Result {
+    internal sealed interface Result {
         data class Ok(val resolved: Resolved) : Result
         data class Refused(val reason: String) : Result
     }
 
-    fun resolve(project: Project, sticker: StickerOverlay, anchorProjectMs: Long): Result {
+    internal fun resolve(project: Project, sticker: StickerOverlay, anchorProjectMs: Long): Result {
         val entries = ProjectCompositionTimeline.build(project.clips).entries
             .filter { it.clip.type == ClipType.VIDEO && it.durationMs > 0L }
         if (entries.isEmpty()) return Result.Refused("Add a video clip first.")

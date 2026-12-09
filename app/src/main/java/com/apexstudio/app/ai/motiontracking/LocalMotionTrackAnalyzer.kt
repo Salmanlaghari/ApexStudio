@@ -89,7 +89,7 @@ class LocalMotionTrackAnalyzer(
     private val config: MotionTrackConfig = MotionTrackConfig(),
     private val detectorFactory: () -> MotionDetector = { MlKitMotionDetector() },
 ) {
-    suspend fun analyze(
+    internal suspend fun analyze(
         context: Context,
         entry: ProjectCompositionTimeline.Entry,
         rangeStartOutputMs: Long,
@@ -160,11 +160,11 @@ class LocalMotionTrackAnalyzer(
                                 // Seed frame: find what the user tapped.
                                 val objects = runCatching { detector.detectObjects(bitmap) }
                                     .getOrDefault(emptyList())
-                                val faces = if (objects.isEmpty()) {
-                                    runCatching { detector.detectFaces(bitmap) }.getOrDefault(emptyList())
-                                } else {
-                                    emptyList()
-                                }
+                                // Faces are always detected on the seed frame: the face fallback
+                                // must also apply when object boxes exist but none match the tap
+                                // (Kilo WARNING on PR #366).
+                                val faces = runCatching { detector.detectFaces(bitmap) }
+                                    .getOrDefault(emptyList())
                                 when (val seed = MotionSeedSelector.select(seedPoint, objects, faces)) {
                                     is MotionSeedSelector.Seed.Detected -> {
                                         seedKind = seed.kind

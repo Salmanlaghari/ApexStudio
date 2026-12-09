@@ -367,16 +367,27 @@ object MatteClipBaker {
                                 val frame = yuv420ToBitmap(image, yuvParams)
                                 try {
                                     val oriented = rotateBitmapIfNeeded(frame, rotation, outW, outH)
+                                    // Odd-dimension sources: outW/outH are
+                                    // rounded down to even (H.264/NV12 need
+                                    // even dims), so crop the working frame
+                                    // to match — segmentation and pixel reads
+                                    // must see the same cropped frame, not the
+                                    // full odd frame vs a top-left pixel crop.
+                                    val working = if (oriented.width != outW || oriented.height != outH) {
+                                        Bitmap.createBitmap(oriented, 0, 0, outW, outH)
+                                    } else {
+                                        oriented
+                                    }
                                     try {
                                         val sourceTimestampMs = decInfo.presentationTimeUs / 1000L
-                                        val matte = provider.segment(oriented, sourceTimestampMs)
+                                        val matte = provider.segment(working, sourceTimestampMs)
                                         matte.fold(
                                             onSuccess = { result ->
                                                 failurePolicy.onSegmentSuccess()
                                                 val smoothed = sequencer.accept(
                                                     result.confidence, result.sourceTimestampMs
                                                 )
-                                                oriented.getPixels(sourcePixels, 0, outW, 0, 0, outW, outH)
+                                                working.getPixels(sourcePixels, 0, outW, 0, 0, outW, outH)
                                                 val cutout = MattePostProcessor.applyMatteToPixels(
                                                     sourcePixels, outW, outH,
                                                     smoothed, result.maskWidth, result.maskHeight
@@ -394,11 +405,14 @@ object MatteClipBaker {
                                                                 "preparing the export. Nothing was exported."
                                                         )
                                                     MatteFrameFailureAction.FALLBACK_TO_RAW_FRAME ->
-                                                        outCanvas.drawBitmap(oriented, 0f, 0f, null)
+                                                        outCanvas.drawBitmap(working, 0f, 0f, null)
                                                 }
                                             }
                                         )
                                     } finally {
+                                        if (working !== oriented) {
+                                            try { working.recycle() } catch (_: Exception) {}
+                                        }
                                         if (oriented !== frame) {
                                             try { oriented.recycle() } catch (_: Exception) {}
                                         }

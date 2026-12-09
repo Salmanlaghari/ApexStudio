@@ -46,6 +46,7 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun GpuVideoFilterPanel(
     selectedClip: MediaClip?,
@@ -71,6 +72,8 @@ fun GpuVideoFilterPanel(
     onReset: () -> Unit,
     onClose: () -> Unit,
     onApplyOneTapLook: (String) -> Unit = {},
+    filterAnimationId: String? = null,
+    onFilterAnimationSelected: (String?) -> Unit = {},
     onRefreshLutThumbnails: () -> Unit = {},
     loadPackCatalog: Boolean = true,
     modifier: Modifier = Modifier
@@ -288,6 +291,60 @@ fun GpuVideoFilterPanel(
             selected = config.activeProfileId == OneTapLooks.VIRAL_HDR_ID,
             onClick = { onApplyOneTapLook(OneTapLooks.VIRAL_HDR_ID) }
         )
+
+        // Filter Animation (Wave 4 D): deterministic templates that
+        // generate real filter-intensity keyframes on this clip.
+        Column(
+            modifier = Modifier.testTag("filter_animation_section"),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                "Filter Animation",
+                color = ApexPalette.TextPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "Animates this clip's filter intensity over time. Applying a template creates editable keyframes.",
+                color = ApexPalette.TextSecondary,
+                fontSize = 10.sp
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                com.apexstudio.app.data.animation.FilterAnimationTemplate.entries.forEach { template ->
+                    val selected = if (template == com.apexstudio.app.data.animation.FilterAnimationTemplate.NONE) {
+                        filterAnimationId == null
+                    } else {
+                        filterAnimationId == template.id
+                    }
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                if (selected) ApexPalette.NeonCyan.copy(alpha = 0.2f)
+                                else ApexPalette.BgGlass
+                            )
+                            .border(
+                                1.dp,
+                                if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable { onFilterAnimationSelected(template.id) }
+                            .testTag("filter_animation_${template.id}")
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                    ) {
+                        Text(
+                            template.label,
+                            color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
 
         // Studio Navigation Tabs — scrollable with single-line labels so
         // labels never wrap ("Stylisti c") on narrow phones.

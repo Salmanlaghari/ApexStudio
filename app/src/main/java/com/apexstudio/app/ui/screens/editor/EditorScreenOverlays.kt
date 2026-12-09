@@ -236,6 +236,8 @@ fun GpuFilterPanelOverlay(
                 onReset = { vm.resetGpuFilter() },
                 onClose = { vm.closeGpuFilterPanel() },
                 onApplyOneTapLook = { vm.applyGpuFilterProfilePreset(it) },
+                filterAnimationId = activeClip?.let { clip -> state.project?.sharedVideoClip(clip.id)?.filterAnimationId },
+                onFilterAnimationSelected = { templateId -> vm.applyFilterAnimation(activeClip?.id, templateId) },
                 onRefreshLutThumbnails = { vm.refreshFilterThumbnailsFromVideo(force = true) }
             )
         }

@@ -767,7 +767,26 @@ class ExportEngine(private val context: Context) {
                                         add(LutFilterGlEffect(
                                             context,
                                             preset,
-                                            clip.gpuFilterConfig.filterIntensity
+                                            clip.gpuFilterConfig.filterIntensity,
+                                            // Filter animations (Wave 4 D): same
+                                            // ratio formula + keyframe sampling
+                                            // as preview (EditorScreen), feeding
+                                            // the same uIntensity uniform.
+                                            presentationTimeIntensityProvider = sharedAnimation?.let { typed ->
+                                                { compositionTimeUs ->
+                                                    val projectMs = keyframeClock.projectTimeMs(
+                                                        com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
+                                                            compositionTimeUs, segment.timelineStartMs
+                                                        )
+                                                    )
+                                                    com.apexstudio.app.data.animation.FilterAnimationTemplates.effectiveGpuFilterIntensity(
+                                                        gpuBase = clip.gpuFilterConfig.filterIntensity,
+                                                        clipBase = typed.filterIntensity,
+                                                        absoluteAt = typed.filterIntensityAt(projectMs),
+                                                        hasKeyframes = typed.filterKeyframes.isNotEmpty()
+                                                    )
+                                                }
+                                            }
                                         ))
                                     }
                                 val perClipAdjustments = clip.gpuFilterConfig.toProjectExportAdjustments()

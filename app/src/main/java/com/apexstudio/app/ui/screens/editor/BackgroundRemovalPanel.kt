@@ -30,12 +30,12 @@ import com.apexstudio.app.presentation.viewmodel.isBackgroundRemovalSupported
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
- * Background Removal panel (PR-A, preview matte only).
+ * Background Removal panel (PR-A preview matte; PR-B export matte).
  *
- * One control: the per-clip enable switch. The copy is explicit that
- * the effect is preview-only for now and that export is blocked
- * while it is on — the export preflight enforces the same rule, so
- * the matte can never be silently dropped from an exported video.
+ * One control: the per-clip enable switch. The copy is explicit
+ * about what export does with the cutout — exported video cannot
+ * store transparency, so the matte is baked over black on export
+ * (see MatteExportBake.kt) instead of ever being silently dropped.
  * Feather / spill controls arrive with PR-C and are intentionally
  * absent here.
  */
@@ -129,8 +129,8 @@ fun BackgroundRemovalPanel(
 
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "Preview only — the removed background is not in exported videos yet. " +
-                "Export stays blocked while this is on for a clip, so nothing is silently lost.",
+            text = "Applies to preview and export. Exported videos can't store transparency, " +
+                "so the cutout is placed over black in the exported video.",
             color = Color.White.copy(alpha = 0.55f),
             fontSize = 11.sp
         )

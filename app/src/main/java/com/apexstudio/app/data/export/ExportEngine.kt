@@ -245,6 +245,11 @@ class ExportEngine(private val context: Context) {
         /** Per-clip GPU filter recipe; currently Viral Punch (SDR Look) is export-supported. */
         val gpuFilterConfig: com.apexstudio.app.data.filter.GpuFilterConfig =
             com.apexstudio.app.data.filter.GpuFilterConfig(),
+        /** Per-clip beauty settings for selected-clip export; rendered by BeautyGlEffect. */
+        val beauty: com.apexstudio.app.domain.model.BeautySettings =
+            com.apexstudio.app.domain.model.BeautySettings(),
+        /** Source clip id used for the beauty face-geometry cache lookup. */
+        val beautySourceClipId: String? = null,
         val adjustments: com.apexstudio.app.domain.model.VideoAdjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
         /** Fixed non-AI effect; resolved by the same catalog/shader as the video decoder preview. */
         val projectVideoEffectId: String? = null,
@@ -452,6 +457,29 @@ class ExportEngine(private val context: Context) {
                     diagnostics.phase(ExportProgressStage.PREPARING.diagnosticName)
                     diagnostics.stage("project_preparation_started", "clips=${clips.size}")
                     publishProjectProgress(run, 0.01f)
+                    // Beauty: resolve face geometry once per beauty-enabled
+                    // clip (one representative frame each) before the
+                    // composition effect lists are built. prepare() is a
+                    // suspend function called directly in this coroutine —
+                    // it is awaited sequentially here, NOT launched — so the
+                    // cache is populated before any effect list reads it.
+                    // Any failure degrades to no beauty node for that clip.
+                    for (beautyClip in clips) {
+                        if (beautyClip.gpuFilterConfig.beauty.isDefault) continue
+                        if (com.apexstudio.app.data.ar.BeautyFaceCache
+                                .isPrepared(beautyClip.id, beautyClip.uri)
+                        ) continue
+                        val beautySpanMs = (beautyClip.trimEndMs - beautyClip.trimStartMs)
+                            .takeIf { it > 0L } ?: 0L
+                        com.apexstudio.app.data.ar.BeautyFaceCache.prepare(
+                            beautyClip.id, beautyClip.uri
+                        ) {
+                            val playableUri = com.apexstudio.app.data.media.MediaUriResolver
+                                .resolvePlayableUri(context, beautyClip.uri).toString()
+                            com.apexstudio.app.data.frame.AndroidFreezeFrameDecoder(context)
+                                .decode(playableUri, beautyClip.trimStartMs + beautySpanMs / 2L)
+                        }
+                    }
                     val verifiedDownloadedFxEffect =
                         com.apexstudio.app.data.fx.DownloadedEffectRepository.resolveVerifiedForRender(
                             config.downloadedFxEffectId,
@@ -682,6 +710,14 @@ class ExportEngine(private val context: Context) {
                                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                                 }
                             }
+                            // Beauty runs after this clip's adjustment stages
+                            // and before project-wide grading and FX. The
+                            // source-checked lookup guarantees the geometry
+                            // was detected from this clip's current source.
+                            com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                                clip.gpuFilterConfig.beauty,
+                                com.apexstudio.app.data.ar.BeautyFaceCache.get(clip.id, clip.uri)
+                            )?.let { add(it) }
                             if (config.filterPreset != null && (config.filterIntensity > 0f ||
                                     sharedAnimation?.filterKeyframes?.isNotEmpty() == true ||
                                     sharedAnimation?.lutKeyframes?.isNotEmpty() == true)) {
@@ -1278,9 +1314,34 @@ class ExportEngine(private val context: Context) {
                     com.apexstudio.app.data.template.ProjectVideoPresets.effect(config.projectVideoEffectId) != null) {
                     "Unknown project-video effect; export stopped rather than dropping the edit."
                 }
-                require(config.gpuFilterConfig == com.apexstudio.app.data.filter.GpuFilterConfig() ||
-                    OneTapLooks.isValidRenderConfig(config.gpuFilterConfig)) {
+                // Beauty is rendered by its own effect stage below, so it is
+                // stripped before the GPU-config support check.
+                val renderableGpuConfig = config.gpuFilterConfig.copy(
+                    beauty = com.apexstudio.app.domain.model.BeautySettings()
+                )
+                require(renderableGpuConfig == com.apexstudio.app.data.filter.GpuFilterConfig() ||
+                    OneTapLooks.isValidRenderConfig(renderableGpuConfig)) {
                     "This GPU filter edit is not supported for export; export stopped rather than dropping it."
+                }
+                // Beauty: resolve face geometry for one representative frame
+                // before the effect list is built. prepare() is a suspend
+                // function called directly in this coroutine — awaited
+                // sequentially here, NOT launched — so the cache is
+                // populated before the effect list below reads it. Any
+                // failure degrades to no beauty node; it never fails the
+                // export.
+                val beautyClipId = config.beautySourceClipId
+                if (!config.beauty.isDefault && beautyClipId != null &&
+                    !com.apexstudio.app.data.ar.BeautyFaceCache.isPrepared(beautyClipId, inputUri)
+                ) {
+                    val beautySpanMs = (config.trimEndMs - config.trimStartMs)
+                        .takeIf { it > 0L } ?: 0L
+                    com.apexstudio.app.data.ar.BeautyFaceCache.prepare(beautyClipId, inputUri) {
+                        val playableUri = com.apexstudio.app.data.media.MediaUriResolver
+                            .resolvePlayableUri(context, inputUri).toString()
+                        com.apexstudio.app.data.frame.AndroidFreezeFrameDecoder(context)
+                            .decode(playableUri, config.trimStartMs + beautySpanMs / 2L)
+                    }
                 }
                 require(config.workspaceEffects.size <= 16 && config.workspaceEffects.all { it.hasValidParameters() }) {
                     "Invalid ranged filter or custom grading values; export stopped rather than dropping the edit."
@@ -1499,6 +1560,14 @@ class ExportEngine(private val context: Context) {
                         )
                     }
                 }
+                // Beauty bakes after the adjustment stages and before
+                // Viral HDR / FX / AR, matching the preview ordering.
+                com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                    config.beauty,
+                    config.beautySourceClipId?.let {
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(it, inputUri)
+                    }
+                )?.let { videoEffects.add(it) }
                 addViralHdrEffects(context, config.gpuFilterConfig, videoEffects)
 
                 // 3. Dynamic Visual Effects (Glitch, RGB Split, VHS)

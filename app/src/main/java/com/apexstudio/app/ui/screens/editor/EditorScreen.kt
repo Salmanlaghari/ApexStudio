@@ -872,6 +872,14 @@ private fun EditorScreenContent(
                 if (!perClipAdjustments.isDefault) {
                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                 }
+                // Beauty: same factory call as export (parity by construction),
+                // with the same source-checked cache lookup as export.
+                com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                    previewGpuFilterConfig.beauty,
+                    mainPreviewClip?.let {
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
+                    }
+                )?.let { add(it) }
             }
             if (!state.lutCompareMode && activePreset != null) {
                 add(
@@ -1014,6 +1022,10 @@ private fun EditorScreenContent(
                     if (!perClipAdjustments.isDefault) {
                         add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                     }
+                    com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                        clipGpuConfig.beauty,
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(clip.id, clip.uri)
+                    )?.let(::add)
                 }
                 if (!state.lutCompareMode && activePreset != null) {
                     add(com.apexstudio.app.data.filter.LutFilterGlEffect(

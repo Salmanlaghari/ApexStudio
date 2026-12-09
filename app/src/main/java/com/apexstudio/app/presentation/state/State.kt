@@ -186,6 +186,15 @@ data class EditorState(
     val photoEditTab: PhotoEditTab = PhotoEditTab.CROP,
     val stickerPanelOpen: Boolean = false,
     val voiceRecorderOpen: Boolean = false,
+    // TTS voiceover panel (Wave 2): stock device voices only. The text
+    // being typed lives in the panel composable, not here.
+    val ttsPanelOpen: Boolean = false,
+    val ttsGenerating: Boolean = false,
+    val ttsErrorMessage: String? = null,
+    val ttsInitFailed: Boolean = false,
+    val ttsVoices: List<com.apexstudio.app.data.tts.TtsVoice> = emptyList(),
+    val ttsSelectedVoiceId: String? = null,
+    val ttsAvailability: Map<String, com.apexstudio.app.data.tts.TtsAvailability> = emptyMap(),
     val cameraCaptureOpen: Boolean = false,
     val coverPanelOpen: Boolean = false,
     val coverFrameMs: Long? = null,

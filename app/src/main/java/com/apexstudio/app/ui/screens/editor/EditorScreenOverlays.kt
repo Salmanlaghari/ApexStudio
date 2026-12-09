@@ -933,6 +933,52 @@ fun VoiceRecorderOverlay(
     }
 }
 
+/** TTS voiceover bottom-sheet overlay. */
+@Composable
+fun TtsVoiceoverOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.ttsPanelOpen) return
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.closeTtsPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            TtsVoiceoverPanel(
+                voices = state.ttsVoices,
+                selectedVoiceId = state.ttsSelectedVoiceId,
+                availability = state.ttsAvailability,
+                generating = state.ttsGenerating,
+                errorMessage = state.ttsErrorMessage,
+                initFailed = state.ttsInitFailed,
+                onVoiceSelected = { vm.selectTtsVoice(it) },
+                onGenerate = { vm.generateTtsVoiceover(it) },
+                onInstallVoiceData = {
+                    val intents = listOf(
+                        android.content.Intent("android.settings.TTS_SETTINGS"),
+                        android.content.Intent("android.intent.action.INSTALL_TTS_DATA"),
+                        android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
+                    )
+                    for (intent in intents) {
+                        try {
+                            context.startActivity(intent)
+                            break
+                        } catch (e: Exception) {
+                            // Try the next settings entry point.
+                        }
+                    }
+                },
+                onClose = { vm.closeTtsPanel() }
+            )
+        }
+    }
+}
+
 /** Camera capture bottom-sheet overlay. */
 @Composable
 fun CameraCaptureOverlay(
@@ -2285,10 +2331,6 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
             vm.moveTextMaskKeyframe(clipId, overlayId, kfId, newTimeMs)
         },
         onSetZoom = { zoom -> vm.setTimelineZoom(zoom) },
-        onAddAdjustmentLayer = { vm.addAdjustmentLayer() },
-        onSelectAdjustmentLayer = { id -> vm.selectAdjustmentLayer(id) },
-        onMoveAdjustmentLayer = { id, offsetMs -> vm.moveAdjustmentLayer(id, offsetMs) },
-        onTrimAdjustmentLayer = { id, offsetMs, durationMs -> vm.setAdjustmentLayerRange(id, offsetMs, durationMs) },
         playerPositionFlow = vm.playerPositionFlow,
         onOpenSpeed = { vm.openSpeedPanel() },
         onOpenTrim = { vm.openTrimPanel() },

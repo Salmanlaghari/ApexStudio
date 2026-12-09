@@ -311,7 +311,7 @@ fun EditorViewModel.openMaskPanelTopLevel() {
 internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, FX, TRANSMISSION, TRANSITION,
     TEXT, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
-    SIGNATURE, VOICE_RECORDER, AR_FILTER, COVER, CHROMA_KEY, MASK,
+    SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
     TEXT_MASK, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, ADJUST_PACK,
     COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
     HISTORY_DRAFTS,
@@ -338,6 +338,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (stickerPanelOpen) add(EditorPanelKey.STICKER)
     if (signaturePanelOpen) add(EditorPanelKey.SIGNATURE)
     if (voiceRecorderOpen) add(EditorPanelKey.VOICE_RECORDER)
+    if (ttsPanelOpen) add(EditorPanelKey.TTS_VOICEOVER)
     if (arFilterPanelOpen) add(EditorPanelKey.AR_FILTER)
     if (coverPanelOpen) add(EditorPanelKey.COVER)
     if (chromaKeyPanelOpen) add(EditorPanelKey.CHROMA_KEY)
@@ -391,6 +392,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             stickerPanelOpen = active == EditorPanelKey.STICKER && state.stickerPanelOpen,
             signaturePanelOpen = active == EditorPanelKey.SIGNATURE && state.signaturePanelOpen,
             voiceRecorderOpen = active == EditorPanelKey.VOICE_RECORDER && state.voiceRecorderOpen,
+            ttsPanelOpen = active == EditorPanelKey.TTS_VOICEOVER && state.ttsPanelOpen,
             arFilterPanelOpen = active == EditorPanelKey.AR_FILTER && state.arFilterPanelOpen,
             coverPanelOpen = active == EditorPanelKey.COVER && state.coverPanelOpen,
             chromaKeyPanelOpen = active == EditorPanelKey.CHROMA_KEY && state.chromaKeyPanelOpen,

@@ -41,10 +41,16 @@ import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.domain.model.TextOverlayKaraoke
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
-internal fun textOverlayOutlineStyle(strokeColorArgb: Long, frameHeightPx: Float): TextStyle =
+internal fun textOverlayOutlineStyle(
+    strokeColorArgb: Long,
+    frameHeightPx: Float,
+    strokeWidthScale: Float = 1f
+): TextStyle =
     TextStyle(
         color = Color(strokeColorArgb.toInt()),
-        drawStyle = Stroke(width = (frameHeightPx * 0.008f).coerceAtLeast(2f))
+        drawStyle = Stroke(
+            width = com.apexstudio.app.data.text.TextStyleMath.strokeWidthPx(frameHeightPx, strokeWidthScale)
+        )
     )
 
 /**
@@ -134,8 +140,28 @@ fun AnimatedTextOverlayView(
     val fontFam = rememberTextFontFamily(overlay.fontFamily, overlay.isBold, overlay.isItalic, overlay.captionFontWeight)
 
     val textColor = Color(overlay.colorArgb.toInt())
+    // Shadow geometry comes from the same TextStyleMath the sprite
+    // renderer (preview bitmap + export) uses, fed with the container
+    // (= video frame) height, so the interactive twin tracks export.
     val shadow = overlay.shadowColorArgb?.let {
-        Shadow(color = Color(it.toInt()), offset = Offset(2f, 2f), blurRadius = 4f)
+        val (sdx, sdy) = com.apexstudio.app.data.text.TextStyleMath.shadowOffsetPx(
+            containerHeightPx, overlay.shadowAngleDeg, overlay.shadowDistanceScale
+        )
+        Shadow(
+            color = Color(it.toInt()).copy(
+                alpha = Color(it.toInt()).alpha * overlay.shadowOpacity.coerceIn(0f, 1f)
+            ),
+            offset = Offset(sdx, sdy),
+            blurRadius = com.apexstudio.app.data.text.TextStyleMath.shadowRadiusPx(
+                containerHeightPx, overlay.shadowBlurScale
+            )
+        )
+    }
+    val glowColor = overlay.glowColorArgb?.let { Color(it.toInt()) }
+    val glowBlurDp = with(density) {
+        com.apexstudio.app.data.text.TextStyleMath.glowRadiusPx(
+            containerHeightPx, overlay.glowBlurScale
+        ).toDp()
     }
     val gradientBrush = run {
         val s = overlay.gradientStartArgb
@@ -217,7 +243,8 @@ fun AnimatedTextOverlayView(
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift, outlineOnly = true)
     }
     val outlineStyle = overlay.strokeColorArgb?.let {
-        textOverlayOutlineStyle(it, containerHeightPx).copy(letterSpacing = textLetterSpacing)
+        textOverlayOutlineStyle(it, containerHeightPx, overlay.strokeWidthScale)
+            .copy(letterSpacing = textLetterSpacing)
     }
     val blurDp = with(density) { (anim.blurFrac * containerHeightPx).toDp() }
 
@@ -288,18 +315,45 @@ fun AnimatedTextOverlayView(
                         Modifier.blur(blurDp)
                     } else Modifier
                 )
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(8.dp * overlay.bgCornerRadiusScale.coerceIn(0f, 3f)))
                 .background(
-                    if (overlay.bgArgb != null) Color(overlay.bgArgb.toInt())
+                    if (overlay.bgArgb != null) Color(overlay.bgArgb.toInt()).copy(
+                        alpha = Color(overlay.bgArgb.toInt()).alpha *
+                            overlay.bgOpacity.coerceIn(0f, 1f)
+                    )
                     else Color.Transparent
                 )
                 .border(
                     width = if (isSelected) 1.5.dp else 0.dp,
                     color = if (isSelected) ApexPalette.NeonCyan else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp * overlay.bgCornerRadiusScale.coerceIn(0f, 3f))
                 )
-                .padding(horizontal = 12.dp, vertical = 6.dp)
+                .padding(
+                    horizontal = 12.dp * overlay.bgPaddingScale.coerceIn(0f, 3f),
+                    vertical = 6.dp * overlay.bgPaddingScale.coerceIn(0f, 3f)
+                )
         ) {
+            // Glow layer: the same glyphs in the glow colour, blurred,
+            // behind the stroke/fill layers (Compose TextStyle supports
+            // only one Shadow, so the bloom is a separate layer — the
+            // same technique the style-gallery tiles use).
+            glowColor?.let { gc ->
+                Text(
+                    text = karaokeText.ifEmpty { androidx.compose.ui.text.AnnotatedString(" ") },
+                    color = gc,
+                    fontSize = fittedFontSizeSp.sp,
+                    fontWeight = textFontWeight,
+                    fontStyle = textFontStyle,
+                    fontFamily = fontFam,
+                    style = TextStyle(letterSpacing = textLetterSpacing),
+                    softWrap = false,
+                    maxLines = 2,
+                    overflow = TextOverflow.Clip,
+                    modifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        Modifier.blur(glowBlurDp)
+                    } else Modifier
+                )
+            }
             outlineStyle?.let { style ->
                 Text(
                     text = strokeKaraokeText.ifEmpty { androidx.compose.ui.text.AnnotatedString(" ") },

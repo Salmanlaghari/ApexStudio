@@ -10,6 +10,9 @@ fun EditorViewModel.cancelCurrentExport() {
     matteExportRun = null
     matteExportJob?.cancel()
     matteExportJob = null
+    hdVideoExportRun = null
+    hdVideoExportJob?.cancel()
+    hdVideoExportJob = null
     exportEngine?.cancelExport()
     _export.update { it.copy(isExporting = false, progress = 0f, stage = null, error = null, outputUri = null, warning = null) }
 }

@@ -46,7 +46,7 @@ object VideoUpscaleEngine {
     private const val MAX_OUTPUT_PIXELS = 2_073_600L
     private const val MAX_PROCESSING_MS = 30 * 60 * 1000L
     private const val MAX_AUDIO_SAMPLE_BYTES = 8 * 1024 * 1024
-    private const val MAX_FPS = 30
+    const val MAX_FPS = 30
     private const val MAX_FRAMES = 9_000L
     private const val MIME_AVC = MediaFormat.MIMETYPE_VIDEO_AVC
     private const val CODEC_TIMEOUT_US = 10_000L

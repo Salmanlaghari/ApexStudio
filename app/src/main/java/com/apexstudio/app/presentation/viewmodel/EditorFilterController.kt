@@ -6,6 +6,8 @@ import android.graphics.Bitmap
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.media.VideoThumbnailExtractor
 import com.apexstudio.app.domain.model.*
+import com.apexstudio.app.domain.model.timeline.sharedVideoClip
+import com.apexstudio.app.domain.model.timeline.updateSharedKeyframeTrack
 import com.apexstudio.app.presentation.state.*
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -92,6 +94,48 @@ fun EditorViewModel.applyGpuFilterProfilePreset(profileId: String) {
         )
     }
     if (targetId != null) persistProject()
+}
+
+
+
+/**
+ * Applies a deterministic filter-animation template to a clip (Wave 4 D).
+ *
+ * The template generates REAL keyframes on the clip's filterKeyframes
+ * track via the shared-timeline update (which also rebuilds the legacy
+ * keyframe track), so the animation is editable afterwards and preview /
+ * export sample it identically. NONE and FULL clear the generated
+ * keyframes; FULL is the constant-intensity template. Unknown ids and a
+ * missing target clip are silent no-ops (no undo entry, no persist).
+ */
+fun EditorViewModel.applyFilterAnimation(clipId: String?, templateId: String?) {
+    val template = com.apexstudio.app.data.animation.FilterAnimationTemplate.byId(templateId) ?: return
+    val project = _state.value.project ?: return
+    val targetId = clipId?.takeIf { it.isNotBlank() }
+        ?: _state.value.selectedClipId
+        ?: project.clips.firstOrNull {
+            it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
+        }?.id
+        ?: return
+    if (project.clips.none { it.id == targetId }) return
+    val shared = project.sharedVideoClip(targetId) ?: return
+    val generated = com.apexstudio.app.data.animation.FilterAnimationTemplates.keyframesFor(
+        template, shared.inMs, shared.outMs, shared.filterIntensity
+    )
+    if (shared.filterKeyframes == generated && shared.filterAnimationId == template.id) return
+    pushUndo()
+    val updated = project.updateSharedKeyframeTrack(targetId) { clip ->
+        clip.copy(
+            filterKeyframes = com.apexstudio.app.data.animation.FilterAnimationTemplates.keyframesFor(
+                template, clip.inMs, clip.outMs, clip.filterIntensity
+            ),
+            filterAnimationId = if (template == com.apexstudio.app.data.animation.FilterAnimationTemplate.NONE) null else template.id
+        )
+    }
+    _state.update { current ->
+        if (current.project?.id == project.id) current.copy(project = updated) else current
+    }
+    persistProject()
 }
 
 

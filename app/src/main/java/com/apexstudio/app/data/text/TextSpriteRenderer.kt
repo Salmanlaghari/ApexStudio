@@ -44,8 +44,7 @@ object TextSpriteRenderer {
     /** Base caption height as a fraction of the frame height. */
     const val BASE_FONT_FRACTION = 0.07f
     private const val MAX_TEXT_WIDTH_FRACTION = 0.9f
-    private const val PILL_PAD_FRACTION_X = 0.012f
-    private const val PILL_PAD_FRACTION_Y = 0.008f
+    // Pill fractions now live in TextStyleMath (shared with the preview).
 
     /**
      * Draw [overlays] (already filtered to those visible at the
@@ -290,11 +289,17 @@ object TextSpriteRenderer {
         }
 
         overlay.shadowColorArgb?.let { shadowColor ->
+            // Angle/distance/blur/opacity are per-overlay style fields;
+            // at their defaults TextStyleMath reproduces the legacy
+            // radius 0.015*H and dx=dy=0.004*H exactly.
+            val (shadowDx, shadowDy) = TextStyleMath.shadowOffsetPx(
+                height.toFloat(), overlay.shadowAngleDeg, overlay.shadowDistanceScale
+            )
             paint.setShadowLayer(
-                height * 0.015f,
-                height * 0.004f,
-                height * 0.004f,
-                withAlpha(shadowColor, visualAlpha)
+                TextStyleMath.shadowRadiusPx(height.toFloat(), overlay.shadowBlurScale),
+                shadowDx,
+                shadowDy,
+                withAlpha(shadowColor, visualAlpha * overlay.shadowOpacity.coerceIn(0f, 1f))
             )
         }
 
@@ -368,22 +373,50 @@ object TextSpriteRenderer {
         }
 
         try {
-            // Optional rounded pill behind the text.
+            // Optional rounded pill behind the text. Padding, corner
+            // radius and opacity are per-overlay style fields; at their
+            // defaults this is the legacy pill exactly.
+            val pillPadX = TextStyleMath.pillPadXPx(width.toFloat(), overlay.bgPaddingScale)
+            val pillPadY = TextStyleMath.pillPadYPx(height.toFloat(), overlay.bgPaddingScale)
+            val pillRadius = TextStyleMath.pillRadiusPx(height.toFloat(), overlay.bgCornerRadiusScale)
             overlay.bgArgb?.let { bg ->
                 val pill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = withAlpha(bg, visualAlpha)
+                    color = withAlpha(bg, visualAlpha * overlay.bgOpacity.coerceIn(0f, 1f))
                 }
                 canvas.drawRoundRect(
                     RectF(
-                        textLeft - width * PILL_PAD_FRACTION_X,
-                        textTop + metrics.ascent - height * PILL_PAD_FRACTION_Y,
-                        textRight + width * PILL_PAD_FRACTION_X,
-                        textTop + metrics.descent + height * PILL_PAD_FRACTION_Y
+                        textLeft - pillPadX,
+                        textTop + metrics.ascent - pillPadY,
+                        textRight + pillPadX,
+                        textTop + metrics.descent + pillPadY
                     ),
-                    height * 0.012f,
-                    height * 0.012f,
+                    pillRadius,
+                    pillRadius,
                     pill
                 )
+            }
+
+            // Glow pass: glyphs drawn with a transparent fill and a
+            // large zero-offset shadow layer, so only the coloured
+            // halo is painted. Runs before the stroke/fill passes so
+            // the glyphs themselves stay crisp on top of the bloom.
+            // A fresh Paint is used so the main paint's shadow layer,
+            // shader and mask filter are never mutated (the karaoke
+            // branches below clone paints per run for the same reason).
+            overlay.glowColorArgb?.let { glowColor ->
+                val glowPaint = Paint(paint).apply {
+                    shader = null
+                    style = Paint.Style.FILL
+                    color = 0x00000000
+                    maskFilter = null
+                    setShadowLayer(
+                        TextStyleMath.glowRadiusPx(height.toFloat(), overlay.glowBlurScale),
+                        0f,
+                        0f,
+                        withAlpha(glowColor, visualAlpha)
+                    )
+                }
+                canvas.drawText(text, centerX, textTop, glowPaint)
             }
 
             val karaokeRange = (if (CaptionStyles.find(overlay.captionStyleId) != null) {
@@ -395,7 +428,7 @@ object TextSpriteRenderer {
                 Paint(paint).apply {
                     shader = null
                     style = Paint.Style.STROKE
-                    strokeWidth = (height * 0.008f).coerceAtLeast(2f)
+                    strokeWidth = TextStyleMath.strokeWidthPx(height.toFloat(), overlay.strokeWidthScale)
                     color = withAlpha(strokeColor, visualAlpha)
                     clearShadowLayer()
                     maskFilter = null
@@ -470,13 +503,13 @@ object TextSpriteRenderer {
                 }
                 canvas.drawRoundRect(
                     RectF(
-                        textLeft - width * PILL_PAD_FRACTION_X,
-                        textTop + metrics.ascent - height * PILL_PAD_FRACTION_Y,
-                        textRight + width * PILL_PAD_FRACTION_X,
-                        textTop + metrics.descent + height * PILL_PAD_FRACTION_Y
+                        textLeft - pillPadX,
+                        textTop + metrics.ascent - pillPadY,
+                        textRight + pillPadX,
+                        textTop + metrics.descent + pillPadY
                     ),
-                    height * 0.012f,
-                    height * 0.012f,
+                    pillRadius,
+                    pillRadius,
                     border
                 )
             }

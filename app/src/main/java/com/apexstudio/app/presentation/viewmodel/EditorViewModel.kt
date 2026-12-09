@@ -230,6 +230,12 @@ class EditorViewModel(
     internal var photoExportJob: Job? = null
     @Volatile internal var matteExportRun: Any? = null
     internal var matteExportJob: Job? = null
+    @Volatile internal var hdVideoExportRun: Any? = null
+    internal var hdVideoExportJob: Job? = null
+
+    /** Authoritative "HD Video" enhancement note for the current export; separate from _export, which the engine-state collector owns. */
+    internal val _hdVideoNote = MutableStateFlow<String?>(null)
+    val hdVideoNote: StateFlow<String?> = _hdVideoNote.asStateFlow()
 
     internal val _color = MutableStateFlow(ColorToolState())
     val color: StateFlow<ColorToolState> = _color.asStateFlow()
@@ -347,6 +353,7 @@ class EditorViewModel(
         motionTrackToken?.cancel()
         motionTrackJob?.cancel()
         videoUpscaleJob?.cancel()
+        hdVideoExportJob?.cancel()
         photoAiEnhanceJob?.cancel()
         ttsGenerationJob?.cancel()
         ttsSynthesizer?.shutdown()

@@ -157,6 +157,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.sample
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
@@ -719,6 +720,18 @@ fun VideoTimeline(
     } else 0
     val leadingPadDp = with(density) { leadingPadPx.toDp() }
     val latestPlayheadMs = rememberUpdatedState(safePlayheadMs)
+    val latestMsToPx = rememberUpdatedState(msToPx)
+    val latestLeadingPadPx = rememberUpdatedState(leadingPadPx)
+    val latestSafeDurationMs = rememberUpdatedState(safeDurationMs)
+
+    // T1b scrub/driver arbitration (SC-7): while a user scrub gesture
+    // (lane drag/fling or ruler drag) is active it OWNS the scroll —
+    // the playback/paused drivers below must not scrollTo against it.
+    // driverScrollPx records the last scroll value a driver wrote, so
+    // the scroll->time observer never mistakes a driver write for a
+    // user scrub (no seek<->scroll feedback loop).
+    var scrubGestureActive by remember { mutableStateOf(false) }
+    var driverScrollPx by remember { mutableIntStateOf(-1) }
 
     // Pinch-to-zoom interactive state
     var isPinchZooming by remember { mutableStateOf(false) }
@@ -771,14 +784,18 @@ fun VideoTimeline(
         if (!isPlaying) return@LaunchedEffect
         val flow = playerPositionFlow ?: return@LaunchedEffect
         flow.collect { posMs ->
+            // SC-7: a user scrub in progress wins over playback
+            // scrolling — the lane/ruler observer is seeking the
+            // player to the scrubbed time instead.
+            if (scrubGestureActive) return@collect
             val viewportWidth = scrollState.viewportSize
             if (viewportWidth <= 0) return@collect
             if (playheadCentric) {
-                scrollState.scrollTo(
-                    scrollPxForPlayhead(
-                        posMs.coerceIn(0L, safeDurationMs), msToPx, viewportWidth, leadingPadPx
-                    ).roundToInt().coerceAtMost(scrollState.maxValue)
-                )
+                val target = scrollPxForPlayhead(
+                    posMs.coerceIn(0L, safeDurationMs), msToPx, viewportWidth, leadingPadPx
+                ).roundToInt().coerceAtMost(scrollState.maxValue)
+                scrollState.scrollTo(target)
+                driverScrollPx = target
             } else {
                 val playheadPx = with(density) {
                     (posMs.coerceIn(0L, safeDurationMs) * msToDp).dp.toPx()
@@ -797,6 +814,26 @@ fun VideoTimeline(
     LaunchedEffect(safePlayheadMs) {
         val viewportWidth = scrollState.viewportSize
         if (viewportWidth <= 0) return@LaunchedEffect
+        if (playheadCentric) {
+            // T1b paused/snapshot driver (PH-1/PH-2): the playhead time
+            // is ALWAYS centred — there is no scroll-it-off-screen
+            // state. Yields to an active user scrub, to an in-progress
+            // native scroll, and to the raw-flow playback driver above
+            // while playing (it owns the scroll then; this snapshot is
+            // only the no-flow fallback).
+            if (!scrubGestureActive && !scrollState.isScrollInProgress &&
+                !(isPlaying && playerPositionFlow != null)
+            ) {
+                val target = scrollPxForPlayhead(
+                    safePlayheadMs, msToPx, viewportWidth, leadingPadPx
+                ).roundToInt().coerceAtMost(scrollState.maxValue)
+                if (target != scrollState.value) {
+                    scrollState.scrollTo(target)
+                    driverScrollPx = target
+                }
+            }
+            return@LaunchedEffect
+        }
         // Content-space playhead position; the leading pad shifts it when
         // the playhead-centric mapping is on.
         val playheadPx = leadingPadPx +
@@ -829,12 +866,22 @@ fun VideoTimeline(
                 with(density) { playheadX.dp.toPx() }.roundToInt()
             val viewportWidth = scrollState.viewportSize
             if (playheadPx > scrollState.value + viewportWidth || playheadPx < scrollState.value) {
-                val targetScroll = centeredTimelineScrollTarget(
-                    playheadPx,
-                    viewportWidth,
-                    scrollState.maxValue,
-                )
+                // Playhead-centric: re-derive through the one mapping
+                // (and record it as a driver write); legacy keeps the
+                // centred-target helper.
+                val targetScroll = if (playheadCentric) {
+                    scrollPxForPlayhead(
+                        safePlayheadMs, msToPx, viewportWidth, leadingPadPx
+                    ).roundToInt().coerceAtMost(scrollState.maxValue)
+                } else {
+                    centeredTimelineScrollTarget(
+                        playheadPx,
+                        viewportWidth,
+                        scrollState.maxValue,
+                    )
+                }
                 scrollState.scrollTo(targetScroll)
+                if (playheadCentric) driverScrollPx = targetScroll
             }
         }
     }
@@ -843,7 +890,7 @@ fun VideoTimeline(
     // current playheadMs — time is truth, pixels are not. Skipped during
     // a pinch (the pinch path sets its own anchored targets).
     LaunchedEffect(timelineViewportWidthPx, msToPx) {
-        if (playheadCentric && !isPinchZooming && timelineViewportWidthPx > 0) {
+        if (playheadCentric && !isPinchZooming && !scrubGestureActive && timelineViewportWidthPx > 0) {
             scrollState.scrollTo(
                 scrollPxForPlayhead(
                     latestPlayheadMs.value, msToPx, timelineViewportWidthPx, leadingPadPx
@@ -861,6 +908,11 @@ fun VideoTimeline(
     // cumulatively, not by timelineOffsetMs, so their reveal needs
     // different math (the centre-playhead logic already covers V1).
     LaunchedEffect(selectedClipId) {
+        // Playhead-centric: scroll is derived from playheadMs only —
+        // a selection reveal would move the viewport without moving
+        // time (and selection never seeks, Invariant 3). The centre
+        // playhead model supersedes reveal-on-select.
+        if (playheadCentric) return@LaunchedEffect
         val clip = clips.firstOrNull { it.id == selectedClipId } ?: return@LaunchedEffect
         if (clip.type != ClipType.OVERLAY) return@LaunchedEffect
         val viewportWidth = scrollState.viewportSize
@@ -886,6 +938,12 @@ fun VideoTimeline(
     // shows 00:00, not a mid-timeline overlay.
     var seenOverlayIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(clips) {
+        // Playhead-centric: same reasoning as the selection reveal
+        // above — appearance reveals never move the derived scroll.
+        if (playheadCentric) {
+            seenOverlayIds = clips.filter { it.type == ClipType.OVERLAY }.map { it.id }.toSet()
+            return@LaunchedEffect
+        }
         val previousIds = seenOverlayIds
         val currentIds = clips.filter { it.type == ClipType.OVERLAY }.map { it.id }.toSet()
         seenOverlayIds = currentIds
@@ -1057,6 +1115,76 @@ fun VideoTimeline(
         (if (supportRowsTotal > 0) 10 else 0) +
         supportRowsTotal
     val scrollableTotalDp = timelineTotalDp - fixedHeaderHeight
+
+    // T1b lane-scrub observer (SC-1/SC-3, PH-10): the lanes already pan
+    // the shared scrollState through their native scrollable /
+    // horizontalScroll modifiers — clip move/trim handlers consume
+    // their drags first, so only EMPTY-lane drags and flings reach the
+    // scroll. While that scroll is in progress, derive the playhead
+    // time from it through the one mapping and seek the preview live
+    // (the same wrapped scrub action the ruler uses: beat snap, then
+    // the caller's magnetic snap + seek). On settle, one final seek
+    // lands the preview exactly at the fling's rest position.
+    val laneScrubAction = rememberUpdatedState<(Long) -> Unit>(
+        newValue = { requestedMs ->
+            onScrub(snapToBeatTime(requestedMs, beatMarkersMs, snapToBeat, snapThresholdMs))
+        }
+    )
+    val laneScrubActiveAction = rememberUpdatedState(onScrubActiveChange)
+    LaunchedEffect(scrollState, playheadCentric) {
+        if (!playheadCentric) return@LaunchedEffect
+        var wasScrolling = false
+        snapshotFlow { scrollState.value to scrollState.isScrollInProgress }
+            .distinctUntilChanged()
+            .collect { (scrollPx, inProgress) ->
+                if (isPinchZooming) return@collect
+                if (inProgress) {
+                    // A driver write is not a user scrub.
+                    if (scrollPx == driverScrollPx) return@collect
+                    if (!wasScrolling) {
+                        wasScrolling = true
+                        scrubGestureActive = true
+                        laneScrubActiveAction.value(true)
+                    }
+                    laneScrubAction.value(
+                        scrubMsForScroll(
+                            scrollPx.toFloat(),
+                            latestMsToPx.value,
+                            latestLeadingPadPx.value,
+                            latestSafeDurationMs.value
+                        )
+                    )
+                } else if (wasScrolling) {
+                    wasScrolling = false
+                    laneScrubAction.value(
+                        scrubMsForScroll(
+                            scrollPx.toFloat(),
+                            latestMsToPx.value,
+                            latestLeadingPadPx.value,
+                            latestSafeDurationMs.value
+                        )
+                    )
+                    scrubGestureActive = false
+                    laneScrubActiveAction.value(false)
+                }
+            }
+    }
+
+    // T1b settle: when a scrub gesture ends, centre the final playhead
+    // time (the safePlayheadMs driver may have yielded throughout the
+    // gesture and its key may not change again afterwards).
+    LaunchedEffect(scrubGestureActive, playheadCentric) {
+        if (!playheadCentric || scrubGestureActive) return@LaunchedEffect
+        val viewportWidth = timelineViewportWidthPx
+        if (viewportWidth <= 0) return@LaunchedEffect
+        val target = scrollPxForPlayhead(
+            latestPlayheadMs.value, latestMsToPx.value, viewportWidth, latestLeadingPadPx.value
+        ).roundToInt().coerceAtMost(scrollState.maxValue)
+        if (target != scrollState.value) {
+            scrollState.scrollTo(target)
+            driverScrollPx = target
+        }
+    }
 
     // Timeline lanes use the complete viewport width. Their identity chips
     // are rendered inside populated rows, so the ruler and clip time origin
@@ -1260,6 +1388,10 @@ fun VideoTimeline(
                                         return@awaitEachGesture
                                     }
                                     scrubActiveAction.value(true)
+                                    // T1b: the drivers yield while the
+                                    // ruler scrub owns the playhead; the
+                                    // settle effect re-centres on release.
+                                    scrubGestureActive = true
                                     val downContentPosition = contentPosition(down.position)
                                     var movedBeyondSlop = false
                                     var horizontalDrag = false
@@ -1388,6 +1520,7 @@ fun VideoTimeline(
                                         }
                                     }
                                     scrubActiveAction.value(false)
+                                    scrubGestureActive = false
                                 }
                             } finally {
                                 pendingTapJob?.cancel()
@@ -1866,6 +1999,7 @@ fun VideoTimeline(
                     msToDp = msToDp,
                     leadingPadDp = leadingPadDp,
                     brightLine = playheadCentric,
+                    centreFixed = playheadCentric,
                     isSnapped = isPlayheadSnapped,
                     // Provider, not a snapshot read: reading
                     // scrollState.value here would recompose the whole
@@ -4850,6 +4984,7 @@ private fun TimelinePlayheadOverlay(
     msToDp: Float,
     leadingPadDp: Dp = 0.dp,
     brightLine: Boolean = false,
+    centreFixed: Boolean = false,
     isSnapped: Boolean = false,
     // Horizontal scroll offset (px) provider of the canvas. The overlay
     // sits at canvas-root level (not inside the scrolled content), so
@@ -4874,6 +5009,23 @@ private fun TimelinePlayheadOverlay(
     }
     val liveMs = maxOf(flowMs, fallbackMs)
     val posMs = liveMs.coerceIn(0L, durationMs.coerceAtLeast(1L))
+    if (centreFixed) {
+        // T1b (PH-1): the playhead is a FIXED centre line — paused,
+        // playing or scrubbing. The world scrolls beneath it; the line
+        // itself never translates and can never leave the screen.
+        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+            TimelinePlayhead(
+                playheadX = maxWidth / 2,
+                playheadMs = posMs,
+                onScrub = {},
+                msToDp = msToDp,
+                isSnapped = isSnapped,
+                brightLine = brightLine,
+                modifier = Modifier
+            )
+        }
+        return
+    }
     // Content-space X (unscrolled); the scroll shift is applied as a
     // layer translation below, so scrolling never recomposes this.
     Box(modifier = Modifier.graphicsLayer { translationX = -scrollOffsetPx() }) {

@@ -78,6 +78,24 @@ internal fun playheadMsAtCentre(
 }
 
 /**
+ * Time a lane scrub/fling settles at for a given scroll offset (T1b,
+ * SC-1/SC-3): the playhead time is DERIVED from the scroll through the
+ * same centre mapping — never stored independently — and clamped to
+ * the project duration so a fling past the end settles at the end
+ * (PH-6/PH-8), never beyond it.
+ */
+internal fun scrubMsForScroll(
+    scrollPx: Float,
+    msToDp: Float,
+    leadingPadPx: Int,
+    durationMs: Long
+): Long {
+    if (durationMs <= 0L) return 0L
+    return playheadMsAtCentre(scrollPx, msToDp, leadingPadPx)
+        .coerceIn(0L, durationMs)
+}
+
+/**
  * Scroll after a pinch zoom that keeps the PLAYHEAD time invariant
  * (ZM-2): zoom is anchored on the playhead, never on the pinch centroid,
  * so [oldZoom] does not enter the result — it is part of the signature

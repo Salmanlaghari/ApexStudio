@@ -48,6 +48,11 @@ class PreviewQualityController {
         pollThermal()
     }
 
+    /** Drop the system-service reference (editor disposed). */
+    fun release() {
+        powerManager = null
+    }
+
     /** Re-read the thermal status; bumps [revision] when it flips. */
     fun pollThermal() {
         val pm = powerManager ?: return

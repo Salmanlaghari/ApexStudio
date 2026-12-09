@@ -987,7 +987,7 @@ private fun EditorScreenContent(
     // frames. See data/preview/PreviewResolutionPolicy.
     DisposableEffect(previewQuality) {
         previewQuality.start(context)
-        onDispose { }
+        onDispose { previewQuality.release() }
     }
     LaunchedEffect(previewQuality) {
         // Thermal status is polled while the editor is open (see

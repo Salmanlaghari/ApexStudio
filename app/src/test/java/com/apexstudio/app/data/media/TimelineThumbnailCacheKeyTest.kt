@@ -61,7 +61,9 @@ class TimelineThumbnailCacheKeyTest {
 
         val key = TimelineThumbnailCacheKey.from(clip, 1_500L, 160, 90)
 
-        assertEquals(4_000.0, key.sourceTimeMs.toDouble(), 1.0)
+        // Bucketed to 500ms (Wave 3): the mapped source time is 4000ms
+        // modulo sub-ms curve rounding, so allow one bucket of slack.
+        assertEquals(4_000.0, key.sourceTimeMs.toDouble(), 500.0)
     }
 
     @Test
@@ -76,7 +78,8 @@ class TimelineThumbnailCacheKeyTest {
 
         val key = TimelineThumbnailCacheKey.from(clip, 1_000L, 160, 90)
 
-        assertEquals(2_500.0, key.sourceTimeMs.toDouble(), 1.0)
+        // Bucketed to 500ms (Wave 3): allow one bucket of slack.
+        assertEquals(2_500.0, key.sourceTimeMs.toDouble(), 500.0)
     }
 
     @Test

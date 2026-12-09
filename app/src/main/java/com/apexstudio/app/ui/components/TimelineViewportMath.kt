@@ -72,6 +72,11 @@ internal fun playheadMsAtCentre(
     leadingPadPx: Int
 ): Long {
     if (!scrollPx.isFinite() || !msToDp.isFinite() || msToDp <= 0f || leadingPadPx < 0) return 0L
+    // The pad appears on both sides and cancels: centre content
+    // position is scroll + pad (pad == half the viewport), and the
+    // time axis starts pad into the content — so centre time is
+    // exactly scroll / msToDp. Written in full so the geometry is
+    // explicit rather than assumed.
     val centreContentPx = scrollPx + leadingPadPx
     val timePx = centreContentPx - leadingPadPx
     return (timePx / msToDp).roundToLong().coerceAtLeast(0L)

@@ -1223,7 +1223,13 @@ fun VideoTimeline(
                     delay(1200)
                     showZoomHud = false
                 }
-                coroutineScope.launch { scrollState.scrollTo(0) }
+                coroutineScope.launch {
+                    // Record before the write so the T1b lane-scrub
+                    // observer never mistakes this fit-zoom jump for a
+                    // user scrub.
+                    driverScrollPx = 0
+                    scrollState.scrollTo(0)
+                }
             }
         )
         val compactHeight = maxHeight < 240.dp

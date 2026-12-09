@@ -1,28 +1,28 @@
 package com.apexstudio.app.data.preview
 
 import android.content.Context
-import android.os.Build
 import android.os.PowerManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.concurrent.Executors
 
 /**
  * Android glue for the preview-quality policy (gap report §3).
  *
  * Owns the two runtime signals the pure policy cannot see:
  *
- * - Thermal status: a [PowerManager.OnThermalStatusChangedListener]
+ * - Thermal status: polled from [PowerManager.getCurrentThermalStatus]
  *   (API 29+; below that, throttling is permanently false — minSdk is
- *   26). THROTTLING or worse forces the 360p tier.
+ *   26) by the editor every few seconds while it is open. SEVERE or
+ *   worse forces the 360p tier. Polling is used instead of
+ *   `OnThermalStatusChangedListener`: a binder read every 5s is
+ *   negligible, and there is no listener to leak.
  * - Dropped frames: forwarded from the main player's Media3
  *   `AnalyticsListener.onDroppedVideoFrames` into
  *   [PreviewAdaptiveDowngrader].
  *
  * Every state change bumps [revision]; the editor collects it and
- * re-resolves + re-applies the cap. [start]/[stop] must be paired —
- * a leaked thermal listener on a system service is a battery bug.
+ * re-resolves + re-applies the cap.
  */
 class PreviewQualityController {
 
@@ -38,43 +38,30 @@ class PreviewQualityController {
     @Volatile
     private var lastResolvedTier: PreviewTier = PreviewTier.TIER_720
 
+    @Volatile
     private var powerManager: PowerManager? = null
-    private var thermalListener: PowerManager.OnThermalStatusChangedListener? = null
-    private val listenerExecutor = Executors.newSingleThreadExecutor { r ->
-        Thread(r, "preview-thermal-listener").apply { isDaemon = true }
-    }
 
     fun start(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        if (thermalListener != null) return
-        val pm = context.applicationContext.getSystemService(PowerManager::class.java) ?: return
-        powerManager = pm
-        isThermalThrottling = pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
-        val listener = PowerManager.OnThermalStatusChangedListener { status ->
-            // SEVERE is the first status Android documents as
-            // impacting the user experience (MODERATE already
-            // throttles but is transient on most devices); CRITICAL /
-            // EMERGENCY / SHUTDOWN are above it and also force 360p.
-            val throttling = status >= PowerManager.THERMAL_STATUS_SEVERE
-            if (throttling != isThermalThrottling) {
-                isThermalThrottling = throttling
-                if (!throttling) downgrader.reset()
-                bump()
-            }
+        if (powerManager == null) {
+            powerManager = context.applicationContext.getSystemService(PowerManager::class.java)
         }
-        thermalListener = listener
-        pm.addOnThermalStatusChangedListener(listenerExecutor, listener)
+        pollThermal()
     }
 
-    fun stop() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val listener = thermalListener
-            if (listener != null) {
-                runCatching { powerManager?.removeOnThermalStatusChangedListener(listener) }
-            }
+    /** Re-read the thermal status; bumps [revision] when it flips. */
+    fun pollThermal() {
+        val pm = powerManager ?: return
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
+        // SEVERE is the first status Android documents as impacting
+        // the user experience (MODERATE already throttles but is
+        // transient on most devices); CRITICAL / EMERGENCY / SHUTDOWN
+        // are above it and also force 360p.
+        val throttling = pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_SEVERE
+        if (throttling != isThermalThrottling) {
+            isThermalThrottling = throttling
+            if (!throttling) downgrader.reset()
+            bump()
         }
-        thermalListener = null
-        powerManager = null
     }
 
     /** Feed a dropped-frame delta from the main player's analytics listener. */

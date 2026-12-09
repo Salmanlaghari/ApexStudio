@@ -1831,6 +1831,7 @@ fun VideoTimeline(
 fun VideoTimeline(
     state: EditorState,
     onScrub: (Long) -> Unit,
+    onScrubActiveChange: (Boolean) -> Unit = {},
     onSelectClip: (String?) -> Unit,
     // Tapping empty timeline space clears the selection (hides the clip
     // action bar). No-op default keeps standalone callers working.
@@ -1978,6 +1979,7 @@ fun VideoTimeline(
         onAutoCutSelected = onAutoCutSelected,
         autoCutAvailable = autoCutAvailable,
         onScrub = onScrub,
+        onScrubActiveChange = onScrubActiveChange,
         onSelectClip = { onSelectClip(it) },
         onDeselect = onDeselect,
         onReorderClips = onReorderClips,

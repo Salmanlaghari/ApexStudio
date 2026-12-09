@@ -987,7 +987,15 @@ private fun EditorScreenContent(
     // frames. See data/preview/PreviewResolutionPolicy.
     DisposableEffect(previewQuality) {
         previewQuality.start(context)
-        onDispose { previewQuality.stop() }
+        onDispose { }
+    }
+    LaunchedEffect(previewQuality) {
+        // Thermal status is polled while the editor is open (see
+        // PreviewQualityController for why polling, not a listener).
+        while (true) {
+            previewQuality.pollThermal()
+            kotlinx.coroutines.delay(5_000L)
+        }
     }
     val previewVideoTrackCount = remember(state.project?.clips, overlayIsVideo) {
         val clips = state.project?.clips.orEmpty()
@@ -1024,23 +1032,23 @@ private fun EditorScreenContent(
         // re-render at the capped size. (True decode downscale for
         // single-rendition files is a documented follow-up.)
         val seekParams = if (previewScrubbing) {
-            androidx.media3.common.SeekParameters.CLOSEST_SYNC
+            androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC
         } else {
-            androidx.media3.common.SeekParameters.EXACT
+            androidx.media3.exoplayer.SeekParameters.EXACT
         }
+        // Typed as ExoPlayer: track-selection and seek-parameter
+        // setters exist on the ExoPlayer interface, not on Player.
+        // (CompositionPlayer exposes neither; its seek behaviour is
+        // framework-managed, so the transition preview does not get
+        // the scrub seek mode — noted in the PR body.)
         listOfNotNull(exoPlayer, overlayPlayer).forEach { player ->
             val params = player.trackSelectionParameters.buildUpon()
                 .setMaxVideoSize(size.width, size.height)
-                .setMaxVideoFrameRate(size.maxFrameRate ?: Float.MAX_VALUE)
+                .setMaxVideoFrameRate((size.maxFrameRate ?: Float.MAX_VALUE).toInt())
                 .build()
             if (params != player.trackSelectionParameters) {
                 player.trackSelectionParameters = params
             }
-            if (player.seekParameters != seekParams) {
-                player.seekParameters = seekParams
-            }
-        }
-        transitionPreviewPlayer?.let { player ->
             if (player.seekParameters != seekParams) {
                 player.seekParameters = seekParams
             }

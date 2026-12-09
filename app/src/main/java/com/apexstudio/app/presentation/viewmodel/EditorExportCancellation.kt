@@ -7,6 +7,9 @@ fun EditorViewModel.cancelCurrentExport() {
     photoExportRun = null
     photoExportJob?.cancel()
     photoExportJob = null
+    matteExportRun = null
+    matteExportJob?.cancel()
+    matteExportJob = null
     exportEngine?.cancelExport()
     _export.update { it.copy(isExporting = false, progress = 0f, stage = null, error = null, outputUri = null, warning = null) }
 }

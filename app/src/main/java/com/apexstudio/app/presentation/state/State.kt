@@ -290,11 +290,30 @@ data class EditorState(
     // existing linked-layer behavior; turning it off keeps overlays and audio
     // at their current timeline positions when V1 length changes.
     val rippleEditing: Boolean = true,
+    // Timeline markers: the markers themselves live on Project (persisted,
+    // undoable). These fields are ephemeral UI state only.
+    val selectedMarkerId: String? = null,
+    // Marker add/edit dialog: non-null while the dialog is open. When
+    // markerDialogIsNew is true the marker was just created by the add flow
+    // and cancelling the dialog removes it again (net-zero, no history).
+    val markerDialogMarkerId: String? = null,
+    val markerDialogIsNew: Boolean = false,
+    val markerListVisible: Boolean = false,
+    // Whether playhead/clip snapping includes marker times. Ephemeral UI
+    // preference (not persisted in Project), default on.
+    val snapToMarkersEnabled: Boolean = true,
     // True freeze frame: extraction runs off the main thread; the Edit Pack
     // panel disables its freeze entry and shows the message while busy, and
     // surfaces validation/extraction failures instead of swallowing them.
     val freezeFrameInProgress: Boolean = false,
-    val freezeFrameMessage: String? = null
+    val freezeFrameMessage: String? = null,
+    // Compound clips (flatten-on-nest): rendering runs as a background
+    // export job; the timeline shows progress + cancel while busy and
+    // surfaces validation/render failures instead of swallowing them.
+    // The project is only mutated after the render succeeds.
+    val nestInProgress: Boolean = false,
+    val nestProgress: Float = 0f,
+    val nestMessage: String? = null
 ) {
     companion object {
         /** Manifest category id selected when a new editor state is created. */

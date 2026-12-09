@@ -345,7 +345,18 @@ data class MediaClip(
     // Both default to null so older project JSON deserialises unchanged,
     // and ordinary photo clips are unaffected.
     val frozenSourceUri: String? = null,
-    val frozenAtSourceTimeMs: Long? = null
+    val frozenAtSourceTimeMs: Long? = null,
+    // Compound clip (flatten-on-nest) provenance. A nested clip is an
+    // ordinary VIDEO clip whose [uri] is an intermediate render of a
+    // flattened sub-timeline, stored in app-private project storage
+    // (filesDir/projects/<projectId>/nested/). [nestedRenderedFileName]
+    // is the basename of that rendered file (used by orphan collection);
+    // [nestedSourceClipIds] are the clips that were flattened, kept as
+    // provenance only — v1 has no un-nest or sub-timeline re-entry.
+    // All default so older project JSON deserialises unchanged.
+    val nestedRenderedFileName: String? = null,
+    val nestedSourceClipIds: List<String> = emptyList(),
+    val nestedSourceSpanDurationMs: Long? = null
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze
@@ -354,6 +365,14 @@ data class MediaClip(
      */
     val isFreezeFrame: Boolean
         get() = type == ClipType.IMAGE && frozenSourceUri != null
+
+    /**
+     * True only for a nested (flattened compound) clip. Computed (not
+     * stored) so serialization can never drift out of sync with
+     * [nestedRenderedFileName].
+     */
+    val isNestedClip: Boolean
+        get() = type == ClipType.VIDEO && nestedRenderedFileName != null
     /**
      * True when this overlay clip (type == [ClipType.OVERLAY]) should be
      * visible at [timeMs] on the timeline: from its [timelineOffsetMs]
@@ -624,7 +643,13 @@ data class TextOverlay(
     val rangeEndExclusive: Boolean = false,
     // Explicit identity shared by the timed slices of one generated karaoke phrase.
     // Kept last so older positional constructors remain source-compatible.
-    val karaokePhraseGroupId: String? = null
+    val karaokePhraseGroupId: String? = null,
+    // Target language code (e.g. "ur") for overlays on the translated
+    // caption lane (presetId == "caption_translated"); null for every other
+    // overlay. Kept last so older positional constructors remain
+    // source-compatible; project JSON saved before caption translation
+    // existed deserialises as null.
+    val captionLanguage: String? = null
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs
@@ -1062,6 +1087,29 @@ data class ColorStudioGrade(
     companion object { val IDENTITY_CURVE = listOf(0f, 0.25f, 0.5f, 0.75f, 1f) }
 }
 
+/**
+ * One named, coloured point annotation on the timeline ruler.
+ *
+ * A marker labels a content moment ("intro ends", "beat drop"); it has no
+ * duration and no clip/track reference. [timeMs] is timeline-absolute and
+ * is clamped to >= 0 by the controller at mutation time — the model stays
+ * a dumb serializable data class like the other types in this file.
+ * [colorArgb] is a full ARGB int (values above 0x7FFFFFFF are negative
+ * ints; that is expected and round-trips through JSON as a plain number).
+ */
+@Serializable
+data class TimelineMarker(
+    val id: String,
+    val timeMs: Long,
+    val name: String,
+    val colorArgb: Int = DEFAULT_COLOR_ARGB
+) {
+    companion object {
+        /** Default marker colour: amber. */
+        val DEFAULT_COLOR_ARGB: Int = 0xFFFFC107.toInt()
+    }
+}
+
 @Serializable
 data class Project(
     val id: String,
@@ -1095,6 +1143,15 @@ data class Project(
     val stickers: List<StickerOverlay> = emptyList(),
     /** Freehand artwork over video; default-empty for legacy project JSON. */
     val videoDrawings: List<VideoDrawingLayer> = emptyList(),
+    /**
+     * Named timeline markers (ruler annotations). Project-level like
+     * [stickers]/[videoDrawings] so they survive regardless of which side
+     * of the typed-timeline authority is active. Default-empty keeps
+     * legacy project JSON compatible. NOTE for any future typed-timeline
+     * migration: markers must be carried over explicitly or they are lost.
+     * Kept sorted by timeMs (then id) by EditorProjectController.
+     */
+    val markers: List<TimelineMarker> = emptyList(),
     val coverFrameMs: Long? = null,
     val coverCustomUri: String? = null,
     /**

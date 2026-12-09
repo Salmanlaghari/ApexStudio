@@ -164,7 +164,7 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
             }
             Text(
                 text = "Grade panels (Adjust, LUT, Color Studio) now edit this layer until a clip is selected. " +
-                    "Note: adjustment layers aren't exportable yet — exports are blocked while a layer is active.",
+                    "Note: adjustment layers are included in whole-project exports (single-clip exports can't include them).",
                 color = Color(0xFF9FB0CC),
                 fontSize = 11.sp
             )

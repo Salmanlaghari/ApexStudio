@@ -373,6 +373,11 @@ dependencies {
   // requires vision-common 17.2.0. The two cannot coexist in one module.
   // Motion tracking therefore uses face detection (already bundled) for
   // person tracks + a pure-Kotlin template tracker for everything else.
+  // On-device caption translation (ML Kit Translate). Only the client
+  // library ships in the APK; language packs (~30-50MB each) are NOT
+  // bundled — they download on demand via ML Kit model management after
+  // an explicit in-app confirmation (see CaptionTranslationEngine).
+  implementation("com.google.mlkit:translate:17.0.3")
   // NOTE: ML Kit segmentation-selfie was removed (app-size work): it had zero
   // imports — all person segmentation goes through MediaPipe Tasks Vision
   // (PR-G, BackgroundReplaceEngine) with its model on-demand via PackManager.

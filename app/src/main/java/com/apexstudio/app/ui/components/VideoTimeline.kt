@@ -3592,6 +3592,7 @@ private fun TimelineTextLane(
                 TimelineLaneIdentity("Text overlay", Color(0xFFAE8BFF))
             }
         }
+        }
     // T2a (TR-4): duration bubble above the dragged edge, at lane level
     // (outside the lane's clipped content box).
     laneTrimBubble?.let { bubble ->

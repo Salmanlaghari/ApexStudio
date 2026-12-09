@@ -97,9 +97,13 @@ fun EditorViewModel.generateTtsVoiceover(text: String) {
         _state.update { it.copy(ttsErrorMessage = "Text-to-speech is unavailable right now.") }
         return
     }
-    val selectedVoiceId = _state.value.ttsSelectedVoiceId
-    val selectedVoice = _state.value.ttsVoices.firstOrNull { it.id == selectedVoiceId }
-    if (selectedVoice != null &&
+    // Validate against the availability map directly, and drop a stale
+    // voice id that is no longer in the current voice list (fall back
+    // to the engine default voice instead of synthesizing with it).
+    val selectedVoiceId = _state.value.ttsSelectedVoiceId?.takeIf { id ->
+        _state.value.ttsVoices.any { it.id == id }
+    }
+    if (selectedVoiceId != null &&
         _state.value.ttsAvailability[selectedVoiceId] == TtsAvailability.MissingData
     ) {
         _state.update {
@@ -120,6 +124,7 @@ fun EditorViewModel.generateTtsVoiceover(text: String) {
 
     _state.update { it.copy(ttsGenerating = true, ttsErrorMessage = null) }
     ttsGenerationJob = viewModelScope.launch {
+        try {
         val outcome = withTimeoutOrNull(GENERATION_TIMEOUT_MS) {
             coordinator.generate(trimmed, selectedVoiceId, destination)
         }
@@ -170,7 +175,9 @@ fun EditorViewModel.generateTtsVoiceover(text: String) {
                 }
             }
         }
-        ttsGenerationJob = null
+        } finally {
+            ttsGenerationJob = null
+        }
     }
 }
 

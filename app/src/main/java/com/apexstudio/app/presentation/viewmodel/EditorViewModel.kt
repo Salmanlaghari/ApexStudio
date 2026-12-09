@@ -161,8 +161,12 @@ class EditorViewModel(
     internal var ttsSynthesizer: com.apexstudio.app.data.tts.TtsSynthesizer? = null
     internal var ttsGenerationJob: Job? = null
 
+    /** Test seam: when set, used to create the synthesizer instead of the stock engine. */
+    internal var ttsSynthesizerFactory: (() -> com.apexstudio.app.data.tts.TtsSynthesizer)? = null
+
     internal fun requireTtsSynthesizer(): com.apexstudio.app.data.tts.TtsSynthesizer =
-        ttsSynthesizer ?: com.apexstudio.app.data.tts.AndroidTtsSynthesizer(context)
+        ttsSynthesizer ?: (ttsSynthesizerFactory?.invoke()
+            ?: com.apexstudio.app.data.tts.AndroidTtsSynthesizer(context))
             .also { ttsSynthesizer = it }
 
     /**

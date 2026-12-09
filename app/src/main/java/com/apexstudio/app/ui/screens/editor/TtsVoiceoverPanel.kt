@@ -125,7 +125,7 @@ fun TtsVoiceoverPanel(
 
         OutlinedTextField(
             value = text,
-            onValueChange = { if (it.length <= TtsTextValidator.MAX_TEXT_LENGTH) text = it },
+            onValueChange = { if (it.trim().length <= TtsTextValidator.MAX_TEXT_LENGTH) text = it },
             modifier = Modifier.fillMaxWidth(),
             label = { Text("Voiceover line") },
             placeholder = { Text("Type the line to speak…") },

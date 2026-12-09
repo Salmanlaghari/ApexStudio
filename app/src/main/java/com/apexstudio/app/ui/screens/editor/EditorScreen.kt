@@ -886,7 +886,25 @@ private fun EditorScreenContent(
                     ?.let { preset ->
                         add(com.apexstudio.app.data.filter.LutFilterGlEffect(
                             context, preset,
-                            intensityProvider = { previewGpuFilterIntensity.get() }
+                            intensityProvider = { previewGpuFilterIntensity.get() },
+                            // Filter animations (Wave 4 D): same ratio formula
+                            // + keyframe sampling as export, so preview and
+                            // export render identical intensity-over-time.
+                            presentationTimeIntensityProvider = sharedPreviewClip?.let { typed ->
+                                { timeUs ->
+                                    val projectMs = mainPreviewClip?.let { clip ->
+                                        com.apexstudio.app.domain.model.ClipTimeMapping.projectAtSourceTime(
+                                            state.project?.clips.orEmpty(), clip, timeUs / 1_000L
+                                        )
+                                    } ?: timeUs / 1_000L
+                                    com.apexstudio.app.data.animation.FilterAnimationTemplates.effectiveGpuFilterIntensity(
+                                        gpuBase = previewGpuFilterConfig.filterIntensity,
+                                        clipBase = typed.filterIntensity,
+                                        absoluteAt = typed.filterIntensityAt(projectMs),
+                                        hasKeyframes = typed.filterKeyframes.isNotEmpty()
+                                    )
+                                }
+                            }
                         ))
                     }
                 val perClipAdjustments = previewGpuFilterConfig.toProjectExportAdjustments()
@@ -1116,7 +1134,17 @@ private fun EditorScreenContent(
                         ?.let { com.apexstudio.app.data.filter.FilterManifest.presetById(it) }
                         ?.let { preset ->
                             add(com.apexstudio.app.data.filter.LutFilterGlEffect(
-                                context, preset, clipGpuConfig.filterIntensity
+                                context, preset, clipGpuConfig.filterIntensity,
+                                presentationTimeIntensityProvider = shared?.let { typed ->
+                                    { timeUs ->
+                                        com.apexstudio.app.data.animation.FilterAnimationTemplates.effectiveGpuFilterIntensity(
+                                            gpuBase = clipGpuConfig.filterIntensity,
+                                            clipBase = typed.filterIntensity,
+                                            absoluteAt = typed.filterIntensityAt(projectTimeAtPresentationTimeUs(timeUs)),
+                                            hasKeyframes = typed.filterKeyframes.isNotEmpty()
+                                        )
+                                    }
+                                }
                             ))
                         }
                     val perClipAdjustments = clipGpuConfig.toProjectExportAdjustments()

@@ -666,6 +666,8 @@ private fun curveLabel(curve: KeyframeCurve): String = when (curve) {
     KeyframeCurve.HOLD -> "Hold"
     KeyframeCurve.SPRING -> "Spring"
     KeyframeCurve.OVERSHOOT -> "Overshoot"
+    KeyframeCurve.BOUNCE -> "Bounce"
+    KeyframeCurve.ELASTIC -> "Elastic"
 }
 
 private fun curveProgress(keyframe: Keyframe, fraction: Float): Float = KeyframeCurveMath.evaluate(

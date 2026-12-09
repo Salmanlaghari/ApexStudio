@@ -236,6 +236,8 @@ fun GpuFilterPanelOverlay(
                 onReset = { vm.resetGpuFilter() },
                 onClose = { vm.closeGpuFilterPanel() },
                 onApplyOneTapLook = { vm.applyGpuFilterProfilePreset(it) },
+                filterAnimationId = activeClip?.let { clip -> state.project?.sharedVideoClip(clip.id)?.filterAnimationId },
+                onFilterAnimationSelected = { templateId -> vm.applyFilterAnimation(activeClip?.id, templateId) },
                 onRefreshLutThumbnails = { vm.refreshFilterThumbnailsFromVideo(force = true) }
             )
         }
@@ -2688,6 +2690,14 @@ fun BackgroundRemovalPanelOverlay(
                 onToggle = { enabled ->
                     val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
                     vm.setBackgroundRemovalEnabled(clipId, enabled)
+                },
+                onFeatherChange = { featherPx ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalFeather(clipId, featherPx)
+                },
+                onSpillSuppressionChange = { spillSuppression ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalSpillSuppression(clipId, spillSuppression)
                 },
                 onClose = { vm.closeBackgroundRemovalPanel() }
             )

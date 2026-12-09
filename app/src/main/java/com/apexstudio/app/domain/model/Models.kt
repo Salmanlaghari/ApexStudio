@@ -654,7 +654,33 @@ data class TextOverlay(
     // overlay. Kept last so older positional constructors remain
     // source-compatible; project JSON saved before caption translation
     // existed deserialises as null.
-    val captionLanguage: String? = null
+    val captionLanguage: String? = null,
+    // CapCut-parity per-property style controls (Wave 4B). All defaults
+    // reproduce the legacy fixed renderer constants exactly, so project
+    // JSON saved before these fields existed renders identically.
+    // Stroke width multiplier over the legacy 0.008 * frameHeight width.
+    val strokeWidthScale: Float = 1f,
+    // Shadow direction in degrees (0 = east, 90 = south; Android y-down).
+    // 45 with distance scale 1 reproduces the legacy dx=dy=0.004*H offset.
+    val shadowAngleDeg: Float = 45f,
+    // Shadow offset magnitude multiplier over the legacy offset.
+    val shadowDistanceScale: Float = 1f,
+    // Shadow blur radius multiplier over the legacy 0.015 * frameHeight.
+    val shadowBlurScale: Float = 1f,
+    // Multiplies the shadow colour's alpha (0..1).
+    val shadowOpacity: Float = 1f,
+    // Glow (bloom around the glyphs), distinct from the drop shadow.
+    // Null = no glow.
+    val glowColorArgb: Long? = null,
+    // Glow blur radius multiplier over 0.022 * frameHeight.
+    val glowBlurScale: Float = 1f,
+    // Background pill geometry multipliers over the legacy padding
+    // (0.012 * frameWidth / 0.008 * frameHeight) and corner radius
+    // (0.012 * frameHeight).
+    val bgPaddingScale: Float = 1f,
+    val bgCornerRadiusScale: Float = 1f,
+    // Multiplies the pill colour's alpha (0..1).
+    val bgOpacity: Float = 1f
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs
@@ -899,15 +925,33 @@ enum class SpeedCurve {
  * Per-clip background-removal settings (Workstream E, PR-A).
  * Persisted on [MediaClip.backgroundRemoval].
  *
- * PR-A carries only the enable toggle: the preview shows the
- * segmented person over a backdrop (see BackgroundRemovalMatteOverlay)
- * and export is blocked while it is on. PR-C adds edge feather /
- * spill fields here — with defaults, the same way this class itself
- * is defaulted on the clip, so project JSON stays compatible.
+ * PR-A carried only the enable toggle. PR-C adds the edge controls
+ * below — defaulted, the same way this class itself is defaulted on
+ * the clip, so project JSON saved before PR-C deserialises with
+ * exactly the pre-PR-C behaviour:
+ * - [featherPx] default (6) maps to the original 0.35..0.65
+ *   confidence→alpha smoothstep band in MattePostProcessor.
+ * - [spillSuppression] default (0) means no spill processing at
+ *   all, as in PR-A/PR-B. (Unlike ChromaKeySettings' 0.5 default:
+ *   chroma key knows its background colour, segmentation does not,
+ *   so spill suppression here is opt-in remediation only.)
+ *
+ * Use [sanitized] before processing: it clamps every knob so the
+ * matte pipeline never sees an out-of-range or non-finite value.
  */
 @Serializable
 data class BackgroundRemovalSettings(
-    val enabled: Boolean = false
+    val enabled: Boolean = false,
+    /** Edge feather, nominal px 0..24; 6 reproduces the legacy smoothstep band. */
+    val featherPx: Float = 6f,
+    /** Colour-spill suppression on matte edge pixels, 0..1; 0 = off (legacy). */
+    val spillSuppression: Float = 0f
+)
+
+/** Clamped copy: feather is 0..24, spill is 0..1; non-finite values fall back to the defaults. */
+fun BackgroundRemovalSettings.sanitized(): BackgroundRemovalSettings = copy(
+    featherPx = featherPx.takeIf { it.isFinite() }?.coerceIn(0f, 24f) ?: 6f,
+    spillSuppression = spillSuppression.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
 )
 
 /**
@@ -1488,6 +1532,10 @@ enum class KeyframeCurve {
     SPRING,
     /** Ease-out with a single overshoot past 1.0 — CapCut "Pop/Bounce" feel. */
     OVERSHOOT,
+    /** Canonical easeOutBounce: lands, then bounces with decaying height — CapCut "Bounce" graph preset. */
+    BOUNCE,
+    /** Canonical easeOutElastic: springy oscillation around 1.0 with growing overshoot decay — CapCut "Elastic" graph preset. */
+    ELASTIC,
 }
 
 /** Shared easing math for playback, export, and the curve editor graph. */
@@ -1545,7 +1593,38 @@ object KeyframeCurveMath {
                 val c3 = c1 + 1.0
                 1.0 + c3 * (t - 1.0).pow(3.0) + c1 * (t - 1.0).pow(2.0)
             }
+            KeyframeCurve.BOUNCE -> easeOutBounce(t)
+            KeyframeCurve.ELASTIC -> easeOutElastic(t)
         }
+    }
+
+    /** Canonical easeOutBounce (easings.net): four parabolic arcs, exact 0/1 endpoints, output stays in [0, 1]. */
+    private fun easeOutBounce(t: Double): Double {
+        val n1 = 7.5625
+        val d1 = 2.75
+        return when {
+            t < 1.0 / d1 -> n1 * t * t
+            t < 2.0 / d1 -> {
+                val u = t - 1.5 / d1
+                n1 * u * u + 0.75
+            }
+            t < 2.5 / d1 -> {
+                val u = t - 2.25 / d1
+                n1 * u * u + 0.9375
+            }
+            else -> {
+                val u = t - 2.625 / d1
+                n1 * u * u + 0.984375
+            }
+        }
+    }
+
+    /** Canonical easeOutElastic (easings.net): damped sine overshooting 1.0, pinned to exact 0/1 endpoints. */
+    private fun easeOutElastic(t: Double): Double {
+        if (t <= 0.0) return 0.0
+        if (t >= 1.0) return 1.0
+        val c4 = (2.0 * kotlin.math.PI) / 3.0
+        return 2.0.pow(-10.0 * t) * kotlin.math.sin((t * 10.0 - 0.75) * c4) + 1.0
     }
 
     /** Solve x(t)=progress with Newton steps and a bounded bisection fallback. */

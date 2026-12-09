@@ -175,6 +175,8 @@ internal const val TIMELINE_RULER_HEIGHT_DP = 28
 internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 52
 internal const val OVERLAY_LAYER_HEIGHT_DP = 60
 internal const val OVERLAY_LANE_HEADER_HEIGHT_DP = 40
+/** Visible diameter of the compact add-overlay button in the grouped PiP lane header. */
+internal const val ADD_OVERLAY_BUTTON_SIZE_DP = 28
 internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 52
 internal const val GROUPED_OVERLAY_LAYER_HEIGHT_DP = OVERLAY_LANE_HEADER_HEIGHT_DP + OVERLAY_FILMSTRIP_HEIGHT_DP + 8
 internal const val EMPTY_GROUPED_OVERLAY_LAYER_HEIGHT_DP = OVERLAY_LANE_HEADER_HEIGHT_DP + 8
@@ -2849,23 +2851,35 @@ private fun TimelineVideoLayerRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (onAddOverlay != null) {
+                    // Compact add affordance: the visible circle is only
+                    // ADD_OVERLAY_BUTTON_SIZE_DP, centred in a 40.dp touch
+                    // target, so the button reads as part of the lane header
+                    // instead of looming over the clips below it (the old
+                    // full-height 40.dp circle did — Prince, 9 Dec 2026).
                     Box(
                         modifier = Modifier
                             .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF0D2A3A))
-                            .border(1.dp, EditorPalette.NeonCyan, CircleShape)
                             .clickable(onClick = onAddOverlay)
                             .semantics { contentDescription = "Add overlay" }
                             .testTag("timeline-add-overlay"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = EditorPalette.NeonCyan,
-                            modifier = Modifier.size(20.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(ADD_OVERLAY_BUTTON_SIZE_DP.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF0D2A3A))
+                                .border(1.dp, EditorPalette.NeonCyan, CircleShape)
+                                .testTag("timeline-add-overlay-circle"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = null,
+                                tint = EditorPalette.NeonCyan,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.width(8.dp))

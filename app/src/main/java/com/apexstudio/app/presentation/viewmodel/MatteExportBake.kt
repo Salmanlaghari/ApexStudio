@@ -8,6 +8,7 @@ import com.apexstudio.app.data.export.ExportProgressStage
 import com.apexstudio.app.data.segmentation.MatteClipBaker
 import com.apexstudio.app.data.segmentation.MediaPipeMatteProvider
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.sanitized
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -69,9 +70,15 @@ internal class MatteExportCoordinator(context: Context) {
                 val out = File.createTempFile("matte_${safeId}_", ".mp4", dir)
                 out.delete()
                 try {
-                    MatteClipBaker.bake(appContext, clip.uri, provider, out) { fraction ->
-                        onProgress(((doneMs + fraction * clip.durationMs) / totalMs).coerceIn(0f, 1f))
-                    }
+                    MatteClipBaker.bake(
+                        appContext, clip.uri, provider, out,
+                        onProgress = { fraction ->
+                            onProgress(((doneMs + fraction * clip.durationMs) / totalMs).coerceIn(0f, 1f))
+                        },
+                        // PR-C: the clip's edge controls bake with the
+                        // same values the preview shows.
+                        settings = clip.backgroundRemoval.sanitized()
+                    )
                 } catch (e: Exception) {
                     out.delete()
                     throw e

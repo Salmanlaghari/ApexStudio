@@ -627,8 +627,9 @@ data class TextOverlay(
     val karaokePhraseGroupId: String? = null,
     // Target language code (e.g. "ur") for overlays on the translated
     // caption lane (presetId == "caption_translated"); null for every other
-    // overlay. Kept last for the same source-compatibility reason; project
-    // JSON saved before caption translation existed deserialises as null.
+    // overlay. Kept last so older positional constructors remain
+    // source-compatible; project JSON saved before caption translation
+    // existed deserialises as null.
     val captionLanguage: String? = null
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
@@ -1067,6 +1068,29 @@ data class ColorStudioGrade(
     companion object { val IDENTITY_CURVE = listOf(0f, 0.25f, 0.5f, 0.75f, 1f) }
 }
 
+/**
+ * One named, coloured point annotation on the timeline ruler.
+ *
+ * A marker labels a content moment ("intro ends", "beat drop"); it has no
+ * duration and no clip/track reference. [timeMs] is timeline-absolute and
+ * is clamped to >= 0 by the controller at mutation time — the model stays
+ * a dumb serializable data class like the other types in this file.
+ * [colorArgb] is a full ARGB int (values above 0x7FFFFFFF are negative
+ * ints; that is expected and round-trips through JSON as a plain number).
+ */
+@Serializable
+data class TimelineMarker(
+    val id: String,
+    val timeMs: Long,
+    val name: String,
+    val colorArgb: Int = DEFAULT_COLOR_ARGB
+) {
+    companion object {
+        /** Default marker colour: amber. */
+        val DEFAULT_COLOR_ARGB: Int = 0xFFFFC107.toInt()
+    }
+}
+
 @Serializable
 data class Project(
     val id: String,
@@ -1100,6 +1124,15 @@ data class Project(
     val stickers: List<StickerOverlay> = emptyList(),
     /** Freehand artwork over video; default-empty for legacy project JSON. */
     val videoDrawings: List<VideoDrawingLayer> = emptyList(),
+    /**
+     * Named timeline markers (ruler annotations). Project-level like
+     * [stickers]/[videoDrawings] so they survive regardless of which side
+     * of the typed-timeline authority is active. Default-empty keeps
+     * legacy project JSON compatible. NOTE for any future typed-timeline
+     * migration: markers must be carried over explicitly or they are lost.
+     * Kept sorted by timeMs (then id) by EditorProjectController.
+     */
+    val markers: List<TimelineMarker> = emptyList(),
     val coverFrameMs: Long? = null,
     val coverCustomUri: String? = null,
     /**

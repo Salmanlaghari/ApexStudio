@@ -207,6 +207,10 @@ internal fun projectCompositionUnsupportedReason(
         }
     }
 
+    // Adjustment layers export via the segment split (PR-B); combinations the
+    // split cannot reproduce exactly stay fail-closed here.
+    adjustmentLayerExportUnsupportedReason(clips, config)?.let { return it }
+
     val supportedResolutions = setOf("720p", "1080p", "1440p", "4k", "2160p")
     val verified8k = config.resolution.equals("8K", ignoreCase = true) &&
         !config.videoEncoderName.isNullOrBlank() &&

@@ -41,6 +41,7 @@ import com.apexstudio.app.data.template.TimelineTemplate
 import com.apexstudio.app.data.template.TimelineTemplateManager
 import com.apexstudio.app.data.color.ColorStudioGrade
 import com.apexstudio.app.data.color.hasValidRenderParameters
+import com.apexstudio.app.data.color.isProjectColorGradeTarget
 import com.apexstudio.app.data.color.toLutTexture
 import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.domain.model.ChromaKeySettings
@@ -340,7 +341,11 @@ class ExportEngine(private val context: Context) {
         /** Optional Color Studio project grade. Applied to every eligible composed main-track clip. */
         val colorStudioGrade: ColorStudioGrade? = null,
         /** Selected-clip export must explicitly confirm its source is a main-track video. */
-        val isProjectColorGradeTarget: Boolean = false
+        val isProjectColorGradeTarget: Boolean = false,
+        /** Adjustment layers for whole-project segment-split export (PR-B); empty = exact legacy path. */
+        val adjustmentLayers: List<com.apexstudio.app.domain.model.AdjustmentLayerClip> = emptyList(),
+        /** Ids of adjustment layers hidden in the editor (bypassed, matching preview). */
+        val hiddenAdjustmentLayers: Set<String> = emptySet()
     )
 
     /**
@@ -567,7 +572,25 @@ class ExportEngine(private val context: Context) {
                     var allProjectVideoSourcesVerifiedCfr = true
                     var allProjectVideoSourcesMatchRequestedCfr = true
                     var projectCfrSourceRepeatIntervalUs: Long? = null
-                    val items = plan.entries.map { entry ->
+                    // PR-B: with active adjustment layers, split each plan entry at the
+                    // layer boundaries; each fragment carries the grade stack that is
+                    // constant across it. Without layers this is one fragment per
+                    // entry, identical to the legacy plan.
+                    val adjustmentProject = adjustmentProjectFromConfig(config, plan.durationMs)
+                    val hasAdjustmentLayers =
+                        com.apexstudio.app.domain.color.AdjustmentStackResolver.hasActiveLayers(adjustmentProject)
+                    val exportSegments = if (hasAdjustmentLayers) {
+                        ProjectAdjustmentSegments.split(plan, adjustmentProject)
+                    } else {
+                        plan.entries.map { entry ->
+                            ProjectAdjustmentSegment(
+                                entry, entry.timelineStartMs, entry.timelineEndMs,
+                                entry.sourceStartMs, entry.sourceEndMs
+                            )
+                        }
+                    }
+                    val items = exportSegments.map { segment ->
+                        val entry = segment.entry
                         val clip = entry.clip
                         if (clip.isFreezeFrame) {
                             // Held still: an image item with an explicit
@@ -593,9 +616,9 @@ class ExportEngine(private val context: Context) {
                                 .build()
                         }
                         val itemConfig = config.copy(
-                            trimStartMs = entry.sourceStartMs,
-                            trimEndMs = entry.sourceEndMs,
-                            keyframeTimelineStartMs = entry.timelineStartMs,
+                            trimStartMs = segment.sourceStartMs,
+                            trimEndMs = segment.sourceEndMs,
+                            keyframeTimelineStartMs = segment.timelineStartMs,
                             clipSpeed = clip.speedMultiplier,
                             speedPoints = clip.speedPoints,
                             keyframes = clip.keyframes,
@@ -604,7 +627,12 @@ class ExportEngine(private val context: Context) {
                             denoiseEnabled = config.denoiseEnabled || clip.denoiseEnabled,
                             denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength
                         )
-                        val speedPair = buildSpeedProvider(itemConfig)?.let {
+                        val speedPair = buildSpeedProvider(
+                            itemConfig,
+                            speedCurveTrimStartMs = entry.sourceStartMs,
+                            speedCurveTrimEndMs = entry.sourceEndMs,
+                            speedCurveOffsetMs = segment.sourceStartMs - entry.sourceStartMs
+                        )?.let {
                             Effects.createExperimentalSpeedChangingEffect(it)
                         }
                         val sourceFormat = sourceFormatFor(clip.uri, clip.id)
@@ -665,8 +693,8 @@ class ExportEngine(private val context: Context) {
                                 add(FaceCropGlEffect.forExport(
                                     com.apexstudio.app.data.effect.FaceCropRenderConfig(
                                         track = track,
-                                        trimStartMs = entry.sourceStartMs,
-                                        trimEndMs = entry.sourceEndMs
+                                        trimStartMs = segment.sourceStartMs,
+                                        trimEndMs = segment.sourceEndMs
                                     ).exportConfig()
                                 ))
                             }
@@ -679,12 +707,12 @@ class ExportEngine(private val context: Context) {
                                 ?.let { add(it) }
                             addAll(com.apexstudio.app.data.effect.WorkspaceEffectGlEffect.createEffects(
                                 clip.workspaceEffects,
-                                entry.sourceStartMs,
+                                segment.sourceStartMs,
                                 sharedAnimation?.takeIf { it.effectIntensityKeyframes.isNotEmpty() }?.let { typed ->
                                     { compositionTimeUs ->
                                         val projectMs = keyframeClock.projectTimeMs(
                                             com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
-                                                compositionTimeUs, entry.timelineStartMs
+                                                compositionTimeUs, segment.timelineStartMs
                                             )
                                         )
                                         typed.effectIntensityAt(projectMs)
@@ -729,7 +757,7 @@ class ExportEngine(private val context: Context) {
                                         { compositionTimeUs ->
                                             val projectMs = keyframeClock.projectTimeMs(
                                                 com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
-                                                    compositionTimeUs, entry.timelineStartMs
+                                                    compositionTimeUs, segment.timelineStartMs
                                                 )
                                             )
                                             config.filterIntensity * typed.filterIntensityAt(projectMs) * typed.lutIntensityAt(projectMs)
@@ -782,7 +810,7 @@ class ExportEngine(private val context: Context) {
                                     timeMsAtPresentationTimeUs = { compositionTimeUs ->
                                         keyframeClock.projectTimeMs(
                                             com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
-                                                compositionTimeUs, entry.timelineStartMs
+                                                compositionTimeUs, segment.timelineStartMs
                                             )
                                         )
                                     },
@@ -800,9 +828,9 @@ class ExportEngine(private val context: Context) {
                                         mask.resolveMaskAt(
                                             (keyframeClock.projectTimeMs(
                                                 com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
-                                                    compositionTimeUs, entry.timelineStartMs
+                                                    compositionTimeUs, segment.timelineStartMs
                                                 )
-                                            ) - entry.timelineStartMs).coerceAtLeast(0L)
+                                            ) - segment.timelineStartMs + segment.clipOutputOffsetMs).coerceAtLeast(0L)
                                         )
                                     }
                                 }
@@ -811,18 +839,48 @@ class ExportEngine(private val context: Context) {
                             // Grade footage pixels before clip-attached titles and stickers so
                             // overlay colors remain authored; project signatures/drawings are
                             // likewise composed above the grade below.
-                            projectColorStudioGradeForClip(clip, config.colorStudioGrade)?.let { grade ->
-                                addAll(com.apexstudio.app.data.color.createColorStudioVideoEffects(context, grade))
+                            if (hasAdjustmentLayers) {
+                                // Segment-split grade: layers active in this fragment
+                                // (bottom -> top), then the project-wide grade last —
+                                // the same stack and order the preview resolves.
+                                if (clip.isProjectColorGradeTarget()) {
+                                    addAll(
+                                        com.apexstudio.app.data.color.createAdjustmentStackVideoEffects(
+                                            context, adjustmentProject, segment.resolveTimeMs
+                                        )
+                                    )
+                                }
+                            } else {
+                                projectColorStudioGradeForClip(clip, config.colorStudioGrade)?.let { grade ->
+                                    addAll(com.apexstudio.app.data.color.createColorStudioVideoEffects(context, grade))
+                                }
                             }
                             // These windows are clip-output-relative: the trimmed sequence item starts at 0,
                             // and the caption/sticker effects follow speed processing on that output clock.
                             val aspect = outputWidth.toFloat() / outputHeight
-                            val captions = clip.textOverlays.filter { it.text.isNotBlank() }
+                            val captions = if (hasAdjustmentLayers) {
+                                (ProjectAdjustmentSegments.captionsForSegment(
+                                    clip.textOverlays, segment.clipOutputOffsetMs, segment.durationMs
+                                ) ?: throw IllegalStateException(
+                                    "A caption with manual keyframes spans an adjustment-layer boundary."
+                                )).filter { it.text.isNotBlank() }
+                            } else {
+                                clip.textOverlays.filter { it.text.isNotBlank() }
+                            }
                             if (captions.isNotEmpty()) {
                                 add(com.apexstudio.app.data.effect.TextOverlayGlEffect(context, captions, aspect))
                             }
                             // Keep sticker layering in editor order, above captions and prior stickers.
-                            clip.stickers.forEach { sticker ->
+                            val segmentStickers = if (hasAdjustmentLayers) {
+                                ProjectAdjustmentSegments.stickersForSegment(
+                                    clip.stickers, segment.clipOutputOffsetMs, segment.durationMs
+                                ) ?: throw IllegalStateException(
+                                    "A sticker with manual keyframes spans an adjustment-layer boundary."
+                                )
+                            } else {
+                                clip.stickers
+                            }
+                            segmentStickers.forEach { sticker ->
                                 if (sticker.isPngSticker()) {
                                     add(com.apexstudio.app.data.effect.StickerGlEffect(context, sticker, aspect))
                                 } else {
@@ -857,8 +915,8 @@ class ExportEngine(private val context: Context) {
                             .setUri(Uri.parse(clip.uri))
                             .setClippingConfiguration(
                                 MediaItem.ClippingConfiguration.Builder()
-                                    .setStartPositionMs(entry.sourceStartMs)
-                                    .setEndPositionMs(entry.sourceEndMs)
+                                    .setStartPositionMs(segment.sourceStartMs)
+                                    .setEndPositionMs(segment.sourceEndMs)
                                     .build()
                             )
                             .build()

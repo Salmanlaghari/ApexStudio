@@ -9,18 +9,20 @@ import com.apexstudio.app.presentation.state.EditorState
  * Per-source capability checks live beside the composition engine.
  */
 /**
- * Adjustment layers are not exportable yet: the export composition applies
- * grades per item, and time-gating a grade inside an item needs the
- * segment-split composition refactor. Fail closed — never silently drop a
- * layer and ship a mismatched export.
+ * Selected-clip export renders one source clip, so it cannot represent
+ * adjustment layers (they grade the composite). Block it — never silently
+ * drop a layer and ship a mismatched export. Whole-project export renders
+ * layers via the segment split (PR-B) and is gated separately by
+ * `adjustmentLayerExportUnsupportedReason`.
  */
 internal fun activeAdjustmentLayerExportBlockReason(
     project: com.apexstudio.app.domain.model.Project
 ): String? {
     if (!com.apexstudio.app.domain.color.AdjustmentStackResolver.hasActiveLayers(project)) return null
-    return "This project has adjustment layers, which aren't exportable yet. " +
-        "Disable or delete the adjustment layers on the timeline to export; nothing was rendered without them."
+    return "This project has adjustment layers, which a single-clip export cannot render. " +
+        "Use whole-project export to include them; nothing was rendered without them."
 }
+
 
 /**
  * Background removal is preview-only (Workstream E, PR-A): the matte
@@ -45,7 +47,6 @@ internal fun backgroundRemovalExportBlockReason(
 
 internal fun projectVisualScopeUnsupportedReason(state: EditorState): String? {
     val project = state.project ?: return "No project is open."
-    activeAdjustmentLayerExportBlockReason(project)?.let { return it }
     backgroundRemovalExportBlockReason(project, state.hiddenVideoLayers)?.let { return it }
     if (0 in state.hiddenVideoLayers) return "The main video track is hidden. Show it before whole-project export."
     val unsupportedAudioClip = project.clips.firstOrNull { it.type == ClipType.AUDIO || it.type == ClipType.SFX }

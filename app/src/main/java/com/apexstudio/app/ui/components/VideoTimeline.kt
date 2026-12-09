@@ -1076,10 +1076,19 @@ fun VideoTimeline(
         val zonePx = EDGE_AUTO_SCROLL_ZONE_DP * density.density
         val maxVelocityPxPerSec = EDGE_AUTO_SCROLL_MAX_DP_PER_SEC * density.density
         var lastFrameMs = -1L
+        var previousPointerX = -1f
         while (true) {
             withFrameMillis { frameMs ->
                 val pointerX = dragPointerViewportX
-                if (lastFrameMs >= 0L && pointerX >= 0f && timelineViewportWidthPx > 0) {
+                // Auto-scroll engages only while the finger is HELD
+                // (near-)stationary in the hot zone: a finger still
+                // moving is already revealing content through the drag
+                // itself, and scrolling then would fight the gesture.
+                val fingerHeld = previousPointerX >= 0f &&
+                    kotlin.math.abs(pointerX - previousPointerX) <= 2f
+                if (fingerHeld && lastFrameMs >= 0L && pointerX >= 0f &&
+                    timelineViewportWidthPx > 0
+                ) {
                     val dtSec = (frameMs - lastFrameMs) / 1000f
                     val velocity = edgeAutoScrollVelocityPxPerSec(
                         pointerX, timelineViewportWidthPx, zonePx, maxVelocityPxPerSec
@@ -1089,6 +1098,7 @@ fun VideoTimeline(
                         if (consumed != 0f) handler(consumed)
                     }
                 }
+                previousPointerX = pointerX
                 lastFrameMs = frameMs
             }
         }

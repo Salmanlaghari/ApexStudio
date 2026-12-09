@@ -872,6 +872,11 @@ private fun EditorScreenContent(
                 if (!perClipAdjustments.isDefault) {
                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                 }
+                // Stabilization: same factory call as export (parity by
+                // construction); contributes no node unless an analyzed
+                // gyro track is cached for this clip.
+                com.apexstudio.app.data.effect.StabilizationGlEffectFactory
+                    .createForPreview(mainPreviewClip)?.let { add(it) }
                 // Beauty: same factory call as export (parity by construction),
                 // with the same source-checked cache lookup as export.
                 com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
@@ -1022,6 +1027,8 @@ private fun EditorScreenContent(
                     if (!perClipAdjustments.isDefault) {
                         add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                     }
+                    com.apexstudio.app.data.effect.StabilizationGlEffectFactory
+                        .createForPreview(clip)?.let(::add)
                     com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
                         clipGpuConfig.beauty,
                         com.apexstudio.app.data.ar.BeautyFaceCache.get(clip.id, clip.uri)

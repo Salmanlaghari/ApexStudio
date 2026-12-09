@@ -224,6 +224,11 @@ fun GpuFilterPanelOverlay(
                 onApplyBeautyToAll = {
                     vm.applyBeautyToAllClips(state.activeGpuFilterConfig.beauty)
                 },
+                stabilization = activeClip?.stabilization
+                    ?: com.apexstudio.app.domain.model.StabilizationSettings(),
+                onStabilizationChange = { stab ->
+                    activeClip?.let { vm.updateStabilization(it.id, stab) }
+                },
                 onToggleCompare = { vm.toggleGpuFilterCompareMode() },
                 onSplitPositionChange = { vm.setGpuFilterSplitPosition(it) },
                 onApplyToClip = { vm.applyGpuFilterToSelectedClip() },

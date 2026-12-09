@@ -19,6 +19,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -200,8 +203,8 @@ fun KeyframePresetCards(
 
             // CapCut-style preset grid: None tile first, then the
             // category's preset tiles, then the manual keyframe editor.
-            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 100.dp),
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 100.dp),
                 modifier = Modifier.fillMaxWidth().height(196.dp),
                 contentPadding = PaddingValues(end = 2.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -214,7 +217,7 @@ fun KeyframePresetCards(
                     )
                 }
                 val entries = com.apexstudio.app.data.animation.ClipAnimationPresets.entriesFor(category)
-                androidx.compose.foundation.lazy.grid.items(entries, key = { it.id }) { entry ->
+                items(entries, key = { it.id }) { entry ->
                     PresetCard(
                         def = cardDefFor(entry),
                         selected = !noneSelected && selectedEntryId == entry.id,

@@ -147,6 +147,79 @@ fun EditorViewModel.resetGpuFilter() {
 }
 
 
+/** Sets the beauty settings of one clip, keeping the rest of its filter config. */
+fun EditorViewModel.updateBeauty(
+    clipId: String,
+    beauty: com.apexstudio.app.domain.model.BeautySettings
+) {
+    val targetClip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
+    if (targetClip.gpuFilterConfig.beauty == beauty) return
+    val previousConfig = targetClip.gpuFilterConfig
+    val nextConfig = previousConfig.copy(beauty = beauty)
+    _state.update { state ->
+        val updatedClips = state.project?.clips?.map { clip ->
+            if (clip.id == clipId) clip.copy(gpuFilterConfig = nextConfig) else clip
+        } ?: emptyList()
+        state.copy(
+            // Keep the panel's active config in sync when it is showing
+            // this clip's config (selected clip or the fallback clip).
+            activeGpuFilterConfig = if (state.activeGpuFilterConfig == previousConfig) {
+                nextConfig
+            } else {
+                state.activeGpuFilterConfig
+            },
+            project = state.project?.copy(clips = updatedClips)
+        )
+    }
+    prepareBeautyFaceGeometry(targetClip)
+}
+
+
+/** Clears the beauty settings of one clip back to the all-zero default. */
+fun EditorViewModel.resetBeauty(clipId: String) =
+    updateBeauty(clipId, com.apexstudio.app.domain.model.BeautySettings())
+
+
+/** Applies one beauty configuration to every clip, preserving other filter settings. */
+fun EditorViewModel.applyBeautyToAllClips(beauty: com.apexstudio.app.domain.model.BeautySettings) {
+    _state.update { state ->
+        val updatedClips = state.project?.clips?.map { clip ->
+            clip.copy(gpuFilterConfig = clip.gpuFilterConfig.copy(beauty = beauty))
+        } ?: emptyList()
+        state.copy(
+            activeGpuFilterConfig = state.activeGpuFilterConfig.copy(beauty = beauty),
+            project = state.project?.copy(clips = updatedClips)
+        )
+    }
+    _state.value.project?.clips?.forEach { prepareBeautyFaceGeometry(it) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+
+/**
+ * Resolves face geometry for the beauty effect from one representative frame
+ * of [clip] (mid-trim). Runs at most once per clip source; any failure leaves
+ * the cache without uniforms and the effect simply contributes no node.
+ */
+private fun EditorViewModel.prepareBeautyFaceGeometry(
+    clip: com.apexstudio.app.domain.model.MediaClip
+) {
+    val ctx = context ?: return
+    if (clip.gpuFilterConfig.beauty.isDefault) return
+    if (com.apexstudio.app.data.ar.BeautyFaceCache.isPrepared(clip.id, clip.uri)) return
+    viewModelScope.launch {
+        com.apexstudio.app.data.ar.BeautyFaceCache.prepare(clip.id, clip.uri) {
+            val playableUri = com.apexstudio.app.data.media.MediaUriResolver
+                .resolvePlayableUri(ctx, clip.uri).toString()
+            val midMs = clip.trimStartMs +
+                ((clip.trimEndMs - clip.trimStartMs) / 2L).coerceAtLeast(0L)
+            com.apexstudio.app.data.media.VideoThumbnailExtractor
+                .extractFrame(ctx, playableUri, midMs)
+        }
+    }
+}
+
+
 fun EditorViewModel.setFilterCategory(id: String) = _state.update { it.copy(filterCategory = id) }
 
 fun EditorViewModel.setActiveFilter(id: String?) = _state.update { it.copy(activeFilterId = id) }

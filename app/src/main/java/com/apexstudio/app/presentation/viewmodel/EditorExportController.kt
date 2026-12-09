@@ -239,6 +239,8 @@ fun EditorViewModel.startExport(
             filterIntensity = if (usesViralHdrPipeline) 0f else s.filterIntensity,
             adjustments = s.adjustments,
             gpuFilterConfig = selectedGpuFilterConfig,
+            beauty = selectedGpuFilterConfig.beauty,
+            beautySourceClipId = selected?.id,
             projectVideoEffectId = selected?.takeIf { it.type == ClipType.VIDEO }?.projectVideoEffectId,
             workspaceEffects = selected?.workspaceEffects.orEmpty(),
             videoCrop = selected?.videoCrop,

@@ -57,6 +57,10 @@ fun GpuVideoFilterPanel(
     lutThumbnails: Map<String?, androidx.compose.ui.graphics.ImageBitmap> = emptyMap(),
     onTabSelected: (Int) -> Unit,
     onConfigChange: (GpuFilterConfig) -> Unit,
+    onBeautyChange: (com.apexstudio.app.domain.model.BeautySettings) -> Unit = {
+        onConfigChange(config.copy(beauty = it))
+    },
+    onApplyBeautyToAll: () -> Unit = {},
     onToggleCompare: () -> Unit,
     onSplitPositionChange: (Float) -> Unit,
     onApplyToClip: () -> Unit,
@@ -839,6 +843,15 @@ fun GpuVideoFilterPanel(
                     accentColor = ApexPalette.NeonCyan,
                     onValueChange = { onConfigChange(config.copy(vibrance = it)) },
                     onReset = { onConfigChange(config.copy(vibrance = 0f)) }
+                )
+
+                // Beauty (Wave 2): masked skin smoothing, whitening and
+                // eye sharpening, rendered by BeautyGlEffect.
+                BeautyPanel(
+                    clip = selectedClip,
+                    beauty = config.beauty,
+                    onBeautyChange = onBeautyChange,
+                    onApplyToAllClips = onApplyBeautyToAll
                 )
             }
         }

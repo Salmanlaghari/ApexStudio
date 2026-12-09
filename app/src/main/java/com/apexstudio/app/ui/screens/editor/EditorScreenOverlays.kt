@@ -215,6 +215,12 @@ fun GpuFilterPanelOverlay(
                 lutThumbnails = state.filterThumbnails,
                 onTabSelected = { vm.setGpuFilterSelectedTab(it) },
                 onConfigChange = { vm.setGpuFilterConfig(it) },
+                onBeautyChange = { beauty ->
+                    activeClip?.let { vm.updateBeauty(it.id, beauty) }
+                },
+                onApplyBeautyToAll = {
+                    vm.applyBeautyToAllClips(state.activeGpuFilterConfig.beauty)
+                },
                 onToggleCompare = { vm.toggleGpuFilterCompareMode() },
                 onSplitPositionChange = { vm.setGpuFilterSplitPosition(it) },
                 onApplyToClip = { vm.applyGpuFilterToSelectedClip() },

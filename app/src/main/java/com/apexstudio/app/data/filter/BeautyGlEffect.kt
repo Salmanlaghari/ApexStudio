@@ -1,0 +1,243 @@
+package com.apexstudio.app.data.filter
+
+import android.content.Context
+import android.opengl.GLES20
+import androidx.media3.common.VideoFrameProcessingException
+import androidx.media3.common.util.GlProgram
+import androidx.media3.common.util.GlUtil
+import androidx.media3.common.util.Size
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.BaseGlShaderProgram
+import androidx.media3.effect.GlEffect
+import androidx.media3.effect.GlShaderProgram
+import com.apexstudio.app.domain.model.BeautySettings
+
+/**
+ * Face geometry for [BeautyGlEffect], in GL UV space (origin bottom-left,
+ * Y flipped relative to image pixel coordinates).
+ *
+ * [bounds] is (left, bottom, right, top); [leftEye]/[rightEye] are (x, y)
+ * points. When [present] is false the shader is a pure passthrough.
+ */
+data class BeautyFaceUniforms(
+    val present: Boolean,
+    val bounds: FloatArray,
+    val leftEye: FloatArray,
+    val rightEye: FloatArray
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is BeautyFaceUniforms) return false
+        return present == other.present &&
+            bounds.contentEquals(other.bounds) &&
+            leftEye.contentEquals(other.leftEye) &&
+            rightEye.contentEquals(other.rightEye)
+    }
+
+    override fun hashCode(): Int {
+        var result = present.hashCode()
+        result = 31 * result + bounds.contentHashCode()
+        result = 31 * result + leftEye.contentHashCode()
+        result = 31 * result + rightEye.contentHashCode()
+        return result
+    }
+
+    companion object {
+        /** No face: the shader short-circuits to a passthrough. */
+        val ABSENT = BeautyFaceUniforms(
+            present = false,
+            bounds = floatArrayOf(0f, 0f, 1f, 1f),
+            leftEye = floatArrayOf(0.38f, 0.6f),
+            rightEye = floatArrayOf(0.62f, 0.6f)
+        )
+    }
+}
+
+/**
+ * Beauty filter for the Media3 GL pipeline (preview + both export paths use
+ * this exact effect via [BeautyGlEffectFactory], so preview/export parity is
+ * by construction).
+ *
+ * Single-pass shader: an elliptical face mask multiplied by a YCbCr skin
+ * chroma mask gates a 3x3 bilateral skin smoothing and a masked whitening
+ * lift; a small unsharp mask sharpens inside ellipses around the eyes.
+ * Face geometry comes from one representative frame per clip (see
+ * `BeautyFaceCache`) — there is no per-frame tracking and no reshaping.
+ */
+@UnstableApi
+class BeautyGlEffect(
+    private val settings: BeautySettings,
+    private val face: BeautyFaceUniforms
+) : GlEffect {
+
+    override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
+        return BeautyShaderProgram(settings, face, useHdr)
+    }
+
+    @UnstableApi
+    private class BeautyShaderProgram(
+        private val settings: BeautySettings,
+        private val face: BeautyFaceUniforms,
+        useHdr: Boolean
+    ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
+
+        private val glProgram: GlProgram
+        private var texelX: Float = 0f
+        private var texelY: Float = 0f
+
+        init {
+            glProgram = try {
+                GlProgram(VERTEX_SHADER, FRAGMENT_SHADER)
+            } catch (e: Exception) {
+                throw VideoFrameProcessingException("Failed to compile BeautyGlEffect shader", e)
+            }
+
+            glProgram.setBufferAttribute(
+                "aFramePosition",
+                GlUtil.getNormalizedCoordinateBounds(),
+                GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
+            )
+            val identity = GlUtil.create4x4IdentityMatrix()
+            glProgram.setFloatsUniform("uTransformationMatrix", identity)
+            // NDC [-1,1] -> UV [0,1]; same mapping ColorMatrixGlEffect uses.
+            val texMatrix = floatArrayOf(
+                0.5f, 0f, 0f, 0f,
+                0f, 0.5f, 0f, 0f,
+                0f, 0f, 1f, 0f,
+                0.5f, 0.5f, 0f, 1f
+            )
+            glProgram.setFloatsUniform("uTexTransformationMatrix", texMatrix)
+        }
+
+        override fun configure(inputWidth: Int, inputHeight: Int): Size {
+            if (inputWidth > 0 && inputHeight > 0) {
+                texelX = 1f / inputWidth
+                texelY = 1f / inputHeight
+            }
+            return Size(inputWidth, inputHeight)
+        }
+
+        override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+            try {
+                glProgram.use()
+                glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+                glProgram.setFloatUniform("uSkinSmooth", settings.skinSmooth.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uWhiten", settings.whiten.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uEyeSharpen", settings.eyeSharpen.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uFacePresent", if (face.present) 1f else 0f)
+                glProgram.setFloatsUniform("uFaceBounds", face.bounds)
+                glProgram.setFloatsUniform("uLeftEye", face.leftEye)
+                glProgram.setFloatsUniform("uRightEye", face.rightEye)
+                glProgram.setFloatsUniform("uTexel", floatArrayOf(texelX, texelY))
+                glProgram.bindAttributesAndUniforms()
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            } catch (e: GlUtil.GlException) {
+                throw VideoFrameProcessingException(e, presentationTimeUs)
+            }
+        }
+    }
+
+    companion object {
+        private const val TEXTURE_POOL_CAPACITY = 4
+
+        const val VERTEX_SHADER = """
+            attribute vec4 aFramePosition;
+            uniform mat4 uTransformationMatrix;
+            uniform mat4 uTexTransformationMatrix;
+            varying vec2 vTextureCoord;
+            void main() {
+                gl_Position = uTransformationMatrix * aFramePosition;
+                vTextureCoord = (uTexTransformationMatrix * aFramePosition).xy;
+            }
+        """
+
+        const val FRAGMENT_SHADER = """
+            precision mediump float;
+            varying vec2 vTextureCoord;
+            uniform sampler2D uTexSampler;
+            uniform float uSkinSmooth;
+            uniform float uWhiten;
+            uniform float uEyeSharpen;
+            uniform float uFacePresent;
+            uniform vec4 uFaceBounds;
+            uniform vec2 uLeftEye;
+            uniform vec2 uRightEye;
+            uniform vec2 uTexel;
+
+            float luma(vec3 c) {
+                return dot(c, vec3(0.299, 0.587, 0.114));
+            }
+
+            void main() {
+                vec4 src = texture2D(uTexSampler, vTextureCoord);
+                if (uFacePresent < 0.5) {
+                    gl_FragColor = src;
+                    return;
+                }
+                vec3 color = src.rgb;
+
+                // Elliptical face mask from the detected bounds.
+                vec2 faceCenter = vec2(
+                    (uFaceBounds.x + uFaceBounds.z) * 0.5,
+                    (uFaceBounds.y + uFaceBounds.w) * 0.5
+                );
+                vec2 faceRadii = vec2(
+                    max((uFaceBounds.z - uFaceBounds.x) * 0.5, 0.001),
+                    max((uFaceBounds.w - uFaceBounds.y) * 0.5, 0.001)
+                );
+                float faceDist = length((vTextureCoord - faceCenter) / faceRadii);
+                float faceMask = smoothstep(1.05, 0.8, faceDist);
+
+                // Skin chroma mask (YCbCr box, soft edges) so hair and
+                // background inside the ellipse are never smoothed.
+                float y = luma(color);
+                float cb = 0.564 * (color.b - y) + 0.5;
+                float cr = 0.713 * (color.r - y) + 0.5;
+                float skinCb = smoothstep(0.26, 0.31, cb) * (1.0 - smoothstep(0.43, 0.48, cb));
+                float skinCr = smoothstep(0.50, 0.54, cr) * (1.0 - smoothstep(0.68, 0.73, cr));
+                float mask = faceMask * skinCb * skinCr;
+
+                // 3x3 bilateral smoothing: spatial gaussian x range gaussian
+                // keeps strong edges (jaw line, lips, brows) intact.
+                vec3 sum = vec3(0.0);
+                float wsum = 0.0;
+                for (int i = -1; i <= 1; i++) {
+                    for (int j = -1; j <= 1; j++) {
+                        vec2 off = vec2(float(i), float(j));
+                        vec3 tap = texture2D(uTexSampler, vTextureCoord + off * uTexel).rgb;
+                        float ws = exp(-dot(off, off) * 0.8);
+                        float dc = distance(tap, color);
+                        float wr = exp(-(dc * dc) / 0.0288);
+                        float w = ws * wr;
+                        sum += tap * w;
+                        wsum += w;
+                    }
+                }
+                vec3 bilateral = sum / max(wsum, 0.0001);
+                float edgeFactor = clamp(1.0 - abs(luma(bilateral) - y) * 3.0, 0.0, 1.0);
+                color = mix(color, bilateral, clamp(mask * uSkinSmooth * edgeFactor, 0.0, 1.0));
+
+                // Whiten: lift masked skin toward white, slight desaturation.
+                vec3 lifted = clamp(color * 1.15 + 0.06, 0.0, 1.0);
+                color = mix(color, lifted, clamp(mask * uWhiten, 0.0, 1.0));
+                color = mix(color, vec3(luma(color)), clamp(0.15 * uWhiten * mask, 0.0, 1.0));
+
+                // Eye sharpen: unsharp mask inside small ellipses at the eyes.
+                vec3 blur = (
+                    texture2D(uTexSampler, vTextureCoord + vec2(uTexel.x * 2.0, 0.0)).rgb +
+                    texture2D(uTexSampler, vTextureCoord - vec2(uTexel.x * 2.0, 0.0)).rgb +
+                    texture2D(uTexSampler, vTextureCoord + vec2(0.0, uTexel.y * 2.0)).rgb +
+                    texture2D(uTexSampler, vTextureCoord - vec2(0.0, uTexel.y * 2.0)).rgb
+                ) * 0.25;
+                float faceW = max(uFaceBounds.z - uFaceBounds.x, 0.001);
+                vec2 eyeRadii = vec2(0.10 * faceW, 0.10 * faceW * (uTexel.x / max(uTexel.y, 0.000001)));
+                float dl = length((vTextureCoord - uLeftEye) / eyeRadii);
+                float dr = length((vTextureCoord - uRightEye) / eyeRadii);
+                float eyeMask = max(smoothstep(1.0, 0.4, dl), smoothstep(1.0, 0.4, dr));
+                color = clamp(color + (color - blur) * (1.5 * uEyeSharpen * eyeMask), 0.0, 1.0);
+
+                gl_FragColor = vec4(color, src.a);
+            }
+        """
+    }
+}

@@ -32,6 +32,24 @@ enum class StylisticEffectType(
     INVERT("Color Negative", "Striking reversed chromatic optical negative", "Stylistic", 1.0f, "Inversion")
 }
 
+/**
+ * Per-clip beauty filter settings (Wave 2 Beauty Panel).
+ *
+ * Filter-chain only: masked skin smoothing, whitening and eye sharpening,
+ * rendered by `BeautyGlEffect`. No reshaping/warping and no generative AI.
+ * All-zero is the default, so legacy project JSON without a `beauty` key
+ * deserializes to a no-op configuration.
+ */
+@Serializable
+data class BeautySettings(
+    val skinSmooth: Float = 0f,
+    val whiten: Float = 0f,
+    val eyeSharpen: Float = 0f
+) {
+    val isDefault: Boolean
+        get() = skinSmooth == 0f && whiten == 0f && eyeSharpen == 0f
+}
+
 @Serializable
 data class GpuFilterConfig(
     val filterPresetId: String? = null,
@@ -59,14 +77,15 @@ data class GpuFilterConfig(
     val denoise: Float = 0f,
     val sharpness: Float = 0f,
     val activeProfileId: String? = null,
-    val profileIntensity: Float = 1.0f
+    val profileIntensity: Float = 1.0f,
+    val beauty: BeautySettings = BeautySettings()
 ) {
     val isDefault: Boolean
         get() = activeProfileId == null && filterPresetId == null && stylisticEffect == StylisticEffectType.NONE &&
             brightness == 0f && contrast == 1f && saturation == 1f && temperature == 5000f && tint == 0f &&
             exposure == 0f && gamma == 1f && highlights == 1f && shadows == 0f && vibrance == 0f &&
             lightness == 0f && whites == 0f && blacks == 0f && hue == 0f && vignette == 0f && grain == 0f &&
-            clarity == 0f && denoise == 0f && sharpness == 0f
+            clarity == 0f && denoise == 0f && sharpness == 0f && beauty.isDefault
 }
 
 /** Maps the persisted GPU profile config onto the shared Media3 adjustment model. */

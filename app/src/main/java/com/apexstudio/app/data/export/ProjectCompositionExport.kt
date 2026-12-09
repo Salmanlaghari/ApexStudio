@@ -282,7 +282,10 @@ internal fun projectGpuFilterUnsupportedReason(config: GpuFilterConfig): String?
         !valid(config.hue, -180f..180f) || !valid(config.vignette, 0f..1f) ||
         !valid(config.grain, 0f..1f) || !valid(config.clarity, -1f..1f) ||
         !valid(config.denoise, 0f..1f) || !valid(config.sharpness, 0f..1f) ||
-        !valid(config.profileIntensity, 0f..1f)
+        !valid(config.profileIntensity, 0f..1f) ||
+        !valid(config.beauty.skinSmooth, 0f..1f) ||
+        !valid(config.beauty.whiten, 0f..1f) ||
+        !valid(config.beauty.eyeSharpen, 0f..1f)
     ) return "an invalid per-clip filter/LUT configuration."
     if (config.filterPresetId != null && FilterManifest.presetById(config.filterPresetId) == null) {
         return "an unknown per-clip filter/LUT preset."

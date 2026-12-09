@@ -51,7 +51,7 @@ class ScreenshotClipToolbarTest {
     }
 
     @Test
-    fun `selected video shows the screenshot priority tools and keeps primary navigation visible`() {
+    fun `selected video shows the screenshot priority tools instead of primary navigation`() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls) }
 
@@ -69,12 +69,12 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithText("Animation").performScrollTo()
         assertTrue(composeRule.onNodeWithText("Volume").fetchSemanticsNode().boundsInRoot.left <
             composeRule.onNodeWithText("Animation").fetchSemanticsNode().boundsInRoot.left)
-        // Historical layout keeps all eight global tools visible below the
-        // selected-item row, without Clip/Tools pager tabs.
+        // T3 (TB-1/13, SEL-6): exactly one bar — while a clip is selected
+        // the global dock is hidden, not stacked below the clip bar.
         listOf("Media", "Audio", "Text", "Overlay", "Stickers", "FX", "Filters", "More")
             .forEach { label ->
-                assertTrue("Persistent global dock retains $label",
-                    composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty())
+                assertTrue("Global dock hidden while a clip is selected: $label",
+                    composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isEmpty())
             }
 
         listOf(
@@ -174,6 +174,13 @@ class ScreenshotClipToolbarTest {
                 assertEquals("$label callback", 1, calls[action] ?: 0)
             }
 
+    }
+
+    @Test
+    fun `More retains global tools without camera entries`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
+
         composeRule.onNodeWithText("More").performClick()
         composeRule.onNodeWithText("Camera").assertDoesNotExist()
         composeRule.onNodeWithText("Lenses").assertDoesNotExist()
@@ -189,10 +196,6 @@ class ScreenshotClipToolbarTest {
         }
 
         composeRule.onNodeWithText("Speed").assertDoesNotExist()
-        composeRule.onNodeWithText("More").performClick()
-        composeRule.onNodeWithContentDescription("Editing and export notes").performScrollTo().performClick()
-        composeRule.onNodeWithText("Speed editing applies to main video clips; use Properties for overlay volume.").assertExists()
-        composeRule.onNodeWithText("Got it").performClick()
         composeRule.onNodeWithText("Volume").performScrollTo().performClick()
         assertEquals(1, calls["overlay-props"] ?: 0)
         assertEquals(0, calls["volume"] ?: 0)
@@ -222,10 +225,6 @@ class ScreenshotClipToolbarTest {
         listOf("Fade", "Beats", "Volume", "Mute").forEach { label ->
             composeRule.onNodeWithText(label).assertDoesNotExist()
         }
-        composeRule.onNodeWithText("More").performClick()
-        composeRule.onNodeWithContentDescription("Editing and export notes").performScrollTo().performClick()
-        composeRule.onNodeWithText("Fade, Beats, Mute, and Volume are available for project audio tracks only.").assertExists()
-        composeRule.onNodeWithText("Got it").performClick()
         listOf("Trim" to "trim", "Replace" to "replace", "Delete" to "delete").forEach { (label, action) ->
             composeRule.onNodeWithText(label).performScrollTo().performClick()
             assertEquals("$label remains a real clip action", 1, calls[action] ?: 0)
@@ -237,16 +236,16 @@ class ScreenshotClipToolbarTest {
     }
 
     @Test
-    fun selectedAudioRowDoesNotRepeatDevicePickerWhenGlobalDockIsVisible() {
+    fun selectedAudioRowDoesNotRepeatDevicePicker() {
+        // T3: no global dock co-exists with the audio bar, and the audio
+        // bar itself carries no duplicate device-picker entry.
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent {
             testToolbar(calls, selectionKind = ToolbarSelectionKind.AUDIO)
         }
 
-        composeRule.onNodeWithText("Audio").assertIsDisplayed()
+        composeRule.onAllNodesWithText("Audio").assertCountEquals(0)
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
-        composeRule.onNodeWithText("Audio").performClick()
-        assertEquals("The dock's Audio action remains wired to device import", 1, calls["device-audio"] ?: 0)
     }
 
     @Test

@@ -3,6 +3,9 @@ package com.apexstudio.app.ui.screens.editor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -92,7 +95,10 @@ class PhaseZeroToolbarTest {
         // tools lives behind More at the primary level — reach each in
         // its own level and verify the callbacks stay independent.
         val calls = mutableMapOf<String, Int>()
-        composeRule.setContent { testToolbar(ToolbarSelectionKind.VIDEO, calls) }
+        composeRule.setContent {
+            var kind by remember { mutableStateOf(ToolbarSelectionKind.VIDEO) }
+            testToolbar(kind, calls, deselectAction = { kind = ToolbarSelectionKind.NONE })
+        }
         composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
         assertEquals(1, calls["adjust"] ?: 0)
         composeRule.onNodeWithContentDescription("Deselect").performClick()
@@ -125,8 +131,15 @@ class PhaseZeroToolbarTest {
     fun `onBeforeToolAction is retained for selected global More and secondary actions`() {
         val calls = mutableMapOf<String, Int>()
         var beforeCount = 0
-        composeRule.setContent { testToolbar(ToolbarSelectionKind.VIDEO, calls) { beforeCount++ } }
+        composeRule.setContent {
+            var kind by remember { mutableStateOf(ToolbarSelectionKind.VIDEO) }
+            testToolbar(kind, calls, beforeAction = { beforeCount++ },
+                deselectAction = { kind = ToolbarSelectionKind.NONE })
+        }
         composeRule.onNodeWithText("Trim").performScrollTo().performClick()
+        // T3: the primary bar is hidden while a clip is selected — pop
+        // back to the primary level before using its Media/More items.
+        composeRule.onNodeWithContentDescription("Deselect").performClick()
         composeRule.onNodeWithText("Media").performClick()
         composeRule.onNodeWithText("More").performClick()
         composeRule.onNodeWithText("Music").performScrollTo().performClick()
@@ -159,13 +172,17 @@ class PhaseZeroToolbarTest {
     }
 
     @Test
-    fun `More expands a scrollable secondary row while primary dock stays visible`() {
+    fun `More replaces the primary dock and back chevron returns to it`() {
+        // T3 (TB-13): More swaps the primary bar out; the back chevron
+        // pops exactly one level back to the primary bar.
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(ToolbarSelectionKind.NONE, calls) }
 
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Media").assertDoesNotExist()
         composeRule.onNodeWithText("Music").performScrollTo().performClick()
         assertEquals(1, calls["music"] ?: 0)
+        composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Text").assertIsDisplayed().performClick()
         assertEquals(1, calls["text"] ?: 0)
     }
@@ -190,7 +207,8 @@ class PhaseZeroToolbarTest {
     private fun testToolbar(
         selectionKind: ToolbarSelectionKind,
         calls: MutableMap<String, Int>,
-        beforeAction: () -> Unit = {}
+        beforeAction: () -> Unit = {},
+        deselectAction: () -> Unit = {}
     ) {
         fun count(name: String) {
             calls[name] = (calls[name] ?: 0) + 1
@@ -247,7 +265,8 @@ class PhaseZeroToolbarTest {
             onToggleLayerVisibility = { count("layer-visibility") },
             onToggleLayerLock = { count("layer-lock") },
             onToggleTrackMute = { count("track-mute") },
-            onBeforeToolAction = beforeAction
+            onBeforeToolAction = beforeAction,
+            onDeselect = deselectAction
         )
     }
 }

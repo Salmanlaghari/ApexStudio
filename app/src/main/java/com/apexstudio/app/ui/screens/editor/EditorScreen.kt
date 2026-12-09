@@ -737,27 +737,57 @@ private fun EditorScreenContent(
         }
     }
     val shouldGradeMainPreview = mainPreviewClip?.isProjectColorGradeTarget() == true
+    // Adjustment layers: resolve the stack at the playhead (project-timeline
+    // time). The resolver is stateless, so scrubbing across a boundary in
+    // either direction restores the correct stack; the effect list is only
+    // rebuilt when the stack key (active layer ids) changes.
+    val adjustmentProject = state.project
+    val adjustmentStack = remember(adjustmentProject, state.playerPositionMs) {
+        adjustmentProject?.let {
+            com.apexstudio.app.domain.color.AdjustmentStackResolver.resolve(it, state.playerPositionMs)
+        }
+    }
+    val adjustmentStackKey = adjustmentStack?.stackKey ?: ""
     val projectColorEffects by produceState<List<androidx.media3.common.Effect>>(
-        initialValue = emptyList(), projectColorGrade, shouldGradeMainPreview
+        initialValue = emptyList(), projectColorGrade, shouldGradeMainPreview,
+        adjustmentStackKey, adjustmentProject?.adjustmentLayers
     ) {
         value = emptyList()
-        val grade = projectColorGrade ?: return@produceState
         if (!shouldGradeMainPreview) return@produceState
+        val project = adjustmentProject ?: return@produceState
+        val grade = projectColorGrade
+        if (grade == null && adjustmentStack?.isLegacyPath != false) return@produceState
         value = withContext(Dispatchers.Default) {
-            safeProjectColorStudioPreviewEffects(
-                grade,
-                createEffects = {
-                    com.apexstudio.app.data.color.createColorStudioVideoEffects(context.applicationContext, grade)
-                },
-                onInvalidGrade = { failure ->
-                    Log.w("EditorScreen", "Invalid persisted Color grade; main preview effect was skipped", failure)
-                    reportColorPreviewFailure("Saved project Color grade is invalid. Reset it in Color Studio.")
-                },
-                onFailure = { failure ->
-                    Log.e("EditorScreen", "Project Color grade preview could not be prepared", failure)
-                    reportColorPreviewFailure("Project Color preview could not be prepared.")
+            if (adjustmentStack?.isLegacyPath != false) {
+                // Legacy path: no active layers -> exactly the pre-feature behaviour.
+                val legacyGrade = grade ?: return@withContext emptyList()
+                safeProjectColorStudioPreviewEffects(
+                    legacyGrade,
+                    createEffects = {
+                        com.apexstudio.app.data.color.createColorStudioVideoEffects(context.applicationContext, legacyGrade)
+                    },
+                    onInvalidGrade = { failure ->
+                        Log.w("EditorScreen", "Invalid persisted Color grade; main preview effect was skipped", failure)
+                        reportColorPreviewFailure("Saved project Color grade is invalid. Reset it in Color Studio.")
+                    },
+                    onFailure = { failure ->
+                        Log.e("EditorScreen", "Project Color grade preview could not be prepared", failure)
+                        reportColorPreviewFailure("Project Color preview could not be prepared.")
+                    }
+                )
+            } else {
+                try {
+                    com.apexstudio.app.data.color.createAdjustmentStackVideoEffects(
+                        context.applicationContext, project, state.playerPositionMs
+                    )
+                } catch (cancelled: java.util.concurrent.CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    Log.e("EditorScreen", "Adjustment layer preview could not be prepared", failure)
+                    reportColorPreviewFailure("Adjustment layer preview could not be prepared.")
+                    emptyList()
                 }
-            )
+            }
         }
     }
     val transitionColorGradeTargetClips = remember(projectTransitionPlan) {
@@ -765,26 +795,47 @@ private fun EditorScreenContent(
     }
     val transitionProjectColorEffectsByClipId by produceState<
         Map<String, List<androidx.media3.common.Effect>>
-    >(initialValue = emptyMap(), projectColorGrade, transitionColorGradeTargetClips) {
+    >(initialValue = emptyMap(), projectColorGrade, transitionColorGradeTargetClips, adjustmentProject?.adjustmentLayers) {
         value = emptyMap()
-        val grade = projectColorGrade ?: return@produceState
+        val project = adjustmentProject ?: return@produceState
+        val grade = projectColorGrade
+        val hasLayers = com.apexstudio.app.domain.color.AdjustmentStackResolver.hasActiveLayers(project)
+        if (grade == null && !hasLayers) return@produceState
         if (transitionColorGradeTargetClips.isEmpty()) return@produceState
         value = withContext(Dispatchers.Default) {
             projectColorGradeEffectsByClipId(transitionColorGradeTargetClips) { clip ->
-                safeProjectColorStudioPreviewEffects(
-                    grade,
-                    createEffects = {
-                        com.apexstudio.app.data.color.createColorStudioVideoEffects(context.applicationContext, grade)
-                    },
-                    onInvalidGrade = { failure ->
-                        Log.w("EditorScreen", "Invalid persisted Color grade; transition preview effect was skipped for ${clip.id}", failure)
-                        reportColorPreviewFailure("Saved project Color grade is invalid. Reset it in Color Studio.")
-                    },
-                    onFailure = { failure ->
-                        Log.e("EditorScreen", "Project Color grade preview failed for ${clip.id}", failure)
-                        reportColorPreviewFailure("Project Color preview could not be prepared.")
+                // Transition preview resolves the stack at the clip's timeline
+                // midpoint (the segment-constant approximation export will use).
+                val entry = projectTransitionPlan.entries.firstOrNull { it.clip.id == clip.id }
+                val midMs = entry?.let { it.timelineStartMs + it.durationMs / 2 } ?: 0L
+                val stack = com.apexstudio.app.domain.color.AdjustmentStackResolver.resolve(project, midMs)
+                if (!stack.isLegacyPath) {
+                    try {
+                        com.apexstudio.app.data.color.createAdjustmentStackVideoEffects(
+                            context.applicationContext, project, midMs
+                        )
+                    } catch (failure: Exception) {
+                        Log.e("EditorScreen", "Adjustment layer transition preview failed for ${clip.id}", failure)
+                        emptyList()
                     }
-                )
+                } else if (grade != null) {
+                    safeProjectColorStudioPreviewEffects(
+                        grade,
+                        createEffects = {
+                            com.apexstudio.app.data.color.createColorStudioVideoEffects(context.applicationContext, grade)
+                        },
+                        onInvalidGrade = { failure ->
+                            Log.w("EditorScreen", "Invalid persisted Color grade; transition preview effect was skipped for ${clip.id}", failure)
+                            reportColorPreviewFailure("Saved project Color grade is invalid. Reset it in Color Studio.")
+                        },
+                        onFailure = { failure ->
+                            Log.e("EditorScreen", "Project Color grade preview failed for ${clip.id}", failure)
+                            reportColorPreviewFailure("Project Color preview could not be prepared.")
+                        }
+                    )
+                } else {
+                    emptyList()
+                }
             }
         }
     }
@@ -821,6 +872,14 @@ private fun EditorScreenContent(
                 if (!perClipAdjustments.isDefault) {
                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                 }
+                // Beauty: same factory call as export (parity by construction),
+                // with the same source-checked cache lookup as export.
+                com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                    previewGpuFilterConfig.beauty,
+                    mainPreviewClip?.let {
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
+                    }
+                )?.let { add(it) }
             }
             if (!state.lutCompareMode && activePreset != null) {
                 add(
@@ -963,6 +1022,10 @@ private fun EditorScreenContent(
                     if (!perClipAdjustments.isDefault) {
                         add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                     }
+                    com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                        clipGpuConfig.beauty,
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(clip.id, clip.uri)
+                    )?.let(::add)
                 }
                 if (!state.lutCompareMode && activePreset != null) {
                     add(com.apexstudio.app.data.filter.LutFilterGlEffect(
@@ -1875,6 +1938,7 @@ private fun EditorScreenContent(
         ColorGradingPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
     }
     if (activeEditorPanel == EditorPanelKey.ADJUSTMENTS) AdjustmentsPanelOverlay(state = state, vm = vm)
+    AdjustmentLayerInspectorOverlay(state = state, vm = vm)
 
     // Photo-editing sheet: main-track images and probed still-image overlays
     // share the same per-clip PhotoEditSettings pipeline.
@@ -1933,6 +1997,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
     if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
     if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
@@ -1959,6 +2024,8 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.ADJUST_PACK) AdjustPackPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COLOR_SCOPES) ColorScopesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.BG_REMOVER) BgRemoverPanelOverlay(state = state, vm = vm)
+    // Workstream E (PR-A): per-clip Background removal preview matte.
+    if (activeEditorPanel == EditorPanelKey.BACKGROUND_REMOVAL) BackgroundRemovalPanelOverlay(state = state, vm = vm)
     // PR-G: per-clip Background replace (MediaPipe segmentation).
     if (activeEditorPanel == EditorPanelKey.BACKGROUND_REPLACE) BackgroundReplacePanelOverlay(
         state = state,

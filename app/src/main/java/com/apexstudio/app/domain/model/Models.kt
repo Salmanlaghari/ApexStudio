@@ -237,6 +237,16 @@ data class MediaClip(
     // construction. Backwards-compatible: older project JSONs
     // without this field deserialise as null (original).
     val backgroundReplace: BackgroundReplaceSettings? = null,
+    // Background removal (Workstream E, PR-A): per-clip person
+    // segmentation shown as a live matte in the PREVIEW only.
+    // Unlike background replace it never rewrites [uri] — the
+    // preview composites the cutout over a backdrop while export
+    // still reads the original file, so export is blocked (fail
+    // closed, see ProjectExportPreflight) while this is enabled
+    // instead of silently dropping the effect. Backwards-compatible:
+    // older project JSONs without this field deserialise as the
+    // default (disabled).
+    val backgroundRemoval: BackgroundRemovalSettings = BackgroundRemovalSettings(),
     // Animated transform track — empty by default. When populated
     // by the Keyframe panel, the GL effect applies the interpolated
     // translate / scale / rotation / opacity on every preview frame
@@ -856,6 +866,21 @@ enum class SpeedCurve {
  * RNNoise.
  */
 /**
+ * Per-clip background-removal settings (Workstream E, PR-A).
+ * Persisted on [MediaClip.backgroundRemoval].
+ *
+ * PR-A carries only the enable toggle: the preview shows the
+ * segmented person over a backdrop (see BackgroundRemovalMatteOverlay)
+ * and export is blocked while it is on. PR-C adds edge feather /
+ * spill fields here — with defaults, the same way this class itself
+ * is defaulted on the clip, so project JSON stays compatible.
+ */
+@Serializable
+data class BackgroundRemovalSettings(
+    val enabled: Boolean = false
+)
+
+/**
  * Background replace mode (PR-G): what replaces the background
  * behind the segmented person. ORIGINAL means "no processing" —
  * it is represented by `MediaClip.backgroundReplace == null`,
@@ -1120,6 +1145,18 @@ data class Project(
     val manualLutOverride: ProjectLutSettings? = null,
     /** Optional project-wide Color Studio grade; null preserves legacy project appearance. */
     val colorStudioGrade: ColorStudioGrade? = null,
+    /**
+     * Time-ranged adjustment layers on the dedicated lane above the video
+     * tracks. List order is the stacking order (index 0 = bottom, last =
+     * topmost). Default-empty: legacy project JSON without this field decodes
+     * to no layers and renders pixel-identically to before (the resolver's
+     * legacy path). See [AdjustmentLayerClip] for the documented pixel order.
+     */
+    val adjustmentLayers: List<AdjustmentLayerClip> = emptyList(),
+    /** Adjustment layer ids hidden via the lane eye toggle (bypassed in preview AND export). */
+    val hiddenAdjustmentLayers: Set<String> = emptySet(),
+    /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
+    val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
     val originalVideoMuted: Boolean = false
 ) {

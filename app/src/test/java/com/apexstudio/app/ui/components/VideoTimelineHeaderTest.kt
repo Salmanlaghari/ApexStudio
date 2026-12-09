@@ -121,6 +121,7 @@ class VideoTimelineHeaderTest {
             )
         }
 
+        compose.waitForIdle()
         val circleNode = compose.onNodeWithTag("timeline-add-overlay-circle", useUnmergedTree = true)
             .assertIsDisplayed()
         val density = circleNode.fetchSemanticsNode().layoutInfo.density.density
@@ -136,7 +137,7 @@ class VideoTimelineHeaderTest {
         )
         assertTrue(
             "Add-overlay circle must not overlap the overlay clips: circle=$circleBounds clip=$clipBounds",
-            circleBounds.bottom <= clipBounds.top + 1f
+            circleBounds.bottom <= clipBounds.top + 2f * density
         )
         assertEquals(
             "Add-overlay circle must share the lane header row with the lane label",

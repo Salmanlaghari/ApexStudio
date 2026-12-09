@@ -1774,7 +1774,9 @@ data class ExportSettings(
     val estimatedSizeGb: Float = 1.8f,
     // Pro Phase 1: aspect ratio + bitrate controls
     val aspectRatio: String = "16:9", // "16:9" | "9:16" | "1:1"
-    val bitrateMbps: Int = 0 // 0 = auto (resolution-based default)
+    val bitrateMbps: Int = 0, // 0 = auto (resolution-based default)
+    /** Export-sheet "HD Video" enhance toggle: ESPCN upscale (when in envelope) + colour lift. Default off = legacy export. */
+    val hdVideoEnabled: Boolean = false
 )
 
 /** Shared source-aspect validation for project creation, preview sizing and export defaults. */

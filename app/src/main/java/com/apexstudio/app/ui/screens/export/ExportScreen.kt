@@ -22,6 +22,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.produceState
@@ -188,6 +189,38 @@ fun ExportScreen(
             checkedEightKAvailability.plan.mimeType == MimeTypes.VIDEO_H265 -> "H.265/HEVC"
         checkedEightKAvailability is EightKExportAvailability.Supported -> "H.264/AVC"
         else -> "8K encoder not verified"
+    }
+    // "HD Video" enhance option: availability, plus an advisory probe of the selected
+    // source so the user sees before exporting whether it will be upscaled or get
+    // colour enhance only. The export itself re-probes authoritatively (HdVideoExport.kt).
+    val hdVideoNote by vm.hdVideoNote.collectAsStateWithLifecycle()
+    val hdBaseClip = videoScope.baseClip
+    val hdUnavailableReason = when {
+        wholeProject -> "HD Video is available for selected-clip exports only."
+        hdBaseClip == null -> "Select a video clip to use HD Video."
+        hdBaseClip.type != com.apexstudio.app.domain.model.ClipType.VIDEO -> "HD Video is not available for photo exports."
+        else -> null
+    }
+    val hdAdvisoryNote by produceState<String?>(
+        initialValue = null,
+        key1 = hdBaseClip?.uri,
+        key2 = export.settings.hdVideoEnabled,
+        key3 = wholeProject
+    ) {
+        value = if (export.settings.hdVideoEnabled && hdUnavailableReason == null && hdBaseClip != null) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    com.apexstudio.app.data.video.HdVideoPlanner.planFor(
+                        com.apexstudio.app.data.video.HdVideoPlanner.probe(context.applicationContext, hdBaseClip.uri)
+                    ).note
+                }.getOrNull()
+            }
+        } else null
+    }
+    val hdEffectNote = when (hdBaseClip?.projectVideoEffectId) {
+        null -> null
+        com.apexstudio.app.data.template.ProjectVideoPresets.COLOR_LIFT_EFFECT_ID -> "Colour enhance is already set on this clip."
+        else -> "HD Video's colour enhance replaces this clip's video effect for this export only."
     }
     val scopeAudioSources = if (wholeProject) projectMainExportClips(editorState) else listOfNotNull(videoScope.baseClip)
     val projectAudioTracks = editorState.project?.audioTracks.orEmpty()
@@ -379,6 +412,18 @@ fun ExportScreen(
                 }
 
                 GlassCard(modifier = if (portraitStack) Modifier.fillMaxWidth() else Modifier.width(270.dp).fillMaxHeight(), cornerRadius = 14.dp, contentPadding = PaddingValues(10.dp)) {
+                    HdVideoOptionContent(
+                        checked = export.settings.hdVideoEnabled,
+                        enabled = !export.isExporting && hdUnavailableReason == null,
+                        unavailableReason = hdUnavailableReason,
+                        advisoryNote = hdAdvisoryNote,
+                        sessionNote = hdVideoNote,
+                        effectNote = hdEffectNote,
+                        onCheckedChange = { enabled -> vm.updateExport { it.copy(hdVideoEnabled = enabled) } }
+                    )
+                }
+
+                GlassCard(modifier = if (portraitStack) Modifier.fillMaxWidth() else Modifier.width(270.dp).fillMaxHeight(), cornerRadius = 14.dp, contentPadding = PaddingValues(10.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Text("ENCODING", color = ApexPalette.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Text("BITRATE • ${if (selectedBitrateMbps == 0) "Auto" else "$selectedBitrateMbps Mbps"}", color = ApexPalette.TextSecondary, fontSize = 10.sp)
@@ -527,6 +572,16 @@ fun ExportScreen(
                     fontSize = 10.sp
                 )
             }
+            SectionLabel("HD VIDEO")
+            HdVideoOptionContent(
+                checked = export.settings.hdVideoEnabled,
+                enabled = !export.isExporting && hdUnavailableReason == null,
+                unavailableReason = hdUnavailableReason,
+                advisoryNote = hdAdvisoryNote,
+                sessionNote = hdVideoNote,
+                effectNote = hdEffectNote,
+                onCheckedChange = { enabled -> vm.updateExport { it.copy(hdVideoEnabled = enabled) } }
+            )
             TextButton(
                 onClick = { advancedExpanded = !advancedExpanded },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).testTag("export-advanced-settings")
@@ -1083,6 +1138,32 @@ private fun SectionLabel(text: String) {
         letterSpacing = 1.2.sp,
         modifier = Modifier.padding(start = 4.dp, top = 2.dp)
     )
+}
+
+/** The literal "HD Video" enhance toggle, shared by the embedded card layout and the full-screen layout. */
+@Composable
+private fun HdVideoOptionContent(
+    checked: Boolean,
+    enabled: Boolean,
+    unavailableReason: String?,
+    advisoryNote: String?,
+    sessionNote: String?,
+    effectNote: String?,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("HD VIDEO", color = ApexPalette.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled, modifier = Modifier.testTag("hd_video_switch"))
+        }
+        Text("HD Video: AI upscale + colour enhance, on-device. Exports at up to 1080p HD.", color = ApexPalette.TextSecondary, fontSize = 10.sp, maxLines = 3)
+        Text("AI upscale works on sources up to 640×360 (portrait 360×640), 5 minutes and 30 fps. Larger sources get colour enhance only.", color = ApexPalette.TextTertiary, fontSize = 9.sp, maxLines = 3)
+        unavailableReason?.let { Text(it, color = ApexPalette.Danger, fontSize = 9.sp, maxLines = 2) }
+        if (checked && unavailableReason == null) {
+            (sessionNote ?: advisoryNote)?.let { Text(it, color = ApexPalette.NeonCyan, fontSize = 9.sp, maxLines = 3, modifier = Modifier.testTag("hd_video_note")) }
+            effectNote?.let { Text(it, color = ApexPalette.TextTertiary, fontSize = 9.sp, maxLines = 2) }
+        }
+    }
 }
 
 @Composable

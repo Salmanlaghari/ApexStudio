@@ -2005,6 +2005,12 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.MARKER_LIST) MarkerListPanelOverlay(
+        state = state,
+        vm = vm,
+        onSeekToMarker = { targetMs -> seekPlayerAndState(targetMs) }
+    )
+    if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
     if (showAddMediaMenu && activeEditorPanel == EditorPanelKey.ADD_MEDIA_MENU) AddMediaMenuSheetOverlay(
         show = showAddMediaMenu,

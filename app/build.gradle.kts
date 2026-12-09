@@ -366,6 +366,13 @@ dependencies {
   implementation(files(gpuImageWithoutDecoder))
   implementation(project(":gpuimage-native"))
   implementation("com.google.mlkit:face-detection:16.1.7")
+  // NOTE: ML Kit object-detection was evaluated for motion tracking (Wave 3)
+  // and rejected: object-detection 16.2.7 needs vision-common <= 16.7.0 (its
+  // ObjectDetector extends vision.common.internal.Detector, removed in 17.x),
+  // while play-services-mlkit-face-detection 17.1.0 (above, via face-detection)
+  // requires vision-common 17.2.0. The two cannot coexist in one module.
+  // Motion tracking therefore uses face detection (already bundled) for
+  // person tracks + a pure-Kotlin template tracker for everything else.
   // On-device caption translation (ML Kit Translate). Only the client
   // library ships in the APK; language packs (~30-50MB each) are NOT
   // bundled — they download on demand via ML Kit model management after

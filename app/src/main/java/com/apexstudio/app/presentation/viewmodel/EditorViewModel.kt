@@ -137,6 +137,12 @@ class EditorViewModel(
     internal var faceTrackReviewJob: Job? = null
     internal var faceTrackReviewToken: AiCancellationToken? = null
 
+    /** Motion tracking (Wave 3): pick state + cancellable job, keyframes written on completion. */
+    internal val _motionTracking = MutableStateFlow(MotionTrackingUiState())
+    val motionTracking: StateFlow<MotionTrackingUiState> = _motionTracking.asStateFlow()
+    internal var motionTrackJob: Job? = null
+    internal var motionTrackToken: AiCancellationToken? = null
+
     internal val _gestureEditing = MutableStateFlow(GestureEditingUiState())
     val gestureEditing: StateFlow<GestureEditingUiState> = _gestureEditing.asStateFlow()
     internal var editorGestureSession: EditorGestureSession? = null
@@ -338,6 +344,8 @@ class EditorViewModel(
         localAnalysisJob?.cancel()
         faceTrackReviewToken?.cancel()
         faceTrackReviewJob?.cancel()
+        motionTrackToken?.cancel()
+        motionTrackJob?.cancel()
         videoUpscaleJob?.cancel()
         photoAiEnhanceJob?.cancel()
         ttsGenerationJob?.cancel()

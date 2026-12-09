@@ -248,7 +248,7 @@ class PhaseZeroToolbarTest {
             onEditPack = { count("edit-pack") },
             onScopes = { count("scopes") },
             onBgRemover = { count("bg-remover") },
-            onCollapse = { count("collapse") },
+            onCollapse = { count("collapse"); deselectAction() },
             onSplit = { count("split") },
             onTrim = { count("trim") },
             onMask = { count("mask") },
@@ -265,8 +265,7 @@ class PhaseZeroToolbarTest {
             onToggleLayerVisibility = { count("layer-visibility") },
             onToggleLayerLock = { count("layer-lock") },
             onToggleTrackMute = { count("track-mute") },
-            onBeforeToolAction = beforeAction,
-            onDeselect = deselectAction
+            onBeforeToolAction = beforeAction
         )
     }
 }

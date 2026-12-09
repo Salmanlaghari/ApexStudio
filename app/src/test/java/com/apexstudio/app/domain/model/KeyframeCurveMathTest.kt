@@ -67,7 +67,7 @@ class KeyframeCurveMathTest {
     }
 
     @Test
-    fun `each of the eight curves matches its documented sample shape`() {
+    fun `each of the ten curves matches its documented sample shape`() {
         val expected = mapOf(
             KeyframeCurve.LINEAR to listOf(0.25f, 0.5f, 0.75f),
             KeyframeCurve.EASE_IN to listOf(0.0625f, 0.25f, 0.5625f),
@@ -76,13 +76,41 @@ class KeyframeCurveMathTest {
             KeyframeCurve.BEZIER to listOf(0.15625f, 0.5f, 0.84375f),
             KeyframeCurve.HOLD to listOf(0f, 0f, 0f),
             KeyframeCurve.SPRING to listOf(1.2062397f, 0.9647174f, 1.0042853f),
-            KeyframeCurve.OVERSHOOT to listOf(0.8174097f, 1.0876975f, 1.0641366f)
+            KeyframeCurve.OVERSHOOT to listOf(0.8174097f, 1.0876975f, 1.0641366f),
+            KeyframeCurve.BOUNCE to listOf(0.47265625f, 0.765625f, 0.97265625f),
+            KeyframeCurve.ELASTIC to listOf(0.9116117f, 1.015625f, 1.0055243f)
         )
         val samples = listOf(0.25f, 0.5f, 0.75f)
         KeyframeCurve.values().forEach { curve ->
             samples.forEachIndexed { index, t ->
                 assertEquals("$curve at $t", expected.getValue(curve)[index], KeyframeCurveMath.evaluate(t, curve), 0.00002f)
             }
+        }
+    }
+
+    @Test
+    fun `bounce and elastic have exact endpoints and stay finite`() {
+        for (curve in listOf(KeyframeCurve.BOUNCE, KeyframeCurve.ELASTIC)) {
+            assertEquals("$curve start", 0f, KeyframeCurveMath.evaluate(0f, curve), 0f)
+            assertEquals("$curve end", 1f, KeyframeCurveMath.evaluate(1f, curve), 0f)
+            var t = 0f
+            while (t <= 1f) {
+                val v = KeyframeCurveMath.evaluate(t, curve)
+                assertTrue("$curve at $t must be finite", v.isFinite())
+                if (curve == KeyframeCurve.BOUNCE) {
+                    assertTrue("$curve at $t must stay in [0,1], was $v", v in 0f..1f)
+                }
+                t += 0.01f
+            }
+        }
+    }
+
+    @Test
+    fun `bounce and elastic names survive keyframe JSON round trip`() {
+        for (curve in listOf(KeyframeCurve.BOUNCE, KeyframeCurve.ELASTIC)) {
+            val keyframe = Keyframe(id = "k", timeMs = 500L, curve = curve)
+            val restored = Json.decodeFromString<Keyframe>(Json.encodeToString(keyframe))
+            assertEquals(curve, restored.curve)
         }
     }
 

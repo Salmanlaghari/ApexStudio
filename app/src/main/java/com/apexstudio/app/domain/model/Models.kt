@@ -1506,6 +1506,10 @@ enum class KeyframeCurve {
     SPRING,
     /** Ease-out with a single overshoot past 1.0 — CapCut "Pop/Bounce" feel. */
     OVERSHOOT,
+    /** Canonical easeOutBounce: lands, then bounces with decaying height — CapCut "Bounce" graph preset. */
+    BOUNCE,
+    /** Canonical easeOutElastic: springy oscillation around 1.0 with growing overshoot decay — CapCut "Elastic" graph preset. */
+    ELASTIC,
 }
 
 /** Shared easing math for playback, export, and the curve editor graph. */
@@ -1563,7 +1567,38 @@ object KeyframeCurveMath {
                 val c3 = c1 + 1.0
                 1.0 + c3 * (t - 1.0).pow(3.0) + c1 * (t - 1.0).pow(2.0)
             }
+            KeyframeCurve.BOUNCE -> easeOutBounce(t)
+            KeyframeCurve.ELASTIC -> easeOutElastic(t)
         }
+    }
+
+    /** Canonical easeOutBounce (easings.net): four parabolic arcs, exact 0/1 endpoints, output stays in [0, 1]. */
+    private fun easeOutBounce(t: Double): Double {
+        val n1 = 7.5625
+        val d1 = 2.75
+        return when {
+            t < 1.0 / d1 -> n1 * t * t
+            t < 2.0 / d1 -> {
+                val u = t - 1.5 / d1
+                n1 * u * u + 0.75
+            }
+            t < 2.5 / d1 -> {
+                val u = t - 2.25 / d1
+                n1 * u * u + 0.9375
+            }
+            else -> {
+                val u = t - 2.625 / d1
+                n1 * u * u + 0.984375
+            }
+        }
+    }
+
+    /** Canonical easeOutElastic (easings.net): damped sine overshooting 1.0, pinned to exact 0/1 endpoints. */
+    private fun easeOutElastic(t: Double): Double {
+        if (t <= 0.0) return 0.0
+        if (t >= 1.0) return 1.0
+        val c4 = (2.0 * kotlin.math.PI) / 3.0
+        return 2.0.pow(-10.0 * t) * kotlin.math.sin((t * 10.0 - 0.75) * c4) + 1.0
     }
 
     /** Solve x(t)=progress with Newton steps and a bounded bisection fallback. */

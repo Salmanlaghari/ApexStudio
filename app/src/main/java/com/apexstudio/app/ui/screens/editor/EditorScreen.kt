@@ -1047,7 +1047,7 @@ private fun EditorScreenContent(
                 .setMaxVideoFrameRate((size.maxFrameRate ?: Float.MAX_VALUE).toInt())
                 .build()
             if (params != player.trackSelectionParameters) {
-                player.trackSelectionParameters = params
+                player.setTrackSelectionParameters(params)
             }
             if (player.seekParameters != seekParams) {
                 player.seekParameters = seekParams

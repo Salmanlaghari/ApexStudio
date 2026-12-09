@@ -840,7 +840,8 @@ class ExportEngine(private val context: Context) {
                             // speed changes PTS, so the mapper can apply this clip's source trim,
                             // speed curve, and sequential project placement exactly once.
                             val hasTypedAnimation = itemConfig.sharedVideoClip
-                                ?.animationKeyframeTimes()?.isNotEmpty() == true
+                                ?.animationKeyframeTimes()?.isNotEmpty() == true ||
+                                itemConfig.sharedVideoClip?.hasClipAnimation() == true
                             if (!clip.keyframes.isEmpty() || hasTypedAnimation) {
                                 add(com.apexstudio.app.data.animation.KeyframeAnimationEffect(
                                     trackProvider = { clip.keyframes },
@@ -1733,7 +1734,8 @@ class ExportEngine(private val context: Context) {
 
                 // Keyframes are stored against the project playhead. Evaluate them on the
                 // clipped source clock before SpeedChangeEffect rewrites frame timestamps.
-                val hasTypedAnimation = config.sharedVideoClip?.animationKeyframeTimes()?.isNotEmpty() == true
+                val hasTypedAnimation = config.sharedVideoClip?.animationKeyframeTimes()?.isNotEmpty() == true ||
+                    config.sharedVideoClip?.hasClipAnimation() == true
                 if (!config.keyframes.isEmpty() || hasTypedAnimation) {
                     videoEffects.add(
                         com.apexstudio.app.data.animation.KeyframeAnimationEffect(

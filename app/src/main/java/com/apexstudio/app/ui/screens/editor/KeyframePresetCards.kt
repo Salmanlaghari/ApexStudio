@@ -58,11 +58,19 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Compact, horizontal animation preset picker. When [onApplyConfiguredPreset]
- * is supplied, card taps only select a preset; the explicit Apply action sends
- * its mode, duration and intensity to the caller. That callback should build
- * [AnimationPresetOptions.createTrack] and attach that exact track to the clip,
- * keeping live preview and export on the same keyframe path.
+ * Animation preset picker. Wave 4C settings mode (when
+ * [onApplyClipAnimation] is supplied): CapCut-style In / Out / Combo tabs
+ * with a grid of preset tiles plus a None tile; Apply stores the
+ * selection as the clip's ClipAnimationSettings — a preset layer that
+ * renders through the same keyframe GL effect as manual keyframes in
+ * both preview and export, without replacing the user's keyframe track.
+ *
+ * Legacy paths: when [onApplyConfiguredPreset] is supplied (without the
+ * settings callbacks), card taps only select a preset; the explicit
+ * Apply action sends its mode, duration and intensity to the caller,
+ * which builds an [AnimationPresetOptions.createTrack] and replaces the
+ * clip's track. With neither callback, cards instant-apply via
+ * [onApplyPreset].
  *
  * If the configured callback is absent, cards retain the previous instant-apply
  * behavior via [onApplyPreset] and advanced controls are not shown.
@@ -74,19 +82,50 @@ fun KeyframePresetCards(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     canApply: Boolean = true,
-    onApplyConfiguredPreset: ((AnimationPresetType, AnimationPresetMode, Long, Float) -> Unit)? = null
+    onApplyConfiguredPreset: ((AnimationPresetType, AnimationPresetMode, Long, Float) -> Unit)? = null,
+    initialSettings: com.apexstudio.app.domain.model.ClipAnimationSettings? = null,
+    onApplyClipAnimation: ((com.apexstudio.app.data.animation.ClipAnimationCategory, String, Long, Float) -> Unit)? = null,
+    onClearClipAnimation: (() -> Unit)? = null
 ) {
-    val configured = onApplyConfiguredPreset != null
+    // Wave 4C settings mode: the panel edits the clip's declarative
+    // ClipAnimationSettings (In / Out / Combo preset layer). The legacy
+    // configured/instant paths below stay for any other caller.
+    val settingsMode = onApplyClipAnimation != null
+    val configured = onApplyConfiguredPreset != null || settingsMode
     var mode by remember { mutableStateOf(AnimationPresetMode.IN) }
     var selectedType by remember { mutableStateOf(AnimationPresetType.ZOOM_IN) }
-    var durationMs by remember { mutableLongStateOf(AnimationPresetOptions.DEFAULT_DURATION_MS) }
-    var intensity by remember { mutableStateOf(AnimationPresetOptions.DEFAULT_INTENSITY) }
+    var durationMs by remember(initialSettings) {
+        mutableLongStateOf(initialSettings?.durationMs ?: AnimationPresetOptions.DEFAULT_DURATION_MS)
+    }
+    var intensity by remember(initialSettings) {
+        mutableStateOf(initialSettings?.intensity ?: AnimationPresetOptions.DEFAULT_INTENSITY)
+    }
     var lastApplied by remember { mutableStateOf<AnimationPresetType?>(null) }
     var lastApplyAtMs by remember { mutableLongStateOf(0L) }
     var lastApplyType by remember { mutableStateOf<AnimationPresetType?>(null) }
 
+    // Settings-mode selection, re-seeded whenever the target clip's
+    // stored settings change (different clip, external clear, undo).
+    var category by remember(initialSettings) {
+        mutableStateOf(
+            when {
+                initialSettings?.comboPreset != null -> com.apexstudio.app.data.animation.ClipAnimationCategory.COMBO
+                initialSettings?.outPreset != null -> com.apexstudio.app.data.animation.ClipAnimationCategory.OUT
+                else -> com.apexstudio.app.data.animation.ClipAnimationCategory.IN
+            }
+        )
+    }
+    var selectedEntryId by remember(initialSettings) {
+        mutableStateOf(
+            initialSettings?.comboPreset ?: initialSettings?.outPreset ?: initialSettings?.inPreset
+        )
+    }
+    var noneSelected by remember(initialSettings) {
+        mutableStateOf(initialSettings?.hasAnyPreset != true)
+    }
+
     val visiblePresets = remember(mode, configured) {
-        if (configured) presetCardsFor(mode) else PRESET_CARD_DEFS
+        if (configured && !settingsMode) presetCardsFor(mode) else PRESET_CARD_DEFS
     }
     LaunchedEffect(lastApplied) {
         if (lastApplied != null) {
@@ -95,7 +134,7 @@ fun KeyframePresetCards(
         }
     }
     LaunchedEffect(mode) {
-        if (visiblePresets.none { it.type == selectedType }) {
+        if (!settingsMode && visiblePresets.none { it.type == selectedType }) {
             selectedType = visiblePresets.firstOrNull()?.type ?: AnimationPresetType.ZOOM_IN
         }
     }
@@ -103,26 +142,88 @@ fun KeyframePresetCards(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 300.dp)
+            .heightIn(max = if (settingsMode) 430.dp else 300.dp)
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgElevated)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .padding(horizontal = 12.dp, vertical = 6.dp)
     ) {
-        // The close affordance stays pinned above the horizontal card scroller.
+        // The close affordance stays pinned above the preset scroller.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Animation, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(7.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Animation", color = ApexPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-                Text(if (canApply) "Replaces transform keys · fits clip · Undo restores" else "Select a video or photo layer first", color = ApexPalette.TextTertiary, fontSize = 10.sp, maxLines = 1)
+                Text(
+                    if (!canApply) "Select a video or photo layer first"
+                    else if (settingsMode) "Preset layer \u00b7 your keyframes stay untouched"
+                    else "Replaces transform keys \u00b7 fits clip \u00b7 Undo restores",
+                    color = ApexPalette.TextTertiary, fontSize = 10.sp, maxLines = 1
+                )
             }
             IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
                 Icon(Icons.Default.Close, contentDescription = "Close", tint = ApexPalette.TextSecondary, modifier = Modifier.size(20.dp))
             }
         }
 
-        if (configured) {
+        if (settingsMode) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                com.apexstudio.app.data.animation.ClipAnimationCategory.entries.forEach { option ->
+                    val selected = category == option
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(28.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.2f) else Color(0xFF171C2C))
+                            .border(1.dp, if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(9.dp))
+                            .clickable {
+                                category = option
+                                // Keep the current selection if it exists in
+                                // the new tab; otherwise fall back to None so
+                                // Apply never fires a stale cross-tab preset.
+                                val ids = com.apexstudio.app.data.animation.ClipAnimationPresets.entriesFor(option).map { it.id }
+                                if (selectedEntryId !in ids) {
+                                    selectedEntryId = null
+                                    noneSelected = true
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(option.label, color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            // CapCut-style preset grid: None tile first, then the
+            // category's preset tiles, then the manual keyframe editor.
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 100.dp),
+                modifier = Modifier.fillMaxWidth().height(196.dp),
+                contentPadding = PaddingValues(end = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                item(key = "none") {
+                    NonePresetCard(
+                        selected = noneSelected,
+                        onClick = { noneSelected = true; selectedEntryId = null }
+                    )
+                }
+                val entries = com.apexstudio.app.data.animation.ClipAnimationPresets.entriesFor(category)
+                androidx.compose.foundation.lazy.grid.items(entries, key = { it.id }) { entry ->
+                    PresetCard(
+                        def = cardDefFor(entry),
+                        selected = !noneSelected && selectedEntryId == entry.id,
+                        onClick = { noneSelected = false; selectedEntryId = entry.id }
+                    )
+                }
+                item(key = "customized") { CustomizedCard(onClick = onOpenCustomized) }
+            }
+        } else if (configured) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -145,32 +246,34 @@ fun KeyframePresetCards(
             }
         }
 
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().height(if (configured) 94.dp else 108.dp),
-            contentPadding = PaddingValues(end = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items(visiblePresets, key = { it.label }) { def ->
-                PresetCard(
-                    def = def,
-                    selected = if (configured) selectedType == def.type else lastApplied == def.type,
-                    onClick = {
-                        if (configured) {
-                            selectedType = def.type
-                        } else {
-                            val now = SystemClock.uptimeMillis()
-                            // Preserve the legacy same-card tap debounce.
-                            if (def.type == lastApplyType && now - lastApplyAtMs < 400L) return@PresetCard
-                            lastApplyAtMs = now
-                            lastApplyType = def.type
-                            onApplyPreset(def.type)
-                            lastApplied = def.type
+        if (!settingsMode) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().height(if (configured) 94.dp else 108.dp),
+                contentPadding = PaddingValues(end = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items(visiblePresets, key = { it.label }) { def ->
+                    PresetCard(
+                        def = def,
+                        selected = if (configured) selectedType == def.type else lastApplied == def.type,
+                        onClick = {
+                            if (configured) {
+                                selectedType = def.type
+                            } else {
+                                val now = SystemClock.uptimeMillis()
+                                // Preserve the legacy same-card tap debounce.
+                                if (def.type == lastApplyType && now - lastApplyAtMs < 400L) return@PresetCard
+                                lastApplyAtMs = now
+                                lastApplyType = def.type
+                                onApplyPreset(def.type)
+                                lastApplied = def.type
+                            }
                         }
-                    }
-                )
+                    )
+                }
+                item(key = "customized") { CustomizedCard(onClick = onOpenCustomized) }
             }
-            item(key = "customized") { CustomizedCard(onClick = onOpenCustomized) }
         }
 
         if (configured) {
@@ -209,14 +312,69 @@ fun KeyframePresetCards(
                     .clip(RoundedCornerShape(9.dp))
                     .background(Brush.horizontalGradient(listOf(ApexPalette.NeonCyan, Color(0xFF6366F1))))
                     .clickable(enabled = canApply) {
-                        onApplyConfiguredPreset?.invoke(selectedType, mode, durationMs, intensity)
-                        lastApplied = selectedType
+                        if (settingsMode) {
+                            if (noneSelected) {
+                                onClearClipAnimation?.invoke()
+                            } else {
+                                selectedEntryId?.let { id ->
+                                    onApplyClipAnimation?.invoke(category, id, durationMs, intensity)
+                                }
+                            }
+                        } else {
+                            onApplyConfiguredPreset?.invoke(selectedType, mode, durationMs, intensity)
+                            lastApplied = selectedType
+                        }
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Text("Apply ${presetLabel(selectedType)}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (settingsMode && noneSelected) "Remove Animation"
+                    else if (settingsMode) "Apply ${entryLabel(category, selectedEntryId)}"
+                    else "Apply ${presetLabel(selectedType)}",
+                    color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold
+                )
             }
         }
+    }
+}
+
+private fun cardDefFor(entry: com.apexstudio.app.data.animation.ClipAnimationEntry): PresetCardDef {
+    val art = PRESET_CARD_DEFS.firstOrNull { it.type == entry.artType }
+    return PresetCardDef(
+        type = entry.artType,
+        label = entry.label,
+        start = art?.start ?: Color(0xFF0EA5E9),
+        end = art?.end ?: Color(0xFF6366F1)
+    )
+}
+
+private fun entryLabel(
+    category: com.apexstudio.app.data.animation.ClipAnimationCategory,
+    id: String?
+): String = com.apexstudio.app.data.animation.ClipAnimationPresets.entriesFor(category)
+    .firstOrNull { it.id == id }?.label ?: "Animation"
+
+@Composable
+private fun NonePresetCard(selected: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier.width(104.dp).height(86.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF161A2B))
+            .border(if (selected) 2.dp else 1.dp, if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick).padding(5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(8.dp)).background(Color(0xFF232842)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Default.Close, contentDescription = null, tint = ApexPalette.TextSecondary, modifier = Modifier.size(22.dp))
+            if (selected) {
+                Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(9.dp).background(Color.White, CircleShape))
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text("None", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

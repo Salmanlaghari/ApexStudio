@@ -965,7 +965,7 @@ private fun EditorScreenContent(
             globalFxBinding?.createEffect()?.let(::add)
             addAll(projectColorEffects)
             val hasSharedAnimation = sharedPreviewClip?.let {
-                it.animationKeyframeTimes().isNotEmpty()
+                it.animationKeyframeTimes().isNotEmpty() || it.hasClipAnimation()
             } == true
             if ((selectedKeyframes != null && !selectedKeyframes.isEmpty()) || hasSharedAnimation) {
                 val trackRef = arrayOf(selectedKeyframes)
@@ -1170,7 +1170,9 @@ private fun EditorScreenContent(
                     }
                 }
                 globalFxBinding?.createEffect()?.let(::add)
-                if (!clip.keyframes.isEmpty() || shared?.animationKeyframeTimes()?.isNotEmpty() == true) {
+                if (!clip.keyframes.isEmpty() || shared?.animationKeyframeTimes()?.isNotEmpty() == true ||
+                    shared?.hasClipAnimation() == true
+                ) {
                     add(com.apexstudio.app.data.animation.KeyframeAnimationEffect(
                         trackProvider = { clip.keyframes },
                         timeMsAtPresentationTimeUs = projectTimeAtPresentationTimeUs,

@@ -839,6 +839,48 @@ fun EditorViewModel.applyConfiguredAnimationPreset(
     return true
 }
 
+/**
+ * Wave 4C: apply a fixed-preset clip animation (In / Out / Combo).
+ *
+ * Writes ONLY the clip's [com.apexstudio.app.domain.model.ClipAnimationSettings]
+ * — the user's keyframe track is never touched — and the render path
+ * materialises the preset per frame from this selection. Exactly one
+ * category slot is set: choosing Combo clears In/Out and vice versa.
+ */
+fun EditorViewModel.applyClipAnimation(
+    category: com.apexstudio.app.data.animation.ClipAnimationCategory,
+    presetId: String,
+    durationMs: Long,
+    intensity: Float
+): Boolean {
+    val clip = _state.value.keyframeAnchor() ?: return false
+    val settings = com.apexstudio.app.domain.model.ClipAnimationSettings(
+        inPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.IN },
+        outPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.OUT },
+        comboPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.COMBO },
+        durationMs = durationMs.coerceIn(
+            com.apexstudio.app.data.animation.AnimationPresetOptions.MIN_DURATION_MS,
+            com.apexstudio.app.data.animation.AnimationPresetOptions.MAX_DURATION_MS
+        ),
+        intensity = (intensity.takeIf { it.isFinite() } ?: 1f).coerceIn(
+            com.apexstudio.app.data.animation.AnimationPresetOptions.MIN_INTENSITY,
+            com.apexstudio.app.data.animation.AnimationPresetOptions.MAX_INTENSITY
+        )
+    )
+    pushUndo()
+    updateClip(clip.id) { it.copy(clipAnimation = settings) }
+    return true
+}
+
+/** Wave 4C: remove the clip's preset animation, keeping its keyframes. */
+fun EditorViewModel.clearClipAnimation(): Boolean {
+    val clip = _state.value.keyframeAnchor() ?: return false
+    if (clip.clipAnimation == null) return false
+    pushUndo()
+    updateClip(clip.id) { it.copy(clipAnimation = null) }
+    return true
+}
+
 fun EditorViewModel.applyAnimationPreset(preset: com.apexstudio.app.data.animation.AnimationPresetType) {
     val clipId = _state.value.selectedClipId ?: _state.value.project?.clips?.firstOrNull()?.id ?: return
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return

@@ -326,8 +326,24 @@ data class MediaClip(
     // the complete source image (legacy saved-project behavior); newly imported main
     // videos explicitly start at COVER. Missing JSON fields therefore do not alter
     // existing projects.
-    val videoFitMode: VideoFitMode = VideoFitMode.FIT
+    val videoFitMode: VideoFitMode = VideoFitMode.FIT,
+    // True freeze frame provenance. A freeze frame is an IMAGE clip whose
+    // [uri] is a full-resolution frame extracted from a source video and
+    // stored in app-private project storage (filesDir/projects/<projectId>/
+    // freeze_frames/). [frozenSourceUri] is the video the frame came from;
+    // [frozenAtSourceTimeMs] is the exact source timestamp that was held.
+    // Both default to null so older project JSON deserialises unchanged,
+    // and ordinary photo clips are unaffected.
+    val frozenSourceUri: String? = null,
+    val frozenAtSourceTimeMs: Long? = null
 ) {
+    /**
+     * True only for a freeze-frame clip: an IMAGE clip carrying freeze
+     * provenance. Computed (not stored) so serialization can never drift
+     * out of sync with [frozenSourceUri].
+     */
+    val isFreezeFrame: Boolean
+        get() = type == ClipType.IMAGE && frozenSourceUri != null
     /**
      * True when this overlay clip (type == [ClipType.OVERLAY]) should be
      * visible at [timeMs] on the timeline: from its [timelineOffsetMs]

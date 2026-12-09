@@ -280,6 +280,11 @@ data class EditorState(
     // Whether playhead/clip snapping includes marker times. Ephemeral UI
     // preference (not persisted in Project), default on.
     val snapToMarkersEnabled: Boolean = true
+    // True freeze frame: extraction runs off the main thread; the Edit Pack
+    // panel disables its freeze entry and shows the message while busy, and
+    // surfaces validation/extraction failures instead of swallowing them.
+    val freezeFrameInProgress: Boolean = false,
+    val freezeFrameMessage: String? = null
 ) {
     companion object {
         /** Manifest category id selected when a new editor state is created. */

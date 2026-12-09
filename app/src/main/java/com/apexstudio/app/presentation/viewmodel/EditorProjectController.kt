@@ -672,6 +672,8 @@ internal fun EditorViewModel.persistProject(
     _state.update {
         it.copy(project = stamped, projectSaveStatus = ProjectSaveStatus.SAVING, projectSaveError = null)
     }
+    // Freeze-frame orphan GC on save (undo/redo snapshots keep their files).
+    collectFreezeFrameOrphans(stamped)
     viewModelScope.launch {
         try {
             repo.saveProject(stamped)

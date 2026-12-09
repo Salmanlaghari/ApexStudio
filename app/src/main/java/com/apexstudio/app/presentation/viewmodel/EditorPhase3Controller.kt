@@ -84,13 +84,6 @@ fun EditorViewModel.applyEditPackSpeed(
     persistProject()
 }
 
-/** Applies an Edit Pack freeze preset (dramatic slow hold — honest, no true freeze in engine). */
-fun EditorViewModel.applyEditPackFreeze(clipId: String) {
-    // Slowest supported speed as a "hold" approximation.
-    setClipSpeed(clipId, 0.1f)
-    persistProject()
-}
-
 /** Applies an Edit Pack split-screen preset via PIP positioning. */
 fun EditorViewModel.applyEditPackSplit(clipId: String, layout: SplitLayout) {
     updateClip(clipId) {

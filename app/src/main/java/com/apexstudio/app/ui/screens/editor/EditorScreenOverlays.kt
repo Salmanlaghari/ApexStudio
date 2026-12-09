@@ -2417,7 +2417,19 @@ fun EditPackPanelOverlay(
                 { _, start, end, fixed -> clipId?.let { vm.applyEditPackSpeed(it, start, end, fixed) } }
             }
             val onApplyFreeze: (String) -> Unit = remember(clipId) {
-                { clipId?.let { vm.applyEditPackFreeze(it) } }
+                { presetId ->
+                    if (clipId != null) {
+                        // True freeze at the live playhead; each preset's
+                        // hold_duration is honored (frz_flash 1.5s,
+                        // frz_dramatic 3s, everything else the 2s default).
+                        val durationMs = when (presetId) {
+                            "frz_flash" -> 1_500L
+                            "frz_dramatic" -> 3_000L
+                            else -> com.apexstudio.app.domain.model.FreezeFrameDefaults.DEFAULT_DURATION_MS
+                        }
+                        vm.freezeFrameAtPlayhead(durationMs)
+                    }
+                }
             }
             val onApplySplitScreen: (String, SplitLayout) -> Unit = remember(clipId) {
                 { _, layout -> clipId?.let { vm.applyEditPackSplit(it, layout) } }
@@ -2437,6 +2449,8 @@ fun EditPackPanelOverlay(
                 onApplyZoom = onApplyZoom,
                 onClose = onClose,
                 onOpenTimeActions = onOpenTimeActionsForClip,
+                freezeInProgress = state.freezeFrameInProgress,
+                freezeMessage = state.freezeFrameMessage,
             )
         }
     }

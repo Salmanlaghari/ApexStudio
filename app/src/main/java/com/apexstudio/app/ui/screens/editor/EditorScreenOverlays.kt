@@ -1843,6 +1843,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             drawingColorArgb = drawingColorArgb,
             drawingBrushWidth = drawingBrushWidth,
             onDrawingLayerChange = vm::updateVideoDrawingLayer,
+            backgroundRemovalClip = if (isTransitionPreview) null else
+                mainPreviewClip?.takeIf { it.type == ClipType.VIDEO && it.backgroundRemoval.enabled },
+            backgroundRemovalClips = state.project?.clips.orEmpty(),
+            onBackgroundRemovalError = { vm.setBackgroundRemovalPreviewError(it) },
             videoCrop = if (isTransitionPreview) null else mainPreviewClip?.videoCrop,
             faceCropConfig = faceCropConfig,
             projectVideoEffectId = if (isTransitionPreview) null else
@@ -2476,11 +2480,46 @@ fun BgRemoverPanelOverlay(
                     vm.closeBgRemoverPanel()
                     vm.openBackgroundPanel()
                 },
+                onOpenBackgroundRemoval = {
+                    vm.closeBgRemoverPanel()
+                    vm.openBackgroundRemovalPanel()
+                },
                 onOpenChromaWallpaper = {
                     vm.closeBgRemoverPanel()
                     vm.openChromaKeyPanel()
                 },
                 onClose = { vm.closeBgRemoverPanel() }
+            )
+        }
+    }
+}
+
+/** Background Removal (preview matte) bottom-sheet overlay. */
+@Composable
+fun BackgroundRemovalPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.backgroundRemovalPanelOpen) return
+    // Exact selection match, like the Background replace overlay:
+    // never act on a clip the user did not choose.
+    val selectedClip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.closeBackgroundRemovalPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            BackgroundRemovalPanel(
+                clip = selectedClip,
+                previewError = state.backgroundRemovalPreviewError,
+                onToggle = { enabled ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalEnabled(clipId, enabled)
+                },
+                onClose = { vm.closeBackgroundRemovalPanel() }
             )
         }
     }

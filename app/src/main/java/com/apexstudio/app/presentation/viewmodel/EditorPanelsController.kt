@@ -313,7 +313,7 @@ internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TEXT, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
     SIGNATURE, VOICE_RECORDER, AR_FILTER, COVER, CHROMA_KEY, MASK,
     TEXT_MASK, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, ADJUST_PACK,
-    COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
+    COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
     HISTORY_DRAFTS,
     AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
     CROP(false), VIDEO_DRAWING(false), ADD_MEDIA_MENU(false),
@@ -352,6 +352,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (colorScopesPanelOpen) add(EditorPanelKey.COLOR_SCOPES)
     if (bgRemoverPanelOpen) add(EditorPanelKey.BG_REMOVER)
     if (backgroundPanelOpen) add(EditorPanelKey.BACKGROUND_REPLACE)
+    if (backgroundRemovalPanelOpen) add(EditorPanelKey.BACKGROUND_REMOVAL)
     if (autoClipPanelOpen) add(EditorPanelKey.AUTO_CLIP)
     if (musicLibraryPanelOpen) add(EditorPanelKey.MUSIC_LIBRARY)
     if (sfxLibraryPanelOpen) add(EditorPanelKey.SFX_LIBRARY)
@@ -405,6 +406,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             colorScopesPanelOpen = active == EditorPanelKey.COLOR_SCOPES && state.colorScopesPanelOpen,
             bgRemoverPanelOpen = active == EditorPanelKey.BG_REMOVER && state.bgRemoverPanelOpen,
             backgroundPanelOpen = active == EditorPanelKey.BACKGROUND_REPLACE && state.backgroundPanelOpen,
+            backgroundRemovalPanelOpen = active == EditorPanelKey.BACKGROUND_REMOVAL && state.backgroundRemovalPanelOpen,
             autoClipPanelOpen = active == EditorPanelKey.AUTO_CLIP && state.autoClipPanelOpen,
             musicLibraryPanelOpen = active == EditorPanelKey.MUSIC_LIBRARY && state.musicLibraryPanelOpen,
             sfxLibraryPanelOpen = active == EditorPanelKey.SFX_LIBRARY && state.sfxLibraryPanelOpen,

@@ -63,7 +63,21 @@ fun EditorViewModel.freezeFrameAtPlayhead(
                     }
                     return@launch
                 }
-                val applied = applyFreezeInsert(clipId, playheadMs, file.absolutePath, probeId, freezeDurationMs)
+                // The probe's resolved source (uri + timestamp) is the
+                // authoritative provenance for the extracted file: it is
+                // exactly what was decoded above. applyFreezeInsert uses
+                // the live re-plan only for split math and rejects if the
+                // live clip no longer resolves to that same frame.
+                val applied = applyFreezeInsert(
+                    clipId, playheadMs, file.absolutePath, probeId, freezeDurationMs,
+                    expectedSourceUri = probe.freezeClip.frozenSourceUri,
+                    expectedSourceTimeMs = probe.sourceTimeMs
+                )
+                if (!applied) {
+                    // Nothing references the extracted file; remove it now
+                    // instead of leaving it for the next save's orphan GC.
+                    withContext(Dispatchers.IO) { file.delete() }
+                }
                 _state.update {
                     it.copy(
                         freezeFrameInProgress = false,
@@ -80,17 +94,32 @@ fun EditorViewModel.freezeFrameAtPlayhead(
  * Applies a planned freeze insert for an already-extracted frame file.
  * Returns false (without mutating anything) if the plan is rejected —
  * e.g. the project changed between extraction and application.
+ *
+ * When the caller extracted the frame from a previously resolved probe
+ * plan, it passes that probe's provenance as [expectedSourceUri] /
+ * [expectedSourceTimeMs]. The live re-plan is then used only for split
+ * math: if it resolves to a different source frame (the clip's URI or
+ * timing changed during extraction), the insert is rejected rather than
+ * stamping the extracted file with provenance for a frame it does not
+ * hold. Callers that did not extract from a probe may omit both.
  */
 internal fun EditorViewModel.applyFreezeInsert(
     clipId: String,
     playheadMs: Long,
     frameUri: String,
     freezeClipId: String,
-    freezeDurationMs: Long = com.apexstudio.app.domain.model.FreezeFrameDefaults.DEFAULT_DURATION_MS
+    freezeDurationMs: Long = com.apexstudio.app.domain.model.FreezeFrameDefaults.DEFAULT_DURATION_MS,
+    expectedSourceUri: String? = null,
+    expectedSourceTimeMs: Long? = null
 ): Boolean {
     val project = _state.value.project ?: return false
     val plan = planFreezeInsert(project.clips, clipId, playheadMs, freezeClipId, frameUri, freezeDurationMs)
     if (plan !is FreezeInsertPlan.Success) return false
+    // Provenance guard: the inserted clip's frozenSourceUri /
+    // frozenAtSourceTimeMs must describe the frame that was actually
+    // extracted, never a frame re-resolved from changed live state.
+    if (expectedSourceUri != null && plan.freezeClip.frozenSourceUri != expectedSourceUri) return false
+    if (expectedSourceTimeMs != null && plan.sourceTimeMs != expectedSourceTimeMs) return false
 
     pushUndo()
     var changedAudioTracks: List<com.apexstudio.app.domain.model.AudioTrack>? = null
@@ -135,26 +164,34 @@ fun EditorViewModel.clearFreezeFrameMessage() =
  * references so a redo can still restore its frame file. A frame whose
  * file is missing anyway degrades to the ordinary IMAGE placeholder
  * rendering at load — the segment is never dropped, so timeline
- * durations never change.
+ * durations never change. File I/O runs on Dispatchers.IO; only the
+ * in-memory reference snapshot is taken on the caller's thread.
  */
 internal fun EditorViewModel.collectFreezeFrameOrphans(project: com.apexstudio.app.domain.model.Project) {
     val ctx = context ?: return
-    try {
-        val referenced = mutableSetOf<String>()
-        fun collect(clips: List<com.apexstudio.app.domain.model.MediaClip>) {
-            clips.filter { it.isFreezeFrame }.forEach { clip ->
-                referenced += File(clip.uri).name
+    // Snapshot the referenced file names on the caller's thread: this only
+    // walks in-memory clip lists (including the undo/redo stacks, which are
+    // not thread-safe) and performs no I/O — File(...).name is pure string
+    // handling. The actual directory listing and deletions happen on
+    // Dispatchers.IO below, so saving never janks the editor.
+    val referenced = mutableSetOf<String>()
+    fun collect(clips: List<com.apexstudio.app.domain.model.MediaClip>) {
+        clips.filter { it.isFreezeFrame }.forEach { clip ->
+            referenced += File(clip.uri).name
+        }
+    }
+    collect(project.clips)
+    undoStack.forEach { collect(it.project.clips) }
+    redoStack.forEach { collect(it.project.clips) }
+    val directory = FreezeFrameStorage.directory(ctx.filesDir, project.id)
+    viewModelScope.launch(Dispatchers.IO) {
+        try {
+            val deleted = FreezeFrameStorage.collectOrphans(directory, referenced)
+            if (deleted.isNotEmpty()) {
+                Log.i("FreezeFrame", "Collected orphan freeze frames: $deleted")
             }
+        } catch (e: Exception) {
+            Log.w("FreezeFrame", "Orphan collection failed", e)
         }
-        collect(project.clips)
-        undoStack.forEach { collect(it.project.clips) }
-        redoStack.forEach { collect(it.project.clips) }
-        val directory = FreezeFrameStorage.directory(ctx.filesDir, project.id)
-        val deleted = FreezeFrameStorage.collectOrphans(directory, referenced)
-        if (deleted.isNotEmpty()) {
-            Log.i("FreezeFrame", "Collected orphan freeze frames: $deleted")
-        }
-    } catch (e: Exception) {
-        Log.w("FreezeFrame", "Orphan collection failed", e)
     }
 }

@@ -151,10 +151,13 @@ object ProjectVideoPresets {
         ),
     )
 
+    /** Id of the deterministic colour lift; also applied by the export "HD Video" enhance option. */
+    const val COLOR_LIFT_EFFECT_ID = "video-enhance-color-lift"
+
     /** A local, deterministic color adjustment; it is not a learned enhancement model. */
     val videoEnhancements: List<ProjectVideoEffect> = listOf(
         ProjectVideoEffect(
-            id = "video-enhance-color-lift", label = "Video Enhance · Color Lift", matrixValues = listOf(
+            id = COLOR_LIFT_EFFECT_ID, label = "Video Enhance · Color Lift", matrixValues = listOf(
                 1.121848f, -0.07436f, -0.007488f, 0f, -1.12f,
                 -0.022152f, 1.06964f, -0.007488f, 0f, -1.12f,
                 -0.022152f, -0.07436f, 1.136512f, 0f, -1.12f,

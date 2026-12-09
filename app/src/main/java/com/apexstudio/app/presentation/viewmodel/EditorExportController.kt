@@ -315,8 +315,30 @@ fun EditorViewModel.startExport(
     // matte applied first, then exported through the normal path —
     // see MatteExportBake.kt. Ineligible clips skip the bake.
     val matteClip = com.apexstudio.app.data.segmentation.MatteBakePlanner.clipToBakeForSelected(selected)
+    // "HD Video" enhance (export-sheet toggle): ESPCN upscale bake + colour lift,
+    // see HdVideoExport.kt. It cannot share one export with the matte bake.
+    val hdVideoRequested = _export.value.settings.hdVideoEnabled && selected?.type == ClipType.VIDEO
+    if (hdVideoRequested && matteClip != null) {
+        _export.update {
+            it.copy(
+                isExporting = false,
+                error = "HD Video can't be combined with the background-removal bake in one export. Turn HD Video off, or export the clip without background removal.",
+                outputUri = null,
+                warning = null
+            )
+        }
+        return
+    }
     if (matteClip == null) {
-        engine.startExport(inputUri, exportConfig)
+        if (hdVideoRequested) {
+            val hdConfig = exportConfig.copy(
+                resolution = com.apexstudio.app.data.video.HdVideoPlanner.capResolutionAt1080(exportConfig.resolution),
+                projectVideoEffectId = com.apexstudio.app.data.template.ProjectVideoPresets.COLOR_LIFT_EFFECT_ID
+            )
+            startHdVideoExport(selected!!, hdConfig)
+        } else {
+            engine.startExport(inputUri, exportConfig)
+        }
     } else {
         startMatteBakedSelectedExport(matteClip, exportConfig)
     }

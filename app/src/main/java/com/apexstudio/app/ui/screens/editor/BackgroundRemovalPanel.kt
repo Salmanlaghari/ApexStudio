@@ -127,6 +127,12 @@ fun BackgroundRemovalPanel(
                 }
                 if (clip.backgroundRemoval.enabled) {
                     Spacer(modifier = Modifier.height(6.dp))
+                    // Material3 Slider spaces discrete values by
+                    // range/(steps+1): steps=23 over 0..24 gives exact
+                    // 1 px increments (the default 6 included), and
+                    // steps=19 over 0..1 gives exact 0.05 increments
+                    // (0.5 included). steps = intervals - 1, not the
+                    // divisor itself.
                     BgEdgeSliderRow(
                         label = "Edge feather",
                         valueText = "${clip.backgroundRemoval.featherPx.roundToInt()} px",

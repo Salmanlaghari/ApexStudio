@@ -50,6 +50,19 @@ object MattePostProcessor {
     /** Largest supported feather value; its band is clamped to 0.02..0.98. */
     const val MAX_FEATHER_PX = 24f
 
+    /** Tolerance for treating a feather value as the default (see [featherBand]). */
+    const val FEATHER_DEFAULT_TOLERANCE = 0.0001f
+
+    /**
+     * Strongest luminance pull spill suppression can apply: at
+     * spill = 1 (slider 100%) and alpha = 0.5 the pull factor peaks
+     * at this value, NOT at 1.0. Deliberate: full desaturation would
+     * grey out genuine foreground colour at edges (skin, saturated
+     * clothing), so 100% on the slider means "strongest safe
+     * suppression", not "make edge pixels grey".
+     */
+    const val SPILL_MAX_EFFECT = 0.85f
+
     /**
      * Maps a feather value to the confidence band (low, high) centred
      * on 0.5: halfWidth = featherPx / 40, clamped to 0.01..0.48 so the
@@ -63,7 +76,7 @@ object MattePostProcessor {
      * hand-edited 5.9999995 still lands on the legacy band).
      */
     fun featherBand(featherPx: Float): Pair<Float, Float> {
-        if (featherPx.isFinite() && abs(featherPx - DEFAULT_FEATHER_PX) < 0.0001f) {
+        if (featherPx.isFinite() && abs(featherPx - DEFAULT_FEATHER_PX) < FEATHER_DEFAULT_TOLERANCE) {
             return ALPHA_LOW to ALPHA_HIGH
         }
         val safe = if (featherPx.isFinite()) featherPx else DEFAULT_FEATHER_PX
@@ -145,11 +158,12 @@ object MattePostProcessor {
      *   colour for a segmentation matte, so spill is treated as excess
      *   saturation localised at the edge — pixels with 0 < alpha < 1
      *   are pulled toward their own luminance by
-     *   spill × edgeFactor × 0.85, where edgeFactor = 4α(1−α) peaks
-     *   at α = 0.5 and vanishes at opaque/transparent. Opaque pixels
-     *   are trusted foreground and never touched; transparent pixels
-     *   keep their RGB (compositing discards it anyway). The 0.85 cap
-     *   means even full suppression never fully desaturates an edge.
+     *   spill × edgeFactor × [SPILL_MAX_EFFECT], where edgeFactor =
+     *   4α(1−α) peaks at α = 0.5 and vanishes at opaque/transparent.
+     *   Opaque pixels are trusted foreground and never touched;
+     *   transparent pixels keep their RGB (compositing discards it
+     *   anyway). The [SPILL_MAX_EFFECT] cap means even full
+     *   suppression never fully desaturates an edge.
      */
     fun applyMatteToPixels(
         argbPixels: IntArray,
@@ -182,7 +196,7 @@ object MattePostProcessor {
                     val g = (src ushr 8) and 0xFF
                     val b = src and 0xFF
                     val edgeFactor = 4f * alpha * (1f - alpha)
-                    val s = spill * edgeFactor * 0.85f
+                    val s = spill * edgeFactor * SPILL_MAX_EFFECT
                     val luma = 0.2126f * r + 0.7152f * g + 0.0722f * b
                     val nr = (r + s * (luma - r)).roundToInt().coerceIn(0, 255)
                     val ng = (g + s * (luma - g)).roundToInt().coerceIn(0, 255)

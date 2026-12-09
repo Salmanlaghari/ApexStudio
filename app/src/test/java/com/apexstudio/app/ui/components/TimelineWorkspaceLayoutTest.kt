@@ -209,7 +209,7 @@ class TimelineWorkspaceLayoutTest {
             workspace(
                 widthDp = 360,
                 heightDp = 300,
-                clips = listOf(clip("main", durationMs = 120_000L)),
+                clips = listOf(clip("main", durationMs = 8_000L)),
                 scrollState = scrollState,
             )
         }
@@ -223,7 +223,7 @@ class TimelineWorkspaceLayoutTest {
         // is conveyed by lane order and clip content alone.
         composeRule.onNodeWithText("Main video · V1", useUnmergedTree = true).assertDoesNotExist()
         val clipNode = composeRule.onNodeWithTag("timeline-clip-main", useUnmergedTree = true)
-        val clipBefore = clipNode.fetchSemanticsNode().boundsInRoot.left
+        val clipBefore = clipNode.fetchSemanticsNode().boundsInRoot
         val rulerTick = composeRule.onNodeWithTag("timeline-ruler-label-2", useUnmergedTree = true)
         val rulerTickBefore = rulerTick.fetchSemanticsNode().boundsInRoot.left
 
@@ -232,7 +232,15 @@ class TimelineWorkspaceLayoutTest {
         composeRule.runOnIdle { scrollState.dispatchRawDelta(40f) }
         composeRule.waitForIdle()
         assertTrue("The shared horizontal scroll state advances", scrollState.value > 0)
-        assertTrue("Clips scroll with their lane content", clipNode.fetchSemanticsNode().boundsInRoot.left < clipBefore)
+        // Same centre-delta pattern as
+        // mainVideoTrackScrollsWithItsClipDuringHorizontalScroll: the
+        // clip's centre tracks the shared scroll state exactly.
+        assertEquals(
+            "Clips scroll with their lane content",
+            clipBefore.center.x - 40f,
+            clipNode.fetchSemanticsNode().boundsInRoot.center.x,
+            3f
+        )
         assertTrue("Ruler labels move with the same timeline scroll", rulerTick.fetchSemanticsNode().boundsInRoot.left < rulerTickBefore)
     }
 

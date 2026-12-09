@@ -46,6 +46,34 @@ internal class PackedTransitionGlEffect(
             "slide_right", "slide_up", "light_leak", "cross_blur", "blur",
             "doorway", "pixelize", "crosswarp"
         )
+
+        /**
+         * Branch index (the shader's `uType`) of the builtin transition for
+         * [id], or null when [id] is not a builtin transition. Shared with
+         * [TransitionCompositeMath] so the CPU preview in the transition
+         * picker renders exactly the branch the export shader runs.
+         */
+        internal fun builtinTypeIndex(id: String): Int? = when (id.lowercase()) {
+            "cross_dissolve", "cross", "dissolve" -> 0
+            "wipe_left", "wipe" -> 1
+            "zoom_blur", "zoom", "zoom_push" -> 2
+            "slide_left", "slide" -> 3
+            "glitch" -> 4
+            "fade_black", "dip_black" -> 5
+            "fade_white", "flash", "dip_white" -> 6
+            "wipe_right" -> 7
+            "wipe_up" -> 8
+            "wipe_down" -> 9
+            "clock_wipe", "radial_wipe", "circle" -> 10
+            "slide_right" -> 11
+            "slide_up" -> 12
+            "light_leak" -> 13
+            "cross_blur", "blur" -> 14
+            "doorway" -> 15
+            "pixelize" -> 16
+            "crosswarp" -> 17
+            else -> null
+        }
     }
 }
 
@@ -383,26 +411,7 @@ void main() {
 }
 """
 
-        private fun builtinType(id: String): Int? = when (id.lowercase()) {
-            "cross_dissolve", "cross", "dissolve" -> 0
-            "wipe_left", "wipe" -> 1
-            "zoom_blur", "zoom", "zoom_push" -> 2
-            "slide_left", "slide" -> 3
-            "glitch" -> 4
-            "fade_black", "dip_black" -> 5
-            "fade_white", "flash", "dip_white" -> 6
-            "wipe_right" -> 7
-            "wipe_up" -> 8
-            "wipe_down" -> 9
-            "clock_wipe", "radial_wipe", "circle" -> 10
-            "slide_right" -> 11
-            "slide_up" -> 12
-            "light_leak" -> 13
-            "cross_blur", "blur" -> 14
-            "doorway" -> 15
-            "pixelize" -> 16
-            "crosswarp" -> 17
-            else -> null
-        }
+        private fun builtinType(id: String): Int? =
+            PackedTransitionGlEffect.builtinTypeIndex(id)
     }
 }

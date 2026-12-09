@@ -1281,10 +1281,29 @@ fun EditorViewModel.clearTransformerTrimStatus() {
 fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
     // Overlay no-op guard BEFORE pushUndo: splitting with the playhead
     // outside the overlay's span must not burn an undo entry.
-    val preClip = _state.value.project?.clips?.firstOrNull { it.id == clipId }
+    val preProject = _state.value.project
+    val preClip = preProject?.clips?.firstOrNull { it.id == clipId }
     if (preClip != null && preClip.type == com.apexstudio.app.domain.model.ClipType.OVERLAY) {
         val span = preClip.trimEndMs - preClip.trimStartMs
         if (atMs < preClip.timelineOffsetMs || atMs > preClip.timelineOffsetMs + span) return
+    }
+    // T3 (TB-9): main-track split guard, also BEFORE pushUndo. When the
+    // playhead is outside the selected main clip — or so close to an edge
+    // that the split point would have to clamp into a sliver — the split
+    // no-ops instead of silently splitting at the clamped edge (the old
+    // `coerceIn(trimStart+100, trimEnd-100)` behaviour). The predicate is
+    // checked in BOTH domains: project time (playhead vs the clip's
+    // cumulative span) and source time (the mapped split point vs the
+    // trim bounds), because speed curves make the two differ.
+    if (preClip != null && preProject != null && isMainTrack(preClip)) {
+        val clipStart = v1StartBefore(preProject.clips, clipId)
+        val clipEnd = clipStart + preClip.effectiveDurationMs()
+        if (!com.apexstudio.app.ui.components.canSplitAtPlayhead(clipStart, clipEnd, atMs)) return
+        val sourceSplit = ClipTimeMapping.sourceAtProjectTime(preProject.clips, preClip, atMs)
+        if (!com.apexstudio.app.ui.components.canSplitAtPlayhead(
+                preClip.trimStartMs, preClip.trimEndMs, sourceSplit
+            )
+        ) return
     }
     // Wave 3: invalidate ONLY this clip's filmstrip tiles on split.
     context?.let { com.apexstudio.app.data.media.TimelineThumbnailCache.invalidateClip(it, clipId) }
@@ -1301,13 +1320,22 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
         // offset + (sourceSplit - trimStart) — the old code kept the
         // original offset, so both halves overlapped exactly.
         val isOverlay = c.type == com.apexstudio.app.domain.model.ClipType.OVERLAY
-        val isMainVideo = c.trackIndex == 0 && c.type == ClipType.VIDEO
+        // T3: freeze frames and photo clips are main-track clips too —
+        // their split point maps through the same project→source mapping
+        // as video (previously only VIDEO was mapped and IMAGE splits fed
+        // the raw project time in as a source time).
+        val isMainVideo = isMainTrack(c)
         val sourceSplit = if (isOverlay) {
             c.trimStartMs + (atMs - c.timelineOffsetMs)
         } else if (isMainVideo) {
             ClipTimeMapping.sourceAtProjectTime(p.clips, c, atMs)
         } else atMs
-        val safeSplit = sourceSplit.coerceIn(c.trimStartMs + 100L, (c.trimEndMs - 100L).coerceAtLeast(c.trimStartMs + 100L))
+        // Main-track splits were guarded above, so the mapped split point
+        // is already inside the trim bounds — no silent edge-clamp. Other
+        // clip kinds keep the historical clamp.
+        val safeSplit = if (isMainVideo) sourceSplit else sourceSplit.coerceIn(
+            c.trimStartMs + 100L, (c.trimEndMs - 100L).coerceAtLeast(c.trimStartMs + 100L)
+        )
 
         val originalEnd = c.trimEndMs
         val newClip = c.copy(
@@ -1375,19 +1403,30 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         )
         // With Ripple on, duplicating a main-track clip shifts downstream
         // overlays and audio right so layers stay glued to their scene.
-        val appendAnchor = p.clips.sumOf { if (isMainTrack(it)) it.effectiveDurationMs() else 0L }
+        // T3 (TB-11): the copy lands immediately after the original, so
+        // the ripple anchor is the END of the original (not the end of
+        // the project, where the copy used to be appended).
+        val duplicateAnchor = v1StartBefore(p.clips, target.id) + target.effectiveDurationMs()
         val extra = if (isMainTrack(target)) target.effectiveDurationMs() else 0L
         val rippled = if (s.rippleEditing && extra > 0L) {
-            rippleOverlays(p.clips, appendAnchor, extra)
+            rippleOverlays(p.clips, duplicateAnchor, extra)
         } else p.clips
         val audioTracks = if (s.rippleEditing && extra > 0L) {
-            rippleAudioTracks(p.audioTracks, appendAnchor, extra)
+            rippleAudioTracks(p.audioTracks, duplicateAnchor, extra)
         } else p.audioTracks
         if (audioTracks != p.audioTracks) changedAudioTracks = audioTracks
         val markers = if (s.rippleEditing && extra > 0L) {
-            TimelineMarkerOps.shiftForRipple(p.markers, appendAnchor, extra)
+            TimelineMarkerOps.shiftForRipple(p.markers, duplicateAnchor, extra)
         } else p.markers
-        val updated = rippled + newClip
+        // Insert the copy right after the original in the (rippled) list
+        // for every clip kind — overlay copies additionally carry the
+        // after-original timeline offset computed above.
+        val insertIndex = com.apexstudio.app.ui.components.duplicateInsertIndex(
+            rippled.size, rippled.indexOfFirst { it.id == target.id }
+        )
+        val updated = if (insertIndex >= 0) {
+            rippled.toMutableList().apply { add(insertIndex, newClip) }
+        } else rippled + newClip
         val newDur = computeTimelineDurationMs(updated, audioTracks, p.transitions)
         s.copy(
             project = p.copy(clips = updated, audioTracks = audioTracks, markers = markers, durationMs = newDur),

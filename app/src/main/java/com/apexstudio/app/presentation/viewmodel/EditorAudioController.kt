@@ -716,6 +716,41 @@ fun EditorViewModel.splitAudioTrack(trackId: String, atMs: Long) {
 }
 
 
+/**
+ * T3 (TB-11): duplicate an audio track, placing the copy immediately
+ * after the original on the timeline (same placement rule as the other
+ * clip kinds). One undo step; the copy becomes the selection.
+ */
+fun EditorViewModel.duplicateAudioTrack(trackId: String) {
+    val original = _state.value.project?.audioTracks?.firstOrNull { it.id == trackId } ?: return
+    pushUndo()
+    val copyId = java.util.UUID.randomUUID().toString()
+    val span = (original.trimEndMs - original.trimStartMs).coerceAtLeast(0L)
+    _state.update { s ->
+        val p = s.project ?: return@update s
+        val source = p.audioTracks.firstOrNull { it.id == trackId } ?: return@update s
+        val copy = source.copy(
+            id = copyId,
+            startTimeMs = source.startTimeMs + span
+        )
+        val updated = p.audioTracks.flatMap {
+            if (it.id == trackId) listOf(it, copy) else listOf(it)
+        }
+        val newDuration = computeTimelineDurationMs(p.clips, updated, p.transitions)
+        val updatedProject = p.copy(audioTracks = updated, durationMs = newDuration)
+            .syncSharedTimeline(refreshLegacyAudioTrackIds = setOf(copyId))
+        s.copy(
+            project = updatedProject,
+            durationMs = newDuration,
+            beatMarkersMs = projectBeatMarkers(updated, s.beatMarkersByTrackUri)
+        )
+    }
+    _audio.update { it.copy(tracks = _state.value.project?.audioTracks.orEmpty()) }
+    selectAudioTrack(copyId)
+    persistProject()
+}
+
+
 fun EditorViewModel.updateAudioTrackVolume(trackId: String, volume: Float) {
     // Same dual-write as setAudioTrackVolume (single entry point for
     // project + mixer + persistence so the two lists can never diverge).

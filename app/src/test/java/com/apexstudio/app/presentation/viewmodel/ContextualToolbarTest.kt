@@ -161,6 +161,19 @@ class ContextualToolbarTest {
     }
 
     @Test
+    fun `multi-select mode with a selection set resolves to MULTI`() {
+        // T3: the bar keys off the multi-select mode for bulk actions.
+        val state = stateWith(
+            clips = listOf(videoClip(), videoClip("clip2")),
+            selectedClipId = "clip1"
+        ).copy(multiSelectMode = true, selectedClipIds = setOf("clip1", "clip2"))
+        assertEquals(ToolbarSelectionKind.MULTI, resolveToolbarSelection(state))
+        // Mode on but nothing picked yet -> falls through to normal rules.
+        val empty = state.copy(selectedClipIds = emptySet())
+        assertEquals(ToolbarSelectionKind.VIDEO, resolveToolbarSelection(empty))
+    }
+
+    @Test
     fun `unknown selected ids resolve to NONE`() {
         assertEquals(
             ToolbarSelectionKind.NONE,

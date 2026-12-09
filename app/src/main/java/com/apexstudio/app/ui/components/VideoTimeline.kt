@@ -1757,6 +1757,7 @@ fun VideoTimeline(
                                 onScrub = onScrub,
                                 onScrubActiveChange = onScrubActiveChange,
                                 visibleWindowProvider = visibleWindowProvider,
+                                onAppendMedia = { onAddMedia(ClipType.VIDEO) },
                                 onMoveKeyframe = onMoveKeyframe,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -4263,6 +4264,8 @@ private fun TimelineVideoTrack(
     onScrubActiveChange: (Boolean) -> Unit = {},
     // T2a (TR-4): visible window (lane-local px) for bubble clamping.
     visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
+    // T3 (LN-9): trailing "+" append tile after the last main clip.
+    onAppendMedia: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
@@ -4306,6 +4309,40 @@ private fun TimelineVideoTrack(
         modifier = modifier
             .background(TIMELINE_CANVAS_BACKGROUND)
     ) {
+            // T3 (LN-9): trailing "+" tile after the last main clip. It
+            // sits inside the trailing pad area (T1 padding makes the
+            // project end reachable at centre). Tapping it first seeks
+            // the playhead to the project end — so the insert-at-playhead
+            // model degenerates to a plain append for this pick — then
+            // opens the media picker route.
+            if (videoClips.isNotEmpty()) {
+                val mainEndMs = (clipTimelineStarts.lastOrNull() ?: 0L) +
+                    (videoClips.lastOrNull()?.effectiveDurationMs() ?: 0L)
+                Box(
+                    modifier = Modifier
+                        .offset(x = (mainEndMs * msToDp).dp + 6.dp)
+                        .width(40.dp)
+                        .fillMaxHeight()
+                        .padding(vertical = 6.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF16233A))
+                        .border(1.dp, Color(0xFF2E4A6B), RoundedCornerShape(8.dp))
+                        .clickable {
+                            onScrub(mainEndMs)
+                            onAppendMedia()
+                        }
+                        .testTag("timeline-append-tile")
+                        .semantics { contentDescription = "Append media at end" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = Color(0xFF9FB6D8),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
             videoClips.forEachIndexed { index, clip ->
                 val isSelected = clip.id == selectedClipId
                 val isBeingDragged = clip.id == draggingClipId

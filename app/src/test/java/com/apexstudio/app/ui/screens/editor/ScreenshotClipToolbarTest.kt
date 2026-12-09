@@ -267,29 +267,38 @@ class ScreenshotClipToolbarTest {
         assertEquals("Device Music remains the landscape More-menu import route", 1, calls["device-audio"] ?: 0)
     }
 
-    @Test fun selectedActionsAndGlobalDockAreBothVisibleWithoutTabs() {
+    @Test fun selectedClipBarReplacesGlobalDockWithoutTabs() {
+        // T3 (TB-1/13, SEL-6): exactly one bar at a time — with a clip
+        // selected the clip bar shows and the global dock is hidden.
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls, showSelectionToolsInitially = false) }
         composeRule.onNodeWithText("Split").assertIsDisplayed()
-        composeRule.onNodeWithText("Media").assertIsDisplayed()
+        composeRule.onNodeWithText("Media").assertDoesNotExist()
+        composeRule.onNodeWithTag("editor_global_toolbar").assertDoesNotExist()
         composeRule.onNodeWithText("Split").performScrollTo().performClick()
         assertEquals(1, calls["split"])
         composeRule.onNodeWithText("Clip").assertDoesNotExist()
         composeRule.onNodeWithText("Tools").assertDoesNotExist()
+        // Back chevron (Deselect) pops back to the primary bar.
+        composeRule.onNodeWithContentDescription("Deselect").performClick()
+        assertEquals(1, calls["collapse"])
     }
 
-    @Test fun MoreExpansionKeepsGlobalDockPresentAndSelectionRowStackedAboveIt() {
+    @Test fun MoreReplacesPrimaryBarAndBackChevronPopsOneLevel() {
+        // T3 (TB-1/8): More swaps the primary bar out; the back chevron
+        // returns to primary (one level), it does not stack rows.
         val calls = mutableMapOf<String, Int>()
-        composeRule.setContent { testToolbar(calls) }
+        composeRule.setContent { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
         composeRule.onNodeWithText("Audio").assertIsDisplayed()
         composeRule.onNodeWithText("More").performClick()
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
         composeRule.onNodeWithText("Music").performScrollTo().assertExists()
-        composeRule.onNodeWithText("Split").assertExists()
-        composeRule.onNodeWithText("Media").assertIsDisplayed()
-        composeRule.onNodeWithTag("editor_global_toolbar").assertExists()
-        composeRule.onNodeWithTag("editor_clip_toolbar").assertExists()
+        composeRule.onNodeWithText("Media").assertDoesNotExist()
+        composeRule.onNodeWithTag("editor_global_toolbar").assertDoesNotExist()
         composeRule.onNodeWithTag("editor_more_toolbar").assertExists()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithTag("editor_global_toolbar").assertExists()
+        composeRule.onNodeWithText("Media").assertIsDisplayed()
     }
 
     @Test fun easyModeMoreShowsSharedActionsOnceAndKeepsThemRouted() {

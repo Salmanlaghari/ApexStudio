@@ -1,7 +1,11 @@
 package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -84,16 +88,20 @@ class PhaseZeroToolbarTest {
         ).forEach { action -> assertEquals("$action callback", 1, calls[action] ?: 0) }
     }
 
-    @Test fun `Project tools and video Adjust use independent callbacks in stacked dock`() {
+    @Test fun `Project tools and video Adjust use independent callbacks in swapping dock`() {
+        // T3: one bar at a time. Adjust lives in the clip bar; Project
+        // tools lives behind More at the primary level — reach each in
+        // its own level and verify the callbacks stay independent.
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(ToolbarSelectionKind.VIDEO, calls) }
+        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
+        assertEquals(1, calls["adjust"] ?: 0)
+        composeRule.onNodeWithContentDescription("Deselect").performClick()
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Project tools").performScrollTo().performClick()
-        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
         assertEquals(1, calls["project-tools"] ?: 0)
-        assertEquals(1, calls["adjust"] ?: 0)
-        composeRule.onNodeWithTag("editor_global_toolbar").assertExists()
-        composeRule.onNodeWithTag("editor_clip_toolbar").assertExists()
+        composeRule.onNodeWithTag("editor_more_toolbar").assertExists()
+        composeRule.onNodeWithTag("editor_clip_toolbar").assertDoesNotExist()
     }
 
     @Test fun `editor wrapper routes Project tools separately from actual Adjust panel`() {
@@ -102,11 +110,15 @@ class PhaseZeroToolbarTest {
         vm._state.value = vm.state.value.copy(project = com.apexstudio.app.domain.model.Project("p", "P", 5000L, clips = listOf(clip)), selectedClipId = clip.id)
         val picker = com.apexstudio.app.data.picker.MediaPickerHelper(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         var projectTools = 0
-        composeRule.setContent { EditorBottomToolbarSection(vm.state.value, vm, picker, onProjectVideoTools = { projectTools++ }) }
+        composeRule.setContent {
+            val state by vm.state.collectAsState()
+            EditorBottomToolbarSection(state, vm, picker, onProjectVideoTools = { projectTools++ })
+        }
+        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(0, projectTools); assertEquals(true, vm.state.value.adjustmentsPanelOpen) }
+        composeRule.onNodeWithContentDescription("Deselect").performClick()
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Project tools").performScrollTo().performClick()
-        composeRule.runOnIdle { assertEquals(1, projectTools); assertEquals(false, vm.state.value.adjustmentsPanelOpen) }
-        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, projectTools); assertEquals(true, vm.state.value.adjustmentsPanelOpen) }
     }
 

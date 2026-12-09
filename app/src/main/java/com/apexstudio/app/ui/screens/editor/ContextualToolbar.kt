@@ -1,11 +1,15 @@
 package com.apexstudio.app.ui.screens.editor
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -49,15 +53,19 @@ import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
- * CapCut-style contextual bottom toolbar.
+ * CapCut-style contextual bottom toolbar (Timeline Overhaul T3, TB-1/8/13).
  *
- * Selected-item actions appear in a scrollable row above the persistent global
- * dock (Media, Audio, Text, Overlay, Stickers, FX, Filters, More). Tapping More
- * expands a secondary scrollable row without hiding the global dock.
+ * ONE bar occupies the bottom slot at a time, keyed by
+ * [resolveToolbarSelection]: the primary bar (nothing selected), a clip
+ * bar (Video / Photo / Text / Audio / Sticker / Multi), or the "More" bar
+ * which REPLACES the primary bar. Bars swap via AnimatedContent; the
+ * global dock is hidden whenever a clip bar or the More bar is active.
  *
- * A fixed collapse chevron deselects the current item.
+ * A back chevron at the left of a non-primary bar pops ONE level: a
+ * category (More) bar returns to primary; a clip bar returns to primary
+ * AND clears the selection.
  */
-enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER }
+enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI }
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
@@ -79,6 +87,12 @@ internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
 
 fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
     val project = state.project ?: return ToolbarSelectionKind.NONE
+    // Multi-select is an explicit mode (MS-5): while it is active with a
+    // non-empty selection set, the bar shows the bulk actions regardless
+    // of any single-clip selection that also happens to be set.
+    if (state.multiSelectMode && state.selectedClipIds.isNotEmpty()) {
+        return ToolbarSelectionKind.MULTI
+    }
     // Text / sticker selections are the most specific: a text overlay or
     // sticker sits on top of a clip, and the clip stays selected too, so
     // these win over the clip's own kind.
@@ -104,6 +118,8 @@ private data class CtxToolItem(
     val tint: Color = Color(0xFF8C9AAF),
     val onClick: () -> Unit,
     val contentDescription: String? = null,
+    /** Conditionally-invalid items render dimmed and non-clickable (TB-14). */
+    val enabled: Boolean = true,
     /** Text glyph rendered in place of [icon] (e.g. the mockup's bold "T" for Text). */
     val glyph: String? = null,
     /** Degrees to rotate [icon] (e.g. 90 for the mockup's horizontal Adjust sliders). */
@@ -198,6 +214,15 @@ fun ContextualBottomToolbar(
     onTrim: () -> Unit,
     onMask: () -> Unit,
     onDuplicate: () -> Unit,
+    // T3 (TB-11): Duplicate entries for the text / sticker bars, wired to
+    // the existing duplicateTextOverlay / duplicateSticker paths. The
+    // audio bar reuses [onDuplicate] (the section routes it to
+    // duplicateAudioTrack when a track is selected).
+    onDuplicateText: () -> Unit = {},
+    onDuplicateSticker: () -> Unit = {},
+    // T3 (TB-9/TB-14): Split renders disabled when the playhead is
+    // outside the selected clip (splitClip no-ops in that case too).
+    splitEnabled: Boolean = true,
     // Overlay properties: opens the overlay (PiP) properties panel
     // (opacity / blend / mask / border / shadow / flip / volume /
     // track / keyframes). Only shown when the selected clip is an
@@ -389,7 +414,7 @@ fun ContextualBottomToolbar(
     // old timeline quick-actions row — one entry per action, no duplicates.
     val clipItems: List<CtxToolItem> = when (selectionKind) {
         ToolbarSelectionKind.VIDEO -> buildList {
-            add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit))
+            add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled))
             add(CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim))
             // PiP playback reads speedPoints, whereas the generic Speed panel
             // writes speedMultiplier. Hide the misleading control for overlays.
@@ -439,7 +464,7 @@ fun ContextualBottomToolbar(
             }
         }
         ToolbarSelectionKind.AUDIO -> buildList {
-            add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit))
+            add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled))
             add(CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim))
             if (!isLegacyAudioClipSelected) add(CtxToolItem("Fade", Icons.Default.Tune, onClick = onFade))
             add(CtxToolItem("Replace", Icons.Default.SwapHoriz, onClick = onReplace))
@@ -471,12 +496,15 @@ fun ContextualBottomToolbar(
                     onClick = onToggleTrackSolo
                 ))
             }
+            // T3 (TB-11): audio bars gain Duplicate (track → duplicateAudioTrack,
+            // legacy clip → duplicateClip; routed by the section).
+            add(CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate))
             add(CtxToolItem("Delete", Icons.Default.DeleteOutline, ApexPalette.NeonPink, onDelete))
         }
         // Photo clip selected → real photo-editing tools (PR F).
         ToolbarSelectionKind.PHOTO -> listOf(
             CtxToolItem("Crop", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCrop),
-            CtxToolItem("Split", Icons.Default.ContentCut, ApexPalette.NeonCyan, onSplit),
+            CtxToolItem("Split", Icons.Default.ContentCut, ApexPalette.NeonCyan, onSplit, enabled = splitEnabled),
             CtxToolItem("Trim", Icons.Default.Edit, ApexPalette.NeonCyan, onTrim),
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, ApexPalette.NeonCyan, onDuplicate),
             CtxToolItem("Adjust", Icons.Default.Tune, onClick = onPhotoAdjust),
@@ -490,13 +518,22 @@ fun ContextualBottomToolbar(
             CtxToolItem("Edit Text", Icons.Default.TextFields, tint = Color(0xFFA855F7), onClick = onEditText),
             CtxToolItem("Styles", Icons.Default.Palette, tint = Color(0xFFA855F7), onClick = onEditText),
             CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleTextKeyframe),
+            // T3 (TB-11): text bars gain Duplicate (duplicateTextOverlay).
+            CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFA855F7), onClick = onDuplicateText),
             CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteText)
         )
         // Sticker selected → sticker tools (previously STICKER_STK
         // quick-actions row).
         ToolbarSelectionKind.STICKER -> listOf(
             CtxToolItem("Edit", Icons.Default.EmojiEmotions, tint = Color(0xFFEC4899), onClick = onStickers),
+            // T3 (TB-11): sticker bars gain Duplicate (duplicateSticker).
+            CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFEC4899), onClick = onDuplicateSticker),
             CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteSticker)
+        )
+        // Multi-select mode (MS-5): the bar reduces to the bulk actions.
+        ToolbarSelectionKind.MULTI -> listOf(
+            CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate),
+            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete)
         )
         ToolbarSelectionKind.NONE -> emptyList()
     }
@@ -664,15 +701,10 @@ fun ContextualBottomToolbar(
                     }
                 )
             }
-            ToolbarBarRow(
-                items = easyPrimaryItems,
-                surfaceColor = Color(0xFF101D2D),
-                modifier = Modifier.testTag("mobile-editor-edit-tools"),
-                itemWidth = 64.dp,
-                fitVisibleCount = 5,
-                barHeight = 60.dp,
-                roundedSurface = true
-            )
+            // T3: in the horizontal layout the More bar REPLACES the
+            // primary row (one level at a time); its back chevron pops
+            // back to primary. The clip row above is the landscape easy
+            // dock's selection row and stays.
             if (showMoreTools) {
                 ToolbarBarRow(
                     items = easyMoreItems,
@@ -680,6 +712,26 @@ fun ContextualBottomToolbar(
                     modifier = Modifier.testTag("mobile-editor-more-tools"),
                     itemWidth = 56.dp,
                     barHeight = 64.dp,
+                    roundedSurface = true,
+                    leadingContent = {
+                        Box(
+                            modifier = Modifier.width(42.dp).fillMaxHeight().clickable {
+                                showMoreTools = false
+                            },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.TextSecondary)
+                        }
+                    }
+                )
+            } else {
+                ToolbarBarRow(
+                    items = easyPrimaryItems,
+                    surfaceColor = Color(0xFF101D2D),
+                    modifier = Modifier.testTag("mobile-editor-edit-tools"),
+                    itemWidth = 64.dp,
+                    fitVisibleCount = 5,
+                    barHeight = 60.dp,
                     roundedSurface = true
                 )
             }
@@ -691,57 +743,84 @@ fun ContextualBottomToolbar(
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        AnimatedVisibility(
-            visible = showClipBar,
-            enter = fadeIn(animationSpec = tween(200)) + slideInVertically(animationSpec = tween(200)) { it },
-            exit = fadeOut(animationSpec = tween(200)) + slideOutVertically(animationSpec = tween(200)) { it }
-        ) {
-            ToolbarBarRow(
-                items = clipPageItems,
-                surfaceColor = Color(0xFF151F2D),
-                modifier = Modifier.testTag("editor_clip_toolbar"),
-                itemWidth = 58.dp,
-                compact = selectionKind == ToolbarSelectionKind.VIDEO,
-                fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 6 else null,
-                leadingContent = {
-                    Box(
-                        modifier = Modifier.width(44.dp).fillMaxHeight().clickable {
-                            onBeforeToolAction()
-                            onCollapse()
-                        },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.TextSecondary, modifier = Modifier.size(22.dp))
+        // T3 (TB-1/13, SEL-6): ONE bar in the slot, swapped by
+        // AnimatedContent. Level stack: Primary → More; a clip selection
+        // takes over the slot entirely (the global dock is hidden while a
+        // clip bar or the More bar is active).
+        val barKey = when {
+            referenceToolMode -> "reference"
+            showClipBar -> "clip-$selectionKind"
+            showMoreTools -> "more"
+            else -> "primary"
+        }
+        AnimatedContent(
+            targetState = barKey,
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(180)) +
+                    slideInHorizontally(animationSpec = tween(180)) { it / 3 }) togetherWith
+                    (fadeOut(animationSpec = tween(120)) +
+                        slideOutHorizontally(animationSpec = tween(120)) { -it / 3 })
+            },
+            label = "toolbarBarSwap"
+        ) { key ->
+            when (key) {
+                "clip-$selectionKind" -> ToolbarBarRow(
+                    items = clipPageItems,
+                    surfaceColor = Color(0xFF151F2D),
+                    modifier = Modifier.testTag("editor_clip_toolbar"),
+                    itemWidth = 58.dp,
+                    compact = selectionKind == ToolbarSelectionKind.VIDEO,
+                    fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 6 else null,
+                    leadingContent = {
+                        // Back chevron (TB-8): pops the clip level —
+                        // back to primary AND clears the selection.
+                        Box(
+                            modifier = Modifier.width(44.dp).fillMaxHeight().clickable {
+                                showMoreTools = false
+                                onBeforeToolAction()
+                                onCollapse()
+                            },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.TextSecondary, modifier = Modifier.size(22.dp))
+                        }
+                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
                     }
-                    Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
-                }
-            )
-        }
-        AnimatedVisibility(
-            visible = showMoreTools,
-            enter = fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { it },
-            exit = fadeOut(animationSpec = tween(180)) + slideOutVertically(animationSpec = tween(180)) { it }
-        ) {
-            ToolbarBarRow(
-                items = moreItems,
-                surfaceColor = Color(0xFF111A28),
-                modifier = Modifier.testTag("editor_more_toolbar"),
-                itemWidth = 58.dp
-            )
-        }
-        ToolbarBarRow(
-            items = toolsItems,
-            surfaceColor = Color(0xFF101722),
-            modifier = Modifier.testTag("editor_global_toolbar"),
-            itemWidth = 38.dp,
-            compact = true,
-            selectedLabel = referenceActiveTool ?: when (selectionKind) {
-                ToolbarSelectionKind.TEXT -> "Text"
-                ToolbarSelectionKind.STICKER -> "Stickers"
-                ToolbarSelectionKind.AUDIO -> "Audio"
-                else -> null
+                )
+                "more" -> ToolbarBarRow(
+                    items = moreItems,
+                    surfaceColor = Color(0xFF111A28),
+                    modifier = Modifier.testTag("editor_more_toolbar"),
+                    itemWidth = 58.dp,
+                    leadingContent = {
+                        // Back chevron (TB-8): pops ONE level — back to
+                        // primary, selection (if any) untouched.
+                        Box(
+                            modifier = Modifier.width(44.dp).fillMaxHeight().clickable {
+                                showMoreTools = false
+                            },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.TextSecondary, modifier = Modifier.size(22.dp))
+                        }
+                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
+                    }
+                )
+                else -> ToolbarBarRow(
+                    items = toolsItems,
+                    surfaceColor = Color(0xFF101722),
+                    modifier = Modifier.testTag("editor_global_toolbar"),
+                    itemWidth = 38.dp,
+                    compact = true,
+                    selectedLabel = referenceActiveTool ?: when (selectionKind) {
+                        ToolbarSelectionKind.TEXT -> "Text"
+                        ToolbarSelectionKind.STICKER -> "Stickers"
+                        ToolbarSelectionKind.AUDIO -> "Audio"
+                        else -> null
+                    }
+                )
             }
-        )
+        }
     }
 }
 
@@ -796,7 +875,9 @@ private fun ToolbarBarRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     items.forEach { item ->
-                        val itemTint = if (item.label == selectedLabel) ApexPalette.NeonPurple else item.tint
+                        // Disabled items (TB-14) render dimmed and do not click.
+                        val itemTint = (if (item.label == selectedLabel) ApexPalette.NeonPurple else item.tint)
+                            .copy(alpha = if (item.enabled) 1f else 0.35f)
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
@@ -809,7 +890,7 @@ private fun ToolbarBarRow(
                                 .border(if (item.label == selectedLabel) 1.dp else 0.dp,
                                     if (item.label == selectedLabel) ApexPalette.NeonPurple.copy(alpha = 0.5f) else Color.Transparent,
                                     RoundedCornerShape(9.dp))
-                                .clickable(onClick = item.onClick)
+                                .clickable(enabled = item.enabled, onClick = item.onClick)
                         ) {
                             if (item.glyph != null) {
                                 // Mockup text glyph (e.g. the bold "T" for the Text tab).
@@ -1180,12 +1261,38 @@ fun EditorBottomToolbarSection(
         if (target != null && target.id != state.selectedClipId) vm.selectClip(target.id)
         return target?.id
     }
+    // T3 (TB-9/TB-14): Split is only enabled when the playhead sits
+    // inside the selected clip with room on both sides — the same
+    // predicate splitClip / splitAudioTrack guard with.
+    val splitEnabled = when {
+        selectedAudioTrack != null -> com.apexstudio.app.ui.components.canSplitAtPlayhead(
+            selectedAudioTrack.startTimeMs,
+            selectedAudioTrack.startTimeMs +
+                (selectedAudioTrack.trimEndMs - selectedAudioTrack.trimStartMs),
+            state.playerPositionMs
+        )
+        selectedClip != null && isMainTrack(selectedClip) -> {
+            val start = v1StartBefore(state.project?.clips.orEmpty(), selectedClip.id)
+            com.apexstudio.app.ui.components.canSplitAtPlayhead(
+                start, start + selectedClip.effectiveDurationMs(), state.playerPositionMs
+            )
+        }
+        selectedClip != null && selectedClip.type == ClipType.OVERLAY ->
+            com.apexstudio.app.ui.components.canSplitAtPlayhead(
+                selectedClip.timelineOffsetMs,
+                selectedClip.timelineOffsetMs +
+                    (selectedClip.trimEndMs - selectedClip.trimStartMs),
+                state.playerPositionMs
+            )
+        else -> true
+    }
     val isLegacyAudioClipSelected = selectedClip?.type == ClipType.AUDIO || selectedClip?.type == ClipType.SFX
     val selectedOverlayLayer =
         selectedClip?.takeIf { it.type == ClipType.OVERLAY }?.trackIndex
             ?.takeIf { it in 1..9 }
     ContextualBottomToolbar(
         selectionKind = toolbarKind,
+        splitEnabled = splitEnabled,
         isLegacyAudioClipSelected = isLegacyAudioClipSelected,
         showSelectionToolsInitially = false,
         isPlaying = state.isPlaying,
@@ -1327,9 +1434,10 @@ fun EditorBottomToolbarSection(
                     }
                 }
                 ToolbarSelectionKind.NONE -> {}
-                // Text / sticker bars have no Replace action.
+                // Text / sticker / multi bars have no Replace action.
                 ToolbarSelectionKind.TEXT -> {}
                 ToolbarSelectionKind.STICKER -> {}
+                ToolbarSelectionKind.MULTI -> {}
                 // Photo clip → replace with another still image.
                 ToolbarSelectionKind.PHOTO -> {
                     val clip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
@@ -1383,6 +1491,7 @@ fun EditorBottomToolbarSection(
                 // onDeleteSticker (separate params), not this handler.
                 ToolbarSelectionKind.TEXT -> {}
                 ToolbarSelectionKind.STICKER -> {}
+                ToolbarSelectionKind.MULTI -> { vm.deleteSelectedClips() }
             }
         },
         onFade = { vm.openAudioFadeSheet() },
@@ -1412,7 +1521,23 @@ fun EditorBottomToolbarSection(
             vm.openTrimPanel()
         },
         onMask = { vm.openMaskPanelTopLevel() },
-        onDuplicate = { state.selectedClipId?.let { vm.duplicateClip(it) } },
+        // T3 (TB-11): Duplicate routing per bar kind — audio tracks use
+        // duplicateAudioTrack, multi-select uses the bulk path, anything
+        // else duplicates the selected clip.
+        onDuplicate = {
+            when {
+                toolbarKind == ToolbarSelectionKind.MULTI -> vm.duplicateSelectedClips()
+                selectedAudioTrack != null -> vm.duplicateAudioTrack(selectedAudioTrack.id)
+                else -> state.selectedClipId?.let { vm.duplicateClip(it) }
+            }
+        },
+        onDuplicateText = {
+            val overlayId = state.selectedTextOverlayId
+            if (overlayId != null && selectedTextOwnerClip != null) {
+                vm.duplicateTextOverlay(selectedTextOwnerClip.id, overlayId)
+            }
+        },
+        onDuplicateSticker = { state.selectedStickerId?.let { vm.duplicateSticker(it) } },
         onAudioMix = { vm.openAudioMixer() },
         onRecord = { vm.openVoiceRecorder() },
         onTtsVoiceover = { vm.openTtsPanel() },

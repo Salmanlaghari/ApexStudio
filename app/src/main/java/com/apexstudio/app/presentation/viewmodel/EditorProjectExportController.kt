@@ -181,5 +181,13 @@ fun EditorViewModel.startWholeProjectExport() {
     val clips = projectMainExportClips(snapshot)
     val config = buildProjectExportConfig(snapshot, audioSnapshot, settings, filterPreset, encoderPlan = encoderPlan)
     _export.update { it.copy(isExporting = true, progress = 0f, stage = ExportProgressStage.PREPARING, error = null, outputUri = null, warning = null) }
-    engine.startProjectExport(clips, config)
+    // Background removal (PR-B): bake eligible clips with the matte
+    // applied first, then export — see MatteExportBake.kt.
+    val bakeClips = com.apexstudio.app.data.segmentation.MatteBakePlanner
+        .clipsToBakeForProject(clips, snapshot.hiddenVideoLayers)
+    if (bakeClips.isEmpty()) {
+        engine.startProjectExport(clips, config)
+    } else {
+        startMatteBakedProjectExport(clips, bakeClips, config)
+    }
 }

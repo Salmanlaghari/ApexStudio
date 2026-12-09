@@ -208,6 +208,8 @@ class EditorViewModel(
 
     @Volatile internal var photoExportRun: Any? = null
     internal var photoExportJob: Job? = null
+    @Volatile internal var matteExportRun: Any? = null
+    internal var matteExportJob: Job? = null
 
     internal val _color = MutableStateFlow(ColorToolState())
     val color: StateFlow<ColorToolState> = _color.asStateFlow()

@@ -2012,6 +2012,8 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.ADJUST_PACK) AdjustPackPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COLOR_SCOPES) ColorScopesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.BG_REMOVER) BgRemoverPanelOverlay(state = state, vm = vm)
+    // Workstream E (PR-A): per-clip Background removal preview matte.
+    if (activeEditorPanel == EditorPanelKey.BACKGROUND_REMOVAL) BackgroundRemovalPanelOverlay(state = state, vm = vm)
     // PR-G: per-clip Background replace (MediaPipe segmentation).
     if (activeEditorPanel == EditorPanelKey.BACKGROUND_REPLACE) BackgroundReplacePanelOverlay(
         state = state,

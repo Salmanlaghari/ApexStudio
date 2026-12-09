@@ -118,6 +118,19 @@ fun EditorViewModel.startExport(
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return
     }
+    // Background removal is preview-only (PR-A); exporting this clip
+    // would silently restore its background, so fail closed.
+    if (selected?.backgroundRemoval?.enabled == true) {
+        _export.update {
+            it.copy(
+                error = "Background removal is preview-only and can't be exported yet. " +
+                    "Turn off Background Removal for '${selected.name}' to export.",
+                outputUri = null,
+                warning = null
+            )
+        }
+        return
+    }
     selected?.let { com.apexstudio.app.data.export.backgroundReplaceExportIssue(it) }?.let { reason ->
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return

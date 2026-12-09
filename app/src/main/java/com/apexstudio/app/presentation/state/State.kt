@@ -255,6 +255,11 @@ data class EditorState(
     // Background replace panel (PR-G): per-clip MediaPipe person
     // segmentation (blur / colour / image background).
     val backgroundPanelOpen: Boolean = false,
+    // Background removal panel (Workstream E, PR-A): per-clip
+    // preview matte. backgroundRemovalPreviewError carries the
+    // matte failure line ("unavailable on this device") to the panel.
+    val backgroundRemovalPanelOpen: Boolean = false,
+    val backgroundRemovalPreviewError: String? = null,
     // ---- Phase 3: Auto Clip / Music / History / Drafts ----
     val autoClipPanelOpen: Boolean = false,
     val musicLibraryPanelOpen: Boolean = false,

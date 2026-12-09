@@ -654,7 +654,33 @@ data class TextOverlay(
     // overlay. Kept last so older positional constructors remain
     // source-compatible; project JSON saved before caption translation
     // existed deserialises as null.
-    val captionLanguage: String? = null
+    val captionLanguage: String? = null,
+    // CapCut-parity per-property style controls (Wave 4B). All defaults
+    // reproduce the legacy fixed renderer constants exactly, so project
+    // JSON saved before these fields existed renders identically.
+    // Stroke width multiplier over the legacy 0.008 * frameHeight width.
+    val strokeWidthScale: Float = 1f,
+    // Shadow direction in degrees (0 = east, 90 = south; Android y-down).
+    // 45 with distance scale 1 reproduces the legacy dx=dy=0.004*H offset.
+    val shadowAngleDeg: Float = 45f,
+    // Shadow offset magnitude multiplier over the legacy offset.
+    val shadowDistanceScale: Float = 1f,
+    // Shadow blur radius multiplier over the legacy 0.015 * frameHeight.
+    val shadowBlurScale: Float = 1f,
+    // Multiplies the shadow colour's alpha (0..1).
+    val shadowOpacity: Float = 1f,
+    // Glow (bloom around the glyphs), distinct from the drop shadow.
+    // Null = no glow.
+    val glowColorArgb: Long? = null,
+    // Glow blur radius multiplier over 0.022 * frameHeight.
+    val glowBlurScale: Float = 1f,
+    // Background pill geometry multipliers over the legacy padding
+    // (0.012 * frameWidth / 0.008 * frameHeight) and corner radius
+    // (0.012 * frameHeight).
+    val bgPaddingScale: Float = 1f,
+    val bgCornerRadiusScale: Float = 1f,
+    // Multiplies the pill colour's alpha (0..1).
+    val bgOpacity: Float = 1f
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs

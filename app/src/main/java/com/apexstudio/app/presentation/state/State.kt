@@ -267,7 +267,12 @@ data class EditorState(
     // Timeline insert/delete/trim behavior for V1. Default on to preserve the
     // existing linked-layer behavior; turning it off keeps overlays and audio
     // at their current timeline positions when V1 length changes.
-    val rippleEditing: Boolean = true
+    val rippleEditing: Boolean = true,
+    // True freeze frame: extraction runs off the main thread; the Edit Pack
+    // panel disables its freeze entry and shows the message while busy, and
+    // surfaces validation/extraction failures instead of swallowing them.
+    val freezeFrameInProgress: Boolean = false,
+    val freezeFrameMessage: String? = null
 ) {
     companion object {
         /** Manifest category id selected when a new editor state is created. */

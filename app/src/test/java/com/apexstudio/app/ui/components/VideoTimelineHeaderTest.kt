@@ -63,7 +63,7 @@ class VideoTimelineHeaderTest {
         compose.onNodeWithText("Timeline options").assertDoesNotExist()
         compose.onNodeWithText("Reveal playhead").assertDoesNotExist()
         compose.onNodeWithTag("timeline-ruler", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Main video · V1", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("Main video track").assertIsDisplayed()
         compose.onNodeWithContentDescription("Music (A1)").assertIsDisplayed()
         compose.onNodeWithTag("timeline-add-overlay", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("♫").assertDoesNotExist()
@@ -102,22 +102,28 @@ class VideoTimelineHeaderTest {
     }
 
     @Test
-    fun addOverlayButtonIsCompactAndStaysInTheLaneHeader() {
-        val clip = MediaClip(
-            id = "overlay-v2", name = "lower", uri = "file:///lower.jpg",
-            durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.OVERLAY,
-            trackIndex = 1, timelineOffsetMs = 0L
+    fun addOverlayButtonIsCompactInTheEmptyAddLane() {
+        // T4 (LN-10): with no overlay clips, one add-lane remains. PR
+        // #370's compact geometry is preserved there (28dp circle in a
+        // 40dp touch target), without the deleted lane header row.
+        val state = EditorState(
+            project = Project(id = "empty", name = "Empty", durationMs = 10_000L, clips = emptyList()),
+            durationMs = 10_000L
         )
         compose.setContent {
             VideoTimeline(
-                clips = listOf(clip),
-                totalDurationMs = 10_000L,
-                playheadMs = 0L,
-                onAddOverlay = {},
+                state = state,
+                onScrub = {},
+                onSelectClip = {},
+                onReorderClips = {},
+                onAddMedia = {},
+                onSplitClip = { _, _ -> },
+                onDuplicateClip = {},
+                onDeleteClip = {},
+                onZoomChange = {},
                 onOpenSpeed = {},
                 onOpenTrim = {},
-                scrollState = ScrollState(0),
-                modifier = Modifier.requiredSize(320.dp, 300.dp)
+                modifier = Modifier.requiredSize(320.dp, 240.dp)
             )
         }
 
@@ -126,9 +132,7 @@ class VideoTimelineHeaderTest {
             .assertIsDisplayed()
         val density = circleNode.fetchSemanticsNode().layoutInfo.density.density
         val circleBounds = circleNode.fetchSemanticsNode().boundsInRoot
-        val clipBounds = compose.onNodeWithTag("timeline-overlay-clip-overlay-v2", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val labelBounds = compose.onNodeWithText("PiP overlays", substring = true, useUnmergedTree = true)
+        val laneBounds = compose.onNodeWithTag("timeline-overlay-lane", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
 
         assertTrue(
@@ -136,17 +140,17 @@ class VideoTimelineHeaderTest {
             circleBounds.height <= 30f * density
         )
         assertTrue(
-            "Add-overlay circle must not overlap the overlay clips: circle=$circleBounds clip=$clipBounds",
-            circleBounds.bottom <= clipBounds.top + 2f * density
+            "Add-overlay circle must stay inside its 40dp add-lane: circle=$circleBounds lane=$laneBounds",
+            circleBounds.top >= laneBounds.top - 1f && circleBounds.bottom <= laneBounds.bottom + 1f
         )
         assertEquals(
-            "Add-overlay circle must share the lane header row with the lane label",
-            labelBounds.center.y, circleBounds.center.y, 2f * density
+            "The empty add-lane is exactly one 40dp row",
+            40f * density, laneBounds.height, 2f * density
         )
     }
 
     @Test
-    fun overlaysFromDifferentTracksShareOneRowAndKeepTheirActualLayerSemantics() {
+    fun overlaysFromDifferentTracksGetSeparateRowsAndKeepTheirActualLayerSemantics() {
         val lower = MediaClip(
             id = "overlay-v2", name = "lower", uri = "file:///lower.jpg",
             durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.OVERLAY,
@@ -179,7 +183,10 @@ class VideoTimelineHeaderTest {
             .assertIsDisplayed()
         val lowerBounds = lowerNode.fetchSemanticsNode().boundsInRoot
         val upperBounds = upperNode.fetchSemanticsNode().boundsInRoot
-        assertEquals("Grouped overlay clips must share one visible row", lowerBounds.top, upperBounds.top, 0.5f)
+        assertTrue(
+            "T4 (LN-5): different tracks render as separate stacked rows: lower=$lowerBounds upper=$upperBounds",
+            lowerBounds.bottom <= upperBounds.top + 1f
+        )
         compose.onNodeWithContentDescription("V2 overlay", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("V5 overlay", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("timeline-overlay-trim-start-overlay-v2", useUnmergedTree = true).assertExists()
@@ -187,7 +194,9 @@ class VideoTimelineHeaderTest {
     }
 
     @Test
-    fun overlappingGroupedOverlaysCanBeSelectedFromTheStackMenu() {
+    fun overlappingOverlaysOnDifferentTracksAreBothDirectlySelectable() {
+        // T4: the overlap-stack picker is DELETED — per-lane rows make
+        // both clips directly tappable even at identical times.
         var selectedClipId: String? = null
         val lower = MediaClip(
             id = "lower-overlay", name = "lower", uri = "file:///lower.jpg",
@@ -213,10 +222,15 @@ class VideoTimelineHeaderTest {
         }
 
         compose.onNodeWithTag("timeline-overlay-stack-upper-overlay", useUnmergedTree = true)
+            .assertDoesNotExist()
+        compose.onNodeWithTag("timeline-overlay-clip-lower-overlay", useUnmergedTree = true)
             .assertIsDisplayed()
             .performClick()
-        compose.onNodeWithText("lower · V2", useUnmergedTree = true).performClick()
         compose.runOnIdle { assertEquals("lower-overlay", selectedClipId) }
+        compose.onNodeWithTag("timeline-overlay-clip-upper-overlay", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .performClick()
+        compose.runOnIdle { assertEquals("upper-overlay", selectedClipId) }
     }
 
     @Test

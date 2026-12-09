@@ -5,8 +5,6 @@ import android.graphics.Rect
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
-import com.google.mlkit.vision.objects.ObjectDetection
-import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -30,47 +28,26 @@ fun rectToTrackBox(rect: Rect, bitmapWidth: Int, bitmapHeight: Int): TrackBoxF? 
 /**
  * Detection backend for motion tracking. The interface exists so the analyzer's pipeline
  * (seeding, association, template fallback, loss policy) can be exercised in tests with a
- * fake detector; the production implementation is ML Kit on-device only.
+ * fake detector.
+ *
+ * Why faces only: ML Kit's general object-detection artifact cannot coexist with the
+ * app's face-detection artifact in one module (irreconcilable vision-common versions —
+ * see the note in app/build.gradle.kts). Face detection is already bundled and proven in
+ * the tree (ArFaceEngine, Beauty), so person tracks are detection-backed; every other
+ * tapped region is followed by the template tracker.
  */
 interface MotionDetector : AutoCloseable {
-    suspend fun detectObjects(bitmap: Bitmap): List<TrackBoxF>
     suspend fun detectFaces(bitmap: Bitmap): List<TrackBoxF>
     override fun close()
 }
 
-/**
- * ML Kit implementation: bundled on-device object detection (single-image mode; sampled
- * frames are independent, so no streaming IDs are relied on) plus the already-bundled face
- * detector used only to seed a track when the user taps a face the object model missed.
- */
-class MlKitMotionDetector : MotionDetector {
-    private val objectDetector = ObjectDetection.getClient(
-        ObjectDetectorOptions.Builder()
-            .setDetectorMode(ObjectDetectorOptions.SINGLE_IMAGE_MODE)
-            .enableMultipleObjects()
-            .enableClassification()
-            .build()
-    )
+/** ML Kit face detection (bundled, on-device), FAST mode — one call per sampled frame. */
+class MlKitFaceDetector : MotionDetector {
     private val faceDetector = FaceDetection.getClient(
         FaceDetectorOptions.Builder()
             .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
             .build()
     )
-
-    override suspend fun detectObjects(bitmap: Bitmap): List<TrackBoxF> =
-        suspendCancellableCoroutine { continuation ->
-            objectDetector.process(InputImage.fromBitmap(bitmap, 0))
-                .addOnSuccessListener { detections ->
-                    if (continuation.isActive) {
-                        continuation.resume(
-                            detections.mapNotNull { rectToTrackBox(it.boundingBox, bitmap.width, bitmap.height) }
-                        )
-                    }
-                }
-                .addOnFailureListener { error ->
-                    if (continuation.isActive) continuation.resumeWithException(error)
-                }
-        }
 
     override suspend fun detectFaces(bitmap: Bitmap): List<TrackBoxF> =
         suspendCancellableCoroutine { continuation ->
@@ -88,7 +65,6 @@ class MlKitMotionDetector : MotionDetector {
         }
 
     override fun close() {
-        runCatching { objectDetector.close() }
         runCatching { faceDetector.close() }
     }
 }

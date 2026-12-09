@@ -74,9 +74,11 @@ object MotionSeedSelector {
 
 /**
  * On-device motion tracking for one clip. Samples frames at a bounded cadence/resolution,
- * seeds from the user's tap (ML Kit object box, face box, or a template patch), then follows
- * the region with ML Kit object detection + association, falling back to template matching
- * (NCC) whenever detection misses. Everything is local: no downloads, no cloud, no generative
+ * seeds from the user's tap (ML Kit face box expanded to head+shoulders, or a template
+ * patch), then follows the region with face detection + association for people, and with
+ * template matching (NCC) for everything else and whenever detection misses. (General
+ * ML Kit object detection is unusable here — see MotionDetector.) Everything is local:
+ * no downloads, no cloud, no generative
  * AI. Mirrors [com.apexstudio.app.ai.autoreframe.LocalFaceTrackAnalyzer]'s structure —
  * moderation scope, local-source policy, cancellable decode loop, per-sample progress.
  *
@@ -87,7 +89,7 @@ object MotionSeedSelector {
  */
 class LocalMotionTrackAnalyzer(
     private val config: MotionTrackConfig = MotionTrackConfig(),
-    private val detectorFactory: () -> MotionDetector = { MlKitMotionDetector() },
+    private val detectorFactory: () -> MotionDetector = { MlKitFaceDetector() },
 ) {
     internal suspend fun analyze(
         context: Context,
@@ -158,14 +160,11 @@ class LocalMotionTrackAnalyzer(
                         try {
                             if (index == 0 || lastMeasured == null && seedKind == null) {
                                 // Seed frame: find what the user tapped.
-                                val objects = runCatching { detector.detectObjects(bitmap) }
-                                    .getOrDefault(emptyList())
-                                // Faces are always detected on the seed frame: the face fallback
-                                // must also apply when object boxes exist but none match the tap
-                                // (Kilo WARNING on PR #366).
+                                // Face detection is the only detector available (see
+                                // MotionDetector doc); the object-box list is empty by design.
                                 val faces = runCatching { detector.detectFaces(bitmap) }
                                     .getOrDefault(emptyList())
-                                when (val seed = MotionSeedSelector.select(seedPoint, objects, faces)) {
+                                when (val seed = MotionSeedSelector.select(seedPoint, emptyList(), faces)) {
                                     is MotionSeedSelector.Seed.Detected -> {
                                         seedKind = seed.kind
                                         lastMeasured = seed.box
@@ -203,7 +202,7 @@ class LocalMotionTrackAnalyzer(
                                 val previous = lastMeasured!!
                                 val gap = index - lastMeasuredIndex
                                 val predicted = MotionTrackAssociation.predictBox(previous, velocity, gap)
-                                val detections = runCatching { detector.detectObjects(bitmap) }
+                                val detections = runCatching { detector.detectFaces(bitmap) }
                                     .getOrDefault(emptyList())
                                 val associated = MotionTrackAssociation.associate(
                                     predicted,

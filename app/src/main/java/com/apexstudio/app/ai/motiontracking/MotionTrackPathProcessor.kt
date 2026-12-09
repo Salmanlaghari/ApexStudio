@@ -126,7 +126,10 @@ object MotionTrackPathProcessor {
                 curve = Curve.SMOOTH,
             )
         }
-        val anyDetection = points.any { it.fromDetection }
+        // The scale reference is the first point's box, so scale keys are only meaningful
+        // when that first point is itself a detection; a template-seeded run keeps position
+        // benefits from later detections but must not derive scale from mixed box types.
+        val anyDetection = points.first().fromDetection
         val scale = if (!anyDetection) {
             emptyList()
         } else {

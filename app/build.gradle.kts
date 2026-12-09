@@ -366,13 +366,13 @@ dependencies {
   implementation(files(gpuImageWithoutDecoder))
   implementation(project(":gpuimage-native"))
   implementation("com.google.mlkit:face-detection:16.1.7")
-  // Motion tracking (Wave 3): bundled on-device ML Kit object detection — the
-  // model ships inside the artifact, no runtime download, no cloud inference.
-  implementation("com.google.mlkit:object-detection:16.2.7")
-  // object-detection 16.2.7 is compiled against vision-common 16.6.0 (its POM);
-  // the 17.x line restructured the Detector base type and breaks its compile.
-  // Pin the exact pairing instead of letting resolution drift.
-  implementation("com.google.mlkit:vision-common:16.6.0")
+  // NOTE: ML Kit object-detection was evaluated for motion tracking (Wave 3)
+  // and rejected: object-detection 16.2.7 needs vision-common <= 16.7.0 (its
+  // ObjectDetector extends vision.common.internal.Detector, removed in 17.x),
+  // while play-services-mlkit-face-detection 17.1.0 (above, via face-detection)
+  // requires vision-common 17.2.0. The two cannot coexist in one module.
+  // Motion tracking therefore uses face detection (already bundled) for
+  // person tracks + a pure-Kotlin template tracker for everything else.
   // NOTE: ML Kit segmentation-selfie was removed (app-size work): it had zero
   // imports — all person segmentation goes through MediaPipe Tasks Vision
   // (PR-G, BackgroundReplaceEngine) with its model on-demand via PackManager.

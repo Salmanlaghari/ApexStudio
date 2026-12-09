@@ -40,9 +40,14 @@ object MotionTrackAssociation {
         if (detections.isEmpty()) return null
         val scoreGate = if (loosened) 0.20f else 0.35f
         val iouGate = if (loosened) 0.08f else 0.15f
-        val distanceGateFactor = if (loosened) 1.5f else 0.75f
-        val best = detections.maxByOrNull { score(predicted, it) } ?: return null
-        if (score(predicted, best) < scoreGate) return null
+        // Loosened re-acquisition tolerates drift up to one box diagonal — beyond that the
+        // risk of switching to a different nearby object outweighs the recovery benefit
+        // (Kilo WARNING on PR #366; the track ends as object-lost instead, which the
+        // user can re-track from a later playhead position).
+        val distanceGateFactor = if (loosened) 1.0f else 0.75f
+        val scored = detections.map { it to score(predicted, it) }
+        val (best, bestScore) = scored.maxByOrNull { it.second } ?: return null
+        if (bestScore < scoreGate) return null
         val distanceOk = predicted.centreDistanceTo(best) <=
             distanceGateFactor * predicted.diag.coerceAtLeast(0.01f)
         val passes = predicted.iou(best) >= iouGate || distanceOk

@@ -49,6 +49,19 @@ class MotionTrackAssociationTest {
     }
 
     @Test
+    fun `loosened mode prefers the nearer of two competing detections`() {
+        val predicted = box(0.5f, 0.5f)
+        val driftedTarget = box(0.72f, 0.5f) // ~0.78 box diagonals away
+        val otherPerson = box(0.85f, 0.5f) // ~1.24 diagonals away: outside the loosened gate
+        assertEquals(
+            driftedTarget,
+            MotionTrackAssociation.associate(predicted, listOf(otherPerson, driftedTarget), loosened = true),
+        )
+        // And the far detection alone is not a valid re-acquisition.
+        assertNull(MotionTrackAssociation.associate(predicted, listOf(otherPerson), loosened = true))
+    }
+
+    @Test
     fun `velocity is clamped per sample`() {
         val velocity = MotionTrackAssociation.velocityPerSample(box(0.1f, 0.5f), box(0.95f, 0.5f), 1)
         assertEquals(0.25f, velocity.first, 0.001f)

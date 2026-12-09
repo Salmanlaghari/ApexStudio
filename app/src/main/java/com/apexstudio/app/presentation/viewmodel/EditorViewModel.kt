@@ -108,6 +108,20 @@ class EditorViewModel(
      */
     internal var captionJob: Job? = null
 
+    /**
+     * Caption-translation UI state (ML Kit Translate, on-device).
+     * Instance-scoped for the same reason as [_captionUi].
+     */
+    internal val _captionTranslateUi = MutableStateFlow(CaptionTranslateUiState())
+    val captionTranslateUi: StateFlow<CaptionTranslateUiState> = _captionTranslateUi.asStateFlow()
+
+    /** In-flight caption-translation job; cancelled on Cancel / new request. */
+    internal var captionTranslateJob: Job? = null
+
+    /** Engine seam: unit tests substitute a fake translator engine. */
+    internal var captionTranslateEngineFactory: () -> com.apexstudio.app.data.captions.CaptionTranslatorEngine =
+        { com.apexstudio.app.data.captions.MlKitCaptionTranslatorEngine() }
+
     /** Offline heuristic scene/trim/crop analysis; never a learned-model result. */
     internal val _localAnalysis = MutableStateFlow(LocalAnalysisUiState())
     val localAnalysis: StateFlow<LocalAnalysisUiState> = _localAnalysis.asStateFlow()
@@ -208,6 +222,8 @@ class EditorViewModel(
 
     @Volatile internal var photoExportRun: Any? = null
     internal var photoExportJob: Job? = null
+    @Volatile internal var matteExportRun: Any? = null
+    internal var matteExportJob: Job? = null
 
     internal val _color = MutableStateFlow(ColorToolState())
     val color: StateFlow<ColorToolState> = _color.asStateFlow()

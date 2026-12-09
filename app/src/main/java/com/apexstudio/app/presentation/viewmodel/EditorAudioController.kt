@@ -61,11 +61,22 @@ fun EditorViewModel.findMagneticSnapPoint(
 ): Long {
     val state = _state.value
     if (!state.magneticSnapping) {
-        return if (state.snapToBeat) findNearestBeat(timeMs, snapThresholdMs) else timeMs
+        if (state.snapToBeat) return findNearestBeat(timeMs, snapThresholdMs)
+        // Markers remain snap targets even with magnetic snapping off, as
+        // long as their own toggle is on.
+        val project = state.project
+        return if (state.snapToMarkersEnabled && project != null) {
+            nearestTimelineSnap(timeMs, snapThresholdMs, project.markers.map { it.timeMs })
+        } else timeMs
     }
     val candidates = mutableListOf<Long>()
     val project = state.project
     if (project != null) {
+        // Timeline markers are snap targets for scrubbing and clip-edge
+        // drag/trim alike — both go through this candidate list.
+        if (state.snapToMarkersEnabled) {
+            candidates.addAll(project.markers.map { it.timeMs })
+        }
         // The typed timeline is canonical for every lane/property. Keep the legacy
         // candidates below as a compatibility safety net while old editors migrate.
         candidates.addAll(project.timeline.collectAllTimecodes())

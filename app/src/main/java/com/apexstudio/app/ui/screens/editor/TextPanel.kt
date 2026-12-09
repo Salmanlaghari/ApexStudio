@@ -28,6 +28,9 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
 import com.apexstudio.app.data.captions.WhisperCaptionEngine
 import com.apexstudio.app.data.captions.CaptionStyles
+import com.apexstudio.app.data.captions.CaptionTranslationPlanner
+import com.apexstudio.app.presentation.viewmodel.CaptionTranslatePhase
+import com.apexstudio.app.presentation.viewmodel.CaptionTranslateUiState
 import com.apexstudio.app.data.captions.CaptionFillerDetector
 import com.apexstudio.app.data.packs.download.PackManager
 import com.apexstudio.app.ui.screens.settings.SettingsPreferences
@@ -164,6 +167,14 @@ fun TextPanel(
     onFillerSelected: (String, Boolean) -> Unit = { _, _ -> },
     onApplyFillerRemoval: () -> Unit = {},
     onCloseFillerReview: () -> Unit = {},
+    captionTranslateUiState: CaptionTranslateUiState = CaptionTranslateUiState(),
+    onCaptionTranslateSourceChange: (String) -> Unit = {},
+    onCaptionTranslateTargetChange: (String) -> Unit = {},
+    onTranslateCaptions: () -> Unit = {},
+    onConfirmCaptionDownload: () -> Unit = {},
+    onCancelCaptionTranslation: () -> Unit = {},
+    onClearTranslatedCaptions: () -> Unit = {},
+    translatedCaptionLanguage: String? = null,
     // One-tap templates: "Text Reveal" adds editable text + walking
     // sticker + keyframed mask at the playhead. Disabled when the
     // project has no clip to attach the text to.
@@ -440,7 +451,15 @@ fun TextPanel(
                 onReviewFillers = { onReviewFillers(fillerWords) },
                 onFillerSelected = onFillerSelected,
                 onApplyFillerRemoval = onApplyFillerRemoval,
-                onCloseFillerReview = onCloseFillerReview
+                onCloseFillerReview = onCloseFillerReview,
+                captionTranslateUiState = captionTranslateUiState,
+                onCaptionTranslateSourceChange = onCaptionTranslateSourceChange,
+                onCaptionTranslateTargetChange = onCaptionTranslateTargetChange,
+                onTranslateCaptions = onTranslateCaptions,
+                onConfirmCaptionDownload = onConfirmCaptionDownload,
+                onCancelCaptionTranslation = onCancelCaptionTranslation,
+                onClearTranslatedCaptions = onClearTranslatedCaptions,
+                translatedCaptionLanguage = translatedCaptionLanguage
             )
             return@Column
         }
@@ -1449,7 +1468,15 @@ fun TextPanel(
                     onReviewFillers = { onReviewFillers(fillerWords) },
                     onFillerSelected = onFillerSelected,
                     onApplyFillerRemoval = onApplyFillerRemoval,
-                    onCloseFillerReview = onCloseFillerReview
+                    onCloseFillerReview = onCloseFillerReview,
+                captionTranslateUiState = captionTranslateUiState,
+                onCaptionTranslateSourceChange = onCaptionTranslateSourceChange,
+                onCaptionTranslateTargetChange = onCaptionTranslateTargetChange,
+                onTranslateCaptions = onTranslateCaptions,
+                onConfirmCaptionDownload = onConfirmCaptionDownload,
+                onCancelCaptionTranslation = onCancelCaptionTranslation,
+                onClearTranslatedCaptions = onClearTranslatedCaptions,
+                translatedCaptionLanguage = translatedCaptionLanguage
                 )
             }
             }
@@ -1643,7 +1670,15 @@ private fun AutoCaptionsTab(
     onReviewFillers: () -> Unit,
     onFillerSelected: (String, Boolean) -> Unit,
     onApplyFillerRemoval: () -> Unit,
-    onCloseFillerReview: () -> Unit
+    onCloseFillerReview: () -> Unit,
+    captionTranslateUiState: CaptionTranslateUiState = CaptionTranslateUiState(),
+    onCaptionTranslateSourceChange: (String) -> Unit = {},
+    onCaptionTranslateTargetChange: (String) -> Unit = {},
+    onTranslateCaptions: () -> Unit = {},
+    onConfirmCaptionDownload: () -> Unit = {},
+    onCancelCaptionTranslation: () -> Unit = {},
+    onClearTranslatedCaptions: () -> Unit = {},
+    translatedCaptionLanguage: String? = null
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -1968,6 +2003,285 @@ private fun AutoCaptionsTab(
                 Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("Clear Auto Captions", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        if (hasAutoCaptions) {
+            CaptionTranslateSection(
+                state = captionTranslateUiState,
+                onSourceChange = onCaptionTranslateSourceChange,
+                onTargetChange = onCaptionTranslateTargetChange,
+                onTranslate = onTranslateCaptions,
+                onConfirmDownload = onConfirmCaptionDownload,
+                onCancel = onCancelCaptionTranslation,
+                onClearTranslated = onClearTranslatedCaptions,
+                translatedCaptionLanguage = translatedCaptionLanguage
+            )
+        }
+    }
+}
+
+@Composable
+private fun CaptionLanguageChip(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(
+                if (selected) ApexThemeTokens.current.primary.copy(alpha = 0.18f)
+                else ApexThemeTokens.current.bgElevated
+            )
+            .border(
+                1.dp,
+                if (selected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
+                RoundedCornerShape(16.dp)
+            )
+            .clickable(enabled = enabled) { onClick() }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            color = if (selected) ApexThemeTokens.current.primary else ApexThemeTokens.current.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+        )
+    }
+}
+
+/**
+ * Caption translation (ML Kit Translate, on-device): source/target
+ * pickers, the language-pack download confirmation, cancellable progress,
+ * and the result. The pack downloads ONLY from the confirmation card's
+ * Confirm button — never from selecting a language or tapping Translate.
+ */
+@Composable
+private fun CaptionTranslateSection(
+    state: CaptionTranslateUiState,
+    onSourceChange: (String) -> Unit,
+    onTargetChange: (String) -> Unit,
+    onTranslate: () -> Unit,
+    onConfirmDownload: () -> Unit,
+    onCancel: () -> Unit,
+    onClearTranslated: () -> Unit,
+    translatedCaptionLanguage: String?
+) {
+    val tPhase = state.phase
+    val tBusy = tPhase == CaptionTranslatePhase.DOWNLOADING ||
+        tPhase == CaptionTranslatePhase.TRANSLATING
+    val needsConfirm = tPhase == CaptionTranslatePhase.NEEDS_DOWNLOAD_CONFIRM
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(ApexThemeTokens.current.bgElevated)
+            .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(12.dp))
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            "Translate captions",
+            color = ApexThemeTokens.current.textPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "Runs 100% on-device. Your original captions stay unchanged — " +
+                "the translation is added as its own caption lane with the same timings.",
+            color = ApexThemeTokens.current.textSecondary,
+            fontSize = 11.sp
+        )
+
+        Text(
+            "From",
+            color = ApexThemeTokens.current.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            item {
+                CaptionLanguageChip(
+                    label = "Auto",
+                    selected = state.sourceLanguage == CaptionTranslationPlanner.SOURCE_AUTO,
+                    enabled = !tBusy && !needsConfirm,
+                    onClick = { onSourceChange(CaptionTranslationPlanner.SOURCE_AUTO) }
+                )
+            }
+            items(CaptionTranslationPlanner.supportedLanguages) { language ->
+                CaptionLanguageChip(
+                    label = language.name,
+                    selected = state.sourceLanguage == language.code,
+                    enabled = !tBusy && !needsConfirm,
+                    onClick = { onSourceChange(language.code) }
+                )
+            }
+        }
+        if (state.sourceLanguage == CaptionTranslationPlanner.SOURCE_AUTO) {
+            Text(
+                "Auto assumes the captions are English — pick the real language above if not.",
+                color = ApexThemeTokens.current.textTertiary,
+                fontSize = 10.sp
+            )
+        }
+
+        Text(
+            "To",
+            color = ApexThemeTokens.current.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(CaptionTranslationPlanner.supportedLanguages) { language ->
+                CaptionLanguageChip(
+                    label = language.name,
+                    selected = state.targetLanguage == language.code,
+                    enabled = !tBusy && !needsConfirm,
+                    onClick = { onTargetChange(language.code) }
+                )
+            }
+        }
+
+        when {
+            needsConfirm -> {
+                // Download confirmation — the ONLY path to a pack download.
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        state.message,
+                        color = ApexThemeTokens.current.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        "The pack downloads once and stays on your device (you can delete it later from system storage). Translation itself works offline afterwards.",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 11.sp
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onConfirmDownload,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ApexThemeTokens.current.primary,
+                                contentColor = ApexThemeTokens.current.bgDeep
+                            ),
+                            modifier = Modifier.weight(1f).height(40.dp)
+                        ) {
+                            Text("Download & Translate", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = onCancel,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.weight(1f).height(40.dp)
+                        ) {
+                            Text("Not now", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            tBusy -> {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        state.message.ifBlank { "Working…" },
+                        color = ApexThemeTokens.current.primary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (tPhase == CaptionTranslatePhase.DOWNLOADING) {
+                        LinearProgressIndicator(
+                            modifier = Modifier.fillMaxWidth().height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = ApexThemeTokens.current.primary,
+                            trackColor = Color(0xFF26334D)
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            progress = { state.progress01.coerceIn(0f, 1f) },
+                            modifier = Modifier.fillMaxWidth().height(6.dp)
+                                .clip(RoundedCornerShape(3.dp)),
+                            color = ApexThemeTokens.current.primary,
+                            trackColor = Color(0xFF26334D)
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onCancel,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth().height(38.dp)
+                    ) {
+                        Text("Cancel", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+            else -> {
+                Button(
+                    onClick = onTranslate,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ApexThemeTokens.current.primary,
+                        contentColor = ApexThemeTokens.current.bgDeep
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(44.dp)
+                ) {
+                    Text("Translate Captions", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        if (tPhase == CaptionTranslatePhase.DONE && state.message.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF0F2E1F))
+                    .border(1.dp, Color(0xFF34D399), RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
+                Text(
+                    state.message,
+                    color = Color(0xFF6EE7B7),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        if (tPhase == CaptionTranslatePhase.FAILED && state.message.isNotBlank()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF2E1A1A))
+                    .border(1.dp, Color(0xFFF87171), RoundedCornerShape(12.dp))
+                    .padding(12.dp)
+            ) {
+                Text(
+                    state.message,
+                    color = Color(0xFFFCA5A5),
+                    fontSize = 12.sp
+                )
+            }
+        }
+
+        if (translatedCaptionLanguage != null && !tBusy && !needsConfirm) {
+            val name = CaptionTranslationPlanner.nameFor(translatedCaptionLanguage)
+                ?: translatedCaptionLanguage
+            OutlinedButton(
+                onClick = onClearTranslated,
+                shape = RoundedCornerShape(10.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp, Color(0xFFF87171).copy(alpha = 0.7f)
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFF87171)),
+                modifier = Modifier.fillMaxWidth().height(40.dp)
+            ) {
+                Text("Remove $name translation", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

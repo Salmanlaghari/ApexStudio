@@ -282,6 +282,14 @@ internal fun projectCompositionUnsupportedReason(
  * is also accepted), so anything else — a deleted file, an empty file left
  * by an interrupted write, a non-file URI — fails closed at the export gate
  * instead of failing ungracefully inside Media3.
+ *
+ * Threading: this performs one stat per freeze clip, synchronously, by
+ * design. The gate is a synchronous validation also used for UI blocker
+ * text, and the cost is bounded and tiny (no directory listing, no
+ * mutation, typically a single-digit number of freeze clips) — unlike the
+ * freeze-frame orphan GC, whose listing + deletions were moved to
+ * Dispatchers.IO in [com.apexstudio.app.presentation.viewmodel.collectFreezeFrameOrphans].
+ * The export itself always runs on Dispatchers.IO (ExportEngine).
  */
 internal fun freezeFrameImageFileExists(uri: String): Boolean {
     val path = uri.removePrefix("file://")

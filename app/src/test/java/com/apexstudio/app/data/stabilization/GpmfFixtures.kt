@@ -11,7 +11,7 @@ object GpmfFixtures {
 
     /** One KLV element: key + type + size + repeat + payload padded to 4 bytes. */
     fun klv(key: String, type: Char, elemSize: Int, payload: ByteArray): ByteArray {
-        val repeat = if (elemSize == 0) 0 else payload.size / elemSize
+        val repeat = if (elemSize == 0) payload.size else payload.size / elemSize
         val out = ByteArrayOutputStream()
         out.write(key.toByteArray(Charsets.US_ASCII))
         out.write(type.code)

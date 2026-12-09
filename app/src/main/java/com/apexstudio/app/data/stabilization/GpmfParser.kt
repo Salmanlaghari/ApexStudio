@@ -88,9 +88,12 @@ class GpmfGyroTrackParser : GyroTrackParser {
         var pos = start
         while (pos + 8 <= end) {
             val key = Mp4BoxScanner.ascii(bytes, pos, 4)
+            val type = bytes[pos + 4].toInt()
             val elemSize = bytes[pos + 5].toInt() and 0xFF
             val repeat = ((bytes[pos + 6].toInt() and 0xFF) shl 8) or (bytes[pos + 7].toInt() and 0xFF)
-            val payloadSize = elemSize * repeat
+            // Container elements (type 0: DEVC/STRM) carry their total
+            // payload byte length in the repeat field, per the GPMF spec.
+            val payloadSize = if (type == 0) repeat else elemSize * repeat
             val payloadStart = pos + 8
             if (payloadStart + payloadSize > end) return null
             when (key) {

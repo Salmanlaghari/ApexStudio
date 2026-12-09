@@ -11,6 +11,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -2346,6 +2349,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onDeleteClips = { ids -> vm.deleteClips(ids) },
         onDuplicateSelectedClips = { vm.duplicateSelectedClips() },
         onGroupSelectedClips = { vm.groupSelectedClips() },
+        onNestSelectedClips = { vm.nestSelectedClips() },
         onAutoCutSelected = {
             if (!vm.autoCutSelectedClips()) {
                 android.widget.Toast.makeText(
@@ -2826,4 +2830,52 @@ fun VideoDrawingToolsOverlay(
         onClear = onClear,
         onClose = onClose
     )
+}
+
+/**
+ * Compound clips (flatten-on-nest): while a nest render runs, shows its
+ * progress with a Cancel action; afterwards shows the result/rejection
+ * message until dismissed. Rendering is flatten-only in v1 — a nested
+ * clip is an ordinary clip and cannot be re-opened as a sub-timeline.
+ */
+@Composable
+fun NestProgressOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.nestInProgress && state.nestMessage == null) return
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(24.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(Color(0xFF1F2430))
+                .padding(20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (state.nestInProgress) {
+                Text("Nesting clips…", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    "Rendering the selected span into one clip. This flattens the clips — the nested clip cannot be re-opened for editing.",
+                    color = Color(0xFFC7CEDA), fontSize = 12.sp
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                LinearProgressIndicator(progress = { state.nestProgress }, modifier = Modifier.fillMaxWidth())
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = { vm.cancelNest() }) {
+                    Text("Cancel", color = Color(0xFFFFB300))
+                }
+            } else {
+                Text(state.nestMessage ?: "", color = Color.White, fontSize = 13.sp)
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = { vm.clearNestMessage() }) {
+                    Text("OK", color = Color(0xFFFFB300))
+                }
+            }
+        }
+    }
 }

@@ -2021,6 +2021,8 @@ private fun EditorScreenContent(
     )
 
     // ---- Phase 3 overlays ----
+    // Compound clips: nest render progress (with cancel) + result message.
+    NestProgressOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.EDIT_PACK) EditPackPanelOverlay(state = state, vm = vm, onOpenTimeActions = {
         vm.closeEditPackPanel()
         activeEditorPanel = null

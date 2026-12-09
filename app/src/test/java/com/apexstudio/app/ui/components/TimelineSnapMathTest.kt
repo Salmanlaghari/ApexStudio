@@ -87,10 +87,23 @@ class TimelineSnapMathTest {
     @Test
     fun moveSnapNeverReturnsNegativeStart() {
         // End edge (2100) is nearest the 1900 target; pinning it would put
-        // the start at -100, which coerces to 0.
+        // the start at -100, so that pin must NOT be reported (the clip's
+        // end would land at spanMs, not on the target). The start edge is
+        // also within this (deliberately huge) threshold, so the honest
+        // fallback is the start-edge pin onto the same target.
         val result = resolveMoveSnap(rawStartMs = 100L, spanMs = 2_000L, listOf(edge(1_900L)), 2_000L)
-        assertEquals(SnapEdge.END, result?.edge)
-        assertEquals(0L, result?.snappedStartMs)
+        assertEquals(SnapEdge.START, result?.edge)
+        assertEquals(1_900L, result?.snappedStartMs)
+        assertTrue((result?.snappedStartMs ?: -1L) >= 0L)
+    }
+
+    @Test
+    fun moveSnapReturnsNullWhenOnlyEndPinWouldBeNegative() {
+        // Only the end edge (2100) is within threshold of the 1900 target
+        // (start edge is 1800 away, threshold 300); pinning it would put
+        // the start at -100, so there is no honest snap at all.
+        val result = resolveMoveSnap(rawStartMs = 100L, spanMs = 2_000L, listOf(edge(1_900L)), 300L)
+        assertNull(result)
     }
 
     @Test
@@ -178,6 +191,17 @@ class TimelineSnapMathTest {
         assertEquals(-600f, edgeAutoScrollVelocityPxPerSec(0f, 1_000, 100f, 600f), 0.001f)
         assertEquals(600f, edgeAutoScrollVelocityPxPerSec(1_000f, 1_000, 100f, 600f), 0.001f)
         assertEquals(300f, edgeAutoScrollVelocityPxPerSec(950f, 1_000, 100f, 600f), 0.001f)
+    }
+
+    @Test
+    fun autoScrollVelocityCapsBeyondViewportEdges() {
+        // Pointer events keep tracking outside the viewport during a
+        // drag: overshoot past either edge must cap at the peak speed,
+        // never exceed it (the left branch already coerced its input;
+        // the right branch must clamp its fraction to 1.0).
+        assertEquals(600f, edgeAutoScrollVelocityPxPerSec(1_200f, 1_000, 100f, 600f), 0.001f)
+        assertEquals(600f, edgeAutoScrollVelocityPxPerSec(5_000f, 1_000, 100f, 600f), 0.001f)
+        assertEquals(-600f, edgeAutoScrollVelocityPxPerSec(-200f, 1_000, 100f, 600f), 0.001f)
     }
 
     @Test

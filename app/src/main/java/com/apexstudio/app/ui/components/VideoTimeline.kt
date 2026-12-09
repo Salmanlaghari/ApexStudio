@@ -3117,8 +3117,15 @@ private fun TimelineVideoLayerRow(
                 // excluded (trim seeks move it onto the edge); project
                 // bounds arrive via the root's edge list (it contains
                 // t=0 and the project end as clip edges).
-                fun overlayTrimSnap(rawEdgeMs: Long): SnapResult? {
-                    val targets = when {
+                // T2b Kilo fix: snap targets are a pure function of the
+                // drag's static inputs — build them ONCE (remembered,
+                // like the audio lane) instead of rebuilding the list on
+                // every drag event.
+                val overlayTrimSnapTargets = remember(
+                    snapEdges, markersMs, beatMarkersMs, magneticSnapping,
+                    snapToBeat, clip.timelineOffsetMs, clipDur
+                ) {
+                    when {
                         magneticSnapping -> buildSnapTargets(
                             edges = snapEdges.filter {
                                 it != clip.timelineOffsetMs &&
@@ -3144,10 +3151,50 @@ private fun TimelineVideoLayerRow(
                         )
                         else -> emptyList()
                     }
+                }
+                fun overlayTrimSnap(rawEdgeMs: Long): SnapResult? {
+                    val targets = overlayTrimSnapTargets
                     return if (targets.isEmpty()) null else {
                         resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
                     }
                 }
+                // T2b Kilo fix: the MOVE drag's targets are likewise
+                // built once per drag, not per pointer event. The
+                // playhead is captured at drag start (move drags never
+                // seek, and the audio lane already freezes its playhead
+                // target the same way via dragPlayheadMs).
+                var moveDragPlayheadMs by remember(clip.id) { mutableStateOf(0L) }
+                val moveSnapTargets = remember(
+                    snapEdges, markersMs, beatMarkersMs, magneticSnapping,
+                    snapToBeat, clip.timelineOffsetMs, clipDur, moveDragPlayheadMs
+                ) {
+                    when {
+                        magneticSnapping -> buildSnapTargets(
+                            edges = snapEdges.filter {
+                                it != clip.timelineOffsetMs &&
+                                    it != clip.timelineOffsetMs + clipDur
+                            },
+                            playheadMs = moveDragPlayheadMs,
+                            markersMs = markersMs,
+                            beatsMs = beatMarkersMs,
+                            includeBeats = snapToBeat,
+                            durationMs = 0L,
+                            includeProjectBounds = false
+                        )
+                        snapToBeat -> buildSnapTargets(
+                            edges = emptyList(),
+                            playheadMs = 0L,
+                            markersMs = emptyList(),
+                            beatsMs = beatMarkersMs,
+                            includeBeats = true,
+                            durationMs = 0L,
+                            includePlayhead = false,
+                            includeProjectBounds = false
+                        )
+                        else -> emptyList()
+                    }
+                }
+                val latestMoveSnapTargets by rememberUpdatedState(moveSnapTargets)
                 var isDragging by remember(clip.id) { mutableStateOf(false) }
                 var showOverlapStackMenu by remember(clip.id) { mutableStateOf(false) }
                 // Trim-handle drag state (pixels, local until commit).
@@ -3221,31 +3268,7 @@ private fun TimelineVideoLayerRow(
                                         val deltaMs = (dragRawDx / (msToDp * density.density)).toLong()
                                         val rawOffset =
                                             (clip.timelineOffsetMs + deltaMs).coerceAtLeast(0L)
-                                        val snapTargets = when {
-                                            magneticSnapping -> buildSnapTargets(
-                                                edges = snapEdges.filter {
-                                                    it != clip.timelineOffsetMs &&
-                                                        it != clip.timelineOffsetMs + clipDur
-                                                },
-                                                playheadMs = playheadMsProvider(),
-                                                markersMs = markersMs,
-                                                beatsMs = beatMarkersMs,
-                                                includeBeats = snapToBeat,
-                                                durationMs = 0L,
-                                                includeProjectBounds = false
-                                            )
-                                            snapToBeat -> buildSnapTargets(
-                                                edges = emptyList(),
-                                                playheadMs = 0L,
-                                                markersMs = emptyList(),
-                                                beatsMs = beatMarkersMs,
-                                                includeBeats = true,
-                                                durationMs = 0L,
-                                                includePlayhead = false,
-                                                includeProjectBounds = false
-                                            )
-                                            else -> emptyList()
-                                        }
+                                        val snapTargets = latestMoveSnapTargets
                                         val moveResult = if (snapTargets.isEmpty()) null else {
                                             resolveMoveSnap(
                                                 rawOffset, clipDur, snapTargets,
@@ -3271,6 +3294,7 @@ private fun TimelineVideoLayerRow(
                                             isDragging = true
                                             dragRawDx = 0f
                                             moveSnappedOffsetMs = clip.timelineOffsetMs
+                                            moveDragPlayheadMs = playheadMsProvider()
                                             moveSnapTracker.reset()
                                             onPickupHaptic()
                                             onDragSessionStart { step ->
@@ -3795,8 +3819,13 @@ private fun TimelineTextLane(
             // T2b (TR-11): range-edge snap for this text layer (playhead
             // excluded — range drags seek it onto the edge each event).
             val textSnapTracker = remember(textOverlay.id) { SnapHapticTracker() }
-            fun textRangeSnap(rawEdgeMs: Long): SnapResult? {
-                val targets = when {
+            // T2b Kilo fix: build the target list once (remembered),
+            // not on every drag event.
+            val textSnapTargets = remember(
+                snapEdges, baseStartMs, baseEndMs, markersMs, beatMarkersMs,
+                magneticSnapping, snapToBeat, timelineDurationSnapMs
+            ) {
+                when {
                     magneticSnapping -> buildSnapTargets(
                         edges = snapEdges.filter { it != baseStartMs && it != baseEndMs },
                         playheadMs = 0L,
@@ -3818,6 +3847,9 @@ private fun TimelineTextLane(
                     )
                     else -> emptyList()
                 }
+            }
+            fun textRangeSnap(rawEdgeMs: Long): SnapResult? {
+                val targets = textSnapTargets
                 return if (targets.isEmpty()) null else {
                     resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
                 }
@@ -4554,6 +4586,42 @@ private fun TimelineVideoTrack(
                         // end-edge drag (haptic tick on engage / change /
                         // disengage only).
                         val trimSnapTracker = remember(clip.id) { SnapHapticTracker() }
+                        // T2b Kilo fix: the end-trim target list is a
+                        // pure function of static inputs — build it once
+                        // (remembered), not on every drag event.
+                        val mainTrimSnapTargets = remember(
+                            snapCandidates, markersMs, beatMarkersMs,
+                            magneticSnapping, snapToBeat,
+                            transitionPlan.durationMs, clipTimelineStarts,
+                            index, clip
+                        ) {
+                            val cs = clipTimelineStarts.getOrElse(index) { 0L }
+                            when {
+                                magneticSnapping -> buildSnapTargets(
+                                    edges = snapCandidates.filter {
+                                        it != cs &&
+                                            it != cs + clip.effectiveDurationMs()
+                                    },
+                                    playheadMs = 0L,
+                                    markersMs = markersMs,
+                                    beatsMs = beatMarkersMs,
+                                    includeBeats = snapToBeat,
+                                    durationMs = transitionPlan.durationMs,
+                                    includePlayhead = false
+                                )
+                                snapToBeat -> buildSnapTargets(
+                                    edges = emptyList(),
+                                    playheadMs = 0L,
+                                    markersMs = emptyList(),
+                                    beatsMs = beatMarkersMs,
+                                    includeBeats = true,
+                                    durationMs = 0L,
+                                    includePlayhead = false,
+                                    includeProjectBounds = false
+                                )
+                                else -> emptyList()
+                            }
+                        }
                         // T2b: one shared application path for finger
                         // events AND edge auto-scroll steps, so both run
                         // the exact same trim math + snap + seek.
@@ -4593,31 +4661,7 @@ private fun TimelineVideoTrack(
                                 // buildSnapTargets).
                                 val rawEdgeMs = clipStartMs +
                                     baseClip.copy(trimEndMs = requestedEnd).effectiveDurationMs()
-                                val snapTargets = when {
-                                    magneticSnapping -> buildSnapTargets(
-                                        edges = snapCandidates.filter {
-                                            it != clipStartMs &&
-                                                it != clipStartMs + clip.effectiveDurationMs()
-                                        },
-                                        playheadMs = 0L,
-                                        markersMs = markersMs,
-                                        beatsMs = beatMarkersMs,
-                                        includeBeats = snapToBeat,
-                                        durationMs = transitionPlan.durationMs,
-                                        includePlayhead = false
-                                    )
-                                    snapToBeat -> buildSnapTargets(
-                                        edges = emptyList(),
-                                        playheadMs = 0L,
-                                        markersMs = emptyList(),
-                                        beatsMs = beatMarkersMs,
-                                        includeBeats = true,
-                                        durationMs = 0L,
-                                        includePlayhead = false,
-                                        includeProjectBounds = false
-                                    )
-                                    else -> emptyList()
-                                }
+                                val snapTargets = mainTrimSnapTargets
                                 val snapResult = if (snapTargets.isEmpty()) null else {
                                     resolveSnap(rawEdgeMs, snapTargets, snapThresholdMsFromDp(msToDp))
                                 }
@@ -4988,8 +5032,13 @@ private fun TimelineStickerLane(
             // T2b (TR-11): range-edge snap for this sticker (playhead
             // excluded — range drags seek it onto the edge each event).
             val stickerSnapTracker = remember(itemKey) { SnapHapticTracker() }
-            fun stickerRangeSnap(rawEdgeMs: Long): SnapResult? {
-                val targets = when {
+            // T2b Kilo fix: build the target list once (remembered),
+            // not on every drag event.
+            val stickerSnapTargets = remember(
+                snapEdges, start, rawEnd, markersMs, beatMarkersMs,
+                magneticSnapping, snapToBeat, timelineDurationSnapMs
+            ) {
+                when {
                     magneticSnapping -> buildSnapTargets(
                         edges = snapEdges.filter { it != start && it != rawEnd },
                         playheadMs = 0L,
@@ -5011,6 +5060,9 @@ private fun TimelineStickerLane(
                     )
                     else -> emptyList()
                 }
+            }
+            fun stickerRangeSnap(rawEdgeMs: Long): SnapResult? {
+                val targets = stickerSnapTargets
                 return if (targets.isEmpty()) null else {
                     resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
                 }

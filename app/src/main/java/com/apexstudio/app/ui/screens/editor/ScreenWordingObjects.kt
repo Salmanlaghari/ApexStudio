@@ -2,7 +2,9 @@ package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -46,6 +48,10 @@ fun ScreenWordingObjects(
     onRemoveSticker: ((String) -> Unit)? = null,
     onCropSticker: ((String, Float, Float, Float, Float) -> Unit)? = null,
     onCutoutSticker: ((String, String) -> Unit)? = null,
+    // Motion tracking pick mode (Wave 3): when true, a full-area tap layer captures
+    // the object tap and reports it in normalised preview coordinates.
+    trackingPickMode: Boolean = false,
+    onTrackingTap: ((Float, Float) -> Unit)? = null,
     modifier: Modifier = Modifier,
     captionTimeMs: Long = currentTimeMs,
     stickerTimeMsById: Map<String, Long> = emptyMap(),
@@ -96,6 +102,41 @@ fun ScreenWordingObjects(
                     onEditTextOverlay?.invoke(overlay.id)
                 }
             )
+        }
+
+        // 2b. Motion tracking pick layer: sits above stickers/text so the tap that
+        // seeds tracking is not consumed by sticker selection or drag gestures.
+        if (trackingPickMode && onTrackingTap != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures { offset ->
+                            if (size.width > 0 && size.height > 0) {
+                                onTrackingTap(
+                                    (offset.x / size.width).coerceIn(0f, 1f),
+                                    (offset.y / size.height).coerceIn(0f, 1f)
+                                )
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Box(
+                    modifier = Modifier
+                        .padding(top = 10.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.72f))
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        "Tap the object to track",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
 
         // 3. Screen Cover Headline Word Banner (if active)

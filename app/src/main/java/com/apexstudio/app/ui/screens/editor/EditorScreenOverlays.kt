@@ -910,7 +910,11 @@ fun StickerPanelOverlay(
                 canAddStickers = targetVideoClip != null,
                 onUpdateSticker = { updated -> vm.updateStickerProperties(updated.id) { updated } },
                 onDuplicate = { id -> vm.duplicateSticker(id) },
-                onDelete = { id -> vm.removeSticker(id) }
+                onDelete = { id -> vm.removeSticker(id) },
+                onTrackSticker = { id ->
+                    vm.closeStickerPanel()
+                    vm.beginMotionTrackingPick(id)
+                }
             )
         }
     }
@@ -1576,6 +1580,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     val videoUpscaleProgress by vm.videoUpscaleUi.collectAsStateWithLifecycle()
     val localAnalysisProgress by vm.localAnalysis.collectAsStateWithLifecycle()
     val faceReviewProgress by vm.faceTrackReview.collectAsStateWithLifecycle()
+    val motionTrackingState by vm.motionTracking.collectAsStateWithLifecycle()
     val previewFrameGeneration by vm.previewFrameGeneration.collectAsStateWithLifecycle()
     val previewFrameSourceId by vm.previewFrameSourceId.collectAsStateWithLifecycle()
     val compositionAspectRatio = previewCompositionAspect(exportState.settings.aspectRatio)
@@ -2077,6 +2082,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 onRemoveSticker = { vm.removeSticker(it) },
                 onCropSticker = { id, l, t, r, b -> vm.setStickerCrop(id, l, t, r, b) },
                 onCutoutSticker = { id, shape -> vm.setStickerCutout(id, shape) },
+                trackingPickMode = motionTrackingState.isPicking && index == 0,
+                onTrackingTap = { x, y ->
+                    vm.onMotionTrackingTap(
+                        com.apexstudio.app.domain.model.timeline.XY(x, y)
+                    )
+                },
                 modifier = Modifier.fillMaxSize(),
                 stickerTimeMsById = stickerTimeMsById
             )
@@ -2104,6 +2115,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 progress = videoUpscaleProgress.progress01,
                 onCancel = vm::cancelExistingVideoUpscale,
             )
+            motionTrackingState.isRunning -> PreviewProcessingOverlay(
+                title = "Tracking object",
+                status = "Following the tapped object through the clip",
+                progress = motionTrackingState.progress,
+                onCancel = vm::cancelMotionTracking,
+            )
             faceReviewProgress.isRunning -> PreviewProcessingOverlay(
                 title = "Finding face framing suggestions",
                 status = "Reviewing video frames",
@@ -2115,6 +2132,30 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 status = "Reviewing video",
                 progress = localAnalysisProgress.progress,
                 onCancel = vm::cancelLocalAnalysis,
+            )
+        }
+
+        if (motionTrackingState.status == com.apexstudio.app.presentation.viewmodel.MotionTrackingStatus.DONE ||
+            motionTrackingState.status == com.apexstudio.app.presentation.viewmodel.MotionTrackingStatus.OBJECT_LOST ||
+            motionTrackingState.status == com.apexstudio.app.presentation.viewmodel.MotionTrackingStatus.FAILED
+        ) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { vm.dismissMotionTrackingMessage() },
+                title = {
+                    androidx.compose.material3.Text(
+                        when (motionTrackingState.status) {
+                            com.apexstudio.app.presentation.viewmodel.MotionTrackingStatus.DONE -> "Tracking complete"
+                            com.apexstudio.app.presentation.viewmodel.MotionTrackingStatus.OBJECT_LOST -> "Object lost"
+                            else -> "Tracking"
+                        }
+                    )
+                },
+                text = { androidx.compose.material3.Text(motionTrackingState.message) },
+                confirmButton = {
+                    androidx.compose.material3.TextButton(onClick = { vm.dismissMotionTrackingMessage() }) {
+                        androidx.compose.material3.Text("OK")
+                    }
+                }
             )
         }
 

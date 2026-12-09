@@ -73,7 +73,8 @@ fun StickerPanel(
     canAddStickers: Boolean = true,
     onUpdateSticker: ((StickerOverlay) -> Unit)? = null,
     onDuplicate: ((String) -> Unit)? = null,
-    onDelete: ((String) -> Unit)? = null
+    onDelete: ((String) -> Unit)? = null,
+    onTrackSticker: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val imageCache = remember { StickerImageCache(context) }
@@ -153,7 +154,7 @@ fun StickerPanel(
         }
 
         if (selectedSticker != null && (onUpdateSticker != null || onDuplicate != null || onDelete != null)) {
-            StickerPropertiesStrip(selectedSticker, totalTimelineMs, onUpdateSticker, onDuplicate, onDelete)
+            StickerPropertiesStrip(selectedSticker, totalTimelineMs, onUpdateSticker, onDuplicate, onDelete, onTrackSticker)
         }
 
         Spacer(Modifier.height(6.dp))
@@ -437,7 +438,8 @@ private fun StickerPropertiesStrip(
     totalTimelineMs: Long,
     onUpdate: ((StickerOverlay) -> Unit)?,
     onDuplicate: ((String) -> Unit)?,
-    onDelete: ((String) -> Unit)?
+    onDelete: ((String) -> Unit)?,
+    onTrack: ((String) -> Unit)? = null
 ) {
     val timeline = totalTimelineMs.coerceAtLeast(2L)
     Column(Modifier.fillMaxWidth().padding(top = 6.dp).testTag("sticker-properties-strip")) {
@@ -482,6 +484,11 @@ private fun StickerPropertiesStrip(
                             StickerAction("Pulse") { onUpdate(sticker.withPreset(AnimationPresetType.PULSE, AnimationPresetMode.LOOP, shownStart, shownEnd)) }
                         }
                     }
+                }
+            }
+            if (onTrack != null) item(key = "sticker-track-${sticker.id}") {
+                Box(Modifier.width(82.dp).clip(RoundedCornerShape(10.dp)).background(ApexPalette.BgElevated).clickable { onTrack(sticker.id) }.padding(12.dp).testTag("sticker-track-button"), contentAlignment = Alignment.Center) {
+                    Text("Track", color = ApexPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             if (onDuplicate != null) item(key = "sticker-duplicate-${sticker.id}") { StickerActionCard("Duplicate") { onDuplicate(sticker.id) } }

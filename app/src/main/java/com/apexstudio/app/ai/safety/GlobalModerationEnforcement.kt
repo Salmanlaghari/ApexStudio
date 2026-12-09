@@ -14,6 +14,7 @@ enum class ProtectedAiAction(val displayName: String) {
     GESTURE_EDITING("gesture-driven editor control"),
     FACE_AWARE_REFRAME("face-aware reframing"),
     FACE_TRACK_REVIEW("model-based face-track review"),
+    MOTION_TRACKING("on-device motion tracking for overlays"),
     ONNX_UPSCALING("learned video-frame upscaling"),
     ONNX_BACKGROUND_REMOVAL("ONNX background removal"),
     ONNX_STYLE_TRANSFER("ONNX style transfer"),
@@ -60,6 +61,8 @@ object GlobalModerationEnforcement {
             "English word alignment is available only as an opt-in caption mode for the selected existing project video; unsupported or low-confidence intervals are rejected."
         ProtectedAiAction.FACE_TRACK_REVIEW ->
             "Sampled local face review is available only for a selected existing project video; it does not apply edits."
+        ProtectedAiAction.MOTION_TRACKING ->
+            "Motion tracking is available only for a selected existing project video; it generates ordinary, user-editable keyframes and nothing else."
         ProtectedAiAction.FACE_AWARE_REFRAME ->
             "Video face reframe is available only for a selected main-track project video after every sampled frame is reviewed; still-photo face crop remains in Photo AI Enhance."
         ProtectedAiAction.BACKGROUND_REPLACEMENT ->
@@ -93,6 +96,13 @@ object GlobalModerationEnforcement {
     internal suspend fun <T> withExistingProjectVideoCaptions(clip: MediaClip, process: suspend () -> T): T {
         require(clip.type == ClipType.VIDEO && clip.uri.isNotBlank()) { "Captions require an existing project video." }
         val scope = ExistingVideoScope(clip.uri, setOf(ProtectedAiAction.WHISPER_CAPTIONS, ProtectedAiAction.WORD_ALIGNMENT))
+        return withContext(existingVideoScope.asContextElement(scope)) { process() }
+    }
+
+    /** Caller must resolve [clip] from the active project's clip list before entering this tracking scope. */
+    internal suspend fun <T> withExistingProjectVideoMotionTracking(clip: MediaClip, process: suspend () -> T): T {
+        require(clip.type == ClipType.VIDEO && clip.uri.isNotBlank()) { "Motion tracking requires an existing project video." }
+        val scope = ExistingVideoScope(clip.uri, setOf(ProtectedAiAction.MOTION_TRACKING))
         return withContext(existingVideoScope.asContextElement(scope)) { process() }
     }
 

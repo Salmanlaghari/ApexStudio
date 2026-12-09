@@ -41,6 +41,7 @@ import com.apexstudio.app.data.template.TimelineTemplate
 import com.apexstudio.app.data.template.TimelineTemplateManager
 import com.apexstudio.app.data.color.ColorStudioGrade
 import com.apexstudio.app.data.color.hasValidRenderParameters
+import com.apexstudio.app.data.color.isProjectColorGradeTarget
 import com.apexstudio.app.data.color.toLutTexture
 import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.domain.model.ChromaKeySettings

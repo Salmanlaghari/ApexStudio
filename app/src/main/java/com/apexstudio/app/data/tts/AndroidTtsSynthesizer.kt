@@ -86,7 +86,7 @@ class AndroidTtsSynthesizer(context: Context?) : TtsSynthesizer {
         if (!ready || engine == null) return emptyList()
         val voices = try {
             engine.voices?.mapNotNull { voice ->
-                if (voice.isNetworkRequired) return@mapNotNull null
+                if (voice.isNetworkConnectionRequired) return@mapNotNull null
                 TtsVoice(
                     id = voice.name,
                     locale = voice.locale,

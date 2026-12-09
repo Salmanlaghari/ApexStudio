@@ -118,6 +118,19 @@ fun EditorViewModel.startExport(
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return
     }
+    // Background removal is preview-only (PR-A); exporting this clip
+    // would silently restore its background, so fail closed.
+    if (selected?.backgroundRemoval?.enabled == true) {
+        _export.update {
+            it.copy(
+                error = "Background removal is preview-only and can't be exported yet. " +
+                    "Turn off Background Removal for '${selected.name}' to export.",
+                outputUri = null,
+                warning = null
+            )
+        }
+        return
+    }
     selected?.let { com.apexstudio.app.data.export.backgroundReplaceExportIssue(it) }?.let { reason ->
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return
@@ -239,6 +252,8 @@ fun EditorViewModel.startExport(
             filterIntensity = if (usesViralHdrPipeline) 0f else s.filterIntensity,
             adjustments = s.adjustments,
             gpuFilterConfig = selectedGpuFilterConfig,
+            beauty = selectedGpuFilterConfig.beauty,
+            beautySourceClipId = selected?.id,
             projectVideoEffectId = selected?.takeIf { it.type == ClipType.VIDEO }?.projectVideoEffectId,
             workspaceEffects = selected?.workspaceEffects.orEmpty(),
             videoCrop = selected?.videoCrop,

@@ -872,6 +872,14 @@ private fun EditorScreenContent(
                 if (!perClipAdjustments.isDefault) {
                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                 }
+                // Beauty: same factory call as export (parity by construction),
+                // with the same source-checked cache lookup as export.
+                com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                    previewGpuFilterConfig.beauty,
+                    mainPreviewClip?.let {
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
+                    }
+                )?.let { add(it) }
             }
             if (!state.lutCompareMode && activePreset != null) {
                 add(
@@ -1014,6 +1022,10 @@ private fun EditorScreenContent(
                     if (!perClipAdjustments.isDefault) {
                         add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
                     }
+                    com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                        clipGpuConfig.beauty,
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(clip.id, clip.uri)
+                    )?.let(::add)
                 }
                 if (!state.lutCompareMode && activePreset != null) {
                     add(com.apexstudio.app.data.filter.LutFilterGlEffect(
@@ -1985,6 +1997,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
     if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
     if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
@@ -2011,6 +2024,8 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.ADJUST_PACK) AdjustPackPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COLOR_SCOPES) ColorScopesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.BG_REMOVER) BgRemoverPanelOverlay(state = state, vm = vm)
+    // Workstream E (PR-A): per-clip Background removal preview matte.
+    if (activeEditorPanel == EditorPanelKey.BACKGROUND_REMOVAL) BackgroundRemovalPanelOverlay(state = state, vm = vm)
     // PR-G: per-clip Background replace (MediaPipe segmentation).
     if (activeEditorPanel == EditorPanelKey.BACKGROUND_REPLACE) BackgroundReplacePanelOverlay(
         state = state,

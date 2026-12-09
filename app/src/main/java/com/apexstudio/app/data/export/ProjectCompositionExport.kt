@@ -77,6 +77,32 @@ internal fun projectCompositionUnsupportedReason(
     }
 
     clips.forEach { clip ->
+        // True freeze frames are IMAGE clips on the main track and ARE
+        // exportable (rendered as a held image segment). They get their own
+        // fail-closed validation; every other non-video clip is rejected.
+        if (clip.isFreezeFrame) {
+            if (clip.trackIndex != 0) {
+                return "Freeze frame '${clip.name}' must be on the main track to export."
+            }
+            if (clip.uri.isBlank()) {
+                return "Freeze frame '${clip.name}' has no extracted frame image."
+            }
+            if (clip.durationMs <= 0L || clip.trimStartMs < 0L ||
+                clip.trimEndMs <= clip.trimStartMs || clip.trimEndMs > clip.durationMs
+            ) {
+                return "Freeze frame '${clip.name}' has an invalid duration."
+            }
+            if ((clip.frozenAtSourceTimeMs ?: -1L) < 0L) {
+                return "Freeze frame '${clip.name}' is missing its source timestamp."
+            }
+            if (!clip.photoEdit.isDefault) {
+                return "Freeze frame '${clip.name}' has photo-only edits that project export cannot render."
+            }
+            if (clip.gpuFilterConfig != GpuFilterConfig()) {
+                return "Freeze frame '${clip.name}' has a video filter that project export cannot render on a still."
+            }
+            return@forEach
+        }
         if (clip.type != ClipType.VIDEO || clip.trackIndex != 0) {
             val mediaKind = when (clip.type) {
                 ClipType.IMAGE -> "photo"
@@ -260,7 +286,10 @@ internal fun projectGpuFilterUnsupportedReason(config: GpuFilterConfig): String?
         !valid(config.hue, -180f..180f) || !valid(config.vignette, 0f..1f) ||
         !valid(config.grain, 0f..1f) || !valid(config.clarity, -1f..1f) ||
         !valid(config.denoise, 0f..1f) || !valid(config.sharpness, 0f..1f) ||
-        !valid(config.profileIntensity, 0f..1f)
+        !valid(config.profileIntensity, 0f..1f) ||
+        !valid(config.beauty.skinSmooth, 0f..1f) ||
+        !valid(config.beauty.whiten, 0f..1f) ||
+        !valid(config.beauty.eyeSharpen, 0f..1f)
     ) return "an invalid per-clip filter/LUT configuration."
     if (config.filterPresetId != null && FilterManifest.presetById(config.filterPresetId) == null) {
         return "an unknown per-clip filter/LUT preset."

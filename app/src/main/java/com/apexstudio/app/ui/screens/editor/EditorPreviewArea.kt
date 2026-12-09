@@ -149,6 +149,15 @@ fun VideoPreviewArea(
     // still image: it is rendered by PhotoClipPreview with its
     // PhotoEditSettings instead of the ExoPlayer surface.
     photoClip: MediaClip? = null,
+    // Background removal (Workstream E, PR-A): the active main VIDEO
+    // clip when its per-clip toggle is on, plus the project clips for
+    // timeline→source time mapping. The matte is a Compose layer over
+    // the player (see BackgroundRemovalMatteOverlay); the source frame
+    // is the ungraded original, grades still apply to the player
+    // underneath.
+    backgroundRemovalClip: MediaClip? = null,
+    backgroundRemovalClips: List<MediaClip> = emptyList(),
+    onBackgroundRemovalError: (String) -> Unit = {},
     photoCropActive: Boolean = false,
     onPhotoCropRectChange: ((com.apexstudio.app.domain.model.PhotoCropRect) -> Unit)? = null,
     videoWidth: Int = 0,
@@ -407,6 +416,20 @@ fun VideoPreviewArea(
                         Text("Rendering preview…", color = ApexPalette.TextSecondary, fontSize = 11.sp)
                     }
                 }
+            }
+
+            // Background removal matte (PR-A): cutout over checkerboard,
+            // directly above the video layer and below the grade/FX
+            // overlays so their relative order is unchanged.
+            if (photoClip == null && backgroundRemovalClip != null) {
+                BackgroundRemovalMatteOverlay(
+                    clip = backgroundRemovalClip,
+                    clips = backgroundRemovalClips,
+                    playheadMs = projectTimeMs,
+                    isPlaying = isPlaying,
+                    onError = onBackgroundRemovalError,
+                    modifier = mediaContentModifier
+                )
             }
 
             // Video grades run on decoded pixels in Media3. Compose remains the

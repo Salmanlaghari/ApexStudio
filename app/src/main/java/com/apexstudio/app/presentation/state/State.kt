@@ -186,6 +186,15 @@ data class EditorState(
     val photoEditTab: PhotoEditTab = PhotoEditTab.CROP,
     val stickerPanelOpen: Boolean = false,
     val voiceRecorderOpen: Boolean = false,
+    // TTS voiceover panel (Wave 2): stock device voices only. The text
+    // being typed lives in the panel composable, not here.
+    val ttsPanelOpen: Boolean = false,
+    val ttsGenerating: Boolean = false,
+    val ttsErrorMessage: String? = null,
+    val ttsInitFailed: Boolean = false,
+    val ttsVoices: List<com.apexstudio.app.data.tts.TtsVoice> = emptyList(),
+    val ttsSelectedVoiceId: String? = null,
+    val ttsAvailability: Map<String, com.apexstudio.app.data.tts.TtsAvailability> = emptyMap(),
     val cameraCaptureOpen: Boolean = false,
     val coverPanelOpen: Boolean = false,
     val coverFrameMs: Long? = null,
@@ -246,6 +255,11 @@ data class EditorState(
     // Background replace panel (PR-G): per-clip MediaPipe person
     // segmentation (blur / colour / image background).
     val backgroundPanelOpen: Boolean = false,
+    // Background removal panel (Workstream E, PR-A): per-clip
+    // preview matte. backgroundRemovalPreviewError carries the
+    // matte failure line ("unavailable on this device") to the panel.
+    val backgroundRemovalPanelOpen: Boolean = false,
+    val backgroundRemovalPreviewError: String? = null,
     // ---- Phase 3: Auto Clip / Music / History / Drafts ----
     val autoClipPanelOpen: Boolean = false,
     val musicLibraryPanelOpen: Boolean = false,
@@ -275,7 +289,12 @@ data class EditorState(
     // Timeline insert/delete/trim behavior for V1. Default on to preserve the
     // existing linked-layer behavior; turning it off keeps overlays and audio
     // at their current timeline positions when V1 length changes.
-    val rippleEditing: Boolean = true
+    val rippleEditing: Boolean = true,
+    // True freeze frame: extraction runs off the main thread; the Edit Pack
+    // panel disables its freeze entry and shows the message while busy, and
+    // surfaces validation/extraction failures instead of swallowing them.
+    val freezeFrameInProgress: Boolean = false,
+    val freezeFrameMessage: String? = null
 ) {
     companion object {
         /** Manifest category id selected when a new editor state is created. */

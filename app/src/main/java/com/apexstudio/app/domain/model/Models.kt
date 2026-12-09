@@ -237,6 +237,16 @@ data class MediaClip(
     // construction. Backwards-compatible: older project JSONs
     // without this field deserialise as null (original).
     val backgroundReplace: BackgroundReplaceSettings? = null,
+    // Background removal (Workstream E, PR-A): per-clip person
+    // segmentation shown as a live matte in the PREVIEW only.
+    // Unlike background replace it never rewrites [uri] — the
+    // preview composites the cutout over a backdrop while export
+    // still reads the original file, so export is blocked (fail
+    // closed, see ProjectExportPreflight) while this is enabled
+    // instead of silently dropping the effect. Backwards-compatible:
+    // older project JSONs without this field deserialise as the
+    // default (disabled).
+    val backgroundRemoval: BackgroundRemovalSettings = BackgroundRemovalSettings(),
     // Animated transform track — empty by default. When populated
     // by the Keyframe panel, the GL effect applies the interpolated
     // translate / scale / rotation / opacity on every preview frame
@@ -326,8 +336,24 @@ data class MediaClip(
     // the complete source image (legacy saved-project behavior); newly imported main
     // videos explicitly start at COVER. Missing JSON fields therefore do not alter
     // existing projects.
-    val videoFitMode: VideoFitMode = VideoFitMode.FIT
+    val videoFitMode: VideoFitMode = VideoFitMode.FIT,
+    // True freeze frame provenance. A freeze frame is an IMAGE clip whose
+    // [uri] is a full-resolution frame extracted from a source video and
+    // stored in app-private project storage (filesDir/projects/<projectId>/
+    // freeze_frames/). [frozenSourceUri] is the video the frame came from;
+    // [frozenAtSourceTimeMs] is the exact source timestamp that was held.
+    // Both default to null so older project JSON deserialises unchanged,
+    // and ordinary photo clips are unaffected.
+    val frozenSourceUri: String? = null,
+    val frozenAtSourceTimeMs: Long? = null
 ) {
+    /**
+     * True only for a freeze-frame clip: an IMAGE clip carrying freeze
+     * provenance. Computed (not stored) so serialization can never drift
+     * out of sync with [frozenSourceUri].
+     */
+    val isFreezeFrame: Boolean
+        get() = type == ClipType.IMAGE && frozenSourceUri != null
     /**
      * True when this overlay clip (type == [ClipType.OVERLAY]) should be
      * visible at [timeMs] on the timeline: from its [timelineOffsetMs]
@@ -839,6 +865,21 @@ enum class SpeedCurve {
  * KDoc for why this feature uses classical spectral gating instead of
  * RNNoise.
  */
+/**
+ * Per-clip background-removal settings (Workstream E, PR-A).
+ * Persisted on [MediaClip.backgroundRemoval].
+ *
+ * PR-A carries only the enable toggle: the preview shows the
+ * segmented person over a backdrop (see BackgroundRemovalMatteOverlay)
+ * and export is blocked while it is on. PR-C adds edge feather /
+ * spill fields here — with defaults, the same way this class itself
+ * is defaulted on the clip, so project JSON stays compatible.
+ */
+@Serializable
+data class BackgroundRemovalSettings(
+    val enabled: Boolean = false
+)
+
 /**
  * Background replace mode (PR-G): what replaces the background
  * behind the segmented person. ORIGINAL means "no processing" —

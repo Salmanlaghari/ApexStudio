@@ -215,6 +215,12 @@ fun GpuFilterPanelOverlay(
                 lutThumbnails = state.filterThumbnails,
                 onTabSelected = { vm.setGpuFilterSelectedTab(it) },
                 onConfigChange = { vm.setGpuFilterConfig(it) },
+                onBeautyChange = { beauty ->
+                    activeClip?.let { vm.updateBeauty(it.id, beauty) }
+                },
+                onApplyBeautyToAll = {
+                    vm.applyBeautyToAllClips(state.activeGpuFilterConfig.beauty)
+                },
                 onToggleCompare = { vm.toggleGpuFilterCompareMode() },
                 onSplitPositionChange = { vm.setGpuFilterSplitPosition(it) },
                 onApplyToClip = { vm.applyGpuFilterToSelectedClip() },
@@ -928,6 +934,52 @@ fun VoiceRecorderOverlay(
             VoiceRecorderPanel(
                 onAddRecording = { uri, dur, name -> vm.addVoiceOverTrack(uri, dur, name) },
                 onClose = { vm.closeVoiceRecorder() }
+            )
+        }
+    }
+}
+
+/** TTS voiceover bottom-sheet overlay. */
+@Composable
+fun TtsVoiceoverOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.ttsPanelOpen) return
+    val context = LocalContext.current
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.closeTtsPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            TtsVoiceoverPanel(
+                voices = state.ttsVoices,
+                selectedVoiceId = state.ttsSelectedVoiceId,
+                availability = state.ttsAvailability,
+                generating = state.ttsGenerating,
+                errorMessage = state.ttsErrorMessage,
+                initFailed = state.ttsInitFailed,
+                onVoiceSelected = { vm.selectTtsVoice(it) },
+                onGenerate = { vm.generateTtsVoiceover(it) },
+                onInstallVoiceData = {
+                    val intents = listOf(
+                        android.content.Intent("android.settings.TTS_SETTINGS"),
+                        android.content.Intent("android.intent.action.INSTALL_TTS_DATA"),
+                        android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
+                    )
+                    for (intent in intents) {
+                        try {
+                            context.startActivity(intent)
+                            break
+                        } catch (e: Exception) {
+                            // Try the next settings entry point.
+                        }
+                    }
+                },
+                onClose = { vm.closeTtsPanel() }
             )
         }
     }
@@ -1843,6 +1895,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             drawingColorArgb = drawingColorArgb,
             drawingBrushWidth = drawingBrushWidth,
             onDrawingLayerChange = vm::updateVideoDrawingLayer,
+            backgroundRemovalClip = if (isTransitionPreview) null else
+                mainPreviewClip?.takeIf { it.type == ClipType.VIDEO && it.backgroundRemoval.enabled },
+            backgroundRemovalClips = state.project?.clips.orEmpty(),
+            onBackgroundRemovalError = { vm.setBackgroundRemovalPreviewError(it) },
             videoCrop = if (isTransitionPreview) null else mainPreviewClip?.videoCrop,
             faceCropConfig = faceCropConfig,
             projectVideoEffectId = if (isTransitionPreview) null else
@@ -2367,7 +2423,19 @@ fun EditPackPanelOverlay(
                 { _, start, end, fixed -> clipId?.let { vm.applyEditPackSpeed(it, start, end, fixed) } }
             }
             val onApplyFreeze: (String) -> Unit = remember(clipId) {
-                { clipId?.let { vm.applyEditPackFreeze(it) } }
+                { presetId ->
+                    if (clipId != null) {
+                        // True freeze at the live playhead; each preset's
+                        // hold_duration is honored (frz_flash 1.5s,
+                        // frz_dramatic 3s, everything else the 2s default).
+                        val durationMs = when (presetId) {
+                            "frz_flash" -> 1_500L
+                            "frz_dramatic" -> 3_000L
+                            else -> com.apexstudio.app.domain.model.FreezeFrameDefaults.DEFAULT_DURATION_MS
+                        }
+                        vm.freezeFrameAtPlayhead(durationMs)
+                    }
+                }
             }
             val onApplySplitScreen: (String, SplitLayout) -> Unit = remember(clipId) {
                 { _, layout -> clipId?.let { vm.applyEditPackSplit(it, layout) } }
@@ -2387,6 +2455,8 @@ fun EditPackPanelOverlay(
                 onApplyZoom = onApplyZoom,
                 onClose = onClose,
                 onOpenTimeActions = onOpenTimeActionsForClip,
+                freezeInProgress = state.freezeFrameInProgress,
+                freezeMessage = state.freezeFrameMessage,
             )
         }
     }
@@ -2462,11 +2532,46 @@ fun BgRemoverPanelOverlay(
                     vm.closeBgRemoverPanel()
                     vm.openBackgroundPanel()
                 },
+                onOpenBackgroundRemoval = {
+                    vm.closeBgRemoverPanel()
+                    vm.openBackgroundRemovalPanel()
+                },
                 onOpenChromaWallpaper = {
                     vm.closeBgRemoverPanel()
                     vm.openChromaKeyPanel()
                 },
                 onClose = { vm.closeBgRemoverPanel() }
+            )
+        }
+    }
+}
+
+/** Background Removal (preview matte) bottom-sheet overlay. */
+@Composable
+fun BackgroundRemovalPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.backgroundRemovalPanelOpen) return
+    // Exact selection match, like the Background replace overlay:
+    // never act on a clip the user did not choose.
+    val selectedClip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.closeBackgroundRemovalPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            BackgroundRemovalPanel(
+                clip = selectedClip,
+                previewError = state.backgroundRemovalPreviewError,
+                onToggle = { enabled ->
+                    val clipId = selectedClip?.id ?: return@BackgroundRemovalPanel
+                    vm.setBackgroundRemovalEnabled(clipId, enabled)
+                },
+                onClose = { vm.closeBackgroundRemovalPanel() }
             )
         }
     }

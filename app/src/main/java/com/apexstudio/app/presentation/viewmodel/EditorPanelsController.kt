@@ -215,7 +215,8 @@ fun EditorViewModel.closeMediaPicker() = _state.update { it.copy(isMediaPickerOp
 
 fun EditorViewModel.openEditPackPanel() = _state.update { it.copy(editPackPanelOpen = true) }
 
-fun EditorViewModel.closeEditPackPanel() = _state.update { it.copy(editPackPanelOpen = false) }
+fun EditorViewModel.closeEditPackPanel() =
+    _state.update { it.copy(editPackPanelOpen = false, freezeFrameMessage = null) }
 
 fun EditorViewModel.openAdjustPackPanel() = _state.update { it.copy(adjustPackPanelOpen = true) }
 
@@ -310,9 +311,9 @@ fun EditorViewModel.openMaskPanelTopLevel() {
 internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, FX, TRANSMISSION, TRANSITION,
     TEXT, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
-    SIGNATURE, VOICE_RECORDER, AR_FILTER, COVER, CHROMA_KEY, MASK,
+    SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
     TEXT_MASK, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, ADJUST_PACK,
-    COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
+    COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
     HISTORY_DRAFTS,
     AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
     CROP(false), VIDEO_DRAWING(false), ADD_MEDIA_MENU(false),
@@ -337,6 +338,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (stickerPanelOpen) add(EditorPanelKey.STICKER)
     if (signaturePanelOpen) add(EditorPanelKey.SIGNATURE)
     if (voiceRecorderOpen) add(EditorPanelKey.VOICE_RECORDER)
+    if (ttsPanelOpen) add(EditorPanelKey.TTS_VOICEOVER)
     if (arFilterPanelOpen) add(EditorPanelKey.AR_FILTER)
     if (coverPanelOpen) add(EditorPanelKey.COVER)
     if (chromaKeyPanelOpen) add(EditorPanelKey.CHROMA_KEY)
@@ -351,6 +353,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (colorScopesPanelOpen) add(EditorPanelKey.COLOR_SCOPES)
     if (bgRemoverPanelOpen) add(EditorPanelKey.BG_REMOVER)
     if (backgroundPanelOpen) add(EditorPanelKey.BACKGROUND_REPLACE)
+    if (backgroundRemovalPanelOpen) add(EditorPanelKey.BACKGROUND_REMOVAL)
     if (autoClipPanelOpen) add(EditorPanelKey.AUTO_CLIP)
     if (musicLibraryPanelOpen) add(EditorPanelKey.MUSIC_LIBRARY)
     if (sfxLibraryPanelOpen) add(EditorPanelKey.SFX_LIBRARY)
@@ -390,6 +393,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             stickerPanelOpen = active == EditorPanelKey.STICKER && state.stickerPanelOpen,
             signaturePanelOpen = active == EditorPanelKey.SIGNATURE && state.signaturePanelOpen,
             voiceRecorderOpen = active == EditorPanelKey.VOICE_RECORDER && state.voiceRecorderOpen,
+            ttsPanelOpen = active == EditorPanelKey.TTS_VOICEOVER && state.ttsPanelOpen,
             arFilterPanelOpen = active == EditorPanelKey.AR_FILTER && state.arFilterPanelOpen,
             coverPanelOpen = active == EditorPanelKey.COVER && state.coverPanelOpen,
             chromaKeyPanelOpen = active == EditorPanelKey.CHROMA_KEY && state.chromaKeyPanelOpen,
@@ -404,6 +408,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             colorScopesPanelOpen = active == EditorPanelKey.COLOR_SCOPES && state.colorScopesPanelOpen,
             bgRemoverPanelOpen = active == EditorPanelKey.BG_REMOVER && state.bgRemoverPanelOpen,
             backgroundPanelOpen = active == EditorPanelKey.BACKGROUND_REPLACE && state.backgroundPanelOpen,
+            backgroundRemovalPanelOpen = active == EditorPanelKey.BACKGROUND_REMOVAL && state.backgroundRemovalPanelOpen,
             autoClipPanelOpen = active == EditorPanelKey.AUTO_CLIP && state.autoClipPanelOpen,
             musicLibraryPanelOpen = active == EditorPanelKey.MUSIC_LIBRARY && state.musicLibraryPanelOpen,
             sfxLibraryPanelOpen = active == EditorPanelKey.SFX_LIBRARY && state.sfxLibraryPanelOpen,

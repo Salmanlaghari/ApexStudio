@@ -29,6 +29,7 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 @Composable
 fun BackgroundToolsLauncherPanel(
     onOpenAiBackground: () -> Unit,
+    onOpenBackgroundRemoval: () -> Unit = {},
     onOpenChromaWallpaper: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
@@ -57,6 +58,17 @@ fun BackgroundToolsLauncherPanel(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("AI background replacement", fontWeight = FontWeight.SemiBold)
                 Text("Blur, solid color, or a project image", fontSize = 10.sp, color = ApexPalette.TextPrimary.copy(alpha = 0.7f))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = onOpenBackgroundRemoval,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF29293B), contentColor = ApexPalette.TextPrimary)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Background removal (preview)", fontWeight = FontWeight.SemiBold)
+                Text("See the cutout live in the preview — preview only, export blocked while on", fontSize = 10.sp, color = ApexPalette.TextPrimary.copy(alpha = 0.7f))
             }
         }
         Spacer(Modifier.height(8.dp))

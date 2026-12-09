@@ -48,7 +48,8 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
  * Phase 3: Edit Pack panel — 20 editing presets from `assets/packs/edit-presets/`.
  *
  * - speed_ramp  -> applied via EditorViewModel.setClipSpeed / setClipSpeedRamp
- * - freeze_frame -> dramatic slow-mo hold (engine has no true freeze; honest label)
+ * - freeze_frame -> true freeze: EditorViewModel.freezeFrameAtPlayhead splits the
+ *   clip at the playhead and inserts a still of the exact frame (2s, editable)
  * - reverse     -> opens the on-device range-render action workspace
  * - split_screen -> PIP layout via clip pipX/pipY/pipScale
  * - zoom        -> scale keyframes via EditorViewModel.addKeyframe
@@ -96,6 +97,8 @@ fun EditPackPanel(
     onApplyZoom: (presetId: String, zoomIn: Boolean) -> Unit,
     onClose: () -> Unit,
     onOpenTimeActions: () -> Unit = {},
+    freezeInProgress: Boolean = false,
+    freezeMessage: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -207,6 +210,27 @@ fun EditPackPanel(
             Spacer(Modifier.height(10.dp))
         }
 
+        // Freeze-frame status: extraction progress and validation/extraction
+        // failures are shown here, never swallowed.
+        if (freezeInProgress || freezeMessage != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ApexPalette.NeonCyan.copy(alpha = 0.10f))
+                    .border(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    if (freezeInProgress) "Extracting frame…" else freezeMessage.orEmpty(),
+                    color = ApexPalette.NeonCyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+
         Text("MOTION ACTIONS", color = ApexPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EditActionRouteCard(
@@ -255,7 +279,7 @@ fun EditPackPanel(
                     row.forEach { preset ->
                         EditPresetCard(
                             preset = preset,
-                            enabled = hasSelection,
+                            enabled = hasSelection && !(preset.type == "freeze_frame" && freezeInProgress),
                             modifier = Modifier.weight(1f),
                             onClick = {
                                 when (preset.type) {

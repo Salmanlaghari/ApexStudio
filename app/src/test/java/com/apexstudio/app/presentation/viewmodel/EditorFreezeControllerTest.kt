@@ -106,6 +106,51 @@ class EditorFreezeControllerTest {
     }
 
     @Test
+    fun `apply with matching probe provenance succeeds and stamps that provenance`() {
+        val project = Project(
+            id = "p", name = "P", durationMs = 10_000L, clips = listOf(video())
+        )
+        val vm = viewModel(project)
+
+        val applied = vm.applyFreezeInsert(
+            "v1", 4_000L, "file:///frz1.jpg", "frz1",
+            expectedSourceUri = "file:///v1.mp4", expectedSourceTimeMs = 4_000L
+        )
+
+        assertTrue(applied)
+        val freeze = vm.state.value.project!!.clips.first { it.isFreezeFrame }
+        assertEquals("file:///v1.mp4", freeze.frozenSourceUri)
+        assertEquals(4_000L, freeze.frozenAtSourceTimeMs)
+    }
+
+    @Test
+    fun `apply rejects when live re-plan resolves a different frame than the probe`() {
+        val project = Project(
+            id = "p", name = "P", durationMs = 10_000L, clips = listOf(video())
+        )
+        val vm = viewModel(project)
+
+        // The extracted file holds the frame at source time 3_000, but the
+        // live clip now resolves the playhead to 4_000: stamping the file
+        // with the live provenance would claim a frame it does not hold.
+        assertFalse(
+            vm.applyFreezeInsert(
+                "v1", 4_000L, "file:///frz1.jpg", "frz1",
+                expectedSourceUri = "file:///v1.mp4", expectedSourceTimeMs = 3_000L
+            )
+        )
+        // A changed source URI during extraction is likewise a mismatch.
+        assertFalse(
+            vm.applyFreezeInsert(
+                "v1", 4_000L, "file:///frz1.jpg", "frz1",
+                expectedSourceUri = "file:///other.mp4", expectedSourceTimeMs = 4_000L
+            )
+        )
+        assertEquals(project, vm.state.value.project)
+        assertTrue(vm.undoStack.isEmpty())
+    }
+
+    @Test
     fun `entry point rejects an edge playhead with a user visible message and no mutation`() {
         val project = Project(
             id = "p", name = "P", durationMs = 10_000L, clips = listOf(video())

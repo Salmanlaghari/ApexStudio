@@ -26,6 +26,7 @@ import com.apexstudio.app.data.color.ColorStudioGrade
 import com.apexstudio.app.data.color.hasValidRenderParameters
 import com.apexstudio.app.data.color.isProjectColorGradeTarget
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
+import java.io.File
 
 /** Monotonic, finite progress for multi-phase project export (0..99% before completion). */
 internal fun monotonicProjectExportProgress(previous: Float, reported: Float): Float {
@@ -63,9 +64,11 @@ internal fun selectedClipColorStudioGradeForExportIfEligible(
 }
 
 /**
- * Pure, fail-closed gate for the deliberately small sequential V1 export path.
+ * Fail-closed gate for the deliberately small sequential V1 export path.
  * Every item is accounted for; this never filters or silently normalizes clips.
  * Global project-state visual layers are checked by the caller separately.
+ * (Freeze-frame clips additionally stat their frame file on disk — see
+ * [freezeFrameImageFileExists] — so this is not a pure function.)
  */
 internal fun projectCompositionUnsupportedReason(
     clips: List<MediaClip>,
@@ -86,6 +89,10 @@ internal fun projectCompositionUnsupportedReason(
             }
             if (clip.uri.isBlank()) {
                 return "Freeze frame '${clip.name}' has no extracted frame image."
+            }
+            if (!freezeFrameImageFileExists(clip.uri)) {
+                return "Freeze frame '${clip.name}' has no extracted frame image on disk; " +
+                    "recreate the freeze frame before exporting."
             }
             if (clip.durationMs <= 0L || clip.trimStartMs < 0L ||
                 clip.trimEndMs <= clip.trimStartMs || clip.trimEndMs > clip.durationMs
@@ -207,6 +214,10 @@ internal fun projectCompositionUnsupportedReason(
         }
     }
 
+    // Adjustment layers export via the segment split (PR-B); combinations the
+    // split cannot reproduce exactly stay fail-closed here.
+    adjustmentLayerExportUnsupportedReason(clips, config)?.let { return it }
+
     val supportedResolutions = setOf("720p", "1080p", "1440p", "4k", "2160p")
     val verified8k = config.resolution.equals("8K", ignoreCase = true) &&
         !config.videoEncoderName.isNullOrBlank() &&
@@ -266,6 +277,29 @@ internal fun projectCompositionUnsupportedReason(
     if (config.overlayAudioSources.isNotEmpty()) return "Project export does not support timeline audio overlays."
     // musicMixTracks are supported as an explicit postmix after video composition.
     return null
+}
+
+/**
+ * True only when [uri] resolves to a readable, non-empty freeze-frame file
+ * on disk. Freeze frames are always app-private local files written by the
+ * extractor (the clip uri is the file's absolute path; a `file://` URI form
+ * is also accepted), so anything else — a deleted file, an empty file left
+ * by an interrupted write, a non-file URI — fails closed at the export gate
+ * instead of failing ungracefully inside Media3.
+ *
+ * Threading: this performs one stat per freeze clip, synchronously, by
+ * design. The gate is a synchronous validation also used for UI blocker
+ * text, and the cost is bounded and tiny (no directory listing, no
+ * mutation, typically a single-digit number of freeze clips) — unlike the
+ * freeze-frame orphan GC, whose listing + deletions were moved to
+ * Dispatchers.IO in [com.apexstudio.app.presentation.viewmodel.collectFreezeFrameOrphans].
+ * The export itself always runs on Dispatchers.IO (ExportEngine).
+ */
+internal fun freezeFrameImageFileExists(uri: String): Boolean {
+    val path = uri.removePrefix("file://")
+    if (path.isBlank() || path.contains("://")) return false
+    val file = File(path)
+    return file.isFile && file.length() > 0L
 }
 
 /** Reject malformed persisted per-clip filter/LUT values instead of dropping them. */

@@ -314,7 +314,7 @@ internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
     TEXT_MASK, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, ADJUST_PACK,
     COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
-    HISTORY_DRAFTS,
+    HISTORY_DRAFTS, MARKER_DIALOG, MARKER_LIST,
     AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
     CROP(false), VIDEO_DRAWING(false), ADD_MEDIA_MENU(false),
     ROYALTY_MUSIC_SHEET(false), LOCAL_CHALLENGE(false)
@@ -358,6 +358,8 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (musicLibraryPanelOpen) add(EditorPanelKey.MUSIC_LIBRARY)
     if (sfxLibraryPanelOpen) add(EditorPanelKey.SFX_LIBRARY)
     if (historyDraftsPanelOpen) add(EditorPanelKey.HISTORY_DRAFTS)
+    if (markerDialogMarkerId != null) add(EditorPanelKey.MARKER_DIALOG)
+    if (markerListVisible) add(EditorPanelKey.MARKER_LIST)
 }
 
 /** Preserve the most recently opened tool; closing it must not resurrect an older sheet. */
@@ -412,7 +414,10 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             autoClipPanelOpen = active == EditorPanelKey.AUTO_CLIP && state.autoClipPanelOpen,
             musicLibraryPanelOpen = active == EditorPanelKey.MUSIC_LIBRARY && state.musicLibraryPanelOpen,
             sfxLibraryPanelOpen = active == EditorPanelKey.SFX_LIBRARY && state.sfxLibraryPanelOpen,
-            historyDraftsPanelOpen = active == EditorPanelKey.HISTORY_DRAFTS && state.historyDraftsPanelOpen
+            historyDraftsPanelOpen = active == EditorPanelKey.HISTORY_DRAFTS && state.historyDraftsPanelOpen,
+            markerDialogMarkerId = if (active == EditorPanelKey.MARKER_DIALOG) state.markerDialogMarkerId else null,
+            markerDialogIsNew = active == EditorPanelKey.MARKER_DIALOG && state.markerDialogIsNew,
+            markerListVisible = active == EditorPanelKey.MARKER_LIST && state.markerListVisible
         )
     }
 }

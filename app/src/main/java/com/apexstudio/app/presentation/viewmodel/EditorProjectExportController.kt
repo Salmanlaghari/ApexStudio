@@ -70,6 +70,8 @@ internal fun buildProjectExportConfig(
     videoDrawings = state.project?.videoDrawings.orEmpty(),
     stickers = state.project?.stickers.orEmpty(),
     colorStudioGrade = state.project?.colorStudioGrade,
+    adjustmentLayers = state.project?.adjustmentLayers.orEmpty(),
+    hiddenAdjustmentLayers = state.project?.hiddenAdjustmentLayers.orEmpty(),
     sharedVideoClips = if (includeSharedVideoClips) {
         state.project?.let { project ->
             project.clips.mapNotNull { clip ->

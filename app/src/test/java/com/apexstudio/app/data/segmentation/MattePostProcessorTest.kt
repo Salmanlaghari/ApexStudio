@@ -81,6 +81,13 @@ class MattePostProcessorTest {
     }
 
     @Test
+    fun `near-default feather within tolerance still returns the exact legacy band`() {
+        val (low, high) = MattePostProcessor.featherBand(5.9999995f)
+        assertEquals(MattePostProcessor.ALPHA_LOW, low)
+        assertEquals(MattePostProcessor.ALPHA_HIGH, high)
+    }
+
+    @Test
     fun `zero feather narrows the band to a near-hard edge`() {
         val (low, high) = MattePostProcessor.featherBand(0f)
         assertEquals(0.49f, low, 0.001f)

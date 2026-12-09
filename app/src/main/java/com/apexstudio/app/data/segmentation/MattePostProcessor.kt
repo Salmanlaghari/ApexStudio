@@ -1,5 +1,6 @@
 package com.apexstudio.app.data.segmentation
 
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -56,11 +57,15 @@ object MattePostProcessor {
      * the full 0..1 range. The scale puts slider travel in display-px
      * terms: a confidence transition spans ~2 mask cells at 256px,
      * i.e. ~15 display px at 1080p for the default band, and 40px of
-     * feather ≡ the full 0..1 confidence width. The default value
-     * returns the exact legacy constants, bit-for-bit.
+     * feather ≡ the full 0..1 confidence width. A value within
+     * tolerance of the default returns the exact legacy constants,
+     * bit-for-bit (tolerance, not exact equality, so a computed or
+     * hand-edited 5.9999995 still lands on the legacy band).
      */
     fun featherBand(featherPx: Float): Pair<Float, Float> {
-        if (featherPx == DEFAULT_FEATHER_PX) return ALPHA_LOW to ALPHA_HIGH
+        if (featherPx.isFinite() && abs(featherPx - DEFAULT_FEATHER_PX) < 0.0001f) {
+            return ALPHA_LOW to ALPHA_HIGH
+        }
         val safe = if (featherPx.isFinite()) featherPx else DEFAULT_FEATHER_PX
         val halfWidth = (safe / 40f).coerceIn(0.01f, 0.48f)
         return (0.5f - halfWidth) to (0.5f + halfWidth)

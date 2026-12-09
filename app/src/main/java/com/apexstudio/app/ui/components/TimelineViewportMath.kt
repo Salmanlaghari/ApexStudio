@@ -83,6 +83,13 @@ internal fun playheadMsAtCentre(
  * same centre mapping — never stored independently — and clamped to
  * the project duration so a fling past the end settles at the end
  * (PH-6/PH-8), never beyond it.
+ *
+ * [leadingPadPx] is accepted for symmetry with the rest of the
+ * mapping API even though it cancels inside [playheadMsAtCentre]
+ * (the pad IS half the viewport, so centre time = scroll ÷ scale);
+ * keeping it in the signature makes every call site state the full
+ * mapping inputs and guards against a future pad ≠ ½-viewport change
+ * silently breaking the derivation.
  */
 internal fun scrubMsForScroll(
     scrollPx: Float,

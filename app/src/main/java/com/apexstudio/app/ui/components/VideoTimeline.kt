@@ -891,11 +891,13 @@ fun VideoTimeline(
     // a pinch (the pinch path sets its own anchored targets).
     LaunchedEffect(timelineViewportWidthPx, msToPx) {
         if (playheadCentric && !isPinchZooming && !scrubGestureActive && timelineViewportWidthPx > 0) {
-            scrollState.scrollTo(
-                scrollPxForPlayhead(
-                    latestPlayheadMs.value, msToPx, timelineViewportWidthPx, leadingPadPx
-                ).roundToInt().coerceAtMost(scrollState.maxValue)
-            )
+            val target = scrollPxForPlayhead(
+                latestPlayheadMs.value, msToPx, timelineViewportWidthPx, leadingPadPx
+            ).roundToInt().coerceAtMost(scrollState.maxValue)
+            scrollState.scrollTo(target)
+            // Record the driver write so the lane-scrub observer never
+            // mistakes a viewport/zoom re-derive for a user scrub.
+            driverScrollPx = target
         }
     }
 
@@ -5013,7 +5015,7 @@ private fun TimelinePlayheadOverlay(
         // T1b (PH-1): the playhead is a FIXED centre line — paused,
         // playing or scrubbing. The world scrolls beneath it; the line
         // itself never translates and can never leave the screen.
-        BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             TimelinePlayhead(
                 playheadX = maxWidth / 2,
                 playheadMs = posMs,
@@ -5021,7 +5023,7 @@ private fun TimelinePlayheadOverlay(
                 msToDp = msToDp,
                 isSnapped = isSnapped,
                 brightLine = brightLine,
-                modifier = Modifier
+                modifier = modifier
             )
         }
         return

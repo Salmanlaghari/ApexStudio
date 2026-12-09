@@ -3139,8 +3139,13 @@ private fun TimelineVideoLayerRow(
                         else -> emptyList()
                     }
                 }
+                // The trim pointerInput blocks are keyed without the
+                // snap inputs, so they capture this fun stale — read the
+                // targets through rememberUpdatedState (Kilo re-review
+                // fix; same pattern as the move lane and audio lane).
+                val latestOverlayTrimSnapTargets by rememberUpdatedState(overlayTrimSnapTargets)
                 fun overlayTrimSnap(rawEdgeMs: Long): SnapResult? {
-                    val targets = overlayTrimSnapTargets
+                    val targets = latestOverlayTrimSnapTargets
                     return if (targets.isEmpty()) null else {
                         resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
                     }
@@ -3887,8 +3892,12 @@ private fun TimelineTextLane(
                     else -> emptyList()
                 }
             }
+            // Read through rememberUpdatedState: the range
+            // pointerInput blocks are keyed without the snap inputs
+            // and would otherwise capture this fun stale (Kilo fix).
+            val latestTextSnapTargets by rememberUpdatedState(textSnapTargets)
             fun textRangeSnap(rawEdgeMs: Long): SnapResult? {
-                val targets = textSnapTargets
+                val targets = latestTextSnapTargets
                 return if (targets.isEmpty()) null else {
                     resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
                 }
@@ -4698,6 +4707,11 @@ private fun TimelineVideoTrack(
                                 else -> emptyList()
                             }
                         }
+                        // Read through rememberUpdatedState: the trim
+                        // pointerInput blocks are keyed without the full
+                        // snap inputs and would otherwise capture this
+                        // fun stale (Kilo re-review fix).
+                        val latestMainTrimSnapTargets by rememberUpdatedState(mainTrimSnapTargets)
                         // T2b: one shared application path for finger
                         // events AND edge auto-scroll steps, so both run
                         // the exact same trim math + snap + seek.
@@ -4737,7 +4751,7 @@ private fun TimelineVideoTrack(
                                 // buildSnapTargets).
                                 val rawEdgeMs = clipStartMs +
                                     baseClip.copy(trimEndMs = requestedEnd).effectiveDurationMs()
-                                val snapTargets = mainTrimSnapTargets
+                                val snapTargets = latestMainTrimSnapTargets
                                 val snapResult = if (snapTargets.isEmpty()) null else {
                                     resolveSnap(rawEdgeMs, snapTargets, snapThresholdMsFromDp(msToDp))
                                 }
@@ -5134,8 +5148,12 @@ private fun TimelineStickerLane(
                     else -> emptyList()
                 }
             }
+            // Read through rememberUpdatedState: the range
+            // pointerInput blocks are keyed without the snap inputs
+            // and would otherwise capture this fun stale (Kilo fix).
+            val latestStickerSnapTargets by rememberUpdatedState(stickerSnapTargets)
             fun stickerRangeSnap(rawEdgeMs: Long): SnapResult? {
-                val targets = stickerSnapTargets
+                val targets = latestStickerSnapTargets
                 return if (targets.isEmpty()) null else {
                     resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
                 }

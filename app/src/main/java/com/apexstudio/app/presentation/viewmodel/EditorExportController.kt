@@ -118,19 +118,6 @@ fun EditorViewModel.startExport(
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return
     }
-    // Background removal is preview-only (PR-A); exporting this clip
-    // would silently restore its background, so fail closed.
-    if (selected?.backgroundRemoval?.enabled == true) {
-        _export.update {
-            it.copy(
-                error = "Background removal is preview-only and can't be exported yet. " +
-                    "Turn off Background Removal for '${selected.name}' to export.",
-                outputUri = null,
-                warning = null
-            )
-        }
-        return
-    }
     selected?.let { com.apexstudio.app.data.export.backgroundReplaceExportIssue(it) }?.let { reason ->
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return
@@ -237,9 +224,7 @@ fun EditorViewModel.startExport(
     val transitionType = lastTransitionId?.takeIf { transitionGlId == null }?.let { typeStr ->
         com.apexstudio.app.data.gl.TransitionEngine.Companion.TransitionType.fromId(typeStr)
     }
-    engine.startExport(
-        inputUri,
-        ExportEngine.ExportConfig(
+    val exportConfig = ExportEngine.ExportConfig(
             resolution = resolvedResolution,
             fps = fps,
             quality = quality,
@@ -322,8 +307,16 @@ fun EditorViewModel.startExport(
             musicMixTracks = (s.project?.audioTracks ?: emptyList()).let { tracks ->
                 tracks.filter { com.apexstudio.app.data.engine.AudioPlaybackMix.isEnabled(it, tracks) }
             }
-        )
     )
+    // Background removal (PR-B): an eligible clip is baked with the
+    // matte applied first, then exported through the normal path —
+    // see MatteExportBake.kt. Ineligible clips skip the bake.
+    val matteClip = com.apexstudio.app.data.segmentation.MatteBakePlanner.clipToBakeForSelected(selected)
+    if (matteClip == null) {
+        engine.startExport(inputUri, exportConfig)
+    } else {
+        startMatteBakedSelectedExport(matteClip, exportConfig)
+    }
 }
 
 

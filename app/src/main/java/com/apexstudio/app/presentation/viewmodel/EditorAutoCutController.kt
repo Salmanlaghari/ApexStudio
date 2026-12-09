@@ -74,12 +74,17 @@ fun EditorViewModel.autoCutSelectedClips(): Boolean {
     val clipsWithRippledOverlays = if (snapshot.rippleEditing) {
         rippleOverlays(project.clips, sequenceStartMs, appendedDurationMs)
     } else project.clips
+    val updatedMarkers = if (snapshot.rippleEditing) {
+        com.apexstudio.app.domain.model.TimelineMarkerOps.shiftForRipple(
+            project.markers, sequenceStartMs, appendedDurationMs
+        )
+    } else project.markers
     val updatedClips = clipsWithRippledOverlays + generatedClips
     val duration = computeTimelineDurationMs(updatedClips, project.audioTracks, project.transitions)
     _state.update { current ->
         val currentProject = current.project ?: return@update current
         current.copy(
-            project = currentProject.copy(clips = updatedClips, durationMs = duration),
+            project = currentProject.copy(clips = updatedClips, markers = updatedMarkers, durationMs = duration),
             durationMs = duration,
             selectedClipId = generatedClips.lastOrNull()?.id,
             selectedClipIds = generatedClips.mapTo(linkedSetOf(), MediaClip::id),

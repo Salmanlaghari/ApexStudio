@@ -161,6 +161,7 @@ import kotlinx.coroutines.flow.sample
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -527,6 +528,12 @@ fun VideoTimeline(
     isPlaying: Boolean = false,
     audioWaveform: FloatArray = FloatArray(0),
     beatMarkersMs: List<Long> = emptyList(),
+    // Timeline markers (named ruler annotations). Tap = select/edit,
+    // long-press on the ruler = add at that position.
+    markers: List<com.apexstudio.app.domain.model.TimelineMarker> = emptyList(),
+    selectedMarkerId: String? = null,
+    onMarkerTap: (String) -> Unit = {},
+    onRulerLongPress: (Long) -> Unit = {},
     beatMarkersByTrackUri: Map<String, List<Long>> = emptyMap(),
     snapToBeat: Boolean = false,
     magneticSnapping: Boolean = true,
@@ -567,6 +574,7 @@ fun VideoTimeline(
     onDeleteClips: (Set<String>) -> Unit = {},
     onDuplicateSelectedClips: () -> Unit = {},
     onGroupSelectedClips: () -> Unit = {},
+    onNestSelectedClips: () -> Unit = {},
     onAutoCutSelected: () -> Unit = {},
     autoCutAvailable: Boolean = false,
     onApplySpeedToSelectedClips: (Float) -> Unit = {},
@@ -1016,6 +1024,9 @@ fun VideoTimeline(
             }
         )
         val scrubActiveAction = rememberUpdatedState(onScrubActiveChange)
+        val markersState = rememberUpdatedState(markers)
+        val markerTapAction = rememberUpdatedState(onMarkerTap)
+        val rulerLongPressAction = rememberUpdatedState(onRulerLongPress)
         val rulerDoubleTapAction = rememberUpdatedState<() -> Unit>(
             newValue = {
                 val projectWidthDp = safeDurationMs.coerceAtLeast(1L).toFloat() / 1000f * 54f
@@ -1182,9 +1193,51 @@ fun VideoTimeline(
                                     var releasePosition: Offset? = null
                                     var releaseTimeMillis = 0L
                                     var releaseConsumed = false
+                                    // Markers take tap priority within a 24dp
+                                    // hit slop around their flag.
+                                    val hitMarkerId = markersState.value
+                                        .map { marker ->
+                                            marker.id to abs(
+                                                marker.timeMs * msToDp * pointerScope.density -
+                                                    downContentPosition.x
+                                            )
+                                        }
+                                        .filter { (_, distance) -> distance <= 24f * pointerScope.density }
+                                        .minByOrNull { (_, distance) -> distance }
+                                        ?.first
+                                    var longPressFired = false
+                                    var lastEventTimeMillis = down.uptimeMillis
+                                    val longPressDeadlineMillis =
+                                        down.uptimeMillis + pointerScope.viewConfiguration.longPressTimeoutMillis
 
                                     while (true) {
-                                        val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                                        // Stationary fingers emit no events, so
+                                        // long-press needs a timeout race against
+                                        // the next pointer event.
+                                        val event = if (!movedBeyondSlop && !longPressFired && !tapCancelled) {
+                                            val remainingMs =
+                                                (longPressDeadlineMillis - lastEventTimeMillis).coerceAtLeast(0L)
+                                            val timedEvent = withTimeoutOrNull(remainingMs) {
+                                                awaitPointerEvent(pass = PointerEventPass.Initial)
+                                            }
+                                            if (timedEvent == null) {
+                                                longPressFired = true
+                                                flushPendingTap()
+                                                if (hitMarkerId != null) {
+                                                    markerTapAction.value(hitMarkerId)
+                                                } else {
+                                                    val pressMs = ((downContentPosition.x / pointerScope.density) / msToDp)
+                                                        .toLong().coerceIn(0L, safeDurationMs)
+                                                    rulerLongPressAction.value(pressMs)
+                                                }
+                                                continue
+                                            }
+                                            timedEvent
+                                        } else {
+                                            awaitPointerEvent(pass = PointerEventPass.Initial)
+                                        }
+                                        event.changes.firstOrNull { it.id == down.id }
+                                            ?.let { lastEventTimeMillis = it.uptimeMillis }
                                         if (event.changes.any { it.id != down.id && it.pressed }) {
                                             tapCancelled = true
                                         }
@@ -1217,8 +1270,14 @@ fun VideoTimeline(
                                         }
                                     }
 
-                                    if (releasePosition == null || tapCancelled || movedBeyondSlop || releaseConsumed) {
+                                    if (longPressFired) {
+                                        // Long-press already handled this gesture
+                                        // (marker edit or marker add); no seek.
+                                    } else if (releasePosition == null || tapCancelled || movedBeyondSlop || releaseConsumed) {
                                         flushPendingTap()
+                                    } else if (hitMarkerId != null) {
+                                        flushPendingTap()
+                                        markerTapAction.value(hitMarkerId)
                                     } else {
                                         val previousViewportPosition = pendingTapViewportPosition
                                         val sincePreviousTap = down.uptimeMillis - pendingTapUpTimeMillis
@@ -1278,6 +1337,8 @@ fun VideoTimeline(
                                 msToDp = msToDp,
                                 beatMarkersMs = beatMarkersMs,
                                 snapToBeat = snapToBeat,
+                                markers = markers,
+                                selectedMarkerId = selectedMarkerId,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(rulerHeight)
@@ -1783,6 +1844,7 @@ fun VideoTimeline(
                     )
                     DropdownMenuItem(text = { Text("Duplicate selected") }, onClick = { actionsExpanded = false; onDuplicateSelectedClips() }, modifier = Modifier.testTag("timeline-action-duplicate"))
                     DropdownMenuItem(text = { Text("Group selected") }, onClick = { actionsExpanded = false; onGroupSelectedClips() }, modifier = Modifier.testTag("timeline-action-group"))
+                    DropdownMenuItem(text = { Text("Nest selected (flatten)") }, onClick = { actionsExpanded = false; onNestSelectedClips() }, modifier = Modifier.testTag("timeline-action-nest"))
                     DropdownMenuItem(text = { Text("Delete selected") }, onClick = { actionsExpanded = false; onDeleteClips(selectedClipIds); onClearMultiSelection() }, modifier = Modifier.testTag("timeline-action-delete"))
                     Text("Speed", color = Color(0xFF64748B), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     listOf(0.5f, 1f, 1.5f, 2f).forEach { speed ->
@@ -1854,6 +1916,7 @@ fun VideoTimeline(
     onDeleteClips: (Set<String>) -> Unit = {},
     onDuplicateSelectedClips: () -> Unit = {},
     onGroupSelectedClips: () -> Unit = {},
+    onNestSelectedClips: () -> Unit = {},
     onApplySpeedToSelectedClips: (Float) -> Unit = {},
     onApplyFilterToSelectedClips: (GpuFilterConfig) -> Unit = {},
     onApplyLutToSelectedClips: (String, Float) -> Unit = { _, _ -> },
@@ -1902,6 +1965,8 @@ fun VideoTimeline(
     onAutoCutSelected: () -> Unit = {},
     compactTimeline: Boolean = false,
     onAddOverlay: (() -> Unit)? = null,
+    onMarkerTap: (String) -> Unit = {},
+    onRulerLongPress: (Long) -> Unit = {},
     // Adjustment lane wiring (defaults keep standalone callers working).
     onSelectAdjustmentLayer: (String) -> Unit = {},
     onMoveAdjustmentLayer: (String, Long) -> Unit = { _, _ -> },
@@ -1971,6 +2036,10 @@ fun VideoTimeline(
         audioWaveform = state.audioWaveform,
         beatMarkersMs = state.beatMarkersMs,
         beatMarkersByTrackUri = state.beatMarkersByTrackUri,
+        markers = state.project?.markers.orEmpty(),
+        selectedMarkerId = state.selectedMarkerId,
+        onMarkerTap = onMarkerTap,
+        onRulerLongPress = onRulerLongPress,
         snapToBeat = state.snapToBeat,
         magneticSnapping = state.magneticSnapping,
         sharedSnapTimes = sharedSnapTimes,
@@ -1997,6 +2066,7 @@ fun VideoTimeline(
         onDeleteClips = onDeleteClips,
         onDuplicateSelectedClips = onDuplicateSelectedClips,
         onGroupSelectedClips = onGroupSelectedClips,
+        onNestSelectedClips = onNestSelectedClips,
         onApplySpeedToSelectedClips = onApplySpeedToSelectedClips,
         onApplyFilterToSelectedClips = onApplyFilterToSelectedClips,
         onApplyLutToSelectedClips = onApplyLutToSelectedClips,
@@ -2043,6 +2113,8 @@ private fun TimelineTimeRuler(
     msToDp: Float,
     beatMarkersMs: List<Long>,
     snapToBeat: Boolean,
+    markers: List<com.apexstudio.app.domain.model.TimelineMarker> = emptyList(),
+    selectedMarkerId: String? = null,
     modifier: Modifier = Modifier
 ) {
     val theme = ApexThemeTokens.current
@@ -2148,6 +2220,32 @@ private fun TimelineTimeRuler(
                     drawPath(diamond, color = theme.primary)
                 }
             }
+
+            // Timeline markers: stem + downward flag at the top of the
+            // ruler. Markers beyond the ruler range are not drawn (the
+            // marker list still shows them).
+            markers.forEach { marker ->
+                if (marker.timeMs < 0L || marker.timeMs > durationMs) return@forEach
+                val markerXPx = (marker.timeMs * msToDp).dp.toPx()
+                val isSelected = marker.id == selectedMarkerId
+                val markerColor = Color(marker.colorArgb)
+                    .copy(alpha = if (isSelected) 1f else 0.8f)
+                val flagWidthPx = (if (isSelected) 9.dp else 7.dp).toPx()
+                val flagHeightPx = (if (isSelected) 11.dp else 9.dp).toPx()
+                drawLine(
+                    color = markerColor,
+                    start = Offset(markerXPx, flagHeightPx * 0.6f),
+                    end = Offset(markerXPx, h),
+                    strokeWidth = if (isSelected) 2.5f else 1.5f
+                )
+                val flag = Path().apply {
+                    moveTo(markerXPx, 1f)
+                    lineTo(markerXPx + flagWidthPx, 1f + flagHeightPx / 2f)
+                    lineTo(markerXPx, 1f + flagHeightPx)
+                    close()
+                }
+                drawPath(flag, color = markerColor)
+            }
         }
 
         // Keep the 2s normal-zoom / 1s frame-level cadence, widening labels
@@ -2178,6 +2276,50 @@ private fun TimelineTimeRuler(
                     )
                 }
             }
+
+            // Marker name labels beside their flags. Collision rule: when
+            // markers are too close together only the first (or the
+            // selected) label is drawn; every flag still renders.
+            val markerLabelStyle = remember {
+                TextStyle(fontSize = 9.sp, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold)
+            }
+            var nextFreeLabelXD = 0f
+            markers
+                .filter { it.timeMs in 0L..durationMs }
+                .sortedWith(compareBy({ it.timeMs }, { it.id }))
+                .forEach { marker ->
+                    val markerXD = (marker.timeMs * msToDp).toFloat()
+                    val isSelected = marker.id == selectedMarkerId
+                    if (!isSelected && markerXD < nextFreeLabelXD) return@forEach
+                    val labelWidthDp = with(LocalDensity.current) {
+                        textMeasurer.measure(
+                            text = AnnotatedString(marker.name),
+                            style = markerLabelStyle,
+                            softWrap = false,
+                            maxLines = 1
+                        ).size.width.toDp().value
+                    }
+                    nextFreeLabelXD = markerXD + 10f + labelWidthDp + 4f
+                    Box(
+                        modifier = Modifier
+                            .offset(x = (markerXD + 9f).dp)
+                            .padding(top = 1.dp)
+                            .semantics {
+                                contentDescription =
+                                    "Marker ${marker.name} at ${TimeFormat.msToShort(marker.timeMs)}"
+                            }
+                            .testTag("timeline-marker-label-${marker.id}")
+                    ) {
+                        Text(
+                            text = marker.name,
+                            color = Color(marker.colorArgb),
+                            style = markerLabelStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 96.dp)
+                        )
+                    }
+                }
         }
     }
 }

@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.update
 // this controller owns the setting, the panel flag, and the
 // preview-error line the panel displays.
 //
-// PR-A is preview-only: export does not render the matte yet, and
-// ProjectExportPreflight fails closed while any visible main-track
-// clip has the toggle on (see backgroundRemovalExportBlockReason).
+// PR-A shipped the preview matte; PR-B bakes the same matte into
+// exports (see MatteExportBake.kt), so the toggle no longer blocks
+// export in either route.
 // ---------------------------------------------------------------------------
 
 fun EditorViewModel.openBackgroundRemovalPanel() =

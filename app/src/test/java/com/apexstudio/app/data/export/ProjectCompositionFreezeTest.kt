@@ -6,9 +6,11 @@ import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.PhotoEditSettings
 import com.apexstudio.app.domain.model.planFreezeInsert
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class ProjectCompositionFreezeTest {
     private fun video(id: String) = MediaClip(
@@ -16,8 +18,13 @@ class ProjectCompositionFreezeTest {
         trimEndMs = 10_000L, type = ClipType.VIDEO
     )
 
+    /** A real, non-empty frame file on disk, as the extractor would write. */
+    private val frameFile: File by lazy {
+        File.createTempFile("frz1", ".jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+    }
+
     private fun frozenProjectClips(): List<MediaClip> {
-        val plan = planFreezeInsert(listOf(video("v1")), "v1", 4_000L, "frz1", "file:///frz1.jpg")
+        val plan = planFreezeInsert(listOf(video("v1")), "v1", 4_000L, "frz1", frameFile.absolutePath)
         assertTrue(plan is FreezeInsertPlan.Success)
         return (plan as FreezeInsertPlan.Success).clips
     }
@@ -97,5 +104,39 @@ class ProjectCompositionFreezeTest {
                 .contains("photo-only edits")
         )
         assertTrue(freeze.isFreezeFrame)
+    }
+
+    @Test
+    fun `export gate fails closed when the freeze frame file is missing or empty`() {
+        // Frame file deleted after extraction: fail with a clean reason
+        // instead of proceeding to Media3 with a missing image.
+        val missingPath = File(frameFile.parentFile, "deleted_freeze_frame.jpg").absolutePath
+        val missing = frozenProjectClips().map {
+            if (it.isFreezeFrame) it.copy(uri = missingPath) else it
+        }
+        assertTrue(
+            projectCompositionUnsupportedReason(missing, ExportEngine.ExportConfig())!!
+                .contains("no extracted frame image on disk")
+        )
+
+        // An empty file (interrupted write) is just as unusable.
+        val emptyFile = File.createTempFile("frzEmpty", ".jpg")
+        val empty = frozenProjectClips().map {
+            if (it.isFreezeFrame) it.copy(uri = emptyFile.absolutePath) else it
+        }
+        assertTrue(
+            projectCompositionUnsupportedReason(empty, ExportEngine.ExportConfig())!!
+                .contains("no extracted frame image on disk")
+        )
+    }
+
+    @Test
+    fun `freeze frame file check accepts real files and rejects anything else`() {
+        assertTrue(freezeFrameImageFileExists(frameFile.absolutePath))
+        assertTrue(freezeFrameImageFileExists("file://" + frameFile.absolutePath))
+        assertFalse(freezeFrameImageFileExists(""))
+        assertFalse(freezeFrameImageFileExists("file:///no/such/frame.jpg"))
+        assertFalse(freezeFrameImageFileExists("content://media/external/images/1"))
+        assertFalse(freezeFrameImageFileExists(frameFile.parentFile.absolutePath))
     }
 }

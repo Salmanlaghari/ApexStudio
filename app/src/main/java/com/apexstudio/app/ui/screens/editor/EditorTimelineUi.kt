@@ -92,6 +92,7 @@ fun TimelineTrackArea(
     onDeleteClips: (Set<String>) -> Unit,
     onDuplicateSelectedClips: () -> Unit = {},
     onGroupSelectedClips: () -> Unit = {},
+    onNestSelectedClips: () -> Unit = {},
     onApplySpeedToSelectedClips: (Float) -> Unit = {},
     onApplyFilterToSelectedClips: (GpuFilterConfig) -> Unit = {},
     onApplyLutToSelectedClips: (String, Float) -> Unit = { _, _ -> },
@@ -137,6 +138,9 @@ fun TimelineTrackArea(
     onToggleMagneticSnapping: () -> Unit = {},
     onToggleSnapToBeat: () -> Unit = {},
     onAutoCutSelected: () -> Unit = {},
+    onMarkerTap: (String) -> Unit = {},
+    onRulerLongPress: (Long) -> Unit = {},
+    onOpenMarkerList: () -> Unit = {},
     compactTimeline: Boolean = false,
     showLayerControls: Boolean = false,
     focused: Boolean = false,
@@ -381,6 +385,7 @@ fun TimelineTrackArea(
                 onToggleFocus = onToggleFocus,
                 onToggleSnapping = onToggleMagneticSnapping,
                 onToggleRippleEditing = onToggleRippleEditing,
+                onOpenMarkerList = onOpenMarkerList,
                 onAddAdjustmentLayer = onAddAdjustmentLayer,
             )
         }
@@ -388,6 +393,8 @@ fun TimelineTrackArea(
         com.apexstudio.app.ui.components.VideoTimeline(
             state = state,
             compactTimeline = compactTimeline,
+            onMarkerTap = onMarkerTap,
+            onRulerLongPress = onRulerLongPress,
             onScrub = onScrub,
             onScrubActiveChange = onScrubActiveChange,
             onSelectClip = onSelectClip,
@@ -412,6 +419,7 @@ fun TimelineTrackArea(
             onDeleteClips = onDeleteClips,
             onDuplicateSelectedClips = onDuplicateSelectedClips,
             onGroupSelectedClips = onGroupSelectedClips,
+            onNestSelectedClips = onNestSelectedClips,
             onAutoCutSelected = onAutoCutSelected,
             onApplySpeedToSelectedClips = onApplySpeedToSelectedClips,
             onApplyFilterToSelectedClips = onApplyFilterToSelectedClips,

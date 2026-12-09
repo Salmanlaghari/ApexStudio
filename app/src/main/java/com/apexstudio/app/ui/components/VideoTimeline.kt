@@ -109,6 +109,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -723,6 +724,17 @@ fun VideoTimeline(
     val latestMsToPx = rememberUpdatedState(msToPx)
     val latestLeadingPadPx = rememberUpdatedState(leadingPadPx)
     val latestSafeDurationMs = rememberUpdatedState(safeDurationMs)
+    val latestViewportWidthPx = rememberUpdatedState(timelineViewportWidthPx)
+    // T2a (TR-4): visible window in LANE-LOCAL px (leading pad excluded —
+    // lanes are laid out inside the pad), read at drag time so trim
+    // bubbles can be clamped inside the viewport without recomposing
+    // lanes on every scroll frame.
+    val visibleWindowProvider = remember(scrollState) {
+        {
+            val start = scrollState.value - latestLeadingPadPx.value
+            start to start + latestViewportWidthPx.value
+        }
+    }
 
     // T1b scrub/driver arbitration (SC-7): while a user scrub gesture
     // (lane drag/fling or ruler drag) is active it OWNS the scroll —
@@ -1646,12 +1658,9 @@ fun VideoTimeline(
                                     dragAccumulatedOffsetPx = 0f
                                     targetDropIndex = -1
                                 },
-                                onSplitClip = onSplitClip,
-                                onDuplicateClip = onDuplicateClip,
-                                onDeleteClip = onDeleteClip,
-                                onOpenSpeed = onOpenSpeed,
-                                onOpenTrim = onOpenTrim,
-                                playheadMsProvider = playheadMsProvider,
+                                onScrub = onScrub,
+                                onScrubActiveChange = onScrubActiveChange,
+                                visibleWindowProvider = visibleWindowProvider,
                                 onMoveKeyframe = onMoveKeyframe,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1747,6 +1756,9 @@ fun VideoTimeline(
                                     onSelectLayer = onSelectAdjustmentLayer,
                                     onMoveLayer = onMoveAdjustmentLayer,
                                     onTrimLayer = onTrimAdjustmentLayer,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(adjLaneHeight.dp)
@@ -1789,6 +1801,9 @@ fun VideoTimeline(
                                     snapToBeat = snapToBeat,
                                     beatMarkersMs = beatMarkersMs,
                                     onTrimClip = onTrimClip,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(groupedOverlayLayerHeight)
@@ -1826,6 +1841,9 @@ fun VideoTimeline(
                                     snapToBeat = snapToBeat,
                                     beatMarkersMs = beatMarkersMs,
                                     onTrimClip = onTrimClip,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(overlayLayerHeight)
@@ -1852,6 +1870,9 @@ fun VideoTimeline(
                                     onMoveTextMaskKeyframe = onMoveTextMaskKeyframe,
                                     onToggleTextMaskKeyframeAtPlayhead = onToggleTextMaskKeyframeAtPlayhead,
                                     onSetTextOverlayRange = onSetTextOverlayRange,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(textLaneHeight.dp)
@@ -1874,11 +1895,16 @@ fun VideoTimeline(
                                     onSetClipStickerRange = onSetClipStickerRange,
                                     onSelectSticker = onSelectSticker,
                                     onSelectClipSticker = { ownerId, id, start, end ->
+                                        // T2a (PH-11 / Invariant 3): sticker
+                                        // selection selects only — the old
+                                        // seek-to-sticker-start is removed.
                                         onSelectClip(ownerId)
-                                        if (playheadMs !in start until end) onScrub(start)
                                         onSelectSticker(id)
                                     },
                                     onSeekToKeyframe = onScrub,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     onMoveStickerKeyframe = onMoveStickerKeyframe,
                                     onToggleStickerKeyframeAtPlayhead = onToggleStickerKeyframeAtPlayhead,
                                     onMoveClipStickerKeyframe = onMoveClipStickerKeyframe,
@@ -1938,6 +1964,9 @@ fun VideoTimeline(
                                     onSelectAudioTrack = onSelectAudioTrack,
                                     onMoveAudioTrack = onMoveAudioTrack,
                                     onTrimAudioTrack = onTrimAudioTrack,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(a0Height)
@@ -1960,6 +1989,9 @@ fun VideoTimeline(
                                     onSelectAudioTrack = onSelectAudioTrack,
                                     onMoveAudioTrack = onMoveAudioTrack,
                                     onTrimAudioTrack = onTrimAudioTrack,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(a1Height)
@@ -1980,6 +2012,9 @@ fun VideoTimeline(
                                     onSelectAudioTrack = onSelectAudioTrack,
                                     onMoveAudioTrack = onMoveAudioTrack,
                                     onTrimAudioTrack = onTrimAudioTrack,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(a2Height)
@@ -2669,6 +2704,66 @@ private fun FilmstripCells(
 }
 
 /**
+ * T2a (TR-4): live duration bubble shown above the dragged trim edge.
+ * Shows the clip's NEW duration and the signed delta from the duration at
+ * drag start, e.g. "3.5s (+0.5s)". Rendered by the lane that owns the drag,
+ * anchored to the dragged edge so it stays on screen while that edge is
+ * under the finger.
+ */
+@Composable
+internal fun TrimDurationBubble(
+    durationMs: Long,
+    deltaMs: Long,
+    modifier: Modifier = Modifier,
+    // When true the bubble extends LEFT from the anchor point (its right
+    // edge sits at the anchor), keeping it inside the viewport when the
+    // dragged edge is in the viewport's right half (see
+    // trimBubbleAnchorLeft).
+    anchorLeft: Boolean = false
+) {
+    Box(
+        modifier = modifier
+            .then(
+                if (anchorLeft) Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height) {
+                        placeable.placeRelative(-placeable.width, 0)
+                    }
+                } else Modifier
+            )
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xF2FFFFFF))
+            .border(1.dp, Color(0xFF111827), RoundedCornerShape(6.dp))
+            .testTag("timeline-trim-readout")
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "${formatTrimDuration(durationMs)} (${formatTrimDelta(deltaMs)})",
+            color = Color(0xFF111827),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+/**
+ * T2a (TR-4): lane-level trim bubble state, hoisted out of the clip
+ * segments (several lanes clip their own bounds, which would cut a
+ * bubble rendered inside a segment). [topYDp] is the bubble's y offset
+ * within the lane root.
+ */
+internal data class LaneTrimBubble(
+    val durationMs: Long,
+    val deltaMs: Long,
+    val isStartEdge: Boolean,
+    val edgeMs: Long,
+    val topYDp: Int
+)
+
+/**
  * One PiP lane or ordinary V2..V10 video layer row.
  *
  * In grouped mode, clips from V2..V10 share one display row while keeping
@@ -2714,7 +2809,14 @@ private fun TimelineVideoLayerRow(
     beatMarkersMs: List<Long> = emptyList(),
     // Trim commit (called ONCE at drag end — the trim handles keep
     // local state during the drag so a trim never spams undo entries).
-    onTrimClip: (clipId: String, startMs: Long, endMs: Long) -> Unit = { _, _, _ -> }
+    onTrimClip: (clipId: String, startMs: Long, endMs: Long) -> Unit = { _, _, _ -> },
+    // T2a (TR-3): trim drags seek the preview to the dragged edge's
+    // PROJECT time through the caller's scrub pipeline, and toggle scrub
+    // mode for the duration of the drag.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 }
 ) {
     val visibleClips = if (groupedOverlayLane) {
         clips.filter { it.trackIndex !in hiddenLayerIndices }
@@ -2805,7 +2907,9 @@ private fun TimelineVideoLayerRow(
                     clip.trackIndex in lockedLayerIndices
                 } else isLocked
                 // Speed-ramped clips occupy their OUTPUT length.
-                val clipDur = clip.effectiveDurationMs().coerceAtLeast(500L)
+                // T2a (TR-5): no >=500ms display coercion — rendered width
+                // is the true duration above the 100ms trim floor.
+                val clipDur = clip.effectiveDurationMs().coerceAtLeast(1L)
                 val clipWidthDp = maxOf((clipDur * msToDp).dp, 56.dp)
                 val clipOffsetDp = (clip.timelineOffsetMs * msToDp).dp
                 var dragDx by remember(clip.id) { mutableFloatStateOf(0f) }
@@ -2819,6 +2923,11 @@ private fun TimelineVideoLayerRow(
                 // next event accumulates drift on speed-ramped clips.
                 var trimStartRequestedDxPx by remember(clip.id) { mutableFloatStateOf(0f) }
                 var trimEndRequestedDxPx by remember(clip.id) { mutableFloatStateOf(0f) }
+                // T2a (TR-4): (newDurationMs, deltaMs, isStartEdge) while a
+                // trim handle is dragging; null otherwise.
+                var trimReadout by remember(clip.id) { mutableStateOf<Triple<Long, Long, Boolean>?>(null) }
+                val trimScrubAction by rememberUpdatedState(onScrub)
+                val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
                 val density = LocalDensity.current
                 // Snap targets are computed at drag END (the only place
                 // they're read) from the live playhead — never
@@ -2843,7 +2952,17 @@ private fun TimelineVideoLayerRow(
                             .width(liveChipWidthDp.coerceAtLeast(24.dp))
                             .height(OVERLAY_CLIP_HEIGHT_DP.dp)
                             .testTag("timeline-overlay-clip-${clip.id}")
-                            .graphicsLayer { translationX = dragDx }
+                            .graphicsLayer {
+                                translationX = dragDx
+                                // T2a (SEL-9/MV-1): unified long-press pickup
+                                // lift visual — overlays lift like main clips.
+                                if (isDragging) {
+                                    scaleX = 1.05f
+                                    scaleY = 1.05f
+                                    shadowElevation = 16f
+                                    alpha = 0.92f
+                                }
+                            }
                             .clip(RoundedCornerShape(7.dp))
                             .background(
                                 if (isMultiSelected) Color(0xFF28231B)
@@ -3032,7 +3151,10 @@ private fun TimelineVideoLayerRow(
                         // the chip's move-drag (they consume the drag).
                         // Minimum trimmed span is 100ms (matches
                         // trimClip's own enforcement).
-                        if (!clipIsLocked) {
+                        // T2a (TR-1): overlay trim strips are gated on
+                        // selection like the main track — they used to show
+                        // on every clip at all times.
+                        if (!clipIsLocked && isSelected && !multiSelectMode) {
                             // Left edge → trimStartMs.
                             Box(
                                 modifier = Modifier
@@ -3043,6 +3165,7 @@ private fun TimelineVideoLayerRow(
                                     .testTag("timeline-overlay-trim-start-${clip.id}")
                                     .pointerInput(clip, msToDp, density.density) {
                                         detectDragGestures(
+                                            onDragStart = { trimScrubActiveAction(true) },
                                             onDrag = { change, dragAmount ->
                                                 change.consume()
                                                 val requestedDxPx = trimStartRequestedDxPx + dragAmount.x
@@ -3053,22 +3176,42 @@ private fun TimelineVideoLayerRow(
                                                 )
                                                 // Keep the live chip edge under the pointer using the
                                                 // actual output-duration change after curve renormalization.
-                                                val outputShiftMs = clip.effectiveDurationMs() -
-                                                    clip.copy(trimStartMs = newStart).effectiveDurationMs()
+                                                val newDurationMs = clip.copy(trimStartMs = newStart).effectiveDurationMs()
+                                                val outputShiftMs = clip.effectiveDurationMs() - newDurationMs
                                                 trimStartDxPx = sourceTrimDeltaToPx(outputShiftMs, msToDp, density.density)
+                                                // T2a (TR-3): seek the preview to the dragged
+                                                // edge's PROJECT time (head trim shifts the
+                                                // clip's project start by the output shift).
+                                                trimScrubAction(clip.timelineOffsetMs + outputShiftMs)
+                                                trimReadout = Triple(
+                                                    newDurationMs,
+                                                    newDurationMs - clip.effectiveDurationMs(),
+                                                    true
+                                                )
                                             },
                                             onDragEnd = {
                                                 val newStart = timelineTrimStartForOutputDeltaMs(
                                                     clip,
                                                     sourceTrimDeltaToMs(trimStartRequestedDxPx, msToDp, density.density)
                                                 )
+                                                val outputShiftMs = clip.effectiveDurationMs() -
+                                                    clip.copy(trimStartMs = newStart).effectiveDurationMs()
+                                                // Final seek to the edge, then exit scrub mode.
+                                                trimScrubAction(clip.timelineOffsetMs + outputShiftMs)
+                                                trimScrubActiveAction(false)
+                                                trimReadout = null
                                                 trimStartRequestedDxPx = 0f
                                                 trimStartDxPx = 0f
                                                 if (newStart != clip.trimStartMs) {
                                                     onTrimClip(clip.id, newStart, clip.trimEndMs)
                                                 }
                                             },
-                                            onDragCancel = { trimStartRequestedDxPx = 0f; trimStartDxPx = 0f }
+                                            onDragCancel = {
+                                                trimScrubActiveAction(false)
+                                                trimReadout = null
+                                                trimStartRequestedDxPx = 0f
+                                                trimStartDxPx = 0f
+                                            }
                                         )
                                     }
                             )
@@ -3082,6 +3225,7 @@ private fun TimelineVideoLayerRow(
                                     .testTag("timeline-overlay-trim-end-${clip.id}")
                                     .pointerInput(clip, msToDp, density.density) {
                                         detectDragGestures(
+                                            onDragStart = { trimScrubActiveAction(true) },
                                             onDrag = { change, dragAmount ->
                                                 change.consume()
                                                 val requestedDxPx = trimEndRequestedDxPx + dragAmount.x
@@ -3090,22 +3234,39 @@ private fun TimelineVideoLayerRow(
                                                     clip,
                                                     sourceTrimDeltaToMs(requestedDxPx, msToDp, density.density)
                                                 )
-                                                val outputShiftMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs() -
-                                                    clip.effectiveDurationMs()
+                                                val newDurationMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs()
+                                                val outputShiftMs = newDurationMs - clip.effectiveDurationMs()
                                                 trimEndDxPx = sourceTrimDeltaToPx(outputShiftMs, msToDp, density.density)
+                                                // T2a (TR-3): end edge's project time =
+                                                // clip project start + new output duration.
+                                                trimScrubAction(clip.timelineOffsetMs + newDurationMs)
+                                                trimReadout = Triple(
+                                                    newDurationMs,
+                                                    newDurationMs - clip.effectiveDurationMs(),
+                                                    false
+                                                )
                                             },
                                             onDragEnd = {
                                                 val newEnd = timelineTrimEndForOutputDeltaMs(
                                                     clip,
                                                     sourceTrimDeltaToMs(trimEndRequestedDxPx, msToDp, density.density)
                                                 )
+                                                val newDurationMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs()
+                                                trimScrubAction(clip.timelineOffsetMs + newDurationMs)
+                                                trimScrubActiveAction(false)
+                                                trimReadout = null
                                                 trimEndRequestedDxPx = 0f
                                                 trimEndDxPx = 0f
                                                 if (newEnd != clip.trimEndMs) {
                                                     onTrimClip(clip.id, clip.trimStartMs, newEnd)
                                                 }
                                             },
-                                            onDragCancel = { trimEndRequestedDxPx = 0f; trimEndDxPx = 0f }
+                                            onDragCancel = {
+                                                trimScrubActiveAction(false)
+                                                trimReadout = null
+                                                trimEndRequestedDxPx = 0f
+                                                trimEndDxPx = 0f
+                                            }
                                         )
                                     }
                             )
@@ -3133,6 +3294,32 @@ private fun TimelineVideoLayerRow(
                             .fillMaxSize()
                             .testTag("timeline-keyframe-layer-overlay-${clip.id}")
                     )
+
+                    // T2a (TR-4): duration bubble above the dragged edge.
+                    trimReadout?.let { (newDurationMs, deltaMs, isStartEdge) ->
+                        TrimDurationBubble(
+                            durationMs = newDurationMs,
+                            deltaMs = deltaMs,
+                            // End edge already extends left via TopEnd;
+                            // a start edge in the viewport's right half
+                            // also extends left so the bubble stays on
+                            // screen (TR-4 viewport clamping).
+                            anchorLeft = isStartEdge && trimBubbleAnchorLeft(
+                                clip.timelineOffsetMs * msToDp * density.density + trimStartDxPx,
+                                visibleWindowProvider(),
+                                isStartEdge = true
+                            ),
+                            modifier = Modifier
+                                .align(if (isStartEdge) Alignment.TopStart else Alignment.TopEnd)
+                                .offset(
+                                    x = with(density) {
+                                        (if (isStartEdge) trimStartDxPx else trimEndDxPx).toDp()
+                                    },
+                                    y = (-20).dp
+                                )
+                                .zIndex(50f)
+                        )
+                    }
                 }
             }
             if (!groupedOverlayLane) {
@@ -3194,12 +3381,22 @@ private fun TimelineTextLane(
     onMoveTextMaskKeyframe: (clipId: String, overlayId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _, _ -> },
     onToggleTextMaskKeyframeAtPlayhead: (clipId: String, overlayId: String) -> Unit = { _, _ -> },
     onSetTextOverlayRange: ((clipId: String, overlayId: String, startMs: Long, endMs: Long) -> Unit)? = null,
+    // T2a (TR-3): range-handle drags seek the preview to the dragged edge.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
+    // T2a (TR-4): bubble hoisted to the lane root — the lane's content
+    // box clips its bounds, which would cut a bubble rendered inside a
+    // segment (Kilo review, PR #373).
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
+    Box(modifier = modifier.fillMaxWidth()) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier
+            .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .background(Color(0xFF0A1B2D))
             .border(1.dp, Color(0xFF203047), RoundedCornerShape(8.dp))
@@ -3217,6 +3414,8 @@ private fun TimelineTextLane(
             var dragBaseStartMs by remember(textOverlay.id) { mutableStateOf(baseStartMs) }
             var dragBaseEndMs by remember(textOverlay.id) { mutableStateOf(baseEndMs) }
             var dragAccumulatedPx by remember(textOverlay.id) { mutableFloatStateOf(0f) }
+            val trimScrubAction by rememberUpdatedState(onScrub)
+            val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
             val ovStartMs = previewStartMs.coerceIn(0L, timelineEndMs - 1L)
             val ovEndMs = previewEndMs.coerceIn(ovStartMs + 1L, timelineEndMs)
             val ovDur = (ovEndMs - ovStartMs).coerceAtLeast(1L)
@@ -3336,6 +3535,7 @@ private fun TimelineTextLane(
                                             dragAccumulatedPx = 0f
                                             dragBaseStartMs = ovStartMs
                                             dragBaseEndMs = ovEndMs
+                                            trimScrubActiveAction(true)
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
@@ -3346,16 +3546,35 @@ private fun TimelineTextLane(
                                             } else {
                                                 previewEndMs = (dragBaseEndMs + deltaMs).coerceIn(dragBaseStartMs + 1L, timelineEndMs)
                                             }
+                                            // T2a (TR-3/4): seek to the dragged
+                                            // edge + live duration readout. Text
+                                            // ranges are already project time.
+                                            val edgeMs = if (isStart) previewStartMs else previewEndMs
+                                            trimScrubAction(edgeMs)
+                                            val newDurationMs = previewEndMs - previewStartMs
+                                            laneTrimBubble = LaneTrimBubble(
+                                                newDurationMs,
+                                                newDurationMs - (dragBaseEndMs - dragBaseStartMs),
+                                                isStart,
+                                                edgeMs,
+                                                rowIndices.getOrElse(itemIndex) { 0 } * 28 - 20
+                                            )
                                         },
                                         onDragEnd = {
                                             val finalStart = previewStartMs.coerceIn(0L, timelineEndMs - 1L)
                                             val finalEnd = previewEndMs.coerceIn(finalStart + 1L, timelineEndMs)
+                                            // Final seek to the edge, then exit scrub mode.
+                                            trimScrubAction(if (isStart) finalStart else finalEnd)
+                                            trimScrubActiveAction(false)
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             if (finalStart != baseStartMs || finalEnd != baseEndMs) {
                                                 latestHandler?.invoke(ownerClipId, textOverlay.id, finalStart, finalEnd)
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             previewStartMs = baseStartMs
                                             previewEndMs = baseEndMs
@@ -3373,6 +3592,23 @@ private fun TimelineTextLane(
                 TimelineLaneIdentity("Text overlay", Color(0xFFAE8BFF))
             }
         }
+        }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level
+    // (outside the lane's clipped content box).
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 
@@ -3573,23 +3809,16 @@ private fun TimelineVideoTrack(
     onReorderByDrag: (clipId: String, deltaX: Float) -> Unit = { _, _ -> },
     onReorderByDragEnd: () -> Unit = {},
     onMoveKeyframe: (clipId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _ -> },
-    // Long-press context menu (P2/P3): Split / Duplicate / Speed /
-    // Trim / Delete, offered directly on the clip. The playhead
-    // provider makes "Split at playhead" land wherever the user is
-    // currently scrubbed to — the second-by-second edit path.
-    onSplitClip: (clipId: String, atMs: Long) -> Unit = { _, _ -> },
-    onDuplicateClip: (clipId: String) -> Unit = {},
-    onDeleteClip: (clipId: String) -> Unit = {},
-    onOpenSpeed: () -> Unit,
-    onOpenTrim: () -> Unit,
-    // Live playhead: the long-press menu splits at THIS position.
-    playheadMsProvider: () -> Long = { 0L },
+    // T2a (TR-3): trim-grip drags seek the preview to the dragged edge's
+    // PROJECT time through the caller's scrub pipeline.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
 
-    // Which clip's long-press menu is open (null = dismissed).
     val density = LocalDensity.current.density
-    var contextMenuClipId by remember { mutableStateOf<String?>(null) }
     // Timeline-global start offset for each V1 clip (keyframes are timeline-global).
     val transitionPlan = remember(videoClips, transitions) {
         com.apexstudio.app.data.export.ProjectTransitionTimeline.build(videoClips, transitions)
@@ -3640,12 +3869,18 @@ private fun TimelineVideoTrack(
                 val effTrimEnd = trimPreviewEnd ?: clip.trimEndMs
                 // Speed-ramped clips occupy their OUTPUT length; during a
                 // live trim drag the preview trims define the span.
+                // T2a (TR-5): no >=500ms display coercion — rendered width
+                // is the true duration above the 100ms trim floor.
                 val clipDur = if (trimPreviewStart != null || trimPreviewEnd != null) {
                     clip.copy(trimStartMs = effTrimStart, trimEndMs = effTrimEnd)
-                        .effectiveDurationMs().coerceAtLeast(500L)
+                        .effectiveDurationMs().coerceAtLeast(1L)
                 } else {
-                    clip.effectiveDurationMs().coerceAtLeast(500L)
+                    clip.effectiveDurationMs().coerceAtLeast(1L)
                 }
+                // T2a (TR-4): which edge is being trimmed (true = start).
+                var trimDragIsStart by remember(clip.id) { mutableStateOf(true) }
+                val trimScrubAction by rememberUpdatedState(onScrub)
+                val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
                 val clipWidth = maxOf((clipDur * msToDp).dp, 64.dp)
                 val clipStartDp = (clipTimelineStarts.getOrElse(index) { 0L } * msToDp).dp
 
@@ -3702,15 +3937,27 @@ private fun TimelineVideoTrack(
                             else Color(0xFF178B9B).copy(alpha = 0.75f),
                             shape = RoundedCornerShape(7.dp)
                         )
-                        .pointerInput(clip.id, isSelected) {
-                            // Direct finger-drag reorder for the SELECTED clip (no long-press
-                            // needed).
-                            // Long-press itself now opens the clip context menu (see below).
-                            // One V1 clip cannot be reordered. Let the shared
-                            // timeline scroll own its swipe, including after
-                            // selection, instead of swallowing it as a no-op.
-                            if (isSelected && !multiSelectMode && videoClips.size > 1) {
-                                detectDragGestures(
+                        .pointerInput(clip.id) {
+                            detectTapGestures(
+                                onTap = {
+                                    if (multiSelectMode) onToggleMultiSelect(clip.id)
+                                    else onSelectClip(clip.id)
+                                }
+                            )
+                        }
+                        .pointerInput(clip.id, multiSelectMode) {
+                            // T2a (SEL-9/MV-1): unified pickup — long-press
+                            // picks the clip up and drags to reorder, on the
+                            // main track exactly like overlays. The old
+                            // long-press popup menu is deleted, and the old
+                            // selected-clip body drag is gone (it fought the
+                            // lane scrub). Ordinary body drags fall through
+                            // to the shared timeline scroll/scrub.
+                            // One V1 clip cannot be reordered; let the
+                            // shared timeline scroll own its swipe instead.
+                            if (!multiSelectMode && videoClips.size > 1) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { onSelectClip(clip.id) },
                                     onDrag = { change, dragAmount ->
                                         change.consume()
                                         onReorderByDrag(clip.id, dragAmount.x)
@@ -3719,21 +3966,6 @@ private fun TimelineVideoTrack(
                                     onDragCancel = { onReorderByDragEnd() }
                                 )
                             }
-                        }
-                        .pointerInput(clip.id) {
-                            detectTapGestures(
-                                onTap = {
-                                    if (multiSelectMode) onToggleMultiSelect(clip.id)
-                                    else onSelectClip(clip.id)
-                                },
-                                onLongPress = {
-                                    // Long-press opens the clip context menu
-                                    // (Split / Duplicate / Speed / Trim /
-                                    // Delete) on the video layer itself.
-                                    onSelectClip(clip.id)
-                                    contextMenuClipId = clip.id
-                                }
-                            )
                         }
                 ) {
                     // Filmstrip: dp-interval cells (one frame per
@@ -3865,6 +4097,8 @@ private fun TimelineVideoTrack(
                                         onDragStart = {
                                             trimDragAccumX = 0f
                                             trimPreviewStart = clip.trimStartMs
+                                            trimDragIsStart = true
+                                            trimScrubActiveAction(true)
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
@@ -3874,10 +4108,31 @@ private fun TimelineVideoTrack(
                                             trimPreviewStart = timelineTrimStartForOutputDeltaMs(
                                                 clip.copy(trimEndMs = end), deltaMs
                                             )
+                                            // T2a (TR-3): seek to the start edge's
+                                            // PROJECT time — clip timeline start +
+                                            // the speed-aware output offset of the
+                                            // new source trim start. Never source time.
+                                            val previewClip = clip.copy(
+                                                trimStartMs = trimPreviewStart ?: clip.trimStartMs,
+                                                trimEndMs = end
+                                            )
+                                            trimScrubAction(
+                                                clipTimelineStarts.getOrElse(index) { 0L } +
+                                                    com.apexstudio.app.domain.model.ClipTimeMapping
+                                                        .mainOutputOffsetAtSourceMs(previewClip, previewClip.trimStartMs)
+                                            )
                                         },
                                         onDragEnd = {
                                             val s = trimPreviewStart ?: clip.trimStartMs
                                             val e = trimPreviewEnd ?: clip.trimEndMs
+                                            // Final seek to the edge, then exit scrub mode.
+                                            val previewClip = clip.copy(trimStartMs = s, trimEndMs = e)
+                                            trimScrubAction(
+                                                clipTimelineStarts.getOrElse(index) { 0L } +
+                                                    com.apexstudio.app.domain.model.ClipTimeMapping
+                                                        .mainOutputOffsetAtSourceMs(previewClip, s)
+                                            )
+                                            trimScrubActiveAction(false)
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                             if (s != clip.trimStartMs || e != clip.trimEndMs) {
@@ -3885,6 +4140,7 @@ private fun TimelineVideoTrack(
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                         }
@@ -3909,6 +4165,8 @@ private fun TimelineVideoTrack(
                                         onDragStart = {
                                             trimDragAccumX = 0f
                                             trimPreviewEnd = clip.trimEndMs
+                                            trimDragIsStart = false
+                                            trimScrubActiveAction(true)
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
@@ -3927,10 +4185,31 @@ private fun TimelineVideoTrack(
                                                 enabled = snapToBeat,
                                                 thresholdMs = snapThresholdMs
                                             )
+                                            // T2a (TR-3): seek to the end edge's
+                                            // PROJECT time — clip timeline start +
+                                            // speed-aware output duration of the
+                                            // preview trim. Never source time.
+                                            val previewClip = clip.copy(
+                                                trimStartMs = start,
+                                                trimEndMs = trimPreviewEnd ?: clip.trimEndMs
+                                            )
+                                            trimScrubAction(
+                                                clipTimelineStarts.getOrElse(index) { 0L } +
+                                                    com.apexstudio.app.domain.model.ClipTimeMapping
+                                                        .mainClipDurationMs(previewClip)
+                                            )
                                         },
                                         onDragEnd = {
                                             val s = trimPreviewStart ?: clip.trimStartMs
                                             val e = trimPreviewEnd ?: clip.trimEndMs
+                                            // Final seek to the edge, then exit scrub mode.
+                                            val previewClip = clip.copy(trimStartMs = s, trimEndMs = e)
+                                            trimScrubAction(
+                                                clipTimelineStarts.getOrElse(index) { 0L } +
+                                                    com.apexstudio.app.domain.model.ClipTimeMapping
+                                                        .mainClipDurationMs(previewClip)
+                                            )
+                                            trimScrubActiveAction(false)
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                             if (s != clip.trimStartMs || e != clip.trimEndMs) {
@@ -3938,6 +4217,7 @@ private fun TimelineVideoTrack(
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                         }
@@ -4009,52 +4289,37 @@ private fun TimelineVideoTrack(
                         )
                     }
 
-                    // Long-press context menu (P2/P3): every action the
-                    // clip bar exposes, reachable straight from the clip.
-                    // Split uses the LIVE playhead, so the Second-by-second
-                    // edit flow needs no detour through the toolbar.
-                    androidx.compose.material3.DropdownMenu(
-                        expanded = contextMenuClipId == clip.id,
-                        onDismissRequest = { contextMenuClipId = null }
-                    ) {
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Split at playhead") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onSplitClip(clip.id, playheadMsProvider())
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Duplicate") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onDuplicateClip(clip.id)
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Speed") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onSelectClip(clip.id)
-                                onOpenSpeed()
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Trim") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onSelectClip(clip.id)
-                                onOpenTrim()
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Delete") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onDeleteClip(clip.id)
-                            }
-                        )
+                    // T2a (SEL-9): the long-press popup menu that used to
+                    // live here is deleted — long-press now picks the clip
+                    // up (see the clip's pointerInput above); Split /
+                    // Duplicate / Speed / Trim / Delete live in the
+                    // contextual bottom bar.
+                }
+
+                // T2a (TR-4): duration bubble above the dragged edge,
+                // rendered at track level (the clip's own Box clips its
+                // children to the clip bounds).
+                if (trimPreviewStart != null || trimPreviewEnd != null) {
+                    val previewClip = clip.copy(trimStartMs = effTrimStart, trimEndMs = effTrimEnd)
+                    val newDurationMs = previewClip.effectiveDurationMs()
+                    val edgeOffsetDp = if (trimDragIsStart) {
+                        clipStartDp + (com.apexstudio.app.domain.model.ClipTimeMapping
+                            .mainOutputOffsetAtSourceMs(previewClip, effTrimStart) * msToDp).dp
+                    } else {
+                        clipStartDp + clipWidth
                     }
+                    TrimDurationBubble(
+                        durationMs = newDurationMs,
+                        deltaMs = newDurationMs - clip.effectiveDurationMs(),
+                        anchorLeft = trimBubbleAnchorLeft(
+                            edgeOffsetDp.value * density,
+                            visibleWindowProvider(),
+                            isStartEdge = trimDragIsStart
+                        ),
+                        modifier = Modifier
+                            .offset(x = edgeOffsetDp, y = (-20).dp)
+                            .zIndex(200f)
+                    )
                 }
 
                 // Transition Junction between this clip and the next clip
@@ -4138,14 +4403,23 @@ private fun TimelineStickerLane(
     onToggleStickerKeyframeAtPlayhead: (stickerId: String) -> Unit = {},
     onMoveClipStickerKeyframe: ((ownerClipId: String, stickerId: String, keyframeId: String, projectTimeMs: Long) -> Unit)? = null,
     onToggleClipStickerKeyframeAtPlayhead: ((ownerClipId: String, stickerId: String) -> Unit)? = null,
+    // T2a (TR-3): range-handle drags seek the preview to the dragged edge.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageCache = remember(context) { StickerImageCache(context.applicationContext) }
+    // T2a (TR-4): bubble hoisted to the lane root, outside the clipped
+    // content box (Kilo review, PR #373).
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
+    Box(modifier = modifier.fillMaxWidth()) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier
+            .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .background(Color(0xFF0A1B2D))
             .border(1.dp, Color(0xFF203047), RoundedCornerShape(8.dp))
@@ -4169,6 +4443,8 @@ private fun TimelineStickerLane(
             var dragBaseStart by remember(itemKey) { mutableStateOf(start) }
             var dragBaseEnd by remember(itemKey) { mutableStateOf(rawEnd) }
             var dragAccumulatedPx by remember(itemKey) { mutableFloatStateOf(0f) }
+            val trimScrubAction by rememberUpdatedState(onScrub)
+            val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
             val rangeStart = previewStart.coerceIn(0L, timelineEnd - 1L)
             val rangeEnd = previewEnd.coerceIn(rangeStart + 1L, timelineEnd)
             val dur = (rangeEnd - rangeStart).coerceAtLeast(1L)
@@ -4308,6 +4584,7 @@ private fun TimelineStickerLane(
                                             dragAccumulatedPx = 0f
                                             dragBaseStart = rangeStart
                                             dragBaseEnd = rangeEnd
+                                            trimScrubActiveAction(true)
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
@@ -4318,10 +4595,26 @@ private fun TimelineStickerLane(
                                             } else {
                                                 previewEnd = (dragBaseEnd + deltaMs).coerceIn(dragBaseStart + 1L, timelineEnd)
                                             }
+                                            // T2a (TR-3/4): seek to the dragged
+                                            // edge (sticker ranges are project
+                                            // time) + live duration readout.
+                                            trimScrubAction(if (isStart) previewStart else previewEnd)
+                                            val newDurationMs = previewEnd - previewStart
+                                            laneTrimBubble = LaneTrimBubble(
+                                                newDurationMs,
+                                                newDurationMs - (dragBaseEnd - dragBaseStart),
+                                                isStart,
+                                                if (isStart) previewStart else previewEnd,
+                                                rowIndices.getOrElse(itemIndex) { 0 } * 28 - 20
+                                            )
                                         },
                                         onDragEnd = {
                                             val finalStart = previewStart.coerceIn(0L, timelineEnd - 1L)
                                             val finalEnd = previewEnd.coerceIn(finalStart + 1L, timelineEnd)
+                                            // Final seek to the edge, then exit scrub mode.
+                                            trimScrubAction(if (isStart) finalStart else finalEnd)
+                                            trimScrubActiveAction(false)
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             if (finalStart != start || finalEnd != rawEnd) {
                                                 if (ownerClipId != null) {
@@ -4332,6 +4625,8 @@ private fun TimelineStickerLane(
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             previewStart = start
                                             previewEnd = rawEnd
@@ -4349,6 +4644,23 @@ private fun TimelineStickerLane(
         Box(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).zIndex(5f)) {
             TimelineLaneIdentity("Sticker overlay", Color(0xFFA88CFF))
         }
+    }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level
+    // (outside the lane's clipped content box).
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * density.density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 
@@ -4603,16 +4915,27 @@ private fun TimelineAudioTrack(
     onSelectAudioTrack: (String) -> Unit = {},
     onMoveAudioTrack: (trackId: String, startTimeMs: Long) -> Unit = { _, _ -> },
     onTrimAudioTrack: (trackId: String, trimStartMs: Long, trimEndMs: Long, startTimeMs: Long) -> Unit = { _, _, _, _ -> },
+    // T2a (TR-3): edge-trim drags seek the preview to the dragged edge.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
     val samples = FloatArray(0)
+    val density = LocalDensity.current.density
     // A track is selected only after a user tap. Highlighting the first row
     // without updating EditorState made the UI look selected while its
     // contextual actions still targeted the global tools.
     val effectiveSelectedId = selectedAudioTrackId
+    // T2a (TR-4): bubble hoisted to the lane root, outside the clipped
+    // lane column (Kilo review, PR #373).
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
 
+    Box(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .background(TIMELINE_AUDIO_LANE_BACKGROUND)
             .border(1.dp, EditorPalette.NeonCyan.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
@@ -4620,7 +4943,7 @@ private fun TimelineAudioTrack(
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
 
-        audioTracks.forEach { track ->
+        audioTracks.forEachIndexed { trackIndex, track ->
             val isSelected = track.id == effectiveSelectedId
             // Phase 4: each track paints its OWN decoded waveform
             // (falls back to the shared clip waveform while decoding).
@@ -4644,9 +4967,32 @@ private fun TimelineAudioTrack(
                 msToDp = msToDp,
                 onMove = onMoveAudioTrack,
                 onTrim = onTrimAudioTrack,
+                onScrub = onScrub,
+                onScrubActiveChange = onScrubActiveChange,
+                onTrimBubble = { bubble ->
+                    laneTrimBubble = bubble?.copy(
+                        topYDp = 3 + trackIndex * (AUDIO_TRACK_ITEM_HEIGHT_DP + 3) - 20
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level.
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 
@@ -4670,12 +5016,21 @@ private fun AudioTrackLaneRow(
     msToDp: Float,
     onMove: (trackId: String, startTimeMs: Long) -> Unit,
     onTrim: (trackId: String, trimStartMs: Long, trimEndMs: Long, startTimeMs: Long) -> Unit,
+    // T2a (TR-3): edge-trim drags seek the preview to the dragged edge's
+    // project time; body (MOVE) drags do not seek.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): bubble state is hoisted to the lane (null clears it);
+    // topYDp is filled in by the lane, which knows the row index.
+    onTrimBubble: (LaneTrimBubble?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val accent = if (track.kind != AudioTrack.Kind.MUSIC) Color(0xFF26D7C8) else Color(0xFFA17AFF)
     val density = LocalDensity.current
     var transientDxPx by remember(track.id) { mutableFloatStateOf(0f) }
     var gestureMode by remember(track.id) { mutableStateOf(AudioBlockGesture.NONE) }
+    val trimScrubAction by rememberUpdatedState(onScrub)
+    val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
     val sourceEnd = track.sourceEndMs.coerceAtLeast(1L)
     val initialTrimStart = track.trimStartMs.coerceIn(0L, sourceEnd - 1L)
     val initialTrimEnd = track.trimEndMs.coerceIn(initialTrimStart + 1L, sourceEnd)
@@ -4744,10 +5099,74 @@ private fun AudioTrackLaneRow(
                                 else -> AudioBlockGesture.MOVE
                             }
                             transientDxPx = 0f
+                            // T2a (TR-3): only EDGE trims enter scrub mode.
+                            if (gestureMode != AudioBlockGesture.MOVE) {
+                                trimScrubActiveAction(true)
+                            }
                         },
                         onDrag = { change, amount ->
                             change.consume()
                             transientDxPx += amount.x
+                            // T2a (TR-3): live seek to the dragged edge's
+                            // project time (preview values are recomputed
+                            // during composition; read the latest through
+                            // the drag's own delta instead: head edge =
+                            // timeline start after head trim, tail edge =
+                            // start + span).
+                            val dragDeltaMs = (transientDxPx / (msToDp * density.density))
+                                .roundToInt().toLong()
+                            when (gestureMode) {
+                                AudioBlockGesture.LEFT -> trimScrubAction(
+                                    AudioTrackPlacement.timelineStartAfterHeadTrim(
+                                        track,
+                                        (initialTrimStart + dragDeltaMs)
+                                            .coerceIn(0L, (initialTrimEnd - 250L).coerceAtLeast(0L))
+                                    )
+                                )
+                                AudioBlockGesture.RIGHT -> trimScrubAction(
+                                    initialStart + ((initialTrimEnd + dragDeltaMs)
+                                        .coerceIn(initialTrimStart + 250L, sourceEnd.coerceAtLeast(initialTrimStart + 250L)) -
+                                        initialTrimStart)
+                                )
+                                else -> Unit
+                            }
+                            // T2a (TR-4): bubble readout for the lane-level
+                            // bubble (span derived from the drag delta; the
+                            // final seek above uses the snapped values).
+                            when (gestureMode) {
+                                AudioBlockGesture.LEFT -> {
+                                    val head = (initialTrimStart + dragDeltaMs)
+                                        .coerceIn(0L, (initialTrimEnd - 250L).coerceAtLeast(0L))
+                                    val span = (initialTrimEnd - head).coerceAtLeast(250L)
+                                    onTrimBubble(
+                                        LaneTrimBubble(
+                                            span,
+                                            span - (initialTrimEnd - initialTrimStart),
+                                            true,
+                                            AudioTrackPlacement.timelineStartAfterHeadTrim(track, head),
+                                            0
+                                        )
+                                    )
+                                }
+                                AudioBlockGesture.RIGHT -> {
+                                    val end = (initialTrimEnd + dragDeltaMs)
+                                        .coerceIn(
+                                            initialTrimStart + 250L,
+                                            sourceEnd.coerceAtLeast(initialTrimStart + 250L)
+                                        )
+                                    val span = (end - initialTrimStart).coerceAtLeast(250L)
+                                    onTrimBubble(
+                                        LaneTrimBubble(
+                                            span,
+                                            span - (initialTrimEnd - initialTrimStart),
+                                            false,
+                                            initialStart + span,
+                                            0
+                                        )
+                                    )
+                                }
+                                else -> Unit
+                            }
                         },
                         onDragEnd = {
                             val changeMs = (transientDxPx / (msToDp * density.density)).roundToInt().toLong()
@@ -4781,10 +5200,29 @@ private fun AudioTrackLaneRow(
                                 }
                                 AudioBlockGesture.NONE -> Unit
                             }
+                            // T2a (TR-3): final seek to the (snapped)
+                            // dragged edge, then exit scrub mode.
+                            when (gestureMode) {
+                                AudioBlockGesture.LEFT -> trimScrubAction(previewStart)
+                                AudioBlockGesture.RIGHT -> trimScrubAction(previewStart + displayedSpanMs)
+                                else -> Unit
+                            }
+                            if (gestureMode == AudioBlockGesture.LEFT ||
+                                gestureMode == AudioBlockGesture.RIGHT
+                            ) {
+                                trimScrubActiveAction(false)
+                            }
+                            onTrimBubble(null)
                             transientDxPx = 0f
                             gestureMode = AudioBlockGesture.NONE
                         },
                         onDragCancel = {
+                            if (gestureMode == AudioBlockGesture.LEFT ||
+                                gestureMode == AudioBlockGesture.RIGHT
+                            ) {
+                                trimScrubActiveAction(false)
+                            }
+                            onTrimBubble(null)
                             transientDxPx = 0f
                             gestureMode = AudioBlockGesture.NONE
                         }
@@ -4812,6 +5250,7 @@ private fun AudioTrackLaneRow(
             Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
             Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
         }
+
         Box(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).zIndex(5f)) {
             TimelineLaneIdentity(
                 when (track.kind) {

@@ -84,6 +84,42 @@ internal fun timelineTrimEndForOutputDeltaMs(
     return closestBoundary(low, if (low > minEnd) low - 1L else low, target, ::outputDuration)
 }
 
+/**
+ * T2a (TR-4): duration readout formatting for the trim bubble. Seconds with
+ * one decimal, e.g. 3500ms -> "3.5s". Negative/invalid input clamps to 0.
+ */
+internal fun formatTrimDuration(durationMs: Long): String {
+    val tenths = (durationMs.coerceAtLeast(0L) + 50L) / 100L
+    return "${tenths / 10}.${tenths % 10}s"
+}
+
+/**
+ * T2a (TR-4): should the trim bubble extend LEFT from its edge anchor
+ * (instead of right) so it stays inside the visible window?
+ * - End edge: always — the bubble extends back over the clip.
+ * - Start edge: only when the edge sits in the right half of the window
+ *   (otherwise it extends right, over the clip).
+ * An empty/unknown window (end <= start) falls back to inward anchoring
+ * (start edge extends right, end edge extends left).
+ */
+internal fun trimBubbleAnchorLeft(
+    edgePx: Float,
+    visibleWindowPx: Pair<Int, Int>,
+    isStartEdge: Boolean
+): Boolean {
+    if (!isStartEdge) return true
+    val (startPx, endPx) = visibleWindowPx
+    if (endPx <= startPx) return false
+    return edgePx > (startPx + endPx) / 2f
+}
+
+/** T2a (TR-4): signed delta for the trim bubble, e.g. +500ms -> "+0.5s". */
+internal fun formatTrimDelta(deltaMs: Long): String {
+    if (deltaMs == 0L) return "0.0s"
+    val sign = if (deltaMs > 0L) "+" else "-"
+    return sign + formatTrimDuration(if (deltaMs > 0L) deltaMs else -deltaMs)
+}
+
 /** Convert an 8 dp hit radius into milliseconds, with safe bounds for invalid or extreme scales. */
 internal fun beatSnapThresholdMs(msToDp: Float, density: Float): Long {
     val pixelsPerMs = msToDp * density

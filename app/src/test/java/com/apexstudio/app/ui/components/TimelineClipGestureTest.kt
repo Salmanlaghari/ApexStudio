@@ -91,36 +91,63 @@ class TimelineClipGestureTest {
     }
 
     @Test
-    fun longPressOpensMenuBeforeAndAfterSelectionRecompositionAndActionsReachCallbacks() {
+    fun longPressOnMainClipShowsNoPopupMenu() {
+        // T2a (SEL-9): the main-track long-press popup menu is deleted.
+        // Long-press now means pickup (see longPressDragReordersMainClip);
+        // a stationary long-press must not surface menu items.
         val selected = mutableStateOf<String?>(null)
-        var speedOpens = 0
-        var trimOpens = 0
         composeRule.setContent {
             timeline(
                 selectedClipId = selected.value,
                 onSelectClip = { selected.value = it },
-                onOpenSpeed = { speedOpens++ },
-                onOpenTrim = { trimOpens++ },
             )
         }
 
-        // Long-press on an unselected clip selects it and opens its menu.
         composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true).performTouchInput { longClick() }
-        composeRule.onNodeWithText("Speed").assertExists().performClick()
-        composeRule.runOnIdle {
-            assertEquals("clip-a", selected.value)
-            assertEquals(1, speedOpens)
-        }
+        composeRule.waitForIdle()
 
-        // Selection has now recomposed the row; long-press must still own the
-        // gesture and expose the same menu on an already-selected clip.
-        composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true).performTouchInput { longClick() }
-        composeRule.onNodeWithText("Trim").assertExists().performClick()
-        composeRule.runOnIdle { assertEquals(1, trimOpens) }
+        composeRule.onNodeWithText("Split at playhead").assertDoesNotExist()
+        composeRule.onNodeWithText("Speed").assertDoesNotExist()
+        composeRule.onNodeWithText("Trim").assertDoesNotExist()
     }
 
     @Test
-    fun selectedClipDirectDragReordersWithoutOpeningLongPressMenu() {
+    fun longPressDragReordersMainClip() {
+        // T2a (MV-1): main-track move uses the same long-press pickup as
+        // overlays.
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+
+        val first = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
+        val firstBounds = first.fetchSemanticsNode().boundsInRoot
+        val nextBounds = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val distancePx = nextBounds.center.x - firstBounds.center.x + firstBounds.width / 2f
+        first.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(distancePx, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            assertEquals("first=$firstBounds next=$nextBounds distance=$distancePx", listOf("clip-b", "clip-a"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun selectedClipBodyDragDoesNotReorder() {
+        // T2a (MV-1): the selected clip's plain body drag was removed in
+        // favour of long-press pickup — an ordinary drag must NOT reorder
+        // (it falls through to timeline scroll/scrub).
         var reorderedIds: List<String>? = null
         composeRule.setContent {
             timeline(
@@ -130,8 +157,6 @@ class TimelineClipGestureTest {
             )
         }
 
-        // Move the first selected clip past the second clip's center. This is
-        // an ordinary drag (no long-press delay), and should use direct reorder.
         val first = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
         val firstBounds = first.fetchSemanticsNode().boundsInRoot
         val nextBounds = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
@@ -143,10 +168,8 @@ class TimelineClipGestureTest {
         composeRule.waitForIdle()
 
         composeRule.runOnIdle {
-            assertEquals("first=$firstBounds next=$nextBounds distance=$distancePx", listOf("clip-b", "clip-a"), reorderedIds)
+            assertEquals("body drag must not reorder", null, reorderedIds)
         }
-        composeRule.onNodeWithText("Speed").assertDoesNotExist()
-        composeRule.onNodeWithText("Trim").assertDoesNotExist()
     }
 
     @Test

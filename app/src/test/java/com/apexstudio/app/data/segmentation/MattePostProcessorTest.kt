@@ -88,6 +88,19 @@ class MattePostProcessorTest {
     }
 
     @Test
+    fun `featherBand defends against negative and non-finite direct input`() {
+        // Callers sanitize first, but a direct call must never produce
+        // a degenerate band: negative clamps to the narrowest band,
+        // NaN falls back to the default band.
+        val (nLow, nHigh) = MattePostProcessor.featherBand(-3f)
+        assertEquals(0.49f, nLow, 0.001f)
+        assertEquals(0.51f, nHigh, 0.001f)
+        val (dLow, dHigh) = MattePostProcessor.featherBand(Float.NaN)
+        assertEquals(MattePostProcessor.ALPHA_LOW, dLow, 0.001f)
+        assertEquals(MattePostProcessor.ALPHA_HIGH, dHigh, 0.001f)
+    }
+
+    @Test
     fun `zero feather narrows the band to a near-hard edge`() {
         val (low, high) = MattePostProcessor.featherBand(0f)
         assertEquals(0.49f, low, 0.001f)

@@ -19,6 +19,13 @@ class BeautySettingsTest {
     }
 
     @Test
+    fun tinyResidualValue_stillCountsAsDefault() {
+        // Slider/coercion residue below the epsilon must not resurrect
+        // the effect node.
+        assertTrue(BeautySettings(skinSmooth = 1e-7f).isDefault)
+    }
+
+    @Test
     fun anyNonZeroValue_isNotDefault() {
         assertFalse(BeautySettings(skinSmooth = 0.1f).isDefault)
         assertFalse(BeautySettings(whiten = 0.1f).isDefault)

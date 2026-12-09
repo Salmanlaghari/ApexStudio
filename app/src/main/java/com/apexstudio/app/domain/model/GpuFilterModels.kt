@@ -1,6 +1,7 @@
 package com.apexstudio.app.domain.model
 
 import kotlinx.serialization.Serializable
+import kotlin.math.abs
 
 /** Serializable GPU color/effect configuration shared by domain, preview and export. */
 @Serializable
@@ -46,9 +47,17 @@ data class BeautySettings(
     val whiten: Float = 0f,
     val eyeSharpen: Float = 0f
 ) {
+    // Epsilon comparison (unlike the exact comparisons used by the rest of
+    // GpuFilterConfig): beauty values pass through slider/coercion math, and
+    // a residual ~1e-7 must still count as "no beauty" so the effect node
+    // is skipped entirely.
     val isDefault: Boolean
-        get() = skinSmooth == 0f && whiten == 0f && eyeSharpen == 0f
+        get() = abs(skinSmooth) < BEAUTY_EPSILON &&
+            abs(whiten) < BEAUTY_EPSILON &&
+            abs(eyeSharpen) < BEAUTY_EPSILON
 }
+
+private const val BEAUTY_EPSILON = 1e-6f
 
 @Serializable
 data class GpuFilterConfig(

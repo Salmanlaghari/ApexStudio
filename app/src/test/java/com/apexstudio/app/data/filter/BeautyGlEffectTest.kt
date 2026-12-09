@@ -1,6 +1,7 @@
 package com.apexstudio.app.data.filter
 
 import com.apexstudio.app.domain.model.BeautySettings
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -53,5 +54,16 @@ class BeautyGlEffectTest {
         assertTrue(shader.contains("uniform float uFacePresent"))
         assertTrue(shader.contains("uniform vec4 uFaceBounds"))
         assertTrue(shader.contains("uFacePresent < 0.5"))
+    }
+
+    @Test
+    fun shader_neverUsesInvertedSmoothstep() {
+        // smoothstep(edge0 > edge1) is undefined behaviour in GLSL ES; the
+        // masks must be written as 1.0 - smoothstep(lo, hi, x).
+        val shader = BeautyGlEffect.FRAGMENT_SHADER
+        assertFalse(shader.contains("smoothstep(1.05, 0.8"))
+        assertFalse(shader.contains("smoothstep(1.0, 0.4"))
+        assertTrue(shader.contains("1.0 - smoothstep(0.8, 1.05, faceDist)"))
+        assertTrue(shader.contains("1.0 - smoothstep(0.4, 1.0, dl)"))
     }
 }

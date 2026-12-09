@@ -168,6 +168,14 @@ class BeautyGlEffect(
                 return dot(c, vec3(0.299, 0.587, 0.114));
             }
 
+            // Bilateral weights: spatial falloff exp(-d^2 * SPATIAL_FALLOFF)
+            // gives a 1-texel neighbour ~0.45 weight; the range term
+            // exp(-dc^2 / RANGE_DENOM) uses 2*sigma_r^2 with sigma_r = 0.12,
+            // so taps differing by more than ~0.12 in RGB contribute almost
+            // nothing — that is what preserves edges while smoothing skin.
+            const float SPATIAL_FALLOFF = 0.8;
+            const float RANGE_DENOM = 0.0288;
+
             void main() {
                 vec4 src = texture2D(uTexSampler, vTextureCoord);
                 if (uFacePresent < 0.5) {
@@ -186,10 +194,16 @@ class BeautyGlEffect(
                     max((uFaceBounds.w - uFaceBounds.y) * 0.5, 0.001)
                 );
                 float faceDist = length((vTextureCoord - faceCenter) / faceRadii);
-                float faceMask = smoothstep(1.05, 0.8, faceDist);
+                // Written as 1.0 - smoothstep(lo, hi, x): smoothstep with
+                // edge0 > edge1 is undefined behaviour in GLSL ES.
+                float faceMask = 1.0 - smoothstep(0.8, 1.05, faceDist);
 
-                // Skin chroma mask (YCbCr box, soft edges) so hair and
-                // background inside the ellipse are never smoothed.
+                // Skin chroma mask so hair and background inside the ellipse
+                // are never smoothed. The box is a feathered hull around the
+                // widely used YCbCr skin-tone cluster (Cb ~0.30..0.50,
+                // Cr ~0.52..0.68 in normalized, 0.5-centred coordinates):
+                // fully inside at Cb 0.31..0.43 / Cr 0.54..0.68, feathered
+                // ~0.05 beyond the cluster on each side.
                 float y = luma(color);
                 float cb = 0.564 * (color.b - y) + 0.5;
                 float cr = 0.713 * (color.r - y) + 0.5;
@@ -205,9 +219,9 @@ class BeautyGlEffect(
                     for (int j = -1; j <= 1; j++) {
                         vec2 off = vec2(float(i), float(j));
                         vec3 tap = texture2D(uTexSampler, vTextureCoord + off * uTexel).rgb;
-                        float ws = exp(-dot(off, off) * 0.8);
+                        float ws = exp(-dot(off, off) * SPATIAL_FALLOFF);
                         float dc = distance(tap, color);
-                        float wr = exp(-(dc * dc) / 0.0288);
+                        float wr = exp(-(dc * dc) / RANGE_DENOM);
                         float w = ws * wr;
                         sum += tap * w;
                         wsum += w;
@@ -218,11 +232,20 @@ class BeautyGlEffect(
                 color = mix(color, bilateral, clamp(mask * uSkinSmooth * edgeFactor, 0.0, 1.0));
 
                 // Whiten: lift masked skin toward white, slight desaturation.
+                // The 1.15x gain + 0.06 bias brightens mid-tone skin without
+                // clipping highlights; the 15% desaturation counteracts the
+                // saturated orange cast a pure lift would produce.
                 vec3 lifted = clamp(color * 1.15 + 0.06, 0.0, 1.0);
                 color = mix(color, lifted, clamp(mask * uWhiten, 0.0, 1.0));
                 color = mix(color, vec3(luma(color)), clamp(0.15 * uWhiten * mask, 0.0, 1.0));
 
-                // Eye sharpen: unsharp mask inside small ellipses at the eyes.
+                // Eye sharpen: unsharp mask inside small ellipses at the
+                // eyes. The blur is a 4-tap cross at a 2-texel offset — a
+                // cheap approximation of a small blur kernel; strength 1.5
+                // balances visible detail against haloing; the ellipse
+                // radius (10% of face width) covers eye + lashes. Written
+                // as 1.0 - smoothstep(lo, hi, x): smoothstep with
+                // edge0 > edge1 is undefined behaviour in GLSL ES.
                 vec3 blur = (
                     texture2D(uTexSampler, vTextureCoord + vec2(uTexel.x * 2.0, 0.0)).rgb +
                     texture2D(uTexSampler, vTextureCoord - vec2(uTexel.x * 2.0, 0.0)).rgb +
@@ -233,7 +256,7 @@ class BeautyGlEffect(
                 vec2 eyeRadii = vec2(0.10 * faceW, 0.10 * faceW * (uTexel.x / max(uTexel.y, 0.000001)));
                 float dl = length((vTextureCoord - uLeftEye) / eyeRadii);
                 float dr = length((vTextureCoord - uRightEye) / eyeRadii);
-                float eyeMask = max(smoothstep(1.0, 0.4, dl), smoothstep(1.0, 0.4, dr));
+                float eyeMask = max(1.0 - smoothstep(0.4, 1.0, dl), 1.0 - smoothstep(0.4, 1.0, dr));
                 color = clamp(color + (color - blur) * (1.5 * uEyeSharpen * eyeMask), 0.0, 1.0);
 
                 gl_FragColor = vec4(color, src.a);

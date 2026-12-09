@@ -83,6 +83,15 @@ object BeautyFaceCache {
 
     fun get(clipId: String): BeautyFaceUniforms? = entries[clipId]?.uniforms
 
+    /**
+     * Source-checked lookup for export paths: returns uniforms only when
+     * the cached entry was detected from exactly [sourceKey], so a stale
+     * entry from a previous source of the same clip can never be applied
+     * to a different input.
+     */
+    fun get(clipId: String, sourceKey: String): BeautyFaceUniforms? =
+        entries[clipId]?.takeIf { it.sourceKey == sourceKey }?.uniforms
+
     fun invalidate(clipId: String) {
         entries.remove(clipId)
     }

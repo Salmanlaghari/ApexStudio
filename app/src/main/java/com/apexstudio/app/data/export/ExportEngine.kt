@@ -250,6 +250,11 @@ class ExportEngine(private val context: Context) {
             com.apexstudio.app.domain.model.BeautySettings(),
         /** Source clip id used for the beauty face-geometry cache lookup. */
         val beautySourceClipId: String? = null,
+        /** Per-clip stabilization settings for selected-clip export; rendered by StabilizationGlEffect. */
+        val stabilization: com.apexstudio.app.domain.model.StabilizationSettings =
+            com.apexstudio.app.domain.model.StabilizationSettings(),
+        /** Source clip id used for the stabilization track cache lookup. */
+        val stabilizationSourceClipId: String? = null,
         val adjustments: com.apexstudio.app.domain.model.VideoAdjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
         /** Fixed non-AI effect; resolved by the same catalog/shader as the video decoder preview. */
         val projectVideoEffectId: String? = null,
@@ -478,6 +483,31 @@ class ExportEngine(private val context: Context) {
                                 .resolvePlayableUri(context, beautyClip.uri).toString()
                             com.apexstudio.app.data.frame.AndroidFreezeFrameDecoder(context)
                                 .decode(playableUri, beautyClip.trimStartMs + beautySpanMs / 2L)
+                        }
+                    }
+                    // Stabilization: run gyro analysis for every
+                    // stabilization-enabled clip before effect lists are
+                    // built (prepare() is awaited sequentially in this
+                    // coroutine, like beauty above). Unlike beauty,
+                    // stabilization FAILS CLOSED: an enabled clip with no
+                    // usable gyro data stops the export rather than
+                    // silently exporting unstabilized footage.
+                    for (stabClip in clips) {
+                        if (!stabClip.stabilization.enabled) continue
+                        com.apexstudio.app.data.stabilization.StabilizationCache.prepare(
+                            stabClip.id, stabClip.uri
+                        ) {
+                            com.apexstudio.app.data.stabilization.AndroidStabilizationSource
+                                .open(context, stabClip.uri)
+                        }
+                        if (com.apexstudio.app.data.stabilization.StabilizationCache
+                                .availability(stabClip.id, stabClip.uri) !=
+                            com.apexstudio.app.data.stabilization.StabilizationAvailability.AVAILABLE
+                        ) {
+                            throw IllegalStateException(
+                                "Stabilization is enabled on '${stabClip.name}' but the video has " +
+                                    "no usable gyro data; disable stabilization on that clip to export."
+                            )
                         }
                     }
                     val verifiedDownloadedFxEffect =
@@ -714,6 +744,8 @@ class ExportEngine(private val context: Context) {
                             // and before project-wide grading and FX. The
                             // source-checked lookup guarantees the geometry
                             // was detected from this clip's current source.
+                            com.apexstudio.app.data.effect.StabilizationGlEffectFactory
+                                .createForExport(clip)?.let { add(it) }
                             com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
                                 clip.gpuFilterConfig.beauty,
                                 com.apexstudio.app.data.ar.BeautyFaceCache.get(clip.id, clip.uri)
@@ -1343,6 +1375,25 @@ class ExportEngine(private val context: Context) {
                             .decode(playableUri, config.trimStartMs + beautySpanMs / 2L)
                     }
                 }
+                // Stabilization: analyze before the effect list is
+                // built; FAILS CLOSED like the project path.
+                val stabClipId = config.stabilizationSourceClipId
+                if (config.stabilization.enabled && stabClipId != null) {
+                    com.apexstudio.app.data.stabilization.StabilizationCache.prepare(
+                        stabClipId, inputUri
+                    ) {
+                        com.apexstudio.app.data.stabilization.AndroidStabilizationSource
+                            .open(context, inputUri)
+                    }
+                    require(
+                        com.apexstudio.app.data.stabilization.StabilizationCache
+                            .availability(stabClipId, inputUri) ==
+                            com.apexstudio.app.data.stabilization.StabilizationAvailability.AVAILABLE
+                    ) {
+                        "Stabilization is enabled but this video has no usable gyro data; " +
+                            "export stopped rather than exporting unstabilized footage."
+                    }
+                }
                 require(config.workspaceEffects.size <= 16 && config.workspaceEffects.all { it.hasValidParameters() }) {
                     "Invalid ranged filter or custom grading values; export stopped rather than dropping the edit."
                 }
@@ -1562,6 +1613,10 @@ class ExportEngine(private val context: Context) {
                 }
                 // Beauty bakes after the adjustment stages and before
                 // Viral HDR / FX / AR, matching the preview ordering.
+                com.apexstudio.app.data.effect.StabilizationGlEffectFactory.createForExport(
+                    config.stabilization, config.stabilizationSourceClipId, inputUri,
+                    config.trimStartMs, config.trimEndMs
+                )?.let { videoEffects.add(it) }
                 com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
                     config.beauty,
                     config.beautySourceClipId?.let {

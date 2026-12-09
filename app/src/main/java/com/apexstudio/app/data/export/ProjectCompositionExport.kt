@@ -167,6 +167,9 @@ internal fun projectCompositionUnsupportedReason(
         if (clip.videoCrop.sanitized() != clip.videoCrop) {
             return "Video clip '${clip.name}' has an invalid crop edit."
         }
+        projectStabilizationUnsupportedReason(clip.stabilization)?.let { reason ->
+            return "Video clip '${clip.name}' has $reason"
+        }
         clip.faceCropTrack?.let { track ->
             if (!clip.videoCrop.isFullFrame) {
                 return "Video clip '${clip.name}' combines a dynamic face-crop track with a static crop; clear one crop before exporting."
@@ -301,6 +304,14 @@ internal fun projectGpuFilterUnsupportedReason(config: GpuFilterConfig): String?
             com.apexstudio.app.data.filter.StylisticEffectType.SHARPEN
         )
     ) return "a GPU-only per-clip stylistic effect that project export cannot render."
+    return null
+}
+
+/** Reject malformed persisted stabilization values instead of dropping them. */
+internal fun projectStabilizationUnsupportedReason(
+    settings: com.apexstudio.app.domain.model.StabilizationSettings
+): String? {
+    if (settings.sanitized() != settings) return "an invalid stabilization edit."
     return null
 }
 

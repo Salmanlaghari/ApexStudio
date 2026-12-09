@@ -254,6 +254,9 @@ fun EditorViewModel.startExport(
             gpuFilterConfig = selectedGpuFilterConfig,
             beauty = selectedGpuFilterConfig.beauty,
             beautySourceClipId = selected?.id,
+            stabilization = selected?.stabilization
+                ?: com.apexstudio.app.domain.model.StabilizationSettings(),
+            stabilizationSourceClipId = selected?.id,
             projectVideoEffectId = selected?.takeIf { it.type == ClipType.VIDEO }?.projectVideoEffectId,
             workspaceEffects = selected?.workspaceEffects.orEmpty(),
             videoCrop = selected?.videoCrop,

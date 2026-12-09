@@ -60,6 +60,9 @@ fun GpuVideoFilterPanel(
     onBeautyChange: (com.apexstudio.app.domain.model.BeautySettings) -> Unit = {
         onConfigChange(config.copy(beauty = it))
     },
+    stabilization: com.apexstudio.app.domain.model.StabilizationSettings =
+        com.apexstudio.app.domain.model.StabilizationSettings(),
+    onStabilizationChange: (com.apexstudio.app.domain.model.StabilizationSettings) -> Unit = {},
     onApplyBeautyToAll: () -> Unit = {},
     onToggleCompare: () -> Unit,
     onSplitPositionChange: (Float) -> Unit,
@@ -852,6 +855,14 @@ fun GpuVideoFilterPanel(
                     beauty = config.beauty,
                     onBeautyChange = onBeautyChange,
                     onApplyToAllClips = onApplyBeautyToAll
+                )
+
+                // Stabilization (Wave 3): gyro-based; lives on the clip
+                // (not in GpuFilterConfig) and is wired separately.
+                StabilizationPanel(
+                    clip = selectedClip,
+                    settings = stabilization,
+                    onSettingsChange = onStabilizationChange
                 )
             }
         }

@@ -345,7 +345,12 @@ data class MediaClip(
     // Both default to null so older project JSON deserialises unchanged,
     // and ordinary photo clips are unaffected.
     val frozenSourceUri: String? = null,
-    val frozenAtSourceTimeMs: Long? = null
+    val frozenAtSourceTimeMs: Long? = null,
+    // Video stabilization (Wave 3): per-clip gyro-based stabilization.
+    // Default = disabled, so older project JSONs without this field
+    // deserialise unchanged. The analyzed correction track itself is
+    // runtime-only (StabilizationCache) and never serialized.
+    val stabilization: StabilizationSettings = StabilizationSettings()
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze
@@ -879,6 +884,31 @@ enum class SpeedCurve {
 data class BackgroundRemovalSettings(
     val enabled: Boolean = false
 )
+
+/**
+ * Per-clip video stabilization settings (Wave 3, gyro path).
+ * Persisted on [MediaClip.stabilization].
+ *
+ * Stabilization is computed from gyro/motion metadata embedded in the
+ * source video (GoPro GPMF today). A clip whose source has no usable
+ * gyro data can never be stabilized — the UI disables the toggle for
+ * such clips and export fails closed if it is somehow enabled.
+ * [smoothness] 0..1 controls the smoothing window of the camera path
+ * (higher = smoother/slower path, more crop headroom consumed).
+ */
+@Serializable
+data class StabilizationSettings(
+    val enabled: Boolean = false,
+    val smoothness: Float = 0.5f
+) {
+    /** Clamped copy: smoothness is finite 0..1 (NaN falls back to the default). */
+    fun sanitized(): StabilizationSettings = copy(
+        smoothness = if (smoothness.isFinite()) smoothness.coerceIn(0f, 1f) else 0.5f
+    )
+
+    val isDefault: Boolean
+        get() = this == StabilizationSettings()
+}
 
 /**
  * Background replace mode (PR-G): what replaces the background

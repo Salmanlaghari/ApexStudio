@@ -168,6 +168,29 @@ private fun EditorViewModel.commitManualLutSettings(recordUndo: Boolean) {
     val project = snapshot.project ?: return
     val intensity = snapshot.filterIntensity.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
     val next = com.apexstudio.app.domain.model.ProjectLutSettings(filterId, intensity)
+
+    // Grade target: a layer stores its LUT directly; "Original" (null filter)
+    // clears the layer LUT instead of persisting an explicit-original snapshot.
+    val targetId = snapshot.gradeTargetLayerId
+    val targetLayer = targetId?.let { id -> project.adjustmentLayers.firstOrNull { it.id == id } }
+    if (targetLayer != null) {
+        val nextLayerLut = next.takeIf { it.filterId != null }
+        if (targetLayer.lut == nextLayerLut) return
+        if (recordUndo) pushUndo()
+        _state.update { state ->
+            val currentProject = state.project ?: return@update state
+            state.copy(
+                project = currentProject.copy(
+                    adjustmentLayers = currentProject.adjustmentLayers.map { layer ->
+                        if (layer.id == targetId) layer.copy(lut = nextLayerLut) else layer
+                    }
+                )
+            )
+        }
+        persistProject()
+        return
+    }
+
     val effectiveBefore = effectiveProjectLutSettings(project)
     if (effectiveBefore == next) return
 

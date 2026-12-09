@@ -2285,6 +2285,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
             vm.moveTextMaskKeyframe(clipId, overlayId, kfId, newTimeMs)
         },
         onSetZoom = { zoom -> vm.setTimelineZoom(zoom) },
+        onAddAdjustmentLayer = { vm.addAdjustmentLayer() },
+        onSelectAdjustmentLayer = { id -> vm.selectAdjustmentLayer(id) },
+        onMoveAdjustmentLayer = { id, offsetMs -> vm.moveAdjustmentLayer(id, offsetMs) },
+        onTrimAdjustmentLayer = { id, offsetMs, durationMs -> vm.setAdjustmentLayerRange(id, offsetMs, durationMs) },
         playerPositionFlow = vm.playerPositionFlow,
         onOpenSpeed = { vm.openSpeedPanel() },
         onOpenTrim = { vm.openTrimPanel() },

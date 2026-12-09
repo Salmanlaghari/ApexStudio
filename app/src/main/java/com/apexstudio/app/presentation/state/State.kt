@@ -21,6 +21,14 @@ data class EditorState(
     val zoomLevel: Float = 1f,
     val selectedTool: EditorTool = EditorTool.TRIM,
     val selectedClipId: String? = null,
+    /** Selected adjustment layer on the dedicated lane; mutually exclusive with clip selection. */
+    val selectedAdjustmentLayerId: String? = null,
+    /**
+     * Grade-editing target: null = project-wide grade; otherwise the id of the
+     * adjustment layer whose LUT/adjustments/Color Studio grade the existing
+     * panels edit. Mirrors follow the target (see EditorAdjustmentLayerController).
+     */
+    val gradeTargetLayerId: String? = null,
     val selectedClipIds: Set<String> = emptySet(),
     val multiSelectMode: Boolean = false,
     val canUndo: Boolean = false,

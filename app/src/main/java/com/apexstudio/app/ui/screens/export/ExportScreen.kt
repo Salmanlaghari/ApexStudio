@@ -1160,7 +1160,9 @@ private fun HdVideoOptionContent(
         Text("AI upscale works on sources up to 640×360 (portrait 360×640), 5 minutes and 30 fps. Larger sources get colour enhance only.", color = ApexPalette.TextTertiary, fontSize = 9.sp, maxLines = 3)
         unavailableReason?.let { Text(it, color = ApexPalette.Danger, fontSize = 9.sp, maxLines = 2) }
         if (checked && unavailableReason == null) {
-            (sessionNote ?: advisoryNote)?.let { Text(it, color = ApexPalette.NeonCyan, fontSize = 9.sp, maxLines = 3, modifier = Modifier.testTag("hd_video_note")) }
+            // Advisory note is probed for the currently selected clip, so it wins over the
+            // session note (which describes the last completed export and may be stale).
+            (advisoryNote ?: sessionNote)?.let { Text(it, color = ApexPalette.NeonCyan, fontSize = 9.sp, maxLines = 3, modifier = Modifier.testTag("hd_video_note")) }
             effectNote?.let { Text(it, color = ApexPalette.TextTertiary, fontSize = 9.sp, maxLines = 2) }
         }
     }

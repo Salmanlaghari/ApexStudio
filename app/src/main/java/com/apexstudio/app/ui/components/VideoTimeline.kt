@@ -2822,11 +2822,21 @@ private fun TimelineVideoLayerRow(
         clips.filter { it.trackIndex !in hiddenLayerIndices }
     } else clips
     val allGroupedClipsHidden = groupedOverlayLane && clips.isNotEmpty() && visibleClips.isEmpty()
+    val laneDensity = LocalDensity.current
+    // T2a (TR-4): bubble hoisted to the lane root (Kilo re-review, PR
+    // #373) — same LaneTrimBubble pattern as the text/sticker/audio
+    // lanes, rendered outside the lane's column.
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
+    // Y of the filmstrip's top within the lane: column padding (4) plus
+    // the grouped lane's header when present.
+    val bubbleTopYDp = 4 + (if (groupedOverlayLane) OVERLAY_LANE_HEADER_HEIGHT_DP else 0) - 20
+    Box(modifier = modifier) {
     // Readable filmstrip with a source name and keyframe strip. In grouped
     // mode the header reserves space for the real add action, even when no
     // overlay clips exist yet.
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .background(if (isHidden || allGroupedClipsHidden) Color(0xFF111827) else Color(0xFF0A1B2D))
             .padding(vertical = 4.dp)
     ) {
@@ -2923,9 +2933,6 @@ private fun TimelineVideoLayerRow(
                 // next event accumulates drift on speed-ramped clips.
                 var trimStartRequestedDxPx by remember(clip.id) { mutableFloatStateOf(0f) }
                 var trimEndRequestedDxPx by remember(clip.id) { mutableFloatStateOf(0f) }
-                // T2a (TR-4): (newDurationMs, deltaMs, isStartEdge) while a
-                // trim handle is dragging; null otherwise.
-                var trimReadout by remember(clip.id) { mutableStateOf<Triple<Long, Long, Boolean>?>(null) }
                 val trimScrubAction by rememberUpdatedState(onScrub)
                 val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
                 val density = LocalDensity.current
@@ -3183,10 +3190,12 @@ private fun TimelineVideoLayerRow(
                                                 // edge's PROJECT time (head trim shifts the
                                                 // clip's project start by the output shift).
                                                 trimScrubAction(clip.timelineOffsetMs + outputShiftMs)
-                                                trimReadout = Triple(
+                                                laneTrimBubble = LaneTrimBubble(
                                                     newDurationMs,
                                                     newDurationMs - clip.effectiveDurationMs(),
-                                                    true
+                                                    true,
+                                                    clip.timelineOffsetMs + outputShiftMs,
+                                                    bubbleTopYDp
                                                 )
                                             },
                                             onDragEnd = {
@@ -3199,7 +3208,7 @@ private fun TimelineVideoLayerRow(
                                                 // Final seek to the edge, then exit scrub mode.
                                                 trimScrubAction(clip.timelineOffsetMs + outputShiftMs)
                                                 trimScrubActiveAction(false)
-                                                trimReadout = null
+                                                laneTrimBubble = null
                                                 trimStartRequestedDxPx = 0f
                                                 trimStartDxPx = 0f
                                                 if (newStart != clip.trimStartMs) {
@@ -3208,7 +3217,7 @@ private fun TimelineVideoLayerRow(
                                             },
                                             onDragCancel = {
                                                 trimScrubActiveAction(false)
-                                                trimReadout = null
+                                                laneTrimBubble = null
                                                 trimStartRequestedDxPx = 0f
                                                 trimStartDxPx = 0f
                                             }
@@ -3240,10 +3249,12 @@ private fun TimelineVideoLayerRow(
                                                 // T2a (TR-3): end edge's project time =
                                                 // clip project start + new output duration.
                                                 trimScrubAction(clip.timelineOffsetMs + newDurationMs)
-                                                trimReadout = Triple(
+                                                laneTrimBubble = LaneTrimBubble(
                                                     newDurationMs,
                                                     newDurationMs - clip.effectiveDurationMs(),
-                                                    false
+                                                    false,
+                                                    clip.timelineOffsetMs + newDurationMs,
+                                                    bubbleTopYDp
                                                 )
                                             },
                                             onDragEnd = {
@@ -3254,7 +3265,7 @@ private fun TimelineVideoLayerRow(
                                                 val newDurationMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs()
                                                 trimScrubAction(clip.timelineOffsetMs + newDurationMs)
                                                 trimScrubActiveAction(false)
-                                                trimReadout = null
+                                                laneTrimBubble = null
                                                 trimEndRequestedDxPx = 0f
                                                 trimEndDxPx = 0f
                                                 if (newEnd != clip.trimEndMs) {
@@ -3263,7 +3274,7 @@ private fun TimelineVideoLayerRow(
                                             },
                                             onDragCancel = {
                                                 trimScrubActiveAction(false)
-                                                trimReadout = null
+                                                laneTrimBubble = null
                                                 trimEndRequestedDxPx = 0f
                                                 trimEndDxPx = 0f
                                             }
@@ -3294,32 +3305,6 @@ private fun TimelineVideoLayerRow(
                             .fillMaxSize()
                             .testTag("timeline-keyframe-layer-overlay-${clip.id}")
                     )
-
-                    // T2a (TR-4): duration bubble above the dragged edge.
-                    trimReadout?.let { (newDurationMs, deltaMs, isStartEdge) ->
-                        TrimDurationBubble(
-                            durationMs = newDurationMs,
-                            deltaMs = deltaMs,
-                            // End edge already extends left via TopEnd;
-                            // a start edge in the viewport's right half
-                            // also extends left so the bubble stays on
-                            // screen (TR-4 viewport clamping).
-                            anchorLeft = isStartEdge && trimBubbleAnchorLeft(
-                                clip.timelineOffsetMs * msToDp * density.density + trimStartDxPx,
-                                visibleWindowProvider(),
-                                isStartEdge = true
-                            ),
-                            modifier = Modifier
-                                .align(if (isStartEdge) Alignment.TopStart else Alignment.TopEnd)
-                                .offset(
-                                    x = with(density) {
-                                        (if (isStartEdge) trimStartDxPx else trimEndDxPx).toDp()
-                                    },
-                                    y = (-20).dp
-                                )
-                                .zIndex(50f)
-                        )
-                    }
                 }
             }
             if (!groupedOverlayLane) {
@@ -3328,6 +3313,22 @@ private fun TimelineVideoLayerRow(
                 }
             }
         }
+    }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level.
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * laneDensity.density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 /**
@@ -4318,7 +4319,7 @@ private fun TimelineVideoTrack(
                         ),
                         modifier = Modifier
                             .offset(x = edgeOffsetDp, y = (-20).dp)
-                            .zIndex(200f)
+                            .zIndex(50f)
                     )
                 }
 

@@ -95,6 +95,8 @@ fun TimelineAdjustmentLane(
     // and show the duration bubble, like every other lane's trims.
     onScrub: (Long) -> Unit = {},
     onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
@@ -142,7 +144,12 @@ fun TimelineAdjustmentLane(
             TrimDurationBubble(
                 durationMs = bubble.durationMs,
                 deltaMs = bubble.deltaMs,
-                anchorLeft = !bubble.isStartEdge,
+                anchorLeft = trimBubbleAnchorLeft(
+                    (if (bubble.isStartEdge) bubble.offsetMs
+                    else bubble.offsetMs + bubble.durationMs) * msToDp * density,
+                    visibleWindowProvider(),
+                    isStartEdge = bubble.isStartEdge
+                ),
                 modifier = Modifier
                     .offset(
                         x = ((if (bubble.isStartEdge) bubble.offsetMs

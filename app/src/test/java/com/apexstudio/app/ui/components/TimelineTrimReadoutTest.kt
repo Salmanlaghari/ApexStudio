@@ -27,22 +27,28 @@ class TimelineTrimReadoutTest {
     fun deltaFormatsSigned() {
         assertEquals("+0.5s", formatTrimDelta(500L))
         assertEquals("-0.5s", formatTrimDelta(-500L))
-        assertEquals("±0.0s", formatTrimDelta(0L))
+        assertEquals("0.0s", formatTrimDelta(0L))
         assertEquals("+3.5s", formatTrimDelta(3_500L))
     }
 
     @Test
-    fun bubbleAnchorsLeftOnlyInRightHalfOfWindow() {
+    fun startEdgeBubbleAnchorsLeftOnlyInRightHalfOfWindow() {
         val window = 100 to 500 // centre = 300
-        assertFalse(trimBubbleAnchorLeft(100f, window))
-        assertFalse(trimBubbleAnchorLeft(299f, window))
-        assertTrue(trimBubbleAnchorLeft(301f, window))
-        assertTrue(trimBubbleAnchorLeft(500f, window))
+        assertFalse(trimBubbleAnchorLeft(100f, window, isStartEdge = true))
+        assertFalse(trimBubbleAnchorLeft(299f, window, isStartEdge = true))
+        assertTrue(trimBubbleAnchorLeft(301f, window, isStartEdge = true))
+        assertTrue(trimBubbleAnchorLeft(500f, window, isStartEdge = true))
     }
 
     @Test
-    fun bubbleNeverAnchorsLeftForUnknownWindow() {
-        assertFalse(trimBubbleAnchorLeft(1_000f, 0 to 0))
-        assertFalse(trimBubbleAnchorLeft(1_000f, 500 to 100))
+    fun endEdgeBubbleAlwaysAnchorsLeft() {
+        assertTrue(trimBubbleAnchorLeft(100f, 100 to 500, isStartEdge = false))
+        assertTrue(trimBubbleAnchorLeft(1_000f, 0 to 0, isStartEdge = false))
+    }
+
+    @Test
+    fun startEdgeBubbleFallsBackToInwardForUnknownWindow() {
+        assertFalse(trimBubbleAnchorLeft(1_000f, 0 to 0, isStartEdge = true))
+        assertFalse(trimBubbleAnchorLeft(1_000f, 500 to 100, isStartEdge = true))
     }
 }

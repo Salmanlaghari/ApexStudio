@@ -221,6 +221,14 @@ fun ContextualBottomToolbar(
     // duplicateAudioTrack when a track is selected).
     onDuplicateText: () -> Unit = {},
     onDuplicateSticker: () -> Unit = {},
+    // Round-2 (TB-3): Freeze in the video clip bar — the engine
+    // (freezeFrameAtPlayhead) existed but was only reachable from the
+    // Edit Pack panel; CapCut puts Freeze in the selected-clip bar.
+    onFreeze: () -> Unit = {},
+    // Freeze needs the playhead inside the selected main video clip
+    // (planFreezeInsert rejects otherwise, and its message surface is
+    // the Edit Pack panel) — render disabled outside, like Split.
+    freezeEnabled: Boolean = false,
     // T3 (TB-9/TB-14): Split renders disabled when the playhead is
     // outside the selected clip (splitClip no-ops in that case too).
     splitEnabled: Boolean = true,
@@ -441,6 +449,15 @@ fun ContextualBottomToolbar(
             // segmentation) — blur / colour / image behind the person.
             add(CtxToolItem("Background", Icons.Default.Person, tint = ApexPalette.NeonCyan, onClick = onBackground))
             add(CtxToolItem("Replace", Icons.Default.Autorenew, tint = ApexPalette.NeonCyan, onClick = onReplace))
+            // Round-2 (TB-3): Freeze — main-track video only (the
+            // freeze engine splits the main clip at the playhead);
+            // overlays keep Properties/Hide/Lock instead.
+            if (!isOverlaySelected) {
+                add(CtxToolItem(
+                    "Freeze", Icons.Default.AcUnit, tint = ApexPalette.NeonCyan,
+                    onClick = onFreeze, enabled = freezeEnabled
+                ))
+            }
             add(CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate))
             add(CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete))
             // Overlay selected: the properties panel (opacity / blend /
@@ -1288,6 +1305,17 @@ fun EditorBottomToolbarSection(
             )
         else -> true
     }
+    // Round-2 (TB-3): Freeze enabled only with the playhead inside
+    // the selected main-track video clip — the same 100ms edge margin
+    // planFreezeInsert enforces (canSplitAtPlayhead's default).
+    val freezeEnabled = selectedClip != null &&
+        selectedClip.type == ClipType.VIDEO && selectedClip.trackIndex == 0 &&
+        run {
+            val start = v1StartBefore(state.project?.clips.orEmpty(), selectedClip.id)
+            com.apexstudio.app.ui.components.canSplitAtPlayhead(
+                start, start + selectedClip.effectiveDurationMs(), state.playerPositionMs
+            )
+        }
     val isLegacyAudioClipSelected = selectedClip?.type == ClipType.AUDIO || selectedClip?.type == ClipType.SFX
     val selectedOverlayLayer =
         selectedClip?.takeIf { it.type == ClipType.OVERLAY }?.trackIndex
@@ -1295,6 +1323,8 @@ fun EditorBottomToolbarSection(
     ContextualBottomToolbar(
         selectionKind = toolbarKind,
         splitEnabled = splitEnabled,
+        freezeEnabled = freezeEnabled,
+        onFreeze = { vm.freezeFrameAtPlayhead() },
         isLegacyAudioClipSelected = isLegacyAudioClipSelected,
         showSelectionToolsInitially = false,
         isPlaying = state.isPlaying,

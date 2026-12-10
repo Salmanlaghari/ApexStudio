@@ -128,6 +128,11 @@ data class EditorState(
     // edited / dragged on the preview.
     val textPanelOpen: Boolean = false,
     val textPanelStartsOnCaptions: Boolean = false,
+    // Consolidated Text sheet (Text FX / Add text / Auto Captions /
+    // Stickers / Draw) behind the toolbar Text entry.
+    val textHubOpen: Boolean = false,
+    // TextPanelTab name the text editor should open on (null = default).
+    val textPanelInitialTab: String? = null,
     val selectedTextOverlayId: String? = null,
     // Set to true while the Trim & Set Points bottom sheet is open.
     val trimPanelOpen: Boolean = false,

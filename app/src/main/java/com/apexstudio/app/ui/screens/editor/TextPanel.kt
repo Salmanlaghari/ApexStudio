@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -79,14 +80,20 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 enum class TextPanelTab {
-    /** Text entry and the real registered font browser. */
-    EDIT,
-    /** Intro/outro, mask, and movement/effects controls. */
-    ANIMATION,
-    /** Real text/design motion templates. */
+    /** Template preset grid with category chips. */
     PRESETS,
-    /** Visual formatting controls separated from text entry. */
+    /** Bundled open-licence font browser (previews the user's words). */
+    EDIT,
+    /** Colour / stroke / shadow / glow / background-pill controls. */
     STYLES,
+    /** Deterministic text FX: style gallery + design/motion combos. */
+    EFFECTS,
+    /** Intro/outro/loop animations, mask, and movement controls. */
+    ANIMATION,
+    /** Speech/thought bubble templates. */
+    BUBBLES,
+    /** Saved text looks (starter set + the user's own). */
+    SAVED_PRESETS,
     CAPTIONS
 }
 
@@ -207,6 +214,12 @@ fun TextPanel(
     // Opens the mask panel (shape/feather/invert) for the selected
     // text overlay; mask keyframes live on the timeline gold strip.
     onOpenTextMask: () -> Unit = {},
+    // Bubbles tab: apply a bubble template / move its tail / remove it.
+    onApplyBubble: (com.apexstudio.app.data.text.TextBubble.BubbleTemplate) -> Unit = {},
+    onBubbleTail: (String) -> Unit = {},
+    onClearBubble: () -> Unit = {},
+    // Presets tab: re-apply a saved look to the selected text item.
+    onApplySavedPreset: (com.apexstudio.app.data.text.SavedTextPreset) -> Unit = {},
     // Adds/removes a real shared text keyframe at the current playhead.
     onToggleTextKeyframe: () -> Unit = {},
     initialTab: TextPanelTab = TextPanelTab.EDIT,
@@ -219,7 +232,7 @@ fun TextPanel(
     val selected = overlays.firstOrNull { it.id == selectedId }
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
     var showCustomColor by remember { mutableStateOf(false) }
-    var selectedCategory by remember { mutableStateOf(TextPresetEngine.categories.first()) }
+    var selectedCategory by remember { mutableStateOf("All") }
     var designMotionQuery by remember { mutableStateOf("") }
     val scrollState = rememberScrollState()
     val settingsContext = LocalContext.current.applicationContext
@@ -270,6 +283,33 @@ fun TextPanel(
 
         Spacer(Modifier.height(6.dp))
 
+        // The words being edited, on top — every tab below restyles
+        // this text live on the video. Multi-line where the item
+        // supports it (bubbles wrap; plain text keeps its line breaks).
+        if (selected != null && activeTab != TextPanelTab.CAPTIONS) {
+            OutlinedTextField(
+                value = selected.text,
+                onValueChange = onTextChange,
+                singleLine = false,
+                minLines = 1,
+                maxLines = 3,
+                placeholder = { Text("Enter text", color = ApexThemeTokens.current.textTertiary) },
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    color = ApexThemeTokens.current.textPrimary,
+                    fontSize = 15.sp
+                ),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = ApexThemeTokens.current.primary,
+                    unfocusedBorderColor = ApexThemeTokens.current.border,
+                    focusedContainerColor = ApexThemeTokens.current.bgElevated,
+                    unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
+                    cursorColor = ApexThemeTokens.current.primary
+                ),
+                modifier = Modifier.fillMaxWidth().testTag("text-content-field")
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+
         // Keep navigation in the panel chrome so it remains reachable while
         // browsing a long font, caption, or preset collection below.
         Row(
@@ -285,13 +325,16 @@ fun TextPanel(
                 TextPanelTab.PRESETS to "Templates",
                 TextPanelTab.EDIT to "Fonts",
                 TextPanelTab.STYLES to "Styles",
-                TextPanelTab.ANIMATION to "Effects",
+                TextPanelTab.EFFECTS to "Effects",
+                TextPanelTab.ANIMATION to "Animations",
+                TextPanelTab.BUBBLES to "Bubbles",
+                TextPanelTab.SAVED_PRESETS to "Presets",
                 TextPanelTab.CAPTIONS to "Auto captions"
             ).forEach { (tab, label) ->
                 val isSel = activeTab == tab
                 Box(
                     modifier = Modifier
-                        .widthIn(min = 92.dp)
+                        .widthIn(min = 76.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (isSel) ApexThemeTokens.current.primary else Color.Transparent)
                         .clickable { activeTab = tab }
@@ -487,7 +530,9 @@ fun TextPanel(
             )
             return@Column
         }
-        if (selected == null) {
+        val galleryTab = activeTab == TextPanelTab.PRESETS || activeTab == TextPanelTab.EFFECTS ||
+            activeTab == TextPanelTab.BUBBLES || activeTab == TextPanelTab.SAVED_PRESETS
+        if (selected == null && !galleryTab) {
             Text(
                 if (activeTab == TextPanelTab.PRESETS) "Start with a sample style" else "2 · Add your words",
                 color = ApexThemeTokens.current.primary,
@@ -536,8 +581,15 @@ fun TextPanel(
             return@Column
         }
 
+        if (selected == null && galleryTab) {
+            Text(
+                "Tap one to add it to the video, then edit the words above.",
+                color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+        }
         Text(
-            if (activeTab == TextPanelTab.PRESETS) "2 · Choose a text style" else "2 · Edit your text",
+            if (galleryTab) "2 · Choose a look" else "2 · Edit your text",
             color = ApexThemeTokens.current.primary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
@@ -551,7 +603,7 @@ fun TextPanel(
         // Mask row: shape/feather/invert for the selected text, edited
         // in the Mask panel. A mask with keyframes shows the gold
         // strip on the timeline text lane (drag diamonds to retime).
-        if (activeTab == TextPanelTab.ANIMATION) Row(
+        if (activeTab == TextPanelTab.ANIMATION && selected != null) Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
@@ -588,6 +640,7 @@ fun TextPanel(
 
         when (activeTab) {
             TextPanelTab.EDIT, TextPanelTab.STYLES -> {
+              if (selected != null) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(end = 4.dp),
@@ -607,32 +660,10 @@ fun TextPanel(
                         }
                     }
                     if (activeTab == TextPanelTab.EDIT) item {
-                        TextFeatureCard("Text & Font") {
-                OutlinedTextField(
-                    value = selected.text,
-                    onValueChange = onTextChange,
-                    singleLine = false,
-                    minLines = 1,
-                    maxLines = 2,
-                    placeholder = { Text("Enter text...", color = ApexThemeTokens.current.textTertiary) },
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        color = ApexThemeTokens.current.textPrimary,
-                        fontSize = 14.sp
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = ApexThemeTokens.current.primary,
-                        unfocusedBorderColor = ApexThemeTokens.current.border,
-                        focusedContainerColor = ApexThemeTokens.current.bgElevated,
-                        unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
-                        cursorColor = ApexThemeTokens.current.primary
-                    ),
-                    modifier = Modifier.fillMaxWidth().testTag("text-content-field")
-                )
-
-                Spacer(Modifier.height(8.dp))
+                        TextFeatureCard("Font") {
 
 
-                // Numerical Font Size Control with - and + buttons and slider (CapCut style)
+                // Numerical font size control with - and + buttons and slider
                 val currentSizeSp = (20f * selected.sizeScale).toInt()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -761,14 +792,26 @@ fun TextPanel(
                                             .padding(horizontal = 6.dp, vertical = 7.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text(
-                                            fontLabel,
-                                            color = if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.textPrimary,
-                                            fontSize = 13.sp,
-                                            fontFamily = chipFont,
-                                            fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
-                                            maxLines = 1
-                                        )
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            // Preview the user's own words in
+                                            // this font, not just its name.
+                                            Text(
+                                                selected.text.ifBlank { fontLabel }.take(14),
+                                                color = if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.textPrimary,
+                                                fontSize = 13.sp,
+                                                fontFamily = chipFont,
+                                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                fontLabel,
+                                                color = ApexThemeTokens.current.textTertiary,
+                                                fontSize = 8.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -822,7 +865,7 @@ fun TextPanel(
 
                 Spacer(Modifier.height(8.dp))
 
-                // Text colour swatches (CapCut popular colors)
+                // Text colour swatches
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Color",
@@ -1254,9 +1297,11 @@ fun TextPanel(
                         }
                     }
                 }
+              }
             }
 
             TextPanelTab.ANIMATION -> {
+              if (selected != null) {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(end = 4.dp),
@@ -1482,11 +1527,104 @@ fun TextPanel(
                         }
                     }
                 }
+              }
             }
 
             TextPanelTab.PRESETS -> {
+                // Templates: category chips + 4-column thumbnail grid.
+                // Tiles render the template definition itself (font,
+                // colours, pill) so the preview is design-accurate.
                 Text(
-                    "CapCut styles  ·  tap to apply a full look",
+                    "Text templates  ·  tap to apply",
+                    color = ApexThemeTokens.current.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Your words and timing stay — only the look changes.",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                // Featured: the 28 Texts presets (same catalogue the
+                // Mega Pack Texts category applies), design-accurate.
+                Text(
+                    "Featured text styles  ·  ${TextStyleGallery.styles.size}",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("text-featured-styles")
+                ) {
+                    items(TextStyleGallery.styles, key = { it.id }) { style ->
+                        TextStyleSampleCard(
+                            preset = style,
+                            isSelected = selected?.presetId == style.id,
+                            tag = "text-featured-${style.id}",
+                            onClick = { onApplyStyleGallery(style) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("text-template-categories")
+                ) {
+                    items(listOf("All") + TextPresetEngine.categories, key = { it }) { cat ->
+                        val isSel = cat == selectedCategory
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.bgElevated)
+                                .border(1.dp, if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(14.dp))
+                                .clickable { selectedCategory = cat }
+                                .testTag("text-template-category-$cat")
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                cat,
+                                color = if (isSel) ApexThemeTokens.current.bgDeep else ApexThemeTokens.current.textSecondary,
+                                fontSize = 10.sp,
+                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                val categoryPresets = if (selectedCategory == "All") {
+                    TextPresetEngine.presets
+                } else {
+                    TextPresetEngine.getPresetsForCategory(selectedCategory)
+                }
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth().height(248.dp).testTag("text-template-grid")
+                ) {
+                    items(categoryPresets.size, key = { categoryPresets[it].id }) { index ->
+                        val preset = categoryPresets[index]
+                        TextPresetSampleCard(
+                            preset = preset,
+                            isSelected = selected?.presetId == preset.id,
+                            tag = "text-preset-${preset.id}",
+                            onClick = { onApplyPreset(preset) }
+                        )
+                    }
+                }
+                // INTEGRATION POINT (animated banner pack lane, PR
+                // #404 at time of writing): when the banner pack
+                // merges, its browser entry belongs here under the
+                // template grid; the 28 Texts presets are the
+                // Featured row above and also stay in Mega Pack.
+            }
+
+            TextPanelTab.EFFECTS -> {
+                Text(
+                    "Text FX styles  ·  tap to apply a full look",
                     color = ApexThemeTokens.current.primary,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold
@@ -1504,7 +1642,7 @@ fun TextPanel(
                     items(TextStyleGallery.styles, key = { it.id }) { style ->
                         TextStyleSampleCard(
                             preset = style,
-                            isSelected = selected.presetId == style.id,
+                            isSelected = selected?.presetId == style.id,
                             tag = "text-style-${style.id}",
                             onClick = { onApplyStyleGallery(style) }
                         )
@@ -1536,7 +1674,7 @@ fun TextPanel(
                         unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
                         cursorColor = ApexThemeTokens.current.primary
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("text-design-motion-search")
                 )
                 val matchingDesignMotions = TextDesignMotionPack.search(designMotionQuery)
                 Text("Swipe samples sideways to browse; tap a preview to apply it.",
@@ -1546,7 +1684,7 @@ fun TextPanel(
                     modifier = Modifier.fillMaxWidth().height(76.dp).testTag("text-design-motion-results")
                 ) {
                     items(matchingDesignMotions, key = { it.id }) { preset ->
-                        val current = selected.presetId == preset.id
+                        val current = selected?.presetId == preset.id
                         TextDesignMotionSampleCard(preset, current, "text-design-motion-${preset.id}") {
                             onApplyDesignMotion(preset)
                         }
@@ -1556,50 +1694,97 @@ fun TextPanel(
                     Text("No matching text combinations", color = ApexThemeTokens.current.textTertiary, fontSize = 10.sp)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("More sample styles", color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(5.dp))
-                // Preset Categories
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    items(TextPresetEngine.categories, key = { it }) { cat ->
-                        val isSel = cat == selectedCategory
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.bgElevated)
-                                .clickable { selectedCategory = cat }
-                                .padding(horizontal = 9.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                cat,
-                                color = if (isSel) ApexThemeTokens.current.bgDeep else ApexThemeTokens.current.textSecondary,
-                                fontSize = 10.sp,
-                                fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
-                            )
+            }
+
+            TextPanelTab.BUBBLES -> {
+                Text(
+                    "Speech & thought bubbles  ·  tap to apply",
+                    color = ApexThemeTokens.current.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Your words wrap inside the bubble, on the video and in the export.",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp
+                )
+                Spacer(Modifier.height(6.dp))
+                if (selected?.bubbleShape != null) {
+                    Text(
+                        "Tail direction",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(com.apexstudio.app.data.text.TextBubble.Tail.entries, key = { it.id }) { tail ->
+                            val isSel = selected.bubbleTail == tail.id
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.bgElevated)
+                                    .border(1.dp, if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(14.dp))
+                                    .clickable { onBubbleTail(tail.id) }
+                                    .testTag("text-bubble-tail-${tail.id}")
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    tail.label,
+                                    color = if (isSel) ApexThemeTokens.current.bgDeep else ApexThemeTokens.current.textSecondary,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(ApexThemeTokens.current.bgElevated)
+                                    .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(14.dp))
+                                    .clickable { onClearBubble() }
+                                    .testTag("text-bubble-remove")
+                                    .padding(horizontal = 10.dp, vertical = 5.dp)
+                            ) {
+                                Text(
+                                    "Remove bubble",
+                                    color = ApexThemeTokens.current.textSecondary,
+                                    fontSize = 10.sp
+                                )
+                            }
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
                 }
-
-                Spacer(Modifier.height(8.dp))
-
-                // Presets in category
-                val categoryPresets = TextPresetEngine.getPresetsForCategory(selectedCategory)
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth().height(248.dp).testTag("text-bubble-grid")
                 ) {
-                    items(categoryPresets, key = { it.id }) { preset ->
-                        TextPresetSampleCard(
-                            preset = preset,
-                            isSelected = selected.presetId == preset.id,
-                            tag = "text-preset-${preset.id}",
-                            onClick = { onApplyPreset(preset) }
+                    val catalogue = com.apexstudio.app.data.text.TextBubble.catalogue
+                    items(catalogue.size, key = { catalogue[it].id }) { index ->
+                        val template = catalogue[index]
+                        val isSel = selected?.bubbleShape == template.shape.id &&
+                            selected.bubbleColorArgb == template.theme.fillArgb
+                        BubbleSampleCard(
+                            template = template,
+                            sampleText = selected?.text?.ifBlank { "Hi!" } ?: "Hi!",
+                            isSelected = isSel,
+                            onClick = { onApplyBubble(template) }
                         )
                     }
                 }
             }
+
+            TextPanelTab.SAVED_PRESETS -> {
+                SavedPresetsTab(
+                    selected = selected,
+                    onApplySavedPreset = onApplySavedPreset
+                )
+            }
+
                     TextPanelTab.CAPTIONS -> {
                 AutoCaptionsTab(
                     captionUiState = captionUiState,
@@ -1796,7 +1981,7 @@ private fun TextPresetSampleCard(
     val cardBackground = preset.bgArgb?.let { Color(it.toInt()) } ?: Color(0xFF1C2433)
     Column(
         modifier = Modifier
-            .width(116.dp)
+            .fillMaxWidth()
             .height(62.dp)
             .clip(RoundedCornerShape(9.dp))
             .background(cardBackground)
@@ -2787,6 +2972,343 @@ private fun WhisperPackDownloadCard(
                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Download caption support (~103 MB)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One bubble template tile: the real TextBubble geometry drawn
+ * behind the sample words, so the tile shows the look that applies.
+ */
+@Composable
+private fun BubbleSampleCard(
+    template: com.apexstudio.app.data.text.TextBubble.BubbleTemplate,
+    sampleText: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(74.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(Color(0xFF1C2433))
+            .border(
+                1.5.dp,
+                if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
+                RoundedCornerShape(9.dp)
+            )
+            .clickable(onClick = onClick)
+            .testTag("text-bubble-${template.id}")
+            .semantics {
+                this.selected = isSelected
+                contentDescription = "${template.label} bubble; tap to apply"
+            }
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(42.dp)
+                .drawBubbleTile(template),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                sampleText.take(18),
+                color = Color(template.theme.textArgb.toInt()),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 14.dp)
+            )
+        }
+        Text(
+            template.label,
+            color = ApexThemeTokens.current.textSecondary,
+            fontSize = 8.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+private fun Modifier.drawBubbleTile(
+    template: com.apexstudio.app.data.text.TextBubble.BubbleTemplate
+): Modifier = drawBehind {
+    val padX = size.width * 0.10f
+    val padY = size.height * 0.16f
+    val primitives = com.apexstudio.app.data.text.TextBubble.primitives(
+        shape = template.shape,
+        tail = com.apexstudio.app.data.text.TextBubble.Tail.BOTTOM_LEFT,
+        left = padX, top = padY,
+        right = size.width - padX, bottom = size.height - padY,
+        padX = padX * 0.7f, padY = padY * 0.7f
+    )
+    val fill = Color(template.theme.fillArgb.toInt())
+    val outline = Color(template.theme.outlineArgb.toInt())
+    for (pass in 0..1) {
+        for (primitive in primitives) {
+            val color = if (pass == 0) fill else outline
+            val style = if (pass == 0) {
+                androidx.compose.ui.graphics.drawscope.Fill
+            } else {
+                androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
+            }
+            when (primitive) {
+                is com.apexstudio.app.data.text.TextBubble.Primitive.RoundRect ->
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(primitive.left, primitive.top),
+                        size = androidx.compose.ui.geometry.Size(
+                            primitive.right - primitive.left,
+                            primitive.bottom - primitive.top
+                        ),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(primitive.radius),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Ellipse ->
+                    drawOval(
+                        color = color,
+                        topLeft = Offset(primitive.left, primitive.top),
+                        size = androidx.compose.ui.geometry.Size(
+                            primitive.right - primitive.left,
+                            primitive.bottom - primitive.top
+                        ),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Circle ->
+                    drawCircle(
+                        color = color,
+                        radius = primitive.radius,
+                        center = Offset(primitive.cx, primitive.cy),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Polygon -> {
+                    val path = androidx.compose.ui.graphics.Path()
+                    primitive.points.forEachIndexed { index, (x, y) ->
+                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    drawPath(path, color, style = style)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Presets tab: starter looks + the user's saved looks. Saving
+ * captures the selected item's full style+animation+bubble combo;
+ * presets persist across projects in SavedTextPresetStore. User
+ * presets can be renamed and deleted; starters are fixed.
+ */
+@Composable
+private fun SavedPresetsTab(
+    selected: TextOverlay?,
+    onApplySavedPreset: (com.apexstudio.app.data.text.SavedTextPreset) -> Unit
+) {
+    val context = LocalContext.current.applicationContext
+    val store = remember(context) {
+        com.apexstudio.app.data.text.SavedTextPresetStore(context)
+    }
+    var presets by remember(store) { mutableStateOf(store.loadAll()) }
+    var nameField by remember { mutableStateOf("") }
+    var renamingId by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    Text(
+        "Saved looks  ·  tap to apply",
+        color = ApexThemeTokens.current.primary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Bold
+    )
+    Text(
+        "Font, colour, effects, animation and bubble in one tap. Your words stay.",
+        color = ApexThemeTokens.current.textSecondary,
+        fontSize = 10.sp
+    )
+    Spacer(Modifier.height(6.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        OutlinedTextField(
+            value = nameField,
+            onValueChange = { nameField = it },
+            singleLine = true,
+            placeholder = {
+                Text(
+                    if (renamingId != null) "New name" else "Preset name",
+                    color = ApexThemeTokens.current.textTertiary,
+                    fontSize = 11.sp
+                )
+            },
+            textStyle = androidx.compose.ui.text.TextStyle(
+                color = ApexThemeTokens.current.textPrimary, fontSize = 12.sp
+            ),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = ApexThemeTokens.current.primary,
+                unfocusedBorderColor = ApexThemeTokens.current.border,
+                focusedContainerColor = ApexThemeTokens.current.bgElevated,
+                unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
+                cursorColor = ApexThemeTokens.current.primary
+            ),
+            modifier = Modifier.weight(1f).testTag("text-preset-name-field")
+        )
+        val canSave = nameField.isNotBlank() && (renamingId != null || selected != null)
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    if (canSave) ApexThemeTokens.current.primary
+                    else ApexThemeTokens.current.bgElevated
+                )
+                .clickable(enabled = canSave) {
+                    val renaming = renamingId
+                    if (renaming != null) {
+                        val next = store.rename(renaming, nameField)
+                        if (next != null) {
+                            presets = next
+                            message = "Renamed to “${nameField.trim()}”"
+                            renamingId = null
+                            nameField = ""
+                        } else {
+                            message = "That name is already used"
+                        }
+                    } else if (selected != null) {
+                        val preset = com.apexstudio.app.data.text.SavedTextPreset.capture(
+                            id = "user_${System.currentTimeMillis()}",
+                            name = nameField,
+                            overlay = selected
+                        )
+                        val next = store.save(preset)
+                        if (next != null) {
+                            presets = next
+                            message = "Saved “${nameField.trim()}” — it stays across projects"
+                            nameField = ""
+                        } else {
+                            message = "Give the preset a name first"
+                        }
+                    }
+                }
+                .testTag("text-preset-save")
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        ) {
+            Text(
+                if (renamingId != null) "Rename" else "Save look",
+                color = if (canSave) ApexThemeTokens.current.bgDeep
+                    else ApexThemeTokens.current.textTertiary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+    }
+    if (selected == null && renamingId == null) {
+        Text(
+            "Select or add a text item to save its look; starters below apply right away.",
+            color = ApexThemeTokens.current.textTertiary, fontSize = 9.sp,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    }
+    message?.let {
+        Text(
+            it,
+            color = ApexThemeTokens.current.primary, fontSize = 10.sp,
+            modifier = Modifier.padding(top = 4.dp).testTag("text-preset-message")
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+        modifier = Modifier.fillMaxWidth().height(216.dp).testTag("text-saved-preset-grid")
+    ) {
+        items(presets.size, key = { presets[it].id }) { index ->
+            val preset = presets[index]
+            val isSel = selected?.presetId == preset.id
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(
+                        preset.bubbleColorArgb?.let { Color(it.toInt()) }
+                            ?: preset.bgArgb?.let { Color(it.toInt()) }
+                            ?: Color(0xFF1C2433)
+                    )
+                    .border(
+                        1.5.dp,
+                        if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
+                        RoundedCornerShape(9.dp)
+                    )
+                    .clickable { onApplySavedPreset(preset) }
+                    .testTag("text-saved-preset-${preset.id}")
+                    .semantics {
+                        this.selected = isSel
+                        contentDescription = "${preset.name} preset; tap to apply"
+                    }
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "Aa",
+                    color = Color(preset.colorArgb.toInt()),
+                    fontSize = 18.sp,
+                    fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,
+                    fontStyle = if (preset.isItalic) {
+                        androidx.compose.ui.text.font.FontStyle.Italic
+                    } else {
+                        androidx.compose.ui.text.font.FontStyle.Normal
+                    },
+                    fontFamily = rememberTextFontFamily(preset.fontFamily, preset.isBold, preset.isItalic)
+                )
+                Text(
+                    preset.name,
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 8.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!preset.isStarter) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            "Rename",
+                            color = ApexThemeTokens.current.primary,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clickable {
+                                    renamingId = preset.id
+                                    nameField = preset.name
+                                    message = null
+                                }
+                                .testTag("text-saved-preset-rename-${preset.id}")
+                                .padding(vertical = 3.dp)
+                        )
+                        Text(
+                            "Delete",
+                            color = ApexPalette.Danger,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clickable {
+                                    presets = store.delete(preset.id)
+                                    if (renamingId == preset.id) {
+                                        renamingId = null
+                                        nameField = ""
+                                    }
+                                    message = "Deleted “${preset.name}”"
+                                }
+                                .testTag("text-saved-preset-delete-${preset.id}")
+                                .padding(vertical = 3.dp)
+                        )
+                    }
                 }
             }
         }

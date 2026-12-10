@@ -63,7 +63,7 @@ object MegaPack {
         return out
     }
 
-    // ---------- SHAKES (12) ----------
+    // ---------- SHAKES (44) ----------
 
     private val shakes: List<MegaPreset> = listOf(
         MegaPreset(
@@ -147,10 +147,242 @@ object MegaPack {
                 kf(720, y = 0.008f, s = 1.08f, c = "OVERSHOOT"),
                 kf(900)
             )
+        ),
+        MegaPreset(
+            id = "shk_quake_diagonal", name = "Quake Diagonal", category = MegaCategory.SHAKES,
+            description = "Diagonal tremor that decays — collapsing scenery, shockwaves.",
+            durationMs = 900, keyframes = shakeKeys(900, 10, 0.07f, 0.07f, 0.80f, seed = 101)
+        ),
+        MegaPreset(
+            id = "shk_shiver_cold", name = "Cold Shiver", category = MegaCategory.SHAKES,
+            description = "Fine, fast shivering that slowly fades — cold scenes, fear beats.",
+            durationMs = 1200, keyframes = shakeKeys(1200, 30, 0.008f, 0.010f, 0.99f, seed = 103)
+        ),
+        MegaPreset(
+            id = "shk_engine_idle", name = "Engine Idle", category = MegaCategory.SHAKES,
+            description = "Steady low rumble like a motor ticking over.",
+            durationMs = 1500, keyframes = shakeKeys(1500, 18, 0.010f, 0.014f, 1.0f, seed = 107, curve = "EASE_IN_OUT")
+        ),
+        MegaPreset(
+            id = "shk_train_rumble", name = "Train Rumble", category = MegaCategory.SHAKES,
+            description = "Rolling rhythmic rumble with a hint of sway.",
+            durationMs = 2000, keyframes = shakeKeys(2000, 16, 0.02f, 0.03f, 0.97f, seed = 109, rotAmp = 0.8f)
+        ),
+        MegaPreset(
+            id = "shk_boat_swell", name = "Boat Swell", category = MegaCategory.SHAKES,
+            description = "Slow rolling swell — decks, docks and dream sequences.",
+            durationMs = 2600, keyframes = shakeKeys(2600, 6, 0.03f, 0.015f, 1.0f, seed = 113, rotAmp = 5f, curve = "EASE_IN_OUT")
+        ),
+        MegaPreset(
+            id = "shk_tilt_wobble", name = "Tilt Wobble", category = MegaCategory.SHAKES,
+            description = "Wobbling tilt like a loose tripod head settling.",
+            durationMs = 1100, keyframes = shakeKeys(1100, 8, 0.015f, 0.01f, 0.85f, seed = 127, rotAmp = 6f)
+        ),
+        MegaPreset(
+            id = "shk_zoom_tremor", name = "Zoom Tremor", category = MegaCategory.SHAKES,
+            description = "Nervous micro zoom pulsing under a light tremor.",
+            durationMs = 900, keyframes = shakeKeys(900, 12, 0.008f, 0.008f, 0.90f, seed = 131, scalePulse = 0.06f)
+        ),
+        MegaPreset(
+            id = "shk_camcorder", name = "Camcorder 90s", category = MegaCategory.SHAKES,
+            description = "Loose home-video wander with soft roll.",
+            durationMs = 2200, keyframes = shakeKeys(2200, 9, 0.025f, 0.03f, 1.0f, seed = 137, rotAmp = 1.2f, curve = "EASE_IN_OUT")
+        ),
+        MegaPreset(
+            id = "shk_handheld_walk", name = "Handheld Walk", category = MegaCategory.SHAKES,
+            description = "Walking bob — vertical rhythm over a gentle sway.",
+            durationMs = 1800, keyframes = shakeKeys(1800, 7, 0.02f, 0.035f, 1.0f, seed = 139, curve = "EASE_IN_OUT")
+        ),
+        MegaPreset(
+            id = "shk_handheld_run", name = "Handheld Run", category = MegaCategory.SHAKES,
+            description = "Hard running bounce for chases and POV escapes.",
+            durationMs = 1200, keyframes = shakeKeys(1200, 10, 0.035f, 0.055f, 1.0f, seed = 149)
+        ),
+        MegaPreset(
+            id = "shk_earthquake_long", name = "Earthquake Long", category = MegaCategory.SHAKES,
+            description = "Sustained heavy quake that takes its time dying out.",
+            durationMs = 2400, keyframes = shakeKeys(2400, 16, 0.10f, 0.08f, 0.88f, seed = 151, rotAmp = 2f)
+        ),
+        MegaPreset(
+            id = "shk_mini_aftershock", name = "Mini Aftershock", category = MegaCategory.SHAKES,
+            description = "Short sharp ripple after a cut — a small echo of a big hit.",
+            durationMs = 800, keyframes = shakeKeys(800, 8, 0.05f, 0.04f, 0.60f, seed = 157)
+        ),
+        MegaPreset(
+            id = "shk_digital_tear", name = "Digital Tear", category = MegaCategory.SHAKES,
+            description = "Stepped, held jumps — the frame tears sideways in slices.",
+            durationMs = 500, keyframes = shakeKeys(500, 16, 0.07f, 0.02f, 0.85f, seed = 163, curve = "HOLD")
+        ),
+        MegaPreset(
+            id = "shk_signal_loss", name = "Signal Loss", category = MegaCategory.SHAKES,
+            description = "Broadcast-dropout jumps with a drunken roll.",
+            durationMs = 900, keyframes = shakeKeys(900, 12, 0.04f, 0.06f, 0.90f, seed = 167, rotAmp = 1f, curve = "HOLD")
+        ),
+        MegaPreset(
+            id = "shk_spin_shake", name = "Spin Shake", category = MegaCategory.SHAKES,
+            description = "Rotational shake — dizzy spells and disorientation.",
+            durationMs = 1000, keyframes = shakeKeys(1000, 10, 0.01f, 0.01f, 0.85f, seed = 173, rotAmp = 9f)
+        ),
+        MegaPreset(
+            id = "shk_pendulum_sway", name = "Pendulum Sway", category = MegaCategory.SHAKES,
+            description = "Wide slow swings like a hanging lamp.",
+            durationMs = 2000, keyframes = shakeKeys(2000, 5, 0.05f, 0.005f, 0.90f, seed = 179, rotAmp = 3f, curve = "EASE_IN_OUT")
+        ),
+        MegaPreset(
+            id = "shk_breathing_scale", name = "Breathing Scale", category = MegaCategory.SHAKES,
+            description = "Pure slow scale breathing — no translation, just presence.",
+            durationMs = 2400, keyframes = shakeKeys(2400, 4, 0f, 0f, 1.0f, seed = 181, scalePulse = 0.05f, curve = "EASE_IN_OUT")
+        ),
+        MegaPreset(
+            id = "shk_phone_buzz", name = "Phone Buzz", category = MegaCategory.SHAKES,
+            description = "Tiny ultra-fast buzz, like a phone vibrating on a table.",
+            durationMs = 700, keyframes = shakeKeys(700, 28, 0.005f, 0.007f, 0.97f, seed = 191)
+        ),
+        MegaPreset(
+            id = "shk_rolling_thunder", name = "Rolling Thunder", category = MegaCategory.SHAKES,
+            description = "Deep rolling rumble that builds and breaks.",
+            durationMs = 1600, keyframes = shakeKeys(1600, 12, 0.06f, 0.045f, 0.83f, seed = 193, rotAmp = 1.5f)
+        ),
+        MegaPreset(
+            id = "shk_jelly_wobble", name = "Jelly Wobble", category = MegaCategory.SHAKES,
+            description = "Springy squash-and-stretch wobble for playful hits.",
+            durationMs = 900, keyframes = shakeKeys(900, 8, 0.03f, 0.03f, 0.80f, seed = 197, scalePulse = -0.05f, curve = "SPRING")
+        ),
+        MegaPreset(
+            id = "shk_tension_tremor", name = "Tension Tremor", category = MegaCategory.SHAKES,
+            description = "Tight high-frequency tremor for held-breath moments.",
+            durationMs = 1000, keyframes = shakeKeys(1000, 20, 0.009f, 0.011f, 0.95f, seed = 199)
+        ),
+        MegaPreset(
+            id = "shk_slam_down", name = "Slam Down", category = MegaCategory.SHAKES,
+            description = "Frame slams downward and springs back — titles, reveals.",
+            durationMs = 500, keyframes = listOf(
+                kf(0),
+                kf(50, y = -0.16f, s = 1.06f, c = "OVERSHOOT"),
+                kf(140, y = 0.03f, c = "OVERSHOOT"),
+                kf(260, y = -0.01f),
+                kf(500)
+            )
+        ),
+        MegaPreset(
+            id = "shk_slam_left", name = "Slam Left", category = MegaCategory.SHAKES,
+            description = "Frame slams left with a springy settle.",
+            durationMs = 500, keyframes = listOf(
+                kf(0),
+                kf(50, x = -0.16f, s = 1.05f, c = "OVERSHOOT"),
+                kf(140, x = 0.03f, c = "OVERSHOOT"),
+                kf(260, x = -0.01f),
+                kf(500)
+            )
+        ),
+        MegaPreset(
+            id = "shk_slam_right", name = "Slam Right", category = MegaCategory.SHAKES,
+            description = "Frame slams right with a springy settle.",
+            durationMs = 500, keyframes = listOf(
+                kf(0),
+                kf(50, x = 0.16f, s = 1.05f, c = "OVERSHOOT"),
+                kf(140, x = -0.03f, c = "OVERSHOOT"),
+                kf(260, x = 0.01f),
+                kf(500)
+            )
+        ),
+        MegaPreset(
+            id = "shk_bounce_drop", name = "Bounce Drop", category = MegaCategory.SHAKES,
+            description = "Drops in and bounces twice, lower each time.",
+            durationMs = 800, keyframes = listOf(
+                kf(0),
+                kf(150, y = 0.12f, c = "BOUNCE"),
+                kf(300, y = 0.02f),
+                kf(450, y = 0.06f, c = "BOUNCE"),
+                kf(600, y = 0.01f),
+                kf(800)
+            )
+        ),
+        MegaPreset(
+            id = "shk_elastic_rebound", name = "Elastic Rebound", category = MegaCategory.SHAKES,
+            description = "Snaps sideways and rings like a rubber band.",
+            durationMs = 900, keyframes = listOf(
+                kf(0),
+                kf(100, x = 0.10f, c = "ELASTIC"),
+                kf(250, x = -0.06f, c = "ELASTIC"),
+                kf(420, x = 0.03f, c = "ELASTIC"),
+                kf(600, x = -0.012f),
+                kf(900)
+            )
+        ),
+        MegaPreset(
+            id = "shk_stutter_steps", name = "Stutter Steps", category = MegaCategory.SHAKES,
+            description = "Held jump-cut positions — stop-motion energy.",
+            durationMs = 800, keyframes = listOf(
+                kf(0),
+                kf(120, x = 0.05f, y = 0.02f, c = "HOLD"),
+                kf(240, x = -0.04f, y = -0.01f, c = "HOLD"),
+                kf(360, x = 0.03f, c = "HOLD"),
+                kf(480, x = -0.015f, c = "HOLD"),
+                kf(600, x = 0.006f, c = "HOLD"),
+                kf(800)
+            )
+        ),
+        MegaPreset(
+            id = "shk_double_heartbeat", name = "Double Heartbeat", category = MegaCategory.SHAKES,
+            description = "Two quick scale thumps — lub-dub — then calm.",
+            durationMs = 700, keyframes = listOf(
+                kf(0),
+                kf(80, s = 1.16f, c = "OVERSHOOT"),
+                kf(200, s = 1.0f, c = "EASE_OUT"),
+                kf(300, s = 1.11f, c = "OVERSHOOT"),
+                kf(420, s = 1.0f, c = "EASE_OUT"),
+                kf(700)
+            )
+        ),
+        MegaPreset(
+            id = "shk_whip_pan_left", name = "Whip Pan Left", category = MegaCategory.SHAKES,
+            description = "Fast leftward whip with an overshoot settle.",
+            durationMs = 450, keyframes = listOf(
+                kf(0),
+                kf(70, x = -0.22f, c = "EASE_IN"),
+                kf(160, x = 0.05f, c = "EASE_OUT"),
+                kf(280, x = -0.015f),
+                kf(450)
+            )
+        ),
+        MegaPreset(
+            id = "shk_whip_pan_right", name = "Whip Pan Right", category = MegaCategory.SHAKES,
+            description = "Fast rightward whip with an overshoot settle.",
+            durationMs = 450, keyframes = listOf(
+                kf(0),
+                kf(70, x = 0.22f, c = "EASE_IN"),
+                kf(160, x = -0.05f, c = "EASE_OUT"),
+                kf(280, x = 0.015f),
+                kf(450)
+            )
+        ),
+        MegaPreset(
+            id = "shk_punch_zoom", name = "Punch Zoom", category = MegaCategory.SHAKES,
+            description = "Aggressive zoom punch that breathes back out.",
+            durationMs = 550, keyframes = listOf(
+                kf(0),
+                kf(80, s = 1.22f, c = "OVERSHOOT"),
+                kf(220, s = 1.05f, c = "EASE_OUT"),
+                kf(380, s = 1.10f, c = "EASE_OUT"),
+                kf(550)
+            )
+        ),
+        MegaPreset(
+            id = "shk_wave_roll", name = "Wave Roll", category = MegaCategory.SHAKES,
+            description = "A slow figure-eight roll, like surf passing under a boat.",
+            durationMs = 1500, keyframes = listOf(
+                kf(0),
+                kf(250, x = 0.04f, y = 0.03f, r = 2f, c = "EASE_IN_OUT"),
+                kf(500, y = 0.05f, c = "EASE_IN_OUT"),
+                kf(750, x = -0.04f, y = 0.03f, r = -2f, c = "EASE_IN_OUT"),
+                kf(1000, y = 0.01f, c = "EASE_IN_OUT"),
+                kf(1500)
+            )
         )
     )
 
-    // ---------- CCs / colour grades (12) ----------
+    // ---------- CCs / colour grades (44) ----------
 
     private fun grade(
         id: String, name: String, desc: String,
@@ -185,7 +417,71 @@ object MegaPack {
         grade("cc_sunset_ember", "Sunset Ember", "Strong warmth and saturation for golden endings.",
             b = 0.04f, c = 0.06f, s = 0.32f, h = 0.08f, w = 0.45f, tint = 0.08f),
         grade("cc_clinic_clean", "Clinic Clean", "Neutral bright clean-up for product and tutorial video.",
-            b = 0.08f, c = 0.10f, s = -0.02f, h = 0.06f, shadows = 0.04f)
+            b = 0.08f, c = 0.10f, s = -0.02f, h = 0.06f, shadows = 0.04f),
+        grade("cc_analog_warm", "Analog Warm", "Gentle film-era warmth with lifted shadows.",
+            b = 0.05f, c = 0.02f, s = 0.10f, h = 0.05f, shadows = 0.08f, w = 0.28f, tint = 0.05f),
+        grade("cc_chrome_slide", "Chrome Slide", "Punchy slide-film colour with crisp highlights.",
+            b = 0.02f, c = 0.18f, s = 0.28f, h = 0.10f, shadows = -0.05f, w = 0.05f),
+        grade("cc_desert_heat", "Desert Heat", "Hot, bright and dusty — midday sun looks.",
+            b = 0.08f, c = 0.05f, s = 0.18f, h = 0.12f, w = 0.50f, tint = -0.05f),
+        grade("cc_arctic_blue", "Arctic Blue", "Icy blue cast with clean pale shadows.",
+            b = 0.04f, c = 0.12f, s = -0.10f, h = 0.05f, shadows = 0.10f, w = -0.45f, tint = 0.12f),
+        grade("cc_forest_deep", "Forest Deep", "Dark greens and deep shade for woodland footage.",
+            b = -0.02f, c = 0.14f, s = 0.12f, h = -0.05f, shadows = -0.10f, w = -0.08f, tint = -0.35f),
+        grade("cc_rose_quartz", "Rose Quartz", "Rosy pastel glow for beauty and romance.",
+            b = 0.10f, c = -0.05f, s = 0.12f, h = 0.14f, shadows = 0.12f, w = 0.15f, tint = 0.30f),
+        grade("cc_neon_district", "Neon District", "Saturated night-city colour with cool shadows.",
+            c = 0.22f, s = 0.35f, h = 0.05f, shadows = -0.15f, w = -0.20f, tint = 0.15f),
+        grade("cc_western_dust", "Western Dust", "Sun-baked, desaturated frontier tones.",
+            b = 0.03f, c = 0.08f, s = -0.02f, h = -0.08f, shadows = 0.05f, w = 0.38f, tint = 0.10f),
+        grade("cc_dread_hollow", "Dread Hollow", "Sickly drained grade for horror and dread.",
+            b = -0.06f, c = 0.25f, s = -0.35f, h = -0.15f, shadows = -0.30f, w = -0.15f, tint = -0.20f),
+        grade("cc_sepia_memory", "Sepia Memory", "Half-drained colour steeped in warm brown.",
+            b = 0.06f, c = -0.05f, s = -0.62f, h = 0.05f, shadows = 0.12f, w = 0.30f, tint = 0.18f),
+        grade("cc_blueprint_mono", "Blueprint Mono", "Black-and-white pushed cold and technical.",
+            c = 0.15f, s = -1.0f, h = 0.0f, shadows = 0.05f, w = -0.35f, tint = 0.25f),
+        grade("cc_silver_screen", "Silver Screen", "Near-mono with bright, shining highlights.",
+            b = 0.02f, c = 0.30f, s = -0.85f, h = 0.12f, shadows = -0.12f),
+        grade("cc_vivid_pop", "Vivid Pop", "Maximum cheerful colour for social clips.",
+            b = 0.03f, c = 0.15f, s = 0.50f, h = 0.05f, w = 0.05f),
+        grade("cc_powder_fade", "Powder Fade", "Cool powdery fade — soft, matte and pale.",
+            b = 0.12f, c = -0.25f, s = -0.15f, h = 0.18f, shadows = 0.22f, w = -0.15f, tint = 0.08f),
+        grade("cc_golden_noir", "Golden Noir", "Noir shadows warmed with gold.",
+            b = -0.02f, c = 0.30f, s = 0.05f, shadows = -0.28f, w = 0.25f, tint = 0.05f),
+        grade("cc_jade_garden", "Jade Garden", "Fresh jade greens for gardens and markets.",
+            b = -0.01f, c = 0.10f, s = 0.22f, h = 0.02f, shadows = 0.02f, w = -0.02f, tint = -0.32f),
+        grade("cc_peach_soda", "Peach Soda", "Fizzy peach brightness for lifestyle vlogs.",
+            b = 0.09f, c = -0.02f, s = 0.25f, h = 0.10f, shadows = 0.08f, w = 0.32f, tint = 0.20f),
+        grade("cc_lavender_haze", "Lavender Haze", "Dreamy violet wash over soft contrast.",
+            b = 0.07f, c = -0.10f, s = 0.05f, h = 0.12f, shadows = 0.15f, w = -0.05f, tint = 0.35f),
+        grade("cc_olive_film", "Olive Film", "Muted olive cast, like aged expedition film.",
+            b = 0.01f, c = -0.02f, s = -0.08f, shadows = 0.10f, w = 0.05f, tint = -0.30f),
+        grade("cc_rustic_barn", "Rustic Barn", "Warm woody tones with firm shadows.",
+            b = 0.04f, c = 0.12f, s = 0.08f, h = -0.05f, shadows = -0.05f, w = 0.30f, tint = 0.12f),
+        grade("cc_glacier_mint", "Glacier Mint", "Clean mint-cool freshness for travel clips.",
+            b = 0.06f, c = 0.05f, s = -0.05f, h = 0.08f, shadows = 0.10f, w = -0.25f, tint = -0.15f),
+        grade("cc_charcoal_soft", "Charcoal Soft", "Soft monochrome with lifted, smoky shadows.",
+            b = 0.05f, c = -0.05f, s = -0.70f, h = 0.02f, shadows = 0.15f),
+        grade("cc_candy_shop", "Candy Shop", "Sweet saturated colour for kids and celebrations.",
+            b = 0.08f, c = 0.02f, s = 0.45f, h = 0.10f, shadows = 0.05f, w = 0.10f, tint = 0.15f),
+        grade("cc_deep_ocean", "Deep Ocean", "Dark teal depths for underwater and night sea.",
+            b = -0.05f, c = 0.18f, s = 0.15f, h = -0.10f, shadows = -0.20f, w = -0.30f, tint = -0.10f),
+        grade("cc_autumn_leaf", "Autumn Leaf", "Russet warmth, softer than a sunset grade.",
+            b = 0.03f, c = 0.08f, s = 0.22f, h = -0.02f, w = 0.42f, tint = 0.15f),
+        grade("cc_studio_softbox", "Studio Softbox", "Even, gentle studio light for talking heads.",
+            b = 0.11f, c = -0.02f, h = 0.12f, shadows = 0.06f, tint = 0.02f),
+        grade("cc_mocha_cream", "Mocha Cream", "Coffee-and-cream softness for cozy interiors.",
+            b = 0.07f, c = -0.12f, s = 0.02f, h = 0.08f, shadows = 0.14f, w = 0.26f, tint = 0.10f),
+        grade("cc_ink_wash", "Ink Wash", "Painterly drained colour with inky shadows.",
+            b = -0.03f, c = 0.24f, s = -0.40f, h = 0.08f, shadows = -0.15f, w = -0.05f, tint = 0.10f),
+        grade("cc_spring_meadow", "Spring Meadow", "Bright fresh greens for parks and picnics.",
+            b = 0.05f, s = 0.28f, h = 0.05f, shadows = 0.05f, w = -0.02f, tint = -0.22f),
+        grade("cc_velvet_red", "Velvet Red", "Deep red luxury with crushed shadows.",
+            c = 0.22f, s = 0.15f, h = -0.08f, shadows = -0.15f, w = 0.18f, tint = 0.32f),
+        grade("cc_fog_morning", "Fog Morning", "Heavy matte fade — everything soft and grey.",
+            b = 0.13f, c = -0.32f, s = -0.28f, h = 0.06f, shadows = 0.28f, w = -0.05f),
+        grade("cc_ultraviolet", "Ultraviolet", "Electric violet push for parties and stages.",
+            c = 0.12f, s = 0.30f, shadows = -0.10f, w = -0.25f, tint = 0.40f)
     )
 
     // ---------- EFFECTS (12 one-tap combos) ----------

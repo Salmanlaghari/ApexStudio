@@ -96,8 +96,11 @@ class EditorReferenceLayoutTest {
         }
         compose.onNodeWithTag("effects-sheet-root", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("effects-group-BODY", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("effects-open-clip-workspace", useUnmergedTree = true).performClick()
-        compose.waitForIdle()
+        compose.onNodeWithTag("effects-open-clip-workspace", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("workspace-panel").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("workspace-panel").assertIsDisplayed()
         compose.onNodeWithTag("workspace-presets-card").performScrollTo().assertIsDisplayed()
         assertTrue(

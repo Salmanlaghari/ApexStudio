@@ -120,7 +120,7 @@ object BodyEffectCompositor {
         s: BodyEffectSettings
     ): IntArray {
         val radius = (minOf(width, height) * (0.004f + 0.02f * s.intensity))
-            .roundToInt().coerceIn(1, 40)
+            .roundToInt().coerceIn(2, 40)
         val alpha = IntArray(cutoutPixels.size) { (cutoutPixels[it] ushr 24) and 0xFF }
         val halo = boxBlurAlpha(alpha, width, height, radius)
         val glow = s.colourArgb.toInt()

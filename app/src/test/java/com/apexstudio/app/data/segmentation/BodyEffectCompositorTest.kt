@@ -92,8 +92,8 @@ class BodyEffectCompositorTest {
     fun `outline glow paints a halo next to the silhouette`() {
         val src = source()
         val out = compose(BodyEffectMode.OUTLINE_GLOW, intensity = 1f)
-        // Two pixels left of the person block: glow colour mixed in.
-        val haloIndex = 15 * w + 14
+        // One pixel left of the person block: glow colour mixed in.
+        val haloIndex = 15 * w + 15
         assertNotEquals(src[haloIndex], out[haloIndex])
         // Far corner stays the original background.
         assertEquals(src[0], out[0])

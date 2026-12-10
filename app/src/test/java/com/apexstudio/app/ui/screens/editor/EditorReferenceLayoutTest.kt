@@ -89,6 +89,12 @@ class EditorReferenceLayoutTest {
         compose.onNodeWithText("FX").performScrollTo().assertIsDisplayed().performClick()
         compose.waitForIdle()
 
+        // Grouped Effects sheet (Video/Body/Photo/Smart) is the FX
+        // entry now; the per-clip workspace stays reachable from it.
+        compose.onNodeWithTag("effects-sheet-root").assertIsDisplayed()
+        compose.onNodeWithTag("effects-group-BODY").assertIsDisplayed()
+        compose.onNodeWithTag("effects-open-clip-workspace").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("workspace-panel").assertIsDisplayed()
         compose.onNodeWithTag("workspace-presets-card").performScrollTo().assertIsDisplayed()
         assertTrue(

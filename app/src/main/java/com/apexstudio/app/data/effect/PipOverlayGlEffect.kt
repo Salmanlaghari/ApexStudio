@@ -72,7 +72,18 @@ class PipOverlayGlEffect(
     private val flipH: Boolean = false,
     private val flipV: Boolean = false,
     private val keyframes: List<com.apexstudio.app.domain.model.Keyframe> = emptyList(),
-    private val videoCrop: com.apexstudio.app.domain.model.VideoCropSettings = com.apexstudio.app.domain.model.VideoCropSettings()
+    private val videoCrop: com.apexstudio.app.domain.model.VideoCropSettings = com.apexstudio.app.domain.model.VideoCropSettings(),
+    // Per-clip grade + fixed-preset clip animation (Prince, 10 Dec
+    // 2026): resolved from the overlay clip by OverlayGrade /
+    // ClipAnimationSampling — the same values the preview applies, so
+    // filters, effects and animations on overlays render in the export
+    // exactly as previewed instead of being silently dropped.
+    private val lutPreset: com.apexstudio.app.data.filter.FilterPreset? = null,
+    private val lutIntensity: Float = 0f,
+    private val gradeMatrix: FloatArray? = null,
+    private val clipAnimation: com.apexstudio.app.domain.model.ClipAnimationSettings? = null,
+    private val spanMs: Long = 0L,
+    private val photoEdit: com.apexstudio.app.domain.model.PhotoEditSettings? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
@@ -98,6 +109,12 @@ class PipOverlayGlEffect(
             flipV = flipV,
             keyframes = keyframes,
             videoCrop = videoCrop.sanitized(),
+            lutPreset = lutPreset,
+            lutIntensity = lutIntensity,
+            gradeMatrix = gradeMatrix,
+            clipAnimation = clipAnimation,
+            spanMs = spanMs,
+            photoEdit = photoEdit,
             useHdr = useHdr
         )
     }
@@ -125,6 +142,12 @@ class PipOverlayGlEffect(
         private val flipV: Boolean,
         private val keyframes: List<com.apexstudio.app.domain.model.Keyframe>,
         private val videoCrop: com.apexstudio.app.domain.model.VideoCropSettings,
+        private val lutPreset: com.apexstudio.app.data.filter.FilterPreset?,
+        private val lutIntensity: Float,
+        private val gradeMatrix: FloatArray?,
+        private val clipAnimation: com.apexstudio.app.domain.model.ClipAnimationSettings?,
+        private val spanMs: Long,
+        private val photoEdit: com.apexstudio.app.domain.model.PhotoEditSettings?,
         useHdr: Boolean
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY),
         SurfaceTexture.OnFrameAvailableListener {
@@ -157,6 +180,12 @@ class PipOverlayGlEffect(
         // being silently dropped.
         private var imageTextureId: Int = 0
         private var hasImageOverlay: Boolean = false
+
+        // Grade LUT strip texture (unit 2), uploaded in init; a 2x2x2
+        // identity strip when the clip has no LUT filter, so the
+        // shader always has a valid texture bound.
+        private val lutTexId: IntArray = intArrayOf(0)
+        private var lutSize: Int = 0
 
         init {
             glProgram = try {
@@ -198,6 +227,17 @@ class PipOverlayGlEffect(
             glProgram.setFloatsUniform("uMaskShape", floatArrayOf(shapeId))
             glProgram.setFloatsUniform("uMaskEnabled", floatArrayOf(if (maskEnabled) 1f else 0f))
 
+            // Per-clip grade uniforms (static for the life of this
+            // effect): LUT strip + combined colour matrix, resolved by
+            // OverlayGrade from the overlay clip — identical to the
+            // preview's overlay grade.
+            uploadLutStrip()
+            val gradeEnabled = (lutPreset != null && lutIntensity > 0.001f) || gradeMatrix != null
+            glProgram.setFloatsUniform("uPipGradeEnabled", floatArrayOf(if (gradeEnabled) 1f else 0f))
+            glProgram.setFloatsUniform("uPipLutSize", floatArrayOf(lutSize.toFloat()))
+            glProgram.setFloatsUniform("uPipLutIntensity", floatArrayOf(lutIntensity.coerceIn(0f, 1f)))
+            glProgram.setFloatsUniform("uPipGradeMatrix", gradeMatrixToGl(gradeMatrix))
+
             try {
                 setupDecoder()
             } catch (e: Exception) {
@@ -219,7 +259,35 @@ class PipOverlayGlEffect(
          * (the PiP box is small) so the export never OOMs on a huge photo.
          */
         private fun setupImageTexture() {
-            val bitmap = OverlayImageDecoder.decode(appContext, overlayUri)
+            val decoded = OverlayImageDecoder.decode(appContext, overlayUri)
+            // Apply the still's photo edits (Prince, 10 Dec 2026): the
+            // preview runs them through PhotoEditRenderer; the export
+            // used to upload the RAW decode and silently drop them.
+            // Same CPU function, same settings — and the photo LUT is
+            // packed through the same loader as the grade LUT.
+            val edits = photoEdit
+            val bitmap = if (edits != null && edits != com.apexstudio.app.domain.model.PhotoEditSettings()) {
+                try {
+                    val photoLut = edits.filterId?.let { fid ->
+                        val engine = com.apexstudio.app.data.filter.LutFilterEngine(appContext)
+                        engine.manifest.presetById(fid)?.let { p ->
+                            engine.loadLut(p)?.let { com.apexstudio.app.data.filter.LutBitmapCache.packLut(it) }
+                        }
+                    }
+                    com.apexstudio.app.data.photoedit.PhotoEditRenderer.applyEdits(
+                        decoded, edits, photoLut,
+                        com.apexstudio.app.domain.model.SelectiveHslAdjustments()
+                    )
+                } catch (e: Exception) {
+                    Log.w(TAG, "PiP photo edits failed for $overlayUri; using raw image", e)
+                    decoded
+                }
+            } else {
+                decoded
+            }
+            if (bitmap !== decoded) {
+                try { decoded.recycle() } catch (_: Exception) {}
+            }
             val tex = IntArray(1)
             try {
                 GLES20.glGenTextures(1, tex, 0)
@@ -365,18 +433,108 @@ class PipOverlayGlEffect(
         )
 
         private fun effectiveOverlayTransformAt(timeMs: Long): EffOverlay {
-            if (keyframes.isEmpty()) {
-                return EffOverlay(centerX, centerY, widthFraction, rotationDeg, opacity)
+            val base = if (keyframes.isEmpty()) {
+                EffOverlay(centerX, centerY, widthFraction, rotationDeg, opacity)
+            } else {
+                val t = com.apexstudio.app.domain.model.KeyframeTrack(keyframes)
+                    .interpolateAt(timeMs)
+                EffOverlay(
+                    centerX = t.translateX,
+                    centerY = t.translateY,
+                    widthFraction = t.scale,
+                    rotationDeg = t.rotationDeg,
+                    opacity = t.opacity
+                )
             }
-            val t = com.apexstudio.app.domain.model.KeyframeTrack(keyframes)
-                .interpolateAt(timeMs)
+            // Fixed-preset clip animation composes ON TOP of the
+            // keyframe/static transform, with the same rules the main
+            // path uses (KeyframeShaderProgram.composeClipAnimation):
+            // translations add onto the centre, scale multiplies the
+            // width fraction, rotation adds, opacity multiplies.
+            val preset = com.apexstudio.app.data.animation.ClipAnimationSampling.sample(
+                clipAnimation, offsetMs, offsetMs + spanMs, timeMs
+            ) ?: return base
             return EffOverlay(
-                centerX = t.translateX,
-                centerY = t.translateY,
-                widthFraction = t.scale,
-                rotationDeg = t.rotationDeg,
-                opacity = t.opacity
+                centerX = base.centerX + preset.translateX,
+                centerY = base.centerY + preset.translateY,
+                widthFraction = base.widthFraction * preset.scale,
+                rotationDeg = base.rotationDeg + preset.rotationDeg,
+                opacity = (base.opacity * preset.opacity).coerceIn(0f, 1f)
             )
+        }
+
+        /** Upload the clip's LUT as a 2D strip texture (identity when none). */
+        private fun uploadLutStrip() {
+            val packed = lutPreset?.let { preset ->
+                try {
+                    com.apexstudio.app.data.filter.LutFilterEngine(appContext)
+                        .loadLut(preset)
+                        ?.let { com.apexstudio.app.data.filter.LutBitmapCache.packLut(it) }
+                } catch (e: Exception) {
+                    Log.w(TAG, "PiP LUT load failed for ${preset.id}; using identity", e)
+                    null
+                }
+            }
+            if (packed != null) {
+                uploadStrip(packed.pixels, packed.width, packed.height, packed.size)
+            } else {
+                // 2x2x2 identity strip: pixel (x = b*size + g, y = r)
+                // holds colour (r, g, b) — a true identity mapping.
+                val size = 2
+                val width = size * size
+                val pixels = IntArray(width * size)
+                for (b in 0 until size) {
+                    for (g in 0 until size) {
+                        for (r in 0 until size) {
+                            val v = 255 / (size - 1)
+                            pixels[r * width + b * size + g] =
+                                0xFF000000.toInt() or ((r * v) shl 16) or ((g * v) shl 8) or (b * v)
+                        }
+                    }
+                }
+                uploadStrip(pixels, width, size, size)
+            }
+        }
+
+        private fun uploadStrip(pixels: IntArray, width: Int, height: Int, size: Int) {
+            val tex = IntArray(1)
+            GLES20.glGenTextures(1, tex, 0)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tex[0])
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+            // Via Bitmap/GLUtils like LutFilterGlEffect: a raw
+            // glTexImage2D of a little-endian IntArray would swap
+            // red/blue in the LUT.
+            val bitmap = android.graphics.Bitmap.createBitmap(pixels, width, height, android.graphics.Bitmap.Config.ARGB_8888)
+            try {
+                android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+            } finally {
+                bitmap.recycle()
+            }
+            lutTexId[0] = tex[0]
+            lutSize = size
+        }
+
+        /**
+         * Convert a FilterColorMatrix 4x5 (row-major, 0..255 scale)
+         * into a column-major 4x4 for GLSL (0..1 scale: linear
+         * coefficients carry over, offsets divide by 255).
+         */
+        private fun gradeMatrixToGl(m: FloatArray?): FloatArray {
+            val out = FloatArray(16)
+            if (m == null) {
+                out[0] = 1f; out[5] = 1f; out[10] = 1f; out[15] = 1f
+                return out
+            }
+            for (row in 0 until 4) {
+                for (col in 0 until 4) {
+                    out[col * 4 + row] = m[row * 5 + col]
+                }
+                out[12 + row] = m[row * 5 + 4] / 255f
+            }
+            return out
         }
 
         /**
@@ -468,6 +626,7 @@ class PipOverlayGlEffect(
                     } else {
                         glProgram.setSamplerTexIdUniform("uPipSampler", pipTex, 1)
                     }
+                    glProgram.setSamplerTexIdUniform("uPipLutSampler", lutTexId[0], 2)
                     // Effective transform this frame: keyframes (when
                     // present) animate position / scale / rotation /
                     // opacity; otherwise the static pip values.
@@ -664,6 +823,12 @@ class PipOverlayGlEffect(
                 } catch (_: Exception) {}
                 pipTextureId = 0
             }
+            if (lutTexId[0] != 0) {
+                try {
+                    GLES20.glDeleteTextures(1, lutTexId, 0)
+                } catch (_: Exception) {}
+                lutTexId[0] = 0
+            }
         }
 
         private fun releaseDecoder() {
@@ -733,6 +898,11 @@ class PipOverlayGlEffect(
             uniform float uMaskOpacity; // 0..1
             uniform float uMaskShape;   // 0 = rect, 1 = ellipse, 2 = linear
             uniform float uMaskEnabled; // 0 or 1
+            uniform sampler2D uPipLutSampler; // per-clip grade LUT strip
+            uniform float uPipLutSize;
+            uniform float uPipLutIntensity;
+            uniform mat4 uPipGradeMatrix; // per-clip colour matrix (0..1)
+            uniform float uPipGradeEnabled;
 
             // Shape-mask factor for the overlay's own frame (pipUv space,
             // top-left origin). Distances are aspect-corrected with the
@@ -838,6 +1008,31 @@ class PipOverlayGlEffect(
                         vec4 pip = uPipIsImage > 0.5
                             ? texture2D(uPipImageSampler, pipUv)
                             : texture2D(uPipSampler, pipUv);
+                        // Per-clip grade (filters / adjustments /
+                        // Clean HD recipe): LUT first, then the colour
+                        // matrix — the main path's order — applied to
+                        // the overlay's own pixels before border/blend.
+                        // The strip lookup is LutFilterGlEffect's scheme
+                        // (width = size^2, height = size).
+                        if (uPipGradeEnabled > 0.5) {
+                            vec3 g = pip.rgb;
+                            if (uPipLutIntensity > 0.001) {
+                                float bIdx = g.b * (uPipLutSize - 1.0);
+                                float bLow = floor(bIdx);
+                                float bHigh = min(bLow + 1.0, uPipLutSize - 1.0);
+                                float bT = bIdx - bLow;
+                                float gF = g.g * (uPipLutSize - 1.0);
+                                float rF = g.r * (uPipLutSize - 1.0);
+                                float widthF = uPipLutSize * uPipLutSize;
+                                float xLow  = (bLow  * uPipLutSize + gF + 0.5) / widthF;
+                                float xHigh = (bHigh * uPipLutSize + gF + 0.5) / widthF;
+                                float yCoord = (rF + 0.5) / uPipLutSize;
+                                vec3 lo = texture2D(uPipLutSampler, vec2(xLow, yCoord)).rgb;
+                                vec3 hi = texture2D(uPipLutSampler, vec2(xHigh, yCoord)).rgb;
+                                g = mix(g, mix(lo, hi, bT), uPipLutIntensity);
+                            }
+                            pip = vec4((uPipGradeMatrix * vec4(g, 1.0)).rgb, pip.a);
+                        }
                         // Border (properties panel): an opaque frame
                         // inside the box edges. The same physical width
                         // on all sides: bw in uv-x, bw * aspect in uv-y.

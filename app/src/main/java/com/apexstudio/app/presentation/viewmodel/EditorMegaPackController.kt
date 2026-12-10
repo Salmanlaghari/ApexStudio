@@ -1,6 +1,8 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.data.megapack.MegaPreset
+import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.ui.screens.editor.AdjustPresetUi
 import com.apexstudio.app.ui.screens.editor.toAdjustments
 import kotlinx.coroutines.flow.update
@@ -39,20 +41,36 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
     var applied = false
     val notes = mutableListOf<String>()
 
+    // Overlay target (Prince, 10 Dec 2026 audit): Mega transform
+    // keyframes are authored around a full-frame clip's identity
+    // transform, but an overlay's keyframes hold ABSOLUTE PiP centre /
+    // scale — writing a Mega track onto an overlay teleported it and
+    // wiped its own keyframes. The grade, meanwhile, used to land in
+    // the GLOBAL adjustments (the main clip's path) even when an
+    // overlay was selected. Both now behave honestly for overlays:
+    // transforms are refused with a note, and the grade is written to
+    // the overlay's own gpuFilterConfig, which the overlay preview +
+    // export paths render (OverlayGrade).
+    val isOverlayTarget = clip.type == ClipType.OVERLAY
+
     if (preset.hasTransformKeyframes) {
-        val clipDuration = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1L)
-        val playhead = livePlayheadMs()
-        val startMs = if (playhead >= clip.timelineOffsetMs && playhead < clip.timelineOffsetMs + clipDuration) {
-            playhead
+        if (isOverlayTarget) {
+            notes += "Motion presets apply to main-track clips, not overlays"
         } else {
-            clip.timelineOffsetMs
+            val clipDuration = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1L)
+            val playhead = livePlayheadMs()
+            val startMs = if (playhead >= clip.timelineOffsetMs && playhead < clip.timelineOffsetMs + clipDuration) {
+                playhead
+            } else {
+                clip.timelineOffsetMs
+            }
+            val span = minOf(preset.durationMs, clipDuration)
+            val track = preset.toKeyframeTrack(startMs, span)
+            pushUndo()
+            updateClip(clip.id) { it.copy(keyframes = track) }
+            _state.update { it.copy(selectedClipId = clip.id) }
+            applied = true
         }
-        val span = minOf(preset.durationMs, clipDuration)
-        val track = preset.toKeyframeTrack(startMs, span)
-        pushUndo()
-        updateClip(clip.id) { it.copy(keyframes = track) }
-        _state.update { it.copy(selectedClipId = clip.id) }
-        applied = true
     }
 
     preset.grade?.let { g ->
@@ -61,8 +79,29 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
             brightness = g.brightness, contrast = g.contrast, saturation = g.saturation,
             highlights = g.highlights, shadows = g.shadows, warmth = g.warmth, tint = g.tint
         )
-        applyAdjustPackPreset(ui.toAdjustments(_state.value.adjustments))
-        applied = true
+        if (isOverlayTarget) {
+            val adj = ui.toAdjustments(
+                clip.gpuFilterConfig.toVideoAdjustments()
+            )
+            pushUndo()
+            updateClip(clip.id) { c ->
+                c.copy(
+                    gpuFilterConfig = c.gpuFilterConfig.copy(
+                        brightness = adj.brightness,
+                        contrast = adj.contrast,
+                        saturation = adj.saturation,
+                        highlights = adj.highlights + 1f,
+                        shadows = adj.shadows,
+                        temperature = (5000f + adj.temperature * 3000f).coerceIn(2000f, 8000f),
+                        tint = (adj.tint * 100f).coerceIn(-100f, 100f)
+                    )
+                )
+            }
+            applied = true
+        } else {
+            applyAdjustPackPreset(ui.toAdjustments(_state.value.adjustments))
+            applied = true
+        }
     }
 
     preset.fxId?.let { fxId ->
@@ -76,14 +115,21 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
     }
 
     preset.transitionId?.let { transitionId ->
-        val mainTrack = project.clips.filter { it.trackIndex == 0 }.sortedBy { it.timelineOffsetMs }
-        val idx = mainTrack.indexOfFirst { it.id == clip.id }
-        val next = mainTrack.getOrNull(idx + 1)
-        if (next != null) {
-            applyTransition(clip.id, next.id, transitionId, preset.transitionDurationMs)
-            applied = true
+        // Guard (10 Dec 2026 audit): with an overlay selected, idx was
+        // -1 and getOrNull(0) silently produced the FIRST main clip,
+        // creating a transition between an overlay and a main clip.
+        if (clip.trackIndex != 0) {
+            notes += "Transitions apply between main-track clips"
         } else {
-            notes += "Transition needs a clip after the selected one"
+            val mainTrack = project.clips.filter { it.trackIndex == 0 }.sortedBy { it.timelineOffsetMs }
+            val idx = mainTrack.indexOfFirst { it.id == clip.id }
+            val next = mainTrack.getOrNull(idx + 1)
+            if (next != null) {
+                applyTransition(clip.id, next.id, transitionId, preset.transitionDurationMs)
+                applied = true
+            } else {
+                notes += "Transition needs a clip after the selected one"
+            }
         }
     }
 

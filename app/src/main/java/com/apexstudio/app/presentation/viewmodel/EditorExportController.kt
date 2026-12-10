@@ -63,7 +63,8 @@ internal fun selectedExportDrawings(state: EditorState, clipId: String?): List<V
 @androidx.media3.common.util.UnstableApi
 internal fun buildPipOverlayExportConfigs(
     clips: List<MediaClip>,
-    hiddenVideoLayers: Set<Int>
+    hiddenVideoLayers: Set<Int>,
+    lutPresetsById: Map<String, com.apexstudio.app.data.filter.FilterPreset> = emptyMap()
 ): List<ExportEngine.PipOverlayConfig> = clips
     .asSequence()
     .filter { it.type == ClipType.OVERLAY && it.trackIndex !in hiddenVideoLayers }
@@ -88,7 +89,18 @@ internal fun buildPipOverlayExportConfigs(
             flipH = overlay.overlayFlipH,
             flipV = overlay.overlayFlipV,
             keyframes = overlay.keyframes.keyframes,
-            videoCrop = overlay.videoCrop
+            videoCrop = overlay.videoCrop,
+            // Per-clip grade + clip animation (Prince, 10 Dec 2026):
+            // resolved via the SAME helpers the preview uses, so an
+            // overlay's filter/effect/animation reaches the export
+            // instead of being dropped by this snapshot.
+            lutPreset = com.apexstudio.app.data.filter.OverlayGrade.lutPresetId(overlay)
+                ?.let { lutPresetsById[it] },
+            lutIntensity = com.apexstudio.app.data.filter.OverlayGrade.lutIntensity(overlay),
+            gradeMatrix = com.apexstudio.app.data.filter.OverlayGrade.combinedMatrix(overlay),
+            clipAnimation = overlay.clipAnimation?.takeIf { it.hasAnyPreset },
+            spanMs = overlay.overlayTimelineDurationMs(),
+            photoEdit = overlay.photoEdit
         )
     }
     .toList()
@@ -212,7 +224,23 @@ fun EditorViewModel.startExport(
     val audioSt = _audio.value
     // Image and video overlay clips share this snapshot; the Media3 GL effect
     // selects a video decoder or still-image texture from each source URI.
-    val pipOverlays = buildPipOverlayExportConfigs(s.project?.clips.orEmpty(), s.hiddenVideoLayers)
+    // Overlay LUT presets resolve against the same manifest the global
+    // filter used above; without a context the overlays still get
+    // their matrix grade + animations (LUT just stays unresolved).
+    val overlayLutPresets = if (context != null) {
+        try {
+            com.apexstudio.app.data.filter.LutFilterEngine(context)
+                .manifest.filters.associateBy { it.id }
+        } catch (e: Exception) {
+            Log.w("EditorViewModel", "Failed to load LUT manifest for overlay export", e)
+            emptyMap()
+        }
+    } else {
+        emptyMap()
+    }
+    val pipOverlays = buildPipOverlayExportConfigs(
+        s.project?.clips.orEmpty(), s.hiddenVideoLayers, overlayLutPresets
+    )
     // Transition: apply the project's chosen transition type in the export
     // (not just a timeline badge — actually rendered via TransitionGlEffect).
     // Phase 4: gl-transitions shaders ride as transitionGlId; the legacy

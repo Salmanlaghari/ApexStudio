@@ -56,6 +56,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -205,18 +206,37 @@ private fun maxOverlayScaleAtCenter(
 }
 
 private fun effectiveOverlayTransform(clip: MediaClip, timeMs: Long): EffOverlayTransform {
-    if (clip.keyframes.keyframes.isEmpty()) {
-        return EffOverlayTransform(
+    val base = if (clip.keyframes.keyframes.isEmpty()) {
+        EffOverlayTransform(
             clip.pipX, clip.pipY, clip.pipScale, clip.pipRotationDeg, clip.pipOpacity
         )
+    } else {
+        val t = clip.keyframes.interpolateAt(timeMs)
+        EffOverlayTransform(
+            x = t.translateX.coerceIn(0f, 1f),
+            y = t.translateY.coerceIn(0f, 1f),
+            scale = t.scale.coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX),
+            rotationDeg = t.rotationDeg,
+            opacity = t.opacity.coerceIn(0f, 1f)
+        )
     }
-    val t = clip.keyframes.interpolateAt(timeMs)
+    // Fixed-preset clip animation composes ON TOP (Prince, 10 Dec
+    // 2026): the export's PipOverlayGlEffect samples the same helper
+    // with the same composition rules, so the overlay animates
+    // identically on both sides. Previously the preset was persisted
+    // on the overlay but rendered by NEITHER side.
+    val preset = com.apexstudio.app.data.animation.ClipAnimationSampling.sample(
+        clip.clipAnimation,
+        clip.timelineOffsetMs,
+        clip.timelineOffsetMs + clip.overlayTimelineDurationMs(),
+        timeMs
+    ) ?: return base
     return EffOverlayTransform(
-        x = t.translateX.coerceIn(0f, 1f),
-        y = t.translateY.coerceIn(0f, 1f),
-        scale = t.scale.coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX),
-        rotationDeg = t.rotationDeg,
-        opacity = t.opacity.coerceIn(0f, 1f)
+        x = (base.x + preset.translateX).coerceIn(0f, 1f),
+        y = (base.y + preset.translateY).coerceIn(0f, 1f),
+        scale = (base.scale * preset.scale).coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX),
+        rotationDeg = base.rotationDeg + preset.rotationDeg,
+        opacity = (base.opacity * preset.opacity).coerceIn(0f, 1f)
     )
 }
 
@@ -260,6 +280,7 @@ fun PipOverlayCanvas(
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)? = null
 ) {
     BoxWithConstraints(modifier = modifier) {
+        val context = LocalContext.current
         val density = LocalDensity.current
         val canvasWpx = with(density) { maxWidth.toPx() }
         val canvasHpx = with(density) { maxHeight.toPx() }
@@ -268,10 +289,37 @@ fun PipOverlayCanvas(
         val activeClips = overlayClips.filter { it.isOverlayActiveAt(currentTimeMs) }
         val selectedId = selectedOverlayClipId
         val playerClip = activeClips.firstOrNull { it.id == overlayPlayerClipId }
-        LaunchedEffect(overlayPlayer, playerClip?.id, playerClip?.videoCrop, playerClip?.workspaceEffects) {
+        LaunchedEffect(
+            overlayPlayer, playerClip?.id, playerClip?.videoCrop, playerClip?.workspaceEffects,
+            playerClip?.gpuFilterConfig, playerClip?.projectVideoEffectId
+        ) {
+            // Grade (Prince, 10 Dec 2026): the overlay's LUT filter +
+            // combined colour matrix (OverlayGrade — the same values
+            // the export's PipOverlayGlEffect consumes), after the
+            // geometry/workspace effects, mirroring the main path's
+            // order. Before this, the overlay player rendered the raw
+            // video no matter what filter/effect was applied to it.
+            val gradeEffects = playerClip?.let { clip ->
+                buildList<androidx.media3.common.Effect> {
+                    com.apexstudio.app.data.filter.OverlayGrade.lutPresetId(clip)?.let { pid ->
+                        com.apexstudio.app.data.filter.FilterManifest.presetById(pid)?.let { preset ->
+                            add(
+                                com.apexstudio.app.data.filter.LutFilterGlEffect(
+                                    context, preset,
+                                    intensity = com.apexstudio.app.data.filter.OverlayGrade.lutIntensity(clip)
+                                )
+                            )
+                        }
+                    }
+                    com.apexstudio.app.data.filter.OverlayGrade.combinedMatrix(clip)?.let { matrix ->
+                        add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(matrix))
+                    }
+                }
+            } ?: emptyList()
             overlayPlayer?.setVideoEffects(
                 listOfNotNull(VideoCropGlEffect.fromSettings(playerClip?.videoCrop)) +
-                    WorkspaceEffectGlEffect.forClip(playerClip)
+                    WorkspaceEffectGlEffect.forClip(playerClip) +
+                    gradeEffects
             )
         }
 

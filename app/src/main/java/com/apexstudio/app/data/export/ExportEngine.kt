@@ -393,7 +393,22 @@ class ExportEngine(private val context: Context) {
         val flipV: Boolean = false,
         val keyframes: List<com.apexstudio.app.domain.model.Keyframe> = emptyList(),
         // Per-overlay source crop; affects only the PiP texture, not its canvas geometry.
-        val videoCrop: com.apexstudio.app.domain.model.VideoCropSettings = com.apexstudio.app.domain.model.VideoCropSettings()
+        val videoCrop: com.apexstudio.app.domain.model.VideoCropSettings = com.apexstudio.app.domain.model.VideoCropSettings(),
+        // Per-clip grade + fixed-preset clip animation (Prince, 10 Dec
+        // 2026), resolved from the overlay clip by OverlayGrade /
+        // ClipAnimationSampling — the same values the preview applies.
+        // Previously this snapshot dropped them, so overlay filters,
+        // effects and animations never reached the export.
+        val lutPreset: com.apexstudio.app.data.filter.FilterPreset? = null,
+        val lutIntensity: Float = 0f,
+        val gradeMatrix: FloatArray? = null,
+        val clipAnimation: com.apexstudio.app.domain.model.ClipAnimationSettings? = null,
+        val spanMs: Long = 0L,
+        // A still overlay's photo edits, applied to the decoded bitmap
+        // in the effect (the preview applies them via
+        // PhotoClipPreview/PhotoEditRenderer; the export used to decode
+        // the RAW image and drop them).
+        val photoEdit: com.apexstudio.app.domain.model.PhotoEditSettings? = null
     )
 
     /**
@@ -1584,7 +1599,13 @@ class ExportEngine(private val context: Context) {
                             flipH = pip.flipH,
                             flipV = pip.flipV,
                             keyframes = pip.keyframes,
-                            videoCrop = pip.videoCrop
+                            videoCrop = pip.videoCrop,
+                            lutPreset = pip.lutPreset,
+                            lutIntensity = pip.lutIntensity,
+                            gradeMatrix = pip.gradeMatrix,
+                            clipAnimation = pip.clipAnimation,
+                            spanMs = pip.spanMs,
+                            photoEdit = pip.photoEdit
                         )
                     )
                 }

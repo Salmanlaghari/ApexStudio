@@ -194,7 +194,7 @@ object ProjectVideoPresets {
     fun textMotion(id: String): ProjectVideoTextMotion? = textMotions.firstOrNull { it.id == id }
     fun videoTemplate(id: String): ProjectVideoTemplate? = videoTemplates.firstOrNull { it.id == id }
     fun effect(id: String): ProjectVideoEffect? =
-        (effects + videoEnhancements + CleanHdRecipes.effects).firstOrNull { it.id == id }
+        (effects + videoEnhancements + CleanHdRecipes.effects + ProCleanRecipes.effects).firstOrNull { it.id == id }
 
     /** Resolver shared by live preview and export; null/no known id leaves the video untouched. */
     @OptIn(UnstableApi::class)

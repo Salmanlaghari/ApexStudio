@@ -365,7 +365,7 @@ fun HomeScreen(
             HomeToolAction.TEMPLATES -> onOpenShortsTemplates()
             HomeToolAction.PACKS -> onOpenPacks()
             HomeToolAction.IMPORT_PROJECT -> importProjectLauncher.launch(
-                arrayOf("application/zip", "application/octet-stream", "*/*")
+                arrayOf("application/zip", "application/octet-stream")
             )
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
@@ -423,7 +423,7 @@ fun HomeScreen(
             )
         },
         onImportProject = {
-            importProjectLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+            importProjectLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
         },
         onShowAll = { showAllProjects = !showAllProjects },
         localProfile = localProfile,

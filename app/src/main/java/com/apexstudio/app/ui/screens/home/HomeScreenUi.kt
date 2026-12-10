@@ -320,12 +320,16 @@ private fun HomeLightChromeEffect() {
             val insets = WindowCompat.getInsetsController(window, view)
             window.statusBarColor = HomeLightPalette.background.toArgb()
             insets.isAppearanceLightStatusBars = true
+            window.navigationBarColor = Color.White.toArgb()
+            insets.isAppearanceLightNavigationBars = true
         }
         onDispose {
             if (window != null && !view.isInEditMode) {
                 val insets = WindowCompat.getInsetsController(window, view)
                 window.statusBarColor = darkChrome.bgBase.toArgb()
                 insets.isAppearanceLightStatusBars = false
+                window.navigationBarColor = darkChrome.bgBase.toArgb()
+                insets.isAppearanceLightNavigationBars = false
             }
         }
     }
@@ -365,7 +369,7 @@ private fun ApexHomeHeader(
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1
             )
-            Text("VIDEO & PHOTO EDITOR", color = HomeLightPalette.inkTertiary, fontSize = 7.sp, letterSpacing = 1.7.sp, maxLines = 1)
+            Text("VIDEO & PHOTO EDITOR", color = HomeLightPalette.inkTertiary, fontSize = 9.sp, letterSpacing = 1.2.sp, maxLines = 1)
         }
         HeaderAction(Icons.Default.Search, "Search projects", onSearch, "dashboard-search")
         HeaderAction(Icons.Default.NotificationsNone, "App notification settings", onNotifications, "dashboard-notifications")

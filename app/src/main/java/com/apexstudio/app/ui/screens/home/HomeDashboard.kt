@@ -31,7 +31,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Icon
@@ -108,6 +108,7 @@ internal data class HomeTool(
  */
 internal val HOME_EDITOR_ENTRY_WORKSPACES: Set<String> = setOf(
     "captions",
+    "music",
     "bg-removal",
     "mega-pack",
     "clean-hd",
@@ -127,7 +128,7 @@ internal val HOME_TOOLS: List<HomeTool> = listOf(
     HomeTool("mega-pack", "Mega Pack", HomeToolAction.EDITOR_TOOL, "mega-pack"),
     HomeTool("clean-hd", "Clean HD", HomeToolAction.EDITOR_TOOL, "clean-hd"),
     HomeTool("auto-captions", "Auto Captions", HomeToolAction.EDITOR_TOOL, "captions"),
-    HomeTool("caption-translate", "Translate Captions", HomeToolAction.EDITOR_TOOL, "captions"),
+    HomeTool("music", "Music", HomeToolAction.EDITOR_TOOL, "music"),
     HomeTool("bg-removal", "Background Removal", HomeToolAction.EDITOR_TOOL, "bg-removal"),
     HomeTool("hd-enhance", "HD Enhance", HomeToolAction.EDITOR_TOOL, "hd-enhance"),
     HomeTool("voiceover", "Voiceover", HomeToolAction.EDITOR_TOOL, "voiceover"),
@@ -142,7 +143,7 @@ private fun homeToolIcon(toolId: String): ImageVector = when (toolId) {
     "mega-pack" -> Icons.Default.Collections
     "clean-hd" -> Icons.Default.Tune
     "auto-captions" -> Icons.Default.Subtitles
-    "caption-translate" -> Icons.Default.Translate
+    "music" -> Icons.Default.MusicNote
     "bg-removal" -> Icons.Default.AutoFixHigh
     "hd-enhance" -> Icons.Default.HighQuality
     "voiceover" -> Icons.Default.RecordVoiceOver
@@ -158,7 +159,7 @@ private fun homeToolColors(toolId: String): Pair<Color, Color> = when (toolId) {
     "mega-pack" -> Color(0xFFFFE9F3) to Color(0xFFC2185B)
     "clean-hd" -> Color(0xFFE0F2F7) to Color(0xFF0E6E8C)
     "auto-captions" -> Color(0xFFE6F4EA) to Color(0xFF1E7A34)
-    "caption-translate" -> Color(0xFFE8EEFD) to Color(0xFF2F4BC6)
+    "music" -> Color(0xFFE8EEFD) to Color(0xFF2F4BC6)
     "bg-removal" -> Color(0xFFFFF1DE) to Color(0xFFB25E00)
     "hd-enhance" -> Color(0xFFE0F7F4) to Color(0xFF00796B)
     "voiceover" -> Color(0xFFF3E8FD) to Color(0xFF7B1FA2)

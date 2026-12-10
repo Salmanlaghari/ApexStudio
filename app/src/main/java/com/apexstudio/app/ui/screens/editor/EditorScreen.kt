@@ -167,6 +167,7 @@ private fun EditorScreenContent(
             "bg-removal" -> vm.closeBackgroundRemovalPanel()
             "mega-pack" -> vm.closeMegaPackPanel()
             "voiceover" -> vm.closeTtsPanel()
+            "music" -> vm.closeMusicLibraryPanel()
             "beauty" -> vm.closeGpuFilterPanel()
             "photo-edit" -> vm.closePhotoEditPanel()
             "clean-hd" -> showVideoPresets = false
@@ -335,6 +336,7 @@ private fun EditorScreenContent(
                 activateLocalEditorPanel(EditorPanelKey.VIDEO_UPSCALE)
             }
             "voiceover" -> vm.openTtsPanel()
+            "music" -> vm.openMusicLibraryPanel()
             "beauty" -> {
                 selectMainVideoClip()
                 vm.openGpuFilterPanel()

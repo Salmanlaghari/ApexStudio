@@ -311,6 +311,45 @@ private fun megaPresetMatches(p: MegaPreset, q: String): Boolean =
         p.description.lowercase(java.util.Locale.ROOT).contains(q) ||
         p.category.label.lowercase(java.util.Locale.ROOT).contains(q)
 
+@Composable
+private fun MegaPresetTile(
+    preset: MegaPreset,
+    thumbSample: Pair<String, android.graphics.Bitmap>?,
+    result: Pair<String, Boolean>? = null,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(ApexPalette.BgElevated)
+            .clickable { onClick() }
+            .padding(8.dp)
+    ) {
+        MegaTileVisual(preset, thumbSample)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            preset.name, color = ApexPalette.TextPrimary, fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 1
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            preset.description, color = ApexPalette.TextTertiary, fontSize = 10.sp, maxLines = 2
+        )
+        if (preset.isUserImported) {
+            Spacer(Modifier.height(3.dp))
+            Text("IMPORTED", color = ApexPalette.NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        }
+        if (result != null) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                result.first,
+                color = if (result.second) ApexPalette.NeonCyan else ApexPalette.NeonPink,
+                fontSize = 9.sp, maxLines = 6
+            )
+        }
+    }
+}
+
 /** Deterministic accent pair per preset id, used only as the loading placeholder. */
 private fun accentPair(seed: String): Pair<Color, Color> {
     val palette = listOf(

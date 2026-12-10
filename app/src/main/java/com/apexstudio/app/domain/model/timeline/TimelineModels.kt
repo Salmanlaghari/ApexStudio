@@ -140,6 +140,10 @@ data class VideoClip(
     val projectVideoEffectId: String? = null,
     val videoCrop: com.apexstudio.app.domain.model.VideoCropSettings = com.apexstudio.app.domain.model.VideoCropSettings(),
     val faceCropTrack: com.apexstudio.app.domain.model.FaceCropTrack? = null,
+    // Fixed-preset clip animation selection (Wave 4C), mirrored from the
+    // legacy MediaClip by ProjectTimelineAdapter. The render effect
+    // materialises it per frame; null = no animation (older projects).
+    val clipAnimation: com.apexstudio.app.domain.model.ClipAnimationSettings? = null,
     val pipX: Float = 0.85f,
     val pipY: Float = 0.85f,
     val pipScale: Float = 0.25f,
@@ -165,6 +169,9 @@ data class VideoClip(
     fun saturationAt(timeMs: Long): Float = sample(saturationKeyframes, saturation, timeMs, FloatType)
     fun volumeAt(timeMs: Long): Float = sample(volumeKeyframes, volume, timeMs, FloatType)
     fun panAt(timeMs: Long): Float = sample(panKeyframes, pan, timeMs, FloatType)
+
+    /** True when a fixed-preset clip animation is selected for this clip. */
+    fun hasClipAnimation(): Boolean = clipAnimation?.hasAnyPreset == true
 }
 
 /** Base transform values are fallbacks; all animated changes live in the keyframe lists. */

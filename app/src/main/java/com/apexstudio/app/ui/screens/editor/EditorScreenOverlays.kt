@@ -1553,9 +1553,11 @@ fun KeyframePanelOverlay(
                         vm.applyAnimationPreset(preset)
                     },
                     canApply = selectedClip != null,
-                    onApplyConfiguredPreset = { preset, mode, duration, intensity ->
-                        vm.applyConfiguredAnimationPreset(preset, mode, duration, intensity)
+                    initialSettings = selectedClip?.clipAnimation,
+                    onApplyClipAnimation = { category, presetId, duration, intensity ->
+                        vm.applyClipAnimation(category, presetId, duration, intensity)
                     },
+                    onClearClipAnimation = { vm.clearClipAnimation() },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )

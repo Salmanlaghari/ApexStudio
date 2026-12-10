@@ -569,6 +569,8 @@ object TextSpriteRenderer {
         if (state.blurFrac > 0f) {
             paint.maskFilter = BlurMaskFilter(state.blurFrac * height, BlurMaskFilter.Blur.NORMAL)
         }
+        // Same wrap width as the preview: its box max is this
+        // fraction plus bubble padding, so text wraps identically.
         val maxLineWidth = width * TextBubble.MAX_BUBBLE_WIDTH_FRACTION
         var lines = TextBubble.wrapLines(text, maxLineWidth) { paint.measureText(it) }
         // Backstop shrink: a single unbreakable word wider than the

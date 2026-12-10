@@ -405,6 +405,39 @@ object FilterColorMatrix {
      * - Video adjustments (brightness, contrast, saturation, temperature, tint, exposure)
      * - Visual FX color grading (sepia, night vision, thermal, bad tv, vhs)
      */
+    /**
+     * Compose two 4x5 colour matrices (row-major, offsets in column 5,
+     * values on the 0..255 scale used by [getCombinedMatrix]): the
+     * result applies [firstApplied] first, then [secondApplied] —
+     * i.e. result(x) = secondApplied(firstApplied(x)). Used by the PiP
+     * overlay paths, which must fold a clip's project-video-effect
+     * matrix and its adjustment matrix into ONE matrix because the
+     * overlay renders through a single matrix uniform / ColorMatrix
+     * effect (preview + export share the composed result, so they
+     * cannot diverge).
+     */
+    fun compose(firstApplied: FloatArray, secondApplied: FloatArray): FloatArray {
+        require(firstApplied.size == 20 && secondApplied.size == 20) {
+            "colour matrices must be 4x5 (20 floats)"
+        }
+        val out = FloatArray(20)
+        for (row in 0 until 4) {
+            for (col in 0 until 4) {
+                var sum = 0f
+                for (k in 0 until 4) {
+                    sum += secondApplied[row * 5 + k] * firstApplied[k * 5 + col]
+                }
+                out[row * 5 + col] = sum
+            }
+            var offset = secondApplied[row * 5 + 4]
+            for (k in 0 until 4) {
+                offset += secondApplied[row * 5 + k] * firstApplied[k * 5 + 4]
+            }
+            out[row * 5 + 4] = offset
+        }
+        return out
+    }
+
     fun getCombinedMatrix(
         filterId: String? = null,
         intensity: Float = 0f,

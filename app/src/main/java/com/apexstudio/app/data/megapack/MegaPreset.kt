@@ -55,6 +55,10 @@ data class MegaKeyframe(
     val curve: String = "LINEAR"
 ) {
     fun toDomain(atMs: Long): Keyframe = Keyframe(
+        // Fresh random IDs, matching AnimationPresets' own convention:
+        // every apply builds a brand-new track, undo is snapshot-based
+        // (not ID-based), and deterministic IDs could collide across
+        // clips/tracks when the same preset is applied more than once.
         id = UUID.randomUUID().toString(),
         timeMs = atMs,
         translateX = translateX,
@@ -110,6 +114,10 @@ data class MegaPreset(
         val span = spanMs.coerceAtLeast(1L)
         val base = durationMs.coerceAtLeast(1L)
         val keys = keyframes.map { k ->
+            // Defensive clamp: imported .apexpreset files are untrusted,
+            // so out-of-range times are pulled into the span rather than
+            // corrupting the track. Shipped presets are test-validated
+            // to stay within [0, durationMs].
             val rel = (k.timeMs.coerceIn(0L, base).toDouble() / base * span).toLong()
             k.toDomain(startMs + rel)
         }

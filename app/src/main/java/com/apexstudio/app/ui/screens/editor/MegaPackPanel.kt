@@ -75,17 +75,20 @@ fun MegaPackPanel(
 ) {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<MegaCategory?>(null) }
-    var note by remember { mutableStateOf<String?>(null) }
+    var lastResult by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val counts = remember(presets) { presets.groupingBy { it.category }.eachCount() }
     val visible = remember(presets, query, category) {
-        val q = query.trim().lowercase()
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
         presets.filter { p ->
-            (category == null || p.category == category) &&
-                (q.isEmpty() || p.name.lowercase().contains(q) ||
-                    p.description.lowercase().contains(q) ||
-                    p.category.label.lowercase().contains(q))
+            (category == null || p.category == category) && megaPresetMatches(p, q)
         }
+    }
+    // The "All" chip reflects the search: with an active query it shows
+    // how many presets match across all categories, not the catalogue size.
+    val allCount = remember(presets, query) {
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
+        if (q.isEmpty()) presets.size else presets.count { megaPresetMatches(it, q) }
     }
 
     Column(
@@ -148,15 +151,10 @@ fun MegaPackPanel(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            MegaChip("All · ${presets.size}", category == null) { category = null }
+            MegaChip("All · $allCount", category == null) { category = null }
             MegaCategory.entries.forEach { cat ->
                 MegaChip("${cat.label} · ${counts[cat] ?: 0}", category == cat) { category = cat }
             }
-        }
-
-        if (note != null) {
-            Spacer(Modifier.height(6.dp))
-            Text(note!!, color = ApexPalette.NeonPink, fontSize = 11.sp)
         }
 
         Spacer(Modifier.height(8.dp))
@@ -175,9 +173,9 @@ fun MegaPackPanel(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 items(visible, key = { it.id }) { preset ->
-                    MegaPresetCard(preset) {
-                        note = if (preset.framePresetId != null) onApplyFrame(preset) else onApply(preset)
-                            ?: "Applied: ${preset.name}"
+                    MegaPresetCard(preset, lastResult?.takeIf { it.first == preset.id }?.second) {
+                        val result = if (preset.framePresetId != null) onApplyFrame(preset) else onApply(preset)
+                        lastResult = preset.id to (result ?: "Applied: ${preset.name}")
                     }
                 }
             }
@@ -199,8 +197,14 @@ private fun MegaChip(label: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
+private fun megaPresetMatches(p: MegaPreset, q: String): Boolean =
+    q.isEmpty() ||
+        p.name.lowercase(java.util.Locale.ROOT).contains(q) ||
+        p.description.lowercase(java.util.Locale.ROOT).contains(q) ||
+        p.category.label.lowercase(java.util.Locale.ROOT).contains(q)
+
 @Composable
-private fun MegaPresetCard(preset: MegaPreset, onClick: () -> Unit) {
+private fun MegaPresetCard(preset: MegaPreset, result: String? = null, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -219,6 +223,10 @@ private fun MegaPresetCard(preset: MegaPreset, onClick: () -> Unit) {
         if (preset.isUserImported) {
             Spacer(Modifier.height(3.dp))
             Text("IMPORTED", color = ApexPalette.NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        }
+        if (result != null) {
+            Spacer(Modifier.height(3.dp))
+            Text(result, color = ApexPalette.NeonPink, fontSize = 9.sp, maxLines = 3)
         }
     }
 }
@@ -258,6 +266,8 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                         clip == null || project == null -> "Select a clip first"
                         cropPreset == null -> "Unknown frame"
                         size == null -> "Reading source size — try again in a moment"
+                        // applyVideoCropPreset returns true on success
+                        // (same contract as the Crop tool's caller).
                         vm.applyVideoCropPreset(project.id, clip, cropPreset, size.aspect) -> null
                         else -> "The selected clip changed — reopen and retry"
                     }

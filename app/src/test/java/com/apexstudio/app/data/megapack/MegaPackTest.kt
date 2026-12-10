@@ -4,6 +4,7 @@ import com.apexstudio.app.data.animation.FilterAnimationTemplate
 import com.apexstudio.app.data.effect.VideoCropPreset
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.text.TextStyleGallery
+import com.apexstudio.app.domain.model.KeyframeCurve
 import com.apexstudio.app.domain.model.TransitionLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -17,10 +18,10 @@ class MegaPackTest {
         val counts = MegaPack.counts()
         assertTrue("shakes >= 12", (counts[MegaCategory.SHAKES] ?: 0) >= 12)
         assertTrue("ccs >= 12", (counts[MegaCategory.CCS] ?: 0) >= 12)
-        assertTrue("effects >= 10", (counts[MegaCategory.EFFECTS] ?: 0) >= 10)
-        assertTrue("transitions >= 8", (counts[MegaCategory.TRANSITIONS] ?: 0) >= 8)
+        assertTrue("effects >= 12", (counts[MegaCategory.EFFECTS] ?: 0) >= 12)
+        assertTrue("transitions >= 12", (counts[MegaCategory.TRANSITIONS] ?: 0) >= 12)
         assertTrue("texts >= 8", (counts[MegaCategory.TEXTS] ?: 0) >= 8)
-        assertTrue("frames >= 6", (counts[MegaCategory.FRAMES] ?: 0) >= 6)
+        assertTrue("frames >= 8", (counts[MegaCategory.FRAMES] ?: 0) >= 8)
     }
 
     @Test
@@ -88,6 +89,8 @@ class MegaPackTest {
             assertTrue(g.brightness in -1f..1f)
             assertTrue(g.contrast in -1f..1f)
             assertTrue(g.saturation in -1f..1f)
+            assertTrue(g.highlights in -1f..1f)
+            assertTrue(g.shadows in -1f..1f)
             assertTrue(g.warmth in -1f..1f)
             assertTrue(g.tint in -1f..1f)
         }
@@ -99,6 +102,30 @@ class MegaPackTest {
         assertTrue(MegaPack.search("shakes").all { it.category == MegaCategory.SHAKES })
         assertEquals(MegaPack.presets.size, MegaPack.search("").size)
         assertTrue(MegaPack.search("zzzz").isEmpty())
+    }
+
+    @Test
+    fun shippedKeyframesStayWithinPresetDuration() {
+        for (p in MegaPack.presets) {
+            for (k in p.keyframes) {
+                assertTrue(
+                    "${p.id} keyframe at ${k.timeMs}ms exceeds durationMs ${p.durationMs}",
+                    k.timeMs in 0..p.durationMs
+                )
+            }
+        }
+    }
+
+    @Test
+    fun shippedCurveNamesAreValid() {
+        for (p in MegaPack.presets) {
+            for (k in p.keyframes) {
+                assertTrue(
+                    "${p.id} uses unknown curve '${k.curve}'",
+                    runCatching { KeyframeCurve.valueOf(k.curve) }.isSuccess
+                )
+            }
+        }
     }
 
     @Test

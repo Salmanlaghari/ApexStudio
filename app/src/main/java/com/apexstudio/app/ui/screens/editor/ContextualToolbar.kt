@@ -339,7 +339,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Transition", Icons.Default.Transform, onClick = onTransition),
             // Phase 3: pack panels + Auto Clip + Music + History.
             CtxToolItem("Edit Pack", Icons.Default.ContentCut, onClick = onEditPack),
-            CtxToolItem("Mega Pack", Icons.Default.AutoAwesome, onClick = onMegaPack),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, onClick = onMegaPack),
             CtxToolItem("Scopes", Icons.Default.Insights, onClick = onScopes),
             CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, onClick = onBgRemover),
             CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonPink, onClick = onAutoClip),

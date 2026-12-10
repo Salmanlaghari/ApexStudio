@@ -155,37 +155,37 @@ object MegaPack {
     private fun grade(
         id: String, name: String, desc: String,
         b: Float = 0f, c: Float = 0f, s: Float = 0f,
-        h: Float = 0f, sh: Float = 0f, w: Float = 0f, t: Float = 0f
+        h: Float = 0f, shadows: Float = 0f, w: Float = 0f, tint: Float = 0f
     ) = MegaPreset(
         id = id, name = name, category = MegaCategory.CCS, description = desc,
-        grade = MegaGrade(b, c, s, h, sh, w, t)
+        grade = MegaGrade(b, c, s, h, shadows, w, tint)
     )
 
     private val ccs: List<MegaPreset> = listOf(
         grade("cc_golden_hour", "Golden Hour Glow", "Warm lift with soft highlights for outdoor shots.",
             b = 0.06f, c = 0.05f, s = 0.15f, h = 0.10f, w = 0.35f),
         grade("cc_nordic_frost", "Nordic Frost", "Cool, pale and calm — winter and tech looks.",
-            b = 0.03f, c = 0.08f, s = -0.18f, sh = 0.08f, w = -0.30f, t = 0.10f),
+            b = 0.03f, c = 0.08f, s = -0.18f, shadows = 0.08f, w = -0.30f, tint = 0.10f),
         grade("cc_noir", "Noir Contrast", "Hard contrast, drained colour, deep shadows.",
-            c = 0.35f, s = -0.55f, h = -0.10f, sh = -0.25f),
+            c = 0.35f, s = -0.55f, h = -0.10f, shadows = -0.25f),
         grade("cc_pastel_air", "Pastel Air", "Bright, low-contrast softness for lifestyle clips.",
-            b = 0.14f, c = -0.18f, s = -0.05f, h = 0.15f, sh = 0.18f, w = 0.08f),
+            b = 0.14f, c = -0.18f, s = -0.05f, h = 0.15f, shadows = 0.18f, w = 0.08f),
         grade("cc_crimson_dusk", "Crimson Dusk", "Warm red push for sunsets and drama.",
-            b = 0.02f, c = 0.10f, s = 0.20f, w = 0.30f, t = 0.22f),
+            b = 0.02f, c = 0.10f, s = 0.20f, w = 0.30f, tint = 0.22f),
         grade("cc_emerald_reel", "Emerald Reel", "Green-leaning filmic grade for nature footage.",
-            c = 0.08f, s = 0.10f, sh = 0.06f, w = -0.05f, t = -0.28f),
+            c = 0.08f, s = 0.10f, shadows = 0.06f, w = -0.05f, tint = -0.28f),
         grade("cc_vintage_fade", "Vintage Fade", "Lifted shadows and muted colour, retro home-video soul.",
-            b = 0.05f, c = -0.22f, s = -0.28f, h = -0.05f, sh = 0.30f, w = 0.18f),
+            b = 0.05f, c = -0.22f, s = -0.28f, h = -0.05f, shadows = 0.30f, w = 0.18f),
         grade("cc_midnight_teal", "Midnight Teal", "Teal shadows with warm skin kept intact.",
-            b = -0.03f, c = 0.16f, s = 0.05f, sh = -0.12f, w = -0.12f, t = -0.18f),
+            b = -0.03f, c = 0.16f, s = 0.05f, shadows = -0.12f, w = -0.12f, tint = -0.18f),
         grade("cc_honey_milk", "Honey Milk", "Creamy warm softness for food and family clips.",
-            b = 0.10f, c = -0.08f, s = 0.08f, h = 0.12f, sh = 0.10f, w = 0.22f),
+            b = 0.10f, c = -0.08f, s = 0.08f, h = 0.12f, shadows = 0.10f, w = 0.22f),
         grade("cc_mono_slate", "Mono Slate", "Full black-and-white with a graphite contrast curve.",
-            c = 0.22f, s = -1.0f, h = 0.05f, sh = -0.08f),
+            c = 0.22f, s = -1.0f, h = 0.05f, shadows = -0.08f),
         grade("cc_sunset_ember", "Sunset Ember", "Strong warmth and saturation for golden endings.",
-            b = 0.04f, c = 0.06f, s = 0.32f, h = 0.08f, w = 0.45f, t = 0.08f),
+            b = 0.04f, c = 0.06f, s = 0.32f, h = 0.08f, w = 0.45f, tint = 0.08f),
         grade("cc_clinic_clean", "Clinic Clean", "Neutral bright clean-up for product and tutorial video.",
-            b = 0.08f, c = 0.10f, s = -0.02f, h = 0.06f, sh = 0.04f)
+            b = 0.08f, c = 0.10f, s = -0.02f, h = 0.06f, shadows = 0.04f)
     )
 
     // ---------- EFFECTS (12 one-tap combos) ----------
@@ -283,11 +283,12 @@ object MegaPack {
     fun byId(id: String?): MegaPreset? = presets.firstOrNull { it.id == id }
 
     fun search(query: String): List<MegaPreset> {
-        val q = query.trim().lowercase()
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
         if (q.isEmpty()) return presets
         return presets.filter {
-            it.name.lowercase().contains(q) || it.description.lowercase().contains(q) ||
-                it.category.label.lowercase().contains(q)
+            it.name.lowercase(java.util.Locale.ROOT).contains(q) ||
+                it.description.lowercase(java.util.Locale.ROOT).contains(q) ||
+                it.category.label.lowercase(java.util.Locale.ROOT).contains(q)
         }
     }
 }

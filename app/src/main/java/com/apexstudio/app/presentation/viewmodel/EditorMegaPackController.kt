@@ -37,10 +37,10 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
         ?: project.clips.firstOrNull { it.trackIndex == 0 }
         ?: return "Add a clip first"
     var applied = false
-    var note: String? = null
+    val notes = mutableListOf<String>()
 
     if (preset.hasTransformKeyframes) {
-        val clipDuration = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(300L)
+        val clipDuration = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1L)
         val playhead = livePlayheadMs()
         val startMs = if (playhead >= clip.timelineOffsetMs && playhead < clip.timelineOffsetMs + clipDuration) {
             playhead
@@ -83,7 +83,7 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
             applyTransition(clip.id, next.id, transitionId, preset.transitionDurationMs)
             applied = true
         } else {
-            note = "Transition needs a clip after the selected one"
+            notes += "Transition needs a clip after the selected one"
         }
     }
 
@@ -93,14 +93,14 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
         if (style != null && overlayId != null) {
             applyTextStyleGallery(clip.id, overlayId, style)
             applied = true
-        } else if (note == null) {
-            note = "Select a text clip to apply a text style"
+        } else {
+            notes += "Select a text clip to apply a text style"
         }
     }
 
     return when {
-        applied -> note
-        note != null -> note
+        notes.isNotEmpty() -> notes.joinToString(" \u00b7 ")
+        applied -> null
         else -> "Nothing to apply"
     }
 }

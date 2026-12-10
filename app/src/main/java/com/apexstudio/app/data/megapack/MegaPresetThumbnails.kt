@@ -300,7 +300,7 @@ object MegaPresetThumbnails {
                 if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
             }
             canvas.drawPath(path, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
+                this.style = Paint.Style.STROKE
                 strokeWidth = 2.5f
                 color = Color.rgb(0, 229, 255)
             })
@@ -348,7 +348,7 @@ object MegaPresetThumbnails {
         }
         style?.strokeColorArgb?.let { stroke ->
             val p = Paint(textPaint).apply {
-                style = Paint.Style.STROKE
+                this.style = Paint.Style.STROKE
                 strokeWidth = 7f * (style.strokeWidthScale)
                 color = stroke.toInt()
             }
@@ -477,7 +477,7 @@ object MegaPresetThumbnails {
                 drawWithMatrix(canvas, sample, nextShotMatrix())
                 canvas.restore()
                 canvas.drawCircle(w / 2f, h / 2f, min(w, h) * 0.42f, Paint().apply {
-                    style = Paint.Style.STROKE; strokeWidth = 3f; color = Color.WHITE
+                    this.style = Paint.Style.STROKE; strokeWidth = 3f; color = Color.WHITE
                 })
             }
             MegaThumbTreatment.TRANSITION_GLITCH -> {

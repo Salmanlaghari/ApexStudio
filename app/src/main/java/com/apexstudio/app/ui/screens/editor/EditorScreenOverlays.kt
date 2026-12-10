@@ -303,7 +303,8 @@ fun ColorGradingPanelOverlay(
 @Composable
 fun AdjustmentsPanelOverlay(
     state: EditorState,
-    vm: EditorViewModel
+    vm: EditorViewModel,
+    filterEngine: LutFilterEngine
 ) {
     if (!state.adjustmentsPanelOpen) return
     Box(
@@ -320,15 +321,8 @@ fun AdjustmentsPanelOverlay(
                 .fillMaxWidth()
                 .clickable(enabled = false) {}
         ) {
-            AdjustPanel(
-                adjustments = state.adjustments,
-                onUpdate = { vm.updateAdjustments(it) },
-                onReset = { vm.resetAdjustments() },
-                onResetAll = { vm.resetAllAdjustments() },
-                onClose = { vm.closeAdjustmentsPanel() },
-                compareMode = state.adjustmentsCompareMode,
-                onToggleCompare = { vm.toggleAdjustmentsCompareMode() }
-            )
+            // Round-2: the one colour panel replaces the old Adjust sheet.
+            ColourPanel(state = state, vm = vm, filterEngine = filterEngine)
         }
     }
 }

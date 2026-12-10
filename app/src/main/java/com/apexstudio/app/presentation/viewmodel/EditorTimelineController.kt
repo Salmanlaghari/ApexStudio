@@ -1080,11 +1080,40 @@ private fun shiftProjectTime(startMs: Long, deltaMs: Long): Long {
 fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
     val source = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     if (source.durationMs <= 0L) return
-    val requestedStart = startMs.coerceIn(0L, (source.durationMs - 1L).coerceAtLeast(0L))
-    val requestedEnd = endMs.coerceIn(
-        requestedStart + minOf(100L, source.durationMs - requestedStart),
-        source.durationMs
+    // Round-2 (TR-6): still-image clips have a synthetic duration and
+    // may extend past their imported length (CapCut behaviour). A
+    // head extension arrives as a negative start (see
+    // timelineTrimStartForOutputDeltaMs); normalize it into a longer
+    // span here so persisted trimStartMs stays >= 0, and grow
+    // durationMs with the span so the trimEndMs <= durationMs
+    // invariant every other consumer relies on is preserved. Video
+    // clips keep the hard source bounds.
+    val synthetic = source.type == ClipType.IMAGE
+    var rawStart = startMs
+    var rawEnd = endMs
+    if (synthetic) {
+        if (rawStart < 0L) {
+            rawEnd -= rawStart
+            rawStart = 0L
+        }
+        val maxSpan = com.apexstudio.app.ui.components.MAX_SYNTHETIC_CLIP_SPAN_MS
+        if (rawEnd - rawStart > maxSpan) rawEnd = rawStart + maxSpan
+    }
+    val boundMs = if (synthetic) maxOf(source.durationMs, rawEnd) else source.durationMs
+    val requestedStart = rawStart.coerceIn(0L, (boundMs - 1L).coerceAtLeast(0L))
+    var requestedEnd = rawEnd.coerceIn(
+        requestedStart + minOf(100L, boundMs - requestedStart),
+        boundMs
     )
+    // Kilo (PR #402): guarantee the synthetic span cap on the final
+    // persisted span even if a restored/imported photo already carries
+    // durationMs beyond the cap (boundMs alone would not enforce it).
+    if (synthetic) {
+        val maxSpan = com.apexstudio.app.ui.components.MAX_SYNTHETIC_CLIP_SPAN_MS
+        if (requestedEnd - requestedStart > maxSpan) {
+            requestedEnd = requestedStart + maxSpan
+        }
+    }
     if (requestedStart == source.trimStartMs && requestedEnd == source.trimEndMs) return
     // Wave 3: invalidate ONLY this clip's filmstrip tiles on trim —
     // every other clip keeps its warm cache (gap report §3).
@@ -1109,13 +1138,8 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
         var audioTracks = proj.audioTracks
         var markers = proj.markers
         if (s.rippleEditing && trimTarget != null && isMainTrack(trimTarget)) {
-            val safeStart = startMs.coerceIn(0L, (trimTarget.durationMs - 1L).coerceAtLeast(0L))
-            // Guard the clamp: minOf keeps coerceIn's min <= max when
-            // the clip is under 100ms (Kilo CRITICAL: IllegalArgumentException).
-            val safeEnd = endMs.coerceIn(
-                safeStart + minOf(100L, trimTarget.durationMs - safeStart),
-                trimTarget.durationMs
-            )
+            val safeStart = requestedStart
+            val safeEnd = requestedEnd
             val oldDur = trimTarget.effectiveDurationMs()
             val newDur = trimTarget.copy(trimStartMs = safeStart, trimEndMs = safeEnd).effectiveDurationMs()
             val anchor = v1StartBefore(proj.clips, clipId) + minOf(oldDur, newDur)
@@ -1130,16 +1154,16 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
             if (c.id == clipId) {
                 // Preserve a valid requested source in-point even when less than 100 ms
                 // remains. Pulling the opposite handle backward makes a tail trim jump.
-                val safeStart = startMs.coerceIn(0L, (c.durationMs - 1L).coerceAtLeast(0L))
-                val safeEnd = endMs.coerceIn(
-                    safeStart + minOf(100L, c.durationMs - safeStart),
-                    c.durationMs
-                )
+                val safeStart = requestedStart
+                val safeEnd = requestedEnd
                 // Overlays use absolute timeline placement, so moving the
                 // source head either way also moves the left edge. V1 is
                 // laid out cumulatively and does not use this adjustment.
                 val overlayStartShift = overlayTimelineStartShift(c, safeStart, safeEnd)
                 c.copy(
+                    // TR-6: synthetic extension grows the stored
+                    // duration with the span (see boundMs above).
+                    durationMs = if (synthetic) maxOf(c.durationMs, safeEnd) else c.durationMs,
                     trimStartMs = safeStart,
                     trimEndMs = safeEnd,
                     timelineOffsetMs = if (c.type == ClipType.OVERLAY) {

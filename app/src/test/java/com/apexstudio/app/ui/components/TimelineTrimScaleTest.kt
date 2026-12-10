@@ -150,6 +150,54 @@ class TimelineTrimScaleTest {
         assertEquals(3_001L, timelineTrimEndForOutputDeltaMs(clip, 0L))
     }
 
+    // Round-2 (TR-6): still-image clips extend freely past their
+    // imported synthetic length; video clips keep hard source bounds.
+    private fun imageClip() = MediaClip(
+        id = "photo",
+        name = "photo.jpg",
+        uri = "file:///photo.jpg",
+        type = ClipType.IMAGE,
+        durationMs = 5_000L,
+        trimStartMs = 0L,
+        trimEndMs = 5_000L,
+    )
+
+    @Test
+    fun `image tail drag extends past the imported synthetic length`() {
+        val clip = imageClip()
+        assertEquals(8_000L, timelineTrimEndForOutputDeltaMs(clip, 3_000L))
+        // Capped only by the synthetic span bound, not by durationMs.
+        assertEquals(
+            MAX_SYNTHETIC_CLIP_SPAN_MS,
+            timelineTrimEndForOutputDeltaMs(clip, Long.MAX_VALUE)
+        )
+    }
+
+    @Test
+    fun `image head drag extends before source zero as a negative start`() {
+        val clip = imageClip()
+        // trimClip normalizes the negative start into a longer span.
+        assertEquals(-2_000L, timelineTrimStartForOutputDeltaMs(clip, -2_000L))
+        assertEquals(
+            5_000L - MAX_SYNTHETIC_CLIP_SPAN_MS,
+            timelineTrimStartForOutputDeltaMs(clip, Long.MIN_VALUE)
+        )
+    }
+
+    @Test
+    fun `image trim still enforces the minimum span`() {
+        val clip = imageClip()
+        assertEquals(100L, timelineTrimEndForOutputDeltaMs(clip, Long.MIN_VALUE))
+        assertEquals(4_900L, timelineTrimStartForOutputDeltaMs(clip, Long.MAX_VALUE))
+    }
+
+    @Test
+    fun `video edges still stop at the source bounds`() {
+        val clip = imageClip().copy(type = ClipType.VIDEO, name = "v.mp4", uri = "file:///v.mp4")
+        assertEquals(5_000L, timelineTrimEndForOutputDeltaMs(clip, 3_000L))
+        assertEquals(0L, timelineTrimStartForOutputDeltaMs(clip, -2_000L))
+    }
+
     private fun rampedClip() = MediaClip(
         id = "ramped-trim",
         name = "ramped-trim",

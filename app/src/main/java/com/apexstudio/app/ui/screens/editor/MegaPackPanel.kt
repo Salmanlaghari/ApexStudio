@@ -59,9 +59,11 @@ import com.apexstudio.app.data.megapack.MegaPack
 import com.apexstudio.app.data.megapack.MegaPreset
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
-import com.apexstudio.app.presentation.viewmodel.applyMegaPreset
 import com.apexstudio.app.presentation.viewmodel.applyVideoCropPreset
+import com.apexstudio.app.presentation.viewmodel.applyMegaPreview
+import com.apexstudio.app.presentation.viewmodel.cancelMegaPreview
 import com.apexstudio.app.presentation.viewmodel.closeMegaPackPanel
+import com.apexstudio.app.presentation.viewmodel.previewMegaPreset
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -79,20 +81,28 @@ import kotlinx.coroutines.withContext
  * transition tiles the mid-transition composite, text tiles "Aa"
  * in the gallery style over the frame, frame tiles the aspect
  * window. Search
- * flattens across all categories. Tapping a tile applies the preset
- * through the existing engines (see [applyMegaPreset]); FRAMES go
- * through the crop path, which needs the source dimensions read
- * first — exactly like the Crop tool.
+ * flattens across all categories. Tapping a tile LIVE-PREVIEWS the
+ * preset looping on the real video without mutating the project;
+ * Apply (preview bar, or tapping the tile again) commits it
+ * through the existing engines. FRAMES apply through the crop
+ * path, which needs the source dimensions read first — exactly
+ * like the Crop tool.
  */
 @Composable
 fun MegaPackPanel(
     presets: List<MegaPreset> = MegaPack.presets,
     selectedClipName: String?,
-    onApply: (MegaPreset) -> String?,
-    onApplyFrame: (MegaPreset) -> String?,
     onClose: () -> Unit,
     onImport: () -> Unit = {},
     onExport: () -> Unit = {},
+    // Live-animation preview (round 2): tapping a tile previews the
+    // preset looping on the real video WITHOUT applying it; the
+    // preview bar (or tapping the same tile again) applies, Cancel
+    // restores. Null previewingPreset = nothing previewing.
+    previewingPreset: MegaPreset? = null,
+    onPreview: (MegaPreset) -> String? = { null },
+    onApplyPreview: () -> String? = { null },
+    onCancelPreview: () -> Unit = {},
     externalNote: String? = null,
     // Sample still every tile thumbnail is rendered on: the selected
     // clip's frame (or the bundled portrait). Null while it loads —
@@ -198,6 +208,42 @@ fun MegaPackPanel(
             Spacer(Modifier.height(4.dp))
         }
 
+        if (previewingPreset != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ApexPalette.BgElevated)
+                    .border(1.dp, ApexPalette.NeonCyan, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Previewing: ${previewingPreset.name}",
+                        color = ApexPalette.TextPrimary, fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold, maxLines = 1
+                    )
+                    Text(
+                        "Playing live on your video — not applied yet",
+                        color = ApexPalette.TextTertiary, fontSize = 10.sp, maxLines = 1
+                    )
+                }
+                androidx.compose.material3.TextButton(onClick = onCancelPreview) {
+                    Text("Cancel", fontSize = 12.sp)
+                }
+                androidx.compose.material3.TextButton(onClick = {
+                    val result = onApplyPreview()
+                    lastResult = previewingPreset.id to
+                        (if (result == null) ("Applied: ${previewingPreset.name}" to true)
+                        else (result to false))
+                }) {
+                    Text("Apply", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
         if (!searching && category == null) {
             // ---- Category home: one large row per category, with counts ----
             LazyColumn(
@@ -240,10 +286,22 @@ fun MegaPackPanel(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(visible, key = { it.id }) { preset ->
-                        MegaPresetTile(preset, thumbSample, lastResult?.takeIf { it.first == preset.id }?.second) {
-                            val result = if (preset.framePresetId != null) onApplyFrame(preset) else onApply(preset)
-                            lastResult = preset.id to
-                                (if (result == null) ("Applied: ${preset.name}" to true) else (result to false))
+                        MegaPresetTile(
+                            preset, thumbSample,
+                            lastResult?.takeIf { it.first == preset.id }?.second,
+                            isPreviewing = previewingPreset?.id == preset.id
+                        ) {
+                            if (previewingPreset?.id == preset.id) {
+                                // Tapping the previewing tile again applies it.
+                                val result = onApplyPreview()
+                                lastResult = preset.id to
+                                    (if (result == null) ("Applied: ${preset.name}" to true)
+                                    else (result to false))
+                            } else {
+                                val note = onPreview(preset)
+                                lastResult = if (note == null) null
+                                    else preset.id to (note to false)
+                            }
                         }
                     }
                 }
@@ -316,16 +374,29 @@ private fun MegaPresetTile(
     preset: MegaPreset,
     thumbSample: Pair<String, android.graphics.Bitmap>?,
     result: Pair<String, Boolean>? = null,
+    isPreviewing: Boolean = false,
     onClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(ApexPalette.BgElevated)
+            .then(
+                if (isPreviewing) Modifier.border(
+                    2.dp, ApexPalette.NeonCyan, RoundedCornerShape(12.dp)
+                ) else Modifier
+            )
             .clickable { onClick() }
             .padding(8.dp)
     ) {
         MegaTileVisual(preset, thumbSample)
+        if (isPreviewing) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "PREVIEWING — tap again to apply",
+                color = ApexPalette.NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             preset.name, color = ApexPalette.TextPrimary, fontSize = 13.sp,
@@ -519,26 +590,38 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
             MegaPackPanel(
                 presets = mergedPresets,
                 selectedClipName = selectedClip?.name,
-                onApply = { preset -> vm.applyMegaPreset(preset) },
-                onApplyFrame = { preset ->
-                    val clip = selectedClip
-                    val cropPreset = VideoCropPreset.byId(preset.framePresetId)
-                    val size = dims
-                    when {
-                        clip == null || project == null -> "Select a clip first"
-                        cropPreset == null -> "Unknown frame"
-                        size == null -> "Reading source size — try again in a moment"
-                        // applyVideoCropPreset returns true on success
-                        // (same contract as the Crop tool's caller).
-                        vm.applyVideoCropPreset(project.id, clip, cropPreset, size.aspect) -> null
-                        else -> "The selected clip changed — reopen and retry"
-                    }
-                },
                 onClose = { vm.closeMegaPackPanel() },
                 onImport = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                 onExport = { exportLauncher.launch("apex-mega-pack.apexpreset") },
                 externalNote = fileNote,
-                thumbSample = thumbSample
+                thumbSample = thumbSample,
+                previewingPreset = state.megaPreview?.preset,
+                onPreview = { preset -> vm.previewMegaPreset(preset) },
+                onApplyPreview = {
+                    val preview = state.megaPreview
+                    when {
+                        preview == null -> "Nothing is previewing"
+                        preview.preset.framePresetId != null -> {
+                            // Frames apply through the crop path (needs
+                            // source dims); clear the preview first so
+                            // the applied crop is what renders.
+                            val preset = preview.preset
+                            vm.cancelMegaPreview()
+                            val clip = selectedClip
+                            val cropPreset = VideoCropPreset.byId(preset.framePresetId)
+                            val size = dims
+                            when {
+                                clip == null || project == null -> "Select a clip first"
+                                cropPreset == null -> "Unknown frame"
+                                size == null -> "Reading source size — try again in a moment"
+                                vm.applyVideoCropPreset(project.id, clip, cropPreset, size.aspect) -> null
+                                else -> "The selected clip changed — reopen and retry"
+                            }
+                        }
+                        else -> vm.applyMegaPreview()
+                    }
+                },
+                onCancelPreview = { vm.cancelMegaPreview() }
             )
         }
     }

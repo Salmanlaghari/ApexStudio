@@ -115,6 +115,12 @@ fun EditorViewModel.fitTimelineToScreen(viewportPx: Float = 1000f) = _state.upda
 fun EditorViewModel.selectTool(t: EditorTool) = _state.update { it.copy(selectedTool = t) }
 
 fun EditorViewModel.selectClip(id: String?) = _state.update { state ->
+    // Selecting a different clip ends any Mega Pack live preview
+    // targeting the previous clip (its loop/render hooks key off
+    // the target clip id).
+    val state = if (state.megaPreview != null && state.megaPreview.clipId != id) {
+        state.copy(megaPreview = null)
+    } else state
     val clip = id?.let { clipId -> state.project?.clips?.firstOrNull { it.id == clipId } }
     state.copy(
         selectedClipId = id,

@@ -96,7 +96,7 @@ object MegaPack {
         MegaPreset(
             id = "shk_handheld_drift", name = "Handheld Drift", category = MegaCategory.SHAKES,
             description = "Slow, low wandering drift — instant hand-shot feel on locked footage.",
-            durationMs = 2400, keyframes = shakeKeys(2400, 6, 0.016f, 0.02f, 1.0f, seed = 41, curve = "EASE_IN_OUT")
+            durationMs = 2400, keyframes = shakeKeys(2400, 6, 0.028f, 0.034f, 1.0f, seed = 41, curve = "EASE_IN_OUT")
         ),
         MegaPreset(
             id = "shk_bass_tremor", name = "Bass Tremor", category = MegaCategory.SHAKES,
@@ -121,7 +121,7 @@ object MegaPack {
         MegaPreset(
             id = "shk_micro_tremble", name = "Micro Tremble", category = MegaCategory.SHAKES,
             description = "Barely-there nervous tremble for tension close-ups.",
-            durationMs = 800, keyframes = shakeKeys(800, 26, 0.02f, 0.02f, 0.98f, seed = 97)
+            durationMs = 800, keyframes = shakeKeys(800, 26, 0.028f, 0.028f, 0.98f, seed = 97)
         ),
         MegaPreset(
             id = "shk_side_swipe", name = "Side Swipe Shake", category = MegaCategory.SHAKES,
@@ -156,7 +156,7 @@ object MegaPack {
         MegaPreset(
             id = "shk_shiver_cold", name = "Cold Shiver", category = MegaCategory.SHAKES,
             description = "Fine, fast shivering that slowly fades — cold scenes, fear beats.",
-            durationMs = 1200, keyframes = shakeKeys(1200, 30, 0.02f, 0.024f, 0.99f, seed = 103)
+            durationMs = 1200, keyframes = shakeKeys(1200, 30, 0.028f, 0.032f, 0.99f, seed = 103)
         ),
         MegaPreset(
             id = "shk_engine_idle", name = "Engine Idle", category = MegaCategory.SHAKES,
@@ -243,7 +243,7 @@ object MegaPack {
         MegaPreset(
             id = "shk_phone_buzz", name = "Phone Buzz", category = MegaCategory.SHAKES,
             description = "Tiny ultra-fast buzz, like a phone vibrating on a table.",
-            durationMs = 700, keyframes = shakeKeys(700, 28, 0.016f, 0.02f, 0.97f, seed = 191)
+            durationMs = 700, keyframes = shakeKeys(700, 28, 0.026f, 0.03f, 0.97f, seed = 191)
         ),
         MegaPreset(
             id = "shk_rolling_thunder", name = "Rolling Thunder", category = MegaCategory.SHAKES,
@@ -258,7 +258,7 @@ object MegaPack {
         MegaPreset(
             id = "shk_tension_tremor", name = "Tension Tremor", category = MegaCategory.SHAKES,
             description = "Tight high-frequency tremor for held-breath moments.",
-            durationMs = 1000, keyframes = shakeKeys(1000, 20, 0.02f, 0.024f, 0.95f, seed = 199)
+            durationMs = 1000, keyframes = shakeKeys(1000, 20, 0.028f, 0.032f, 0.95f, seed = 199)
         ),
         MegaPreset(
             id = "shk_slam_down", name = "Slam Down", category = MegaCategory.SHAKES,

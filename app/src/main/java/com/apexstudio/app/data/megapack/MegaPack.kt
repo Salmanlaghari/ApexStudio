@@ -161,7 +161,7 @@ object MegaPack {
         MegaPreset(
             id = "shk_engine_idle", name = "Engine Idle", category = MegaCategory.SHAKES,
             description = "Steady low rumble like a motor ticking over.",
-            durationMs = 1500, keyframes = shakeKeys(1500, 18, 0.010f, 0.014f, 1.0f, seed = 107, curve = "EASE_IN_OUT")
+            durationMs = 1500, keyframes = shakeKeys(1500, 18, 0.010f, 0.014f, 0.94f, seed = 107, curve = "EASE_IN_OUT")
         ),
         MegaPreset(
             id = "shk_train_rumble", name = "Train Rumble", category = MegaCategory.SHAKES,
@@ -171,7 +171,7 @@ object MegaPack {
         MegaPreset(
             id = "shk_boat_swell", name = "Boat Swell", category = MegaCategory.SHAKES,
             description = "Slow rolling swell — decks, docks and dream sequences.",
-            durationMs = 2600, keyframes = shakeKeys(2600, 6, 0.03f, 0.015f, 1.0f, seed = 113, rotAmp = 5f, curve = "EASE_IN_OUT")
+            durationMs = 2600, keyframes = shakeKeys(2600, 6, 0.03f, 0.015f, 0.85f, seed = 113, rotAmp = 5f, curve = "EASE_IN_OUT")
         ),
         MegaPreset(
             id = "shk_tilt_wobble", name = "Tilt Wobble", category = MegaCategory.SHAKES,
@@ -186,17 +186,17 @@ object MegaPack {
         MegaPreset(
             id = "shk_camcorder", name = "Camcorder 90s", category = MegaCategory.SHAKES,
             description = "Loose home-video wander with soft roll.",
-            durationMs = 2200, keyframes = shakeKeys(2200, 9, 0.025f, 0.03f, 1.0f, seed = 137, rotAmp = 1.2f, curve = "EASE_IN_OUT")
+            durationMs = 2200, keyframes = shakeKeys(2200, 9, 0.025f, 0.03f, 0.93f, seed = 137, rotAmp = 1.2f, curve = "EASE_IN_OUT")
         ),
         MegaPreset(
             id = "shk_handheld_walk", name = "Handheld Walk", category = MegaCategory.SHAKES,
             description = "Walking bob — vertical rhythm over a gentle sway.",
-            durationMs = 1800, keyframes = shakeKeys(1800, 7, 0.02f, 0.035f, 1.0f, seed = 139, curve = "EASE_IN_OUT")
+            durationMs = 1800, keyframes = shakeKeys(1800, 7, 0.02f, 0.035f, 0.92f, seed = 139, curve = "EASE_IN_OUT")
         ),
         MegaPreset(
             id = "shk_handheld_run", name = "Handheld Run", category = MegaCategory.SHAKES,
             description = "Hard running bounce for chases and POV escapes.",
-            durationMs = 1200, keyframes = shakeKeys(1200, 10, 0.035f, 0.055f, 1.0f, seed = 149)
+            durationMs = 1200, keyframes = shakeKeys(1200, 10, 0.035f, 0.055f, 0.94f, seed = 149)
         ),
         MegaPreset(
             id = "shk_earthquake_long", name = "Earthquake Long", category = MegaCategory.SHAKES,
@@ -231,7 +231,14 @@ object MegaPack {
         MegaPreset(
             id = "shk_breathing_scale", name = "Breathing Scale", category = MegaCategory.SHAKES,
             description = "Pure slow scale breathing — no translation, just presence.",
-            durationMs = 2400, keyframes = shakeKeys(2400, 4, 0f, 0f, 1.0f, seed = 181, scalePulse = 0.05f, curve = "EASE_IN_OUT")
+            durationMs = 2400, keyframes = listOf(
+                kf(0),
+                kf(500, s = 1.045f, c = "EASE_IN_OUT"),
+                kf(1000, s = 1.0f, c = "EASE_IN_OUT"),
+                kf(1500, s = 1.04f, c = "EASE_IN_OUT"),
+                kf(2000, s = 1.01f, c = "EASE_IN_OUT"),
+                kf(2400)
+            )
         ),
         MegaPreset(
             id = "shk_phone_buzz", name = "Phone Buzz", category = MegaCategory.SHAKES,

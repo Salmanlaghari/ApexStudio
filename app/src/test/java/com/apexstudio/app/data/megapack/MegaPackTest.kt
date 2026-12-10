@@ -13,6 +13,9 @@ import org.junit.Test
 
 class MegaPackTest {
 
+    // Floors sit a few presets below the shipped counts so small
+    // catalogue edits don't churn this test; raise a floor when its
+    // category grows materially.
     @Test
     fun catalogueMeetsCategoryFloors() {
         val counts = MegaPack.counts()

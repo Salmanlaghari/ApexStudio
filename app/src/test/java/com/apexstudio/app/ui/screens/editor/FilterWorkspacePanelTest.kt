@@ -246,7 +246,7 @@ class FilterWorkspacePanelTest {
         compose.setContent { FilterWorkspacePanel("p", clip, vm, false, {}, {}, {}, {}) }
         choose(WorkspaceEffectPresets.FILTER_SOFT_WARM)
         compose.runOnIdle { vm._state.value = vm.state.value.copy(previewOnlyError = "Transition preview unavailable") }
-        compose.onNodeWithText("Preview unavailable:", substring = true).assertExists()
+        compose.onNodeWithText("Apply still saves the effect for export", substring = true).assertExists()
         compose.onNodeWithTag("filter-apply").assertIsDisplayed().assertIsEnabled().performClick()
         compose.runOnIdle {
             val saved = vm.state.value.project!!.clips.single()

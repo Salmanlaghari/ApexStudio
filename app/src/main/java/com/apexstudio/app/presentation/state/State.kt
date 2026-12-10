@@ -265,6 +265,15 @@ data class EditorState(
     val editPackPanelOpen: Boolean = false,
     // Mega Pack panel (Beyond-Nova Phase 1): unified preset browser.
     val megaPackPanelOpen: Boolean = false,
+    /**
+     * Mega Pack live-animation preview (round 2): the preset being
+     * previewed on the real video, looping, WITHOUT mutating the
+     * project. Ephemeral editor state only — never persisted (the
+     * 30s autosave writes [project], which preview never touches),
+     * never an undo entry. Null = no preview; the preview render
+     * hooks read this and fall back to the saved project values.
+     */
+    val megaPreview: MegaPreviewState? = null,
     val adjustPackPanelOpen: Boolean = false,
     val colorScopesPanelOpen: Boolean = false,
     val bgRemoverPanelOpen: Boolean = false,
@@ -498,3 +507,19 @@ enum class HistoryDraftsTab {
     HISTORY,  // Recent edit sessions, tap to reopen
     DRAFTS    // Manually saved + auto-saved drafts
 }
+
+/**
+ * One in-flight Mega Pack preview. [windowStartMs]..[windowEndMs]
+ * is the project-time loop window the preview plays (the shake's
+ * span, the transition boundary, or a short clip window for
+ * grade/FX/text/frame). [returnPlayheadMs]/[wasPlaying] restore
+ * the transport exactly on cancel/close.
+ */
+data class MegaPreviewState(
+    val preset: com.apexstudio.app.data.megapack.MegaPreset,
+    val clipId: String,
+    val windowStartMs: Long,
+    val windowEndMs: Long,
+    val returnPlayheadMs: Long,
+    val wasPlaying: Boolean
+)

@@ -240,10 +240,43 @@ private fun EditorScreenContent(
     // Main-video framing belongs to the clip, not a transient preview-only switch.
     // Existing photo controls keep their prior preview behavior.
     var nonVideoCoverMode by remember(projectId) { mutableStateOf(DEFAULT_PREVIEW_COVER_MODE) }
-    val projectTransitionPlan = remember(state.project?.clips, state.project?.transitions) {
-        com.apexstudio.app.data.export.ProjectTransitionTimeline.build(
-            state.project?.clips.orEmpty(), state.project?.transitions.orEmpty()
-        )
+    // Mega Pack live preview: a previewing transition feeds a
+    // SYNTHETIC plan (candidate transition on the target boundary)
+    // into the exact same transition-preview machinery as saved
+    // transitions. The project itself is never mutated; clearing
+    // the preview restores the saved plan on the next composition.
+    val megaPreview = state.megaPreview
+    val projectTransitionPlan = remember(
+        state.project?.clips, state.project?.transitions, megaPreview
+    ) {
+        val clips = state.project?.clips.orEmpty()
+        val saved = state.project?.transitions.orEmpty()
+        val previewPreset = megaPreview?.preset
+        val candidate = if (previewPreset?.transitionId != null) {
+            val mainTrack = clips.filter { it.trackIndex == 0 }
+                .sortedBy { it.timelineOffsetMs }
+            val idx = mainTrack.indexOfFirst { it.id == megaPreview.clipId }
+            val from = mainTrack.getOrNull(idx)
+            val to = mainTrack.getOrNull(idx + 1)
+            if (from != null && to != null &&
+                com.apexstudio.app.data.gl.PackedTransitionGlEffect
+                    .supportsTransitionType(previewPreset.transitionId)
+            ) {
+                com.apexstudio.app.domain.model.ClipTransition(
+                    fromClipId = from.id,
+                    toClipId = to.id,
+                    type = previewPreset.transitionId,
+                    durationMs = previewPreset.transitionDurationMs
+                        .coerceIn(100L, 2_000L)
+                )
+            } else null
+        } else null
+        val transitions = if (candidate == null) saved else {
+            saved.filterNot {
+                it.fromClipId == candidate.fromClipId && it.toClipId == candidate.toClipId
+            } + candidate
+        }
+        com.apexstudio.app.data.export.ProjectTransitionTimeline.build(clips, transitions)
     }
     val framingVideo = (projectTransitionPlan.entryAt(state.playerPositionMs)?.clip
         ?: timelinePreviewClip(state.project?.clips.orEmpty(), state.playerPositionMs))
@@ -740,8 +773,32 @@ private fun EditorScreenContent(
     val previewGpuFilterStageConfig = gpuFilterConfigPreviewKey(previewGpuFilterConfig)
     val sharedPreviewClip = mainPreviewClip?.let { clip -> state.project?.sharedVideoClip(clip.id) }
     val selectedKeyframes = mainPreviewClip?.keyframes
-    val globalFxBinding = remember(state.activeFxId, activeDownloadedFx, state.fxIntensity, state.fxSpeed) {
-        globalFxPreviewBinding(state.activeFxId, activeDownloadedFx, state.fxIntensity, state.fxSpeed)
+    // Mega preview grade/FX substitution (main-track target): the
+    // preview preset's payload replaces the saved grade/FX in the
+    // effect chain only. state.adjustments / state.activeFxId —
+    // the persisted values autosave writes — are never touched.
+    val megaPreviewOnMain = megaPreview?.takeIf {
+        it.clipId == mainPreviewClip?.id && mainPreviewClip?.trackIndex == 0
+    }
+    val effectiveAdjustments = remember(state.adjustments, megaPreviewOnMain) {
+        val grade = megaPreviewOnMain?.preset?.grade
+        if (grade == null) state.adjustments else {
+            AdjustPresetUi(
+                id = megaPreviewOnMain.preset.id, name = megaPreviewOnMain.preset.name,
+                category = megaPreviewOnMain.preset.category.label,
+                brightness = grade.brightness, contrast = grade.contrast,
+                saturation = grade.saturation, highlights = grade.highlights,
+                shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint
+            ).toAdjustments(state.adjustments)
+        }
+    }
+    val effectiveAdjustmentsCompareMode =
+        state.adjustmentsCompareMode && megaPreviewOnMain?.preset?.grade == null
+    val effectiveFxId = megaPreview?.preset?.fxId ?: state.activeFxId
+    val effectiveFxIntensity = megaPreview?.preset?.fxId
+        ?.let { megaPreview.preset.fxIntensity } ?: state.fxIntensity
+    val globalFxBinding = remember(effectiveFxId, activeDownloadedFx, effectiveFxIntensity, state.fxSpeed) {
+        globalFxPreviewBinding(effectiveFxId, activeDownloadedFx, effectiveFxIntensity, state.fxSpeed)
     }
     val projectColorGrade = state.project?.colorStudioGrade
     var colorPreviewFailureNotified by rememberSaveable(projectId, projectColorGrade) { mutableStateOf(false) }
@@ -868,11 +925,12 @@ private fun EditorScreenContent(
         state.gpuFilterCompareMode,
         state.lutCompareMode,
         globalFxBinding,
-        state.adjustments,
-        state.adjustmentsCompareMode,
+        effectiveAdjustments,
+        effectiveAdjustmentsCompareMode,
         selectedKeyframes,
         sharedPreviewClip,
-        projectColorEffects
+        projectColorEffects,
+        megaPreviewOnMain
     ) {
         buildList<androidx.media3.common.Effect> {
             // Match project export's per-clip LUT/adjustment stages when the
@@ -942,11 +1000,11 @@ private fun EditorScreenContent(
                     )
                 )
             }
-            if (!state.lutCompareMode && !state.adjustmentsCompareMode && !state.adjustments.isDefault) {
+            if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode && !effectiveAdjustments.isDefault) {
                 val adjustMatrix = com.apexstudio.app.data.filter.FilterColorMatrix.getCombinedMatrix(
                     filterId = null,
                     intensity = 0f,
-                    adjustments = state.adjustments
+                    adjustments = effectiveAdjustments
                 )
                 add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(adjustMatrix))
             }
@@ -956,26 +1014,26 @@ private fun EditorScreenContent(
             // as a color matrix, so they run in the live GL shader below.
             // Base = all-default VideoAdjustments so the matrix-covered
             // knobs don't double-apply; only the v2 providers are live.
-            if (!state.lutCompareMode && !state.adjustmentsCompareMode) run {
-                val v2 = state.adjustments
+            if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode) run {
+                val v2 = effectiveAdjustments
                 if (v2.hasNonMatrixAdjustments) {
                     add(
                         com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
                             adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
-                            highlightsProvider = { state.adjustments.highlights },
-                            shadowsProvider = { state.adjustments.shadows },
-                            sharpnessProvider = { state.adjustments.sharpness },
-                            fadeProvider = { state.adjustments.fade },
-                            vignetteProvider = { state.adjustments.vignette },
-                            grainProvider = { state.adjustments.grain },
-                            lightnessProvider = { state.adjustments.lightness },
-                            whitesProvider = { state.adjustments.whites },
-                            blacksProvider = { state.adjustments.blacks },
-                            hueProvider = { state.adjustments.hue },
-                            vibranceProvider = { state.adjustments.vibrance },
-                            clarityProvider = { state.adjustments.clarity },
-                            denoiseProvider = { state.adjustments.denoise },
-                            selectiveHslProvider = { state.adjustments.selectiveHsl }
+                            highlightsProvider = { effectiveAdjustments.highlights },
+                            shadowsProvider = { effectiveAdjustments.shadows },
+                            sharpnessProvider = { effectiveAdjustments.sharpness },
+                            fadeProvider = { effectiveAdjustments.fade },
+                            vignetteProvider = { effectiveAdjustments.vignette },
+                            grainProvider = { effectiveAdjustments.grain },
+                            lightnessProvider = { effectiveAdjustments.lightness },
+                            whitesProvider = { effectiveAdjustments.whites },
+                            blacksProvider = { effectiveAdjustments.blacks },
+                            hueProvider = { effectiveAdjustments.hue },
+                            vibranceProvider = { effectiveAdjustments.vibrance },
+                            clarityProvider = { effectiveAdjustments.clarity },
+                            denoiseProvider = { effectiveAdjustments.denoise },
+                            selectiveHslProvider = { effectiveAdjustments.selectiveHsl }
                         )
                     )
                 }
@@ -985,18 +1043,42 @@ private fun EditorScreenContent(
             val hasSharedAnimation = sharedPreviewClip?.let {
                 it.animationKeyframeTimes().isNotEmpty() || it.hasClipAnimation()
             } == true
-            if ((selectedKeyframes != null && !selectedKeyframes.isEmpty()) || hasSharedAnimation) {
-                val trackRef = arrayOf(selectedKeyframes)
+            // Mega preview transform: sample the preset's own track
+            // looping over its window, through the same GL effect
+            // apply uses. The shared typed clip is withheld during
+            // preview so its saved animation cannot override the
+            // preset track (apply replaces the track, so preview
+            // replacing it is the honest picture).
+            val megaTransformPreview = megaPreviewOnMain?.takeIf {
+                it.preset.hasTransformKeyframes
+            }
+            if (megaTransformPreview != null ||
+                (selectedKeyframes != null && !selectedKeyframes.isEmpty()) || hasSharedAnimation
+            ) {
+                val previewTrack = megaTransformPreview?.preset
+                    ?.toKeyframeTrack(0L, megaTransformPreview.preset.durationMs)
+                val trackRef = arrayOf(previewTrack ?: selectedKeyframes)
                 add(
                     com.apexstudio.app.data.animation.KeyframeAnimationEffect(
                         trackProvider = { trackRef[0] ?: com.apexstudio.app.domain.model.KeyframeTrack() },
                         timeMsAtPresentationTimeUs = { timeUs ->
-                            mainPreviewClip?.let { clip ->
+                            val projectMs = mainPreviewClip?.let { clip ->
                                 com.apexstudio.app.domain.model.ClipTimeMapping.projectAtSourceTime(
                                     state.project?.clips.orEmpty(), clip, timeUs / 1_000L)
                             } ?: timeUs / 1_000L
+                            if (megaTransformPreview == null) projectMs else {
+                                val span = megaTransformPreview.preset.durationMs
+                                    .coerceAtLeast(1L)
+                                val cycle = span +
+                                    com.apexstudio.app.presentation.viewmodel.MEGA_PREVIEW_REST_HOLD_MS
+                                val rel = (projectMs - megaTransformPreview.windowStartMs)
+                                    .coerceAtLeast(0L)
+                                (rel % cycle).coerceAtMost(span)
+                            }
                         },
-                        sharedVideoClipProvider = { sharedPreviewClip }
+                        sharedVideoClipProvider = {
+                            if (megaTransformPreview != null) null else sharedPreviewClip
+                        }
                     ).buildEffects().first()
                 )
             }
@@ -1086,8 +1168,8 @@ private fun EditorScreenContent(
         globalFxBinding,
         transitionProjectColorEffectsByClipId,
         state.filterIntensity,
-        state.adjustments,
-        state.adjustmentsCompareMode,
+        effectiveAdjustments,
+        effectiveAdjustmentsCompareMode,
         state.gpuFilterCompareMode,
         state.lutCompareMode
     ) {
@@ -1172,28 +1254,28 @@ private fun EditorScreenContent(
                         }
                     ))
                 }
-                if (!state.lutCompareMode && !state.adjustmentsCompareMode && !state.adjustments.isDefault) {
+                if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode && !effectiveAdjustments.isDefault) {
                     val matrix = com.apexstudio.app.data.filter.FilterColorMatrix.getCombinedMatrix(
-                        filterId = null, intensity = 0f, adjustments = state.adjustments
+                        filterId = null, intensity = 0f, adjustments = effectiveAdjustments
                     )
                     add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(matrix))
-                    if (state.adjustments.hasNonMatrixAdjustments) {
+                    if (effectiveAdjustments.hasNonMatrixAdjustments) {
                         add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
                             adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
-                            highlightsProvider = { state.adjustments.highlights },
-                            shadowsProvider = { state.adjustments.shadows },
-                            sharpnessProvider = { state.adjustments.sharpness },
-                            fadeProvider = { state.adjustments.fade },
-                            vignetteProvider = { state.adjustments.vignette },
-                            grainProvider = { state.adjustments.grain },
-                            lightnessProvider = { state.adjustments.lightness },
-                            whitesProvider = { state.adjustments.whites },
-                            blacksProvider = { state.adjustments.blacks },
-                            hueProvider = { state.adjustments.hue },
-                            vibranceProvider = { state.adjustments.vibrance },
-                            clarityProvider = { state.adjustments.clarity },
-                            denoiseProvider = { state.adjustments.denoise },
-                            selectiveHslProvider = { state.adjustments.selectiveHsl }
+                            highlightsProvider = { effectiveAdjustments.highlights },
+                            shadowsProvider = { effectiveAdjustments.shadows },
+                            sharpnessProvider = { effectiveAdjustments.sharpness },
+                            fadeProvider = { effectiveAdjustments.fade },
+                            vignetteProvider = { effectiveAdjustments.vignette },
+                            grainProvider = { effectiveAdjustments.grain },
+                            lightnessProvider = { effectiveAdjustments.lightness },
+                            whitesProvider = { effectiveAdjustments.whites },
+                            blacksProvider = { effectiveAdjustments.blacks },
+                            hueProvider = { effectiveAdjustments.hue },
+                            vibranceProvider = { effectiveAdjustments.vibrance },
+                            clarityProvider = { effectiveAdjustments.clarity },
+                            denoiseProvider = { effectiveAdjustments.denoise },
+                            selectiveHslProvider = { effectiveAdjustments.selectiveHsl }
                         ))
                     }
                 }
@@ -1301,7 +1383,7 @@ private fun EditorScreenContent(
                         transitionPreviewReady = false
                         transitionPreviewFailed = true
                         transitionPreviewPlayer = null
-                        vm.setPreviewOnlyError("Transition preview is unavailable on this device; export still renders the transition.")
+                        vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
                     }
                 })
                 transitionPreviewPlayer = player
@@ -1312,7 +1394,7 @@ private fun EditorScreenContent(
                 transitionPreviewPlayer = null
                 transitionPreviewReady = false
                 transitionPreviewFailed = true
-                vm.setPreviewOnlyError("Transition preview is unavailable on this device; export still renders the transition.")
+                vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
             }
         }
     }
@@ -1328,14 +1410,25 @@ private fun EditorScreenContent(
     ) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
         if (!transitionPreviewEligible || previewPlaybackSuspended) return@LaunchedEffect
+        // Coalesce rapid effect edits (filter/effect taps rebuild the
+        // per-clip effect lists): rebuilding the whole multi-input
+        // composition per tap stalls mid-range SoCs and flips the
+        // preview back to the stale source player each time.
+        kotlinx.coroutines.delay(350L)
         try {
-            transitionPreviewReady = false
+            // Keep the current composition on screen while the new one
+            // prepares; only the first-ever build starts unready.
+            val wasReady = transitionPreviewReady
+            if (!wasReady) transitionPreviewReady = false
             player.pause()
             val aspect = state.project?.videoAspectRatio?.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
             // Wave 3: the transition preview renders at the policy
             // tier size (540p or lower while transitions are active),
             // never above the previous 960-wide cap.
-            val outputWidth = minOf(960, previewTierSize.width)
+            // 640-wide cap: the multi-input graph decodes every entry
+            // plus the packed transition shader; 960 wide timed out
+            // first-frame on Helio G200-class hardware.
+            val outputWidth = minOf(640, previewTierSize.width)
             val outputHeight = minOf(
                 (outputWidth / aspect).toInt().coerceIn(240, 2_160),
                 previewTierSize.height
@@ -1357,18 +1450,19 @@ private fun EditorScreenContent(
             // its first frame; on timeout fail over to the source player
             // exactly like a player error does, instead of holding the
             // decoder/GL resources (and the preview) hostage forever.
-            val firstFrameRendered = kotlinx.coroutines.withTimeoutOrNull(
-                PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS
-            ) {
-                snapshotFlow { transitionPreviewReady }.first { it }
-            }
+            val firstFrameRendered = if (wasReady) true else
+                kotlinx.coroutines.withTimeoutOrNull(
+                    transitionPreviewFirstFrameTimeoutMs(projectTransitionPlan.entries.size)
+                ) {
+                    snapshotFlow { transitionPreviewReady }.first { it }
+                }
             if (firstFrameRendered == null && transitionPreviewPlayer === player) {
                 Log.e("EditorScreen", "Transition preview timed out waiting for first frame; using source player")
                 runCatching { player.release() }
                 transitionPreviewReady = false
                 transitionPreviewFailed = true
                 transitionPreviewPlayer = null
-                vm.setPreviewOnlyError("Transition preview is unavailable on this device; export still renders the transition.")
+                vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
             }
         } catch (cancelled: CancellationException) {
             // Effect restarts (plan/effects changed) must not run the
@@ -1380,7 +1474,7 @@ private fun EditorScreenContent(
             transitionPreviewReady = false
             transitionPreviewFailed = true
             transitionPreviewPlayer = null
-            vm.setPreviewOnlyError("Transition preview is unavailable on this device; export still renders the transition.")
+            vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
         }
     }
 
@@ -1606,6 +1700,28 @@ private fun EditorScreenContent(
             }
             audioPlaybackManager.seekTo(clamped)
             vm.seekTo(clamped)
+        }
+    }
+
+    // Mega Pack live-preview loop driver: seek into the preview
+    // window, play, and wrap back to the window start until the
+    // preview is applied/cancelled/replaced. This is also the
+    // shake-visibility fix: a shake is a sub-second transient that
+    // starts at rest, so applying/previewing it while paused (the
+    // old behaviour) showed literally no motion.
+    val seekForMegaPreview by rememberUpdatedState(seekPlayerAndState)
+    LaunchedEffect(megaPreview) {
+        val preview = megaPreview ?: return@LaunchedEffect
+        seekForMegaPreview(preview.windowStartMs)
+        vm.setPlaying(true)
+        while (true) {
+            delay(90L)
+            if (vm.state.value.megaPreview != preview) break
+            val pos = vm.playerPositionFlow.value
+            if (pos >= preview.windowEndMs || pos < preview.windowStartMs - 250L) {
+                seekForMegaPreview(preview.windowStartMs)
+                vm.setPlaying(true)
+            }
         }
     }
 

@@ -179,6 +179,10 @@ fun VideoPreviewArea(
     onEffectPreviewFailure: (String) -> Unit = {},
     compositionAspectRatio: Float = LOCKED_EDITOR_PREVIEW_ASPECT,
     firstFrameRendered: Boolean = true,
+    // Stall watchdog fallback: when true, the preview installs no video
+    // effects for this source (raw playback) because the full effect graph
+    // failed to present a first frame in time.
+    rawPreviewFallback: Boolean = false,
     showFrame: Boolean = true,
     modifier: Modifier = Modifier
 ) {
@@ -216,7 +220,7 @@ fun VideoPreviewArea(
     LaunchedEffect(
         exoPlayer, videoCrop, faceCropConfig, projectVideoEffectId,
         workspaceEffectBinding.renderStageIds, pausedWorkspaceEffectSnapshot, editorGradeEffects, photoClip?.id,
-        gpuFilterStageKey, gpuFilterPreset
+        gpuFilterStageKey, gpuFilterPreset, rawPreviewFallback
     ) {
         val player = exoPlayer ?: return@LaunchedEffect
         try {
@@ -224,29 +228,33 @@ fun VideoPreviewArea(
             // and reinstall once so Media3 decodes a fresh frame instead of retaining the old surface.
             if (pausedWorkspaceEffectSnapshot != null) kotlinx.coroutines.delay(75L)
             if (photoClip == null) {
-                val dynamicCrop = faceCropConfig?.let { FaceCropGlEffect.forPreview(it.previewConfig()) }
-                val viralHdrEffects = if (usesViralHdrPipeline) {
-                    buildList<androidx.media3.common.Effect> {
-                        if (gpuFilterPreset != null) {
-                            add(com.apexstudio.app.data.filter.LutFilterGlEffect(
-                                context, gpuFilterPreset,
-                                intensityProvider = { liveGpuFilterIntensity.get() }
-                            ))
+                // Raw fallback (stall watchdog): install no effects at all so
+                // a stalled effect graph cannot keep the preview black.
+                val previewEffects = if (rawPreviewFallback) emptyList() else {
+                    val dynamicCrop = faceCropConfig?.let { FaceCropGlEffect.forPreview(it.previewConfig()) }
+                    val viralHdrEffects = if (usesViralHdrPipeline) {
+                        buildList<androidx.media3.common.Effect> {
+                            if (gpuFilterPreset != null) {
+                                add(com.apexstudio.app.data.filter.LutFilterGlEffect(
+                                    context, gpuFilterPreset,
+                                    intensityProvider = { liveGpuFilterIntensity.get() }
+                                ))
+                            }
+                            if (!gpuVideoAdjustments.isDefault) {
+                                add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(gpuVideoAdjustments))
+                            }
                         }
-                        if (!gpuVideoAdjustments.isDefault) {
-                            add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(gpuVideoAdjustments))
-                        }
-                    }
-                } else emptyList()
-                val geometryAndWorkspaceEffects = listOfNotNull(
-                    dynamicCrop ?: VideoCropGlEffect.fromSettings(videoCrop),
-                    com.apexstudio.app.data.template.ProjectVideoPresets.colorEffect(projectVideoEffectId),
-                    *workspaceEffectBinding.renderEffects.toTypedArray()
-                )
-                val previewEffects = mergeEditorPreviewEffects(
-                    geometryAndWorkspaceEffects,
-                    viralHdrEffects + editorGradeEffects
-                )
+                    } else emptyList()
+                    val geometryAndWorkspaceEffects = listOfNotNull(
+                        dynamicCrop ?: VideoCropGlEffect.fromSettings(videoCrop),
+                        com.apexstudio.app.data.template.ProjectVideoPresets.colorEffect(projectVideoEffectId),
+                        *workspaceEffectBinding.renderEffects.toTypedArray()
+                    )
+                    mergeEditorPreviewEffects(
+                        geometryAndWorkspaceEffects,
+                        viralHdrEffects + editorGradeEffects
+                    )
+                }
                 if (player.playbackState == androidx.media3.common.Player.STATE_IDLE && player.mediaItemCount > 0) {
                     player.setVideoEffects(previewEffects)
                     player.prepare()

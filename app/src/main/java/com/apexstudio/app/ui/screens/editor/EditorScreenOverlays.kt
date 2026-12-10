@@ -1651,17 +1651,66 @@ internal fun isPreviewFrameReadyForSource(
 
 internal const val PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS = 12_000L
 
+/**
+ * Whether the first-frame stall watchdog applies to the current binding.
+ * Deliberately NOT gated on the player being READY or not buffering: a
+ * stalled player sits in BUFFERING (or IDLE after a failed bind) precisely
+ * because no frame is coming, so requiring READY made the watchdog unable to
+ * ever observe the hang it exists to catch and the "Rendering preview…"
+ * spinner latched forever with no error and no fallback.
+ */
 internal fun shouldWatchForPreviewFrameStall(
     clipType: ClipType?,
     hasPlayer: Boolean,
     isMainPlayer: Boolean,
-    isPlayerReady: Boolean,
-    isBuffering: Boolean,
     firstFrameRendered: Boolean,
     isTransitionPreview: Boolean,
     playerError: String?,
-): Boolean = clipType == ClipType.VIDEO && hasPlayer && isMainPlayer && isPlayerReady &&
-    !isBuffering && !firstFrameRendered && !isTransitionPreview && playerError == null
+): Boolean = clipType == ClipType.VIDEO && hasPlayer && isMainPlayer &&
+    !firstFrameRendered && !isTransitionPreview && playerError == null
+
+internal enum class PreviewStallAction { NONE, FALLBACK_TO_RAW, SHOW_ERROR }
+
+/**
+ * Pure two-stage stall policy for the main preview. Stage one strips the
+ * preview effect graph (raw fallback): a broken GL/effect chain is the most
+ * likely reason a prepared player never presents a frame. If the raw source
+ * still produces nothing within another timeout, stage two gives up to the
+ * error/retry UI. Time is injected so the policy is JVM-testable.
+ */
+internal class PreviewStallTracker(
+    private val timeoutMs: Long = PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS
+) {
+    private var sourceId: String? = null
+    private var waitStartedAtMs: Long = 0L
+    private var fallbackUsed: Boolean = false
+
+    /** Starts (or keeps) waiting on [sourceId]; a new source resets the stage. */
+    fun begin(sourceId: String, nowMs: Long) {
+        if (this.sourceId != sourceId) {
+            this.sourceId = sourceId
+            waitStartedAtMs = nowMs
+            fallbackUsed = false
+        }
+    }
+
+    fun frameRendered(sourceId: String?) {
+        if (sourceId != null && sourceId == this.sourceId) this.sourceId = null
+    }
+
+    fun evaluate(nowMs: Long, effectsActive: Boolean): PreviewStallAction {
+        if (sourceId == null) return PreviewStallAction.NONE
+        if (nowMs - waitStartedAtMs < timeoutMs) return PreviewStallAction.NONE
+        return if (effectsActive && !fallbackUsed) PreviewStallAction.FALLBACK_TO_RAW
+        else PreviewStallAction.SHOW_ERROR
+    }
+
+    /** Restarts the clock for the post-fallback wait on the same source. */
+    fun onFallbackApplied(nowMs: Long) {
+        fallbackUsed = true
+        waitStartedAtMs = nowMs
+    }
+}
 
 @Composable
 fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
@@ -1778,11 +1827,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // onRenderedFirstFrame callback, never from STATE_READY.
         isTransitionFrameRendered = isTransitionPreview,
     )
+    val previewRawFallbackSourceId by vm.previewRawFallbackSourceId.collectAsStateWithLifecycle()
+    val rawPreviewFallbackActive = previewRawFallbackSourceId != null &&
+        previewRawFallbackSourceId == mainPreviewClip?.id
     LaunchedEffect(
         mainPreviewClip?.id,
         previewPlayer,
-        state.isPlayerReady,
-        state.isBuffering,
         firstFrameRendered,
         isTransitionPreview,
         state.playerError,
@@ -1791,35 +1841,78 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 clipType = mainPreviewClip?.type,
                 hasPlayer = previewPlayer != null,
                 isMainPlayer = previewPlayer === exoPlayer,
-                isPlayerReady = state.isPlayerReady,
-                isBuffering = state.isBuffering,
                 firstFrameRendered = firstFrameRendered,
                 isTransitionPreview = isTransitionPreview,
                 playerError = state.playerError,
             )
         ) return@LaunchedEffect
 
+        val player = previewPlayer ?: return@LaunchedEffect
         val waitingForSourceId = mainPreviewClip?.id ?: return@LaunchedEffect
         val generationAtStart = frameGenerationAtBind
-        kotlinx.coroutines.delay(PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS)
-
-        val latestState = vm.state.value
-        val latestMainClip = timelinePreviewClip(
-            latestState.project?.clips.orEmpty(),
-            vm.playerPositionFlow.value,
-        )
-        val frameReadyNow = isPreviewFrameReadyForSource(
-            sourceId = waitingForSourceId,
-            renderedSourceId = vm.previewFrameSourceId.value,
-            generation = vm.previewFrameGeneration.value,
-            generationAtBind = generationAtStart,
-            isImage = false,
-            hasPlayer = previewPlayer != null,
-        )
-        if (latestMainClip?.id == waitingForSourceId && !frameReadyNow &&
-            latestState.isPlayerReady && !latestState.isBuffering && latestState.playerError == null
-        ) {
-            vm.setPlayerError("No preview frame appeared. Tap Retry video preview.")
+        val tracker = PreviewStallTracker()
+        tracker.begin(waitingForSourceId, android.os.SystemClock.uptimeMillis())
+        while (true) {
+            kotlinx.coroutines.delay(500L)
+            val latestState = vm.state.value
+            // Resolve the clip on the same overlap-aware timeline the player
+            // binding used; the hard-cut lookup disagrees inside transition
+            // windows and silently abandoned the watch there.
+            val latestPlan = com.apexstudio.app.data.export.ProjectTransitionTimeline.build(
+                latestState.project?.clips.orEmpty(),
+                latestState.project?.transitions.orEmpty(),
+            )
+            val latestMainClip = latestPlan.entryAt(vm.playerPositionFlow.value)?.clip
+                ?: timelinePreviewClip(
+                    latestState.project?.clips.orEmpty(),
+                    vm.playerPositionFlow.value,
+                )
+            if (latestMainClip?.id != waitingForSourceId) break
+            if (latestState.playerError != null) break
+            val frameReadyNow = isPreviewFrameReadyForSource(
+                sourceId = waitingForSourceId,
+                renderedSourceId = vm.previewFrameSourceId.value,
+                generation = vm.previewFrameGeneration.value,
+                generationAtBind = generationAtStart,
+                isImage = false,
+                hasPlayer = true,
+            )
+            if (frameReadyNow) {
+                tracker.frameRendered(waitingForSourceId)
+                break
+            }
+            val effectsActive = latestMainClip.videoCrop?.isFullFrame == false ||
+                latestMainClip.faceCropTrack != null ||
+                latestMainClip.projectVideoEffectId != null ||
+                latestMainClip.workspaceEffects.isNotEmpty() ||
+                !latestMainClip.gpuFilterConfig.isDefault ||
+                !latestState.adjustments.isDefault ||
+                latestState.activeFilterId != null ||
+                latestState.activeFxId != null
+            when (tracker.evaluate(android.os.SystemClock.uptimeMillis(), effectsActive)) {
+                PreviewStallAction.FALLBACK_TO_RAW -> {
+                    // Strip the effect graph and keep playing the raw source.
+                    // The VM flag also makes the effect installer stand down
+                    // for this source until the binding changes or the user
+                    // retries, and surfaces the notice banner.
+                    vm.setPreviewRawFallbackSourceId(waitingForSourceId)
+                    vm.setPreviewOnlyError("Preview effects unavailable — showing original video.")
+                    (player as? ExoPlayer)?.let { exo ->
+                        runCatching {
+                            exo.setVideoEffects(emptyList())
+                            if (exo.playbackState == Player.STATE_IDLE && exo.mediaItemCount > 0) {
+                                exo.prepare()
+                            }
+                        }
+                    }
+                    tracker.onFallbackApplied(android.os.SystemClock.uptimeMillis())
+                }
+                PreviewStallAction.SHOW_ERROR -> {
+                    vm.setPlayerError("No preview frame appeared. Tap Retry video preview.")
+                    break
+                }
+                PreviewStallAction.NONE -> Unit
+            }
         }
     }
     BoxWithConstraints(
@@ -2017,6 +2110,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
 
         // Layer names belong on their timeline clips, not in a HUD over media.
 
+        // The stall watchdog's raw-fallback notice rides the same banner
+        // channel as transition notices so it is visible in the main editor.
+        val displayedPreviewNotice = transitionPreviewNotice
+            ?: if (rawPreviewFallbackActive) "Preview effects unavailable — showing original video." else null
+
         VideoPreviewArea(
             selectionFileLabel = null,
             showFrame = false,
@@ -2045,6 +2143,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             onEffectPreviewFailure = { vm.setPlayerError(it); vm.setPlaying(false) },
             compositionAspectRatio = previewStageAspectRatio,
             firstFrameRendered = firstFrameRendered,
+            rawPreviewFallback = rawPreviewFallbackActive,
             overlayClips = overlayClips,
             selectedOverlayClipId = state.selectedOverlayClipId,
             overlayPlayer = overlayPlayer,
@@ -2081,7 +2180,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             arFilterIntensity = if (isTransitionPreview) 0f else state.arFilterIntensity,
             arFilterCustomText = if (isTransitionPreview) "" else state.arFilterCustomText,
             playerError = state.playerError,
-            transitionPreviewNotice = transitionPreviewNotice,
+            transitionPreviewNotice = displayedPreviewNotice,
             activeFxId = if (isTransitionPreview) null else state.activeFxId,
             downloadedFxEffect = if (isTransitionPreview) null else activeDownloadedFx,
             fxIntensity = if (isTransitionPreview) 0f else state.fxIntensity,
@@ -2144,6 +2243,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             onRetryLoad = {
                 exoPlayer?.let { player ->
+                    vm.setPreviewRawFallbackSourceId(null)
                     vm.setPlayerError(null)
                     try {
                         val clip = mainPreviewClip ?: error("No project video is available")

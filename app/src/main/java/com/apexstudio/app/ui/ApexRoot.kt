@@ -10,11 +10,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +44,7 @@ fun ApexRoot() {
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var showExportSettings by remember { mutableStateOf(false) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
+    var packsReturnToSettings by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -56,13 +57,16 @@ fun ApexRoot() {
                     is Overlay.Settings -> SettingsScreen(
                         onBack = { overlay = null },
                         onOpenDiagnostics = { overlay = Overlay.Diagnostics },
-                        onOpenPacks = { overlay = Overlay.Packs }
+                        onOpenPacks = {
+                            packsReturnToSettings = true
+                            overlay = Overlay.Packs
+                        }
                     )
                     is Overlay.Diagnostics -> CrashDiagnosticsScreen(
                         onBack = { overlay = null }
                     )
                     is Overlay.Packs -> PacksScreen(
-                        onBack = { overlay = Overlay.Settings }
+                        onBack = { overlay = if (packsReturnToSettings) Overlay.Settings else null }
                     )
                     is Overlay.ShortTemplates -> ShortsTemplatesScreen(
                         onBack = { overlay = null },
@@ -72,26 +76,25 @@ fun ApexRoot() {
                         }
                     )
                     else -> when (apexContentTab(currentTab, showExportSettings)) {
-                        "home" -> HomeScreen(
+                        "home", "library" -> HomeScreen(
                             onProjectOpen = { id ->
                                 projectId = id
                                 editorEntryWorkspace = "edit"
                                 currentTab = "edit"
                             },
-                            onOpenAiTools = { id ->
+                            onOpenEditorTool = { id, entryWorkspace ->
                                 projectId = id
-                                editorEntryWorkspace = "ai"
+                                editorEntryWorkspace = entryWorkspace
                                 currentTab = "edit"
                             },
-                            onOpenSettings = { overlay = Overlay.Settings },
                             onOpenShortsTemplates = { overlay = Overlay.ShortTemplates },
-                            onOpenTextStyles = { id ->
-                                projectId = id
-                                editorEntryWorkspace = "text-styles"
-                                currentTab = "edit"
+                            onOpenPacks = {
+                                packsReturnToSettings = false
+                                overlay = Overlay.Packs
                             },
                             shortsTemplateRequestId = pendingShortsTemplateId,
-                            onShortsTemplateRequestConsumed = { pendingShortsTemplateId = null }
+                            onShortsTemplateRequestConsumed = { pendingShortsTemplateId = null },
+                            libraryMode = currentTab == "library"
                         )
                         "edit", "color", "audio" -> EditorScreen(
                             projectId = projectId ?: "p1",
@@ -139,10 +142,11 @@ fun ApexRoot() {
                 BottomNavItem("export", "Export", Icons.Default.IosShare),
                 BottomNavItem("library", "Library", Icons.Default.VideoLibrary)
             )
-            currentTab == "home" -> listOf(
-                BottomNavItem("home", "Projects", Icons.Default.Folder),
+            currentTab == "home" || currentTab == "library" -> listOf(
+                BottomNavItem("home", "Edit", Icons.Default.ContentCut),
                 BottomNavItem("templates", "Templates", Icons.Default.PlayArrow),
-                BottomNavItem("settings", "Settings", Icons.Default.Settings)
+                BottomNavItem("library", "Library", Icons.Default.VideoLibrary),
+                BottomNavItem("me", "Me", Icons.Default.Person)
             )
             else -> defaultNavItems(currentTab)
         }
@@ -150,18 +154,19 @@ fun ApexRoot() {
             BottomNavBar(
                 current = if (showExportSettings) "export" else currentTab,
                 items = navItems,
-                referenceStyle = currentTab == "home" || showExportSettings,
+                referenceStyle = currentTab == "home" || currentTab == "library" || showExportSettings,
+                lightStyle = currentTab == "home" || currentTab == "library",
                 onSelect = { tab ->
                     when (tab) {
                         "templates" -> overlay = Overlay.ShortTemplates
-                        "settings" -> overlay = Overlay.Settings
+                        "me", "settings" -> overlay = Overlay.Settings
                         "export" -> {
                             showExportSettings = true
                             currentTab = "edit"
                         }
                         "library" -> {
                             showExportSettings = false
-                            currentTab = "home"
+                            currentTab = "library"
                         }
                         else -> {
                             showExportSettings = false

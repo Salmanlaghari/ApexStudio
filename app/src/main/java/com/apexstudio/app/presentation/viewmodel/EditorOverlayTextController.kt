@@ -67,12 +67,58 @@ fun EditorViewModel.addStickerOverlay(symbolOrUri: String, category: String, nam
 }
 
 
-fun EditorViewModel.openTextPanel() = _state.update { it.copy(textPanelOpen = true, textPanelStartsOnCaptions = false) }
+fun EditorViewModel.openTextPanel(initialTab: String? = null) = _state.update {
+    it.copy(textPanelOpen = true, textPanelStartsOnCaptions = false, textPanelInitialTab = initialTab, textHubOpen = false)
+}
 
 /** Opens the real speech-recognition controls without running inference automatically. */
-fun EditorViewModel.openCaptionsPanel() = _state.update { it.copy(textPanelOpen = true, textPanelStartsOnCaptions = true) }
+fun EditorViewModel.openCaptionsPanel() = _state.update {
+    it.copy(textPanelOpen = true, textPanelStartsOnCaptions = true, textPanelInitialTab = "CAPTIONS", textHubOpen = false)
+}
 
-fun EditorViewModel.closeTextPanel() = _state.update { it.copy(textPanelOpen = false, textPanelStartsOnCaptions = false) }
+fun EditorViewModel.closeTextPanel() = _state.update {
+    it.copy(textPanelOpen = false, textPanelStartsOnCaptions = false, textPanelInitialTab = null)
+}
+
+/** Consolidated Text sheet behind the bottom toolbar's Text entry. */
+fun EditorViewModel.openTextHub() = _state.update { it.copy(textHubOpen = true) }
+
+fun EditorViewModel.closeTextHub() = _state.update { it.copy(textHubOpen = false) }
+
+/** Apply a speech/thought bubble template to a text item (words/timing stay). */
+fun EditorViewModel.applyTextBubble(
+    clipId: String,
+    overlayId: String,
+    template: com.apexstudio.app.data.text.TextBubble.BubbleTemplate
+) = updateTextOverlay(clipId, overlayId) {
+    it.copy(
+        bubbleShape = template.shape.id,
+        bubbleColorArgb = template.theme.fillArgb,
+        bubbleOutlineArgb = template.theme.outlineArgb,
+        colorArgb = template.theme.textArgb,
+        // The bubble replaces the background pill; keep one backdrop.
+        bgArgb = null,
+        gradientStartArgb = null,
+        gradientEndArgb = null
+    )
+}
+
+fun EditorViewModel.setTextBubbleTail(clipId: String, overlayId: String, tailId: String) =
+    updateTextOverlay(clipId, overlayId) {
+        it.copy(bubbleTail = com.apexstudio.app.data.text.TextBubble.Tail.fromId(tailId).id)
+    }
+
+fun EditorViewModel.clearTextBubble(clipId: String, overlayId: String) =
+    updateTextOverlay(clipId, overlayId) {
+        it.copy(bubbleShape = null, bubbleColorArgb = null, bubbleOutlineArgb = null)
+    }
+
+/** Re-apply a saved text look (style + animation + bubble) to a text item. */
+fun EditorViewModel.applySavedTextPreset(
+    clipId: String,
+    overlayId: String,
+    preset: com.apexstudio.app.data.text.SavedTextPreset
+) = updateTextOverlay(clipId, overlayId) { preset.applyTo(it) }
 
 fun EditorViewModel.selectTextOverlay(id: String?) = _state.update {
     // Single selection: picking a text overlay clears a stale sticker

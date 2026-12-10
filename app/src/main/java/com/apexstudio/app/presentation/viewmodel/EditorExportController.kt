@@ -350,7 +350,7 @@ fun EditorViewModel.startExport(
         _export.update {
             it.copy(
                 isExporting = false,
-                error = "HD Video can't be combined with the background-removal bake in one export. Turn HD Video off, or export the clip without background removal.",
+                error = "HD Video can't be combined with the background-removal / body-effect bake in one export. Turn HD Video off, or export the clip without that effect.",
                 outputUri = null,
                 warning = null
             )

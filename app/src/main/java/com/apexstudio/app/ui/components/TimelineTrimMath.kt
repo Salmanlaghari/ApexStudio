@@ -6,6 +6,22 @@ import com.apexstudio.app.domain.model.SpeedCurveMath
 import kotlin.math.roundToLong
 
 /**
+ * Round-2 (TR-6): still-image clips (main-track photos and freeze
+ * frames) have a SYNTHETIC duration — there is no source media to run
+ * out of, so CapCut lets their edges extend freely. Their span is
+ * capped only by this sanity bound (10 minutes), never by the
+ * imported default length. Overlay PiP images are NOT included: the
+ * clip model does not persist overlay media kind, so an overlay's
+ * still-ness cannot be proven here (see PR notes).
+ */
+internal const val MAX_SYNTHETIC_CLIP_SPAN_MS = 600_000L
+
+// Text/sticker items are not MediaClips (ClipType has no TEXT/STICKER
+// value; they are TextOverlay/ProjectSticker models with their own
+// range setters), so IMAGE is the only synthetic type on this path.
+internal fun MediaClip.hasSyntheticDuration(): Boolean = type == ClipType.IMAGE
+
+/**
  * Map a horizontal timeline/output-time drag to a source head boundary.
  *
  * The timeline is laid out using a clip's effective (speed-ramped) output
@@ -20,13 +36,20 @@ internal fun timelineTrimStartForOutputDeltaMs(
     minimumSpanMs: Long = 100L
 ): Long {
     val duration = clip.durationMs.coerceAtLeast(0L)
-    val end = clip.trimEndMs.coerceIn(0L, duration)
+    val end = clip.trimEndMs.coerceIn(0L, maxOf(duration, clip.trimEndMs))
     val minSpan = minimumSpanMs.coerceAtLeast(1L).coerceAtMost(end.coerceAtLeast(1L))
     val maxStart = (end - minSpan).coerceAtLeast(0L)
-    val currentStart = clip.trimStartMs.coerceIn(0L, maxStart)
+    // TR-6: a synthetic clip's head may extend BEFORE source 0; the
+    // negative start is the extension request and trimClip normalizes
+    // it into a longer durationMs/trimEndMs (trimStart stays >= 0 in
+    // persisted state). Video heads still stop at source 0.
+    val minStart = if (clip.hasSyntheticDuration()) {
+        end - MAX_SYNTHETIC_CLIP_SPAN_MS
+    } else 0L
+    val currentStart = clip.trimStartMs.coerceIn(minStart, maxStart)
     if (outputDeltaMs == 0L) return currentStart
     constantMainSourceDelta(clip, outputDeltaMs)?.let { sourceDelta ->
-        return addSaturated(currentStart, sourceDelta).coerceIn(0L, maxStart)
+        return addSaturated(currentStart, sourceDelta).coerceIn(minStart, maxStart)
     }
     val targetDuration = subtractSaturated(
         clip.copy(trimStartMs = currentStart, trimEndMs = end).effectiveDurationMs(),
@@ -35,11 +58,11 @@ internal fun timelineTrimStartForOutputDeltaMs(
 
     fun outputDuration(start: Long) = clip.copy(trimStartMs = start, trimEndMs = end).effectiveDurationMs()
     val minDuration = outputDuration(maxStart)
-    val maxDuration = outputDuration(0L)
+    val maxDuration = outputDuration(minStart)
     val target = targetDuration.coerceIn(minDuration, maxDuration)
 
     // Output duration decreases monotonically as the source head advances.
-    var low = 0L
+    var low = minStart
     var high = maxStart
     while (low < high) {
         val mid = low + (high - low) / 2L
@@ -55,10 +78,15 @@ internal fun timelineTrimEndForOutputDeltaMs(
     minimumSpanMs: Long = 100L
 ): Long {
     val duration = clip.durationMs.coerceAtLeast(0L)
-    val start = clip.trimStartMs.coerceIn(0L, duration)
+    val start = clip.trimStartMs.coerceIn(0L, maxOf(duration, clip.trimStartMs))
     val minSpan = minimumSpanMs.coerceAtLeast(1L)
-    val minEnd = if (start > duration - minSpan) duration else start + minSpan
-    val maxEnd = duration.coerceAtLeast(minEnd)
+    // TR-6: synthetic clips extend past their imported length up to
+    // the span cap; video tails still stop at the source end.
+    val bound = if (clip.hasSyntheticDuration()) {
+        start + MAX_SYNTHETIC_CLIP_SPAN_MS
+    } else duration
+    val minEnd = if (start > bound - minSpan) bound else start + minSpan
+    val maxEnd = bound.coerceAtLeast(minEnd)
     val currentEnd = clip.trimEndMs.coerceIn(minEnd, maxEnd)
     if (outputDeltaMs == 0L) return currentEnd
     constantMainSourceDelta(clip, outputDeltaMs)?.let { sourceDelta ->

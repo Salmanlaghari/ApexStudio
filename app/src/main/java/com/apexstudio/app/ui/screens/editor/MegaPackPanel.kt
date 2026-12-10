@@ -1,8 +1,8 @@
 package com.apexstudio.app.ui.screens.editor
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,10 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -55,44 +54,60 @@ import com.apexstudio.app.data.effect.CropSourceDimensions
 import com.apexstudio.app.data.effect.VideoCropPreset
 import com.apexstudio.app.data.effect.readCropSourceDimensions
 import com.apexstudio.app.data.megapack.MegaCategory
-import com.apexstudio.app.data.megapack.MegaGrade
+import com.apexstudio.app.data.megapack.MegaPresetThumbnails
 import com.apexstudio.app.data.megapack.MegaPack
 import com.apexstudio.app.data.megapack.MegaPreset
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
-import com.apexstudio.app.presentation.viewmodel.applyMegaPreset
 import com.apexstudio.app.presentation.viewmodel.applyVideoCropPreset
+import com.apexstudio.app.presentation.viewmodel.applyMegaPreview
+import com.apexstudio.app.presentation.viewmodel.cancelMegaPreview
 import com.apexstudio.app.presentation.viewmodel.closeMegaPackPanel
+import com.apexstudio.app.presentation.viewmodel.previewMegaPreset
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
 
 /**
  * Mega Pack browser (Beyond-Nova Phase 1; category-home redesign in
  * the count-expansion phase). Opens on a category home screen — one
  * large row per category with its live preset COUNT, in the design
  * language of a modern preset library — and tapping a category opens
- * its grid of large visual tiles. Tiles render a real preview of the
- * preset's payload: CC tiles show a grade swatch, FRAMES tiles draw
- * the actual aspect window, SHAKES tiles plot the keyframe path,
- * TEXTS tiles render "Aa" in the gallery style's colours. Search
- * flattens across all categories. Tapping a tile applies the preset
- * through the existing engines (see [applyMegaPreset]); FRAMES go
- * through the crop path, which needs the source dimensions read
- * first — exactly like the Crop tool.
+ * its grid of large visual tiles. Every tile shows a real IMAGE
+ * thumbnail: the preset's payload rendered on a sample frame (the
+ * selected clip's frame, else the bundled portrait) — CC tiles show
+ * that grade on the frame, shake tiles the peak-motion ghost,
+ * transition tiles the mid-transition composite, text tiles "Aa"
+ * in the gallery style over the frame, frame tiles the aspect
+ * window. Search
+ * flattens across all categories. Tapping a tile LIVE-PREVIEWS the
+ * preset looping on the real video without mutating the project;
+ * Apply (preview bar, or tapping the tile again) commits it
+ * through the existing engines. FRAMES apply through the crop
+ * path, which needs the source dimensions read first — exactly
+ * like the Crop tool.
  */
 @Composable
 fun MegaPackPanel(
     presets: List<MegaPreset> = MegaPack.presets,
     selectedClipName: String?,
-    onApply: (MegaPreset) -> String?,
-    onApplyFrame: (MegaPreset) -> String?,
     onClose: () -> Unit,
     onImport: () -> Unit = {},
     onExport: () -> Unit = {},
+    // Live-animation preview (round 2): tapping a tile previews the
+    // preset looping on the real video WITHOUT applying it; the
+    // preview bar (or tapping the same tile again) applies, Cancel
+    // restores. Null previewingPreset = nothing previewing.
+    previewingPreset: MegaPreset? = null,
+    onPreview: (MegaPreset) -> String? = { null },
+    onApplyPreview: () -> String? = { null },
+    onCancelPreview: () -> Unit = {},
     externalNote: String? = null,
+    // Sample still every tile thumbnail is rendered on: the selected
+    // clip's frame (or the bundled portrait). Null while it loads —
+    // tiles show a placeholder gradient until it arrives.
+    thumbSample: Pair<String, android.graphics.Bitmap>? = null,
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -193,6 +208,42 @@ fun MegaPackPanel(
             Spacer(Modifier.height(4.dp))
         }
 
+        if (previewingPreset != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ApexPalette.BgElevated)
+                    .border(1.dp, ApexPalette.NeonCyan, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "Previewing: ${previewingPreset.name}",
+                        color = ApexPalette.TextPrimary, fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold, maxLines = 1
+                    )
+                    Text(
+                        "Playing live on your video — not applied yet",
+                        color = ApexPalette.TextTertiary, fontSize = 10.sp, maxLines = 1
+                    )
+                }
+                androidx.compose.material3.TextButton(onClick = onCancelPreview) {
+                    Text("Cancel", fontSize = 12.sp)
+                }
+                androidx.compose.material3.TextButton(onClick = {
+                    val result = onApplyPreview()
+                    lastResult = previewingPreset.id to
+                        (if (result == null) ("Applied: ${previewingPreset.name}" to true)
+                        else (result to false))
+                }) {
+                    Text("Apply", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
         if (!searching && category == null) {
             // ---- Category home: one large row per category, with counts ----
             LazyColumn(
@@ -235,10 +286,22 @@ fun MegaPackPanel(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     items(visible, key = { it.id }) { preset ->
-                        MegaPresetTile(preset, lastResult?.takeIf { it.first == preset.id }?.second) {
-                            val result = if (preset.framePresetId != null) onApplyFrame(preset) else onApply(preset)
-                            lastResult = preset.id to
-                                (if (result == null) ("Applied: ${preset.name}" to true) else (result to false))
+                        MegaPresetTile(
+                            preset, thumbSample,
+                            lastResult?.takeIf { it.first == preset.id }?.second,
+                            isPreviewing = previewingPreset?.id == preset.id
+                        ) {
+                            if (previewingPreset?.id == preset.id) {
+                                // Tapping the previewing tile again applies it.
+                                val result = onApplyPreview()
+                                lastResult = preset.id to
+                                    (if (result == null) ("Applied: ${preset.name}" to true)
+                                    else (result to false))
+                            } else {
+                                val note = onPreview(preset)
+                                lastResult = if (note == null) null
+                                    else preset.id to (note to false)
+                            }
                         }
                     }
                 }
@@ -306,48 +369,34 @@ private fun megaPresetMatches(p: MegaPreset, q: String): Boolean =
         p.description.lowercase(java.util.Locale.ROOT).contains(q) ||
         p.category.label.lowercase(java.util.Locale.ROOT).contains(q)
 
-/** Deterministic accent pair per preset id (same palette family as the GL Pro registration). */
-private fun accentPair(seed: String): Pair<Color, Color> {
-    val palette = listOf(
-        Color(0xFF00E5FF) to Color(0xFF7C4DFF),
-        Color(0xFFFF2D55) to Color(0xFFFF6D00),
-        Color(0xFF00C853) to Color(0xFF00E5FF),
-        Color(0xFFFFC400) to Color(0xFFFF2D55),
-        Color(0xFF8B5CF6) to Color(0xFF00B0FF)
-    )
-    return palette[(seed.hashCode() and Int.MAX_VALUE) % palette.size]
-}
-
-/** Approximate two-stop swatch for a grade: warmth drives the hue, tint the second stop, saturation the vividness. */
-private fun gradeColors(g: MegaGrade): Pair<Color, Color> {
-    val warmT = ((g.warmth + 1f) / 2f).coerceIn(0f, 1f)
-    var c1 = lerp(Color(0xFF2B4A6F), Color(0xFFC96A24), warmT)
-    var c2 = lerp(Color(0xFF7FB069), Color(0xFFD6336C), ((g.tint + 1f) / 2f).coerceIn(0f, 1f))
-    val desat = ((1f - g.saturation) / 2f).coerceIn(0f, 1f) * 0.75f
-    val gray = Color(0xFF8A8D91)
-    c1 = lerp(c1, gray, desat)
-    c2 = lerp(c2, gray, desat)
-    val lift = (g.brightness * 0.25f).coerceIn(-0.2f, 0.25f)
-    if (lift > 0f) {
-        c1 = lerp(c1, Color.White, lift)
-        c2 = lerp(c2, Color.White, lift)
-    } else if (lift < 0f) {
-        c1 = lerp(c1, Color.Black, -lift)
-        c2 = lerp(c2, Color.Black, -lift)
-    }
-    return c1 to c2
-}
-
 @Composable
-private fun MegaPresetTile(preset: MegaPreset, result: Pair<String, Boolean>? = null, onClick: () -> Unit) {
+private fun MegaPresetTile(
+    preset: MegaPreset,
+    thumbSample: Pair<String, android.graphics.Bitmap>?,
+    result: Pair<String, Boolean>? = null,
+    isPreviewing: Boolean = false,
+    onClick: () -> Unit
+) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
             .background(ApexPalette.BgElevated)
+            .then(
+                if (isPreviewing) Modifier.border(
+                    2.dp, ApexPalette.NeonCyan, RoundedCornerShape(12.dp)
+                ) else Modifier
+            )
             .clickable { onClick() }
             .padding(8.dp)
     ) {
-        MegaTileVisual(preset)
+        MegaTileVisual(preset, thumbSample)
+        if (isPreviewing) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "PREVIEWING — tap again to apply",
+                color = ApexPalette.NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold
+            )
+        }
         Spacer(Modifier.height(6.dp))
         Text(
             preset.name, color = ApexPalette.TextPrimary, fontSize = 13.sp,
@@ -372,87 +421,52 @@ private fun MegaPresetTile(preset: MegaPreset, result: Pair<String, Boolean>? = 
     }
 }
 
+/** Deterministic accent pair per preset id, used only as the loading placeholder. */
+private fun accentPair(seed: String): Pair<Color, Color> {
+    val palette = listOf(
+        Color(0xFF00E5FF) to Color(0xFF7C4DFF),
+        Color(0xFFFF2D55) to Color(0xFFFF6D00),
+        Color(0xFF00C853) to Color(0xFF00E5FF),
+        Color(0xFFFFC400) to Color(0xFFFF2D55),
+        Color(0xFF8B5CF6) to Color(0xFF00B0FF)
+    )
+    return palette[(seed.hashCode() and Int.MAX_VALUE) % palette.size]
+}
+
+/**
+ * Real image thumbnail for one preset: its payload rendered on the
+ * sample frame (selected clip frame or bundled portrait) by
+ * [MegaPresetThumbnails], lazily on a background dispatcher and
+ * served from its bounded LRU cache afterwards, so scrolling the
+ * 231-preset grid neither janks nor grows memory without limit.
+ * The accent gradient is only the placeholder while the first
+ * render for this tile is in flight.
+ */
 @Composable
-private fun MegaTileVisual(preset: MegaPreset) {
+private fun MegaTileVisual(preset: MegaPreset, thumbSample: Pair<String, android.graphics.Bitmap>?) {
     val shape = RoundedCornerShape(8.dp)
-    when (preset.category) {
-        MegaCategory.CCS -> {
-            val (a, b) = gradeColors(preset.grade ?: MegaGrade())
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(shape)
-                    .background(Brush.horizontalGradient(listOf(a, b)))
-            )
+    val thumb by produceState<android.graphics.Bitmap?>(
+        initialValue = null, preset.id, thumbSample?.first
+    ) {
+        val sample = thumbSample
+        value = if (sample == null) null else withContext(Dispatchers.Default) {
+            MegaPresetThumbnails.thumbnail(preset, sample.first, sample.second)
         }
-        MegaCategory.FRAMES -> {
-            val ratio = VideoCropPreset.byId(preset.framePresetId)?.aspectRatio
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(shape).background(ApexPalette.BgDeep),
-                contentAlignment = Alignment.Center
-            ) {
-                if (ratio != null) {
-                    Box(
-                        Modifier.fillMaxHeight(0.72f).aspectRatio(ratio)
-                            .border(1.5.dp, ApexPalette.NeonCyan, RoundedCornerShape(3.dp))
-                    )
-                } else {
-                    Text(preset.framePresetId ?: "", color = ApexPalette.NeonCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        MegaCategory.SHAKES -> {
-            Canvas(
-                Modifier.fillMaxWidth().height(56.dp).clip(shape).background(ApexPalette.BgDeep)
-            ) {
-                val keys = preset.keyframes
-                if (keys.size > 1) {
-                    val maxT = keys.maxOf { it.timeMs }.coerceAtLeast(1L).toFloat()
-                    val maxAmp = keys.maxOf { maxOf(abs(it.translateX), abs(it.translateY)) }.coerceAtLeast(0.01f)
-                    val path = Path()
-                    keys.forEachIndexed { i, k ->
-                        val x = size.width * (k.timeMs / maxT)
-                        val y = size.height / 2f - (k.translateY / maxAmp) * (size.height / 2f - 5f)
-                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                    }
-                    drawPath(path, color = Color(0xFF00E5FF), style = Stroke(width = 2f))
-                    val pathX = Path()
-                    keys.forEachIndexed { i, k ->
-                        val x = size.width * (k.timeMs / maxT)
-                        val y = size.height / 2f - (k.translateX / maxAmp) * (size.height / 2f - 5f)
-                        if (i == 0) pathX.moveTo(x, y) else pathX.lineTo(x, y)
-                    }
-                    drawPath(pathX, color = Color(0xFFFF2D55), style = Stroke(width = 1.5f))
-                }
-            }
-        }
-        MegaCategory.TEXTS -> {
-            val style = com.apexstudio.app.data.text.TextStyleGallery.find(preset.textStyleId)
-            val fg = style?.let { Color((it.gradientStartArgb ?: it.colorArgb).toInt()) } ?: ApexPalette.TextPrimary
-            val bg = style?.bgArgb?.let { Color(it.toInt()) } ?: ApexPalette.BgDeep
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(shape).background(bg),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Aa", color = fg, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        MegaCategory.EFFECTS, MegaCategory.TRANSITIONS -> {
-            val (a, b) = accentPair(preset.id)
-            Box(
-                Modifier.fillMaxWidth().height(56.dp).clip(shape)
-                    .background(Brush.horizontalGradient(listOf(a, b)))
-            ) {
-                val badge = when (preset.category) {
-                    MegaCategory.TRANSITIONS -> "${preset.transitionDurationMs} ms"
-                    else -> com.apexstudio.app.data.fx.FxPreset.byId(preset.fxId ?: "")?.label ?: ""
-                }
-                if (badge.isNotEmpty()) {
-                    Text(
-                        badge, color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                    )
-                }
-            }
-        }
+    }
+    val bitmap = thumb
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "${preset.name} preview",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
+        )
+    } else {
+        val (a, b) = accentPair(preset.id)
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(shape)
+                .background(Brush.horizontalGradient(listOf(a, b)))
+        )
     }
 }
 
@@ -502,6 +516,15 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
         userPresets = withContext(Dispatchers.IO) { presetRepo.load() }
     }
     val mergedPresets = remember(userPresets) { com.apexstudio.app.data.megapack.UserPresetRepository.merged(userPresets) }
+
+    // Tile thumbnail sample: the selected clip's frame at the
+    // playhead (bundled portrait fallback inside the loader).
+    var thumbSample by remember { mutableStateOf<Pair<String, android.graphics.Bitmap>?>(null) }
+    LaunchedEffect(selectedClip?.id, selectedClip?.uri) {
+        thumbSample = MegaPresetThumbnails.loadSample(
+            context, selectedClip, state.playerPositionMs
+        )
+    }
 
     val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
@@ -567,25 +590,38 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
             MegaPackPanel(
                 presets = mergedPresets,
                 selectedClipName = selectedClip?.name,
-                onApply = { preset -> vm.applyMegaPreset(preset) },
-                onApplyFrame = { preset ->
-                    val clip = selectedClip
-                    val cropPreset = VideoCropPreset.byId(preset.framePresetId)
-                    val size = dims
-                    when {
-                        clip == null || project == null -> "Select a clip first"
-                        cropPreset == null -> "Unknown frame"
-                        size == null -> "Reading source size — try again in a moment"
-                        // applyVideoCropPreset returns true on success
-                        // (same contract as the Crop tool's caller).
-                        vm.applyVideoCropPreset(project.id, clip, cropPreset, size.aspect) -> null
-                        else -> "The selected clip changed — reopen and retry"
-                    }
-                },
                 onClose = { vm.closeMegaPackPanel() },
                 onImport = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                 onExport = { exportLauncher.launch("apex-mega-pack.apexpreset") },
-                externalNote = fileNote
+                externalNote = fileNote,
+                thumbSample = thumbSample,
+                previewingPreset = state.megaPreview?.preset,
+                onPreview = { preset -> vm.previewMegaPreset(preset) },
+                onApplyPreview = {
+                    val preview = state.megaPreview
+                    when {
+                        preview == null -> "Nothing is previewing"
+                        preview.preset.framePresetId != null -> {
+                            // Frames apply through the crop path (needs
+                            // source dims); clear the preview first so
+                            // the applied crop is what renders.
+                            val preset = preview.preset
+                            vm.cancelMegaPreview()
+                            val clip = selectedClip
+                            val cropPreset = VideoCropPreset.byId(preset.framePresetId)
+                            val size = dims
+                            when {
+                                clip == null || project == null -> "Select a clip first"
+                                cropPreset == null -> "Unknown frame"
+                                size == null -> "Reading source size — try again in a moment"
+                                vm.applyVideoCropPreset(project.id, clip, cropPreset, size.aspect) -> null
+                                else -> "The selected clip changed — reopen and retry"
+                            }
+                        }
+                        else -> vm.applyMegaPreview()
+                    }
+                },
+                onCancelPreview = { vm.cancelMegaPreview() }
             )
         }
     }

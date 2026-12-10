@@ -76,14 +76,14 @@ class ContextualToolbarTest {
     @Test
     fun `primary tools follow approved compact order`() {
         assertEquals(
-            listOf("Media", "Audio", "Text", "Overlay", "Stickers", "FX", "Filters", "More"),
+            listOf("Media", "Audio", "Text", "Overlay", "FX", "Captions", "More"),
             CONTEXTUAL_PRIMARY_TOOL_ORDER
         )
     }
 
     @Test
     fun `More retains the supported secondary tool routes`() {
-        assertEquals("Music", CONTEXTUAL_MORE_TOOL_ORDER.first())
+        assertEquals("Stickers", CONTEXTUAL_MORE_TOOL_ORDER.first())
         assertEquals(CONTEXTUAL_MORE_TOOL_ORDER.size, CONTEXTUAL_MORE_TOOL_ORDER.distinct().size)
         assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(listOf(
             "Draw", "AI", "Canvas", "Mask", "Add Image", "Add Video", "Transition", "HSL",

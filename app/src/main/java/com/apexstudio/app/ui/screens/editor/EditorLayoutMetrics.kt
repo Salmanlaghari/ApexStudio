@@ -15,8 +15,11 @@ internal object EditorLayoutMetrics {
      * preview pane gets the reclaimed height; layer rows keep their own
      * content-sized heights and the 44dp controls stay tappable. */
     val TimelineExtraVideoLayerHeight = 24.dp
-    /** Pane budget: controls + additional video-layer viewport. */
-    val TimelineHostExtraHeight = TimelineLayerControlsHeight + TimelineExtraVideoLayerHeight
+    /** Pane budget: additional video-layer viewport only. The 44dp
+     * Snap/Ripple chip bar is gone (reference layout, Prince
+     * 10 Dec 2026 — toggles live in the timeline options menu), so
+     * its height goes to the preview. */
+    val TimelineHostExtraHeight = TimelineExtraVideoLayerHeight
     /** 46dp reference toolbar row plus its 4dp top/bottom inset. */
     val ReferenceToolbarHeight = 54.dp
     val PreviewCornerRadius = 14.dp

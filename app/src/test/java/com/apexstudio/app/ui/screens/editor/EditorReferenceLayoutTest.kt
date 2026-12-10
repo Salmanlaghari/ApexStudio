@@ -89,6 +89,18 @@ class EditorReferenceLayoutTest {
         compose.onNodeWithText("FX").performScrollTo().assertIsDisplayed().performClick()
         compose.waitForIdle()
 
+        // Grouped Effects sheet (Video/Body/Photo/Smart) is the FX
+        // entry now; the per-clip workspace stays reachable from it.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("effects-sheet-root", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("effects-sheet-root", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("effects-group-BODY", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("effects-open-clip-workspace", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("workspace-panel").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("workspace-panel").assertIsDisplayed()
         compose.onNodeWithTag("workspace-presets-card").performScrollTo().assertIsDisplayed()
         assertTrue(

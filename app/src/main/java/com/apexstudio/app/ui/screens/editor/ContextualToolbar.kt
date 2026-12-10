@@ -69,7 +69,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Overlay", "Stickers", "FX", "Filters", "More"
+    "Media", "Audio", "Text", "Overlay", "FX", "Captions", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -79,8 +79,8 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 
 /** Tools exposed by tapping More; clip-specific actions remain in the contextual clip row. */
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
-    "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
-    "Challenge", "Subtitles", "Next", "Draw", "AI", "AR Face",
+    "Stickers", "Filters", "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
+    "Challenge", "Next", "Draw", "AI", "AR Face",
     "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
 )
@@ -255,6 +255,12 @@ fun ContextualBottomToolbar(
     // quick-actions rows).
     onEditText: () -> Unit,
     onToggleTextKeyframe: () -> Unit,
+    // Round-2: keyframe adding moved off the lanes (no per-lane "+"
+    // chips) into the contextual bars — sticker keyframes and
+    // text-mask keyframes previously ONLY had the lane chip.
+    onToggleStickerKeyframe: () -> Unit = {},
+    onToggleTextMaskKeyframe: () -> Unit = {},
+    hasTextMaskSelected: Boolean = false,
     onDeleteText: () -> Unit,
     onDeleteSticker: () -> Unit,
     // While playing, only the main tool bar shows (clip bar hides).
@@ -315,9 +321,8 @@ fun ContextualBottomToolbar(
             "Overlay", Icons.Outlined.Collections, tint = ApexPalette.TextPrimary,
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
         ),
-        CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, tint = ApexPalette.TextPrimary, onClick = onStickers),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.TextPrimary, onClick = onEffects),
-        CtxToolItem("Filters", Icons.Outlined.FilterNone, tint = ApexPalette.TextPrimary, onClick = onFilters),
+        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.TextPrimary, onClick = onCaptions),
         CtxToolItem(
             "More", Icons.Outlined.MoreHoriz,
             tint = ApexPalette.TextPrimary,
@@ -335,6 +340,8 @@ fun ContextualBottomToolbar(
     // Supported tools formerly shown in the main scrolling row. Keep each wired
     // to its existing route; nothing is represented by a placeholder action.
     val secondaryItems: List<CtxToolItem> = listOf(
+            CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, onClick = onStickers),
+            CtxToolItem("Filters", Icons.Outlined.FilterNone, onClick = onFilters),
             CtxToolItem("Music", Icons.Default.MusicNote, onClick = onMusic),
             CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonPurple, onClick = onSfxLibrary),
             CtxToolItem("Color", Icons.Default.Palette, onClick = onColorWorkspace),
@@ -348,7 +355,6 @@ fun ContextualBottomToolbar(
             CtxToolItem("Project tools", Icons.Default.Collections, onClick = onProjectVideoTools),
             CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
             CtxToolItem("Challenge", Icons.Default.LocalFireDepartment, onClick = onChallenge),
-            CtxToolItem("Subtitles", Icons.Default.Subtitles, onClick = onCaptions),
             CtxToolItem("Next", Icons.Default.Share, onClick = onNext),
 
             // Additional supported tools remain available after the quick set.
@@ -533,18 +539,27 @@ fun ContextualBottomToolbar(
         )
         // Text overlay selected → text tools (previously TEXT_TXT
         // quick-actions row).
-        ToolbarSelectionKind.TEXT -> listOf(
-            CtxToolItem("Edit Text", Icons.Default.TextFields, tint = Color(0xFFA855F7), onClick = onEditText),
-            CtxToolItem("Styles", Icons.Default.Palette, tint = Color(0xFFA855F7), onClick = onEditText),
-            CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleTextKeyframe),
+        ToolbarSelectionKind.TEXT -> buildList {
+            add(CtxToolItem("Edit Text", Icons.Default.TextFields, tint = Color(0xFFA855F7), onClick = onEditText))
+            add(CtxToolItem("Styles", Icons.Default.Palette, tint = Color(0xFFA855F7), onClick = onEditText))
+            add(CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleTextKeyframe))
+            if (hasTextMaskSelected) {
+                add(CtxToolItem(
+                    "Mask Keyframe", DiamondOutlineIcon,
+                    tint = Color(0xFFFFC107), onClick = onToggleTextMaskKeyframe
+                ))
+            }
             // T3 (TB-11): text bars gain Duplicate (duplicateTextOverlay).
-            CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFA855F7), onClick = onDuplicateText),
-            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteText)
-        )
+            add(CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFA855F7), onClick = onDuplicateText))
+            add(CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteText))
+        }
         // Sticker selected → sticker tools (previously STICKER_STK
         // quick-actions row).
         ToolbarSelectionKind.STICKER -> listOf(
             CtxToolItem("Edit", Icons.Default.EmojiEmotions, tint = Color(0xFFEC4899), onClick = onStickers),
+            // Round-2: sticker keyframe add lives here now that the
+            // lane's "+" chip is gone.
+            CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleStickerKeyframe),
             // T3 (TB-11): sticker bars gain Duplicate (duplicateSticker).
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFEC4899), onClick = onDuplicateSticker),
             CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteSticker)
@@ -668,7 +683,7 @@ fun ContextualBottomToolbar(
     ).map(::routed)
     // Keep readable shortcuts for shared actions, then append only tools that
     // are not already represented by one of those shortcuts.
-    val easyMoreRepeatedLabels = setOf("AI", "Subtitles", "BG Remove", "Project tools", "History")
+    val easyMoreRepeatedLabels = setOf("Stickers", "AI", "Subtitles", "BG Remove", "Project tools", "History")
     val easyMoreItems = easyMoreShortcuts + moreItems.filterNot { it.label in easyMoreRepeatedLabels }
 
     if (showToolbarNotes) {
@@ -1365,7 +1380,7 @@ fun EditorBottomToolbarSection(
             selectedAudioTrack?.let { vm.toggleAudioTrackSolo(it.id) }
         },
         isTrackSolo = selectedAudioTrack?.isSolo == true,
-        onText = { vm.openTextPanel() },
+        onText = { vm.openTextHub() },
         onDraw = onDraw,
         onEffects = onEffectsWorkspace,
         onStickers = { vm.openStickerPanel() },
@@ -1580,6 +1595,27 @@ fun EditorBottomToolbarSection(
                 vm.toggleTextKeyframeAtPlayhead(selectedTextOwnerClip.id, overlayId)
             }
         },
+        onToggleStickerKeyframe = {
+            val stickerId = state.selectedStickerId
+            if (stickerId != null) {
+                val ownerClip = state.project?.clips?.firstOrNull { clip ->
+                    clip.stickers.any { it.id == stickerId }
+                }
+                if (ownerClip != null) {
+                    vm.toggleClipStickerKeyframeAtPlayhead(ownerClip.id, stickerId)
+                } else {
+                    vm.toggleStickerKeyframeAtPlayhead(stickerId)
+                }
+            }
+        },
+        onToggleTextMaskKeyframe = {
+            val overlayId = state.selectedTextOverlayId
+            if (overlayId != null && selectedTextOwnerClip != null) {
+                vm.toggleTextMaskKeyframeAtPlayhead(selectedTextOwnerClip.id, overlayId)
+            }
+        },
+        hasTextMaskSelected = selectedTextOwnerClip?.textOverlays
+            ?.firstOrNull { it.id == state.selectedTextOverlayId }?.mask != null,
         onDeleteText = {
             val overlayId = state.selectedTextOverlayId
             if (overlayId != null && selectedTextOwnerClip != null) {

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,7 +31,7 @@ class HomeProjectManagementTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun phoneHomeUsesShortHeroAndCompactProjectCard() {
+    fun phoneHomeShowsDashboardHeroStartCardsToolsAndRecentProject() {
         val project = Project(id = "phone-project", name = "Phone project", durationMs = 12_000L)
         compose.setContent {
             Box(Modifier.requiredSize(375.dp, 830.dp)) {
@@ -50,14 +49,17 @@ class HomeProjectManagementTest {
                     onOpenProject = {},
                     onRenameProject = {},
                     onDeleteProject = {},
-                    onShowAll = {},
-                    onExploreAiTools = {}
+                    onShowAll = {}
                 )
             }
         }
 
-        compose.onNodeWithTag("dashboard-new-project").assertIsDisplayed().assertHeightIsEqualTo(156.dp)
-        compose.onNodeWithTag("home-recent-project-phone-project").assertIsDisplayed().assertHeightIsEqualTo(74.dp)
+        compose.onNodeWithTag("home-hero-banner").assertIsDisplayed()
+        compose.onNodeWithTag("home-new-video").assertIsDisplayed()
+        compose.onNodeWithTag("home-edit-photo").assertIsDisplayed()
+        compose.onNodeWithTag("home-tools-grid").assertIsDisplayed()
+        // Recent row sits below the fold on a phone; existence proves wiring.
+        compose.onNodeWithTag("home-recent-project-phone-project").assertExists()
     }
 
     @Test

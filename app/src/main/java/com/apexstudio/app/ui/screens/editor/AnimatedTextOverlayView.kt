@@ -12,6 +12,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -54,7 +59,7 @@ internal fun textOverlayOutlineStyle(
     )
 
 /**
- * Professional CapCut-style interactive, draggable, resizable, and animated text overlay.
+ * Professional interactive, draggable, resizable, and animated text overlay.
  *
  * Animation state comes from [TextAnimEngine] — the same math the
  * export path ([TextOverlayGlEffect]) uses, so the live preview and
@@ -232,7 +237,8 @@ fun AnimatedTextOverlayView(
     val textFitScale = if (naturalTextWidthPx > maxPreviewTextWidthPx && naturalTextWidthPx > 0f) {
         (maxPreviewTextWidthPx * 0.98f) / naturalTextWidthPx
     } else 1f
-    val fittedFontSizeSp = fontSizeSp * textFitScale
+    // Bubble words wrap instead of shrink-to-fit (export wraps too).
+    val fittedFontSizeSp = if (overlay.bubbleShape != null) fontSizeSp else fontSizeSp * textFitScale
     val bounceBaselineShift = baselineShiftFor(fittedFontSizeSp)
     val karaokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp) {
@@ -242,6 +248,13 @@ fun AnimatedTextOverlayView(
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift, outlineOnly = true)
     }
+    // Speech/thought bubble: same TextBubble primitives the export
+    // sprite renderer draws, fed to the Compose canvas instead.
+    val bubbleShape = com.apexstudio.app.data.text.TextBubble.Shape.fromId(overlay.bubbleShape)
+    val bubblePadXPx = containerHeightPx * 0.028f
+    val bubblePadYPx = containerHeightPx * 0.022f
+    val bubblePadXDp = with(density) { bubblePadXPx.toDp() }
+    val bubblePadYDp = with(density) { bubblePadYPx.toDp() }
     val outlineStyle = overlay.strokeColorArgb?.let {
         textOverlayOutlineStyle(it, containerHeightPx, overlay.strokeWidthScale)
             .copy(letterSpacing = textLetterSpacing)
@@ -315,13 +328,39 @@ fun AnimatedTextOverlayView(
                         Modifier.blur(blurDp)
                     } else Modifier
                 )
-                .clip(RoundedCornerShape(8.dp * overlay.bgCornerRadiusScale.coerceIn(0f, 3f)))
-                .background(
-                    if (overlay.bgArgb != null) Color(overlay.bgArgb.toInt()).copy(
-                        alpha = Color(overlay.bgArgb.toInt()).alpha *
-                            overlay.bgOpacity.coerceIn(0f, 1f)
-                    )
-                    else Color.Transparent
+                .then(
+                    if (bubbleShape != null) Modifier.drawBehind {
+                        val primitives = com.apexstudio.app.data.text.TextBubble.primitives(
+                            shape = bubbleShape,
+                            tail = com.apexstudio.app.data.text.TextBubble.Tail.fromId(overlay.bubbleTail),
+                            left = bubblePadXPx,
+                            top = bubblePadYPx,
+                            right = size.width - bubblePadXPx,
+                            bottom = size.height - bubblePadYPx,
+                            padX = bubblePadXPx,
+                            padY = bubblePadYPx
+                        )
+                        drawTextBubblePrimitives(
+                            primitives = primitives,
+                            fill = Color((overlay.bubbleColorArgb ?: 0xFFFFFFFFL).toInt()),
+                            outline = Color((overlay.bubbleOutlineArgb ?: 0xFF14181FL).toInt()),
+                            outlineWidthPx = (containerHeightPx * 0.004f).coerceAtLeast(2f)
+                        )
+                    } else Modifier
+                )
+                // A bubble replaces the pill: no clip (the tail must
+                // escape the box) and no pill background.
+                .then(
+                    if (bubbleShape == null) Modifier
+                        .clip(RoundedCornerShape(8.dp * overlay.bgCornerRadiusScale.coerceIn(0f, 3f)))
+                        .background(
+                            if (overlay.bgArgb != null) Color(overlay.bgArgb.toInt()).copy(
+                                alpha = Color(overlay.bgArgb.toInt()).alpha *
+                                    overlay.bgOpacity.coerceIn(0f, 1f)
+                            )
+                            else Color.Transparent
+                        )
+                    else Modifier
                 )
                 .border(
                     width = if (isSelected) 1.5.dp else 0.dp,
@@ -329,8 +368,21 @@ fun AnimatedTextOverlayView(
                     shape = RoundedCornerShape(8.dp * overlay.bgCornerRadiusScale.coerceIn(0f, 3f))
                 )
                 .padding(
-                    horizontal = 12.dp * overlay.bgPaddingScale.coerceIn(0f, 3f),
-                    vertical = 6.dp * overlay.bgPaddingScale.coerceIn(0f, 3f)
+                    horizontal = if (bubbleShape != null) bubblePadXDp
+                        else 12.dp * overlay.bgPaddingScale.coerceIn(0f, 3f),
+                    vertical = if (bubbleShape != null) bubblePadYDp
+                        else 6.dp * overlay.bgPaddingScale.coerceIn(0f, 3f)
+                )
+                .then(
+                    // Box max = wrap fraction + bubble padding on both
+                    // sides, so the TEXT wraps at exactly
+                    // MAX_BUBBLE_WIDTH_FRACTION of the frame — the same
+                    // maxLineWidth the export sprite renderer uses.
+                    if (bubbleShape != null) Modifier.widthIn(
+                        max = containerWidth *
+                            com.apexstudio.app.data.text.TextBubble.MAX_BUBBLE_WIDTH_FRACTION +
+                            bubblePadXDp * 2
+                    ) else Modifier
                 )
         ) {
             // Glow layer: the same glyphs in the glow colour, blurred,
@@ -346,8 +398,8 @@ fun AnimatedTextOverlayView(
                     fontStyle = textFontStyle,
                     fontFamily = fontFam,
                     style = TextStyle(letterSpacing = textLetterSpacing),
-                    softWrap = false,
-                    maxLines = 2,
+                    softWrap = bubbleShape != null,
+                    maxLines = if (bubbleShape != null) 4 else 2,
                     overflow = TextOverflow.Clip,
                     modifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         Modifier.blur(glowBlurDp)
@@ -362,8 +414,8 @@ fun AnimatedTextOverlayView(
                     fontStyle = textFontStyle,
                     fontFamily = fontFam,
                     style = style,
-                    softWrap = false,
-                    maxLines = 2,
+                    softWrap = bubbleShape != null,
+                    maxLines = if (bubbleShape != null) 4 else 2,
                     overflow = TextOverflow.Clip
                 )
             }
@@ -379,10 +431,25 @@ fun AnimatedTextOverlayView(
                 style = TextStyle(
                     brush = gradientBrush,
                     shadow = shadow,
-                    letterSpacing = textLetterSpacing
+                    letterSpacing = textLetterSpacing,
+                    // Bubble words centre inside the shape; plain text
+                    // keeps the overlay's own alignment (same mapping
+                    // the export sprite renderer uses).
+                    textAlign = when {
+                        bubbleShape != null ->
+                            androidx.compose.ui.text.style.TextAlign.Center
+                        // Absolute Left/Right, not Start/End: the
+                        // export renderer uses Paint.Align.LEFT/RIGHT,
+                        // so RTL locales must not flip preview vs export.
+                        overlay.textAlign.equals("LEFT", ignoreCase = true) ->
+                            androidx.compose.ui.text.style.TextAlign.Left
+                        overlay.textAlign.equals("RIGHT", ignoreCase = true) ->
+                            androidx.compose.ui.text.style.TextAlign.Right
+                        else -> androidx.compose.ui.text.style.TextAlign.Center
+                    }
                 ),
-                softWrap = false,
-                maxLines = 2,
+                softWrap = bubbleShape != null,
+                maxLines = if (bubbleShape != null) 4 else 2,
                 overflow = TextOverflow.Clip,
                 onTextLayout = { textWidthPx = it.size.width.toFloat() }
             )
@@ -390,5 +457,70 @@ fun AnimatedTextOverlayView(
 
         // Keep selection to a simple outline. Text editing, size, duplicate and delete actions
         // live in the editor dock/panel instead of covering the title and video preview.
+    }
+}
+
+/**
+ * Shared Compose rendering of [com.apexstudio.app.data.text.TextBubble]
+ * primitives — used by the live preview above and by the Bubbles tab
+ * template tiles, so geometry changes land in one place. (The export
+ * sprite renderer has its own adapter only because it draws to an
+ * android.graphics.Canvas instead of a Compose DrawScope; both feed
+ * on the same primitive list.)
+ */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTextBubblePrimitives(
+    primitives: List<com.apexstudio.app.data.text.TextBubble.Primitive>,
+    fill: Color,
+    outline: Color,
+    outlineWidthPx: Float
+) {
+    // Fill pass, then outline pass (no internal seams on unions).
+    for (pass in 0..1) {
+        for (primitive in primitives) {
+            val color = if (pass == 0) fill else outline
+            val style = if (pass == 0) {
+                androidx.compose.ui.graphics.drawscope.Fill
+            } else {
+                DrawStroke(width = outlineWidthPx)
+            }
+            when (primitive) {
+                is com.apexstudio.app.data.text.TextBubble.Primitive.RoundRect ->
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(primitive.left, primitive.top),
+                        size = Size(
+                            primitive.right - primitive.left,
+                            primitive.bottom - primitive.top
+                        ),
+                        cornerRadius = CornerRadius(primitive.radius),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Ellipse ->
+                    drawOval(
+                        color = color,
+                        topLeft = Offset(primitive.left, primitive.top),
+                        size = Size(
+                            primitive.right - primitive.left,
+                            primitive.bottom - primitive.top
+                        ),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Circle ->
+                    drawCircle(
+                        color = color,
+                        radius = primitive.radius,
+                        center = Offset(primitive.cx, primitive.cy),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Polygon -> {
+                    val path = Path()
+                    primitive.points.forEachIndexed { index, (x, y) ->
+                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    drawPath(path, color, style = style)
+                }
+            }
+        }
     }
 }

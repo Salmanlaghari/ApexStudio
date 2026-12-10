@@ -16,9 +16,13 @@ import com.apexstudio.app.domain.model.MediaClip
  */
 object MatteBakePlanner {
 
-    /** True when [clip] is in the background-removal scope at all. */
+    /**
+     * True when [clip] needs the matte bake at all: background
+     * removal OR a body effect (same matte, same scope — main-track
+     * VIDEO only, exactly the preview overlay's scope).
+     */
     fun isEligible(clip: MediaClip): Boolean =
-        clip.backgroundRemoval.enabled &&
+        (clip.backgroundRemoval.enabled || clip.bodyEffect.isEnabled) &&
             clip.type == ClipType.VIDEO &&
             clip.trackIndex == 0
 

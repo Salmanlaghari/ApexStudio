@@ -197,10 +197,10 @@ class TimelineWorkspaceLayoutTest {
             ),
         )
 
-        assertEquals(24.dp, compactTimelineHeight(empty)) // 24dp ruler; no duplicate title row
-        assertEquals(86.dp, compactTimelineHeight(singleMain))
-        assertEquals(146.dp, compactTimelineHeight(singleMain, includeEmptyOverlayLane = true))
-        assertEquals(146.dp, compactTimelineHeight(mainAndOverlay))
+        // Reference layout: + slim Add audio/text/overlay rows.
+        assertEquals(176.dp, compactTimelineHeight(empty))
+        assertEquals(176.dp, compactTimelineHeight(singleMain))
+        assertEquals(186.dp, compactTimelineHeight(mainAndOverlay))
     }
 
     @Test

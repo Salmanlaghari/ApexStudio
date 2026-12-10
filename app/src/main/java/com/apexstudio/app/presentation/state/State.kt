@@ -128,6 +128,11 @@ data class EditorState(
     // edited / dragged on the preview.
     val textPanelOpen: Boolean = false,
     val textPanelStartsOnCaptions: Boolean = false,
+    // Consolidated Text sheet (Text FX / Add text / Auto Captions /
+    // Stickers / Draw) behind the toolbar Text entry.
+    val textHubOpen: Boolean = false,
+    // TextPanelTab name the text editor should open on (null = default).
+    val textPanelInitialTab: String? = null,
     val selectedTextOverlayId: String? = null,
     // Set to true while the Trim & Set Points bottom sheet is open.
     val trimPanelOpen: Boolean = false,
@@ -182,6 +187,11 @@ data class EditorState(
     val adjustmentsPanelOpen: Boolean = false,
     /** Preview-only A/B state; never persisted to the project. */
     val adjustmentsCompareMode: Boolean = false,
+    /** Colour panel (round-2): 0 Presets, 1 Filters, 2 Adjust, 3 Video quality. The panel itself reuses [adjustmentsPanelOpen]. */
+    val colourPanelTab: Int = 2,
+    /** Honest status line for Auto adjust / Auto enhance / Colour match. */
+    val colourAutoStatus: String? = null,
+    val colourAutoBusy: Boolean = false,
     // Photo-editing tools (PR F): true while the Edit Photo bottom
     // sheet is open for the selected IMAGE clip; photoEditTab selects
     // which tool tab is visible (the Crop tab also arms the drag
@@ -255,6 +265,15 @@ data class EditorState(
     val editPackPanelOpen: Boolean = false,
     // Mega Pack panel (Beyond-Nova Phase 1): unified preset browser.
     val megaPackPanelOpen: Boolean = false,
+    /**
+     * Mega Pack live-animation preview (round 2): the preset being
+     * previewed on the real video, looping, WITHOUT mutating the
+     * project. Ephemeral editor state only — never persisted (the
+     * 30s autosave writes [project], which preview never touches),
+     * never an undo entry. Null = no preview; the preview render
+     * hooks read this and fall back to the saved project values.
+     */
+    val megaPreview: MegaPreviewState? = null,
     val adjustPackPanelOpen: Boolean = false,
     val colorScopesPanelOpen: Boolean = false,
     val bgRemoverPanelOpen: Boolean = false,
@@ -488,3 +507,19 @@ enum class HistoryDraftsTab {
     HISTORY,  // Recent edit sessions, tap to reopen
     DRAFTS    // Manually saved + auto-saved drafts
 }
+
+/**
+ * One in-flight Mega Pack preview. [windowStartMs]..[windowEndMs]
+ * is the project-time loop window the preview plays (the shake's
+ * span, the transition boundary, or a short clip window for
+ * grade/FX/text/frame). [returnPlayheadMs]/[wasPlaying] restore
+ * the transport exactly on cancel/close.
+ */
+data class MegaPreviewState(
+    val preset: com.apexstudio.app.data.megapack.MegaPreset,
+    val clipId: String,
+    val windowStartMs: Long,
+    val windowEndMs: Long,
+    val returnPlayheadMs: Long,
+    val wasPlaying: Boolean
+)

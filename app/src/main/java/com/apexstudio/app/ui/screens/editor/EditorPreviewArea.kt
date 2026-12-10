@@ -263,7 +263,14 @@ fun VideoPreviewArea(
                 // retained source time through a freshly installed effect graph.
                 // Wait for Media3's actual rendered-frame callback before returning,
                 // so a paused edit cannot leave the old surface buffer visible.
-                else if (!player.playWhenReady && player.playbackState == androidx.media3.common.Player.STATE_READY) {
+                else if (!player.playWhenReady &&
+                    (player.playbackState == androidx.media3.common.Player.STATE_READY ||
+                        player.playbackState == androidx.media3.common.Player.STATE_BUFFERING)
+                ) {
+                    // BUFFERING included: a cancelled reinstall leaves the
+                    // player buffering with the old surface up; without a
+                    // re-prepare the new effect graph never presents a
+                    // frame while paused (looks/shakes appeared dead).
                     val retainedPositionMs = player.currentPosition.coerceAtLeast(0L)
                     player.stop()
                     player.seekTo(retainedPositionMs)
@@ -285,7 +292,13 @@ fun VideoPreviewArea(
                             renderedFrame.await()
                         }
                         if (rendered == null) {
-                            throw IllegalStateException("Timed out waiting for the updated paused preview frame.")
+                            // Do not error the whole preview: effects stay
+                            // installed and the stall watchdog owns genuine
+                            // no-frame failures with its raw fallback.
+                            android.util.Log.w(
+                                "EditorPreviewArea",
+                                "Paused preview frame refresh timed out; keeping installed effects"
+                            )
                         }
                     } finally {
                         player.removeListener(frameListener)

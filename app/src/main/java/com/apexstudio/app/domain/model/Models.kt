@@ -292,6 +292,13 @@ data class MediaClip(
     // older project JSONs without this field deserialise as the
     // default (disabled).
     val backgroundRemoval: BackgroundRemovalSettings = BackgroundRemovalSettings(),
+    // Body effects (grouped Effects sheet): per-clip person-matte
+    // treatments (outline glow, background blur/colour/gradient,
+    // clone echo) rendered by the SAME segmentation matte as
+    // background removal — preview overlay + export bake share
+    // BodyEffectCompositor, so preview == export by construction.
+    // Default NONE preserves legacy rendering / old project JSON.
+    val bodyEffect: BodyEffectSettings = BodyEffectSettings(),
     // Animated transform track — empty by default. When populated
     // by the Keyframe panel, the GL effect applies the interpolated
     // translate / scale / rotation / opacity on every preview frame
@@ -559,6 +566,9 @@ data class PhotoEditSettings(
      * the export bakes the motion into the still-video.
      */
     val kenBurns: Boolean = false,
+    /** Still-photo effect id (PhotoFxRenderer curated set); null = none. */
+    val fxId: String? = null,
+    val fxIntensity: Float = 1f,
     /** Applied after photo filters so the background is never colour graded. */
     val canvas: PhotoCanvasSettings = PhotoCanvasSettings()
 ) {
@@ -575,6 +585,7 @@ data class PhotoEditSettings(
                 aiUpscaledImageUri == null &&
                 !stabilizePhoto &&
                 !kenBurns &&
+                fxId == null &&
                 canvas.isOriginal
 
     companion object {
@@ -730,7 +741,16 @@ data class TextOverlay(
     val bgPaddingScale: Float = 1f,
     val bgCornerRadiusScale: Float = 1f,
     // Multiplies the pill colour's alpha (0..1).
-    val bgOpacity: Float = 1f
+    val bgOpacity: Float = 1f,
+    // Speech/thought bubble (round-2 text sheet). Null shape = no
+    // bubble; when set, the bubble replaces the background pill in
+    // both preview and export (shared TextBubble geometry) and the
+    // words wrap inside it. Older project JSONs deserialise as null.
+    val bubbleShape: String? = null,
+    val bubbleColorArgb: Long? = null,
+    val bubbleOutlineArgb: Long? = null,
+    // Tail direction id (TextBubble.Tail): bottom_left etc.
+    val bubbleTail: String = "bottom_left"
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs
@@ -1002,6 +1022,35 @@ data class BackgroundRemovalSettings(
 fun BackgroundRemovalSettings.sanitized(): BackgroundRemovalSettings = copy(
     featherPx = featherPx.takeIf { it.isFinite() }?.coerceIn(0f, 24f) ?: 6f,
     spillSuppression = spillSuppression.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+)
+
+/** Body-effect treatments driven by the person segmentation matte. */
+@Serializable
+enum class BodyEffectMode {
+    NONE, OUTLINE_GLOW, BG_BLUR, BG_COLOUR, BG_GRADIENT, CLONE_ECHO
+}
+
+/**
+ * Per-clip body-effect settings (grouped Effects sheet, Body group).
+ * Persisted on [MediaClip.bodyEffect]; defaulted so older project
+ * JSON deserialises as [BodyEffectMode.NONE] (no processing).
+ * [colourArgb] is the glow / solid backdrop / gradient top colour;
+ * the gradient bottom is derived deterministically in the compositor.
+ */
+@Serializable
+data class BodyEffectSettings(
+    val mode: BodyEffectMode = BodyEffectMode.NONE,
+    /** Strength 0..1 (glow width/alpha, blur radius, echo offset). */
+    val intensity: Float = 0.8f,
+    val colourArgb: Long = 0xFF00E5FFL
+) {
+    val isEnabled: Boolean get() = mode != BodyEffectMode.NONE
+}
+
+/** Clamped copy; non-finite intensity falls back to the default. */
+fun BodyEffectSettings.sanitized(): BodyEffectSettings = copy(
+    intensity = intensity.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.8f,
+    colourArgb = colourArgb or 0xFF000000L
 )
 
 /**

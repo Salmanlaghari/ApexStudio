@@ -73,6 +73,7 @@ import com.apexstudio.app.domain.model.AnimatedTransform
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.presentation.state.AudioStudioState
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.state.clipLayerAnchor
@@ -303,7 +304,8 @@ fun ColorGradingPanelOverlay(
 @Composable
 fun AdjustmentsPanelOverlay(
     state: EditorState,
-    vm: EditorViewModel
+    vm: EditorViewModel,
+    filterEngine: LutFilterEngine
 ) {
     if (!state.adjustmentsPanelOpen) return
     Box(
@@ -320,15 +322,8 @@ fun AdjustmentsPanelOverlay(
                 .fillMaxWidth()
                 .clickable(enabled = false) {}
         ) {
-            AdjustPanel(
-                adjustments = state.adjustments,
-                onUpdate = { vm.updateAdjustments(it) },
-                onReset = { vm.resetAdjustments() },
-                onResetAll = { vm.resetAllAdjustments() },
-                onClose = { vm.closeAdjustmentsPanel() },
-                compareMode = state.adjustmentsCompareMode,
-                onToggleCompare = { vm.toggleAdjustmentsCompareMode() }
-            )
+            // Round-2: the one colour panel replaces the old Adjust sheet.
+            ColourPanel(state = state, vm = vm, filterEngine = filterEngine)
         }
     }
 }
@@ -337,7 +332,9 @@ fun AdjustmentsPanelOverlay(
 @Composable
 fun FxPanelOverlay(
     state: EditorState,
-    vm: EditorViewModel
+    vm: EditorViewModel,
+    overlayIsVideo: Map<String, Boolean> = emptyMap(),
+    onOpenClipWorkspace: () -> Unit = {}
 ) {
     if (!state.fxPanelOpen) return
     val context = LocalContext.current
@@ -365,6 +362,12 @@ fun FxPanelOverlay(
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+          GroupedEffectsSheet(
+            state = state,
+            vm = vm,
+            overlayIsVideo = overlayIsVideo,
+            onOpenClipWorkspace = onOpenClipWorkspace
+          ) {
             FxPanel(
                 activeFxId = state.activeFxId,
                 intensity = state.fxIntensity,
@@ -390,6 +393,7 @@ fun FxPanelOverlay(
                 },
                 onClose = { vm.closeFxPanel() }
             )
+          }
         }
     }
 }
@@ -627,6 +631,28 @@ fun TextPanelOverlay(
                         vm.applyTextPreset(textClip.id, targetOverlayId, preset)
                     }
                 },
+                onApplyBubble = { template ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applyTextBubble(textClip.id, targetOverlayId, template)
+                    }
+                },
+                onBubbleTail = { tailId ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextBubbleTail(textClip.id, activeOverlayId, tailId)
+                    }
+                },
+                onClearBubble = {
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.clearTextBubble(textClip.id, activeOverlayId)
+                    }
+                },
+                onApplySavedPreset = { preset ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applySavedTextPreset(textClip.id, targetOverlayId, preset)
+                    }
+                },
                 onApplyStyleGallery = { style ->
                     val targetOverlayId = ensureStyleTargetOverlayId()
                     if (textClip != null && targetOverlayId != null) {
@@ -711,6 +737,10 @@ fun TextPanelOverlay(
                     vm.applyTextRevealTemplate()
                     vm.closeTextPanel()
                 },
+                // Animated Banners: adds the banner as an editable
+                // text-lane item at the playhead (panel closes itself
+                // on success so the result is visible).
+                onApplyBanner = { template -> vm.applyBannerTemplate(template) },
                 onOpenTextMask = { vm.openTextMaskPanel() },
                 onToggleTextKeyframe = {
                     if (textClip != null && activeOverlayId != null) {
@@ -1655,6 +1685,27 @@ internal fun isPreviewFrameReadyForSource(
 internal const val PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS = 12_000L
 
 /**
+ * First-frame budget for the multi-input transition composition.
+ * Every timeline entry adds a decoder + effect graph to prepare, so
+ * the budget scales with entry count instead of one flat timeout
+ * that mid-range SoCs (Helio G200 class) miss on multi-clip projects.
+ */
+internal fun transitionPreviewFirstFrameTimeoutMs(entryCount: Int): Long =
+    (PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS + entryCount.coerceAtLeast(0) * 2_000L)
+        .coerceAtMost(30_000L)
+
+/**
+ * The "Rendering preview…" scrim is for the initial bind / paused
+ * seek. During playback across a clip boundary the previous frame
+ * stays up briefly; covering it with a black scrim reads as a stall.
+ */
+internal fun shouldShowRenderingPreviewOverlay(
+    firstFrameRendered: Boolean,
+    isPlaying: Boolean,
+    everRenderedFrame: Boolean
+): Boolean = !firstFrameRendered && !(isPlaying && everRenderedFrame)
+
+/**
  * Whether the first-frame stall watchdog applies to the current binding.
  * Deliberately NOT gated on the player being READY or not buffering: a
  * stalled player sits in BUFFERING (or IDLE after a failed bind) precisely
@@ -1853,7 +1904,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 clipType = mainPreviewClip?.type,
                 hasPlayer = previewPlayer != null,
                 isMainPlayer = previewPlayer === exoPlayer,
+                // Boundary crossing during playback keeps the last frame
+            // up instead of the black "Rendering preview…" scrim.
+            firstFrameRendered = !shouldShowRenderingPreviewOverlay(
                 firstFrameRendered = firstFrameRendered,
+                isPlaying = state.isPlaying,
+                everRenderedFrame = previewFrameGeneration > 0L || isTransitionPreview
+            ),
                 isTransitionPreview = isTransitionPreview,
                 playerError = state.playerError,
             )
@@ -1900,7 +1957,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 !latestMainClip.gpuFilterConfig.isDefault ||
                 !latestState.adjustments.isDefault ||
                 latestState.activeFilterId != null ||
-                latestState.activeFxId != null
+                latestState.activeFxId != null ||
+                latestState.megaPreview != null
             when (tracker.evaluate(android.os.SystemClock.uptimeMillis(), effectsActive)) {
                 PreviewStallAction.FALLBACK_TO_RAW -> {
                     // Strip the effect graph and keep playing the raw source.
@@ -1908,7 +1966,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     // for this source until the binding changes or the user
                     // retries, and surfaces the notice banner.
                     vm.setPreviewRawFallbackSourceId(waitingForSourceId)
-                    vm.setPreviewOnlyError("Preview effects unavailable — showing original video.")
+                    vm.setPreviewOnlyError("Preview effects unavailable — showing original video")
                     (player as? ExoPlayer)?.let { exo ->
                         runCatching {
                             exo.setVideoEffects(emptyList())
@@ -1989,17 +2047,70 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         val selectedClip = resolveEditorSelectionClip(
             state.project?.clips.orEmpty(), state.selectedClipId
         )
-        val animatedTransform = remember(mainPreviewClip, state.playerPositionMs) {
-            mainPreviewClip?.keyframes?.interpolateAt(state.playerPositionMs)
-                ?: AnimatedTransform.Identity
+        // Mega Pack live preview substitutions for this section:
+        // grade (Compose/photo fallback), FX, frame crop, text style
+        // and overlay grade render the previewing preset while the
+        // saved project values stay untouched.
+        val megaPreview = state.megaPreview
+        val megaOnMain = megaPreview?.takeIf { it.clipId == mainPreviewClip?.id }
+        val megaEffectiveAdjustments = remember(state.adjustments, megaOnMain) {
+            val grade = megaOnMain?.preset?.grade
+            if (grade == null) state.adjustments else AdjustPresetUi(
+                id = megaOnMain.preset.id, name = megaOnMain.preset.name,
+                category = megaOnMain.preset.category.label,
+                brightness = grade.brightness, contrast = grade.contrast,
+                saturation = grade.saturation, highlights = grade.highlights,
+                shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint
+            ).toAdjustments(state.adjustments)
+        }
+        val animatedTransform = remember(mainPreviewClip, state.playerPositionMs, megaOnMain) {
+            val preview = megaOnMain?.takeIf { it.preset.hasTransformKeyframes }
+            if (preview != null) {
+                val span = preview.preset.durationMs.coerceAtLeast(1L)
+                val cycle = span +
+                    com.apexstudio.app.presentation.viewmodel.MEGA_PREVIEW_REST_HOLD_MS
+                val rel = (state.playerPositionMs - preview.windowStartMs)
+                    .coerceAtLeast(0L)
+                preview.preset.toKeyframeTrack(0L, span)
+                    .interpolateAt((rel % cycle).coerceAtMost(span))
+            } else {
+                mainPreviewClip?.keyframes?.interpolateAt(state.playerPositionMs)
+                    ?: AnimatedTransform.Identity
+            }
         }
         // All overlay clips across video layers V2..V10 — the interactive
         // canvas shows the ones active at the playhead and lets the user
         // edit them. Hidden layers are skipped.
-        val overlayClips = remember(state.project?.clips, state.hiddenVideoLayers) {
-            state.project?.clips?.filter {
+        val overlayClips = remember(state.project?.clips, state.hiddenVideoLayers, megaPreview) {
+            val overlays = state.project?.clips?.filter {
                 it.type == ClipType.OVERLAY && it.trackIndex !in state.hiddenVideoLayers
             } ?: emptyList()
+            // Overlay-target grade preview: same gpuFilterConfig math
+            // apply uses for overlays, on a copy — saved clip untouched.
+            val grade = megaPreview?.preset?.grade
+            if (grade == null) overlays else overlays.map { clip ->
+                if (clip.id != megaPreview.clipId) clip else {
+                    val adj = AdjustPresetUi(
+                        id = megaPreview.preset.id, name = megaPreview.preset.name,
+                        category = megaPreview.preset.category.label,
+                        brightness = grade.brightness, contrast = grade.contrast,
+                        saturation = grade.saturation, highlights = grade.highlights,
+                        shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint
+                    ).toAdjustments(clip.gpuFilterConfig.toVideoAdjustments())
+                    clip.copy(
+                        gpuFilterConfig = clip.gpuFilterConfig.copy(
+                            brightness = adj.brightness,
+                            contrast = adj.contrast,
+                            saturation = adj.saturation,
+                            highlights = adj.highlights + 1f,
+                            shadows = adj.shadows,
+                            temperature = (5000f + adj.temperature * 3000f)
+                                .coerceIn(2000f, 8000f),
+                            tint = (adj.tint * 100f).coerceIn(-100f, 100f)
+                        )
+                    )
+                }
+            }
         }
         // Media kind per overlay clip comes from the `overlayIsVideo`
         // param (owned by EditorScreen, shared with the player
@@ -2143,10 +2254,23 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             drawingBrushWidth = drawingBrushWidth,
             onDrawingLayerChange = vm::updateVideoDrawingLayer,
             backgroundRemovalClip = if (isTransitionPreview) null else
-                mainPreviewClip?.takeIf { it.type == ClipType.VIDEO && it.backgroundRemoval.enabled },
+                mainPreviewClip?.takeIf {
+                    it.type == ClipType.VIDEO &&
+                        (it.backgroundRemoval.enabled || it.bodyEffect.isEnabled)
+                },
             backgroundRemovalClips = state.project?.clips.orEmpty(),
             onBackgroundRemovalError = { vm.setBackgroundRemovalPreviewError(it) },
-            videoCrop = if (isTransitionPreview) null else mainPreviewClip?.videoCrop,
+            videoCrop = if (isTransitionPreview) null else {
+                // Frame preview: the candidate aspect window on the
+                // real video, computed exactly like apply does.
+                val framePreset = megaOnMain?.preset?.framePresetId
+                    ?.let { com.apexstudio.app.data.effect.VideoCropPreset.byId(it) }
+                if (framePreset != null && sourceVideoWidth > 0 && sourceVideoHeight > 0) {
+                    framePreset.centeredWindow(
+                        sourceVideoWidth.toFloat() / sourceVideoHeight.toFloat()
+                    )
+                } else mainPreviewClip?.videoCrop
+            },
             faceCropConfig = faceCropConfig,
             projectVideoEffectId = if (isTransitionPreview) null else
                 mainPreviewClip?.takeIf { it.type == ClipType.VIDEO }?.projectVideoEffectId,
@@ -2154,7 +2278,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             workspaceEffectIntensityProvider = workspaceEffectIntensityProvider,
             onEffectPreviewFailure = { vm.setPlayerError(it); vm.setPlaying(false) },
             compositionAspectRatio = previewStageAspectRatio,
-            firstFrameRendered = firstFrameRendered,
+            // Boundary crossing during playback keeps the last frame
+            // up instead of the black "Rendering preview…" scrim.
+            firstFrameRendered = !shouldShowRenderingPreviewOverlay(
+                firstFrameRendered = firstFrameRendered,
+                isPlaying = state.isPlaying,
+                everRenderedFrame = previewFrameGeneration > 0L || isTransitionPreview
+            ),
             rawPreviewFallback = rawPreviewFallbackActive,
             overlayClips = overlayClips,
             selectedOverlayClipId = state.selectedOverlayClipId,
@@ -2179,7 +2309,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             isCoverMode = isCoverMode,
             adjustments = if (isTransitionPreview || state.adjustmentsCompareMode) {
                 com.apexstudio.app.domain.model.VideoAdjustments()
-            } else state.adjustments,
+            } else megaEffectiveAdjustments,
             activeFilterId = if (isTransitionPreview) null else state.activeFilterId,
             filterIntensity = if (isTransitionPreview) 0f else state.filterIntensity,
             gpuFilterConfig = if (isTransitionPreview) com.apexstudio.app.domain.model.GpuFilterConfig()
@@ -2193,9 +2323,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             arFilterCustomText = if (isTransitionPreview) "" else state.arFilterCustomText,
             playerError = state.playerError,
             transitionPreviewNotice = displayedPreviewNotice,
-            activeFxId = if (isTransitionPreview) null else state.activeFxId,
+            activeFxId = if (isTransitionPreview) null else (megaPreview?.preset?.fxId ?: state.activeFxId),
             downloadedFxEffect = if (isTransitionPreview) null else activeDownloadedFx,
-            fxIntensity = if (isTransitionPreview) 0f else state.fxIntensity,
+            fxIntensity = if (isTransitionPreview) 0f else
+                (megaPreview?.preset?.fxId?.let { megaPreview.preset.fxIntensity }
+                    ?: state.fxIntensity),
             fxSpeed = state.fxSpeed,
             isPlaying = state.isPlaying,
             animatedTransform = if (isTransitionPreview) AnimatedTransform.Identity else animatedTransform,
@@ -2308,7 +2440,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     "Filters" to { vm.openFilterPanel() },
                     "Effects" to { vm.openFxPanel() },
                     "Adjust" to { vm.openAdjustPackPanel() },
-                    "Text" to { vm.openTextPanel() }
+                    "Text" to { vm.openTextHub() }
                 ).forEach { (label, action) ->
                     Box(
                         modifier = Modifier
@@ -2338,7 +2470,14 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             wordingOwners.forEachIndexed { index, textOwner ->
             ScreenWordingObjects(
                 stickers = if (index == 0) stickers else emptyList(),
-                textOverlays = textOwner?.textOverlays.orEmpty(),
+                textOverlays = run {
+                    val overlays = textOwner?.textOverlays.orEmpty()
+                    val style = megaPreview?.takeIf { it.clipId == textOwner?.id }
+                        ?.preset?.textStyleId
+                        ?.let { com.apexstudio.app.data.text.TextStyleGallery.find(it) }
+                    if (style == null || overlays.isEmpty()) overlays
+                    else overlays.mapIndexed { i, ov -> if (i == 0) style.applyTo(ov) else ov }
+                },
                 coverText = if (index == 0) state.coverText else "",
                 coverTextStyle = state.coverTextStyle,
                 selectedTextOverlayId = state.selectedTextOverlayId,
@@ -2628,6 +2767,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         // clip action bar again).
         onDeselect = { vm.clearSelection() },
         onAddMedia = onOpenAddMediaMenu,
+        onAddText = { vm.openTextPanel() },
+        onToggleMuteClip = {
+            vm.setMuteOriginalVideo(!(state.project?.originalVideoMuted ?: false))
+        },
+        onOpenCover = { vm.openCoverPanel() },
         onSplitClip = { clipId, atMs -> vm.splitClip(clipId, atMs) },
         onDuplicateClip = { clipId -> vm.duplicateClip(clipId) },
         onDeleteClip = { clipId -> vm.deleteClip(clipId) },
@@ -2711,12 +2855,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onToggleMagneticSnapping = { vm.toggleMagneticSnapping() },
         onToggleSnapToBeat = { vm.toggleSnapToBeat() },
         onSelectSticker = { vm.selectSticker(it) },
-        // Reset FX clears the whole lane: FX + LUT filter + adjustments.
-        onClearFx = {
-            vm.selectFx(null)
-            vm.selectFilter(null)
-            vm.resetAdjustments()
-        },
+        // Round-2: the FX lane's clear-all "x" chip is gone; clearing
+        // lives in the panels (FX/Filters "Original", Adjust reset).
         onOpenClipTransition = { fromId, toId ->
             vm.openTransitionPicker(fromId, toId)
         },

@@ -146,7 +146,12 @@ internal fun FilterWorkspacePanel(
     fun currentDraft() = WorkspaceEffect(selectedId ?: catalog.first().id, startMs, endMs, intensity, exposure, contrast, saturation)
 
     fun previewPreset(id: String) {
-        vm.setPlaying(false)
+        // Play the look on the moving video from its range start.
+        // Pausing here left the preview on a stale unfiltered frame:
+        // the paused effect-graph reinstall does not reliably present
+        // a fresh frame, so the selected look appeared to do nothing.
+        onSeekSource(startMs)
+        vm.setPlaying(true)
         selectedId = id
         val currentIdx = selectedIndex
         val entry = currentDraft().copy(id = id)
@@ -398,7 +403,7 @@ internal fun FilterWorkspacePanel(
                 FilterWorkspaceRecoveryAction(recoveryAction, canRestart)
                 state.playerError?.let { Text("Playback error: $it. Apply is blocked until playback recovers.",
                     color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                    ?: state.previewOnlyError?.let { Text("Preview unavailable: $it. This is only a preview limitation; Apply saves the effect for export.",
+                    ?: state.previewOnlyError?.let { Text("$it. Apply still saves the effect for export.",
                         color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -674,7 +679,7 @@ internal fun FilterWorkspacePanel(
             // Pinned cancellation and commit actions remain visible while cards scroll.
             FilterWorkspaceRecoveryAction(recoveryAction, canRestart)
             state.playerError?.let { Text("Playback error: $it. Apply is blocked until playback recovers.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                ?: state.previewOnlyError?.let { Text("Preview unavailable: $it. This is only a preview limitation; Apply saves the effect for export.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                ?: state.previewOnlyError?.let { Text("$it. Apply still saves the effect for export.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { onPreviewClip(originalClip); onDismiss() }, modifier = Modifier.testTag("filter-cancel")) { Text("Cancel", color = foreground) }
                 Button(

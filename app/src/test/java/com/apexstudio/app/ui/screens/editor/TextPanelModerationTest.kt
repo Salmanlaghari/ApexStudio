@@ -155,7 +155,9 @@ class TextPanelModerationTest {
                 onDelete = {}, onClose = {})
         }
 
-        compose.onNodeWithTag("text-tab-presets").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        // Design+motion combos live in the Effects tab of the
+        // unified editor (Templates holds the template grid).
+        compose.onNodeWithTag("text-tab-effects").performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onAllNodesWithTag("text-design-motion-${preset.id}").assertCountEquals(1)
         org.junit.Assert.assertTrue(compose.onAllNodesWithText("Your title").fetchSemanticsNodes().isNotEmpty())
     }
@@ -174,15 +176,19 @@ class TextPanelModerationTest {
         }
 
         compose.onNodeWithTag("text-tab-edit").assertIsDisplayed()
+        // Fonts tab: the Enter-text field stays on top and the font
+        // browser card is below it.
+        compose.onAllNodesWithTag("text-content-field").assertCountEquals(1)
         compose.onNodeWithTag("text-panel-content-scroll")
-            .performScrollToNode(hasText("Text & Font"))
-        compose.onNodeWithText("Text & Font").assertIsDisplayed()
+            .performScrollToNode(hasText("Font"))
+        compose.onNodeWithText("Font").assertIsDisplayed()
         compose.onNodeWithTag("text-tab-styles")
             .performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("text-panel-content-scroll")
             .performScrollToNode(hasText("Style & Color"))
         compose.onNodeWithText("Style & Color").assertIsDisplayed()
-        compose.onAllNodesWithTag("text-content-field").assertCountEquals(0)
+        // Enter text stays pinned above every tab in the unified panel.
+        compose.onAllNodesWithTag("text-content-field").assertCountEquals(1)
 
         compose.onNodeWithTag("text-tab-animation")
             .performSemanticsAction(SemanticsActions.OnClick) { it() }

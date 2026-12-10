@@ -91,6 +91,9 @@ class EditorReferenceLayoutTest {
 
         // Grouped Effects sheet (Video/Body/Photo/Smart) is the FX
         // entry now; the per-clip workspace stays reachable from it.
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithTag("effects-sheet-root").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("effects-sheet-root").assertIsDisplayed()
         compose.onNodeWithTag("effects-group-BODY").assertExists()
         compose.onNodeWithTag("effects-open-clip-workspace").performClick()

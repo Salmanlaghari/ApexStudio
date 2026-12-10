@@ -1852,7 +1852,13 @@ private fun EditorScreenContent(
                 horizontalProjectLayout = horizontalProjectLayout,
                 // Grouped Effects sheet (Video/Body/Photo/Smart); the
                 // per-clip workspace stays reachable from its Video group.
-                onEffectsWorkspace = { vm.openFxPanel() },
+                onEffectsWorkspace = {
+                    vm.openFxPanel()
+                    // Own the panel slot directly: onBeforeToolAction
+                    // just cleared it, and the state-sync effect alone
+                    // does not reliably re-activate the FX sheet.
+                    activeEditorPanel = EditorPanelKey.FX
+                },
                 onProjectVideoTools = {
                     showVideoPresets = true
                     activateLocalEditorPanel(EditorPanelKey.VIDEO_PRESETS)

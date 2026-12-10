@@ -15,33 +15,43 @@ import kotlinx.coroutines.flow.update
  * intro/outro identically on both sides. Afterwards it is plain text:
  * edit the words, drag it, restyle it, trim its window on the timeline.
  *
- * The window starts one intro-duration BEFORE the playhead (clamped to
- * the owning clip's start) so the banner is fully visible the moment it
- * is applied while paused, instead of sitting at intro frame zero
- * (alpha 0 for most entrances) and looking like nothing was added.
- * Scrubbing/playing from the window start shows the full entrance.
+ * Owner clip: the main-track clip actually under the playhead, so the
+ * banner's window and its owner always agree. If the playhead is not on
+ * any main-track clip the apply is refused with a message instead of
+ * silently attaching the banner to an unrelated clip.
+ *
+ * Window: starts one intro-duration BEFORE the playhead so the banner is
+ * fully visible the moment it is applied while paused, instead of
+ * sitting at intro frame zero (alpha 0 for most entrances) and looking
+ * like nothing was added. The whole window is clamped inside the owner
+ * clip: near the clip end the start shifts earlier so the full display
+ * duration fits, and on a clip shorter than the display duration the
+ * banner spans the clip. Scrubbing/playing from the window start shows
+ * the full entrance.
  *
  * Returns a short user-facing error string, or null on success.
  */
 fun EditorViewModel.applyBannerTemplate(template: BannerTemplate): String? {
     val state = _state.value
     val project = state.project ?: return "Open a project first"
+    if (project.clips.none { it.trackIndex == 0 }) return "Add a clip first"
     val playhead = livePlayheadMs()
-    // Prefer the main-track clip actually under the playhead so the
-    // banner's window and its owner clip agree; fall back to the
-    // selected clip, then the first main-track clip.
     val clip = project.clips.firstOrNull { c ->
         c.trackIndex == 0 && c.type != ClipType.OVERLAY &&
             playhead >= c.timelineOffsetMs &&
-            playhead < c.timelineOffsetMs + (c.trimEndMs - c.trimStartMs).coerceAtLeast(1L)
-    } ?: project.clips.firstOrNull { it.id == state.selectedClipId }
-        ?: project.clips.firstOrNull { it.trackIndex == 0 }
-        ?: project.clips.firstOrNull()
-        ?: return "Add a clip first"
+            playhead < c.timelineOffsetMs + c.effectiveDurationMs().coerceAtLeast(1L)
+    } ?: return "Move the playhead onto a clip first"
 
-    val startMs = (playhead - template.animationDurationMs)
-        .coerceAtLeast(clip.timelineOffsetMs.coerceAtLeast(0L))
-    val overlay = template.toOverlay(startMs)
+    val clipStartMs = clip.timelineOffsetMs.coerceAtLeast(0L)
+    val clipEndMs = clipStartMs + clip.effectiveDurationMs().coerceAtLeast(1L)
+    // Ideal start: intro already finished at the playhead. Then shift
+    // the window back inside the clip if it would run past the end.
+    var startMs = (playhead - template.animationDurationMs).coerceAtLeast(clipStartMs)
+    if (startMs + template.displayDurationMs > clipEndMs) {
+        startMs = (clipEndMs - template.displayDurationMs).coerceAtLeast(clipStartMs)
+    }
+    val endMs = minOf(startMs + template.displayDurationMs, clipEndMs)
+    val overlay = template.toOverlay(startMs).copy(endMs = endMs)
 
     pushUndo()
     _state.update { s ->

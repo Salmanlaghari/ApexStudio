@@ -485,9 +485,17 @@ fun TextPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(ApexThemeTokens.current.primary.copy(alpha = 0.18f))
-                    .border(1.dp, ApexThemeTokens.current.primary, RoundedCornerShape(10.dp))
-                    .clickable { showBanners = true }
+                    .background(
+                        if (canApplyTemplate) ApexThemeTokens.current.primary.copy(alpha = 0.18f)
+                        else ApexThemeTokens.current.bgElevated
+                    )
+                    .border(
+                        1.dp,
+                        if (canApplyTemplate) ApexThemeTokens.current.primary
+                        else ApexThemeTokens.current.border,
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable(enabled = canApplyTemplate) { showBanners = true }
                     .testTag("text-animated-banners-entry")
                     .padding(horizontal = 12.dp, vertical = 9.dp)
             ) {
@@ -502,7 +510,9 @@ fun TextPanel(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "Festival, birthday, name bars, CTA, sale and title banners — animated, words editable",
+                            if (canApplyTemplate)
+                                "Festival, birthday, name bars, CTA, sale and title banners — animated, words editable"
+                            else "Add a video clip first",
                             color = ApexThemeTokens.current.textSecondary,
                             fontSize = 10.sp
                         )

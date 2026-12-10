@@ -192,6 +192,43 @@ class BannerTemplatesTest {
     }
 
     @Test
+    fun applyingNearClipEndClampsWindowInsideClip() {
+        val clip = MediaClip(
+            id = "clip-id", name = "Video", uri = "file:///video.mp4",
+            durationMs = 6_000L, trimEndMs = 6_000L
+        )
+        val vm = EditorViewModel()
+        vm._state.value = EditorState(
+            project = Project(id = "project", name = "Test", durationMs = 6_000L, clips = listOf(clip)),
+            selectedClipId = clip.id
+        )
+        vm._playerPosition.value = 5_500L
+        val template = BannerTemplates.templates.first()
+        assertNull(vm.applyBannerTemplate(template))
+        val added = vm.state.value.project!!.clips.single().textOverlays.single()
+        assertTrue("window starts inside clip", added.startMs >= 0L)
+        assertTrue("window ends inside clip", added.endMs <= 6_000L)
+        assertEquals(template.displayDurationMs, added.endMs - added.startMs)
+    }
+
+    @Test
+    fun applyingWithPlayheadOffClipReportsError() {
+        val clip = MediaClip(
+            id = "clip-id", name = "Video", uri = "file:///video.mp4",
+            durationMs = 6_000L, trimEndMs = 6_000L
+        )
+        val vm = EditorViewModel()
+        vm._state.value = EditorState(
+            project = Project(id = "project", name = "Test", durationMs = 6_000L, clips = listOf(clip)),
+            selectedClipId = clip.id
+        )
+        vm._playerPosition.value = 60_000L
+        assertNotNull(vm.applyBannerTemplate(BannerTemplates.templates.first()))
+        assertTrue(vm.state.value.project!!.clips.single().textOverlays.isEmpty())
+        assertTrue(vm.undoStack.isEmpty())
+    }
+
+    @Test
     fun applyingBannerWithoutProjectOrClipReportsError() {
         val vm = EditorViewModel()
         val template = BannerTemplates.templates.first()

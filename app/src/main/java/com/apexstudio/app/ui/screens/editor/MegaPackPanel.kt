@@ -75,7 +75,7 @@ fun MegaPackPanel(
 ) {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<MegaCategory?>(null) }
-    var lastResult by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var lastResult by remember { mutableStateOf<Pair<String, Pair<String, Boolean>>?>(null) }
 
     val counts = remember(presets) { presets.groupingBy { it.category }.eachCount() }
     val visible = remember(presets, query, category) {
@@ -89,6 +89,13 @@ fun MegaPackPanel(
     val allCount = remember(presets, query) {
         val q = query.trim().lowercase(java.util.Locale.ROOT)
         if (q.isEmpty()) presets.size else presets.count { megaPresetMatches(it, q) }
+    }
+    // Category chips use the same query filter, so during a search the
+    // chip counts sum to the "All" count.
+    val chipCounts = remember(presets, query) {
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
+        if (q.isEmpty()) counts
+        else presets.filter { megaPresetMatches(it, q) }.groupingBy { it.category }.eachCount()
     }
 
     Column(
@@ -153,7 +160,7 @@ fun MegaPackPanel(
         ) {
             MegaChip("All · $allCount", category == null) { category = null }
             MegaCategory.entries.forEach { cat ->
-                MegaChip("${cat.label} · ${counts[cat] ?: 0}", category == cat) { category = cat }
+                MegaChip("${cat.label} · ${chipCounts[cat] ?: 0}", category == cat) { category = cat }
             }
         }
 
@@ -175,7 +182,8 @@ fun MegaPackPanel(
                 items(visible, key = { it.id }) { preset ->
                     MegaPresetCard(preset, lastResult?.takeIf { it.first == preset.id }?.second) {
                         val result = if (preset.framePresetId != null) onApplyFrame(preset) else onApply(preset)
-                        lastResult = preset.id to (result ?: "Applied: ${preset.name}")
+                        lastResult = preset.id to
+                            (if (result == null) ("Applied: ${preset.name}" to true) else (result to false))
                     }
                 }
             }
@@ -204,7 +212,7 @@ private fun megaPresetMatches(p: MegaPreset, q: String): Boolean =
         p.category.label.lowercase(java.util.Locale.ROOT).contains(q)
 
 @Composable
-private fun MegaPresetCard(preset: MegaPreset, result: String? = null, onClick: () -> Unit) {
+private fun MegaPresetCard(preset: MegaPreset, result: Pair<String, Boolean>? = null, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -226,7 +234,11 @@ private fun MegaPresetCard(preset: MegaPreset, result: String? = null, onClick: 
         }
         if (result != null) {
             Spacer(Modifier.height(3.dp))
-            Text(result, color = ApexPalette.NeonPink, fontSize = 9.sp, maxLines = 3)
+            Text(
+                result.first,
+                color = if (result.second) ApexPalette.NeonCyan else ApexPalette.NeonPink,
+                fontSize = 9.sp, maxLines = 6
+            )
         }
     }
 }

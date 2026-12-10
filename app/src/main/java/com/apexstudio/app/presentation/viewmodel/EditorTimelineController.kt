@@ -1101,10 +1101,19 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
     }
     val boundMs = if (synthetic) maxOf(source.durationMs, rawEnd) else source.durationMs
     val requestedStart = rawStart.coerceIn(0L, (boundMs - 1L).coerceAtLeast(0L))
-    val requestedEnd = rawEnd.coerceIn(
+    var requestedEnd = rawEnd.coerceIn(
         requestedStart + minOf(100L, boundMs - requestedStart),
         boundMs
     )
+    // Kilo (PR #402): guarantee the synthetic span cap on the final
+    // persisted span even if a restored/imported photo already carries
+    // durationMs beyond the cap (boundMs alone would not enforce it).
+    if (synthetic) {
+        val maxSpan = com.apexstudio.app.ui.components.MAX_SYNTHETIC_CLIP_SPAN_MS
+        if (requestedEnd - requestedStart > maxSpan) {
+            requestedEnd = requestedStart + maxSpan
+        }
+    }
     if (requestedStart == source.trimStartMs && requestedEnd == source.trimEndMs) return
     // Wave 3: invalidate ONLY this clip's filmstrip tiles on trim —
     // every other clip keeps its warm cache (gap report §3).

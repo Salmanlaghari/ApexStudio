@@ -16,6 +16,9 @@ import kotlin.math.roundToLong
  */
 internal const val MAX_SYNTHETIC_CLIP_SPAN_MS = 600_000L
 
+// Text/sticker items are not MediaClips (ClipType has no TEXT/STICKER
+// value; they are TextOverlay/ProjectSticker models with their own
+// range setters), so IMAGE is the only synthetic type on this path.
 internal fun MediaClip.hasSyntheticDuration(): Boolean = type == ClipType.IMAGE
 
 /**

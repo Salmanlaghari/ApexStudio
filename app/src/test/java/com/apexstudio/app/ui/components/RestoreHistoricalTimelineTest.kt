@@ -34,11 +34,12 @@ class RestoreHistoricalTimelineTest {
     @Test
     fun timelineKeepsHistoricalRulerV1AndSupportingLayerHeights() {
         assertEquals(28, TIMELINE_RULER_HEIGHT_DP)
-        assertEquals(60, OVERLAY_LAYER_HEIGHT_DP)
-        assertEquals(52, OVERLAY_FILMSTRIP_HEIGHT_DP)
-        assertEquals(42, OVERLAY_CLIP_HEIGHT_DP)
-        assertEquals(46, AUDIO_LANE_ROW_HEIGHT_DP)
-        assertEquals(40, AUDIO_TRACK_ITEM_HEIGHT_DP)
+        // T4 (LN-2): lane heights slimmed to the CapCut spec feel.
+        assertEquals(40, OVERLAY_LAYER_HEIGHT_DP)
+        assertEquals(32, OVERLAY_FILMSTRIP_HEIGHT_DP)
+        assertEquals(32, OVERLAY_CLIP_HEIGHT_DP)
+        assertEquals(36, AUDIO_LANE_ROW_HEIGHT_DP)
+        assertEquals(30, AUDIO_TRACK_ITEM_HEIGHT_DP)
         assertEquals(52.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
         assertEquals(0.dp, mainVideoLaneHeight(720f, hasMainVideo = false))
 
@@ -56,7 +57,7 @@ class RestoreHistoricalTimelineTest {
         )
         assertEquals(28.dp, compactTimelineHeight(empty))
         assertEquals(90.dp, compactTimelineHeight(main))
-        assertEquals(158.dp, compactTimelineHeight(main, includeEmptyOverlayLane = true))
-        assertEquals(210.dp, compactTimelineHeight(withOverlay))
+        assertEquals(150.dp, compactTimelineHeight(main, includeEmptyOverlayLane = true))
+        assertEquals(150.dp, compactTimelineHeight(withOverlay))
     }
 }

@@ -76,11 +76,13 @@ class OverlappingTimelineLayersTest {
             )
         }
 
-        val mainBounds = compose.onNodeWithText("Main video · V1", useUnmergedTree = true)
+        // T4: identity chips are gone — order is asserted on the clip
+        // nodes themselves (tags), which is what lane order means now.
+        val mainBounds = compose.onNodeWithTag("timeline-clip-main", useUnmergedTree = true)
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val pipBounds = compose.onNodeWithText("PiP overlay · V2", useUnmergedTree = true)
+        val pipBounds = compose.onNodeWithTag("timeline-overlay-clip-pip", useUnmergedTree = true)
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val musicBounds = compose.onNodeWithText("Music audio", useUnmergedTree = true)
+        val musicBounds = compose.onNodeWithTag("timeline-audio-track-music", useUnmergedTree = true)
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("timeline-audio-track-music", useUnmergedTree = true).assertIsDisplayed()
         assertTrue(mainBounds.bottom <= pipBounds.top)

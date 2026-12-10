@@ -138,9 +138,12 @@ object AutoAdjust {
         val spreadError = TARGET_SPREAD - stats.tonalSpread
         val contrastDelta = clampDelta(spreadError * 0.55f, 0.35f) * s
 
-        // Shadows/highlights: lift buried shadows, pull blown highlights.
-        val shadowsDelta = clampDelta((0.06f - stats.shadowLuma) * 1.4f, 0.30f) * s
-        val highlightsDelta = clampDelta((0.96f - stats.highlightLuma) * 1.2f, 0.30f) * s
+        // Shadows/highlights: lift buried shadows, pull near-clipped
+        // highlights down (never push either the wrong way).
+        val shadowsDelta = clampDelta((0.06f - stats.shadowLuma) * 1.4f, 0.30f)
+            .coerceAtLeast(0f) * s
+        val highlightsDelta = clampDelta((0.90f - stats.highlightLuma) * 1.6f, 0.30f)
+            .coerceAtMost(0f) * s
 
         // White balance (grey-world): warm/cool from red-vs-blue means,
         // tint from green excess. Weak weight — grey-world is a hint,

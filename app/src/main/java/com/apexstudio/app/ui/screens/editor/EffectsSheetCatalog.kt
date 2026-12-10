@@ -10,7 +10,7 @@ import com.apexstudio.app.domain.model.BodyEffectMode
 /**
  * Wiring model for the grouped Effects sheet: the four groups and
  * where every entry goes. Pure data (no Compose) so unit tests can
- * pin that every entry resolves to a real destination — a tile
+ * pin that every entry resolves to a real destination: a tile
  * that opens nothing cannot be added without a test failing.
  */
 enum class EffectsGroup(val label: String) {

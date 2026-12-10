@@ -2108,7 +2108,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.COLOR_GRADING) {
         ColorGradingPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
     }
-    if (activeEditorPanel == EditorPanelKey.ADJUSTMENTS) AdjustmentsPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
+    if (activeEditorPanel == EditorPanelKey.ADJUSTMENTS) AdjustmentsPanelOverlay(state = state, vm = vm)
     AdjustmentLayerInspectorOverlay(state = state, vm = vm)
 
     // Photo-editing sheet: main-track images and probed still-image overlays
@@ -2138,56 +2138,9 @@ private fun EditorScreenContent(
         if (activeEditorPanel == EditorPanelKey.TEXT) TextPanelOverlay(
             state = state,
             vm = vm,
-            initialTab = if (entryWorkspace == "text-styles") TextPanelTab.PRESETS
-                else TextPanelTab.entries.firstOrNull { it.name == state.textPanelInitialTab }
-                    ?: TextPanelTab.EDIT,
+            initialTab = if (entryWorkspace == "text-styles") TextPanelTab.PRESETS else TextPanelTab.EDIT,
             onCloseWorkspace = { if (entryWorkspace == "text-styles") onCloseWorkspace() }
         )
-    // Consolidated Text sheet behind the toolbar Text entry: every
-    // entry routes to its real existing flow (see TextHubEntry).
-    if (activeEditorPanel == EditorPanelKey.TEXT_HUB) TextHubSheet(
-        onClose = {
-            vm.closeTextHub()
-            activeEditorPanel = null
-        },
-        onEntry = { entry ->
-            when (entry) {
-                TextHubEntry.TEXT_FX -> vm.openTextPanel("PRESETS")
-                TextHubEntry.ADD_TEXT -> {
-                    val clip = mainPreviewClip
-                        ?: state.project?.clips?.firstOrNull {
-                            it.trackIndex == 0 && (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE)
-                        }
-                        ?: state.project?.clips?.firstOrNull()
-                    if (clip != null) {
-                        vm.addTextOverlay(clip.id)
-                        vm.openTextPanel("EDIT")
-                    } else {
-                        android.widget.Toast.makeText(
-                            context,
-                            "Add a video clip first, then add text",
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-                TextHubEntry.AUTO_CAPTIONS -> vm.openCaptionsPanel()
-                TextHubEntry.STICKERS -> vm.openStickerPanel()
-                TextHubEntry.DRAW -> {
-                    if (mainPreviewClip != null) {
-                        isDrawingMode = true
-                        showVideoDrawingTools = true
-                        activateLocalEditorPanel(EditorPanelKey.VIDEO_DRAWING)
-                    } else {
-                        android.widget.Toast.makeText(
-                            context,
-                            "Draw: select a video clip on the timeline first",
-                            android.widget.Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
-        }
-    )
     if (activeEditorPanel == EditorPanelKey.AUDIO_MIXER) AudioMixerPanelOverlay(
         state = state,
         audioState = audioState,

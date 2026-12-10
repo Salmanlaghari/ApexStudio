@@ -172,7 +172,7 @@ import kotlin.math.roundToLong
 
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
-internal const val TIMELINE_RULER_HEIGHT_DP = 28
+internal const val TIMELINE_RULER_HEIGHT_DP = 24 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
 internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 52
 /** T4 (LN-2): one row per overlay trackIndex, 40dp tall (4dp pad + 32dp filmstrip + 4dp pad). */
 internal const val OVERLAY_LAYER_HEIGHT_DP = 40
@@ -189,7 +189,7 @@ internal const val TEXT_LANE_ROW_HEIGHT_DP = 28
 internal const val STICKER_LANE_ROW_HEIGHT_DP = 28
 internal const val FX_LANE_HEIGHT_DP = 28
 private const val SOURCE_WAVEFORM_SPACING_DP = 10
-private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 10
+private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 6 // 6 (was 10): preview-space rebalance, Prince 10 Dec 2026
 private const val SOURCE_WAVEFORM_HEIGHT_DP = 36
 private const val COMPACT_SOURCE_WAVEFORM_SPACING_DP = 6
 private const val COMPACT_SOURCE_WAVEFORM_HEIGHT_DP = 20

@@ -367,4 +367,37 @@ class VideoTimelineHeaderTest {
         compose.runOnIdle { assertEquals(true, duplicated) }
     }
 
+    @Test
+    fun mainTrackEndAppendTileInvokesTheVideoPickerAction() {
+        // Item 1 (Prince, 10 Dec 2026): the timeline's add affordance
+        // sits at the END of the main (V1) track (T3's append tile);
+        // tapping it routes through the main-track pick, which appends
+        // after the last clip. Regression guard for the wiring.
+        var addedType: ClipType? = null
+        val scrollState = ScrollState(0)
+        compose.setContent {
+            VideoTimeline(
+                clips = listOf(MediaClip(
+                    id = "main", name = "Main", uri = "file:///main.mp4",
+                    durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.VIDEO
+                )),
+                totalDurationMs = 10_000L,
+                playheadMs = 0L,
+                onAddMedia = { addedType = it },
+                onOpenSpeed = {},
+                onOpenTrim = {},
+                scrollState = scrollState,
+                modifier = Modifier.requiredSize(320.dp, 240.dp)
+            )
+        }
+
+        compose.waitForIdle()
+        compose.runOnIdle { scrollState.dispatchRawDelta(scrollState.maxValue.toFloat()) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("timeline-append-tile", useUnmergedTree = true)
+            .assertIsDisplayed()
+            .performClick()
+        compose.runOnIdle { assertEquals(ClipType.VIDEO, addedType) }
+    }
+
 }

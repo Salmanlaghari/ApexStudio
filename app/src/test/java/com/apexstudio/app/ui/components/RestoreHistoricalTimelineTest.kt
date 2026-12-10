@@ -33,7 +33,9 @@ class RestoreHistoricalTimelineTest {
 
     @Test
     fun timelineKeepsHistoricalRulerV1AndSupportingLayerHeights() {
-        assertEquals(28, TIMELINE_RULER_HEIGHT_DP)
+        // 24 (was 28): preview-space rebalance ordered by Prince,
+        // 10 Dec 2026 — the preview pane gets the reclaimed height.
+        assertEquals(24, TIMELINE_RULER_HEIGHT_DP)
         // T4 (LN-2): lane heights slimmed to the CapCut spec feel.
         assertEquals(40, OVERLAY_LAYER_HEIGHT_DP)
         assertEquals(32, OVERLAY_FILMSTRIP_HEIGHT_DP)
@@ -55,9 +57,9 @@ class RestoreHistoricalTimelineTest {
                 clips = listOf(clip("main"), clip("overlay", ClipType.OVERLAY, trackIndex = 1)),
             ),
         )
-        assertEquals(28.dp, compactTimelineHeight(empty))
-        assertEquals(90.dp, compactTimelineHeight(main))
-        assertEquals(150.dp, compactTimelineHeight(main, includeEmptyOverlayLane = true))
-        assertEquals(150.dp, compactTimelineHeight(withOverlay))
+        assertEquals(24.dp, compactTimelineHeight(empty))
+        assertEquals(86.dp, compactTimelineHeight(main))
+        assertEquals(146.dp, compactTimelineHeight(main, includeEmptyOverlayLane = true))
+        assertEquals(146.dp, compactTimelineHeight(withOverlay))
     }
 }

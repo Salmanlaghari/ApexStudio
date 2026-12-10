@@ -2,7 +2,7 @@ package com.apexstudio.app.data.effect
 
 import com.apexstudio.app.domain.model.VideoCropSettings
 
-/** Twenty-six original crop choices; ratio values are displayed output width / height. */
+/** Twenty-six crop choices; ratio values are displayed output width / height. */
 enum class VideoCropPreset(val id: String, val label: String, val aspectRatio: Float?) {
     FREE("free", "Free", null),
     SQUARE("1:1", "1:1", 1f),
@@ -16,8 +16,8 @@ enum class VideoCropPreset(val id: String, val label: String, val aspectRatio: F
     LANDSCAPE_16_9("16:9", "16:9", 16f / 9f),
     ULTRAWIDE_21_9("21:9", "21:9", 21f / 9f),
     TALL_9_21("9:21", "9:21", 9f / 21f),
-    CINEMASCOPE_239("2.39:1", "2.39:1", 2.39f),
-    THEATRICAL_185("1.85:1", "1.85:1", 1.85f),
+    CINEMASCOPE_239("2.39:1", "2.39:1", 239f / 100f),
+    THEATRICAL_185("1.85:1", "1.85:1", 185f / 100f),
     WIDE_2_1("2:1", "2:1", 2f),
     TALL_1_2("1:2", "1:2", 1f / 2f),
     BANNER_3_1("3:1", "3:1", 3f),

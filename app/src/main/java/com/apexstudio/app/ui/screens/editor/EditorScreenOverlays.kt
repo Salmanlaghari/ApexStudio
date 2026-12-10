@@ -2767,6 +2767,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         // clip action bar again).
         onDeselect = { vm.clearSelection() },
         onAddMedia = onOpenAddMediaMenu,
+        onAddText = { vm.openTextPanel() },
+        onToggleMuteClip = {
+            vm.setMuteOriginalVideo(!(state.project?.originalVideoMuted ?: false))
+        },
+        onOpenCover = { vm.openCoverPanel() },
         onSplitClip = { clipId, atMs -> vm.splitClip(clipId, atMs) },
         onDuplicateClip = { clipId -> vm.duplicateClip(clipId) },
         onDeleteClip = { clipId -> vm.deleteClip(clipId) },
@@ -2850,12 +2855,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onToggleMagneticSnapping = { vm.toggleMagneticSnapping() },
         onToggleSnapToBeat = { vm.toggleSnapToBeat() },
         onSelectSticker = { vm.selectSticker(it) },
-        // Reset FX clears the whole lane: FX + LUT filter + adjustments.
-        onClearFx = {
-            vm.selectFx(null)
-            vm.selectFilter(null)
-            vm.resetAdjustments()
-        },
+        // Round-2: the FX lane's clear-all "x" chip is gone; clearing
+        // lives in the panels (FX/Filters "Original", Adjust reset).
         onOpenClipTransition = { fromId, toId ->
             vm.openTransitionPicker(fromId, toId)
         },

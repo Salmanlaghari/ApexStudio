@@ -17,6 +17,7 @@ import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
+import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.state.TIMELINE_MIN_ZOOM
 import org.junit.Assert.assertEquals
@@ -72,8 +73,12 @@ class VideoTimelineHeaderTest {
     }
 
     @Test
-    fun reservedOverlayLanePlusInvokesTheOverlayPickerAction() {
+    fun emptyProjectShowsMainAddRowAndNoLaneBelowMainTrack() {
+        // Round-2 (Prince, 10 Dec 2026): the circled "+" in an empty
+        // lane BELOW the main track is gone. A clip-less project keeps
+        // its main row as an add row instead.
         var addedType: ClipType? = null
+        var scrubbedTo: Long? = null
         val state = EditorState(
             project = Project(id = "empty", name = "Empty", durationMs = 10_000L, clips = emptyList()),
             durationMs = 10_000L
@@ -81,7 +86,7 @@ class VideoTimelineHeaderTest {
         compose.setContent {
             VideoTimeline(
                 state = state,
-                onScrub = {},
+                onScrub = { scrubbedTo = it },
                 onSelectClip = {},
                 onReorderClips = {},
                 onAddMedia = { addedType = it },
@@ -95,58 +100,160 @@ class VideoTimelineHeaderTest {
             )
         }
 
-        compose.onNodeWithTag("timeline-add-overlay", useUnmergedTree = true)
+        compose.onNodeWithTag("timeline-add-overlay", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("timeline-overlay-lane", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("timeline-empty-add-tile", useUnmergedTree = true)
             .assertIsDisplayed()
             .performClick()
-        compose.runOnIdle { assertEquals(ClipType.OVERLAY, addedType) }
+        compose.runOnIdle {
+            assertEquals(0L, scrubbedTo)
+            assertEquals(ClipType.VIDEO, addedType)
+        }
     }
 
     @Test
-    fun addOverlayButtonIsCompactInTheEmptyAddLane() {
-        // T4 (LN-10): with no overlay clips, one add-lane remains. PR
-        // #370's compact geometry is preserved there (28dp circle in a
-        // 40dp touch target), without the deleted lane header row.
-        val state = EditorState(
-            project = Project(id = "empty", name = "Empty", durationMs = 10_000L, clips = emptyList()),
-            durationMs = 10_000L
-        )
+    fun prependTileSitsBeforeFirstClipAndInsertsAtStart() {
+        // Round-2: with a main clip present and no overlays, there is
+        // no "+" lane below V1; the add tile sits BEFORE the first
+        // clip (CapCut placement) and seeks to 0 so the pick inserts
+        // at the head of the main track.
+        var addedType: ClipType? = null
+        var scrubbedTo: Long? = null
         compose.setContent {
             VideoTimeline(
-                state = state,
-                onScrub = {},
-                onSelectClip = {},
-                onReorderClips = {},
-                onAddMedia = {},
-                onSplitClip = { _, _ -> },
-                onDuplicateClip = {},
-                onDeleteClip = {},
-                onZoomChange = {},
+                clips = listOf(MediaClip(
+                    id = "main", name = "Main", uri = "file:///main.mp4",
+                    durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.VIDEO
+                )),
+                totalDurationMs = 10_000L,
+                playheadMs = 5_000L,
+                onScrub = { scrubbedTo = it },
+                onAddMedia = { addedType = it },
                 onOpenSpeed = {},
                 onOpenTrim = {},
-                modifier = Modifier.requiredSize(320.dp, 240.dp)
+                modifier = Modifier.requiredSize(360.dp, 240.dp)
             )
         }
-
         compose.waitForIdle()
-        val circleNode = compose.onNodeWithTag("timeline-add-overlay-circle", useUnmergedTree = true)
-            .assertIsDisplayed()
-        val density = circleNode.fetchSemanticsNode().layoutInfo.density.density
-        val circleBounds = circleNode.fetchSemanticsNode().boundsInRoot
-        val laneBounds = compose.onNodeWithTag("timeline-overlay-lane", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
 
+        compose.onNodeWithTag("timeline-add-overlay", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("timeline-overlay-lane", useUnmergedTree = true).assertDoesNotExist()
+        // Round-2 lane redesign: no per-lane "+" anywhere.
+        compose.onNodeWithTag("timeline-add-overlay-lane-1", useUnmergedTree = true)
+            .assertDoesNotExist()
+        // The slim Add overlay row is the reference-layout affordance;
+        // the old per-lane "+" chrome above stays absent.
+        compose.onNodeWithTag("timeline-add-overlay-row", useUnmergedTree = true)
+            .assertExists()
+        val tile = compose.onNodeWithTag("timeline-prepend-tile", useUnmergedTree = true)
+            .assertIsDisplayed()
+        val tileBounds = tile.fetchSemanticsNode().boundsInRoot
+        val clipBounds = compose.onNodeWithTag("timeline-clip-main", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
         assertTrue(
-            "Add-overlay circle must stay compact (<= 30dp), was ${circleBounds.height / density}dp",
-            circleBounds.height <= 30f * density
+            "Prepend tile must sit before (left of) the first clip: tile=$tileBounds clip=$clipBounds",
+            tileBounds.right <= clipBounds.left + 1f
         )
+        tile.performClick()
+        compose.runOnIdle {
+            assertEquals(0L, scrubbedTo)
+            assertEquals(ClipType.VIDEO, addedType)
+        }
+    }
+
+    @Test
+    fun slimAddRowsAndLeftControlsWireToRealActions() {
+        // Reference layout: slim Add audio/text/overlay rows beneath
+        // the main strip + Mute clip/Cover left of the track start.
+        var addedType: ClipType? = null
+        var addText = 0
+        var muteToggles = 0
+        var coverOpens = 0
+        compose.setContent {
+            VideoTimeline(
+                clips = listOf(MediaClip(
+                    id = "main", name = "Main", uri = "file:///main.mp4",
+                    durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.VIDEO
+                )),
+                totalDurationMs = 10_000L,
+                playheadMs = 0L,
+                onAddMedia = { addedType = it },
+                onAddText = { addText++ },
+                onToggleMuteClip = { muteToggles++ },
+                onOpenCover = { coverOpens++ },
+                playheadCentric = true,
+                onOpenSpeed = {},
+                onOpenTrim = {},
+                modifier = Modifier.requiredSize(360.dp, 320.dp)
+            )
+        }
+        compose.onNodeWithTag("timeline-add-audio-row", useUnmergedTree = true)
+            .assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals(ClipType.AUDIO, addedType) }
+        compose.onNodeWithTag("timeline-add-text-row", useUnmergedTree = true)
+            .assertIsDisplayed().performClick()
+        compose.onNodeWithTag("timeline-add-overlay-row", useUnmergedTree = true)
+            .assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(1, addText)
+            assertEquals(ClipType.OVERLAY, addedType)
+        }
+        val mute = compose.onNodeWithTag("timeline-mute-clip", useUnmergedTree = true)
+            .assertIsDisplayed()
+        val clipBounds = compose.onNodeWithTag("timeline-clip-main", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
         assertTrue(
-            "Add-overlay circle must stay inside its 40dp add-lane: circle=$circleBounds lane=$laneBounds",
-            circleBounds.top >= laneBounds.top - 1f && circleBounds.bottom <= laneBounds.bottom + 1f
+            "Mute/Cover sit left of the track start",
+            mute.fetchSemanticsNode().boundsInRoot.right <= clipBounds.left + 1f
         )
-        assertEquals(
-            "The empty add-lane is exactly one 40dp row",
-            40f * density, laneBounds.height, 2f * density
-        )
+        mute.performClick()
+        compose.onNodeWithTag("timeline-cover", useUnmergedTree = true)
+            .assertIsDisplayed().performClick()
+        compose.runOnIdle {
+            assertEquals(1, muteToggles)
+            assertEquals(1, coverOpens)
+        }
+    }
+
+    @Test
+    fun addRowsExpandIntoRealLanesWhenContentExists() {
+        // Populated audio/text/overlay content replaces its slim row.
+        compose.setContent {
+            VideoTimeline(
+                clips = listOf(
+                    MediaClip(
+                        id = "main", name = "Main", uri = "file:///main.mp4",
+                        durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.VIDEO,
+                        textOverlays = listOf(
+                            TextOverlay(id = "t", text = "Hi", startMs = 0L, endMs = 5_000L)
+                        )
+                    ),
+                    MediaClip(
+                        id = "ov", name = "Overlay", uri = "file:///ov.jpg",
+                        durationMs = 10_000L, trimEndMs = 10_000L,
+                        type = ClipType.OVERLAY, trackIndex = 1
+                    )
+                ),
+                audioTracks = listOf(
+                    AudioTrack(id = "music-1", name = "Track music", uri = "file:///music")
+                ),
+                textOverlays = listOf(
+                    TextOverlay(id = "t", text = "Hi", startMs = 0L, endMs = 5_000L)
+                ),
+                totalDurationMs = 10_000L,
+                playheadMs = 0L,
+                onOpenSpeed = {},
+                onOpenTrim = {},
+                modifier = Modifier.requiredSize(360.dp, 360.dp)
+            )
+        }
+        compose.onNodeWithTag("timeline-add-audio-row", useUnmergedTree = true)
+            .assertDoesNotExist()
+        compose.onNodeWithTag("timeline-add-text-row", useUnmergedTree = true)
+            .assertDoesNotExist()
+        compose.onNodeWithTag("timeline-add-overlay-row", useUnmergedTree = true)
+            .assertDoesNotExist()
+        compose.onNodeWithContentDescription("Music (A1)").assertExists()
     }
 
     @Test

@@ -258,18 +258,15 @@ class HorizontalEditorProjectLayoutTest {
         compose.onNodeWithTag("horizontal-project-preview-pane").assertIsDisplayed()
         compose.onNodeWithTag("horizontal-project-timeline-pane").assertIsDisplayed()
         compose.onNodeWithTag("timeline-header").assertDoesNotExist()
-        compose.onNodeWithTag("timeline-layer-controls").assertIsDisplayed()
-        compose.onNodeWithTag("timeline-snap-toggle").assertIsDisplayed()
-        compose.onNodeWithTag("timeline-ripple-toggle").assertIsDisplayed()
+        compose.onNodeWithTag("timeline-options-button").assertIsDisplayed()
+        compose.onNodeWithTag("timeline-layer-controls").assertDoesNotExist()
         compose.onNodeWithTag("timeline-video-canvas").assertIsDisplayed()
         compose.onNodeWithContentDescription("Main video track").assertIsDisplayed()
 
         val root = compose.onNodeWithTag("narrow-phone-root").fetchSemanticsNode().boundsInRoot
         val preview = compose.onNodeWithTag("editor-preview-frame").fetchSemanticsNode().boundsInRoot
         val timeline = compose.onNodeWithTag("horizontal-project-timeline-pane").fetchSemanticsNode().boundsInRoot
-        val controls = compose.onNodeWithTag("timeline-layer-controls").fetchSemanticsNode().boundsInRoot
-        val snap = compose.onNodeWithTag("timeline-snap-toggle").fetchSemanticsNode().boundsInRoot
-        val ripple = compose.onNodeWithTag("timeline-ripple-toggle").fetchSemanticsNode().boundsInRoot
+        val controls = compose.onNodeWithTag("timeline-options-button").fetchSemanticsNode().boundsInRoot
         val canvas = compose.onNodeWithTag("timeline-video-canvas").fetchSemanticsNode().boundsInRoot
         val mainTrack = compose.onNodeWithContentDescription("Main video track").fetchSemanticsNode().boundsInRoot
         val minPreviewHeightPx = with(compose.density) { MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP.dp.toPx() }
@@ -301,16 +298,8 @@ class HorizontalEditorProjectLayoutTest {
             timeline.bottom <= root.bottom + 1f,
         )
         assertTrue(
-            "Snap/Ripple controls remain at the top of the track area: controls=$controls canvas=$canvas",
-            controls.bottom <= canvas.top + 1f && controls.height >= touchTargetPx - 1f,
-        )
-        assertTrue(
-            "Snap keeps a 44dp touch target: $snap",
-            snap.width >= touchTargetPx - 1f && snap.height >= touchTargetPx - 1f,
-        )
-        assertTrue(
-            "Ripple keeps a 44dp touch target: $ripple",
-            ripple.width >= touchTargetPx - 1f && ripple.height >= touchTargetPx - 1f,
+            "Options menu button overlays the track area corner: controls=$controls canvas=$canvas",
+            controls.top >= canvas.top - 1f && controls.height <= touchTargetPx,
         )
         assertTrue("Video-track viewport remains visible: $canvas", canvas.height >= minCanvasHeightPx)
         assertTrue(
@@ -379,7 +368,7 @@ class HorizontalEditorProjectLayoutTest {
         compose.waitForIdle()
 
         compose.onNodeWithTag("horizontal-project-workspace").assertIsDisplayed()
-        compose.onNodeWithTag("timeline-layer-controls").assertIsDisplayed()
+        compose.onNodeWithTag("timeline-options-button").assertIsDisplayed()
         val preview = compose.onNodeWithTag("editor-preview-frame").fetchSemanticsNode().boundsInRoot
         assertTrue("Decoded landscape source keeps a wide preview despite saved portrait output: $preview",
             preview.width > preview.height)
@@ -395,7 +384,7 @@ class HorizontalEditorProjectLayoutTest {
 
         compose.onNodeWithTag("horizontal-project-workspace").assertDoesNotExist()
         compose.onNodeWithTag("portrait-preview-pane").assertIsDisplayed()
-        compose.onNodeWithTag("timeline-layer-controls").assertIsDisplayed()
+        compose.onNodeWithTag("timeline-options-button").assertIsDisplayed()
         val preview = compose.onNodeWithTag("editor-preview-frame").fetchSemanticsNode().boundsInRoot
         assertTrue("Decoded portrait source keeps a tall preview despite saved landscape output: $preview",
             preview.height > preview.width)

@@ -13,7 +13,7 @@ class EditorLayoutMetricsTest {
         assertEquals(48.dp, EditorLayoutMetrics.TimelineActionHeight)
         assertEquals(44.dp, EditorLayoutMetrics.TimelineLayerControlsHeight)
         assertEquals(24.dp, EditorLayoutMetrics.TimelineExtraVideoLayerHeight) // 24dp since the 10 Dec 2026 preview rebalance
-        assertEquals(68.dp, EditorLayoutMetrics.TimelineHostExtraHeight) // 44 + 24 since the 10 Dec 2026 preview rebalance
+        assertEquals(24.dp, EditorLayoutMetrics.TimelineHostExtraHeight) // chip bar gone (reference layout); 44dp to preview
     }
 
     @Test

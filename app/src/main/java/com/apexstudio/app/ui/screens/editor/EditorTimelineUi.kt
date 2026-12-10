@@ -121,7 +121,6 @@ fun TimelineTrackArea(
     onOpenAdjust: () -> Unit,
     onSelectTextOverlay: (clipId: String, overlayId: String) -> Unit,
     onSelectSticker: (String?) -> Unit,
-    onClearFx: () -> Unit,
     onOpenClipTransition: (fromClipId: String, toClipId: String) -> Unit,
     onSelectAudioTrack: (String) -> Unit,
     onMoveAudioTrack: (trackId: String, startTimeMs: Long) -> Unit = { _, _ -> },
@@ -146,6 +145,10 @@ fun TimelineTrackArea(
     focused: Boolean = false,
     onToggleFocus: () -> Unit = {},
     onToggleRippleEditing: () -> Unit = {},
+    // Reference layout: add-row / left-control wiring.
+    onAddText: () -> Unit = {},
+    onToggleMuteClip: () -> Unit = {},
+    onOpenCover: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -370,25 +373,15 @@ fun TimelineTrackArea(
             .forEach { filmstripFrames.remove(it) }
     }
 
-    Column(
+    // Reference layout: no chip bar above the timeline. Snap/Ripple/
+    // Markers/Adjustment/Focus live in a floating options menu over
+    // the timeline's top-right corner; the 44dp bar height goes to
+    // the preview (see EditorLayoutMetrics.TimelineHostExtraHeight).
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            // Height is content-bounded by compactTimelineHeight. Extra wrapper
-            // padding would clip the bottom six dp of the actual filmstrip.
-            .background(Color.Black),
-        verticalArrangement = Arrangement.Top
+            .background(Color.Black)
     ) {
-        if (showLayerControls) {
-            TimelineLayerControls(
-                state = state,
-                focused = focused,
-                onToggleFocus = onToggleFocus,
-                onToggleSnapping = onToggleMagneticSnapping,
-                onToggleRippleEditing = onToggleRippleEditing,
-                onOpenMarkerList = onOpenMarkerList,
-                onAddAdjustmentLayer = onAddAdjustmentLayer,
-            )
-        }
         // Multi-Layer Video Timeline Component: Horizontal Scrolling, Multi-Layer Tracks (Video, Audio, Overlay), Drag-and-Drop Reordering
         com.apexstudio.app.ui.components.VideoTimeline(
             state = state,
@@ -401,6 +394,9 @@ fun TimelineTrackArea(
             onDeselect = onDeselect,
             onReorderClips = onReorderClips,
             onAddMedia = { type -> onAddMedia(type) },
+            onAddText = onAddText,
+            onToggleMuteClip = onToggleMuteClip,
+            onOpenCover = onOpenCover,
             onSplitClip = onSplitClip,
             onOpenSpeed = onOpenSpeed,
             onOpenTrim = onOpenTrim,
@@ -451,7 +447,6 @@ fun TimelineTrackArea(
             onOpenFilter = onOpenFilter,
             onOpenFxPanel = onOpenFx,
             onOpenAdjust = onOpenAdjust,
-            onClearFx = onClearFx,
             onSelectAdjustmentLayer = onSelectAdjustmentLayer,
             onMoveAdjustmentLayer = onMoveAdjustmentLayer,
             onTrimAdjustmentLayer = onTrimAdjustmentLayer,
@@ -460,9 +455,22 @@ fun TimelineTrackArea(
             vScrollState = timelineVScrollState,
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
                 .testTag("timeline-video-canvas")
         )
+        if (showLayerControls) {
+            TimelineOptionsMenuButton(
+                state = state,
+                focused = focused,
+                onToggleFocus = onToggleFocus,
+                onToggleSnapping = onToggleMagneticSnapping,
+                onToggleRippleEditing = onToggleRippleEditing,
+                onOpenMarkerList = onOpenMarkerList,
+                onAddAdjustmentLayer = onAddAdjustmentLayer,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 2.dp, end = 4.dp)
+            )
+        }
     }
 }
 

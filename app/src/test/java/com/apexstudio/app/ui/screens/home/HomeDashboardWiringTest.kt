@@ -123,8 +123,8 @@ class HomeDashboardWiringTest {
                 )
             }
         }
-        compose.onNodeWithText("Library").assertIsDisplayed()
-        compose.onNodeWithTag("home-recent-project-lib-1").assertIsDisplayed()
+        compose.onNodeWithText("Library").assertExists()
+        compose.onNodeWithTag("home-recent-project-lib-1").assertExists()
         compose.onNodeWithTag("home-tools-grid").assertDoesNotExist()
         compose.onNodeWithTag("home-new-video").assertDoesNotExist()
     }

@@ -1310,7 +1310,9 @@ fun EditorBottomToolbarSection(
     // source edge margins; they diverge on slow-mo clips, Kilo #403).
     val freezeEnabled = selectedClip != null &&
         com.apexstudio.app.domain.model.canFreezeAtPlayhead(
-            state.project?.clips.orEmpty(), selectedClip, state.playerPositionMs
+            // Same live time base the engine resolves on tap, not the
+            // ~10Hz state mirror (Kilo, PR #403).
+            state.project?.clips.orEmpty(), selectedClip, vm.livePlayheadMs()
         )
     val isLegacyAudioClipSelected = selectedClip?.type == ClipType.AUDIO || selectedClip?.type == ClipType.SFX
     val selectedOverlayLayer =

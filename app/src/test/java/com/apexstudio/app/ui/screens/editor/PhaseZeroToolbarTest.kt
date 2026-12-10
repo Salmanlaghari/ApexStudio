@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
@@ -212,6 +213,17 @@ class PhaseZeroToolbarTest {
         }
         composeRule.onNodeWithText("Freeze").performScrollTo().performClick()
         assertEquals(1, calls["freeze"] ?: 0)
+    }
+
+    @Test
+    fun `Freeze renders disabled and does not dispatch when gate is closed`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            testToolbar(ToolbarSelectionKind.VIDEO, calls, freezeEnabled = false)
+        }
+        composeRule.onNodeWithText("Freeze").performScrollTo()
+            .assertIsNotEnabled().performClick()
+        assertEquals(0, calls["freeze"] ?: 0)
     }
 
     @Test

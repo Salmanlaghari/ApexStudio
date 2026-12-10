@@ -33,21 +33,6 @@ sealed interface FreezeInsertPlan {
 }
 
 /**
- * Plans a true freeze frame: split the main-track VIDEO clip
- * [sourceClipId] at [playheadMs] and insert an IMAGE clip holding the
- * exact frame displayed at that instant for [freezeDurationMs].
- *
- * The frame is resolved through [ClipTimeMapping], so for a speed-ramped
- * clip the held frame is the frame actually displayed at that timeline
- * instant (the mapping integrates the clip's speed points). The split
- * itself reuses the same trim arithmetic as the editor's split: the left
- * half keeps the original id and ends at the split source time; the right
- * half is a copy starting there. No new split math is introduced.
- *
- * This function is pure: on [FreezeInsertPlan.Rejected] nothing about the
- * input has changed, and callers must not mutate the project either.
- */
-/**
  * Shared Freeze gate (Kilo, PR #403): the clip bar's enabled state and
  * [planFreezeInsert]'s rejection must be the SAME predicate — both the
  * timeline/output edge margin and the source-time edge margin (they
@@ -66,6 +51,21 @@ fun canFreezeAtPlayhead(clips: List<MediaClip>, source: MediaClip, playheadMs: L
         sourceTimeMs <= source.trimEndMs - FreezeFrameDefaults.MIN_EDGE_MARGIN_MS
 }
 
+/**
+ * Plans a true freeze frame: split the main-track VIDEO clip
+ * [sourceClipId] at [playheadMs] and insert an IMAGE clip holding the
+ * exact frame displayed at that instant for [freezeDurationMs].
+ *
+ * The frame is resolved through [ClipTimeMapping], so for a speed-ramped
+ * clip the held frame is the frame actually displayed at that timeline
+ * instant (the mapping integrates the clip's speed points). The split
+ * itself reuses the same trim arithmetic as the editor's split: the left
+ * half keeps the original id and ends at the split source time; the right
+ * half is a copy starting there. No new split math is introduced.
+ *
+ * This function is pure: on [FreezeInsertPlan.Rejected] nothing about the
+ * input has changed, and callers must not mutate the project either.
+ */
 fun planFreezeInsert(
     clips: List<MediaClip>,
     sourceClipId: String,

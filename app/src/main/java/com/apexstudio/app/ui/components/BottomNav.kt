@@ -37,13 +37,15 @@ fun BottomNavBar(
     current: String,
     onSelect: (String) -> Unit,
     items: List<BottomNavItem> = defaultNavItems(current),
-    referenceStyle: Boolean = false
+    referenceStyle: Boolean = false,
+    /** Light dashboard chrome (Home/Library): white bar, dark labels. */
+    lightStyle: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (referenceStyle) Modifier.background(colors.background) else Modifier.background(
+            .then(if (lightStyle) Modifier.background(Color.White) else if (referenceStyle) Modifier.background(colors.background) else Modifier.background(
                 Brush.verticalGradient(
                     listOf(
                         Color.Transparent,
@@ -67,18 +69,21 @@ fun BottomNavBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             for (item in items) {
-                BottomNavCell(item, item.id == current, referenceStyle, onSelect = { onSelect(item.id) })
+                BottomNavCell(item, item.id == current, referenceStyle, lightStyle, onSelect = { onSelect(item.id) })
             }
         }
     }
 }
 
 @Composable
-private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle: Boolean, onSelect: () -> Unit) {
+private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle: Boolean, lightStyle: Boolean = false, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val accent = item.selectedColor ?: colors.primary
+    // On the light dashboard the dark-theme cyan accent is too pale on
+    // white, so the active item uses Apex violet and inactive labels ink.
+    val accent = item.selectedColor ?: if (lightStyle) Color(0xFF5B2EE5) else colors.primary
+    val inactiveTint = if (lightStyle) Color(0xFF4B5565) else colors.onSurfaceVariant
     val tint by animateColorAsState(
-        if (isActive) accent else colors.onSurfaceVariant,
+        if (isActive) accent else inactiveTint,
         label = "nav-tint"
     )
     Column(

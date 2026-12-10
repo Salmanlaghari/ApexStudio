@@ -67,6 +67,8 @@ import com.apexstudio.app.data.text.TextPresetEngine
 import com.apexstudio.app.data.text.TextDesignMotionPack
 import com.apexstudio.app.data.text.TextDesignMotionPreset
 import com.apexstudio.app.data.text.TextStyleGallery
+import com.apexstudio.app.data.banner.BannerTemplate
+import com.apexstudio.app.data.banner.BannerTemplates
 import com.apexstudio.app.data.text.TextStyleMath
 import com.apexstudio.app.data.text.TextStylePreset
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -210,6 +212,9 @@ fun TextPanel(
     // sticker + keyframed mask at the playhead. Disabled when the
     // project has no clip to attach the text to.
     onApplyTextReveal: () -> Unit = {},
+    // Animated Banners pack: applies one banner template as an editable
+    // text-lane item at the playhead; null return = success.
+    onApplyBanner: (BannerTemplate) -> String? = { "Add a clip first" },
     canApplyTemplate: Boolean = true,
     // Opens the mask panel (shape/feather/invert) for the selected
     // text overlay; mask keyframes live on the timeline gold strip.
@@ -234,6 +239,7 @@ fun TextPanel(
     var showCustomColor by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf("All") }
     var designMotionQuery by remember { mutableStateOf("") }
+    var showBanners by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
     val settingsContext = LocalContext.current.applicationContext
     val settingsScope = rememberCoroutineScope()
@@ -242,6 +248,21 @@ fun TextPanel(
     }.collectAsState(initial = CaptionFillerDetector.defaultWords)
     val updateFillerWords: (List<String>) -> Unit = { words ->
         settingsScope.launch { SettingsPreferences.setCaptionFillerWords(settingsContext, words) }
+    }
+
+    // Animated Banners browser replaces the panel body while open;
+    // applying a banner closes the whole sheet so the animated result
+    // is immediately visible on the preview (Text Reveal behaviour).
+    if (showBanners) {
+        BannerPanel(
+            onApply = { template ->
+                val result = onApplyBanner(template)
+                if (result == null) onClose()
+                result
+            },
+            onClose = { showBanners = false }
+        )
+        return
     }
 
     Column(
@@ -494,6 +515,52 @@ fun TextPanel(
                         color = ApexThemeTokens.current.textSecondary,
                         fontSize = 10.sp
                     )
+                }
+            }
+        }
+
+
+        // Animated Banners pack entry (round-2 feedback): festival,
+        // celebration, lower-third, CTA, sale, news and quote banners.
+        if (activeTab == TextPanelTab.PRESETS) {
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(
+                        if (canApplyTemplate) ApexThemeTokens.current.primary.copy(alpha = 0.18f)
+                        else ApexThemeTokens.current.bgElevated
+                    )
+                    .border(
+                        1.dp,
+                        if (canApplyTemplate) ApexThemeTokens.current.primary
+                        else ApexThemeTokens.current.border,
+                        RoundedCornerShape(10.dp)
+                    )
+                    .clickable(enabled = canApplyTemplate) { showBanners = true }
+                    .testTag("text-animated-banners-entry")
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("✨", fontSize = 16.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            "Animated Banners · ${BannerTemplates.templates.size}",
+                            color = ApexThemeTokens.current.textPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            if (canApplyTemplate)
+                                "Festival, birthday, name bars, CTA, sale and title banners — animated, words editable"
+                            else "Add a video clip first",
+                            color = ApexThemeTokens.current.textSecondary,
+                            fontSize = 10.sp
+                        )
+                    }
+                    Text("›", color = ApexThemeTokens.current.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

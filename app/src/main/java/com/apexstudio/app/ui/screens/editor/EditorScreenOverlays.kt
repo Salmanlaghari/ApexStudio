@@ -727,6 +727,10 @@ fun TextPanelOverlay(
                     vm.applyTextRevealTemplate()
                     vm.closeTextPanel()
                 },
+                // Animated Banners: adds the banner as an editable
+                // text-lane item at the playhead (panel closes itself
+                // on success so the result is visible).
+                onApplyBanner = { template -> vm.applyBannerTemplate(template) },
                 onOpenTextMask = { vm.openTextMaskPanel() },
                 onToggleTextKeyframe = {
                     if (textClip != null && activeOverlayId != null) {

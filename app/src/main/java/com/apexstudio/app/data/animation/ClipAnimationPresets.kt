@@ -128,6 +128,10 @@ object ClipAnimationPresets {
     ): List<Pair<KeyframeTrack, LongRange>> {
         val clipLength = (clipEndMs - clipStartMs).coerceAtLeast(0L)
         if (clipLength == 0L || !settings.hasAnyPreset) return emptyList()
+        // Single-preset invariant (see ClipAnimationSettings.normalized):
+        // persisted data may carry several slots; only the
+        // highest-priority one (In > Out > Combo) materialises.
+        val settings = settings.normalized()
         val duration = settings.durationMs
             .coerceIn(AnimationPresetOptions.MIN_DURATION_MS, AnimationPresetOptions.MAX_DURATION_MS)
         val intensity = settings.intensity

@@ -205,6 +205,21 @@ data class ClipAnimationSettings(
 ) {
     val hasAnyPreset: Boolean
         get() = inPreset != null || outPreset != null || comboPreset != null
+
+    /**
+     * Enforce the single-preset invariant declared above: if several
+     * slots are set (hand-edited or legacy JSON), keep only the
+     * highest-priority one — In > Out > Combo, the same priority the
+     * render path (`ClipAnimationPresets.createSubTracks`) and the
+     * preset panel use when reading the slots. The write path
+     * (`applyClipAnimation`) only ever sets one slot; this is the
+     * model-level backstop for persisted data it never saw.
+     */
+    fun normalized(): ClipAnimationSettings = when {
+        inPreset != null -> copy(outPreset = null, comboPreset = null)
+        outPreset != null -> copy(comboPreset = null)
+        else -> this
+    }
 }
 
 @Serializable

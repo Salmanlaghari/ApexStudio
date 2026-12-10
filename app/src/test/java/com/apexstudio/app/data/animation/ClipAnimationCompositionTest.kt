@@ -122,6 +122,47 @@ class ClipAnimationCompositionTest {
     }
 
     @Test
+    fun `normalized keeps only the highest priority slot`() {
+        val all = ClipAnimationSettings(
+            inPreset = "ZOOM_IN",
+            outPreset = "ZOOM_OUT",
+            comboPreset = ClipAnimationPresets.COMBO_ZOOM_FADE
+        ).normalized()
+        assertEquals("ZOOM_IN", all.inPreset)
+        assertNull(all.outPreset)
+        assertNull(all.comboPreset)
+
+        val outCombo = ClipAnimationSettings(
+            outPreset = "ZOOM_OUT",
+            comboPreset = ClipAnimationPresets.COMBO_ZOOM_FADE
+        ).normalized()
+        assertEquals("ZOOM_OUT", outCombo.outPreset)
+        assertNull(outCombo.comboPreset)
+
+        val single = ClipAnimationSettings(comboPreset = ClipAnimationPresets.COMBO_ZOOM_FADE)
+        assertEquals(single, single.normalized())
+    }
+
+    @Test
+    fun `multiple stored slots materialise only the in preset`() {
+        // Hand-edited/legacy JSON with several slots set: the render
+        // path must honour the In slot alone (In > Out > Combo), which
+        // is also the tab the preset panel opens on.
+        val tracks = ClipAnimationPresets.createSubTracks(
+            ClipAnimationSettings(
+                inPreset = "ZOOM_IN",
+                outPreset = "ZOOM_OUT",
+                comboPreset = ClipAnimationPresets.COMBO_ZOOM_FADE,
+                durationMs = 1_000L
+            ),
+            clipStartMs = 1_000L,
+            clipEndMs = 5_000L
+        )
+        assertEquals(1, tracks.size)
+        assertEquals(1_000L..2_000L, tracks.single().second)
+    }
+
+    @Test
     fun `composition adds offsets and multiplies factors around identity`() {
         val base = KeyframeAnimationSample(
             timeMs = 0L,

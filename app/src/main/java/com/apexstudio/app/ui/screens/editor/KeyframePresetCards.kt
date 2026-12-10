@@ -1,6 +1,7 @@
 package com.apexstudio.app.ui.screens.editor
 
 import android.os.SystemClock
+import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -109,18 +110,23 @@ fun KeyframePresetCards(
 
     // Settings-mode selection, re-seeded whenever the target clip's
     // stored settings change (different clip, external clear, undo).
+    // Seed priority MUST match the render path
+    // (ClipAnimationPresets.createSubTracks: In > Out > Combo) so the
+    // panel opens on the tab that is actually rendered when a stored
+    // settings object somehow carries several slots.
     var category by remember(initialSettings) {
         mutableStateOf(
             when {
-                initialSettings?.comboPreset != null -> com.apexstudio.app.data.animation.ClipAnimationCategory.COMBO
+                initialSettings?.inPreset != null -> com.apexstudio.app.data.animation.ClipAnimationCategory.IN
                 initialSettings?.outPreset != null -> com.apexstudio.app.data.animation.ClipAnimationCategory.OUT
+                initialSettings?.comboPreset != null -> com.apexstudio.app.data.animation.ClipAnimationCategory.COMBO
                 else -> com.apexstudio.app.data.animation.ClipAnimationCategory.IN
             }
         )
     }
     var selectedEntryId by remember(initialSettings) {
         mutableStateOf(
-            initialSettings?.comboPreset ?: initialSettings?.outPreset ?: initialSettings?.inPreset
+            initialSettings?.inPreset ?: initialSettings?.outPreset ?: initialSettings?.comboPreset
         )
     }
     var noneSelected by remember(initialSettings) {
@@ -343,6 +349,15 @@ fun KeyframePresetCards(
 
 private fun cardDefFor(entry: com.apexstudio.app.data.animation.ClipAnimationEntry): PresetCardDef {
     val art = PRESET_CARD_DEFS.firstOrNull { it.type == entry.artType }
+    if (art == null) {
+        // A preset entry with no card art is a programming error (new
+        // preset added without a PRESET_CARD_DEFS entry) — make it
+        // visible in logcat instead of silently painting it generic.
+        Log.w(
+            "KeyframePresetCards",
+            "No preset card art for artType=${entry.artType} (id=${entry.id}); using fallback gradient"
+        )
+    }
     return PresetCardDef(
         type = entry.artType,
         label = entry.label,

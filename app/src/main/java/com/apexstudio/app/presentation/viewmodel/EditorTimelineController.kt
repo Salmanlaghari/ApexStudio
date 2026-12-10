@@ -1,5 +1,6 @@
 package com.apexstudio.app.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.viewModelScope
 import com.apexstudio.app.domain.model.*
 import com.apexstudio.app.presentation.state.*
@@ -853,6 +854,19 @@ fun EditorViewModel.applyClipAnimation(
     durationMs: Long,
     intensity: Float
 ): Boolean {
+    // Defense-in-depth: the panel only ever offers ids from
+    // ClipAnimationPresets.entriesFor(category), but a wrong-category,
+    // mistyped or stale id would otherwise be persisted and then
+    // silently materialise as "no animation" at render time.
+    if (com.apexstudio.app.data.animation.ClipAnimationPresets.entriesFor(category)
+            .none { it.id == presetId }
+    ) {
+        Log.w(
+            "EditorViewModel",
+            "applyClipAnimation: unknown presetId '$presetId' for category $category; ignoring"
+        )
+        return false
+    }
     val clip = _state.value.keyframeAnchor() ?: return false
     val settings = com.apexstudio.app.domain.model.ClipAnimationSettings(
         inPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.IN },

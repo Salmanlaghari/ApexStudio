@@ -362,6 +362,11 @@ internal fun Project.syncSharedTimeline(
             projectVideoEffectId = videoProjection?.projectVideoEffectId ?: overlayProjection?.projectVideoEffectId ?: imageProjection?.projectVideoEffectId ?: clip.projectVideoEffectId,
             videoCrop = videoProjection?.videoCrop ?: overlayProjection?.videoCrop ?: imageProjection?.videoCrop ?: clip.videoCrop,
             faceCropTrack = videoProjection?.faceCropTrack ?: overlayProjection?.faceCropTrack ?: imageProjection?.faceCropTrack ?: clip.faceCropTrack,
+            // Shared -> legacy sync: the shared projection is
+            // authoritative in this direction; the legacy clip's own
+            // value is only the fallback for clips the shared model
+            // does not project. The reverse direction (below) is the
+            // deliberate mirror image — see the note there.
             clipAnimation = videoProjection?.clipAnimation ?: clip.clipAnimation,
             pipX = videoProjection?.pipX ?: overlayProjection?.pipX ?: imageProjection?.pipX ?: clip.pipX,
             pipY = videoProjection?.pipY ?: overlayProjection?.pipY ?: imageProjection?.pipY ?: clip.pipY,
@@ -850,6 +855,13 @@ private fun MediaClip.toSharedVideoClip(
         projectVideoEffectId = if (refreshLegacyClipFields) projectVideoEffectId else existing?.projectVideoEffectId ?: projectVideoEffectId,
         videoCrop = if (refreshLegacyClipFields) videoCrop else existing?.videoCrop ?: videoCrop,
         faceCropTrack = if (refreshLegacyClipFields) faceCropTrack else existing?.faceCropTrack ?: faceCropTrack,
+        // Legacy -> shared sync: with refreshLegacyClipFields the
+        // legacy value (what the editor UI just edited) wins; without
+        // it the existing shared value is kept, so a plain refresh
+        // cannot clobber shared-side state. This asymmetry with the
+        // shared -> legacy direction (projection first, legacy
+        // fallback) is intentional: each direction treats its source
+        // of truth as authoritative.
         clipAnimation = if (refreshLegacyClipFields) clipAnimation else existing?.clipAnimation ?: clipAnimation,
         pipX = if (refreshLegacyClipFields) pipX else existing?.pipX ?: pipX, pipY = if (refreshLegacyClipFields) pipY else existing?.pipY ?: pipY,
         pipScale = if (refreshLegacyClipFields) pipScale else existing?.pipScale ?: pipScale,

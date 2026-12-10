@@ -1305,17 +1305,13 @@ fun EditorBottomToolbarSection(
             )
         else -> true
     }
-    // Round-2 (TB-3): Freeze enabled only with the playhead inside
-    // the selected main-track video clip — the same 100ms edge margin
-    // planFreezeInsert enforces (canSplitAtPlayhead's default).
+    // Round-2 (TB-3): Freeze enabled only when the engine would accept
+    // it — the shared canFreezeAtPlayhead predicate (timeline AND
+    // source edge margins; they diverge on slow-mo clips, Kilo #403).
     val freezeEnabled = selectedClip != null &&
-        selectedClip.type == ClipType.VIDEO && selectedClip.trackIndex == 0 &&
-        run {
-            val start = v1StartBefore(state.project?.clips.orEmpty(), selectedClip.id)
-            com.apexstudio.app.ui.components.canSplitAtPlayhead(
-                start, start + selectedClip.effectiveDurationMs(), state.playerPositionMs
-            )
-        }
+        com.apexstudio.app.domain.model.canFreezeAtPlayhead(
+            state.project?.clips.orEmpty(), selectedClip, state.playerPositionMs
+        )
     val isLegacyAudioClipSelected = selectedClip?.type == ClipType.AUDIO || selectedClip?.type == ClipType.SFX
     val selectedOverlayLayer =
         selectedClip?.takeIf { it.type == ClipType.OVERLAY }?.trackIndex

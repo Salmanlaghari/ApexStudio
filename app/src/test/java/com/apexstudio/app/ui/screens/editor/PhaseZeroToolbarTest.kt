@@ -204,13 +204,37 @@ class PhaseZeroToolbarTest {
         }
     }
 
+    @Test
+    fun `Freeze shows for main video, dispatches when enabled, hides for overlay`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            testToolbar(ToolbarSelectionKind.VIDEO, calls, freezeEnabled = true)
+        }
+        composeRule.onNodeWithText("Freeze").performScrollTo().performClick()
+        assertEquals(1, calls["freeze"] ?: 0)
+    }
+
+    @Test
+    fun `Freeze is hidden when an overlay is selected`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            testToolbar(
+                ToolbarSelectionKind.VIDEO, calls,
+                freezeEnabled = true, isOverlaySelected = true
+            )
+        }
+        composeRule.onNodeWithText("Freeze").assertDoesNotExist()
+    }
+
     /** Explicit test-only callbacks keep every production action wired and observable. */
     @Composable
     private fun testToolbar(
         selectionKind: ToolbarSelectionKind,
         calls: MutableMap<String, Int>,
         beforeAction: () -> Unit = {},
-        deselectAction: () -> Unit = {}
+        deselectAction: () -> Unit = {},
+        freezeEnabled: Boolean = false,
+        isOverlaySelected: Boolean = false
     ) {
         fun count(name: String) {
             calls[name] = (calls[name] ?: 0) + 1
@@ -252,6 +276,9 @@ class PhaseZeroToolbarTest {
             onBgRemover = { count("bg-remover") },
             onCollapse = { count("collapse"); deselectAction() },
             onSplit = { count("split") },
+            onFreeze = { count("freeze") },
+            freezeEnabled = freezeEnabled,
+            isOverlaySelected = isOverlaySelected,
             onTrim = { count("trim") },
             onMask = { count("mask") },
             onDuplicate = { count("duplicate") },

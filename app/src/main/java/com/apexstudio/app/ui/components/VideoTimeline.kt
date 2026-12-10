@@ -3212,7 +3212,13 @@ private fun TimelineVideoLayerRow(
                         .offset(x = clipOffsetDp)
                         // Round-2 (SEL-3): selected overlay draws
                         // above same-lane neighbours.
-                        .zIndex(if (isSelected || isMultiSelected) 2f else 1f)
+                        .zIndex(
+                            when {
+                                isDragging -> 100f
+                                isSelected || isMultiSelected -> 2f
+                                else -> 1f
+                            }
+                        )
                         // T4 (ZM-9): invisible hit area — at least
                         // 48dp wide even when the true rendered width
                         // is a sliver at low zoom.
@@ -3250,8 +3256,8 @@ private fun TimelineVideoLayerRow(
                             // matching the main track; no chip/accent.
                             .border(
                                 width = if (isSelected || isMultiSelected || isDragging) 2.5.dp else 1.dp,
-                                color = if (isSelected) Color.White
-                                else if (isMultiSelected) EditorPalette.NeonAmber
+                                color = if (isMultiSelected) EditorPalette.NeonAmber
+                                else if (isSelected) Color.White
                                 else if (isDragging) EditorPalette.NeonCyan
                                 else EditorPalette.NeonCyan.copy(alpha = 0.5f),
                                 shape = RoundedCornerShape(7.dp)

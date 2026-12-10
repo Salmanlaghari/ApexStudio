@@ -198,18 +198,21 @@ class TimelineWorkspaceLayoutTest {
 
         assertEquals(28.dp, compactTimelineHeight(empty)) // 28dp ruler; no duplicate title row
         assertEquals(90.dp, compactTimelineHeight(singleMain))
-        assertEquals(158.dp, compactTimelineHeight(singleMain, includeEmptyOverlayLane = true))
-        assertEquals(210.dp, compactTimelineHeight(mainAndOverlay))
+        assertEquals(150.dp, compactTimelineHeight(singleMain, includeEmptyOverlayLane = true))
+        assertEquals(150.dp, compactTimelineHeight(mainAndOverlay))
     }
 
     @Test
-    fun timelineUsesFullWidthAndInLaneIdentityScrollsWithItsContent() {
+    fun timelineUsesFullWidthAndClipsScrollWithTheirContent() {
         val scrollState = ScrollState(0)
         composeRule.setContent {
             workspace(
                 widthDp = 360,
                 heightDp = 300,
-                clips = listOf(clip("main", durationMs = 120_000L)),
+                clips = listOf(
+                    clip("main", durationMs = 2_000L),
+                    clip("second", offsetMs = 2_000L, durationMs = 2_000L),
+                ),
                 scrollState = scrollState,
             )
         }
@@ -219,17 +222,32 @@ class TimelineWorkspaceLayoutTest {
         val firstClipBounds = composeRule.onNodeWithTag("timeline-clip-main", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         assertEquals("Ruler and first clip share the full-width time origin", rulerBounds.left, firstClipBounds.left, 1f)
 
-        val laneIdentity = composeRule.onNodeWithText("Main video · V1", useUnmergedTree = true)
-        val identityBefore = laneIdentity.fetchSemanticsNode().boundsInRoot.left
+        // T4 (LN-4): floating lane identity chips are deleted — identity
+        // is conveyed by lane order and clip content alone.
+        composeRule.onNodeWithText("Main video · V1", useUnmergedTree = true).assertDoesNotExist()
+        // A short clip fully inside the window: semantics bounds of a
+        // clip wider than the viewport are window-clipped and cannot
+        // track scroll (same pattern as the passing
+        // mainVideoTrackScrollsWithItsClipDuringHorizontalScroll).
+        val clipNode = composeRule.onNodeWithTag("timeline-clip-second", useUnmergedTree = true)
+        val clipBefore = clipNode.fetchSemanticsNode().boundsInRoot
         val rulerTick = composeRule.onNodeWithTag("timeline-ruler-label-2", useUnmergedTree = true)
         val rulerTickBefore = rulerTick.fetchSemanticsNode().boundsInRoot.left
 
         // Ruler drags intentionally scrub; drive the shared state directly to
-        // verify that the ruler and in-lane identity chip stay synchronized.
+        // verify that the ruler and the clips stay synchronized.
         composeRule.runOnIdle { scrollState.dispatchRawDelta(40f) }
         composeRule.waitForIdle()
         assertTrue("The shared horizontal scroll state advances", scrollState.value > 0)
-        assertTrue("A real lane identity chip scrolls with its lane", laneIdentity.fetchSemanticsNode().boundsInRoot.left < identityBefore)
+        // Same centre-delta pattern as
+        // mainVideoTrackScrollsWithItsClipDuringHorizontalScroll: the
+        // clip's centre tracks the shared scroll state exactly.
+        assertEquals(
+            "Clips scroll with their lane content",
+            clipBefore.center.x - 40f,
+            clipNode.fetchSemanticsNode().boundsInRoot.center.x,
+            3f
+        )
         assertTrue("Ruler labels move with the same timeline scroll", rulerTick.fetchSemanticsNode().boundsInRoot.left < rulerTickBefore)
     }
 
@@ -292,7 +310,9 @@ class TimelineWorkspaceLayoutTest {
         val waveform = composeRule.onNodeWithContentDescription("Source audio waveform").fetchSemanticsNode().boundsInRoot
 
         assertTrue("The source waveform should remain visible: $waveform", waveform.height > 0f)
-        composeRule.onNodeWithText("V1 · Audio", useUnmergedTree = true).assertExists()
+        // T4: the waveform strip itself is KEPT under V1 (wave feature);
+        // only its floating identity chip was removed (LN-4).
+        composeRule.onNodeWithText("V1 · Audio", useUnmergedTree = true).assertDoesNotExist()
         assertEquals("V1 remains the fixed-height 52dp filmstrip lane", 52f, main.height, 1f)
         assertEquals("The separate source-audio lane is a readable 36dp waveform", 36f, waveform.height, 1f)
         assertTrue("The compact timeline leaves unused viewport space below its lanes", root.bottom - waveform.bottom > 150f)

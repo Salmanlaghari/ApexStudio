@@ -83,6 +83,9 @@ class EditorReferenceLayoutTest {
             "Trim panel must close before returning to editing tools",
             compose.onAllNodesWithTag("close_trim_panel_button").fetchSemanticsNodes().isEmpty()
         )
+        // T3: FX lives on the primary bar — pop out of the clip bar
+        // (still active after trimming) before using it.
+        compose.onNodeWithContentDescription("Deselect").performClick()
         compose.onNodeWithText("FX").performScrollTo().assertIsDisplayed().performClick()
         compose.waitForIdle()
 

@@ -440,7 +440,58 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
         } else false
         val existingClips = if (replace || onlyGeneratedSampleClip) emptyList() else clipsBeforeImport
 
-        val updatedClips = existingClips + newClips
+        // T3 (LN-6/LN-7): main-track media inserts AT THE PLAYHEAD instead
+        // of always appending. The insertion index is the main clip at /
+        // under the playhead (compound units insert after the whole unit —
+        // see TimelineInsertMath); when ripple editing is on, downstream
+        // overlays / audio tracks / markers shift by the inserted duration
+        // using the same ripple machinery as trim / delete / duplicate.
+        // Adjustment layers are NOT in that ripple set (trim/delete leave
+        // them time-anchored too), so they are deliberately untouched here.
+        // Overlay picks keep their at-playhead placement above; replace
+        // and empty-project imports keep the plain append.
+        // Classify the picks by intent: on the non-overlay route, VIDEO /
+        // IMAGE picks are main-track media (their stored trackIndex is
+        // only normalized on project load, so isMainTrack would misread
+        // a fresh pick whose picker-assigned index is not 0).
+        val mainNewClips = newClips.filter {
+            it.type == ClipType.VIDEO || it.type == ClipType.IMAGE
+        }
+        val otherNewClips = newClips.filterNot {
+            it.type == ClipType.VIDEO || it.type == ClipType.IMAGE
+        }
+        var rippledAudioTracks: List<com.apexstudio.app.domain.model.AudioTrack>? = null
+        var rippledMarkers: List<com.apexstudio.app.domain.model.TimelineMarker>? = null
+        val updatedClips: List<com.apexstudio.app.domain.model.MediaClip> =
+            if (!routedToOverlay && !replace && mainNewClips.isNotEmpty() && existingClips.isNotEmpty()) {
+                val existingMain = existingClips.filter(::isMainTrack)
+                val plan = com.apexstudio.app.ui.components.mainInsertPlanAtPlayhead(
+                    existingMain, playheadMs
+                )
+                val insertedDuration = mainNewClips.sumOf { it.effectiveDurationMs() }
+                val rippledExisting = if (s.rippleEditing && insertedDuration > 0L &&
+                    plan.mainIndex < existingMain.size
+                ) {
+                    rippledAudioTracks = rippleAudioTracks(
+                        s.project?.audioTracks.orEmpty(), plan.anchorMs, insertedDuration
+                    )
+                    rippledMarkers = com.apexstudio.app.domain.model.TimelineMarkerOps
+                        .shiftForRipple(s.project?.markers.orEmpty(), plan.anchorMs, insertedDuration)
+                    rippleOverlays(existingClips, plan.anchorMs, insertedDuration)
+                } else existingClips
+                // Position in the full clip list: just before the main clip
+                // the plan points at (or the end when appending).
+                val targetMainId = existingMain.getOrNull(plan.mainIndex)?.id
+                val fullIndex = if (targetMainId == null) rippledExisting.size
+                    else rippledExisting.indexOfFirst { it.id == targetMainId }
+                        .takeIf { it >= 0 } ?: rippledExisting.size
+                rippledExisting.toMutableList().apply {
+                    addAll(fullIndex, mainNewClips)
+                    addAll(otherNewClips)
+                }
+            } else {
+                existingClips + newClips
+            }
         val hasExistingMainVideo = existingClips.any {
             it.type == ClipType.VIDEO && it.trackIndex == 0
         }
@@ -452,11 +503,16 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
             replace -> importedMainAspect
             else -> s.project?.videoAspectRatio ?: importedMainAspect
         }
-        val updatedProject = s.project?.copy(clips = updatedClips, videoAspectRatio = projectAspect)
+        val updatedProject = s.project?.copy(
+            clips = updatedClips,
+            videoAspectRatio = projectAspect,
+            audioTracks = rippledAudioTracks ?: s.project?.audioTracks.orEmpty(),
+            markers = rippledMarkers ?: s.project?.markers.orEmpty()
+        )
         // Unified duration (was MAX of raw durations -> playhead raced
         // on multi-clip timelines). A fresh clip always plays at 1x, so
         // drop any stale global speed left over from another clip.
-        val maxDuration = computeTimelineDurationMs(updatedClips, s.project?.audioTracks ?: emptyList(), s.project?.transitions ?: emptyList())
+        val maxDuration = computeTimelineDurationMs(updatedClips, rippledAudioTracks ?: s.project?.audioTracks ?: emptyList(), s.project?.transitions ?: emptyList())
 
         // Immediate state update so video preview loads in 0ms without delay
         // Undo: adding clips is undoable — snapshot BEFORE the mutation.
@@ -504,6 +560,9 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
                     current.copy(settings = current.settings.copy(aspectRatio = preset))
                 }
             }
+        }
+        if (rippledAudioTracks != null) {
+            _audio.update { it.copy(tracks = _state.value.project?.audioTracks.orEmpty()) }
         }
         persistProject()
 

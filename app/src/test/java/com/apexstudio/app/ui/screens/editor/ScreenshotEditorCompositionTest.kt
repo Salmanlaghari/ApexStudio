@@ -95,8 +95,12 @@ class ScreenshotEditorCompositionTest {
         var mediaRequested = 0
         val picker = com.apexstudio.app.data.picker.MediaPickerHelper(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         compose.setContent {
-            EditorBottomToolbarSection(vm.state.value, vm, picker, onMedia = { mediaRequested++ })
+            val state by vm.state.collectAsState()
+            EditorBottomToolbarSection(state, vm, picker, onMedia = { mediaRequested++ })
         }
+        // T3: the clip bar owns the slot while a clip is selected; the
+        // Media route is one back-step away on the primary bar.
+        compose.onNodeWithContentDescription("Deselect").performClick()
         compose.onNodeWithText("Media").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(1, mediaRequested) }
     }
@@ -105,9 +109,12 @@ class ScreenshotEditorCompositionTest {
         val vm = editor()
         val picker = com.apexstudio.app.data.picker.MediaPickerHelper(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         compose.setContent {
-            EditorBottomToolbarSection(vm.state.value, vm, picker)
+            val state by vm.state.collectAsState()
+            EditorBottomToolbarSection(state, vm, picker)
         }
 
+        // T3: More sits on the primary bar — back out of the clip bar first.
+        compose.onNodeWithContentDescription("Deselect").performClick()
         compose.onNodeWithText("More").assertIsDisplayed().performClick()
         compose.onNodeWithText("SFX").assertIsDisplayed()
     }

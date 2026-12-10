@@ -248,17 +248,22 @@ class TimelineRipplePreservationTest {
     }
 
     @Test
-    fun `V1 duplicate preserves existing append-boundary ripple behavior`() {
+    fun `V1 duplicate lands after the original and ripples from its end`() {
+        // T3 (TB-11): the copy is inserted immediately after the original
+        // (was: appended at the project end), and the ripple anchor is the
+        // end of the original (10s), not the end of the project (20s).
         val vm = vm(video("first"), video("second"), overlay("before", 19_000L),
             overlay("at", 20_000L), overlay("after", 25_000L), audioTracks = listOf(
                 audioTrack("before-audio", 19_999L), audioTrack("at-audio", 20_000L), audioTrack("after-audio", 25_000L)
             ))
         vm.duplicateClip("first")
-        assertEquals(19_000L, vm.offset("before"))
+        assertEquals(29_000L, vm.offset("before"))
         assertEquals(30_000L, vm.offset("at"))
         assertEquals(35_000L, vm.offset("after"))
-        assertEquals("first", vm.state.value.project!!.clips.last().name)
-        assertEquals(listOf(19_999L, 30_000L, 35_000L), vm.state.value.project!!.audioTracks.map { it.startTimeMs })
+        val mainOrder = vm.state.value.project!!.clips
+            .filter { it.trackIndex == 0 }.map { it.name }
+        assertEquals(listOf("first", "first", "second"), mainOrder)
+        assertEquals(listOf(29_999L, 30_000L, 35_000L), vm.state.value.project!!.audioTracks.map { it.startTimeMs })
         assertEquals(vm.state.value.project!!.audioTracks, vm.audio.value.tracks)
     }
 
@@ -443,6 +448,31 @@ class TimelineRipplePreservationTest {
         assertTrue(duplicated.duplicateSelectedClips())
         assertEquals(20_000L, duplicated.offset("duplicate-later"))
         assertEquals(20_000L, duplicated.state.value.project!!.audioTracks.single().startTimeMs)
+    }
+
+    @Test
+    fun `main-track split no-ops when the playhead is outside the selected clip`() {
+        // T3 (TB-9): previously the split point silently clamped into the
+        // clip, splitting off an edge sliver.
+        val vm = vm(video("first"), video("second"))
+        vm.splitClip("first", 15_000L) // inside "second", outside "first"
+        assertEquals(2, vm.state.value.project!!.clips.size)
+        vm.splitClip("second", 10_050L) // within 100ms of its start edge
+        assertEquals(2, vm.state.value.project!!.clips.size)
+        vm.splitClip("second", 15_000L) // genuinely inside -> splits
+        assertEquals(3, vm.state.value.project!!.clips.size)
+    }
+
+    @Test
+    fun `duplicateAudioTrack places the copy right after the original`() {
+        // T3 (TB-11) for the audio bar's new Duplicate entry.
+        val vm = vm(video("v"), audioTracks = listOf(audioTrack("music", 5_000L)))
+        vm.duplicateAudioTrack("music")
+        val tracks = vm.state.value.project!!.audioTracks
+        assertEquals(2, tracks.size)
+        assertEquals("music", tracks[0].id)
+        assertEquals(15_000L, tracks[1].startTimeMs)
+        assertEquals(tracks, vm._audio.value.tracks)
     }
 
     @Test

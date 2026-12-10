@@ -90,7 +90,8 @@ fun EditorViewModel.duplicateSelectedClips(): Boolean {
         val mainTargets = targets.filter(::isMainTrack)
         val appendAnchor = current.clips.sumOf { if (isMainTrack(it)) it.effectiveDurationMs() else 0L }
         val extraMainDuration = mainTargets.sumOf { it.effectiveDurationMs() }
-        // V1 copies are appended exactly like duplicateClip(). With Ripple on,
+        // Bulk copies are appended at the end (single-clip duplicateClip
+        // places its copy after the original since T3). With Ripple on,
         // shift visual layers and audio once at the current V1 end.
         val rippled = if (state.rippleEditing && extraMainDuration > 0L) {
             rippleOverlays(current.clips, appendAnchor, extraMainDuration)

@@ -1,7 +1,13 @@
 package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
@@ -84,16 +90,23 @@ class PhaseZeroToolbarTest {
         ).forEach { action -> assertEquals("$action callback", 1, calls[action] ?: 0) }
     }
 
-    @Test fun `Project tools and video Adjust use independent callbacks in stacked dock`() {
+    @Test fun `Project tools and video Adjust use independent callbacks in swapping dock`() {
+        // T3: one bar at a time. Adjust lives in the clip bar; Project
+        // tools lives behind More at the primary level — reach each in
+        // its own level and verify the callbacks stay independent.
         val calls = mutableMapOf<String, Int>()
-        composeRule.setContent { testToolbar(ToolbarSelectionKind.VIDEO, calls) }
+        composeRule.setContent {
+            var kind by remember { mutableStateOf(ToolbarSelectionKind.VIDEO) }
+            testToolbar(kind, calls, deselectAction = { kind = ToolbarSelectionKind.NONE })
+        }
+        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
+        assertEquals(1, calls["adjust"] ?: 0)
+        composeRule.onNodeWithContentDescription("Deselect").performClick()
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Project tools").performScrollTo().performClick()
-        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
         assertEquals(1, calls["project-tools"] ?: 0)
-        assertEquals(1, calls["adjust"] ?: 0)
-        composeRule.onNodeWithTag("editor_global_toolbar").assertExists()
-        composeRule.onNodeWithTag("editor_clip_toolbar").assertExists()
+        composeRule.onNodeWithTag("editor_more_toolbar").assertExists()
+        composeRule.onNodeWithTag("editor_clip_toolbar").assertDoesNotExist()
     }
 
     @Test fun `editor wrapper routes Project tools separately from actual Adjust panel`() {
@@ -102,11 +115,15 @@ class PhaseZeroToolbarTest {
         vm._state.value = vm.state.value.copy(project = com.apexstudio.app.domain.model.Project("p", "P", 5000L, clips = listOf(clip)), selectedClipId = clip.id)
         val picker = com.apexstudio.app.data.picker.MediaPickerHelper(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         var projectTools = 0
-        composeRule.setContent { EditorBottomToolbarSection(vm.state.value, vm, picker, onProjectVideoTools = { projectTools++ }) }
+        composeRule.setContent {
+            val state by vm.state.collectAsState()
+            EditorBottomToolbarSection(state, vm, picker, onProjectVideoTools = { projectTools++ })
+        }
+        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
+        composeRule.runOnIdle { assertEquals(0, projectTools); assertEquals(true, vm.state.value.adjustmentsPanelOpen) }
+        composeRule.onNodeWithContentDescription("Deselect").performClick()
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Project tools").performScrollTo().performClick()
-        composeRule.runOnIdle { assertEquals(1, projectTools); assertEquals(false, vm.state.value.adjustmentsPanelOpen) }
-        composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(1, projectTools); assertEquals(true, vm.state.value.adjustmentsPanelOpen) }
     }
 
@@ -114,12 +131,21 @@ class PhaseZeroToolbarTest {
     fun `onBeforeToolAction is retained for selected global More and secondary actions`() {
         val calls = mutableMapOf<String, Int>()
         var beforeCount = 0
-        composeRule.setContent { testToolbar(ToolbarSelectionKind.VIDEO, calls) { beforeCount++ } }
+        composeRule.setContent {
+            var kind by remember { mutableStateOf(ToolbarSelectionKind.VIDEO) }
+            testToolbar(kind, calls, beforeAction = { beforeCount++ },
+                deselectAction = { kind = ToolbarSelectionKind.NONE })
+        }
         composeRule.onNodeWithText("Trim").performScrollTo().performClick()
+        // T3: the primary bar is hidden while a clip is selected — pop
+        // back to the primary level before using its Media/More items.
+        composeRule.onNodeWithContentDescription("Deselect").performClick()
         composeRule.onNodeWithText("Media").performClick()
         composeRule.onNodeWithText("More").performClick()
         composeRule.onNodeWithText("Music").performScrollTo().performClick()
-        assertEquals(4, beforeCount)
+        // Trim + Deselect chevron + Media + More + Music each retain the
+        // hook (the chevron's onClick also runs onBeforeToolAction).
+        assertEquals(5, beforeCount)
         assertEquals(1, calls["trim"] ?: 0)
         assertEquals(1, calls["media"] ?: 0)
         assertEquals(1, calls["music"] ?: 0)
@@ -148,13 +174,17 @@ class PhaseZeroToolbarTest {
     }
 
     @Test
-    fun `More expands a scrollable secondary row while primary dock stays visible`() {
+    fun `More replaces the primary dock and back chevron returns to it`() {
+        // T3 (TB-13): More swaps the primary bar out; the back chevron
+        // pops exactly one level back to the primary bar.
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(ToolbarSelectionKind.NONE, calls) }
 
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Media").assertDoesNotExist()
         composeRule.onNodeWithText("Music").performScrollTo().performClick()
         assertEquals(1, calls["music"] ?: 0)
+        composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Text").assertIsDisplayed().performClick()
         assertEquals(1, calls["text"] ?: 0)
     }
@@ -179,7 +209,8 @@ class PhaseZeroToolbarTest {
     private fun testToolbar(
         selectionKind: ToolbarSelectionKind,
         calls: MutableMap<String, Int>,
-        beforeAction: () -> Unit = {}
+        beforeAction: () -> Unit = {},
+        deselectAction: () -> Unit = {}
     ) {
         fun count(name: String) {
             calls[name] = (calls[name] ?: 0) + 1
@@ -219,7 +250,7 @@ class PhaseZeroToolbarTest {
             onEditPack = { count("edit-pack") },
             onScopes = { count("scopes") },
             onBgRemover = { count("bg-remover") },
-            onCollapse = { count("collapse") },
+            onCollapse = { count("collapse"); deselectAction() },
             onSplit = { count("split") },
             onTrim = { count("trim") },
             onMask = { count("mask") },

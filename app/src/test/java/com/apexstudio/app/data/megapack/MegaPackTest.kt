@@ -13,11 +13,14 @@ import org.junit.Test
 
 class MegaPackTest {
 
+    // Floors sit a few presets below the shipped counts so small
+    // catalogue edits don't churn this test; raise a floor when its
+    // category grows materially.
     @Test
     fun catalogueMeetsCategoryFloors() {
         val counts = MegaPack.counts()
-        assertTrue("shakes >= 12", (counts[MegaCategory.SHAKES] ?: 0) >= 12)
-        assertTrue("ccs >= 12", (counts[MegaCategory.CCS] ?: 0) >= 12)
+        assertTrue("shakes >= 40", (counts[MegaCategory.SHAKES] ?: 0) >= 40)
+        assertTrue("ccs >= 40", (counts[MegaCategory.CCS] ?: 0) >= 40)
         assertTrue("effects >= 12", (counts[MegaCategory.EFFECTS] ?: 0) >= 12)
         assertTrue("transitions >= 12", (counts[MegaCategory.TRANSITIONS] ?: 0) >= 12)
         assertTrue("texts >= 8", (counts[MegaCategory.TEXTS] ?: 0) >= 8)

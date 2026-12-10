@@ -90,7 +90,10 @@ class OverlayWiringTest {
             listOf(overlay()), hiddenVideoLayers = emptySet()
         ).single()
         assertNull(config.lutPreset)
-        assertEquals(0f, config.lutIntensity, 0f)
+        // Intensity passes through at the config default (1f); it is
+        // inert because there is no LUT preset and no grade matrix —
+        // the shader's grade block stays disabled.
+        assertEquals(1f, config.lutIntensity, 0f)
         assertNull(config.gradeMatrix)
         assertNull(config.clipAnimation)
     }

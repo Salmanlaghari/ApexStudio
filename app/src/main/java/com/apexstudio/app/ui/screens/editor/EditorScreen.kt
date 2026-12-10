@@ -1850,7 +1850,9 @@ private fun EditorScreenContent(
                 vm = vm,
                 mediaPicker = mediaPicker,
                 horizontalProjectLayout = horizontalProjectLayout,
-                onEffectsWorkspace = { workspaceIsFilters = false; openEffectsWorkspace(false) },
+                // Grouped Effects sheet (Video/Body/Photo/Smart); the
+                // per-clip workspace stays reachable from its Video group.
+                onEffectsWorkspace = { vm.openFxPanel() },
                 onProjectVideoTools = {
                     showVideoPresets = true
                     activateLocalEditorPanel(EditorPanelKey.VIDEO_PRESETS)
@@ -2117,7 +2119,12 @@ private fun EditorScreenContent(
         )
     }
 
-    if (activeEditorPanel == EditorPanelKey.FX) FxPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.FX) FxPanelOverlay(
+        state = state,
+        vm = vm,
+        overlayIsVideo = overlayIsVideo,
+        onOpenClipWorkspace = { workspaceIsFilters = false; openEffectsWorkspace(false) }
+    )
     if (activeEditorPanel == EditorPanelKey.TRANSMISSION) {
         TransmissionTemplatesOverlay(state = state, vm = vm, templates = transmissionTemplates)
     }

@@ -730,6 +730,12 @@ private fun PipOverlayItem(
                         settings = clip.photoEdit,
                         cropActive = false,
                         onCropChange = {},
+                        // Still-overlay grade preview: same OverlayGrade
+                        // values the export consumes (video overlays get
+                        // them via GL above; stills had no preview hook).
+                        gradeLutId = com.apexstudio.app.data.filter.OverlayGrade.lutPresetId(clip),
+                        gradeLutIntensity = com.apexstudio.app.data.filter.OverlayGrade.lutIntensity(clip),
+                        gradeMatrix = com.apexstudio.app.data.filter.OverlayGrade.combinedMatrix(clip),
                         modifier = Modifier.fillMaxSize().graphicsLayer {
                             val crop = clip.videoCrop.sanitized()
                             scaleX = 1f / crop.width

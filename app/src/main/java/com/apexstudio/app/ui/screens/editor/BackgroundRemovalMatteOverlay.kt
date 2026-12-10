@@ -18,11 +18,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.apexstudio.app.data.segmentation.BodyEffectCompositor
 import com.apexstudio.app.data.segmentation.MatteFrameGrabber
 import com.apexstudio.app.data.segmentation.MattePostProcessor
 import com.apexstudio.app.data.segmentation.MatteProvider
 import com.apexstudio.app.data.segmentation.MediaPipeMatteProvider
 import com.apexstudio.app.domain.model.ClipTimeMapping
+import com.apexstudio.app.domain.model.BodyEffectMode
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.sanitized
 import com.apexstudio.app.domain.model.SpeedCurveMath
@@ -94,8 +96,10 @@ fun BackgroundRemovalMatteOverlay(
     // floats the export bake uses (MatteClipBaker), so preview and
     // export edges match by construction.
     val edgeSettings = clip.backgroundRemoval.sanitized()
+    val bodySettings = clip.bodyEffect.sanitized()
     val cutout by produceState<Bitmap?>(
-        null, clip.id, clip.uri, grabKey, provider, edgeSettings.featherPx, edgeSettings.spillSuppression
+        null, clip.id, clip.uri, grabKey, provider, edgeSettings.featherPx,
+        edgeSettings.spillSuppression, bodySettings
     ) {
         val activeProvider = provider
         if (activeProvider == null) {
@@ -128,7 +132,17 @@ fun BackgroundRemovalMatteOverlay(
                         featherPx = edgeSettings.featherPx,
                         spillSuppression = edgeSettings.spillSuppression
                     )
-                    Bitmap.createBitmap(cutPixels, frame.width, frame.height, Bitmap.Config.ARGB_8888)
+                    // Body effect: composite the finished look here
+                    // (same compositor as the export bake) instead of
+                    // showing the raw cutout over the checkerboard.
+                    val displayPixels = if (bodySettings.mode != BodyEffectMode.NONE) {
+                        BodyEffectCompositor.compose(
+                            pixels, cutPixels, frame.width, frame.height, bodySettings
+                        )
+                    } else {
+                        cutPixels
+                    }
+                    Bitmap.createBitmap(displayPixels, frame.width, frame.height, Bitmap.Config.ARGB_8888)
                 } finally {
                     if (!frame.isRecycled) frame.recycle()
                 }
@@ -153,7 +167,9 @@ fun BackgroundRemovalMatteOverlay(
 
     Box(modifier = modifier.fillMaxSize()) {
         if (cutout != null) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            // Checkerboard means "transparent here" — only for the
+            // plain cutout; body-effect composites are opaque.
+            if (bodySettings.mode == BodyEffectMode.NONE) Canvas(modifier = Modifier.fillMaxSize()) {
                 val cell = 24.dp.toPx()
                 val light = Color(0xFF3A3F4E)
                 val dark = Color(0xFF232733)

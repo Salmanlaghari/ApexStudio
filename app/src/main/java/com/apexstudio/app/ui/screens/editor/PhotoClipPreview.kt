@@ -41,6 +41,8 @@ import com.flaviofaria.kenburnsview.KenBurnsView
 import com.flaviofaria.kenburnsview.RandomTransitionGenerator
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.apexstudio.app.data.filter.FilterManifest
+import com.apexstudio.app.data.filter.GradeMatrixPixels
 import com.apexstudio.app.data.filter.LutBitmapCache
 import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.data.filter.LutTexture
@@ -73,7 +75,14 @@ fun PhotoClipPreview(
     modifier: Modifier = Modifier,
     isCoverMode: Boolean = false,
     projectSelectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments(),
-    onImageAspectRatioChange: (Float) -> Unit = {}
+    onImageAspectRatioChange: (Float) -> Unit = {},
+    // Still-overlay grade (OverlayGrade): the LUT + colour matrix the
+    // export bakes into a still-image overlay. Video overlays get it
+    // via Media3 GL; a still is a Compose bitmap, so it is applied
+    // on CPU here — without this the grade showed in export only.
+    gradeLutId: String? = null,
+    gradeLutIntensity: Float = 1f,
+    gradeMatrix: FloatArray? = null
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -151,7 +160,24 @@ fun PhotoClipPreview(
         canvas = com.apexstudio.app.domain.model.PhotoCanvasSettings()
     ) else settings
     val activeLut = lutTexture.takeIf { lutFilterId == settings.filterId && settings.filterId != null }
-    LaunchedEffect(rawBitmap, effectiveSettings, activeLut, projectSelectiveHsl) {
+    // Overlay-grade LUT texture (separate from the photo-edit filter).
+    var gradeLutTexture by remember { mutableStateOf<LutTexture?>(null) }
+    var gradeLutLoadedId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(gradeLutId) {
+        val id = gradeLutId
+        gradeLutLoadedId = id
+        gradeLutTexture = if (id == null) {
+            null
+        } else {
+            FilterManifest.presetById(id)?.let { LutBitmapCache.getOrLoad(context, it) }
+        }
+    }
+    val activeGradeLut = gradeLutTexture.takeIf { gradeLutLoadedId == gradeLutId && gradeLutId != null }
+    val gradeMatrixKey = remember(gradeMatrix) { gradeMatrix?.contentHashCode() }
+    LaunchedEffect(
+        rawBitmap, effectiveSettings, activeLut, projectSelectiveHsl,
+        activeGradeLut, gradeLutIntensity, gradeMatrixKey
+    ) {
         val src = rawBitmap
         try {
             if (src == null) {
@@ -164,9 +190,34 @@ fun PhotoClipPreview(
                 activeRenderSources.add(src)
                 val next = withContext(Dispatchers.Default) {
                     try {
-                        PhotoEditRenderer.applyEdits(
+                        var rendered = PhotoEditRenderer.applyEdits(
                             src, effectiveSettings, activeLut, projectSelectiveHsl
                         )
+                        // Overlay grade, same order as export
+                        // (PipOverlayGlEffect): LUT first, then matrix.
+                        if (activeGradeLut != null && gradeLutIntensity > 0f) {
+                            val graded = LutBitmapCache.applyToBitmap(
+                                rendered, activeGradeLut, gradeLutIntensity
+                            )
+                            if (graded !== rendered && rendered !== src &&
+                                !rendered.isRecycled
+                            ) rendered.recycle()
+                            rendered = graded
+                        }
+                        val matrix = gradeMatrix
+                        if (matrix != null && matrix.size == 20) {
+                            val w = rendered.width
+                            val h = rendered.height
+                            val pixels = IntArray(w * h)
+                            rendered.getPixels(pixels, 0, w, 0, 0, w, h)
+                            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                            out.setPixels(
+                                GradeMatrixPixels.apply(pixels, matrix), 0, w, 0, 0, w, h
+                            )
+                            if (rendered !== src && !rendered.isRecycled) rendered.recycle()
+                            rendered = out
+                        }
+                        rendered
                     } catch (e: Exception) {
                         null
                     }

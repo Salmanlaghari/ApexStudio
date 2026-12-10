@@ -73,7 +73,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
     "Challenge", "Subtitles", "Next", "Draw", "AI", "AR Face",
-    "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack",
+    "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
 )
 

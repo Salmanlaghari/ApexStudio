@@ -109,18 +109,19 @@ class OverlappingTimelineLayersTest {
             )
         }
 
-        compose.onNodeWithText("SELECTED · V1", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("timeline-selection-chip-main", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("timeline-selection-accent-main", useUnmergedTree = true).assertIsDisplayed()
+        // Round-2 (SEL-2): selection is a white border + trim grips —
+        // no SELECTED chip, no top accent bar (CapCut treatment).
+        compose.onNodeWithText("SELECTED · V1", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("timeline-selection-chip-main", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("timeline-selection-accent-main", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("timeline-clip-main", useUnmergedTree = true).assertIsSelected()
-        compose.onNodeWithTag("timeline-selection-chip-pip", useUnmergedTree = true).assertDoesNotExist()
 
         compose.onNodeWithTag("timeline-overlay-clip-pip", useUnmergedTree = true).performClick()
         compose.waitForIdle()
 
-        compose.onNodeWithText("SELECTED · V2", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("timeline-selection-chip-pip", useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithTag("timeline-selection-accent-pip", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("SELECTED · V2", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("timeline-selection-chip-pip", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("timeline-selection-accent-pip", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("timeline-clip-main", useUnmergedTree = true).assertIsNotSelected()
         compose.onNodeWithTag("timeline-overlay-clip-pip", useUnmergedTree = true).assertIsSelected()
     }

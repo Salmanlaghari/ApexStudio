@@ -33,6 +33,25 @@ sealed interface FreezeInsertPlan {
 }
 
 /**
+ * Shared Freeze gate (Kilo, PR #403): the clip bar's enabled state and
+ * [planFreezeInsert]'s rejection must be the SAME predicate — both the
+ * timeline/output edge margin and the source-time edge margin (they
+ * diverge on slow-mo clips, where 150ms of timeline is only 75ms of
+ * source at 0.5x).
+ */
+fun canFreezeAtPlayhead(clips: List<MediaClip>, source: MediaClip, playheadMs: Long): Boolean {
+    if (source.type != ClipType.VIDEO || source.trackIndex != 0) return false
+    val clipStartMs = SpeedCurveMath.timelineStartMsForClip(clips, source)
+    val localMs = playheadMs - clipStartMs
+    if (localMs < FreezeFrameDefaults.MIN_EDGE_MARGIN_MS ||
+        source.effectiveDurationMs() - localMs < FreezeFrameDefaults.MIN_EDGE_MARGIN_MS
+    ) return false
+    val sourceTimeMs = ClipTimeMapping.sourceAtProjectTime(clips, source, playheadMs)
+    return sourceTimeMs >= source.trimStartMs + FreezeFrameDefaults.MIN_EDGE_MARGIN_MS &&
+        sourceTimeMs <= source.trimEndMs - FreezeFrameDefaults.MIN_EDGE_MARGIN_MS
+}
+
+/**
  * Plans a true freeze frame: split the main-track VIDEO clip
  * [sourceClipId] at [playheadMs] and insert an IMAGE clip holding the
  * exact frame displayed at that instant for [freezeDurationMs].
@@ -64,23 +83,12 @@ fun planFreezeInsert(
         return FreezeInsertPlan.Rejected("Freeze frame needs a video clip on the main track.")
     }
     val clipStartMs = SpeedCurveMath.timelineStartMsForClip(clips, source)
-    val clipDurationMs = source.effectiveDurationMs()
-    val localMs = playheadMs - clipStartMs
-    if (localMs < FreezeFrameDefaults.MIN_EDGE_MARGIN_MS ||
-        clipDurationMs - localMs < FreezeFrameDefaults.MIN_EDGE_MARGIN_MS
-    ) {
+    if (!canFreezeAtPlayhead(clips, source, playheadMs)) {
         return FreezeInsertPlan.Rejected(
             "Move the playhead inside the clip to freeze a frame."
         )
     }
     val sourceTimeMs = ClipTimeMapping.sourceAtProjectTime(clips, source, playheadMs)
-    if (sourceTimeMs < source.trimStartMs + FreezeFrameDefaults.MIN_EDGE_MARGIN_MS ||
-        sourceTimeMs > source.trimEndMs - FreezeFrameDefaults.MIN_EDGE_MARGIN_MS
-    ) {
-        return FreezeInsertPlan.Rejected(
-            "Move the playhead inside the clip to freeze a frame."
-        )
-    }
 
     val leftClip = source.copy(trimEndMs = sourceTimeMs)
     val rightClip = source.copy(

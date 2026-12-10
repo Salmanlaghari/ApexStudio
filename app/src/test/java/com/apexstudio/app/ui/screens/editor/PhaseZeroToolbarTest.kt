@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
@@ -206,13 +207,114 @@ class PhaseZeroToolbarTest {
         }
     }
 
+    @Test
+    fun `Freeze shows for main video, dispatches when enabled, hides for overlay`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            testToolbar(ToolbarSelectionKind.VIDEO, calls, freezeEnabled = true)
+        }
+        composeRule.onNodeWithText("Freeze").performScrollTo().performClick()
+        assertEquals(1, calls["freeze"] ?: 0)
+    }
+
+    @Test
+    fun `Freeze renders disabled and does not dispatch when gate is closed`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            testToolbar(ToolbarSelectionKind.VIDEO, calls, freezeEnabled = false)
+        }
+        composeRule.onNodeWithText("Freeze").performScrollTo()
+            .assertIsNotEnabled().performClick()
+        assertEquals(0, calls["freeze"] ?: 0)
+    }
+
+    @Test
+    fun `Freeze is hidden when an overlay is selected`() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            testToolbar(
+                ToolbarSelectionKind.VIDEO, calls,
+                freezeEnabled = true, isOverlaySelected = true
+            )
+        }
+        composeRule.onNodeWithText("Freeze").assertDoesNotExist()
+    }
+
+    @Test
+    fun `editor wrapper enables Freeze from live playhead not stale state mirror`() {
+        val vm = com.apexstudio.app.presentation.viewmodel.EditorViewModel()
+        val clip = com.apexstudio.app.domain.model.MediaClip(
+            "v", "V", "file:///v.mp4", 5000L, trimEndMs = 5000L
+        )
+        vm._state.value = vm.state.value.copy(
+            project = com.apexstudio.app.domain.model.Project(
+                "p", "P", 5000L, clips = listOf(clip)
+            ),
+            selectedClipId = clip.id,
+            // Stale ~10Hz mirror at the clip edge: would disable Freeze
+            // if the wrapper read it instead of the live playhead.
+            playerPositionMs = 0L,
+            currentTimeMs = 0L
+        )
+        vm._playerPosition.value = 2500L
+        val picker = com.apexstudio.app.data.picker.MediaPickerHelper(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext()
+        )
+        composeRule.setContent {
+            val state by vm.state.collectAsState()
+            EditorBottomToolbarSection(state, vm, picker)
+        }
+        composeRule.onNodeWithText("Freeze").performScrollTo().performClick()
+        // No Android context is attached to this VM, so the real freeze
+        // route stops after validation with its unavailable message.
+        // Reaching it proves both the live-playhead gate and onFreeze
+        // wiring in EditorBottomToolbarSection.
+        composeRule.runOnIdle {
+            assertEquals(
+                "Freeze frame is unavailable right now.",
+                vm.state.value.freezeFrameMessage
+            )
+        }
+    }
+
+    @Test
+    fun `editor wrapper disables Freeze from live playhead despite state mirror`() {
+        val vm = com.apexstudio.app.presentation.viewmodel.EditorViewModel()
+        val clip = com.apexstudio.app.domain.model.MediaClip(
+            "v", "V", "file:///v.mp4", 5000L, trimEndMs = 5000L
+        )
+        vm._state.value = vm.state.value.copy(
+            project = com.apexstudio.app.domain.model.Project(
+                "p", "P", 5000L, clips = listOf(clip)
+            ),
+            selectedClipId = clip.id,
+            playerPositionMs = 2500L,
+            currentTimeMs = 2500L
+        )
+        vm._playerPosition.value = 10L
+        val picker = com.apexstudio.app.data.picker.MediaPickerHelper(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext()
+        )
+        composeRule.setContent {
+            val state by vm.state.collectAsState()
+            EditorBottomToolbarSection(state, vm, picker)
+        }
+        composeRule.onNodeWithText("Freeze").performScrollTo()
+            .assertIsNotEnabled().performClick()
+        composeRule.runOnIdle {
+            assertEquals(null, vm.state.value.freezeFrameMessage)
+        }
+    }
+
     /** Explicit test-only callbacks keep every production action wired and observable. */
     @Composable
     private fun testToolbar(
         selectionKind: ToolbarSelectionKind,
         calls: MutableMap<String, Int>,
         beforeAction: () -> Unit = {},
-        deselectAction: () -> Unit = {}
+        deselectAction: () -> Unit = {},
+        freezeEnabled: Boolean = false,
+        isOverlaySelected: Boolean = false
     ) {
         fun count(name: String) {
             calls[name] = (calls[name] ?: 0) + 1
@@ -254,6 +356,9 @@ class PhaseZeroToolbarTest {
             onBgRemover = { count("bg-remover") },
             onCollapse = { count("collapse"); deselectAction() },
             onSplit = { count("split") },
+            onFreeze = { count("freeze") },
+            freezeEnabled = freezeEnabled,
+            isOverlaySelected = isOverlaySelected,
             onTrim = { count("trim") },
             onMask = { count("mask") },
             onDuplicate = { count("duplicate") },

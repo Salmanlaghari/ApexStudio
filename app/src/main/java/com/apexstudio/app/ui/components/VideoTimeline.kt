@@ -3452,6 +3452,15 @@ private fun TimelineVideoLayerRow(
                 Box(
                     modifier = Modifier
                         .offset(x = clipOffsetDp)
+                        // Round-2 (SEL-3): selected overlay draws
+                        // above same-lane neighbours.
+                        .zIndex(
+                            when {
+                                isDragging -> 100f
+                                isSelected || isMultiSelected -> 2f
+                                else -> 1f
+                            }
+                        )
                         // T4 (ZM-9): invisible hit area — at least
                         // 48dp wide even when the true rendered width
                         // is a sliver at low zoom.
@@ -3485,9 +3494,12 @@ private fun TimelineVideoLayerRow(
                                 else if (isDragging) Color(0xFF145363)
                                 else Color(0xFF0D2A3A)
                             )
+                            // Round-2 (SEL-2): white selection border,
+                            // matching the main track; no chip/accent.
                             .border(
-                                width = if (isSelected || isMultiSelected || isDragging) 1.5.dp else 1.dp,
-                                color = if (isSelected) Color(0xFF00A99D)
+                                width = if (isSelected || isMultiSelected || isDragging) 2.5.dp else 1.dp,
+                                color = if (isMultiSelected) EditorPalette.NeonAmber
+                                else if (isSelected) Color.White
                                 else if (isDragging) EditorPalette.NeonCyan
                                 else EditorPalette.NeonCyan.copy(alpha = 0.5f),
                                 shape = RoundedCornerShape(7.dp)
@@ -3600,36 +3612,6 @@ private fun TimelineVideoLayerRow(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.align(Alignment.BottomStart).padding(start = 13.dp, bottom = 2.dp)
                                 .background(Color(0xBB111B28), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp))
-                        if (isSelected) {
-                            Box(
-                                Modifier
-                                    .align(Alignment.TopStart)
-                                    .fillMaxWidth()
-                                    .height(3.dp)
-                                    .background(EditorPalette.NeonCyan)
-                                    .testTag("timeline-selection-accent-${clip.id}")
-                            )
-                            Text(
-                                text = if (clipWidthDp >= 96.dp) "SELECTED · V${clipLayerIndex + 1}" else "V${clipLayerIndex + 1}",
-                                color = Color(0xFF061A22),
-                                fontSize = 7.sp,
-                                fontWeight = FontWeight.Black,
-                                maxLines = 1,
-                                softWrap = false,
-                                modifier = Modifier
-                                    .align(Alignment.TopCenter)
-                                    .padding(top = 5.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(EditorPalette.NeonCyan)
-                                    .border(0.75.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
-                                    .testTag("timeline-selection-chip-${clip.id}")
-                                    .semantics {
-                                        contentDescription = "Selected overlay clip ${clip.name} (V${clipLayerIndex + 1})"
-                                        selected = true
-                                    }
-                                    .padding(horizontal = 5.dp, vertical = 2.dp)
-                            )
-                        }
                         if (clipIsLocked) {
                             Icon(
                                 Icons.Default.Lock,
@@ -4680,7 +4662,16 @@ private fun TimelineVideoTrack(
                             val width = coords.size.width.toFloat()
                             onClipBoundsMeasured(index, pos.x, width)
                         }
-                        .zIndex(if (isBeingDragged) 100f else 1f)
+                        // Round-2 (SEL-3): the selected clip draws
+                        // above its neighbours so its border is never
+                        // covered by an adjacent clip's edge.
+                        .zIndex(
+                            when {
+                                isBeingDragged -> 100f
+                                isSelected || isMultiSelected -> 2f
+                                else -> 1f
+                            }
+                        )
                         .shadow(if (isSelected || isMultiSelected) 7.dp else 0.dp, RoundedCornerShape(7.dp))
                         .graphicsLayer {
                             if (isBeingDragged) {
@@ -4697,11 +4688,15 @@ private fun TimelineVideoTrack(
                             else if (isSelected) Color(0xFF103442)
                             else Color(0xFF0D2636)
                         )
+                        // Round-2 (SEL-2): CapCut selection treatment —
+                        // a thick WHITE border on all four edges, no
+                        // SELECTED chip and no top accent bar. The
+                        // trim grips remain the edge affordance.
                         .border(
-                            width = if (isBeingDragged) 2.5.dp else if (isSelected || isMultiSelected) 2.dp else 1.dp,
+                            width = if (isBeingDragged) 2.5.dp else if (isSelected || isMultiSelected) 2.5.dp else 1.dp,
                             color = if (isBeingDragged) EditorPalette.NeonCyan
                             else if (isMultiSelected) EditorPalette.NeonAmber
-                            else if (isSelected) EditorPalette.NeonCyan
+                            else if (isSelected) Color.White
                             else Color(0xFF178B9B).copy(alpha = 0.75f),
                             shape = RoundedCornerShape(7.dp)
                         )
@@ -4774,37 +4769,6 @@ private fun TimelineVideoTrack(
                             )
                         )
                     )
-
-                    if (isSelected) {
-                        Box(
-                            Modifier
-                                .align(Alignment.TopStart)
-                                .fillMaxWidth()
-                                .height(3.dp)
-                                .background(EditorPalette.NeonCyan)
-                                .testTag("timeline-selection-accent-${clip.id}")
-                        )
-                        Text(
-                            text = if (clipWidth >= 96.dp) "SELECTED · V1" else "V1",
-                            color = Color(0xFF061A22),
-                            fontSize = 7.sp,
-                            fontWeight = FontWeight.Black,
-                            maxLines = 1,
-                            softWrap = false,
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = 5.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(EditorPalette.NeonCyan)
-                                .border(0.75.dp, Color.White.copy(alpha = 0.85f), RoundedCornerShape(4.dp))
-                                .testTag("timeline-selection-chip-${clip.id}")
-                                .semantics {
-                                    contentDescription = "Selected main-track clip ${clip.name} (V1)"
-                                    selected = true
-                                }
-                                .padding(horizontal = 5.dp, vertical = 2.dp)
-                        )
-                    }
 
                     // Persisted source-time looks are visible as colored, labeled range
                     // bands on the clip itself. The strip is decorative and leaves the

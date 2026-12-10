@@ -82,7 +82,8 @@ class TimelineWorkspaceLayoutTest {
 
         composeRule.onNodeWithTag("timeline-trim-start-main", useUnmergedTree = true).assertExists()
         composeRule.onNodeWithTag("timeline-trim-end-main", useUnmergedTree = true).assertExists()
-        composeRule.onNodeWithTag("timeline-selection-accent-main", useUnmergedTree = true).assertExists()
+        // Round-2 (SEL-2): no selection accent bar any more.
+        composeRule.onNodeWithTag("timeline-selection-accent-main", useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

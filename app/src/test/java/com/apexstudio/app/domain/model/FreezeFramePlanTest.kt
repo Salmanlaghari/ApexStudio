@@ -2,6 +2,7 @@ package com.apexstudio.app.domain.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,6 +20,21 @@ class FreezeFramePlanTest {
     private fun success(plan: FreezeInsertPlan): FreezeInsertPlan.Success {
         assertTrue("expected Success but was $plan", plan is FreezeInsertPlan.Success)
         return plan as FreezeInsertPlan.Success
+    }
+
+    @Test
+    fun `canFreezeAtPlayhead applies the source margin on slow-mo clips`() {
+        // Kilo (PR #403): at 0.5x, 150ms of timeline from the edge is
+        // only 75ms of source — inside the timeline margin but inside
+        // the source margin, so Freeze must render disabled.
+        val slow = video("v1", durationMs = 10_000L).copy(speedMultiplier = 0.5f)
+        assertFalse(canFreezeAtPlayhead(listOf(slow), slow, 150L))
+        assertTrue(canFreezeAtPlayhead(listOf(slow), slow, 400L))
+        assertFalse(canFreezeAtPlayhead(listOf(slow), slow, 19_850L))
+        val normal = video("v2")
+        assertFalse(canFreezeAtPlayhead(listOf(normal), normal, 50L))
+        assertTrue(canFreezeAtPlayhead(listOf(normal), normal, 5_000L))
+        assertFalse(canFreezeAtPlayhead(listOf(normal), normal, 9_950L))
     }
 
     @Test

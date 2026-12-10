@@ -67,7 +67,7 @@ data class TextStylePreset(
 }
 
 /**
- * The curated style gallery: 16 hand-designed fixed styles using only
+ * The curated style gallery: 28 hand-designed fixed styles using only
  * bundled OFL font families (core registry keys + `fonts.json`
  * manifest keys). Unlike the combinatorial [TextPresetEngine], every
  * entry here is a distinct, deliberately designed look, and the panel
@@ -297,6 +297,46 @@ object TextStyleGallery {
             shadowColorArgb = 0xFF4A0E20L,
             shadowAngleDeg = 90f, shadowDistanceScale = 1f,
             shadowBlurScale = 1f, shadowOpacity = 0.5f
+        ),
+        TextStylePreset(
+            id = "style_sunset_bold", name = "Sunset Bold",
+            fontFamily = "archivoblack",
+            colorArgb = 0xFFFFFFFFL,
+            gradientStartArgb = 0xFFFFB300L, gradientEndArgb = 0xFFFF5722L,
+            strokeColorArgb = 0xFF4E1000L, strokeWidthScale = 0.7f,
+            shadowColorArgb = 0xFF000000L,
+            shadowAngleDeg = 90f, shadowDistanceScale = 1f,
+            shadowBlurScale = 1f, shadowOpacity = 0.55f,
+            letterSpacingEm = 0.03f
+        ),
+        TextStylePreset(
+            id = "style_mint_fresh", name = "Mint Fresh",
+            fontFamily = "fredoka",
+            colorArgb = 0xFF0B3D2EL,
+            bgArgb = 0xFFB9F6CAL, bgPaddingScale = 1.6f,
+            bgCornerRadiusScale = 2.4f, bgOpacity = 1f,
+            shadowColorArgb = 0xFF1B5E20L,
+            shadowAngleDeg = 90f, shadowDistanceScale = 0.7f,
+            shadowBlurScale = 0.9f, shadowOpacity = 0.4f
+        ),
+        TextStylePreset(
+            id = "style_royal_velvet", name = "Royal Velvet",
+            fontFamily = "cinzel",
+            colorArgb = 0xFFF3E5F5L,
+            strokeColorArgb = 0xFF311B92L, strokeWidthScale = 0.6f,
+            glowColorArgb = 0xFF7C4DFFL, glowBlurScale = 1.4f,
+            shadowColorArgb = 0xFF12002FL,
+            shadowAngleDeg = 90f, shadowDistanceScale = 1f,
+            shadowBlurScale = 1.2f, shadowOpacity = 0.7f,
+            letterSpacingEm = 0.14f
+        ),
+        TextStylePreset(
+            id = "style_typewriter", name = "Typewriter",
+            fontFamily = "worksans", isBold = false,
+            colorArgb = 0xFF212121L,
+            bgArgb = 0xFFF7F1DEL, bgPaddingScale = 1.4f,
+            bgCornerRadiusScale = 0.4f, bgOpacity = 1f,
+            letterSpacingEm = 0.08f, textAlign = "LEFT"
         )
     )
 

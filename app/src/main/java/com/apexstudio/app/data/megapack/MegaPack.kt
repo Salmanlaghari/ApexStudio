@@ -603,7 +603,7 @@ object MegaPack {
         tr("trn_water_drop", "Water Drop", "A water-drop ripple resolves the cut.", "glpro_WaterDrop", 800)
     )
 
-    // ---------- TEXTS (8, styles ship in TextStyleGallery) ----------
+    // ---------- TEXTS (28, styles ship in TextStyleGallery) ----------
 
     private fun txt(id: String, name: String, desc: String, styleId: String) =
         MegaPreset(
@@ -619,10 +619,30 @@ object MegaPack {
         txt("txt_cyber_mono", "Cyber Mono", "Neon pink techno lettering.", "style_cyber_mono"),
         txt("txt_golden_script", "Golden Script", "Flowing gold script for celebrations.", "style_golden_script"),
         txt("txt_ice_block", "Ice Block", "Frozen blue gradient with a crisp white stroke.", "style_ice_block"),
-        txt("txt_candy_bold", "Candy Bold", "Chunky candy letters on a pink pill.", "style_candy_bold")
+        txt("txt_candy_bold", "Candy Bold", "Chunky candy letters on a pink pill.", "style_candy_bold"),
+        txt("txt_neon_glow", "Neon Glow", "Cyan neon tube glow on a dark stroke.", "style_neon_glow"),
+        txt("txt_retro_sunset", "Retro Sunset", "Sunset gradient with a deep purple drop shadow.", "style_retro_sunset"),
+        txt("txt_sticker_pop", "Sticker Pop", "Dark letters on a clean white sticker pill.", "style_sticker_pop"),
+        txt("txt_editorial", "Editorial", "Quiet italic serif, wide tracking, left aligned.", "style_editorial"),
+        txt("txt_chrome", "Chrome", "Metallic silver gradient with a hard outline.", "style_chrome"),
+        txt("txt_bubble_candy", "Bubble Candy", "Bubbly letters on a hot-pink pill.", "style_bubble_candy"),
+        txt("txt_horror_glow", "Horror Glow", "Sickly glow for horror titles and warnings.", "style_horror_glow"),
+        txt("txt_minimal_pill", "Minimal Pill", "Understated small pill for captions and labels.", "style_minimal_pill"),
+        txt("txt_gold_luxury", "Gold Luxury", "Champagne gold for premium titles.", "style_gold_luxury"),
+        txt("txt_comic_pow", "Comic Pow", "Comic-book impact lettering.", "style_comic_pow"),
+        txt("txt_newsprint", "Newsprint", "Inky newspaper headline look.", "style_newsprint"),
+        txt("txt_vaporwave", "Vaporwave", "Vapour-drenched retro-future lettering.", "style_vaporwave"),
+        txt("txt_broadcast", "Broadcast", "Clean lower-third broadcast style.", "style_broadcast"),
+        txt("txt_handwritten", "Handwritten", "Casual hand-written note style.", "style_handwritten"),
+        txt("txt_ice_crystal", "Ice Crystal", "Pale crystalline shimmer.", "style_ice_crystal"),
+        txt("txt_bold_outline", "Bold Outline", "Heavy outline-first block letters.", "style_bold_outline"),
+        txt("txt_sunset_bold", "Sunset Bold", "Bold sunset gradient with a dark stroke.", "style_sunset_bold"),
+        txt("txt_mint_fresh", "Mint Fresh", "Deep green letters on a mint pill.", "style_mint_fresh"),
+        txt("txt_royal_velvet", "Royal Velvet", "Velvet violet glow with wide royal tracking.", "style_royal_velvet"),
+        txt("txt_typewriter", "Typewriter", "Typed ink on a paper label, left aligned.", "style_typewriter")
     )
 
-    // ---------- FRAMES (8 aspect frames) ----------
+    // ---------- FRAMES (25 aspect frames) ----------
 
     private fun frm(id: String, name: String, desc: String, frameId: String) =
         MegaPreset(
@@ -638,7 +658,24 @@ object MegaPack {
         frm("frm_classic", "Classic Frame 4:3", "Old-TV classic frame.", "4:3"),
         frm("frm_portrait", "Portrait Frame 3:4", "Soft portrait frame.", "3:4"),
         frm("frm_album", "Album Frame 5:4", "Photo-album landscape frame.", "5:4"),
-        frm("frm_story", "Story Frame 2:3", "Photo-story portrait frame.", "2:3")
+        frm("frm_story", "Story Frame 2:3", "Photo-story portrait frame.", "2:3"),
+        frm("frm_photo_3_2", "Photo Frame 3:2", "Classic photo landscape frame.", "3:2"),
+        frm("frm_ultrawide", "Ultrawide 21:9", "Phone ultrawide and gaming frame.", "21:9"),
+        frm("frm_tall_9_21", "Tall Frame 9:21", "Extra-tall phone frame.", "9:21"),
+        frm("frm_cinemascope", "Cinemascope 2.39:1", "Anamorphic cinema frame.", "2.39:1"),
+        frm("frm_theatrical", "Theatrical 1.85:1", "Theatrical release frame.", "1.85:1"),
+        frm("frm_wide_2_1", "Wide Frame 2:1", "Modern 18:9-style wide frame.", "2:1"),
+        frm("frm_tall_1_2", "Tall Frame 1:2", "Slim vertical frame.", "1:2"),
+        frm("frm_banner_3_1", "Banner 3:1", "Wide banner frame for headers.", "3:1"),
+        frm("frm_banner_4_1", "Banner 4:1", "Extra-wide banner frame.", "4:1"),
+        frm("frm_photo_7_5", "Photo Frame 7:5", "Print photo landscape frame.", "7:5"),
+        frm("frm_photo_5_7", "Photo Frame 5:7", "Print photo portrait frame.", "5:7"),
+        frm("frm_display_8_5", "Display Frame 8:5", "16:10-style display frame.", "8:5"),
+        frm("frm_tall_5_8", "Tall Frame 5:8", "Tall display portrait frame.", "5:8"),
+        frm("frm_print_6_5", "Print Frame 6:5", "Near-square print frame.", "6:5"),
+        frm("frm_print_5_6", "Print Frame 5:6", "Near-square portrait print frame.", "5:6"),
+        frm("frm_photo_3_5", "Photo Frame 3:5", "Classic portrait photo frame.", "3:5"),
+        frm("frm_photo_5_3", "Photo Frame 5:3", "Classic landscape photo frame.", "5:3")
     )
 
     // ---------- catalogue ----------

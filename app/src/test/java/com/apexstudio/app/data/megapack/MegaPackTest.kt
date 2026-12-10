@@ -21,8 +21,8 @@ class MegaPackTest {
         val counts = MegaPack.counts()
         assertTrue("shakes >= 40", (counts[MegaCategory.SHAKES] ?: 0) >= 40)
         assertTrue("ccs >= 40", (counts[MegaCategory.CCS] ?: 0) >= 40)
-        assertTrue("effects >= 12", (counts[MegaCategory.EFFECTS] ?: 0) >= 12)
-        assertTrue("transitions >= 12", (counts[MegaCategory.TRANSITIONS] ?: 0) >= 12)
+        assertTrue("effects >= 40", (counts[MegaCategory.EFFECTS] ?: 0) >= 40)
+        assertTrue("transitions >= 40", (counts[MegaCategory.TRANSITIONS] ?: 0) >= 40)
         assertTrue("texts >= 8", (counts[MegaCategory.TEXTS] ?: 0) >= 8)
         assertTrue("frames >= 8", (counts[MegaCategory.FRAMES] ?: 0) >= 8)
     }
@@ -50,7 +50,16 @@ class MegaPackTest {
             p.fxId?.let { assertNotNull("fx $it", FxPreset.byId(it)) }
             p.filterAnimationId?.let { assertNotNull("anim $it", FilterAnimationTemplate.byId(it)) }
             p.transitionId?.let { id ->
-                assertNotNull("transition $id", TransitionLibrary.transitions.firstOrNull { it.id == id })
+                // Two real render contracts, mirroring
+                // PackedTransitionGlEffect.supportsTransitionType: the
+                // static builtin library, or a bundled packed shader
+                // (`glpro_<shaderId>`, rendered by GlTransitionAdapterEffect
+                // from the verified assets manifest).
+                val builtin = TransitionLibrary.transitions.firstOrNull { it.id == id }
+                val packed = id.startsWith("glpro_") &&
+                    id.removePrefix("glpro_") in
+                    com.apexstudio.app.data.gl.BundledPackedTransitionIds.all
+                assertTrue("transition $id", builtin != null || packed)
             }
             p.textStyleId?.let { assertNotNull("style $it", TextStyleGallery.find(it)) }
             p.framePresetId?.let { assertNotNull("frame $it", VideoCropPreset.byId(it)) }

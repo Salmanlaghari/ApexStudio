@@ -491,7 +491,7 @@ object MegaPack {
             c = 0.12f, s = 0.30f, shadows = -0.10f, w = -0.25f, tint = 0.40f)
     )
 
-    // ---------- EFFECTS (12 one-tap combos) ----------
+    // ---------- EFFECTS (44 one-tap combos) ----------
 
     private fun fx(id: String, name: String, desc: String, fxId: String, intensity: Float, anim: String? = null) =
         MegaPreset(
@@ -511,10 +511,42 @@ object MegaPack {
         fx("fxp_thermal_scan", "Thermal Scan", "Heat-map false colour, full intensity.", "thermal_vision", 1.0f),
         fx("fxp_comic_dots", "Comic Pop Dots", "Halftone comic dots for playful edits.", "comic_dots", 0.85f),
         fx("fxp_zoom_rush", "Zoom Blur Rush", "Radial zoom blur that ramps up over the clip.", "zoom_blur", 0.9f, "ramp_up"),
-        fx("fxp_sparkle_dust", "Sparkle Dust", "Fine sparkle overlay for celebrations and beauty shots.", "sparkle", 0.8f)
+        fx("fxp_sparkle_dust", "Sparkle Dust", "Fine sparkle overlay for celebrations and beauty shots.", "sparkle", 0.8f),
+        fx("fxp_cinema_grain", "Cinema Grain", "Fine animated film grain over everything.", "film_grain", 0.85f),
+        fx("fxp_analog_glitch", "Analog Glitch", "Tearing analogue glitch with tracking errors.", "glitch", 0.9f),
+        fx("fxp_pixel_crush", "Pixel Crush", "Chunky pixel blocks for retro-game cuts.", "pixelate", 0.9f),
+        fx("fxp_chroma_fringe", "Chroma Fringe", "Colour fringing split around the edges.", "chromatic", 0.85f),
+        fx("fxp_crt_scanlines", "CRT Scanlines", "Old-monitor scanline raster.", "scanlines", 0.8f),
+        fx("fxp_soft_veil", "Soft Focus Veil", "Dreamy soft focus that fades in.", "soft_blur", 0.75f, "fade_in"),
+        fx("fxp_impact_cam", "Impact Cam", "Shader camera shake for hits and drops.", "shake", 0.8f),
+        fx("fxp_strobe_flash", "Strobe Flash", "Hard strobe flashing for high-energy cuts.", "strobe", 0.9f),
+        fx("fxp_flare_wash", "Lens Flare Wash", "Warm lens flare washing across the frame.", "lens_flare", 0.85f),
+        fx("fxp_leak_glow", "Light Leak Glow", "Organic light leak glow in the corners.", "light_leak", 0.85f),
+        fx("fxp_anamorphic", "Anamorphic Streak", "Horizontal anamorphic streaks on highlights.", "anamorphic", 0.85f),
+        fx("fxp_bokeh_veil", "Bokeh Veil", "Soft bokeh discs floating over the shot.", "bokeh_overlay", 0.8f),
+        fx("fxp_sun_beam", "Sun Beam Burst", "Radiant sun beams from the top corner.", "sun_beam", 0.85f),
+        fx("fxp_diffuse_glow", "Diffuse Glow", "Pulsing diffuse glow for dreamy B-roll.", "glow_diffuse", 0.8f, "pulse"),
+        fx("fxp_bad_tv", "Bad TV Signal", "Rolling bars and snowy interference.", "bad_tv", 0.9f),
+        fx("fxp_pixel_sort", "Pixel Sort Melt", "Columns of pixels smear and sort downward.", "pixel_sort", 0.9f),
+        fx("fxp_datamosh", "Datamosh Smear", "Compression smearing that drags motion across cuts.", "datamosh", 0.95f),
+        fx("fxp_rgb_jitterbug", "RGB Jitterbug", "Jittery RGB channel dancing.", "rgb_jitter", 0.9f),
+        fx("fxp_phosphor_crt", "Phosphor CRT", "Green-phosphor terminal glow.", "crt_phosphor", 0.85f),
+        fx("fxp_interlaced", "Interlaced Broadcast", "Interlaced field lines like old broadcast TV.", "interlaced", 0.8f),
+        fx("fxp_digital_dropout", "Digital Dropout", "Blocky digital dropouts and freezes.", "digital_drop", 0.9f),
+        fx("fxp_sepia_grain", "Sepia Grain Film", "Sepia toning with living film grain.", "sepia_grain", 0.85f),
+        fx("fxp_dust_scratches", "Dust & Scratches", "Archive dust, hairs and scratches.", "dust_scratches", 0.8f),
+        fx("fxp_damaged_reel", "Damaged Reel", "Burns, splices and torn sprocket damage.", "film_damage", 0.85f),
+        fx("fxp_bleach_bypass", "Bleach Bypass Look", "Silver-retention contrast, drained colour.", "bleach_bypass", 0.9f),
+        fx("fxp_technicolor_pop", "Technicolor Pop", "Saturated three-strip vintage colour.", "technicolor_strip", 0.85f),
+        fx("fxp_cross_processed", "Cross Processed", "Cross-processed film colour shifts.", "cross_process", 0.85f),
+        fx("fxp_solarize_flash", "Solarize Flash", "Partially inverted solarised tones.", "solarize", 0.9f),
+        fx("fxp_radial_spin", "Radial Spin Blur", "Spin blur that ramps up over the clip.", "radial_blur", 0.85f, "ramp_up"),
+        fx("fxp_miniature", "Miniature Tilt Shift", "Toy-town tilt-shift miniature look.", "tilt_shift", 0.85f),
+        fx("fxp_motion_streaks", "Motion Streaks", "Directional motion streaks on movement.", "motion_streak", 0.85f),
+        fx("fxp_spin_vortex", "Spin Blur Vortex", "Circular spin blur around the centre.", "spin_blur", 0.85f)
     )
 
-    // ---------- TRANSITIONS (12) ----------
+    // ---------- TRANSITIONS (46) ----------
 
     private fun tr(id: String, name: String, desc: String, transitionId: String, dur: Long) =
         MegaPreset(
@@ -534,7 +566,41 @@ object MegaPack {
         tr("trn_pixel_melt", "Pixel Melt", "Blocky pixel dissolve, retro-game energy.", "pixelize", 600),
         tr("trn_warp_bend", "Warp Bend", "Liquid warp bend across the boundary.", "crosswarp", 550),
         tr("trn_wipe_clean", "Wipe Clean", "Crisp rightward wipe for tidy edits.", "wipe_right", 450),
-        tr("trn_slide_push", "Slide Push Up", "Incoming shot pushes the old one up.", "slide_up", 450)
+        tr("trn_slide_push", "Slide Push Up", "Incoming shot pushes the old one up.", "slide_up", 450),
+        tr("trn_cube_turn", "Cube Turn", "The frame turns like a cube face.", "glpro_cube", 700),
+        tr("trn_heart_reveal", "Heart Reveal", "A heart-shaped reveal for romantic cuts.", "glpro_heart", 800),
+        tr("trn_pinwheel", "Pinwheel Spin", "Spinning pinwheel blades sweep the cut.", "glpro_pinwheel", 700),
+        tr("trn_kaleido_turn", "Kaleido Turn", "Kaleidoscope fold between shots.", "glpro_kaleidoscope", 800),
+        tr("trn_morph_melt", "Morph Melt", "One shot morphs and melts into the next.", "glpro_morph", 700),
+        tr("trn_ripple_pass", "Ripple Pass", "A water ripple carries the cut.", "glpro_ripple", 700),
+        tr("trn_wind_blow", "Wind Blow", "The frame blows away like leaves.", "glpro_wind", 600),
+        tr("trn_blinds_sweep", "Blinds Sweep", "Venetian blinds sweep across the cut.", "glpro_windowblinds", 700),
+        tr("trn_chessboard", "Chessboard Flip", "Chequered tiles flip the scene over.", "glpro_chessboard", 700),
+        tr("trn_perlin_cloud", "Perlin Cloud", "Cloudy noise dissolves the boundary.", "glpro_perlin", 900),
+        tr("trn_displacement_warp", "Displacement Warp", "Noise displacement warps one shot into the next.", "glpro_displacement", 600),
+        tr("trn_squeeze_push", "Squeeze Push", "The old shot squeezes out sideways.", "glpro_squeeze", 500),
+        tr("trn_swap_places", "Swap Places", "Both shots slide past each other and swap.", "glpro_swap", 500),
+        tr("trn_burn_away", "Burn Away", "The frame burns away at the edges.", "glpro_burn", 800),
+        tr("trn_circle_open", "Circle Open", "A circle opens onto the next shot.", "glpro_circleopen", 600),
+        tr("trn_crosshatch", "Crosshatch Wipe", "Crosshatched lines wipe the cut.", "glpro_crosshatch", 600),
+        tr("trn_fly_eye", "Fly Eye", "Faceted fly-eye cells flip to the next shot.", "glpro_flyeye", 700),
+        tr("trn_hexagon_mosaic", "Hexagon Mosaic", "Hexagonal cells mosaic across the boundary.", "glpro_hexagonalize", 700),
+        tr("trn_luma_fade", "Luma Fade", "Brightness-driven luma fade between shots.", "glpro_luma", 600),
+        tr("trn_book_flip", "Book Flip", "The frame flips like a book page.", "glpro_BookFlip", 800),
+        tr("trn_bounce_in", "Bounce In", "The next shot bounces in over the old.", "glpro_Bounce", 700),
+        tr("trn_bow_tie", "Bow Tie", "A bow-tie pinch opens the next shot.", "glpro_BowTieHorizontal", 700),
+        tr("trn_circle_crop", "Circle Crop", "A circular crop grows into the next shot.", "glpro_CircleCrop", 600),
+        tr("trn_cross_zoom", "Cross Zoom", "Both shots zoom through each other.", "glpro_CrossZoom", 500),
+        tr("trn_dreamy_zoom", "Dreamy Zoom", "Slow dreamy zoom dissolve.", "glpro_DreamyZoom", 900),
+        tr("trn_film_burn_pass", "Film Burn Pass", "A film burn eats across the cut.", "glpro_FilmBurn", 800),
+        tr("trn_paper_fold", "Paper Fold", "The frame folds like paper.", "glpro_Fold", 700),
+        tr("trn_grid_flip", "Grid Flip", "A grid of tiles flips to the next shot.", "glpro_GridFlip", 700),
+        tr("trn_mosaic_blocks", "Mosaic Blocks", "Blocky mosaic squares resolve the cut.", "glpro_Mosaic", 700),
+        tr("trn_polka_curtain", "Polka Curtain", "Polka-dot curtain circles wipe the scene.", "glpro_PolkaDotsCurtain", 800),
+        tr("trn_radial_sweep", "Radial Sweep", "A radial fan sweeps around the centre.", "glpro_Radial", 600),
+        tr("trn_film_rolls", "Film Rolls", "The frame rolls like a film strip.", "glpro_Rolls", 800),
+        tr("trn_star_wipe", "Star Wipe", "A star shape wipes onto the next shot.", "glpro_StarWipe", 700),
+        tr("trn_water_drop", "Water Drop", "A water-drop ripple resolves the cut.", "glpro_WaterDrop", 800)
     )
 
     // ---------- TEXTS (8, styles ship in TextStyleGallery) ----------

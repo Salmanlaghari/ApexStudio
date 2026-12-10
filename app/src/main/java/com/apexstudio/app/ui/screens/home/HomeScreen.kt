@@ -345,6 +345,15 @@ fun HomeScreen(
         }
     }
 
+    fun openEditorFor(mediaType: ClipType) {
+        val pickerType = if (mediaType == ClipType.IMAGE) {
+            ActivityResultContracts.PickVisualMedia.ImageOnly
+        } else {
+            ActivityResultContracts.PickVisualMedia.VideoOnly
+        }
+        mediaPicker.pickMultipleMedia.launch(PickVisualMediaRequest(pickerType))
+    }
+
     /**
      * Every Home tool tile lands somewhere real. Editor tools reuse the
      * latest saved video project when one exists; otherwise the user picks
@@ -369,15 +378,6 @@ fun HomeScreen(
                 }
             }
         }
-    }
-
-    fun openEditorFor(mediaType: ClipType) {
-        val pickerType = if (mediaType == ClipType.IMAGE) {
-            ActivityResultContracts.PickVisualMedia.ImageOnly
-        } else {
-            ActivityResultContracts.PickVisualMedia.VideoOnly
-        }
-        mediaPicker.pickMultipleMedia.launch(PickVisualMediaRequest(pickerType))
     }
 
     ApexHomeContent(

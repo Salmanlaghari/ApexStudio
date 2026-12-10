@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui.screens.home
 
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import android.content.Intent
@@ -47,6 +48,7 @@ import com.apexstudio.app.data.picker.PreviewStartupLatency
 import com.apexstudio.app.data.picker.persistPickedMediaToAppStorage
 import com.apexstudio.app.data.repository.CorruptProjectStoreException
 import com.apexstudio.app.data.repository.MediaRepository
+import com.apexstudio.app.data.repository.ProjectFileIO
 import com.apexstudio.app.data.repository.ProjectRepository
 import com.apexstudio.app.data.template.ShortsMusicDownloadResult
 import com.apexstudio.app.data.template.ShortsMusicProgress
@@ -112,6 +114,54 @@ fun HomeScreen(
         projectRepo.loadAll().flowOn(Dispatchers.IO).collect { saved ->
             savedProjectIds = saved.mapTo(mutableSetOf()) { it.id }
             projects = resolveHomeProjects(saved, loadFallback = repo::loadProjects)
+        }
+    }
+
+    // ---- .apexproj export / import (Beyond-Nova Phase 2) ----
+    var pendingExportProject by remember { mutableStateOf<Project?>(null) }
+    var projectFileMessage by remember { mutableStateOf<String?>(null) }
+    val exportProjectLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri ->
+        val project = pendingExportProject
+        pendingExportProject = null
+        if (uri != null && project != null) {
+            scope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { ProjectFileIO.writeZip(project, it) }
+                            ?: error("no stream")
+                    }.isSuccess
+                }
+                projectFileMessage = if (ok) {
+                    "Exported '${project.name}' as an .apexproj file. It references " +
+                        "${ProjectFileIO.mediaRefsOf(project).size} media file(s) (media is referenced, not embedded)."
+                } else {
+                    "Export failed — the file could not be written."
+                }
+            }
+        }
+    }
+    val importProjectLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { ProjectFileIO.readZip(it) }
+                    }.getOrNull() ?: ProjectFileIO.ImportResult.Error("The file could not be read")
+                }
+                projectFileMessage = when (result) {
+                    is ProjectFileIO.ImportResult.Ok -> {
+                        runCatching { projectRepo.saveProject(result.project) }
+                        "Imported '${result.project.name}' as a new project. It references " +
+                            "${result.mediaRefs.size} media file(s) — clips whose files are not on this " +
+                            "phone will need their media re-added."
+                    }
+                    is ProjectFileIO.ImportResult.Error -> "Import failed: ${result.reason}"
+                }
+            }
         }
     }
 
@@ -348,6 +398,15 @@ fun HomeScreen(
             projectToRename = project
         },
         onDeleteProject = { projectToDelete = it },
+        onExportProject = { project ->
+            pendingExportProject = project
+            exportProjectLauncher.launch(
+                project.name.replace(Regex("[^A-Za-z0-9 _-]"), "").trim().ifBlank { "project" } + ".apexproj"
+            )
+        },
+        onImportProject = {
+            importProjectLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+        },
         onShowAll = { showAllProjects = !showAllProjects },
         localProfile = localProfile,
         onSaveLocalProfile = { profile -> SettingsPreferences.setLocalCreatorProfile(context, profile) }
@@ -385,6 +444,17 @@ fun HomeScreen(
             text = { Text(errorMessage) },
             confirmButton = {
                 TextButton(onClick = { projectStoreError = null }) { Text("OK") }
+            }
+        )
+    }
+
+    projectFileMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { projectFileMessage = null },
+            title = { Text("Project file") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { projectFileMessage = null }) { Text("OK") }
             }
         )
     }

@@ -71,6 +71,9 @@ fun MegaPackPanel(
     onApply: (MegaPreset) -> String?,
     onApplyFrame: (MegaPreset) -> String?,
     onClose: () -> Unit,
+    onImport: () -> Unit = {},
+    onExport: () -> Unit = {},
+    externalNote: String? = null,
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -162,6 +165,20 @@ fun MegaPackPanel(
             MegaCategory.entries.forEach { cat ->
                 MegaChip("${cat.label} · ${chipCounts[cat] ?: 0}", category == cat) { category = cat }
             }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.material3.TextButton(onClick = onImport) {
+                Text("Import .apexpreset", fontSize = 11.sp)
+            }
+            androidx.compose.material3.TextButton(onClick = onExport) {
+                Text("Export pack", fontSize = 11.sp)
+            }
+        }
+
+        if (externalNote != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(externalNote, color = ApexPalette.NeonPink, fontSize = 11.sp)
         }
 
         Spacer(Modifier.height(8.dp))
@@ -259,6 +276,44 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
         }
     }
 
+    // ---- .apexpreset import/export + user preset store (Phase 2) ----
+    val presetRepo = remember(context) {
+        com.apexstudio.app.data.megapack.UserPresetRepository(context.applicationContext)
+    }
+    var userPresets by remember { mutableStateOf(presetRepo.load()) }
+    var fileNote by remember { mutableStateOf<String?>(null) }
+    val mergedPresets = remember(userPresets) { com.apexstudio.app.data.megapack.UserPresetRepository.merged(userPresets) }
+
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+            }.getOrNull()
+            fileNote = when (val r = com.apexstudio.app.data.megapack.MegaPresetIO.decode(text ?: "")) {
+                is com.apexstudio.app.data.megapack.MegaPresetIO.DecodeResult.Ok -> {
+                    val added = presetRepo.add(r.presets)
+                    userPresets = presetRepo.load()
+                    if (added > 0) "Imported $added preset(s)" else "Those presets are already in your library"
+                }
+                is com.apexstudio.app.data.megapack.MegaPresetIO.DecodeResult.Error -> "Import failed: ${r.reason}"
+            }
+        }
+    }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val ok = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use {
+                    it.write(com.apexstudio.app.data.megapack.MegaPresetIO.encode(mergedPresets).toByteArray(Charsets.UTF_8))
+                } ?: error("no stream")
+            }.isSuccess
+            fileNote = if (ok) "Exported ${mergedPresets.size} presets — share the file anywhere" else "Export failed"
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -268,6 +323,7 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
             MegaPackPanel(
+                presets = mergedPresets,
                 selectedClipName = selectedClip?.name,
                 onApply = { preset -> vm.applyMegaPreset(preset) },
                 onApplyFrame = { preset ->
@@ -284,7 +340,10 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                         else -> "The selected clip changed — reopen and retry"
                     }
                 },
-                onClose = { vm.closeMegaPackPanel() }
+                onClose = { vm.closeMegaPackPanel() },
+                onImport = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
+                onExport = { exportLauncher.launch("apex-mega-pack.apexpreset") },
+                externalNote = fileNote
             )
         }
     }

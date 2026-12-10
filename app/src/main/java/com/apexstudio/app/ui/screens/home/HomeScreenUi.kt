@@ -93,6 +93,8 @@ internal fun ApexHomeContent(
     onOpenProject: (Project) -> Unit,
     onRenameProject: (Project) -> Unit,
     onDeleteProject: (Project) -> Unit,
+    onExportProject: (Project) -> Unit = {},
+    onImportProject: () -> Unit = {},
     onShowAll: () -> Unit,
     onExploreAiTools: () -> Unit = onCreateVideo,
     onExploreShortsTemplates: () -> Unit = {},
@@ -192,6 +194,9 @@ internal fun ApexHomeContent(
                     )
                     if (searchText.isNotBlank()) Text("${filteredProjects.size} matching projects", color = theme.textSecondary, fontSize = 12.sp)
                 }
+                TextButton(onClick = onImportProject, modifier = Modifier.testTag("home-import-project")) {
+                    Text("Import", color = theme.primary, fontWeight = FontWeight.SemiBold)
+                }
                 if (filteredProjects.size > 3 && searchText.isBlank()) {
                     TextButton(onClick = onShowAll, modifier = Modifier.testTag("home-see-all")) {
                         Text(if (showAllProjects) "Show less" else "See all", color = theme.primary, fontWeight = FontWeight.SemiBold)
@@ -211,7 +216,8 @@ internal fun ApexHomeContent(
                     compactPhone = compactPhone,
                     onOpen = { onOpenProject(project) },
                     onRename = { onRenameProject(project) },
-                    onDelete = { onDeleteProject(project) }
+                    onDelete = { onDeleteProject(project) },
+                    onExport = { onExportProject(project) }
                 )
             }
         }
@@ -381,7 +387,7 @@ private fun CreativeWorkspaceHero(onCreate: () -> Unit, compactPhone: Boolean) {
 }
 
 @Composable
-private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: Boolean, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit) {
+private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: Boolean, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onExport: () -> Unit = {}) {
     val theme = ApexThemeTokens.current
     val context = LocalContext.current
     val clip = remember(project.clips) {
@@ -444,6 +450,7 @@ private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: 
                 }
                 DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                     DropdownMenuItem(text = { Text("Rename") }, onClick = { showMenu = false; onRename() }, modifier = Modifier.testTag("home-project-rename-${project.id}"))
+                    DropdownMenuItem(text = { Text("Export .apexproj") }, onClick = { showMenu = false; onExport() }, modifier = Modifier.testTag("home-project-export-${project.id}"))
                     DropdownMenuItem(text = { Text("Delete") }, onClick = { showMenu = false; onDelete() }, modifier = Modifier.testTag("home-project-delete-${project.id}"))
                 }
             }

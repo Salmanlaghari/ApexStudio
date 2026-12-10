@@ -1,29 +1,27 @@
 package com.apexstudio.app.ui.screens.home
 
+import android.app.Activity
 import android.net.Uri
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -39,32 +37,28 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.WindowCompat
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.apexstudio.app.data.text.TextDesignMotionPack
-import com.apexstudio.app.data.text.TextDesignMotionPreset
 import coil.compose.AsyncImage
 import com.apexstudio.app.data.media.VideoThumbnailExtractor
 import com.apexstudio.app.domain.model.ClipType
@@ -78,6 +72,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+/**
+ * Home dashboard (and, with [libraryMode], the Library tab): a light,
+ * scannable surface — hero banner, big New Video / Edit Photo cards, a
+ * quick-tools grid where every tile opens a real feature, and recent
+ * projects as a horizontal thumbnail row. The editor itself stays dark.
+ */
 @Composable
 internal fun ApexHomeContent(
     projects: List<Project>,
@@ -96,16 +96,13 @@ internal fun ApexHomeContent(
     onExportProject: (Project) -> Unit = {},
     onImportProject: () -> Unit = {},
     onShowAll: () -> Unit,
-    onExploreAiTools: () -> Unit = onCreateVideo,
-    onExploreShortsTemplates: () -> Unit = {},
-    onExploreTextStyles: () -> Unit = {},
+    onTool: (HomeTool) -> Unit = {},
+    libraryMode: Boolean = false,
     localProfile: LocalCreatorProfile = LocalCreatorProfile(),
     onSaveLocalProfile: suspend (LocalCreatorProfile) -> Unit = {}
 ) {
-    val theme = ApexThemeTokens.current
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
-    var showCreateChoices by remember { mutableStateOf(false) }
     var showLocalProfile by remember { mutableStateOf(false) }
     var profileNameDraft by remember { mutableStateOf(localProfile.displayName) }
     var profileAvatarDraft by remember { mutableStateOf(localProfile.avatarId) }
@@ -119,10 +116,12 @@ internal fun ApexHomeContent(
                 project.clips.any { it.name.contains(query, ignoreCase = true) }
         }
     }
-    val visibleProjects = if (showAllProjects || searchText.isNotBlank()) filteredProjects else filteredProjects.take(3)
+    val showProjectList = libraryMode || showAllProjects || searchText.isNotBlank()
+
+    HomeLightChromeEffect()
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(theme.bgBase)
+        modifier = Modifier.fillMaxSize().background(HomeLightPalette.background)
     ) {
     val compactPhone = maxWidth < 600.dp
     LazyColumn(
@@ -130,10 +129,9 @@ internal fun ApexHomeContent(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = if (compactPhone) 12.dp else 24.dp),
-            contentPadding = PaddingValues(top = if (compactPhone) 5.dp else 14.dp, bottom = if (compactPhone) 8.dp else 24.dp),
-        verticalArrangement = Arrangement.spacedBy(if (compactPhone) 7.dp else 15.dp)
+            .padding(horizontal = if (compactPhone) 16.dp else 24.dp),
+            contentPadding = PaddingValues(top = 10.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             ApexHomeHeader(
@@ -157,59 +155,90 @@ internal fun ApexHomeContent(
                     onValueChange = onSearchChange,
                     modifier = Modifier.fillMaxWidth().testTag("home-project-search"),
                     singleLine = true,
-                    placeholder = { Text("Search projects", color = theme.textTertiary) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = theme.primary) },
+                    placeholder = { Text("Search projects", color = HomeLightPalette.inkTertiary) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = HomeLightPalette.violet) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = theme.textPrimary,
-                        unfocusedTextColor = theme.textPrimary,
-                        focusedBorderColor = theme.secondary,
-                        unfocusedBorderColor = theme.border,
-                        cursorColor = theme.primary,
-                        focusedContainerColor = theme.bgSurface,
-                        unfocusedContainerColor = theme.bgSurface
+                        focusedTextColor = HomeLightPalette.ink,
+                        unfocusedTextColor = HomeLightPalette.ink,
+                        focusedBorderColor = HomeLightPalette.violet,
+                        unfocusedBorderColor = HomeLightPalette.border,
+                        cursorColor = HomeLightPalette.violet,
+                        focusedContainerColor = HomeLightPalette.surface,
+                        unfocusedContainerColor = HomeLightPalette.surface
                     )
                 )
             }
         }
-        item {
-            CreativeWorkspaceHero(
-                onCreate = { showCreateChoices = true },
-                compactPhone = compactPhone
-            )
-        }
-        item {
-            DashboardQuickActions(
-                onOpenShortsTemplates = onExploreShortsTemplates,
-                onOpenTextStyles = onExploreTextStyles
-            )
+        if (libraryMode) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Library", color = HomeLightPalette.ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        "${filteredProjects.size} project${if (filteredProjects.size == 1) "" else "s"} on this device",
+                        color = HomeLightPalette.inkSecondary,
+                        fontSize = 13.sp
+                    )
+                }
+            }
+        } else {
+            item {
+                HomeHeroBanner(
+                    onOpenCleanHd = { HOME_TOOLS.firstOrNull { it.id == "clean-hd" }?.let(onTool) },
+                    compactPhone = compactPhone
+                )
+            }
+            item {
+                HomeStartCards(
+                    onCreateVideo = onCreateVideo,
+                    onCreatePhoto = onCreatePhoto,
+                    compactPhone = compactPhone
+                )
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Tools",
+                        color = HomeLightPalette.ink,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    HomeToolsGrid(onTool = onTool)
+                }
+            }
         }
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (searchText.isBlank()) "Recent Projects" else "Search results",
-                        color = theme.textPrimary,
-                        fontSize = if (compactPhone) 17.sp else 20.sp,
+                        when {
+                            searchText.isNotBlank() -> "Search results"
+                            libraryMode -> "All projects"
+                            else -> "Recent projects"
+                        },
+                        color = HomeLightPalette.ink,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    if (searchText.isNotBlank()) Text("${filteredProjects.size} matching projects", color = theme.textSecondary, fontSize = 12.sp)
+                    if (searchText.isNotBlank()) {
+                        Text("${filteredProjects.size} matching projects", color = HomeLightPalette.inkSecondary, fontSize = 12.sp)
+                    }
                 }
                 TextButton(onClick = onImportProject, modifier = Modifier.testTag("home-import-project")) {
-                    Text("Import", color = theme.primary, fontWeight = FontWeight.SemiBold)
+                    Text("Import", color = HomeLightPalette.violet, fontWeight = FontWeight.SemiBold)
                 }
-                if (filteredProjects.size > 3 && searchText.isBlank()) {
+                if (!libraryMode && filteredProjects.size > 3 && searchText.isBlank()) {
                     TextButton(onClick = onShowAll, modifier = Modifier.testTag("home-see-all")) {
-                        Text(if (showAllProjects) "Show less" else "See all", color = theme.primary, fontWeight = FontWeight.SemiBold)
+                        Text(if (showAllProjects) "Show less" else "See all", color = HomeLightPalette.violet, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
-        if (visibleProjects.isEmpty()) {
+        if (filteredProjects.isEmpty()) {
             item {
                 HomeEmptyProjects(searching = searchText.isNotBlank())
             }
-        } else {
-            items(visibleProjects, key = { it.id }) { project ->
+        } else if (showProjectList) {
+            items(filteredProjects, key = { it.id }) { project ->
                 HomeProjectCard(
                     project = project,
                     canManage = project.id in savedProjectIds,
@@ -220,9 +249,24 @@ internal fun ApexHomeContent(
                     onExport = { onExportProject(project) }
                 )
             }
-        }
-        item {
-            AiToolsBanner(compactPhone = compactPhone, onOpenAiTools = onExploreAiTools)
+        } else {
+            item {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth().testTag("home-recent-row"),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(filteredProjects.take(10), key = { it.id }) { project ->
+                        HomeRecentProjectCard(
+                            project = project,
+                            canManage = project.id in savedProjectIds,
+                            onOpen = { onOpenProject(project) },
+                            onRename = { onRenameProject(project) },
+                            onDelete = { onDeleteProject(project) },
+                            onExport = { onExportProject(project) }
+                        )
+                    }
+                }
+            }
         }
     }
     }
@@ -259,31 +303,35 @@ internal fun ApexHomeContent(
             }
         )
     }
+}
 
-    if (showCreateChoices) {
-        AlertDialog(
-            onDismissRequest = { showCreateChoices = false },
-            containerColor = theme.bgSurface,
-            title = { Text("Create a new project", color = theme.textPrimary, fontWeight = FontWeight.Bold) },
-            text = { Text("Choose the media you want to start with.", color = theme.textSecondary) },
-            confirmButton = {
-                TextButton(onClick = { showCreateChoices = false; onCreateVideo() }) {
-                    Icon(Icons.Default.Movie, contentDescription = null, tint = theme.secondary)
-                    Spacer(Modifier.width(7.dp))
-                    Text("Video project")
-                }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { showCreateChoices = false; onCreatePhoto() }) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = theme.primary)
-                        Spacer(Modifier.width(5.dp))
-                        Text("Photo project")
-                    }
-                    TextButton(onClick = { showCreateChoices = false }) { Text("Cancel") }
-                }
+/**
+ * Home/Library are light while the rest of the app chrome is dark, so the
+ * status bar needs dark icons and a light background while they are shown.
+ * Restores the dark chrome on dispose (e.g. entering the editor).
+ */
+@Composable
+private fun HomeLightChromeEffect() {
+    val view = LocalView.current
+    val darkChrome = ApexThemeTokens.current
+    DisposableEffect(view, darkChrome) {
+        val window = (view.context as? Activity)?.window
+        if (window != null && !view.isInEditMode) {
+            val insets = WindowCompat.getInsetsController(window, view)
+            window.statusBarColor = HomeLightPalette.background.toArgb()
+            insets.isAppearanceLightStatusBars = true
+            window.navigationBarColor = Color.White.toArgb()
+            insets.isAppearanceLightNavigationBars = true
+        }
+        onDispose {
+            if (window != null && !view.isInEditMode) {
+                val insets = WindowCompat.getInsetsController(window, view)
+                window.statusBarColor = darkChrome.bgBase.toArgb()
+                insets.isAppearanceLightStatusBars = false
+                window.navigationBarColor = darkChrome.bgBase.toArgb()
+                insets.isAppearanceLightNavigationBars = false
             }
-        )
+        }
     }
 }
 
@@ -294,7 +342,6 @@ private fun ApexHomeHeader(
     profile: LocalCreatorProfile,
     onProfile: () -> Unit
 ) {
-    val theme = ApexThemeTokens.current
     Row(
         modifier = Modifier.fillMaxWidth().testTag("dashboard-header"),
         verticalAlignment = Alignment.CenterVertically,
@@ -309,20 +356,20 @@ private fun ApexHomeHeader(
                 quadraticTo(w * .52f, h * .01f, w * .57f, h * .10f)
                 lineTo(w * .96f, h * .88f)
             }
-            drawPath(mark, Brush.linearGradient(listOf(theme.secondary, theme.secondaryGlow, theme.primary)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .18f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-            drawLine(theme.secondary, androidx.compose.ui.geometry.Offset(w * .28f, h * .62f), androidx.compose.ui.geometry.Offset(w * .75f, h * .62f), strokeWidth = w * .14f, cap = StrokeCap.Round)
+            drawPath(mark, Brush.linearGradient(listOf(HomeLightPalette.violet, HomeLightPalette.violet, HomeLightPalette.violet)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .18f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawLine(HomeLightPalette.violet, androidx.compose.ui.geometry.Offset(w * .28f, h * .62f), androidx.compose.ui.geometry.Offset(w * .75f, h * .62f), strokeWidth = w * .14f, cap = StrokeCap.Round)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = theme.textPrimary)) { append("Apex") }
-                    withStyle(SpanStyle(color = theme.secondary)) { append("Studio") }
+                    withStyle(SpanStyle(color = HomeLightPalette.ink)) { append("Apex") }
+                    withStyle(SpanStyle(color = HomeLightPalette.violet)) { append("Studio") }
                 },
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1
             )
-            Text("AI-POWERED VIDEO EDITOR", color = theme.textTertiary, fontSize = 7.sp, letterSpacing = 1.7.sp, maxLines = 1)
+            Text("VIDEO & PHOTO EDITOR", color = HomeLightPalette.inkTertiary, fontSize = 9.sp, letterSpacing = 1.2.sp, maxLines = 1)
         }
         HeaderAction(Icons.Default.Search, "Search projects", onSearch, "dashboard-search")
         HeaderAction(Icons.Default.NotificationsNone, "App notification settings", onNotifications, "dashboard-notifications")
@@ -332,63 +379,18 @@ private fun ApexHomeHeader(
 
 @Composable
 private fun HeaderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit, tag: String) {
-    val theme = ApexThemeTokens.current
     IconButton(
         onClick = onClick,
         modifier = Modifier.size(36.dp).clip(CircleShape).testTag(tag)
     ) {
-        Icon(icon, contentDescription = description, tint = theme.textPrimary, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = description, tint = HomeLightPalette.ink, modifier = Modifier.size(22.dp))
     }
 }
 
-@Composable
-private fun CreativeWorkspaceHero(onCreate: () -> Unit, compactPhone: Boolean) {
-    val theme = ApexThemeTokens.current
-    Box(
-        modifier = Modifier.fillMaxWidth().height(if (compactPhone) 156.dp else 232.dp)
-            .clip(RoundedCornerShape(if (compactPhone) 20.dp else 24.dp))
-            .background(Brush.linearGradient(listOf(theme.bgDeep, theme.secondaryGlow, theme.bgSurface)))
-            .border(1.dp, Brush.linearGradient(listOf(theme.primaryGlow, theme.secondary, theme.primary)), RoundedCornerShape(if (compactPhone) 20.dp else 24.dp))
-            .testTag("dashboard-new-project")
-    ) {
-        Image(
-            painter = painterResource(com.apexstudio.app.R.drawable.apex_home_mountain_hero),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(theme.bgDeep.copy(alpha = .91f), theme.bgDeep.copy(alpha = .57f), theme.bgDeep.copy(alpha = .22f)))))
-        Text("IDEAS\nEDIT\nENHANCE\nSHARE", color = theme.textPrimary.copy(alpha = .60f), fontSize = 7.sp, lineHeight = 12.sp,
-            letterSpacing = 1.4.sp, modifier = Modifier.align(Alignment.TopEnd).padding(top = if (compactPhone) 13.dp else 20.dp, end = 16.dp))
-        Text("A HIGHER\nSTANDARD\nFOR CREATORS", color = theme.textPrimary.copy(alpha = .68f), fontSize = 7.sp,
-            lineHeight = 10.sp, letterSpacing = 1.2.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = if (compactPhone) 12.dp else 18.dp))
-        Column(
-            modifier = Modifier.fillMaxWidth(if (compactPhone) .90f else .84f)
-                .padding(horizontal = if (compactPhone) 12.dp else 20.dp, vertical = if (compactPhone) 10.dp else 19.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compactPhone) 4.dp else 9.dp)
-        ) {
-            Text("Your creative\nworkspace", color = theme.textPrimary, fontSize = if (compactPhone) 21.sp else 27.sp,
-                lineHeight = if (compactPhone) 23.sp else 31.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Turn ideas into incredible videos\nwith the power of AI.", color = theme.textSecondary,
-                fontSize = if (compactPhone) 10.sp else 13.sp, lineHeight = if (compactPhone) 12.sp else 18.sp)
-            Row(
-                modifier = Modifier.padding(top = if (compactPhone) 1.dp else 5.dp).clip(RoundedCornerShape(30.dp))
-                    .background(Brush.horizontalGradient(listOf(theme.primary, theme.secondary)))
-                    .clickable(onClick = onCreate).testTag("home-create-project"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = theme.bgDeep, modifier = Modifier.padding(start = if (compactPhone) 10.dp else 15.dp).size(if (compactPhone) 17.dp else 23.dp))
-                Text("Create new project", color = theme.bgDeep, fontSize = if (compactPhone) 13.sp else 15.sp,
-                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 7.dp, vertical = if (compactPhone) 7.dp else 13.dp))
-                Text("→", color = theme.bgDeep, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(end = if (compactPhone) 10.dp else 16.dp))
-            }
-        }
-    }
-}
 
+/** Shared project thumbnail: extracted video frame, photo, or brand fallback. */
 @Composable
-private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: Boolean, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onExport: () -> Unit = {}) {
-    val theme = ApexThemeTokens.current
+private fun ProjectThumbnail(project: Project, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val clip = remember(project.clips) {
         project.clips.firstOrNull { it.trackIndex == 0 && (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE) }
@@ -406,35 +408,123 @@ private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: 
         clip.type == ClipType.IMAGE -> Uri.parse(clip.uri)
         else -> null
     }
+    Box(modifier.background(HomeLightPalette.surfaceMuted), contentAlignment = Alignment.Center) {
+        when {
+            extractedFrame != null -> androidx.compose.foundation.Image(extractedFrame!!, contentDescription = "Preview of ${project.name}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            imageModel != null -> AsyncImage(model = imageModel, contentDescription = "Preview of ${project.name}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else -> {
+                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(HomeLightPalette.violet, HomeLightPalette.cyanDeep))), contentAlignment = Alignment.Center) {
+                    Icon(if (clip?.type == ClipType.IMAGE) Icons.Default.PhotoLibrary else Icons.Default.VideoLibrary, contentDescription = null, tint = Color.White.copy(alpha = .92f), modifier = Modifier.size(29.dp))
+                }
+            }
+        }
+        Box(Modifier.align(Alignment.BottomEnd).clip(RoundedCornerShape(topStart = 7.dp)).background(HomeLightPalette.ink.copy(alpha = .82f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
+            Text(TimeFormat.msToShort(project.durationMs), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** Rename / Export .apexproj / Delete overflow menu shared by project cards. */
+@Composable
+private fun ProjectManageMenu(
+    project: Project,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onExport: () -> Unit,
+    iconTint: Color = HomeLightPalette.inkSecondary,
+    modifier: Modifier = Modifier
+) {
+    var showMenu by remember(project.id) { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton(onClick = { showMenu = true }, modifier = Modifier.size(34.dp).testTag("home-project-menu-${project.id}")) {
+            Icon(Icons.Default.MoreVert, contentDescription = "More options for ${project.name}", tint = iconTint, modifier = Modifier.size(20.dp))
+        }
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+            DropdownMenuItem(text = { Text("Rename") }, onClick = { showMenu = false; onRename() }, modifier = Modifier.testTag("home-project-rename-${project.id}"))
+            DropdownMenuItem(text = { Text("Export .apexproj") }, onClick = { showMenu = false; onExport() }, modifier = Modifier.testTag("home-project-export-${project.id}"))
+            DropdownMenuItem(text = { Text("Delete") }, onClick = { showMenu = false; onDelete() }, modifier = Modifier.testTag("home-project-delete-${project.id}"))
+        }
+    }
+}
+
+/** Recent-projects row card: big thumbnail, name, edited label, manage menu. */
+@Composable
+private fun HomeRecentProjectCard(
+    project: Project,
+    canManage: Boolean,
+    onOpen: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+    onExport: () -> Unit = {}
+) {
+    Column(
+        modifier = Modifier
+            .width(152.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(HomeLightPalette.surface)
+            .border(1.dp, HomeLightPalette.border, RoundedCornerShape(16.dp))
+            .clickable(onClick = onOpen)
+            .testTag("home-recent-project-${project.id}")
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Box {
+            ProjectThumbnail(
+                project = project,
+                modifier = Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(11.dp))
+            )
+            if (canManage) {
+                ProjectManageMenu(
+                    project = project,
+                    onRename = onRename,
+                    onDelete = onDelete,
+                    onExport = onExport,
+                    iconTint = Color.White,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(HomeLightPalette.ink.copy(alpha = .45f))
+                )
+            }
+        }
+        Text(
+            project.name,
+            color = HomeLightPalette.ink,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            homeEditedLabel(project.lastEditedMs),
+            color = HomeLightPalette.inkSecondary,
+            fontSize = 11.sp,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: Boolean, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onExport: () -> Unit = {}) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(if (compactPhone) 14.dp else 17.dp))
-            .background(theme.bgSurface).border(1.dp, theme.border, RoundedCornerShape(if (compactPhone) 14.dp else 17.dp))
+            .background(HomeLightPalette.surface).border(1.dp, HomeLightPalette.border, RoundedCornerShape(if (compactPhone) 14.dp else 17.dp))
             .clickable(onClick = onOpen).padding(if (compactPhone) 8.dp else 10.dp).testTag("home-recent-project-${project.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.width(if (compactPhone) 96.dp else 118.dp).height(if (compactPhone) 58.dp else 70.dp)
-            .clip(RoundedCornerShape(10.dp)).background(theme.bgElevated), contentAlignment = Alignment.Center) {
-            when {
-                extractedFrame != null -> androidx.compose.foundation.Image(extractedFrame!!, contentDescription = "Preview of ${project.name}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                imageModel != null -> AsyncImage(model = imageModel, contentDescription = "Preview of ${project.name}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                else -> {
-                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(theme.secondaryGlow, theme.primaryGlow))), contentAlignment = Alignment.Center) {
-                        Icon(if (clip?.type == ClipType.IMAGE) Icons.Default.PhotoLibrary else Icons.Default.VideoLibrary, contentDescription = null, tint = theme.textPrimary.copy(alpha = .9f), modifier = Modifier.size(29.dp))
-                    }
-                }
-            }
-            Box(Modifier.align(Alignment.BottomEnd).clip(RoundedCornerShape(topStart = 7.dp)).background(theme.bgDeep.copy(alpha = .82f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
-                Text(TimeFormat.msToShort(project.durationMs), color = theme.textPrimary, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
+        ProjectThumbnail(
+            project = project,
+            modifier = Modifier.width(if (compactPhone) 96.dp else 118.dp)
+                .height(if (compactPhone) 58.dp else 70.dp)
+                .clip(RoundedCornerShape(10.dp))
+        )
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(project.name, color = theme.textPrimary, fontSize = if (compactPhone) 12.sp else 14.sp,
+            Text(project.name, color = HomeLightPalette.ink, fontSize = if (compactPhone) 12.sp else 14.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = theme.textTertiary, modifier = Modifier.size(12.dp))
+                Icon(Icons.Default.Schedule, contentDescription = null, tint = HomeLightPalette.inkTertiary, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(homeEditedLabel(project.lastEditedMs), color = theme.textSecondary, fontSize = if (compactPhone) 9.sp else 10.sp, maxLines = 1)
+                Text(homeEditedLabel(project.lastEditedMs), color = HomeLightPalette.inkSecondary, fontSize = if (compactPhone) 9.sp else 10.sp, maxLines = 1)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -443,26 +533,15 @@ private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: 
             }
         }
         if (canManage) {
-            var showMenu by remember(project.id) { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { showMenu = true }, modifier = Modifier.size(34.dp).testTag("home-project-menu-${project.id}")) {
-                    Icon(Icons.Default.MoreVert, contentDescription = "More options for ${project.name}", tint = theme.textSecondary, modifier = Modifier.size(20.dp))
-                }
-                DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                    DropdownMenuItem(text = { Text("Rename") }, onClick = { showMenu = false; onRename() }, modifier = Modifier.testTag("home-project-rename-${project.id}"))
-                    DropdownMenuItem(text = { Text("Export .apexproj") }, onClick = { showMenu = false; onExport() }, modifier = Modifier.testTag("home-project-export-${project.id}"))
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = { showMenu = false; onDelete() }, modifier = Modifier.testTag("home-project-delete-${project.id}"))
-                }
-            }
+            ProjectManageMenu(project = project, onRename = onRename, onDelete = onDelete, onExport = onExport)
         }
     }
 }
 
 @Composable
 private fun ProjectMetaChip(label: String) {
-    val theme = ApexThemeTokens.current
-    Text(label, color = theme.textSecondary, fontSize = 9.sp, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(theme.bgElevated).padding(horizontal = 7.dp, vertical = 4.dp))
+    Text(label, color = HomeLightPalette.inkSecondary, fontSize = 9.sp, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(HomeLightPalette.surfaceMuted).padding(horizontal = 7.dp, vertical = 4.dp))
 }
 
 private fun homeEditedLabel(lastEditedMs: Long): String {
@@ -478,193 +557,16 @@ private fun homeEditedLabel(lastEditedMs: Long): String {
 
 @Composable
 private fun HomeEmptyProjects(searching: Boolean) {
-    val theme = ApexThemeTokens.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(theme.bgSurface)
-            .border(1.dp, theme.border, RoundedCornerShape(18.dp)).padding(18.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(HomeLightPalette.surface)
+            .border(1.dp, HomeLightPalette.border, RoundedCornerShape(18.dp)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(if (searching) Icons.Default.Search else Icons.Default.Folder, contentDescription = null, tint = theme.secondary)
-        Text(if (searching) "No projects found" else "Your next story starts here", color = theme.textPrimary, fontWeight = FontWeight.Bold)
-        Text(if (searching) "Try another project or clip name." else "Choose a video or photo to start editing.", color = theme.textSecondary, fontSize = 12.sp)
+        Icon(if (searching) Icons.Default.Search else Icons.Default.Folder, contentDescription = null, tint = HomeLightPalette.violet)
+        Text(if (searching) "No projects found" else "Your next story starts here", color = HomeLightPalette.ink, fontWeight = FontWeight.Bold)
+        Text(if (searching) "Try another project or clip name." else "Choose a video or photo to start editing.", color = HomeLightPalette.inkSecondary, fontSize = 12.sp)
     }
 }
-
-@Composable
-internal fun DashboardQuickActions(
-    onOpenShortsTemplates: () -> Unit,
-    onOpenTextStyles: () -> Unit
-) {
-    val theme = ApexThemeTokens.current
-    val fontScale = LocalDensity.current.fontScale
-    val featuredStyle = remember { TextDesignMotionPack.presets.firstOrNull() }
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth().testTag("home-quick-starts")) {
-        val stackCards = maxWidth < 290.dp || fontScale >= 1.45f
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                "TRY A STARTING POINT",
-                color = theme.textTertiary,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
-            )
-            if (stackCards) {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    DashboardQuickStartCard(
-                        title = "Shorts templates",
-                        sample = "Cuts · timing · music",
-                        description = "Browse ready-made edits",
-                        action = "Browse templates →",
-                        icon = Icons.Default.Movie,
-                        accent = theme.secondary,
-                        tag = "home-shorts-templates-entry",
-                        onClick = onOpenShortsTemplates,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    DashboardQuickStartCard(
-                        title = "Text styles",
-                        sample = featuredStyle?.name ?: "Preview styles and motion",
-                        description = "See a look before you apply it",
-                        action = "Preview styles →",
-                        icon = Icons.Default.TextFields,
-                        accent = featuredStyle?.colorArgb?.let { Color(it.toInt()) } ?: theme.primary,
-                        sampleBackground = featuredStyle?.bgArgb?.let { Color(it.toInt()) },
-                        sampleStyle = featuredStyle,
-                        tag = "home-text-styles-entry",
-                        onClick = onOpenTextStyles,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DashboardQuickStartCard(
-                        title = "Shorts templates",
-                        sample = "Cuts · timing · music",
-                        description = "Browse ready-made edits",
-                        action = "Browse templates →",
-                        icon = Icons.Default.Movie,
-                        accent = theme.secondary,
-                        tag = "home-shorts-templates-entry",
-                        onClick = onOpenShortsTemplates,
-                        modifier = Modifier.weight(1f)
-                    )
-                    DashboardQuickStartCard(
-                        title = "Text styles",
-                        sample = featuredStyle?.name ?: "Preview styles and motion",
-                        description = "See a look before you apply it",
-                        action = "Preview styles →",
-                        icon = Icons.Default.TextFields,
-                        accent = featuredStyle?.colorArgb?.let { Color(it.toInt()) } ?: theme.primary,
-                        sampleBackground = featuredStyle?.bgArgb?.let { Color(it.toInt()) },
-                        sampleStyle = featuredStyle,
-                        tag = "home-text-styles-entry",
-                        onClick = onOpenTextStyles,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DashboardQuickStartCard(
-    title: String,
-    sample: String,
-    description: String,
-    action: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accent: Color,
-    tag: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    sampleBackground: Color? = null,
-    sampleStyle: TextDesignMotionPreset? = null
-) {
-    val theme = ApexThemeTokens.current
-    Column(
-        modifier = modifier
-            .heightIn(min = 94.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Brush.linearGradient(listOf(theme.bgElevated, theme.bgSurface)))
-            .border(1.dp, accent.copy(alpha = 0.48f), RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .testTag(tag)
-            .padding(horizontal = 9.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-            Text(title, color = theme.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (sampleStyle == null) {
-            Text(
-                sample,
-                color = accent,
-                fontSize = 9.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(sampleBackground ?: Color.Transparent)
-                    .padding(horizontal = 3.dp, vertical = 1.dp)
-            )
-        } else {
-            Text(
-                "Your title",
-                color = Color(sampleStyle.colorArgb.toInt()),
-                fontSize = (9f * sampleStyle.sizeScale.coerceIn(0.8f, 1.2f)).sp,
-                fontWeight = if (sampleStyle.isBold) FontWeight.Bold else FontWeight.Normal,
-                fontStyle = if (sampleStyle.isItalic) FontStyle.Italic else FontStyle.Normal,
-                fontFamily = when (sampleStyle.fontFamily.lowercase()) {
-                    "serif" -> FontFamily.Serif
-                    "monospace" -> FontFamily.Monospace
-                    else -> FontFamily.SansSerif
-                },
-                letterSpacing = (sampleStyle.letterSpacingEm * 9f).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(sampleBackground ?: theme.bgElevated)
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
-            )
-            Text(sample, color = theme.textSecondary, fontSize = 8.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Text(description, color = theme.textSecondary, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(action, color = accent, fontSize = 9.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun AiToolsBanner(compactPhone: Boolean, onOpenAiTools: () -> Unit) {
-    val theme = ApexThemeTokens.current
-    Row(
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(if (compactPhone) 16.dp else 19.dp))
-            .background(Brush.linearGradient(listOf(theme.bgDeep, theme.secondaryGlow.copy(alpha = .76f), theme.bgSurface)))
-            .border(1.dp, theme.secondary.copy(alpha = .58f), RoundedCornerShape(if (compactPhone) 16.dp else 19.dp))
-            .padding(if (compactPhone) 10.dp else 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (compactPhone) 3.dp else 5.dp)) {
-            Text("✦  CREATE FASTER WITH AI", color = theme.secondary, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-            Text("Explore AI tools in your next edit", color = theme.textPrimary, fontSize = if (compactPhone) 13.sp else 17.sp,
-                fontWeight = FontWeight.Bold, lineHeight = if (compactPhone) 16.sp else 20.sp)
-            TextButton(onClick = onOpenAiTools, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("home-ai-tools-entry")) {
-                Text("Open AI tools  →", color = theme.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-            }
-        }
-        Box(Modifier.size(if (compactPhone) 72.dp else 92.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(62.dp).align(Alignment.CenterStart).graphicsLayer { rotationZ = -9f }.clip(RoundedCornerShape(12.dp)).background(theme.bgElevated))
-            Box(Modifier.size(if (compactPhone) 52.dp else 66.dp).align(Alignment.Center).graphicsLayer { rotationZ = -2f }.clip(RoundedCornerShape(12.dp)).background(theme.secondaryGlow))
-            Image(painterResource(com.apexstudio.app.R.drawable.apex_home_mountain_hero), contentDescription = null, contentScale = ContentScale.Crop,
-                modifier = Modifier.width(if (compactPhone) 46.dp else 58.dp).height(if (compactPhone) 58.dp else 72.dp).align(Alignment.CenterEnd).graphicsLayer { rotationZ = 7f }
-                    .clip(RoundedCornerShape(12.dp)).border(1.dp, theme.primary, RoundedCornerShape(12.dp)))
-        }
-    }
-}
-
 
 @Composable
 internal fun ProfileAvatarAction(profile: LocalCreatorProfile, onClick: () -> Unit) {
@@ -700,12 +602,11 @@ internal fun LocalCreatorProfileDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit
 ) {
-    val theme = ApexThemeTokens.current
     AlertDialog(
         modifier = Modifier.testTag("local-profile-dialog"),
         onDismissRequest = { if (!isSaving) onDismiss() },
-        containerColor = theme.bgSurface,
-        title = { Text("Creator profile", color = theme.textPrimary, fontWeight = FontWeight.Bold) },
+        containerColor = HomeLightPalette.surface,
+        title = { Text("Creator profile", color = HomeLightPalette.ink, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LocalCreatorProfileForm(
@@ -717,7 +618,7 @@ internal fun LocalCreatorProfileDialog(
                 saveError?.let { message ->
                     Text(
                         message,
-                        color = Color(0xFFFF8A80),
+                        color = Color(0xFFC62828),
                         fontSize = 12.sp,
                         modifier = Modifier.testTag("local-profile-save-error")
                     )
@@ -744,11 +645,10 @@ internal fun LocalCreatorProfileForm(
     avatarId: String,
     onAvatarSelected: (String) -> Unit
 ) {
-    val theme = ApexThemeTokens.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             "This profile is stored locally and is not synced by ApexStudio. Android backup or transfer settings may move app data to another device.",
-            color = theme.textSecondary,
+            color = HomeLightPalette.inkSecondary,
             fontSize = 12.sp
         )
         OutlinedTextField(
@@ -758,18 +658,18 @@ internal fun LocalCreatorProfileForm(
             singleLine = true,
             label = { Text("Display name") },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = theme.textPrimary,
-                unfocusedTextColor = theme.textPrimary,
-                focusedBorderColor = theme.secondary,
-                unfocusedBorderColor = theme.border,
-                focusedLabelColor = theme.primary,
-                unfocusedLabelColor = theme.textTertiary,
-                cursorColor = theme.primary,
-                focusedContainerColor = theme.bgElevated,
-                unfocusedContainerColor = theme.bgElevated
+                focusedTextColor = HomeLightPalette.ink,
+                unfocusedTextColor = HomeLightPalette.ink,
+                focusedBorderColor = HomeLightPalette.violet,
+                unfocusedBorderColor = HomeLightPalette.border,
+                focusedLabelColor = HomeLightPalette.violet,
+                unfocusedLabelColor = HomeLightPalette.inkTertiary,
+                cursorColor = HomeLightPalette.violet,
+                focusedContainerColor = HomeLightPalette.surfaceMuted,
+                unfocusedContainerColor = HomeLightPalette.surfaceMuted
             )
         )
-        Text("Avatar color", color = theme.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text("Avatar color", color = HomeLightPalette.inkSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("violet" to "Violet", "cyan" to "Cyan", "amber" to "Amber").forEach { (id, label) ->
                 FilterChip(
@@ -808,7 +708,7 @@ internal suspend fun trySaveLocalCreatorProfile(
 }
 
 private fun profileAvatarColor(avatarId: String): Color = when (avatarId) {
-    "cyan" -> Color(0xFF38D9F5)
-    "amber" -> Color(0xFFFFBB55)
-    else -> Color(0xFFB692FF)
+    "cyan" -> Color(0xFF0E6E8C)
+    "amber" -> Color(0xFFB25E00)
+    else -> Color(0xFF5B2EE5)
 }

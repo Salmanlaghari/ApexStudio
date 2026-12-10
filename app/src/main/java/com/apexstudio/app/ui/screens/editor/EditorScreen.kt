@@ -157,8 +157,22 @@ private fun EditorScreenContent(
         }
         if (entryWorkspace == "audio") vm.openAudioMixer()
     }
+    var showVideoPresets by remember(projectId) { mutableStateOf(false) }
+    var showVideoUpscale by remember(projectId) { mutableStateOf(false) }
     val closeEntryWorkspace: () -> Unit = {
-        if (entryWorkspace == "text-styles") vm.closeTextPanel()
+        // Leaving a Home-tool entry workspace closes its panel too, so the
+        // plain editor underneath is not left with a stale sheet open.
+        when (entryWorkspace) {
+            "text-styles", "captions" -> vm.closeTextPanel()
+            "bg-removal" -> vm.closeBackgroundRemovalPanel()
+            "mega-pack" -> vm.closeMegaPackPanel()
+            "voiceover" -> vm.closeTtsPanel()
+            "music" -> vm.closeMusicLibraryPanel()
+            "beauty" -> vm.closeGpuFilterPanel()
+            "photo-edit" -> vm.closePhotoEditPanel()
+            "clean-hd" -> showVideoPresets = false
+            "hd-enhance" -> showVideoUpscale = false
+        }
         onCloseWorkspace()
     }
     BackHandler(enabled = entryWorkspace != "edit" && entryWorkspace != "ai") {
@@ -327,8 +341,51 @@ private fun EditorScreenContent(
         enabled = entryWorkspace == "ai" && showAiPanel && activeEditorPanel == EditorPanelKey.AI_TOOLS,
         onBack = closeAiPanel
     )
-    var showVideoPresets by remember(projectId) { mutableStateOf(false) }
-    var showVideoUpscale by remember(projectId) { mutableStateOf(false) }
+    // Home dashboard tool entries: land directly in the tool's real panel
+    // on the main-track video clip (or the photo clip for Edit Photo).
+    // Handled once per editor session so returning from Color/Audio does
+    // not reopen a panel the user already closed.
+    var handledHomeEntry by remember(projectId) { mutableStateOf<String?>(null) }
+    LaunchedEffect(entryWorkspace, savedState.project?.id) {
+        val project = savedState.project ?: return@LaunchedEffect
+        if (project.id != projectId || handledHomeEntry == entryWorkspace) return@LaunchedEffect
+        fun selectMainVideoClip() {
+            val clip = project.clips.firstOrNull { it.trackIndex == 0 && it.type == ClipType.VIDEO }
+                ?: project.clips.firstOrNull { it.type == ClipType.VIDEO }
+            if (clip != null && vm.state.value.selectedClipId != clip.id) vm.selectClip(clip.id)
+        }
+        when (entryWorkspace) {
+            "captions" -> { selectMainVideoClip(); vm.openCaptionsPanel() }
+            "bg-removal" -> { selectMainVideoClip(); vm.openBackgroundRemovalPanel() }
+            "mega-pack" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
+            "clean-hd" -> {
+                selectMainVideoClip()
+                showVideoPresets = true
+                activateLocalEditorPanel(EditorPanelKey.VIDEO_PRESETS)
+            }
+            "hd-enhance" -> {
+                selectMainVideoClip()
+                showVideoUpscale = true
+                activateLocalEditorPanel(EditorPanelKey.VIDEO_UPSCALE)
+            }
+            "voiceover" -> vm.openTtsPanel()
+            "music" -> vm.openMusicLibraryPanel()
+            "beauty" -> {
+                selectMainVideoClip()
+                vm.openGpuFilterPanel()
+                // Tab 2 (Color Grading) hosts the Beauty section.
+                vm.setGpuFilterSelectedTab(2)
+            }
+            "photo-edit" -> {
+                val photo = project.clips.firstOrNull { it.trackIndex == 0 && it.type == ClipType.IMAGE }
+                    ?: project.clips.firstOrNull { it.type == ClipType.IMAGE }
+                if (photo != null && vm.state.value.selectedClipId != photo.id) vm.selectClip(photo.id)
+                vm.openPhotoEditPanel()
+            }
+            else -> return@LaunchedEffect
+        }
+        handledHomeEntry = entryWorkspace
+    }
     var showLocalAnalysis by remember { mutableStateOf(false) }
     var showCropPanel by remember { mutableStateOf(false) }
     var isDrawingMode by remember(projectId) { mutableStateOf(false) }

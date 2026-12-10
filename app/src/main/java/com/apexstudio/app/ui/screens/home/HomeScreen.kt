@@ -72,13 +72,13 @@ import java.util.UUID
 @Composable
 fun HomeScreen(
     onProjectOpen: (String) -> Unit,
-    onOpenAiTools: (String) -> Unit = onProjectOpen,
-    onOpenSettings: () -> Unit = {},
-    onExport: () -> Unit = {},
+    // Open the editor on a project with a Home tool entry workspace active.
+    onOpenEditorTool: (projectId: String, entryWorkspace: String) -> Unit = { id, _ -> onProjectOpen(id) },
     shortsTemplateRequestId: String? = null,
     onShortsTemplateRequestConsumed: () -> Unit = {},
     onOpenShortsTemplates: () -> Unit = {},
-    onOpenTextStyles: (String) -> Unit = onProjectOpen
+    onOpenPacks: () -> Unit = {},
+    libraryMode: Boolean = false
 ) {
     val context = LocalContext.current
     val repo = remember { MediaRepository }
@@ -96,8 +96,9 @@ fun HomeScreen(
     var searchOpen by remember { mutableStateOf(false) }
     var searchText by remember { mutableStateOf("") }
     var showAllProjects by remember { mutableStateOf(false) }
-    var openAiToolsAfterCreate by remember { mutableStateOf(false) }
-    var openTextStylesAfterCreate by remember { mutableStateOf(false) }
+    // Entry workspace to activate in the editor once the picked media has
+    // become a project (a Home tool tile, or Edit Photo). Null = plain edit.
+    var pendingEntryWorkspace by remember { mutableStateOf<String?>(null) }
     var activeShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsVideo by remember { mutableStateOf<MediaMetadata?>(null) }
@@ -173,8 +174,7 @@ fun HomeScreen(
 
     val mediaPicker = remember { MediaPickerHelper(context) }
     mediaPicker.registerLaunchers(onCancelled = {
-        openAiToolsAfterCreate = false
-        openTextStylesAfterCreate = false
+        pendingEntryWorkspace = null
         if (activeShortsTemplateId != null) {
             activeShortsTemplateId = null
             onShortsTemplateRequestConsumed()
@@ -276,8 +276,7 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         mediaPicker.pickedMedia.collect { metadataList ->
             if (metadataList.isEmpty()) {
-                openAiToolsAfterCreate = false
-                openTextStylesAfterCreate = false
+                pendingEntryWorkspace = null
                 if (activeShortsTemplateId != null) {
                     activeShortsTemplateId = null
                     onShortsTemplateRequestConsumed()
@@ -326,8 +325,7 @@ fun HomeScreen(
                     projectRepo.saveProject(newProject)
                 } catch (error: CorruptProjectStoreException) {
                     projectStoreError = error.message ?: "Saved projects could not be updated; existing data was preserved."
-                    openAiToolsAfterCreate = false
-                    openTextStylesAfterCreate = false
+                    pendingEntryWorkspace = null
                     return@collect
                 }
                 val selectionTimeMs = firstSelectedVideo?.first?.selectionResultElapsedRealtimeMs
@@ -336,12 +334,10 @@ fun HomeScreen(
                     PreviewStartupLatency.begin(newProject.id, firstVideoClip.id, selectionTimeMs)
                 }
                 CrashMarker.mark(context, "HomeScreen: opening project ${newProject.id}")
-                if (openTextStylesAfterCreate) {
-                    openTextStylesAfterCreate = false
-                    onOpenTextStyles(newProject.id)
-                } else if (openAiToolsAfterCreate) {
-                    openAiToolsAfterCreate = false
-                    onOpenAiTools(newProject.id)
+                val entryWorkspace = pendingEntryWorkspace
+                pendingEntryWorkspace = null
+                if (entryWorkspace != null) {
+                    onOpenEditorTool(newProject.id, entryWorkspace)
                 } else {
                     onProjectOpen(newProject.id)
                 }
@@ -356,6 +352,32 @@ fun HomeScreen(
             ActivityResultContracts.PickVisualMedia.VideoOnly
         }
         mediaPicker.pickMultipleMedia.launch(PickVisualMediaRequest(pickerType))
+    }
+
+    /**
+     * Every Home tool tile lands somewhere real. Editor tools reuse the
+     * latest saved video project when one exists; otherwise the user picks
+     * a video first and the tool panel opens on the new project — never a
+     * dead end.
+     */
+    fun openHomeTool(tool: HomeTool) {
+        when (tool.action) {
+            HomeToolAction.TEMPLATES -> onOpenShortsTemplates()
+            HomeToolAction.PACKS -> onOpenPacks()
+            HomeToolAction.IMPORT_PROJECT -> importProjectLauncher.launch(
+                arrayOf("application/zip", "application/octet-stream")
+            )
+            HomeToolAction.EDITOR_TOOL -> {
+                val entryWorkspace = tool.entryWorkspace ?: return
+                val existingProjectId = latestSavedVideoProjectId(projects, savedProjectIds)
+                if (existingProjectId != null) {
+                    onOpenEditorTool(existingProjectId, entryWorkspace)
+                } else {
+                    pendingEntryWorkspace = entryWorkspace
+                    openEditorFor(ClipType.VIDEO)
+                }
+            }
+        }
     }
 
     ApexHomeContent(
@@ -376,28 +398,18 @@ fun HomeScreen(
                 )
             }
         },
-        onCreateVideo = { openEditorFor(ClipType.VIDEO) },
-        onCreatePhoto = { openEditorFor(ClipType.IMAGE) },
-        onExploreAiTools = {
-            val existingProjectId = latestSavedVideoProjectId(projects, savedProjectIds)
-            if (existingProjectId != null) {
-                onOpenAiTools(existingProjectId)
-            } else {
-                openAiToolsAfterCreate = true
-                openEditorFor(ClipType.VIDEO)
-            }
+        onCreateVideo = {
+            pendingEntryWorkspace = null
+            openEditorFor(ClipType.VIDEO)
         },
-        onExploreShortsTemplates = onOpenShortsTemplates,
-        onExploreTextStyles = {
-            val existingProjectId = latestSavedVideoProjectId(projects, savedProjectIds)
-            if (existingProjectId != null) {
-                onOpenTextStyles(existingProjectId)
-            } else {
-                openAiToolsAfterCreate = false
-                openTextStylesAfterCreate = true
-                openEditorFor(ClipType.VIDEO)
-            }
+        onCreatePhoto = {
+            // Edit Photo: pick a photo, then land in the editor's real
+            // photo-edit panel (crop/adjust/filters) on that photo clip.
+            pendingEntryWorkspace = "photo-edit"
+            openEditorFor(ClipType.IMAGE)
         },
+        onTool = ::openHomeTool,
+        libraryMode = libraryMode,
         onOpenProject = { onProjectOpen(it.id) },
         onRenameProject = { project ->
             renameText = project.name
@@ -411,7 +423,7 @@ fun HomeScreen(
             )
         },
         onImportProject = {
-            importProjectLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+            importProjectLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
         },
         onShowAll = { showAllProjects = !showAllProjects },
         localProfile = localProfile,

@@ -4,9 +4,7 @@ import com.apexstudio.app.domain.model.*
 import com.apexstudio.app.presentation.state.*
 import kotlinx.coroutines.flow.update
 
-fun EditorViewModel.openAdjustmentsPanel() = _state.update {
-    it.copy(adjustmentsPanelOpen = true, adjustmentsCompareMode = false, lutCompareMode = false)
-}
+fun EditorViewModel.openAdjustmentsPanel() = openColourPanel(COLOUR_TAB_ADJUST)
 
 fun EditorViewModel.closeAdjustmentsPanel() {
     _state.update { it.copy(adjustmentsPanelOpen = false, adjustmentsCompareMode = false) }
@@ -218,7 +216,7 @@ fun EditorViewModel.openEditPackPanel() = _state.update { it.copy(editPackPanelO
 fun EditorViewModel.closeEditPackPanel() =
     _state.update { it.copy(editPackPanelOpen = false, freezeFrameMessage = null) }
 
-fun EditorViewModel.openAdjustPackPanel() = _state.update { it.copy(adjustPackPanelOpen = true) }
+fun EditorViewModel.openAdjustPackPanel() = openColourPanel(COLOUR_TAB_PRESETS)
 
 fun EditorViewModel.closeAdjustPackPanel() {
     _state.update { it.copy(adjustPackPanelOpen = false) }

@@ -14,7 +14,9 @@ import kotlinx.coroutines.launch
 
 
 fun EditorViewModel.openFilterPanel() {
-    openGpuFilterPanel()
+    // Round-2 colour panel: Filters tab (GPU panel stays for beauty/
+    // stabilisation via openGpuFilterPanel's own entry points).
+    openColourPanel(COLOUR_TAB_FILTERS)
 }
 
 fun EditorViewModel.closeFilterPanel() = closeGpuFilterPanel()
@@ -341,8 +343,7 @@ private fun EditorViewModel.effectiveProjectLutSettings(
 
 // Professional Color Grading LUTs Panel (GPUImage-powered)
 fun EditorViewModel.openColorGradingLutPanel() {
-    _state.update { it.copy(colorGradingLutPanelOpen = true) }
-    ensureFilterThumbnails()
+    openColourPanel(COLOUR_TAB_FILTERS)
 }
 
 fun EditorViewModel.closeColorGradingLutPanel() = _state.update { it.copy(colorGradingLutPanelOpen = false) }

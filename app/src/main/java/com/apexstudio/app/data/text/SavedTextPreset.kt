@@ -184,9 +184,27 @@ class SavedTextPresetStore(context: Context) {
 
     private val file = File(File(context.filesDir, "text_presets"), "user_text_presets.json")
 
-    fun loadUserPresets(): List<SavedTextPreset> {
+    fun loadUserPresets(): List<SavedTextPreset> = readUserPresets() ?: emptyList()
+
+    /**
+     * Null when a store file exists but cannot be read or decoded.
+     * Mutations must refuse to write in that state: treating an
+     * unreadable store as "empty" and then saving would silently
+     * destroy every preset the user had saved.
+     */
+    private fun readUserPresets(): List<SavedTextPreset>? {
         if (!file.exists()) return emptyList()
-        return decode(runCatching { file.readText() }.getOrDefault(""))
+        val text = runCatching { file.readText() }
+            .onFailure { e ->
+                android.util.Log.e("SavedTextPresetStore", "Failed to read presets", e)
+            }
+            .getOrNull() ?: return null
+        if (text.isBlank()) return emptyList()
+        return decodeOrNull(text).also {
+            if (it == null) {
+                android.util.Log.e("SavedTextPresetStore", "Preset store is unreadable; keeping it untouched")
+            }
+        }
     }
 
     /** Starters first, then the user's own (a user id never shadows a starter). */
@@ -200,7 +218,8 @@ class SavedTextPresetStore(context: Context) {
      */
     fun save(preset: SavedTextPreset): List<SavedTextPreset>? {
         val clean = validated(preset) ?: return null
-        val current = loadUserPresets().filterNot {
+        val stored = readUserPresets() ?: return null
+        val current = stored.filterNot {
             it.id == clean.id || it.name.equals(clean.name, ignoreCase = true)
         }
         val next = current + clean.copy(isStarter = false)
@@ -209,7 +228,8 @@ class SavedTextPresetStore(context: Context) {
     }
 
     fun delete(id: String): List<SavedTextPreset> {
-        val next = loadUserPresets().filterNot { it.id == id }
+        val stored = readUserPresets() ?: return loadAll()
+        val next = stored.filterNot { it.id == id }
         write(next)
         return merged(next)
     }
@@ -217,7 +237,7 @@ class SavedTextPresetStore(context: Context) {
     fun rename(id: String, newName: String): List<SavedTextPreset>? {
         val name = newName.trim()
         if (name.isEmpty()) return null
-        val current = loadUserPresets()
+        val current = readUserPresets() ?: return null
         if (current.none { it.id == id }) return null
         if (current.any { it.id != id && it.name.equals(name, ignoreCase = true) }) return null
         val next = current.map { if (it.id == id) it.copy(name = name) else it }
@@ -232,8 +252,15 @@ class SavedTextPresetStore(context: Context) {
         val tmp = File(file.parentFile, file.name + ".tmp")
         tmp.writeText(encode(presets))
         if (!tmp.renameTo(file)) {
-            file.writeText(tmp.readText())
-            tmp.delete()
+            // Same-directory rename should not fail; if it does, move
+            // via NIO replace instead of rewriting the live file in
+            // place (a failed in-place write would truncate the
+            // store). The temp file is only removed once the move
+            // has succeeded.
+            java.nio.file.Files.move(
+                tmp.toPath(), file.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING
+            )
         }
     }
 
@@ -247,7 +274,10 @@ class SavedTextPresetStore(context: Context) {
             )
 
         /** Lenient decode: malformed entries drop out, the rest survive. */
-        fun decode(text: String): List<SavedTextPreset> {
+        fun decode(text: String): List<SavedTextPreset> = decodeOrNull(text) ?: emptyList()
+
+        /** Null when [text] is not a preset list at all (corrupt store). */
+        fun decodeOrNull(text: String): List<SavedTextPreset>? {
             if (text.isBlank()) return emptyList()
             val parsed = try {
                 json.decodeFromString(
@@ -255,8 +285,7 @@ class SavedTextPresetStore(context: Context) {
                     text
                 )
             } catch (e: Exception) {
-                // Unreadable store = no user presets (starters still ship).
-                return emptyList()
+                return null
             }
             return parsed.mapNotNull { validated(it)?.copy(isStarter = false) }
                 .distinctBy { it.id }

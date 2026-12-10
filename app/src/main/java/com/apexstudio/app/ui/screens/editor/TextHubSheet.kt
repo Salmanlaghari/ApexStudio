@@ -193,7 +193,7 @@ fun TextHubSheet(
                         }
                     }
                     // Keep tile widths even on the short second row.
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) } // pad row to 3 columns for even tile widths
                 }
                 Spacer(Modifier.height(8.dp))
             }

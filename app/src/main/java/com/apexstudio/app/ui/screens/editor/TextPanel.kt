@@ -1776,6 +1776,14 @@ fun TextPanel(
                     fontSize = 10.sp
                 )
                 Spacer(Modifier.height(6.dp))
+                if (selected?.bubbleShape == null) {
+                    Text(
+                        "No bubble applied yet — tap one below, then choose its tail direction here.",
+                        color = ApexThemeTokens.current.textTertiary,
+                        fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
                 if (selected?.bubbleShape != null) {
                     Text(
                         "Tail direction",
@@ -3116,56 +3124,12 @@ private fun Modifier.drawBubbleTile(
         right = size.width - padX, bottom = size.height - padY,
         padX = padX * 0.7f, padY = padY * 0.7f
     )
-    val fill = Color(template.theme.fillArgb.toInt())
-    val outline = Color(template.theme.outlineArgb.toInt())
-    for (pass in 0..1) {
-        for (primitive in primitives) {
-            val color = if (pass == 0) fill else outline
-            val style = if (pass == 0) {
-                androidx.compose.ui.graphics.drawscope.Fill
-            } else {
-                androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
-            }
-            when (primitive) {
-                is com.apexstudio.app.data.text.TextBubble.Primitive.RoundRect ->
-                    drawRoundRect(
-                        color = color,
-                        topLeft = Offset(primitive.left, primitive.top),
-                        size = androidx.compose.ui.geometry.Size(
-                            primitive.right - primitive.left,
-                            primitive.bottom - primitive.top
-                        ),
-                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(primitive.radius),
-                        style = style
-                    )
-                is com.apexstudio.app.data.text.TextBubble.Primitive.Ellipse ->
-                    drawOval(
-                        color = color,
-                        topLeft = Offset(primitive.left, primitive.top),
-                        size = androidx.compose.ui.geometry.Size(
-                            primitive.right - primitive.left,
-                            primitive.bottom - primitive.top
-                        ),
-                        style = style
-                    )
-                is com.apexstudio.app.data.text.TextBubble.Primitive.Circle ->
-                    drawCircle(
-                        color = color,
-                        radius = primitive.radius,
-                        center = Offset(primitive.cx, primitive.cy),
-                        style = style
-                    )
-                is com.apexstudio.app.data.text.TextBubble.Primitive.Polygon -> {
-                    val path = androidx.compose.ui.graphics.Path()
-                    primitive.points.forEachIndexed { index, (x, y) ->
-                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                    }
-                    path.close()
-                    drawPath(path, color, style = style)
-                }
-            }
-        }
-    }
+    drawTextBubblePrimitives(
+        primitives = primitives,
+        fill = Color(template.theme.fillArgb.toInt()),
+        outline = Color(template.theme.outlineArgb.toInt()),
+        outlineWidthPx = 2f
+    )
 }
 
 /**
@@ -3228,6 +3192,7 @@ private fun SavedPresetsTab(
             ),
             modifier = Modifier.weight(1f).testTag("text-preset-name-field")
         )
+        // Rename needs only a name; saving a new look also needs a selected item.
         val canSave = nameField.isNotBlank() && (renamingId != null || selected != null)
         Box(
             modifier = Modifier

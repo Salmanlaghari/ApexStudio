@@ -49,6 +49,18 @@ class TextBubbleAndSavedPresetTest {
         val dots = thought.filterIsInstance<TextBubble.Primitive.Circle>()
         assertEquals(2, dots.size)
         assertTrue(dots.all { it.cy > 160f })
+        // Cloud is a speech shape: pointed tail polygon, no thought dots
+        // trailing below it (dots belong to THOUGHT only).
+        val cloud = TextBubble.primitives(
+            TextBubble.Shape.CLOUD, TextBubble.Tail.BOTTOM_LEFT,
+            100f, 100f, 300f, 160f, 20f, 14f
+        )
+        assertTrue(cloud.any { it is TextBubble.Primitive.Polygon })
+        val cloudNoTail = TextBubble.primitives(
+            TextBubble.Shape.CLOUD, TextBubble.Tail.NONE,
+            100f, 100f, 300f, 160f, 20f, 14f
+        )
+        assertEquals(cloudNoTail.size + 1, cloud.size)
     }
 
     @Test
@@ -61,6 +73,11 @@ class TextBubbleAndSavedPresetTest {
         assertEquals(
             listOf("one", "two three"),
             TextBubble.wrapLines("one\ntwo three", 100f, measure)
+        )
+        // Tabs and repeated spaces split like single spaces.
+        assertEquals(
+            listOf("hello", "world", "again"),
+            TextBubble.wrapLines("hello\tworld   again", 60f, measure)
         )
         // A single long word is kept whole (renderer shrink-to-fit).
         assertEquals(
@@ -108,6 +125,10 @@ class TextBubbleAndSavedPresetTest {
         assertEquals("Look", roundTrip.first().name)
 
         assertTrue(SavedTextPresetStore.decode("not json").isEmpty())
+        // Corrupt store is distinguishable from an empty one, so the
+        // store can refuse to overwrite it (no silent preset loss).
+        assertNull(SavedTextPresetStore.decodeOrNull("not json"))
+        assertEquals(emptyList<SavedTextPreset>(), SavedTextPresetStore.decodeOrNull(""))
         assertTrue(SavedTextPresetStore.decode("").isEmpty())
         assertNull(SavedTextPresetStore.validated(SavedTextPreset(id = "", name = "x")))
         assertNull(SavedTextPresetStore.validated(SavedTextPreset(id = "x", name = "  ")))

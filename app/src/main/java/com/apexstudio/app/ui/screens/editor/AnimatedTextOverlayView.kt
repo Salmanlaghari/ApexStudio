@@ -340,58 +340,12 @@ fun AnimatedTextOverlayView(
                             padX = bubblePadXPx,
                             padY = bubblePadYPx
                         )
-                        val fill = Color((overlay.bubbleColorArgb ?: 0xFFFFFFFFL).toInt())
-                        val outline = Color((overlay.bubbleOutlineArgb ?: 0xFF14181FL).toInt())
-                        val outlineWidth = (containerHeightPx * 0.004f).coerceAtLeast(2f)
-                        // Fill pass, then outline pass (no internal seams).
-                        for (pass in 0..1) {
-                            for (primitive in primitives) {
-                                val color = if (pass == 0) fill else outline
-                                val style = if (pass == 0) {
-                                    androidx.compose.ui.graphics.drawscope.Fill
-                                } else {
-                                    DrawStroke(width = outlineWidth)
-                                }
-                                when (primitive) {
-                                    is com.apexstudio.app.data.text.TextBubble.Primitive.RoundRect ->
-                                        drawRoundRect(
-                                            color = color,
-                                            topLeft = Offset(primitive.left, primitive.top),
-                                            size = Size(
-                                                primitive.right - primitive.left,
-                                                primitive.bottom - primitive.top
-                                            ),
-                                            cornerRadius = CornerRadius(primitive.radius),
-                                            style = style
-                                        )
-                                    is com.apexstudio.app.data.text.TextBubble.Primitive.Ellipse ->
-                                        drawOval(
-                                            color = color,
-                                            topLeft = Offset(primitive.left, primitive.top),
-                                            size = Size(
-                                                primitive.right - primitive.left,
-                                                primitive.bottom - primitive.top
-                                            ),
-                                            style = style
-                                        )
-                                    is com.apexstudio.app.data.text.TextBubble.Primitive.Circle ->
-                                        drawCircle(
-                                            color = color,
-                                            radius = primitive.radius,
-                                            center = Offset(primitive.cx, primitive.cy),
-                                            style = style
-                                        )
-                                    is com.apexstudio.app.data.text.TextBubble.Primitive.Polygon -> {
-                                        val path = Path()
-                                        primitive.points.forEachIndexed { index, (x, y) ->
-                                            if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
-                                        }
-                                        path.close()
-                                        drawPath(path, color, style = style)
-                                    }
-                                }
-                            }
-                        }
+                        drawTextBubblePrimitives(
+                            primitives = primitives,
+                            fill = Color((overlay.bubbleColorArgb ?: 0xFFFFFFFFL).toInt()),
+                            outline = Color((overlay.bubbleOutlineArgb ?: 0xFF14181FL).toInt()),
+                            outlineWidthPx = (containerHeightPx * 0.004f).coerceAtLeast(2f)
+                        )
                     } else Modifier
                 )
                 // A bubble replaces the pill: no clip (the tail must
@@ -420,6 +374,10 @@ fun AnimatedTextOverlayView(
                         else 6.dp * overlay.bgPaddingScale.coerceIn(0f, 3f)
                 )
                 .then(
+                    // Box max = wrap fraction + bubble padding on both
+                    // sides, so the TEXT wraps at exactly
+                    // MAX_BUBBLE_WIDTH_FRACTION of the frame — the same
+                    // maxLineWidth the export sprite renderer uses.
                     if (bubbleShape != null) Modifier.widthIn(
                         max = containerWidth *
                             com.apexstudio.app.data.text.TextBubble.MAX_BUBBLE_WIDTH_FRACTION +
@@ -480,10 +438,13 @@ fun AnimatedTextOverlayView(
                     textAlign = when {
                         bubbleShape != null ->
                             androidx.compose.ui.text.style.TextAlign.Center
+                        // Absolute Left/Right, not Start/End: the
+                        // export renderer uses Paint.Align.LEFT/RIGHT,
+                        // so RTL locales must not flip preview vs export.
                         overlay.textAlign.equals("LEFT", ignoreCase = true) ->
-                            androidx.compose.ui.text.style.TextAlign.Start
+                            androidx.compose.ui.text.style.TextAlign.Left
                         overlay.textAlign.equals("RIGHT", ignoreCase = true) ->
-                            androidx.compose.ui.text.style.TextAlign.End
+                            androidx.compose.ui.text.style.TextAlign.Right
                         else -> androidx.compose.ui.text.style.TextAlign.Center
                     }
                 ),
@@ -496,5 +457,70 @@ fun AnimatedTextOverlayView(
 
         // Keep selection to a simple outline. Text editing, size, duplicate and delete actions
         // live in the editor dock/panel instead of covering the title and video preview.
+    }
+}
+
+/**
+ * Shared Compose rendering of [com.apexstudio.app.data.text.TextBubble]
+ * primitives — used by the live preview above and by the Bubbles tab
+ * template tiles, so geometry changes land in one place. (The export
+ * sprite renderer has its own adapter only because it draws to an
+ * android.graphics.Canvas instead of a Compose DrawScope; both feed
+ * on the same primitive list.)
+ */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTextBubblePrimitives(
+    primitives: List<com.apexstudio.app.data.text.TextBubble.Primitive>,
+    fill: Color,
+    outline: Color,
+    outlineWidthPx: Float
+) {
+    // Fill pass, then outline pass (no internal seams on unions).
+    for (pass in 0..1) {
+        for (primitive in primitives) {
+            val color = if (pass == 0) fill else outline
+            val style = if (pass == 0) {
+                androidx.compose.ui.graphics.drawscope.Fill
+            } else {
+                DrawStroke(width = outlineWidthPx)
+            }
+            when (primitive) {
+                is com.apexstudio.app.data.text.TextBubble.Primitive.RoundRect ->
+                    drawRoundRect(
+                        color = color,
+                        topLeft = Offset(primitive.left, primitive.top),
+                        size = Size(
+                            primitive.right - primitive.left,
+                            primitive.bottom - primitive.top
+                        ),
+                        cornerRadius = CornerRadius(primitive.radius),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Ellipse ->
+                    drawOval(
+                        color = color,
+                        topLeft = Offset(primitive.left, primitive.top),
+                        size = Size(
+                            primitive.right - primitive.left,
+                            primitive.bottom - primitive.top
+                        ),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Circle ->
+                    drawCircle(
+                        color = color,
+                        radius = primitive.radius,
+                        center = Offset(primitive.cx, primitive.cy),
+                        style = style
+                    )
+                is com.apexstudio.app.data.text.TextBubble.Primitive.Polygon -> {
+                    val path = Path()
+                    primitive.points.forEachIndexed { index, (x, y) ->
+                        if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    path.close()
+                    drawPath(path, color, style = style)
+                }
+            }
+        }
     }
 }

@@ -161,7 +161,9 @@ object TextBubble {
                     val by = cy + sin(angle) * h * 0.40f
                     out += Primitive.Circle(bx, by, minOf(w, h) * 0.20f)
                 }
-                out += thoughtDots(tail, l, t, r, b, tailLen)
+                // A cloud is a speech shape: pointed tail, not the
+                // trailing thought dots (those belong to THOUGHT).
+                out += tailPolygon(tail, l, t, r, b, tailLen)
             }
             Shape.THOUGHT -> {
                 out += Primitive.Ellipse(l, t, r, b)
@@ -270,7 +272,7 @@ object TextBubble {
         if (text.isEmpty()) return listOf("")
         val lines = mutableListOf<String>()
         for (paragraph in text.split("\n")) {
-            val words = paragraph.split(" ").filter { it.isNotEmpty() }
+            val words = paragraph.split(Regex("\\s+")).filter { it.isNotEmpty() }
             if (words.isEmpty()) {
                 lines += ""
                 continue

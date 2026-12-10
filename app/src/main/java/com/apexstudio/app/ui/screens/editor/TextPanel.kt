@@ -663,7 +663,7 @@ fun TextPanel(
                         TextFeatureCard("Font") {
 
 
-                // Numerical Font Size Control with - and + buttons and slider (CapCut style)
+                // Numerical font size control with - and + buttons and slider
                 val currentSizeSp = (20f * selected.sizeScale).toInt()
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -865,7 +865,7 @@ fun TextPanel(
 
                 Spacer(Modifier.height(8.dp))
 
-                // Text colour swatches (CapCut popular colors)
+                // Text colour swatches
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Color",
@@ -1546,6 +1546,29 @@ fun TextPanel(
                     fontSize = 10.sp
                 )
                 Spacer(Modifier.height(6.dp))
+                // Featured: the 28 Texts presets (same catalogue the
+                // Mega Pack Texts category applies), design-accurate.
+                Text(
+                    "Featured text styles  ·  ${TextStyleGallery.styles.size}",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(4.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("text-featured-styles")
+                ) {
+                    items(TextStyleGallery.styles, key = { it.id }) { style ->
+                        TextStyleSampleCard(
+                            preset = style,
+                            isSelected = selected?.presetId == style.id,
+                            tag = "text-featured-${style.id}",
+                            onClick = { onApplyStyleGallery(style) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.fillMaxWidth().testTag("text-template-categories")
@@ -1592,12 +1615,11 @@ fun TextPanel(
                         )
                     }
                 }
-                // INTEGRATION POINT (animated banner pack lane): when
-                // the banner pack browser lands, its entry belongs
-                // here under the template grid, opening the pack
-                // browser; until then the 28 Mega Pack Texts presets
-                // remain reachable from the Mega Pack panel and their
-                // styles are in the Effects tab gallery.
+                // INTEGRATION POINT (animated banner pack lane, PR
+                // #404 at time of writing): when the banner pack
+                // merges, its browser entry belongs here under the
+                // template grid; the 28 Texts presets are the
+                // Featured row above and also stay in Mega Pack.
             }
 
             TextPanelTab.EFFECTS -> {

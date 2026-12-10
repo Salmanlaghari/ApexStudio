@@ -59,7 +59,7 @@ internal fun textOverlayOutlineStyle(
     )
 
 /**
- * Professional CapCut-style interactive, draggable, resizable, and animated text overlay.
+ * Professional interactive, draggable, resizable, and animated text overlay.
  *
  * Animation state comes from [TextAnimEngine] — the same math the
  * export path ([TextOverlayGlEffect]) uses, so the live preview and
@@ -474,8 +474,18 @@ fun AnimatedTextOverlayView(
                     brush = gradientBrush,
                     shadow = shadow,
                     letterSpacing = textLetterSpacing,
-                    textAlign = if (bubbleShape != null)
-                        androidx.compose.ui.text.style.TextAlign.Center else null
+                    // Bubble words centre inside the shape; plain text
+                    // keeps the overlay's own alignment (same mapping
+                    // the export sprite renderer uses).
+                    textAlign = when {
+                        bubbleShape != null ->
+                            androidx.compose.ui.text.style.TextAlign.Center
+                        overlay.textAlign.equals("LEFT", ignoreCase = true) ->
+                            androidx.compose.ui.text.style.TextAlign.Start
+                        overlay.textAlign.equals("RIGHT", ignoreCase = true) ->
+                            androidx.compose.ui.text.style.TextAlign.End
+                        else -> androidx.compose.ui.text.style.TextAlign.Center
+                    }
                 ),
                 softWrap = bubbleShape != null,
                 maxLines = if (bubbleShape != null) 4 else 2,

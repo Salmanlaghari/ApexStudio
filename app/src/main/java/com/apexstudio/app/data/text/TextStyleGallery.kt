@@ -220,6 +220,83 @@ object TextStyleGallery {
             colorArgb = 0xFFFFFFFFL,
             strokeColorArgb = 0xFF000000L, strokeWidthScale = 3f,
             letterSpacingEm = 0.03f
+        ),
+        // ---- Mega Pack v1 additions (Beyond-Nova Phase 1): 8 originals ----
+        TextStylePreset(
+            id = "style_midnight_neon", name = "Midnight Neon",
+            fontFamily = "audiowide",
+            colorArgb = 0xFFBFF6FFL,
+            strokeColorArgb = 0xFF02131AL, strokeWidthScale = 1.2f,
+            glowColorArgb = 0xFF00B8D4L, glowBlurScale = 1.8f,
+            letterSpacingEm = 0.05f
+        ),
+        TextStylePreset(
+            id = "style_paper_cut", name = "Paper Cut",
+            fontFamily = "caveat",
+            colorArgb = 0xFF4E342EL,
+            bgArgb = 0xFFFFF3E0L, bgPaddingScale = 1.4f,
+            bgCornerRadiusScale = 0.5f, bgOpacity = 1f,
+            shadowColorArgb = 0xFF000000L,
+            shadowAngleDeg = 75f, shadowDistanceScale = 0.7f,
+            shadowBlurScale = 0.8f, shadowOpacity = 0.3f
+        ),
+        TextStylePreset(
+            id = "style_brutalist", name = "Brutalist Block",
+            fontFamily = "archivoblack", isBold = false,
+            colorArgb = 0xFFFFFFFFL,
+            strokeColorArgb = 0xFF111111L, strokeWidthScale = 1.6f,
+            shadowColorArgb = 0xFF111111L,
+            shadowAngleDeg = 135f, shadowDistanceScale = 2.2f,
+            shadowBlurScale = 0f, shadowOpacity = 1f,
+            letterSpacingEm = 0.01f
+        ),
+        TextStylePreset(
+            id = "style_soft_serif", name = "Soft Serif",
+            fontFamily = "zillazlab", isBold = false, isItalic = true,
+            colorArgb = 0xFFF7EFE3L,
+            shadowColorArgb = 0xFF2B2118L,
+            shadowAngleDeg = 90f, shadowDistanceScale = 0.8f,
+            shadowBlurScale = 1.4f, shadowOpacity = 0.45f,
+            letterSpacingEm = 0.08f
+        ),
+        TextStylePreset(
+            id = "style_cyber_mono", name = "Cyber Mono",
+            fontFamily = "monoton", isBold = false,
+            colorArgb = 0xFFFFE3F3L,
+            strokeColorArgb = 0xFF2A0A1EL, strokeWidthScale = 0.8f,
+            glowColorArgb = 0xFFFF2E88L, glowBlurScale = 1.5f,
+            letterSpacingEm = 0.1f
+        ),
+        TextStylePreset(
+            id = "style_golden_script", name = "Golden Script",
+            fontFamily = "caveat",
+            colorArgb = 0xFFFFD54FL,
+            gradientStartArgb = 0xFFFFECB3L, gradientEndArgb = 0xFFFF8F00L,
+            shadowColorArgb = 0xFF3E2723L,
+            shadowAngleDeg = 100f, shadowDistanceScale = 1.1f,
+            shadowBlurScale = 1.1f, shadowOpacity = 0.65f
+        ),
+        TextStylePreset(
+            id = "style_ice_block", name = "Ice Block",
+            fontFamily = "russoone",
+            colorArgb = 0xFFFFFFFFL,
+            gradientStartArgb = 0xFFE1F5FEL, gradientEndArgb = 0xFF29B6F6L,
+            strokeColorArgb = 0xFFFFFFFFL, strokeWidthScale = 0.7f,
+            shadowColorArgb = 0xFF0D2B3EL,
+            shadowAngleDeg = 90f, shadowDistanceScale = 1.2f,
+            shadowBlurScale = 1f, shadowOpacity = 0.7f,
+            letterSpacingEm = 0.04f
+        ),
+        TextStylePreset(
+            id = "style_candy_bold", name = "Candy Bold",
+            fontFamily = "baloo2",
+            colorArgb = 0xFFFFFFFFL,
+            bgArgb = 0xFFFF5C8AL, bgPaddingScale = 1.7f,
+            bgCornerRadiusScale = 2.6f, bgOpacity = 1f,
+            strokeColorArgb = 0xFF7A1030L, strokeWidthScale = 0.9f,
+            shadowColorArgb = 0xFF4A0E20L,
+            shadowAngleDeg = 90f, shadowDistanceScale = 1f,
+            shadowBlurScale = 1f, shadowOpacity = 0.5f
         )
     )
 

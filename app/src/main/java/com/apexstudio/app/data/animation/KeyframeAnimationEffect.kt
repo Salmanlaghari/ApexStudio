@@ -42,8 +42,18 @@ class KeyframeAnimationEffect(
         val track = trackProvider()
         val sharedClip = sharedVideoClipProvider?.invoke()
         val hasSharedKeys = sharedClip?.animationKeyframeTimes()?.isNotEmpty() == true
-        return if (!hasSharedKeys && track.isEmpty()) emptyList()
-        else listOf(KeyframeGlEffect(track, sharedClip.takeIf { hasSharedKeys }, timeMsAtPresentationTimeUs))
+        val hasClipAnimation = sharedClip?.hasClipAnimation() == true
+        return if (!hasSharedKeys && !hasClipAnimation && track.isEmpty()) emptyList()
+        else listOf(
+            KeyframeGlEffect(
+                track,
+                // Keep the shared clip whenever it carries ANY animation
+                // input (typed keys or a preset selection): dropping it
+                // here would silently drop the preset from the render.
+                sharedClip.takeIf { hasSharedKeys || hasClipAnimation },
+                timeMsAtPresentationTimeUs
+            )
+        )
     }
 
     @UnstableApi
@@ -182,11 +192,66 @@ class KeyframeAnimationEffect(
                     keyframe.curve == com.apexstudio.app.domain.model.KeyframeCurve.SPRING ||
                     keyframe.curve == com.apexstudio.app.domain.model.KeyframeCurve.OVERSHOOT
             }
-            return if (sharedClip != null && !legacyOnlyCurve) {
+            val base = if (sharedClip != null && !legacyOnlyCurve) {
                 sampleSharedAtPresentationTimeUs(sharedClip, presentationTimeUs, timeMsAtPresentationTimeUs)
             } else {
                 sampleAtPresentationTimeUs(track, presentationTimeUs, timeMsAtPresentationTimeUs)
             }
+            // Wave 4C: fixed-preset clip animation composes ON TOP of the
+            // base sample, identically on both branches. The preset's own
+            // curves (SPRING / OVERSHOOT / …) must never feed the branch
+            // decision above — composition-after-branch is what keeps
+            // preview and export in lockstep.
+            val preset = sharedClip?.let { sampleClipAnimation(it, base.timeMs) }
+            return if (preset != null) composeClipAnimation(base, preset) else base
+        }
+
+        /**
+         * Sample the clip's fixed-preset animation (Wave 4C) at
+         * project-global [timeMs]. Returns null when the time is outside
+         * every preset window — sub-tracks clamp to their endpoints, so
+         * sampling outside a window would freeze the end pose over the
+         * rest of the clip instead of contributing identity.
+         */
+        internal fun sampleClipAnimation(
+            clip: SharedVideoClip,
+            timeMs: Long
+        ): AnimatedTransform? {
+            val settings = clip.clipAnimation?.takeIf { it.hasAnyPreset } ?: return null
+            val subTracks = ClipAnimationPresets.createSubTracks(settings, clip.inMs, clip.outMs)
+            for ((track, window) in subTracks) {
+                if (timeMs in window) return track.interpolateAt(timeMs)
+            }
+            return null
+        }
+
+        /**
+         * Compose a preset sample over a base (user-keyframe) sample:
+         * translations and rotation add, scale / opacity / volume
+         * multiply (presets are authored around identity 1f), opacity
+         * clamped to 0..1. effectIntensity / filterIntensity / saturation
+         * stay at the base values — this effect's shader does not
+         * consume them from the transform, and presets never pin
+         * saturation, so the base sample is authoritative for all three.
+         */
+        internal fun composeClipAnimation(
+            base: KeyframeAnimationSample,
+            preset: AnimatedTransform
+        ): KeyframeAnimationSample {
+            val b = base.transform
+            return base.copy(
+                transform = AnimatedTransform(
+                    translateX = b.translateX + preset.translateX,
+                    translateY = b.translateY + preset.translateY,
+                    scale = b.scale * preset.scale,
+                    rotationDeg = b.rotationDeg + preset.rotationDeg,
+                    opacity = (b.opacity * preset.opacity).coerceIn(0f, 1f),
+                    volume = b.volume * preset.volume,
+                    effectIntensity = b.effectIntensity,
+                    filterIntensity = b.filterIntensity,
+                    saturation = b.saturation
+                )
+            )
         }
 
         /** Saturation matrix in OpenGL column-major order; alpha is multiplied separately. */

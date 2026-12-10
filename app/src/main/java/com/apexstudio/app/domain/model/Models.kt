@@ -177,6 +177,51 @@ fun WorkspaceEffect.isActiveAtSourceTime(sourceTimeMs: Long): Boolean =
     startMs >= 0L && endMs > startMs && sourceTimeMs >= startMs && sourceTimeMs < endMs &&
         hasValidParameters() && intensity > 0f
 
+/**
+ * Declarative clip animation (Wave 4C): a fixed, deterministic preset
+ * chosen in the Animation panel — CapCut-style In / Out / Combo.
+ *
+ * Only the *selection* is stored, never generated keyframes: the render
+ * path (`KeyframeAnimationEffect`) materialises the preset from these
+ * values on every frame, anchored to the clip's current timeline edges,
+ * so trims, moves and speed changes keep the animation glued to the
+ * clip head/tail with no stored-track rewriting. Presets live on their
+ * own layer — applying or clearing one never touches the user's
+ * manually authored [MediaClip.keyframes].
+ *
+ * Preset ids are `AnimationPresetType.name` strings for In/Out and
+ * stable snake_case ids for Combo (see `ClipAnimationPresets` in
+ * data.animation); this layer must not import data.animation, so ids
+ * stay plain strings here. At most one of the three slots is non-null.
+ * Null (the default) preserves pre-feature projects unchanged.
+ */
+@Serializable
+data class ClipAnimationSettings(
+    val inPreset: String? = null,
+    val outPreset: String? = null,
+    val comboPreset: String? = null,
+    val durationMs: Long = 1_000L,
+    val intensity: Float = 1f
+) {
+    val hasAnyPreset: Boolean
+        get() = inPreset != null || outPreset != null || comboPreset != null
+
+    /**
+     * Enforce the single-preset invariant declared above: if several
+     * slots are set (hand-edited or legacy JSON), keep only the
+     * highest-priority one — In > Out > Combo, the same priority the
+     * render path (`ClipAnimationPresets.createSubTracks`) and the
+     * preset panel use when reading the slots. The write path
+     * (`applyClipAnimation`) only ever sets one slot; this is the
+     * model-level backstop for persisted data it never saw.
+     */
+    fun normalized(): ClipAnimationSettings = when {
+        inPreset != null -> copy(outPreset = null, comboPreset = null)
+        outPreset != null -> copy(comboPreset = null)
+        else -> this
+    }
+}
+
 @Serializable
 data class MediaClip(
     val id: String,
@@ -252,6 +297,11 @@ data class MediaClip(
     // translate / scale / rotation / opacity on every preview frame
     // and bakes the same into the exported video.
     val keyframes: KeyframeTrack = KeyframeTrack(),
+    // Fixed-preset clip animation (In / Out / Combo) — a separate layer
+    // from [keyframes]: evaluated on top of the user keyframe sample in
+    // the shared preview/export GL effect. Null in older project JSONs
+    // deserialises as "no animation", preserving their rendering.
+    val clipAnimation: ClipAnimationSettings? = null,
     // Caption / title overlays attached to this clip. Each overlay
     // carries its own text, style, and a normalised (0..1) anchor
     // inside the video frame so the preview (Compose layer) and the

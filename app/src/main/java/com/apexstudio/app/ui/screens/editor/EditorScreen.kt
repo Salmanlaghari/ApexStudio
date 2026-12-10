@@ -983,7 +983,7 @@ private fun EditorScreenContent(
             globalFxBinding?.createEffect()?.let(::add)
             addAll(projectColorEffects)
             val hasSharedAnimation = sharedPreviewClip?.let {
-                it.animationKeyframeTimes().isNotEmpty()
+                it.animationKeyframeTimes().isNotEmpty() || it.hasClipAnimation()
             } == true
             if ((selectedKeyframes != null && !selectedKeyframes.isEmpty()) || hasSharedAnimation) {
                 val trackRef = arrayOf(selectedKeyframes)
@@ -1198,7 +1198,9 @@ private fun EditorScreenContent(
                     }
                 }
                 globalFxBinding?.createEffect()?.let(::add)
-                if (!clip.keyframes.isEmpty() || shared?.animationKeyframeTimes()?.isNotEmpty() == true) {
+                if (!clip.keyframes.isEmpty() || shared?.animationKeyframeTimes()?.isNotEmpty() == true ||
+                    shared?.hasClipAnimation() == true
+                ) {
                     add(com.apexstudio.app.data.animation.KeyframeAnimationEffect(
                         trackProvider = { clip.keyframes },
                         timeMsAtPresentationTimeUs = projectTimeAtPresentationTimeUs,
@@ -1350,6 +1352,28 @@ private fun EditorScreenContent(
             val lastFrameMs = (projectTransitionPlan.durationMs - 1L).coerceAtLeast(0L)
             player.seekTo(state.playerPositionMs.coerceIn(0L, lastFrameMs))
             if (state.isPlaying) player.play() else player.pause()
+            // A CompositionPlayer whose GL graph stalls never raises a
+            // PlaybackException — it simply never renders. Bound the wait for
+            // its first frame; on timeout fail over to the source player
+            // exactly like a player error does, instead of holding the
+            // decoder/GL resources (and the preview) hostage forever.
+            val firstFrameRendered = kotlinx.coroutines.withTimeoutOrNull(
+                PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS
+            ) {
+                snapshotFlow { transitionPreviewReady }.first { it }
+            }
+            if (firstFrameRendered == null && transitionPreviewPlayer === player) {
+                Log.e("EditorScreen", "Transition preview timed out waiting for first frame; using source player")
+                runCatching { player.release() }
+                transitionPreviewReady = false
+                transitionPreviewFailed = true
+                transitionPreviewPlayer = null
+                vm.setPreviewOnlyError("Transition preview is unavailable on this device; export still renders the transition.")
+            }
+        } catch (cancelled: CancellationException) {
+            // Effect restarts (plan/effects changed) must not run the
+            // failure failover below on their way out.
+            throw cancelled
         } catch (error: Exception) {
             Log.e("EditorScreen", "Transition preview composition failed; using source player", error)
             runCatching { player.release() }
@@ -2169,6 +2193,7 @@ private fun EditorScreenContent(
         openEffectsWorkspace(true)
     })
     if (activeEditorPanel == EditorPanelKey.ADJUST_PACK) AdjustPackPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.MEGA_PACK) MegaPackPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COLOR_SCOPES) ColorScopesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.BG_REMOVER) BgRemoverPanelOverlay(state = state, vm = vm)
     // Workstream E (PR-A): per-clip Background removal preview matte.

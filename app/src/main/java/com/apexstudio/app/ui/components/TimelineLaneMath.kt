@@ -14,6 +14,19 @@ import com.apexstudio.app.domain.model.MediaClip
  * so the visual stack can never diverge from the rendered stack.
  */
 
+/**
+ * Saturating Long addition for millisecond math (Kilo review, PR #387):
+ * project files are untrusted input, so start/span values near
+ * [Long.MAX_VALUE] must clamp instead of wrapping negative.
+ * (TimelineSnapMath's saturatedAdd is private to that file, hence a
+ * local copy here.)
+ */
+private fun saturatedAddMs(a: Long, b: Long): Long = when {
+    b > 0L && a > Long.MAX_VALUE - b -> Long.MAX_VALUE
+    b < 0L && a < Long.MIN_VALUE - b -> Long.MIN_VALUE
+    else -> a + b
+}
+
 /** One visual overlay lane: every clip sharing a [trackIndex]. */
 data class OverlayLaneRow(
     val trackIndex: Int,
@@ -74,7 +87,7 @@ fun clampOverlayMove(
     // would cross — even when the final interval itself would land
     // clear past the neighbour.
     return if (proposed > currentStartMs) {
-        val currentEnd = currentStartMs + spanMs
+        val currentEnd = saturatedAddMs(currentStartMs, spanMs)
         val stop = neighbours
             .filter { it.startMs >= currentEnd }
             .minOfOrNull { (it.startMs - spanMs).coerceAtLeast(0L) }

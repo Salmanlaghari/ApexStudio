@@ -217,6 +217,20 @@ class EditorViewModel(
         _previewFrameGeneration.update { it + 1L }
     }
 
+    /**
+     * Source id whose preview effect graph the first-frame stall watchdog
+     * disabled after a timeout: the preview renders that source raw (no
+     * effects) until the binding moves to another source or the user retries.
+     * Null = no fallback active.
+     */
+    private val _previewRawFallbackSourceId = MutableStateFlow<String?>(null)
+    internal val previewRawFallbackSourceId: StateFlow<String?> =
+        _previewRawFallbackSourceId.asStateFlow()
+
+    internal fun setPreviewRawFallbackSourceId(sourceId: String?) {
+        _previewRawFallbackSourceId.value = sourceId
+    }
+
     /** Current live playhead (ms) — the authoritative "now" for user actions (split / trim / keyframe). */
     internal fun livePlayheadMs(): Long = _playerPosition.value
 

@@ -33,7 +33,7 @@ class ScreenshotClipToolbarTest {
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun premiumDockFitsAllEightRealToolsWithoutHorizontalClippingAt320dp() {
+    fun premiumDockFitsAllSevenRealToolsWithoutHorizontalClippingAt320dp() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent {
             Box(Modifier.width(320.dp)) { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
@@ -44,7 +44,7 @@ class ScreenshotClipToolbarTest {
         assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
         assertTrue("More must not be clipped at the right edge", bounds.last().right <= 320f)
         listOf("Media" to "media", "Audio" to "device-audio", "Text" to "text",
-            "Stickers" to "stickers", "FX" to "effects", "Filters" to "filters").forEach { (label, action) ->
+            "FX" to "effects", "Captions" to "captions").forEach { (label, action) ->
             composeRule.onNodeWithText(label).performClick()
             assertEquals("$label must keep its real callback", 1, calls[action])
         }
@@ -73,7 +73,7 @@ class ScreenshotClipToolbarTest {
         // the global dock is hidden, not stacked below the clip bar.
         // ("Filters" is excluded: the video clip bar has its own Filters
         // item, so the label legitimately exists at this level.)
-        listOf("Media", "Audio", "Text", "Overlay", "Stickers", "FX", "More")
+        listOf("Media", "Audio", "Text", "Overlay", "Captions", "FX", "More")
             .forEach { label ->
                 assertTrue("Global dock hidden while a clip is selected: $label",
                     composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isEmpty())

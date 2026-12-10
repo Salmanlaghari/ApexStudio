@@ -65,7 +65,9 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Transform
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.DropdownMenu
@@ -174,20 +176,31 @@ import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
 internal const val TIMELINE_RULER_HEIGHT_DP = 24 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
 internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 52
-/** T4 (LN-2): one row per overlay trackIndex, 40dp tall (4dp pad + 32dp filmstrip + 4dp pad). */
-internal const val OVERLAY_LAYER_HEIGHT_DP = 40
-/** Visible diameter of the compact add-overlay button in an overlay lane. */
-internal const val ADD_OVERLAY_BUTTON_SIZE_DP = 28
-internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 32
-internal const val OVERLAY_CLIP_HEIGHT_DP = 32
-/** Height of the always-available empty overlay add-lane (LN-10). */
-internal const val EMPTY_OVERLAY_LANE_HEIGHT_DP = 40
-internal const val AUDIO_LANE_ROW_HEIGHT_DP = 36
-internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 30
-/** T4 (LN-2): text/sticker/FX lane row heights. */
-internal const val TEXT_LANE_ROW_HEIGHT_DP = 28
-internal const val STICKER_LANE_ROW_HEIGHT_DP = 28
-internal const val FX_LANE_HEIGHT_DP = 28
+/**
+ * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
+ * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
+ * chrome, tight spacing — reclaimed height goes to the preview via
+ * compactTimelineHeight. Old -> new: overlay row 40 -> 36 (filmstrip
+ * 32 -> 28), text/sticker/FX rows 28 -> 24, audio row 36 -> 32 (item
+ * 30 -> 26), inter-lane gap 10 -> 4. Main track stays 52 (prominent).
+ */
+internal const val TIMELINE_LANE_GAP_DP = 4
+/** Slim "+ Add audio/text/overlay" row height (reference layout). */
+internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 26
+/** One row per overlay trackIndex, 36dp tall (4dp pad + 28dp filmstrip + 4dp pad). */
+internal const val OVERLAY_LAYER_HEIGHT_DP = 36
+internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 28
+internal const val OVERLAY_CLIP_HEIGHT_DP = 28
+/** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */
+internal const val TIMELINE_ADD_TILE_WIDTH_DP = 40
+/** Gap between an add tile and the nearest main-track clip edge. */
+internal const val TIMELINE_ADD_TILE_GAP_DP = 6
+internal const val AUDIO_LANE_ROW_HEIGHT_DP = 32
+internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 26
+/** Slim text/sticker/FX lane row heights (round-2 redesign). */
+internal const val TEXT_LANE_ROW_HEIGHT_DP = 24
+internal const val STICKER_LANE_ROW_HEIGHT_DP = 24
+internal const val FX_LANE_HEIGHT_DP = 24
 private const val SOURCE_WAVEFORM_SPACING_DP = 10
 private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 6 // 6 (was 10): preview-space rebalance, Prince 10 Dec 2026
 private const val SOURCE_WAVEFORM_HEIGHT_DP = 36
@@ -248,7 +261,6 @@ internal fun mainVideoLaneHeight(
 internal fun compactTimelineHeight(
     state: EditorState,
     compactWaveform: Boolean = true,
-    includeEmptyOverlayLane: Boolean = false,
 ): Dp {
     val project = state.project
     val clips = project?.clips.orEmpty()
@@ -258,7 +270,12 @@ internal fun compactTimelineHeight(
         layer in 1..9 && layerClips.any { it.type != ClipType.OVERLAY }
     }.size
     val hasOverlayClips = overlayTimelineLaneClips(clips).isNotEmpty()
-    val hasOverlayLane = hasOverlayClips || includeEmptyOverlayLane
+    // Round-2 (LN-10): no empty overlay add-lane is rendered any more —
+    // the lane below V1 exists only when overlay clips populate it. The
+    // add affordance moved before the first main clip (see
+    // TimelineVideoTrack's prepend tile); overlay adding stays reachable
+    // through that tile's add menu and the bottom-bar Overlay tool.
+    val hasOverlayLane = hasOverlayClips
     // T4 (LN-5): one row per populated overlay trackIndex.
     val overlayRowCount = overlayLaneRows(clips).size
     val overlayRows = (if (hasOverlayLane) maxOf(overlayRowCount, 1) else 0) + additionalVideoLayers
@@ -288,7 +305,11 @@ internal fun compactTimelineHeight(
     // Keep this estimate in lockstep with the rendered header, ruler, and
     // historical portrait timeline rows below.
     var height = TIMELINE_RULER_HEIGHT_DP
-    if (hasMain) height += 10 + MAIN_VIDEO_LANE_HEIGHT_DP
+    // The main row always exists: with clips it is the filmstrip, in a
+    // clip-less project it is the empty-state add row (LN-10).
+    if (hasMain || clips.isEmpty()) {
+        height += TIMELINE_HEADER_PAN_GAP_HEIGHT_DP + MAIN_VIDEO_LANE_HEIGHT_DP
+    }
     if (hasWaveform) {
         height += if (compactWaveform) {
             COMPACT_SOURCE_WAVEFORM_SPACING_DP + COMPACT_SOURCE_WAVEFORM_HEIGHT_DP
@@ -296,21 +317,34 @@ internal fun compactTimelineHeight(
             SOURCE_WAVEFORM_SPACING_DP + SOURCE_WAVEFORM_HEIGHT_DP
         }
     }
+    // Reference layout (Prince, 10 Dec 2026): slim "+ Add audio /
+    // text / overlay" rows sit beneath the main strip and expand into
+    // real lanes only when content exists.
+    val addRowCount = if (hasMain || clips.isEmpty()) {
+        (if (musicRows == 0 && voiceRows == 0) 1 else 0) +
+            (if (!hasText) 1 else 0) +
+            (if (!hasOverlayLane && additionalVideoLayers == 0) 1 else 0)
+    } else 0
     val supportRows = overlayRows + (if (hasText) 1 else 0) +
         (if (hasStickers) 1 else 0) + (if (hasFx) 1 else 0) +
         (if (originalAudioRows > 0) 1 else 0) +
-        (if (musicRows > 0) 1 else 0) + (if (voiceRows > 0) 1 else 0)
-    if (supportRows > 0) height += 10
+        (if (musicRows > 0) 1 else 0) + (if (voiceRows > 0) 1 else 0) +
+        addRowCount
+    if (supportRows > 0) height += TIMELINE_LANE_GAP_DP
+    height += addRowCount * (TIMELINE_ADD_ROW_HEIGHT_DP + TIMELINE_LANE_GAP_DP)
     if (hasOverlayLane) {
-        height += maxOf(overlayRowCount, 1) * (OVERLAY_LAYER_HEIGHT_DP + 10)
+        height += maxOf(overlayRowCount, 1) * (OVERLAY_LAYER_HEIGHT_DP + TIMELINE_LANE_GAP_DP)
     }
-    height += additionalVideoLayers * (OVERLAY_LAYER_HEIGHT_DP + 10)
-    if (hasText) height += textRowCount * TEXT_LANE_ROW_HEIGHT_DP + 10
-    if (hasStickers) height += stickerRowCount * STICKER_LANE_ROW_HEIGHT_DP + 10
-    if (hasFx) height += FX_LANE_HEIGHT_DP + 10
-    height += originalAudioRows * AUDIO_LANE_ROW_HEIGHT_DP + if (originalAudioRows > 0) 10 else 0
-    height += musicRows * AUDIO_LANE_ROW_HEIGHT_DP + if (musicRows > 0) 10 else 0
-    height += voiceRows * AUDIO_LANE_ROW_HEIGHT_DP + if (voiceRows > 0) 10 else 0
+    height += additionalVideoLayers * (OVERLAY_LAYER_HEIGHT_DP + TIMELINE_LANE_GAP_DP)
+    if (hasText) height += textRowCount * TEXT_LANE_ROW_HEIGHT_DP + TIMELINE_LANE_GAP_DP
+    if (hasStickers) height += stickerRowCount * STICKER_LANE_ROW_HEIGHT_DP + TIMELINE_LANE_GAP_DP
+    if (hasFx) height += FX_LANE_HEIGHT_DP + TIMELINE_LANE_GAP_DP
+    height += originalAudioRows * AUDIO_LANE_ROW_HEIGHT_DP +
+        if (originalAudioRows > 0) TIMELINE_LANE_GAP_DP else 0
+    height += musicRows * AUDIO_LANE_ROW_HEIGHT_DP +
+        if (musicRows > 0) TIMELINE_LANE_GAP_DP else 0
+    height += voiceRows * AUDIO_LANE_ROW_HEIGHT_DP +
+        if (voiceRows > 0) TIMELINE_LANE_GAP_DP else 0
     return height.dp
 }
 
@@ -504,7 +538,6 @@ fun VideoTimeline(
     onOpenFilter: () -> Unit = {},
     onOpenFxPanel: () -> Unit = {},
     onOpenAdjust: () -> Unit = {},
-    onClearFx: () -> Unit = {},
     totalDurationMs: Long,
     playheadMs: Long,
     timelineZoom: Float = 1.0f,
@@ -613,7 +646,11 @@ fun VideoTimeline(
     /** Hoisted vertical scroll state (same ownership as [scrollState]). */
     vScrollState: ScrollState = rememberScrollState(),
     compactTimeline: Boolean = false,
-    onAddOverlay: (() -> Unit)? = null,
+    // Reference layout: slim add rows + left-of-track Mute/Cover.
+    onAddText: () -> Unit = {},
+    onToggleMuteClip: () -> Unit = {},
+    isClipMuted: Boolean = false,
+    onOpenCover: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -709,9 +746,20 @@ fun VideoTimeline(
     // fixed centre playhead (PH-7/PH-8). On a viewport-size change the
     // scroll is re-derived from playheadMs — time is truth, pixels are not.
     var timelineViewportWidthPx by remember { mutableIntStateOf(0) }
-    val leadingPadPx = if (playheadCentric && timelineViewportWidthPx > 0) {
-        timelineViewportWidthPx / 2
-    } else 0
+    // Round-2: the leading pad never drops below the before-start add
+    // tile's footprint (tile + gap), so the tile sitting left of the
+    // first clip is reachable by scrolling to the start in BOTH the
+    // playhead-centric model (pad = half viewport) and the legacy model
+    // (pad was 0, which would have clipped the tile off-content).
+    val minLeadingPadPx = with(density) {
+        (TIMELINE_ADD_TILE_WIDTH_DP + TIMELINE_ADD_TILE_GAP_DP).dp.roundToPx()
+    }
+    val leadingPadPx = maxOf(
+        if (playheadCentric && timelineViewportWidthPx > 0) {
+            timelineViewportWidthPx / 2
+        } else 0,
+        minLeadingPadPx
+    )
     val leadingPadDp = with(density) { leadingPadPx.toDp() }
     val latestPlayheadMs = rememberUpdatedState(safePlayheadMs)
     val latestMsToPx = rememberUpdatedState(msToPx)
@@ -772,7 +820,7 @@ fun VideoTimeline(
         )
     } else {
         maxOf(
-            (safeDurationMs * msToDp).dp + 280.dp,
+            leadingPadDp + (safeDurationMs * msToDp).dp + 280.dp,
             800.dp
         )
     }
@@ -1016,8 +1064,13 @@ fun VideoTimeline(
             layer in 1..9 && layerClips.any { it.type != ClipType.OVERLAY }
         }.keys.sorted()
     }
-    val hasOverlayLane = onAddOverlay != null || overlayLaneClips.isNotEmpty()
+    // Round-2 (LN-10): the overlay lane renders only when populated.
+    // There is no empty lane with a "+" below V1 any more.
+    val hasOverlayLane = overlayLaneClips.isNotEmpty()
     val hasMainVideo = videoClips.isNotEmpty()
+    // Empty state (no clips at all): the main row becomes an add row so
+    // a fresh project still shows an obvious add path in the timeline.
+    val showEmptyMainAddRow = clips.isEmpty()
     // Overlay row (T4, LN-2): 40dp per track row.
     val overlayLayerHeight = OVERLAY_LAYER_HEIGHT_DP.dp
     var draggingClipId by remember { mutableStateOf<String?>(null) }
@@ -1149,7 +1202,8 @@ fun VideoTimeline(
     val fxLaneHeight = FX_LANE_HEIGHT_DP
     val adjLaneHeight = adjustmentLaneRowCount(adjustmentLayers) *
         ADJUSTMENT_LANE_ROW_HEIGHT_DP + 4
-    val adjLaneTotal = if (adjustmentLayers.isNotEmpty()) adjLaneHeight + 10 else 0
+    val adjLaneTotal =
+        if (adjustmentLayers.isNotEmpty()) adjLaneHeight + TIMELINE_LANE_GAP_DP else 0
     // Same "something applied" test the FX lane itself uses for
     // its segments — the lane renders only when this is true.
     val hasFx = !activeFilterId.isNullOrBlank() || !activeFxId.isNullOrBlank() ||
@@ -1167,24 +1221,41 @@ fun VideoTimeline(
         SOURCE_WAVEFORM_SPACING_DP
     }
     val overlayRowsTotal =
-        (if (hasOverlayLane) maxOf(overlayRows.size, 1) * (overlayLayerHeight.value.toInt() + 10) else 0) +
-            additionalVideoLayers.size * (overlayLayerHeight.value.toInt() + 10)
-    val textLaneTotal = if (textOverlays.isNotEmpty()) textLaneHeight + 10 else 0
-    val stickerLaneTotal = if (timelineStickerLayers.isNotEmpty()) stickerLaneHeight + 10 else 0
-    val fxLaneTotal = if (hasFx) fxLaneHeight + 10 else 0
-    val a0Total = if (originalVideoAudioTracks.isNotEmpty()) a0Height.value.toInt() + 10 else 0
-    val a1Total = if (musicTracks.isNotEmpty()) a1Height.value.toInt() + 10 else 0
-    val a2Total = if (voiceTracks.isNotEmpty()) a2Height.value.toInt() + 10 else 0
-    val v1Height = if (hasMainVideo) MAIN_VIDEO_LANE_HEIGHT_DP.dp else 0.dp
+        (if (hasOverlayLane) {
+            maxOf(overlayRows.size, 1) * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
+        } else 0) +
+            additionalVideoLayers.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
+    val textLaneTotal = if (textOverlays.isNotEmpty()) textLaneHeight + TIMELINE_LANE_GAP_DP else 0
+    val stickerLaneTotal =
+        if (timelineStickerLayers.isNotEmpty()) stickerLaneHeight + TIMELINE_LANE_GAP_DP else 0
+    val fxLaneTotal = if (hasFx) fxLaneHeight + TIMELINE_LANE_GAP_DP else 0
+    val a0Total =
+        if (originalVideoAudioTracks.isNotEmpty()) a0Height.value.toInt() + TIMELINE_LANE_GAP_DP else 0
+    val a1Total =
+        if (musicTracks.isNotEmpty()) a1Height.value.toInt() + TIMELINE_LANE_GAP_DP else 0
+    val a2Total =
+        if (voiceTracks.isNotEmpty()) a2Height.value.toInt() + TIMELINE_LANE_GAP_DP else 0
+    val v1Height = if (hasMainVideo || showEmptyMainAddRow) {
+        MAIN_VIDEO_LANE_HEIGHT_DP.dp
+    } else 0.dp
     // Keep the ruler, breathing room, and dominant filmstrip together. The actual source waveform is
     // separated slightly below V1; supporting rows scroll beneath this band.
     val fixedHeaderHeight = rulerHeight.value.toInt() +
-        (if (hasMainVideo) TIMELINE_HEADER_PAN_GAP_HEIGHT_DP + v1Height.value.toInt() else 0) +
+        (if (hasMainVideo || showEmptyMainAddRow) {
+            TIMELINE_HEADER_PAN_GAP_HEIGHT_DP + v1Height.value.toInt()
+        } else 0) +
         (if (showWaveformStrip) waveformStripSpacing + waveformStripHeight else 0)
+    val showAddRows = hasMainVideo || showEmptyMainAddRow
+    val showAddAudioRow = showAddRows && musicTracks.isEmpty() && voiceTracks.isEmpty()
+    val showAddTextRow = showAddRows && logicalTextLayers.isEmpty()
+    val showAddOverlayRow = showAddRows && overlayRows.isEmpty() &&
+        additionalVideoLayers.isEmpty()
+    val addRowsTotal = listOf(showAddAudioRow, showAddTextRow, showAddOverlayRow)
+        .count { it } * (TIMELINE_ADD_ROW_HEIGHT_DP + TIMELINE_LANE_GAP_DP)
     val supportRowsTotal = adjLaneTotal + overlayRowsTotal + textLaneTotal + stickerLaneTotal +
-        fxLaneTotal + a0Total + a1Total + a2Total
+        fxLaneTotal + a0Total + a1Total + a2Total + addRowsTotal
     val timelineTotalDp = fixedHeaderHeight +
-        (if (supportRowsTotal > 0) 10 else 0) +
+        (if (supportRowsTotal > 0) TIMELINE_LANE_GAP_DP else 0) +
         supportRowsTotal
     val scrollableTotalDp = timelineTotalDp - fixedHeaderHeight
 
@@ -1652,7 +1723,7 @@ fun VideoTimeline(
                                     .testTag("timeline-ruler")
                             )
 
-                            if (hasMainVideo) {
+                            if (hasMainVideo || showEmptyMainAddRow) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -1746,6 +1817,7 @@ fun VideoTimeline(
                                 onScrubActiveChange = onScrubActiveChange,
                                 visibleWindowProvider = visibleWindowProvider,
                                 onAppendMedia = { onAddMedia(ClipType.VIDEO) },
+                                onPrependMedia = { onAddMedia(ClipType.VIDEO) },
                                 onMoveKeyframe = onMoveKeyframe,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1763,7 +1835,27 @@ fun VideoTimeline(
                                     .semantics(mergeDescendants = true) {
                                         contentDescription = "Main video track"
                                     }
-                            )
+                            ) else if (showEmptyMainAddRow) {
+                                // Empty state: no clips anywhere — the
+                                // main row is an add row (tile + label)
+                                // opening the same add menu (Video /
+                                // Audio / Overlay) at t=0.
+                                TimelineEmptyMainAddRow(
+                                    onAddMedia = {
+                                        onScrub(0L)
+                                        onAddMedia(ClipType.VIDEO)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(v1Height)
+                                        .scrollable(
+                                            state = scrollState,
+                                            orientation = Orientation.Horizontal,
+                                            reverseDirection = true
+                                        )
+                                        .testTag("timeline-empty-main-row")
+                                )
+                            }
 
                             // Separate source-audio waveform lane directly under
                             // V1; it uses decoded samples only, never synthetic
@@ -1815,14 +1907,38 @@ fun VideoTimeline(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                // 4dp gap between the pinned V1 row and
-                                // the first scrolling row (was the
-                                // Column's spacedBy before the split).
-                                // T1a: leading pad applied once at this
-                                // content root (see pinned header above).
-                                .padding(top = 10.dp, start = leadingPadDp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                // Round-2: tight 4dp lane gap (was
+                                // 10dp) — CapCut lanes stack nearly
+                                // flush; reclaimed height goes to
+                                // the preview. T1a: leading pad
+                                // applied once at this content root.
+                                .padding(top = TIMELINE_LANE_GAP_DP.dp, start = leadingPadDp),
+                            verticalArrangement = Arrangement.spacedBy(TIMELINE_LANE_GAP_DP.dp)
                         ) {
+                            // Reference layout: slim add rows directly
+                            // beneath the main strip. Each expands into
+                            // its real lane when content exists (the
+                            // row then disappears). Labels sit in the
+                            // leading-pad area so they read at the left
+                            // edge when scrolled to the start.
+                            if (showAddAudioRow) TimelineAddRow(
+                                label = "Add audio",
+                                testTag = "timeline-add-audio-row",
+                                labelOffsetDp = -leadingPadDp + if (playheadCentric && hasMainVideo) 60.dp else 8.dp,
+                                onClick = { onAddMedia(ClipType.AUDIO) }
+                            )
+                            if (showAddTextRow) TimelineAddRow(
+                                label = "Add text",
+                                testTag = "timeline-add-text-row",
+                                labelOffsetDp = -leadingPadDp + if (playheadCentric && hasMainVideo) 60.dp else 8.dp,
+                                onClick = onAddText
+                            )
+                            if (showAddOverlayRow) TimelineAddRow(
+                                label = "Add overlay",
+                                testTag = "timeline-add-overlay-row",
+                                labelOffsetDp = -leadingPadDp + if (playheadCentric && hasMainVideo) 60.dp else 8.dp,
+                                onClick = { onAddMedia(ClipType.OVERLAY) }
+                            )
 
                             // ADJUSTMENT lane — dedicated lane above the
                             // video tracks; renders only when layers exist.
@@ -1852,7 +1968,7 @@ fun VideoTimeline(
                             // sorted by compositing order. A hidden track's
                             // row renders its hidden state; a locked track's
                             // clips render locked. When no overlay exists,
-                            // one always-available add-lane remains (LN-10).
+                            // no lane renders at all (round-2, LN-10).
                             if (overlayRows.isNotEmpty()) {
                                 overlayRows.forEach { row ->
                                     TimelineVideoLayerRow(
@@ -1868,7 +1984,6 @@ fun VideoTimeline(
                                         msToDp = msToDp,
                                         isHidden = row.trackIndex in hiddenVideoLayers,
                                         isLocked = row.trackIndex in lockedVideoLayers,
-                                        onAddOverlay = onAddOverlay,
                                         onSelectClip = onSelectClip,
                                         onMoveClipOffset = onMoveClipOffset,
                                         onDeleteClip = onDeleteClip,
@@ -1899,15 +2014,13 @@ fun VideoTimeline(
                                             .testTag("timeline-overlay-lane-${row.trackIndex}")
                                     )
                                 }
-                            } else if (hasOverlayLane) {
-                                TimelineEmptyOverlayAddLane(
-                                    onAddOverlay = onAddOverlay,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(EMPTY_OVERLAY_LANE_HEIGHT_DP.dp)
-                                        .testTag("timeline-overlay-lane")
-                                )
                             }
+                            // Round-2 (LN-10): when no overlay clip
+                            // exists there is NO lane below V1 — the
+                            // old empty add-lane with its circled "+"
+                            // is gone (Prince, 10 Dec 2026). Adding
+                            // moved before the first main clip; the
+                            // add menu there still offers Overlay.
                             additionalVideoLayers.forEach { layer ->
                                 val layerClips = layerContentIndex.videoByLayer[layer].orEmpty()
                                     .filter { it.type != ClipType.OVERLAY }
@@ -2053,13 +2166,9 @@ fun VideoTimeline(
                                     fxKeyframes = videoClips.firstOrNull { it.id == selectedClipId }?.keyframes?.keyframes
                                         ?: emptyList(),
                                     onSeekToKeyframe = onScrub,
-                                    onToggleKeyframeAtPlayhead = {
-                                        selectedClipId?.let { onToggleKeyframeAtPlayhead(it) }
-                                    },
                                     onOpenFilter = onOpenFilter,
                                     onOpenFxPanel = onOpenFxPanel,
                                     onOpenAdjust = onOpenAdjust,
-                                    onClearFx = onClearFx,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(fxLaneHeight.dp)
@@ -2216,6 +2325,39 @@ fun VideoTimeline(
                                 .testTag("timeline-snap-guide")
                         )
                     }
+                }
+            }
+            // Reference layout: Mute clip + Cover controls LEFT of the
+            // track start, fixed at the viewport's left edge (they do
+            // not scroll with the content). Wired to the real
+            // original-video mute and the cover panel.
+            // Centric model only: the half-viewport pad leaves the left
+            // gutter free; in the legacy model the prepend tile owns
+            // that space and mute/cover stay in their panels.
+            if (hasMainVideo && playheadCentric) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(
+                            top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp,
+                            start = 4.dp
+                        )
+                        .zIndex(40f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    TimelineLeftControl(
+                        label = if (isClipMuted) "Unmute" else "Mute",
+                        icon = if (isClipMuted) Icons.Default.VolumeOff
+                        else Icons.Default.VolumeUp,
+                        testTag = "timeline-mute-clip",
+                        onClick = onToggleMuteClip
+                    )
+                    TimelineLeftControl(
+                        label = "Cover",
+                        icon = Icons.Default.Image,
+                        testTag = "timeline-cover",
+                        onClick = onOpenCover
+                    )
                 }
             }
             // NOTE: the canvas Box stays open — the Zoom HUD + multi-select
@@ -2376,7 +2518,6 @@ fun VideoTimeline(
     onOpenFilter: () -> Unit = {},
     onOpenFxPanel: () -> Unit = {},
     onOpenAdjust: () -> Unit = {},
-    onClearFx: () -> Unit = {},
     // Hoisted scroll state (see the full overload): owned by the caller
     // so sheet open/close can never reset the timeline scroll.
     scrollState: ScrollState = rememberScrollState(),
@@ -2390,7 +2531,9 @@ fun VideoTimeline(
     onToggleSnapToBeat: () -> Unit = {},
     onAutoCutSelected: () -> Unit = {},
     compactTimeline: Boolean = false,
-    onAddOverlay: (() -> Unit)? = null,
+    onAddText: () -> Unit = {},
+    onToggleMuteClip: () -> Unit = {},
+    onOpenCover: () -> Unit = {},
     onMarkerTap: (String) -> Unit = {},
     onRulerLongPress: (Long) -> Unit = {},
     // Adjustment lane wiring (defaults keep standalone callers working).
@@ -2448,7 +2591,6 @@ fun VideoTimeline(
         onOpenFilter = onOpenFilter,
         onOpenFxPanel = onOpenFxPanel,
         onOpenAdjust = onOpenAdjust,
-        onClearFx = onClearFx,
         totalDurationMs = state.durationMs,
         playheadMs = state.playerPositionMs,
         timelineZoom = state.timelineZoom,
@@ -2481,7 +2623,6 @@ fun VideoTimeline(
         onDeselect = onDeselect,
         onReorderClips = onReorderClips,
         onAddMedia = onAddMedia,
-        onAddOverlay = onAddOverlay ?: { onAddMedia(ClipType.OVERLAY) },
         onSplitClip = onSplitClip,
         onDuplicateClip = onDuplicateClip,
         onDeleteClip = onDeleteClip,
@@ -2523,7 +2664,11 @@ fun VideoTimeline(
         playerPositionFlow = playerPositionFlow,
         scrollState = scrollState,
         vScrollState = vScrollState,
-        compactTimeline = compactTimeline
+        compactTimeline = compactTimeline,
+        onAddText = onAddText,
+        onToggleMuteClip = onToggleMuteClip,
+        isClipMuted = state.project?.originalVideoMuted ?: false,
+        onOpenCover = onOpenCover
     )
 }
 
@@ -2932,51 +3077,151 @@ internal data class LaneTrimBubble(
 )
 
 /**
- * T4 (LN-10): the always-available overlay add-lane, rendered only when
- * no overlay clip exists. One compact row with the add affordance
- * (28dp circle inside a 40dp touch target — PR #370's compact geometry,
- * preserved without its lane header).
+ * Reference layout slim add row ("+ Add audio" etc.): one thin row
+ * beneath the main strip, replaced by the real lane once content
+ * exists. The whole row is the tap target.
  */
 @Composable
-private fun TimelineEmptyOverlayAddLane(
-    onAddOverlay: (() -> Unit)?,
+private fun TimelineAddRow(
+    label: String,
+    testTag: String,
+    labelOffsetDp: Dp,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(TIMELINE_ADD_ROW_HEIGHT_DP.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(Color(0xFF0D1626))
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Row(
+            modifier = Modifier.offset(x = labelOffsetDp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                Icons.Default.Add,
+                contentDescription = null,
+                tint = Color(0xFF9FB6D8),
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = label,
+                color = Color(0xFF9FB6D8),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Left-of-track control (Mute clip / Cover) in the reference layout. */
+@Composable
+private fun TimelineLeftControl(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(48.dp)
+            .height(48.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xE6121E33))
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+            .semantics { contentDescription = label }
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = Color(0xFFD7E6F3),
+            modifier = Modifier.size(16.dp)
+        )
+        Text(
+            text = label,
+            color = Color(0xFFD7E6F3),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1
+        )
+    }
+}
+
+/**
+ * Round-2 (LN-8/LN-9): the main track's add tile — one visual for the
+ * before-start tile, the track-end append tile and the empty-state row.
+ * CapCut placement: "+" sits BEFORE the first clip and after the last
+ * clip, never in a lane below the main track.
+ */
+@Composable
+private fun TimelineAddTile(
+    contentDescription: String,
+    testTag: String,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
+            .width(TIMELINE_ADD_TILE_WIDTH_DP.dp)
+            .fillMaxHeight()
+            .padding(vertical = 6.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF0A1B2D))
-            .semantics { contentDescription = "Overlay lane, V2 through V10" },
+            .background(Color(0xFF16233A))
+            .border(1.dp, Color(0xFF2E4A6B), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag)
+            .semantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            Icons.Default.Add,
+            contentDescription = null,
+            tint = Color(0xFF9FB6D8),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/**
+ * Round-2 empty state (LN-10): a clip-less project keeps its main row
+ * as an add row — tile at t=0 plus a label — so the timeline itself
+ * always shows an obvious add path. The tile opens the add menu
+ * (Video / Audio / Overlay) with the playhead at 0.
+ */
+@Composable
+private fun TimelineEmptyMainAddRow(
+    onAddMedia: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.background(TIMELINE_CANVAS_BACKGROUND),
         contentAlignment = Alignment.CenterStart
     ) {
-        if (onAddOverlay != null) {
-            Box(
-                modifier = Modifier
-                    .padding(start = 6.dp)
-                    .size(40.dp)
-                    .clickable(onClick = onAddOverlay)
-                    .semantics { contentDescription = "Add overlay" }
-                    .testTag("timeline-add-overlay"),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(ADD_OVERLAY_BUTTON_SIZE_DP.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF0D2A3A))
-                        .border(1.dp, EditorPalette.NeonCyan, CircleShape)
-                        .testTag("timeline-add-overlay-circle"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = null,
-                        tint = EditorPalette.NeonCyan,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
+        TimelineAddTile(
+            contentDescription = "Add media",
+            testTag = "timeline-empty-add-tile",
+            onClick = onAddMedia
+        )
+        Text(
+            text = "Add media",
+            color = Color(0xFF9FB6D8),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(
+                start = (TIMELINE_ADD_TILE_WIDTH_DP + TIMELINE_ADD_TILE_GAP_DP + 4).dp
+            )
+        )
     }
 }
 
@@ -2998,7 +3243,6 @@ private fun TimelineVideoLayerRow(
     selectedClipIds: Set<String> = emptySet(),
     multiSelectMode: Boolean = false,
     onToggleSelectedClip: (String) -> Unit = {},
-    onAddOverlay: (() -> Unit)? = null,
     msToDp: Float,
     isHidden: Boolean,
     isLocked: Boolean,
@@ -3697,11 +3941,9 @@ private fun TimelineVideoLayerRow(
                         msToDp = msToDp,
                         onSeekToKeyframe = onSeekToKeyframe,
                         onMoveKeyframe = { id, time -> onMoveKeyframe(clip.id, id, time) },
-                        onAddAtPlayhead = { onToggleKeyframeAtPlayhead(clip.id) },
                         accentColor = EditorPalette.NeonCyan,
                         showLaneBackground = false,
                         markerTagPrefix = "overlay-${clip.id}",
-                        addButtonAlignment = Alignment.BottomEnd,
                         snapCandidates = (snapEdges + clip.keyframes.keyframes.map(Keyframe::timeMs) +
                             if (snapToBeat) beatMarkersMs else emptyList()).toSet(),
                         snappingEnabled = magneticSnapping || snapToBeat,
@@ -3711,39 +3953,10 @@ private fun TimelineVideoLayerRow(
                     )
                 }
             }
-            // T4 (LN-8, minimal): per-lane "+" at the lane END,
-            // following T3's append-tile pattern — opens the same add
-            // flow as the empty-lane affordance.
-            if (onAddOverlay != null) {
-                val laneEndMs = visibleClips.maxOfOrNull {
-                    it.timelineOffsetMs + it.effectiveDurationMs().coerceAtLeast(1L)
-                } ?: 0L
-                Box(
-                    modifier = Modifier
-                        .offset(x = (laneEndMs * msToDp).dp + 6.dp)
-                        .size(40.dp)
-                        .clickable(onClick = onAddOverlay)
-                        .semantics { contentDescription = "Add overlay" }
-                        .testTag("timeline-add-overlay-lane-$layerIndex"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(ADD_OVERLAY_BUTTON_SIZE_DP.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFF0D2A3A))
-                            .border(1.dp, EditorPalette.NeonCyan, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            contentDescription = null,
-                            tint = EditorPalette.NeonCyan,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
-            }
+            // Round-2: NO per-lane "+" (Prince, 10 Dec 2026).
+            // Overlay adding lives in the bottom-bar Overlay tool
+            // (Add Image / Add Video) and the main-track add tiles'
+            // menu — CapCut has no lane-end add buttons (LN-8).
         }
     }
     // T2a (TR-4): duration bubble above the dragged edge, at lane level.
@@ -3841,10 +4054,9 @@ private fun TimelineTextLane(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(Color(0xFF0A1B2D))
-            .border(1.dp, Color(0xFF203047), RoundedCornerShape(8.dp))
-            // Overlapping segments occupy separate 28dp subrows.
+            // Overlapping segments occupy separate slim subrows.
     ) {
         textLayers.forEachIndexed { itemIndex, layer ->
             val textOverlay = layer.overlay
@@ -3912,10 +4124,10 @@ private fun TimelineTextLane(
             Box(
                 modifier = Modifier
                     .offset(x = ovOffsetDp)
-                    .offset(y = ((rowIndices.getOrElse(itemIndex) { 0 }) * 28).dp)
+                    .offset(y = ((rowIndices.getOrElse(itemIndex) { 0 }) * TEXT_LANE_ROW_HEIGHT_DP).dp)
                     .width(ovWidthDp)
                     // Leave clearance for the rotated mask diamond at the row edge.
-                    .height(if (textOverlay.mask != null) 26.dp else 18.dp)
+                    .height(if (textOverlay.mask != null) 24.dp else 18.dp)
                     .testTag("timeline-keyframe-layer-text-${textOverlay.id}")
             ) {
                 Box(
@@ -3963,9 +4175,6 @@ private fun TimelineTextLane(
                     onMoveKeyframe = { kfId, newTimeMs ->
                         if (ownerClipId != null) onMoveTextKeyframe(ownerClipId, textOverlay.id, kfId, newTimeMs)
                     },
-                    onAddAtPlayhead = {
-                        if (ownerClipId != null) onToggleTextKeyframeAtPlayhead(ownerClipId, textOverlay.id)
-                    },
                     accentColor = EditorPalette.NeonPink,
                     showLaneBackground = false,
                     markerTagPrefix = "text-${textOverlay.id}",
@@ -3992,14 +4201,11 @@ private fun TimelineTextLane(
                         onMoveKeyframe = { kfId, newTimeMs ->
                             if (ownerClipId != null) onMoveTextMaskKeyframe(ownerClipId, textOverlay.id, kfId, newTimeMs)
                         },
-                        onAddAtPlayhead = {
-                            if (ownerClipId != null) onToggleTextMaskKeyframeAtPlayhead(ownerClipId, textOverlay.id)
-                        },
                         accentColor = Color(0xFFFFC107),
                         showLaneBackground = false,
                         markerTagPrefix = "text-mask-${textOverlay.id}",
                         modifier = Modifier
-                        .height(10.dp)
+                        .height(14.dp)
                             .align(Alignment.BottomStart)
                             .testTag("timeline-keyframe-layer-text-mask-${textOverlay.id}")
                     )
@@ -4143,12 +4349,9 @@ private fun KeyframeDiamondStrip(
     onSeekToKeyframe: (Long) -> Unit,
     onSelectKeyframe: (Long) -> Unit = {},
     onMoveKeyframe: (keyframeId: String, newTimeMs: Long) -> Unit,
-    onAddAtPlayhead: () -> Unit,
     accentColor: Color,
-    showAddButton: Boolean = true,
     showLaneBackground: Boolean = true,
     markerTagPrefix: String? = null,
-    addButtonAlignment: Alignment = Alignment.CenterEnd,
     snapCandidates: Set<Long> = emptySet(),
     snappingEnabled: Boolean = false,
     modifier: Modifier = Modifier
@@ -4273,21 +4476,11 @@ private fun KeyframeDiamondStrip(
             ) {}
         }
 
-        // "+" chip to toggle a keyframe at the playhead.
-        if (showAddButton) {
-            Box(
-                modifier = Modifier
-                    .align(addButtonAlignment)
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(accentColor.copy(alpha = 0.25f))
-                    .border(1.dp, accentColor, CircleShape)
-                    .clickable(onClick = onAddAtPlayhead),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("+", color = Color(0xFF111827), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-            }
-        }
+        // Round-2: no per-clip keyframe "+" chip (Prince, 10 Dec
+        // 2026 — the pink "+" on every text lane). Diamonds are
+        // indicators (tap = seek, drag = move); adding a keyframe
+        // lives in the transport diamond button (video), the text /
+        // sticker contextual bars, and the Animation panel (MS-6).
     }
 }
 
@@ -4342,6 +4535,10 @@ private fun TimelineVideoTrack(
     visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     // T3 (LN-9): trailing "+" append tile after the last main clip.
     onAppendMedia: () -> Unit = {},
+    // Round-2 (LN-8): leading "+" tile BEFORE the first main clip
+    // (CapCut placement, Prince 10 Dec 2026) — replaces the empty
+    // overlay lane's "+" below V1.
+    onPrependMedia: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
@@ -4385,39 +4582,47 @@ private fun TimelineVideoTrack(
         modifier = modifier
             .background(TIMELINE_CANVAS_BACKGROUND)
     ) {
-            // T3 (LN-9): trailing "+" tile after the last main clip. It
-            // sits inside the trailing pad area (T1 padding makes the
-            // project end reachable at centre). Tapping it first seeks
-            // the playhead to the project end — so the insert-at-playhead
-            // model degenerates to a plain append for this pick — then
-            // opens the media picker route.
             if (videoClips.isNotEmpty()) {
+                // Round-2 (LN-8): leading "+" tile BEFORE the first
+                // clip, inside the leading pad (the pad never drops
+                // below the tile's footprint, so scrolling to the
+                // start always reveals it). Tapping it first seeks
+                // the playhead to 0 — so the insert-at-playhead model
+                // inserts the pick BEFORE the first clip, rippling
+                // the rest right — then opens the add menu (Video /
+                // Audio / Overlay, so overlay adding stays reachable
+                // from here; an overlay pick lands at t=0).
+                TimelineAddTile(
+                    contentDescription = "Add media before first clip",
+                    testTag = "timeline-prepend-tile",
+                    onClick = {
+                        onScrub(0L)
+                        onPrependMedia()
+                    },
+                    modifier = Modifier.offset(
+                        x = -(TIMELINE_ADD_TILE_WIDTH_DP + TIMELINE_ADD_TILE_GAP_DP).dp
+                    )
+                )
+                // T3 (LN-9): trailing "+" tile after the last main
+                // clip. It sits inside the trailing pad area (T1
+                // padding makes the project end reachable at centre).
+                // Tapping it first seeks the playhead to the project
+                // end — so the insert-at-playhead model degenerates
+                // to a plain append for this pick — then opens the
+                // media picker route.
                 val mainEndMs = (clipTimelineStarts.lastOrNull() ?: 0L) +
                     (videoClips.lastOrNull()?.effectiveDurationMs() ?: 0L)
-                Box(
-                    modifier = Modifier
-                        .offset(x = (mainEndMs * msToDp).dp + 6.dp)
-                        .width(40.dp)
-                        .fillMaxHeight()
-                        .padding(vertical = 6.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF16233A))
-                        .border(1.dp, Color(0xFF2E4A6B), RoundedCornerShape(8.dp))
-                        .clickable {
-                            onScrub(mainEndMs)
-                            onAppendMedia()
-                        }
-                        .testTag("timeline-append-tile")
-                        .semantics { contentDescription = "Append media at end" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = null,
-                        tint = Color(0xFF9FB6D8),
-                        modifier = Modifier.size(20.dp)
+                TimelineAddTile(
+                    contentDescription = "Append media at end",
+                    testTag = "timeline-append-tile",
+                    onClick = {
+                        onScrub(mainEndMs)
+                        onAppendMedia()
+                    },
+                    modifier = Modifier.offset(
+                        x = (mainEndMs * msToDp).dp + TIMELINE_ADD_TILE_GAP_DP.dp
                     )
-                }
+                )
             }
             videoClips.forEachIndexed { index, clip ->
                 val isSelected = clip.id == selectedClipId
@@ -4938,11 +5143,9 @@ private fun TimelineVideoTrack(
                             onSeekToKeyframe = { ms -> onSeekToKeyframe?.invoke(ms) },
                             onSelectKeyframe = { ms -> onSelectKeyframe(clip.id, ms) },
                             onMoveKeyframe = { kfId, newTimeMs -> onMoveKeyframe(clip.id, kfId, newTimeMs) },
-                            onAddAtPlayhead = {},
                             snapCandidates = snapCandidates + clipKeyframes.map(Keyframe::timeMs),
                             snappingEnabled = snappingEnabled,
                         accentColor = Color(0xFFFFD700),
-                        showAddButton = false,
                         showLaneBackground = false,
                         markerTagPrefix = "main-${clip.id}",
                         modifier = Modifier
@@ -5091,9 +5294,8 @@ private fun TimelineStickerLane(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(Color(0xFF0A1B2D))
-            .border(1.dp, Color(0xFF203047), RoundedCornerShape(8.dp))
     ) {
         stickerLayers.forEachIndexed { itemIndex, layer ->
             val sticker = layer.sticker
@@ -5176,16 +5378,16 @@ private fun TimelineStickerLane(
             Box(
                 modifier = Modifier
                     .offset(x = (rangeStart * msToDp).dp)
-                    .offset(y = ((rowIndices.getOrElse(itemIndex) { 0 }) * 28).dp)
+                    .offset(y = ((rowIndices.getOrElse(itemIndex) { 0 }) * STICKER_LANE_ROW_HEIGHT_DP).dp)
                     .width(segWidthDp)
-                    .height(28.dp)
+                    .height(STICKER_LANE_ROW_HEIGHT_DP.dp)
                     .testTag("timeline-keyframe-layer-sticker-$testSuffix")
             ) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .width(segWidthDp)
-                        .height(20.dp)
+                        .height(18.dp)
                         .clip(RoundedCornerShape(7.dp))
                         .background(
                             Brush.horizontalGradient(
@@ -5261,15 +5463,6 @@ private fun TimelineStickerLane(
                                 onMoveClipStickerKeyframe?.invoke(ownerClipId, sticker.id, kfId, newTimeMs)
                             } else {
                                 onMoveStickerKeyframe(sticker.id, kfId, newTimeMs)
-                            }
-                        },
-                        onAddAtPlayhead = {
-                            if (ownerClipId != null) {
-                                onSelectClipSticker?.invoke(ownerClipId, sticker.id, rangeStart, rangeEnd)
-                                onToggleClipStickerKeyframeAtPlayhead?.invoke(ownerClipId, sticker.id)
-                            } else {
-                                onSelectSticker(sticker.id)
-                                onToggleStickerKeyframeAtPlayhead(sticker.id)
                             }
                         },
                         accentColor = Color(0xFF45D5C5),
@@ -5422,20 +5615,17 @@ private fun TimelineFxTrack(
     msToDp: Float,
     fxKeyframes: List<Keyframe> = emptyList(),
     onSeekToKeyframe: (Long) -> Unit = {},
-    onToggleKeyframeAtPlayhead: () -> Unit = {},
     onOpenFilter: () -> Unit = {},
     onOpenFxPanel: () -> Unit = {},
     onOpenAdjust: () -> Unit = {},
-    onClearFx: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val adjSummary = remember(adjustments) { adjustmentsSummary(adjustments) }
     val hasAdjustments = adjSummary.isNotEmpty()
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(Color(0xFF10182A))
-            .border(1.dp, Color(0xFF263A57), RoundedCornerShape(8.dp))
             .padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -5449,55 +5639,32 @@ private fun TimelineFxTrack(
 
                 if (!activeFilterId.isNullOrBlank()) {
                     FxSegment(
-                        emoji = "🎨",
                         text = "${prettifyId(activeFilterId)} ${(filterIntensity.coerceIn(0f, 1f) * 100).toInt()}%",
                         onClick = onOpenFilter
                     )
                 }
                 if (!activeFxId.isNullOrBlank()) {
                     FxSegment(
-                        emoji = "✨",
                         text = "${prettifyId(activeFxId)} ${(fxIntensity.coerceIn(0f, 1f) * 100).toInt()}%",
                         onClick = onOpenFxPanel
                     )
                 }
                 if (hasAdjustments) {
                     FxSegment(
-                        emoji = "🎚",
                         text = adjSummary,
                         onClick = onOpenAdjust
                     )
                 }
-                // + chip to open the FX panel for more effects.
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF12243A))
-                        .border(1.dp, EditorPalette.NeonCyan.copy(alpha = 0.7f), CircleShape)
-                        .clickable(onClick = onOpenFxPanel)
-                        .semantics { contentDescription = "Add effect" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("+", color = EditorPalette.NeonCyan, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-                // x chip: clears the whole lane (FX + LUT filter + adjustments).
-                Box(
-                    modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
-                        .background(Color(0xFF12243A))
-                        .border(1.dp, Color(0xFF64748B).copy(alpha = 0.7f), CircleShape)
-                        .clickable(onClick = onClearFx)
-                        .semantics { contentDescription = "Clear effects and filters" },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("x", color = Color(0xFF9AA9C2), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
+                // Round-2: no "+" / "x" chips on the FX lane
+                // (Prince, 10 Dec 2026). Adding FX lives in the
+                // bottom-bar FX / Filters tools; tapping a segment
+                // still opens its panel, where "Original" clears
+                // FX/filter and Adjust has its own reset.
             }
 
-            // Keyframe lane for the selected clip (drives filter/effect intensity).
-            // Tap "+" to toggle a keyframe at the playhead; tap a diamond to seek.
+            // Keyframe lane for the selected clip (drives filter/effect
+            // intensity). Diamonds are indicators: tap to seek. Adding
+            // a keyframe lives in the transport diamond button.
             if (fxKeyframes.isNotEmpty()) {
                 val trackWidthDp = (durationMs * msToDp).dp
                 Box(
@@ -5519,18 +5686,6 @@ private fun TimelineFxTrack(
                                 .clickable { onSeekToKeyframe(kf.timeMs) }
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .size(12.dp)
-                            .clip(CircleShape)
-                            .background(EditorPalette.NeonAmber.copy(alpha = 0.25f))
-                            .border(1.dp, EditorPalette.NeonAmber, CircleShape)
-                            .clickable(onClick = onToggleKeyframeAtPlayhead),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("+", color = Color(0xFF111827), fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
         }
@@ -5539,7 +5694,6 @@ private fun TimelineFxTrack(
 
 @Composable
 private fun FxSegment(
-    emoji: String,
     text: String,
     onClick: () -> Unit
 ) {
@@ -5559,7 +5713,7 @@ private fun FxSegment(
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
-            text = "$emoji $text",
+            text = text,
             color = Color.White,
             fontSize = 9.sp,
             fontWeight = FontWeight.SemiBold,
@@ -5682,9 +5836,8 @@ private fun TimelineAudioTrack(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(4.dp))
             .background(TIMELINE_AUDIO_LANE_BACKGROUND)
-            .border(1.dp, EditorPalette.NeonCyan.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
             .padding(vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {

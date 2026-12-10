@@ -37,11 +37,18 @@ class RestoreHistoricalTimelineTest {
         // 10 Dec 2026 — the preview pane gets the reclaimed height.
         assertEquals(24, TIMELINE_RULER_HEIGHT_DP)
         // T4 (LN-2): lane heights slimmed to the CapCut spec feel.
-        assertEquals(40, OVERLAY_LAYER_HEIGHT_DP)
-        assertEquals(32, OVERLAY_FILMSTRIP_HEIGHT_DP)
-        assertEquals(32, OVERLAY_CLIP_HEIGHT_DP)
-        assertEquals(36, AUDIO_LANE_ROW_HEIGHT_DP)
-        assertEquals(30, AUDIO_TRACK_ITEM_HEIGHT_DP)
+        // Round-2 lane-stack redesign (Prince, 10 Dec 2026): slim
+        // CapCut proportions — overlay 40->36 (filmstrip/clip 32->28),
+        // audio row 36->32 (item 30->26), lane gap 10->4.
+        assertEquals(36, OVERLAY_LAYER_HEIGHT_DP)
+        assertEquals(28, OVERLAY_FILMSTRIP_HEIGHT_DP)
+        assertEquals(28, OVERLAY_CLIP_HEIGHT_DP)
+        assertEquals(32, AUDIO_LANE_ROW_HEIGHT_DP)
+        assertEquals(26, AUDIO_TRACK_ITEM_HEIGHT_DP)
+        assertEquals(24, TEXT_LANE_ROW_HEIGHT_DP)
+        assertEquals(24, STICKER_LANE_ROW_HEIGHT_DP)
+        assertEquals(24, FX_LANE_HEIGHT_DP)
+        assertEquals(4, TIMELINE_LANE_GAP_DP)
         assertEquals(52.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
         assertEquals(0.dp, mainVideoLaneHeight(720f, hasMainVideo = false))
 
@@ -57,9 +64,12 @@ class RestoreHistoricalTimelineTest {
                 clips = listOf(clip("main"), clip("overlay", ClipType.OVERLAY, trackIndex = 1)),
             ),
         )
-        assertEquals(24.dp, compactTimelineHeight(empty))
-        assertEquals(86.dp, compactTimelineHeight(main))
-        assertEquals(146.dp, compactTimelineHeight(main, includeEmptyOverlayLane = true))
-        assertEquals(146.dp, compactTimelineHeight(withOverlay))
+        // 24 ruler + 6 pan gap + 52 main = 82; reference layout adds
+        // slim Add audio/text/overlay rows (26+4 each) + 4 top gap:
+        // 82+94=176. With an overlay the overlay row expands into its
+        // 40dp lane and audio/text rows remain: 82+4+60+40=186.
+        assertEquals(176.dp, compactTimelineHeight(empty))
+        assertEquals(176.dp, compactTimelineHeight(main))
+        assertEquals(186.dp, compactTimelineHeight(withOverlay))
     }
 }

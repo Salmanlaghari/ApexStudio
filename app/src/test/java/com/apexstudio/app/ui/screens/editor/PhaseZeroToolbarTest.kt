@@ -76,11 +76,11 @@ class PhaseZeroToolbarTest {
             testToolbar(ToolbarSelectionKind.NONE, calls)
         }
 
-        listOf("Text", "FX", "Stickers", "Filters").forEach { label ->
+        listOf("Text", "FX", "Captions").forEach { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
         }
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
-        listOf("Music", "Project tools", "Canvas", "Subtitles").forEach { label ->
+        listOf("Stickers", "Filters", "Music", "Project tools", "Canvas").forEach { label ->
             composeRule.onNodeWithText(label).performScrollTo().performClick()
         }
 
@@ -192,14 +192,16 @@ class PhaseZeroToolbarTest {
     @Test fun approvedPrimaryDockAndOverlayChoicesDispatchRealRoutes() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(ToolbarSelectionKind.NONE, calls) }
-        listOf("Media", "Audio", "FX", "Filters").forEach {
+        listOf("Media", "Audio", "FX", "Captions").forEach {
             composeRule.onNodeWithText(it).assertIsDisplayed().performClick()
         }
         composeRule.onNodeWithText("Overlay").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Image").performClick()
         composeRule.onNodeWithText("Overlay").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Video").performClick()
-        listOf("media", "device-audio", "effects", "filters", "add-image", "add-video").forEach {
+        composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Filters").performScrollTo().performClick()
+        listOf("media", "device-audio", "effects", "captions", "filters", "add-image", "add-video").forEach {
             assertEquals(it, 1, calls[it] ?: 0)
         }
     }

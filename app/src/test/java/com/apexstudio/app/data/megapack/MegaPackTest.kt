@@ -23,8 +23,8 @@ class MegaPackTest {
         assertTrue("ccs >= 40", (counts[MegaCategory.CCS] ?: 0) >= 40)
         assertTrue("effects >= 40", (counts[MegaCategory.EFFECTS] ?: 0) >= 40)
         assertTrue("transitions >= 40", (counts[MegaCategory.TRANSITIONS] ?: 0) >= 40)
-        assertTrue("texts >= 8", (counts[MegaCategory.TEXTS] ?: 0) >= 8)
-        assertTrue("frames >= 8", (counts[MegaCategory.FRAMES] ?: 0) >= 8)
+        assertTrue("texts >= 24", (counts[MegaCategory.TEXTS] ?: 0) >= 24)
+        assertTrue("frames >= 24", (counts[MegaCategory.FRAMES] ?: 0) >= 24)
     }
 
     @Test

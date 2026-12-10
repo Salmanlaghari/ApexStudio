@@ -8,8 +8,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VideoCropPresetTest {
-    @Test fun `all ten presets preserve target output aspect on portrait and landscape sources`() {
-        assertEquals(10, VideoCropPreset.all.size)
+    @Test fun `all twenty-six presets preserve target output aspect on portrait and landscape sources`() {
+        assertEquals(26, VideoCropPreset.all.size)
         for (sourceAspect in listOf(16f / 9f, 9f / 16f, 4f / 3f, 1f)) {
             for (preset in VideoCropPreset.all) {
                 val rect = preset.centeredWindow(sourceAspect)

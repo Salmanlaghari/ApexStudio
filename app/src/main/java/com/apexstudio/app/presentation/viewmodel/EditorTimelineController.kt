@@ -403,7 +403,8 @@ private fun KeyframeCurve.toTimelineCurve(): Curve = when (this) {
     KeyframeCurve.LINEAR -> Curve.LINEAR
     KeyframeCurve.EASE_IN -> Curve.EASE_IN
     KeyframeCurve.EASE_OUT -> Curve.EASE_OUT
-    KeyframeCurve.BEZIER, KeyframeCurve.EASE_IN_OUT, KeyframeCurve.SPRING, KeyframeCurve.OVERSHOOT -> Curve.SMOOTH
+    KeyframeCurve.BEZIER, KeyframeCurve.EASE_IN_OUT, KeyframeCurve.SPRING, KeyframeCurve.OVERSHOOT,
+    KeyframeCurve.BOUNCE, KeyframeCurve.ELASTIC -> Curve.SMOOTH
     KeyframeCurve.HOLD -> Curve.LINEAR
 }
 

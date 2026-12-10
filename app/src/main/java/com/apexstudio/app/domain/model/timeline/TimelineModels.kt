@@ -115,6 +115,8 @@ data class VideoClip(
     val filter: String? = null,
     val filterIntensity: Float = 1f,
     val filterKeyframes: List<Keyframe<Float>> = emptyList(),
+    /** Id of the applied FilterAnimationTemplate (data/animation), or null. */
+    val filterAnimationId: String? = null,
     val effectIntensity: Float = 1f,
     val effectIntensityKeyframes: List<Keyframe<Float>> = emptyList(),
     val lutId: String? = null,
@@ -335,6 +337,8 @@ sealed interface OverlayItem {
         val filter: String? = null,
         val filterIntensity: Float = 1f,
         val filterKeyframes: List<Keyframe<Float>> = emptyList(),
+    /** Id of the applied FilterAnimationTemplate (data/animation), or null. */
+    val filterAnimationId: String? = null,
         val effectIntensity: Float = 1f,
         val effectIntensityKeyframes: List<Keyframe<Float>> = emptyList(),
         val lutId: String? = null,
@@ -392,6 +396,8 @@ sealed interface OverlayItem {
         val filter: String? = null,
         val filterIntensity: Float = 1f,
         val filterKeyframes: List<Keyframe<Float>> = emptyList(),
+    /** Id of the applied FilterAnimationTemplate (data/animation), or null. */
+    val filterAnimationId: String? = null,
         val effectIntensity: Float = 1f,
         val effectIntensityKeyframes: List<Keyframe<Float>> = emptyList(),
         val lutId: String? = null,

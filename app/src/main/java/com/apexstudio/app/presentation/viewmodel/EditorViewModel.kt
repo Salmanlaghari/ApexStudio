@@ -217,6 +217,20 @@ class EditorViewModel(
         _previewFrameGeneration.update { it + 1L }
     }
 
+    /**
+     * Source id whose preview effect graph the first-frame stall watchdog
+     * disabled after a timeout: the preview renders that source raw (no
+     * effects) until the binding moves to another source or the user retries.
+     * Null = no fallback active.
+     */
+    private val _previewRawFallbackSourceId = MutableStateFlow<String?>(null)
+    internal val previewRawFallbackSourceId: StateFlow<String?> =
+        _previewRawFallbackSourceId.asStateFlow()
+
+    internal fun setPreviewRawFallbackSourceId(sourceId: String?) {
+        _previewRawFallbackSourceId.value = sourceId
+    }
+
     /** Current live playhead (ms) — the authoritative "now" for user actions (split / trim / keyframe). */
     internal fun livePlayheadMs(): Long = _playerPosition.value
 
@@ -230,6 +244,12 @@ class EditorViewModel(
     internal var photoExportJob: Job? = null
     @Volatile internal var matteExportRun: Any? = null
     internal var matteExportJob: Job? = null
+    @Volatile internal var hdVideoExportRun: Any? = null
+    internal var hdVideoExportJob: Job? = null
+
+    /** Authoritative "HD Video" enhancement note for the current export; separate from _export, which the engine-state collector owns. */
+    internal val _hdVideoNote = MutableStateFlow<String?>(null)
+    val hdVideoNote: StateFlow<String?> = _hdVideoNote.asStateFlow()
 
     internal val _color = MutableStateFlow(ColorToolState())
     val color: StateFlow<ColorToolState> = _color.asStateFlow()
@@ -347,6 +367,7 @@ class EditorViewModel(
         motionTrackToken?.cancel()
         motionTrackJob?.cancel()
         videoUpscaleJob?.cancel()
+        hdVideoExportJob?.cancel()
         photoAiEnhanceJob?.cancel()
         ttsGenerationJob?.cancel()
         ttsSynthesizer?.shutdown()

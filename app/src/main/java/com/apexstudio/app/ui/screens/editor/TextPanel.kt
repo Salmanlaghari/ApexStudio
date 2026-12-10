@@ -65,6 +65,10 @@ import com.apexstudio.app.data.text.TextPreset
 import com.apexstudio.app.data.text.TextPresetEngine
 import com.apexstudio.app.data.text.TextDesignMotionPack
 import com.apexstudio.app.data.text.TextDesignMotionPreset
+import com.apexstudio.app.data.text.TextStyleGallery
+import com.apexstudio.app.data.text.TextStyleMath
+import com.apexstudio.app.data.text.TextStylePreset
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeTokens
@@ -107,7 +111,11 @@ val TEXT_ANIMATIONS = listOf(
     TextAnimationOption("3D_DEPTH_WARP", "3D Depth Warp", "Extrudes from deep 3D horizon"),
     TextAnimationOption("3D_SWING", "3D Swing", "Dynamic pendulum in 3D perspective"),
     TextAnimationOption("3D_TUMBLE", "3D Cube Tumble", "Dual-axis tumbling 3D effect"),
-    TextAnimationOption("3D_ISOMETRIC", "3D Isometric", "Angled 3D isometric depth")
+    TextAnimationOption("3D_ISOMETRIC", "3D Isometric", "Angled 3D isometric depth"),
+    TextAnimationOption("SLIDE_LEFT", "Slide Left", "Enters from the right, moving left"),
+    TextAnimationOption("SLIDE_RIGHT", "Slide Right", "Enters from the left, moving right"),
+    TextAnimationOption("ZOOM_IN", "Zoom In", "Scales up while fading in"),
+    TextAnimationOption("DROP_IN", "Drop In", "Drops from above with a bounce settle")
 )
 
 /** Exit animations, timed at the END of the text layer's window. */
@@ -115,7 +123,11 @@ val TEXT_OUTRO_ANIMATIONS = listOf(
     TextAnimationOption("NONE", "None", "Cuts out instantly"),
     TextAnimationOption("FADE_OUT", "Fade Out", "Smooth opacity dissolve"),
     TextAnimationOption("SLIDE_DOWN", "Slide Down", "Sinks down while fading"),
-    TextAnimationOption("SHRINK", "Shrink", "Scales down to a point")
+    TextAnimationOption("SHRINK", "Shrink", "Scales down to a point"),
+    TextAnimationOption("SLIDE_UP", "Slide Up", "Rises while fading out"),
+    TextAnimationOption("SLIDE_LEFT_OUT", "Slide Left Out", "Exits to the left while fading"),
+    TextAnimationOption("ZOOM_OUT", "Zoom Out", "Scales up while fading out"),
+    TextAnimationOption("BLUR_OUT", "Blur Out", "Blurs away while fading out")
 )
 
 /** Gradient fill presets (start → end ARGB), shown in the Text panel. */
@@ -150,6 +162,18 @@ fun TextPanel(
     onDuplicate: (String) -> Unit = {},
     onDelete: (String) -> Unit,
     onApplyPreset: (TextPreset) -> Unit = {},
+    onApplyStyleGallery: (TextStylePreset) -> Unit = {},
+    onStrokeChange: (Long?) -> Unit = {},
+    onStrokeWidthChange: (Float) -> Unit = {},
+    onShadowAngleChange: (Float) -> Unit = {},
+    onShadowDistanceChange: (Float) -> Unit = {},
+    onShadowBlurChange: (Float) -> Unit = {},
+    onShadowOpacityChange: (Float) -> Unit = {},
+    onGlowChange: (Long?) -> Unit = {},
+    onGlowBlurChange: (Float) -> Unit = {},
+    onBgPaddingChange: (Float) -> Unit = {},
+    onBgRadiusChange: (Float) -> Unit = {},
+    onBgOpacityChange: (Float) -> Unit = {},
     onApplyDesignMotion: (TextDesignMotionPreset) -> Unit = {},
     onAnimationChange: (String) -> Unit = {},
     onClose: () -> Unit,
@@ -964,6 +988,105 @@ fun TextPanel(
                         }
                     }
                     if (activeTab == TextPanelTab.STYLES) item {
+                        TextFeatureCard("Outline, Shadow, Glow & Pill") {
+
+                // Stroke colour chips (the stroke only renders when a colour is set)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Outline",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.width(52.dp)
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val strokeOptions: List<Pair<String, Long?>> = listOf(
+                            "None" to null,
+                            "Black" to 0xFF000000L,
+                            "White" to 0xFFFFFFFFL,
+                            "Yellow" to 0xFFFFEA00L,
+                            "Red" to 0xFFFF1744L,
+                            "Cyan" to 0xFF00E5FFL
+                        )
+                        items(strokeOptions, key = { it.first }) { (label, argb) ->
+                            val sel = selected.strokeColorArgb == argb
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) ApexThemeTokens.current.primary.copy(alpha = 0.2f) else ApexThemeTokens.current.bgElevated)
+                                    .border(1.dp, if (sel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                    .clickable { onStrokeChange(argb) }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(label, color = if (sel) ApexThemeTokens.current.primary else ApexThemeTokens.current.textPrimary, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+                if (selected.strokeColorArgb != null) {
+                    StyleSliderRow("Outline width", selected.strokeWidthScale.coerceIn(0f, 3f), 0f..3f, "%.1fx") { onStrokeWidthChange(it) }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                // Shadow geometry (the Shadow colour chips live in Style & Color)
+                if (selected.shadowColorArgb != null) {
+                    StyleSliderRow("Shadow angle", selected.shadowAngleDeg.coerceIn(0f, 360f), 0f..360f, "%.0f°") { onShadowAngleChange(it) }
+                    StyleSliderRow("Shadow distance", selected.shadowDistanceScale.coerceIn(0f, 3f), 0f..3f, "%.1fx") { onShadowDistanceChange(it) }
+                    StyleSliderRow("Shadow blur", selected.shadowBlurScale.coerceIn(0f, 3f), 0f..3f, "%.1fx") { onShadowBlurChange(it) }
+                    StyleSliderRow("Shadow opacity", selected.shadowOpacity.coerceIn(0f, 1f), 0f..1f, "%.2f") { onShadowOpacityChange(it) }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                // Real glow: a bloom colour distinct from the drop shadow
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Glow fx",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.width(52.dp)
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val glowOptions: List<Pair<String, Long?>> = listOf(
+                            "None" to null,
+                            "Cyan" to 0xFF00E5FFL,
+                            "Pink" to 0xFFFF2D95L,
+                            "Gold" to 0xFFFFC400L,
+                            "Green" to 0xFF00FF66L,
+                            "Violet" to 0xFFAA00FFL,
+                            "Red" to 0xFFFF1744L
+                        )
+                        items(glowOptions, key = { it.first }) { (label, argb) ->
+                            val sel = selected.glowColorArgb == argb
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) ApexThemeTokens.current.primary.copy(alpha = 0.2f) else ApexThemeTokens.current.bgElevated)
+                                    .border(1.dp, if (sel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                    .clickable { onGlowChange(argb) }
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            ) {
+                                Text(label, color = if (sel) ApexThemeTokens.current.primary else ApexThemeTokens.current.textPrimary, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+                if (selected.glowColorArgb != null) {
+                    StyleSliderRow("Glow blur", selected.glowBlurScale.coerceIn(0f, 3f), 0f..3f, "%.1fx") { onGlowBlurChange(it) }
+                }
+
+                // Pill geometry (the Pill colour options live in Style & Color)
+                if (selected.bgArgb != null) {
+                    Spacer(Modifier.height(8.dp))
+                    StyleSliderRow("Pill padding", selected.bgPaddingScale.coerceIn(0.25f, 2.5f), 0.25f..2.5f, "%.2fx") { onBgPaddingChange(it) }
+                    StyleSliderRow("Pill roundness", selected.bgCornerRadiusScale.coerceIn(0f, 3f), 0f..3f, "%.1fx") { onBgRadiusChange(it) }
+                    StyleSliderRow("Pill opacity", selected.bgOpacity.coerceIn(0f, 1f), 0f..1f, "%.2f") { onBgOpacityChange(it) }
+                }
+
+                        }
+                    }
+                    if (activeTab == TextPanelTab.STYLES) item {
                         TextFeatureCard("Layout") {
                 // Text alignment relative to the anchor point
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1363,6 +1486,32 @@ fun TextPanel(
 
             TextPanelTab.PRESETS -> {
                 Text(
+                    "CapCut styles  ·  tap to apply a full look",
+                    color = ApexThemeTokens.current.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "Font, stroke, shadow, glow and pill in one tap — your words and timing stay.",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp
+                )
+                Spacer(Modifier.height(5.dp))
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("text-style-gallery")
+                ) {
+                    items(TextStyleGallery.styles, key = { it.id }) { style ->
+                        TextStyleSampleCard(
+                            preset = style,
+                            isSelected = selected.presetId == style.id,
+                            tag = "text-style-${style.id}",
+                            onClick = { onApplyStyleGallery(style) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(
                     "Style samples  ·  ${TextDesignMotionPack.presets.size} looks + motion",
                     color = ApexThemeTokens.current.primary,
                     fontSize = 12.sp,
@@ -1481,6 +1630,158 @@ fun TextPanel(
             }
             }
         }
+    }
+}
+
+/** Labelled slider row used by the per-property style controls. */
+@Composable
+private fun StyleSliderRow(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    format: String,
+    onChange: (Float) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            label,
+            color = ApexThemeTokens.current.textSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.width(104.dp)
+        )
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            modifier = Modifier.weight(1f),
+            colors = SliderDefaults.colors(
+                thumbColor = ApexThemeTokens.current.primary,
+                activeTrackColor = ApexThemeTokens.current.primary,
+                inactiveTrackColor = ApexThemeTokens.current.bgElevated
+            )
+        )
+        Text(
+            String.format(format, value),
+            color = ApexThemeTokens.current.primary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 6.dp).width(40.dp)
+        )
+    }
+}
+
+/**
+ * Faithful live tile for a [TextStylePreset]: the pill, glow, stroke
+ * and shadow are rendered with the same layered technique as the
+ * interactive preview, so the tile shows the look that will be baked.
+ */
+@Composable
+private fun TextStyleSampleCard(
+    preset: TextStylePreset,
+    isSelected: Boolean,
+    tag: String,
+    onClick: () -> Unit,
+) {
+    val fontFamily = rememberTextFontFamily(preset.fontFamily, preset.isBold, preset.isItalic)
+    val density = LocalDensity.current
+    val tileHeightPx = with(density) { 64.dp.toPx() }
+    val (sdx, sdy) = TextStyleMath.shadowOffsetPx(tileHeightPx, preset.shadowAngleDeg, preset.shadowDistanceScale)
+    val shadow = preset.shadowColorArgb?.let {
+        Shadow(
+            color = Color(it.toInt()).copy(alpha = Color(it.toInt()).alpha * preset.shadowOpacity.coerceIn(0f, 1f)),
+            offset = Offset(sdx, sdy),
+            blurRadius = TextStyleMath.shadowRadiusPx(tileHeightPx, preset.shadowBlurScale)
+        )
+    }
+    val gradientBrush = run {
+        val st = preset.gradientStartArgb
+        val en = preset.gradientEndArgb
+        if (st != null && en != null) Brush.verticalGradient(listOf(Color(st.toInt()), Color(en.toInt()))) else null
+    }
+    Column(
+        modifier = Modifier.width(104.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .width(104.dp)
+                .height(64.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(Color(0xFF1C2433))
+                .border(1.5.dp, if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(9.dp))
+                .clickable(onClick = onClick)
+                .testTag(tag)
+                .semantics {
+                    this.selected = isSelected
+                    contentDescription = "${preset.name} style; tap to apply this style"
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp * preset.bgCornerRadiusScale.coerceIn(0f, 3f)))
+                    .background(
+                        preset.bgArgb?.let {
+                            Color(it.toInt()).copy(alpha = Color(it.toInt()).alpha * preset.bgOpacity.coerceIn(0f, 1f))
+                        } ?: Color.Transparent
+                    )
+                    .padding(
+                        horizontal = 12.dp * preset.bgPaddingScale.coerceIn(0f, 3f),
+                        vertical = 6.dp * preset.bgPaddingScale.coerceIn(0f, 3f)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                preset.glowColorArgb?.let { gc ->
+                    Text(
+                        "Aa",
+                        color = Color(gc.toInt()),
+                        fontSize = 24.sp,
+                        fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,
+                        fontFamily = fontFamily,
+                        modifier = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                            Modifier.blur(with(density) { TextStyleMath.glowRadiusPx(tileHeightPx, preset.glowBlurScale).toDp() })
+                        } else Modifier
+                    )
+                }
+                preset.strokeColorArgb?.let { sc ->
+                    Text(
+                        "Aa",
+                        fontSize = 24.sp,
+                        fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,
+                        fontStyle = if (preset.isItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                        fontFamily = fontFamily,
+                        style = androidx.compose.ui.text.TextStyle(
+                            color = Color(sc.toInt()),
+                            drawStyle = Stroke(width = TextStyleMath.strokeWidthPx(tileHeightPx, preset.strokeWidthScale))
+                        )
+                    )
+                }
+                Text(
+                    "Aa",
+                    color = if (gradientBrush == null) Color(preset.colorArgb.toInt()) else Color.Unspecified,
+                    fontSize = 24.sp,
+                    fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,
+                    fontStyle = if (preset.isItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
+                    fontFamily = fontFamily,
+                    style = androidx.compose.ui.text.TextStyle(
+                        brush = gradientBrush,
+                        shadow = shadow,
+                        letterSpacing = preset.letterSpacingEm.sp
+                    )
+                )
+            }
+        }
+        Text(
+            preset.name,
+            color = ApexThemeTokens.current.textSecondary,
+            fontSize = 8.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

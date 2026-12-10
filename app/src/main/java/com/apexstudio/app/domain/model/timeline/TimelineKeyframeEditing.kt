@@ -213,7 +213,11 @@ fun VideoClip.upsertAnimationValue(
         VideoAnimationProperty.OPACITY -> copy(opacityKeyframes = opacityKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)))
         VideoAnimationProperty.VOLUME -> copy(volumeKeyframes = volumeKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)))
         VideoAnimationProperty.PAN -> copy(panKeyframes = panKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)))
-        VideoAnimationProperty.FILTER_INTENSITY -> copy(filterKeyframes = filterKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)))
+        VideoAnimationProperty.FILTER_INTENSITY -> copy(
+            filterKeyframes = filterKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)),
+            // Hand-editing a filter keyframe detaches the clip from its template.
+            filterAnimationId = null
+        )
         VideoAnimationProperty.EFFECT_INTENSITY -> copy(effectIntensityKeyframes = effectIntensityKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)))
         VideoAnimationProperty.LUT_INTENSITY -> copy(lutKeyframes = lutKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)))
         VideoAnimationProperty.SATURATION -> copy(saturationKeyframes = saturationKeyframes.upsertKeyframe(Keyframe(timeMs, value, curve)))

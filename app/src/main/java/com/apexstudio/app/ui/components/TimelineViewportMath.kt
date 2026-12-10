@@ -72,9 +72,39 @@ internal fun playheadMsAtCentre(
     leadingPadPx: Int
 ): Long {
     if (!scrollPx.isFinite() || !msToDp.isFinite() || msToDp <= 0f || leadingPadPx < 0) return 0L
+    // The pad appears on both sides and cancels: centre content
+    // position is scroll + pad (pad == half the viewport), and the
+    // time axis starts pad into the content — so centre time is
+    // exactly scroll / msToDp. Written in full so the geometry is
+    // explicit rather than assumed.
     val centreContentPx = scrollPx + leadingPadPx
     val timePx = centreContentPx - leadingPadPx
     return (timePx / msToDp).roundToLong().coerceAtLeast(0L)
+}
+
+/**
+ * Time a lane scrub/fling settles at for a given scroll offset (T1b,
+ * SC-1/SC-3): the playhead time is DERIVED from the scroll through the
+ * same centre mapping — never stored independently — and clamped to
+ * the project duration so a fling past the end settles at the end
+ * (PH-6/PH-8), never beyond it.
+ *
+ * [leadingPadPx] is accepted for symmetry with the rest of the
+ * mapping API even though it cancels inside [playheadMsAtCentre]
+ * (the pad IS half the viewport, so centre time = scroll ÷ scale);
+ * keeping it in the signature makes every call site state the full
+ * mapping inputs and guards against a future pad ≠ ½-viewport change
+ * silently breaking the derivation.
+ */
+internal fun scrubMsForScroll(
+    scrollPx: Float,
+    msToDp: Float,
+    leadingPadPx: Int,
+    durationMs: Long
+): Long {
+    if (durationMs <= 0L) return 0L
+    return playheadMsAtCentre(scrollPx, msToDp, leadingPadPx)
+        .coerceIn(0L, durationMs)
 }
 
 /**

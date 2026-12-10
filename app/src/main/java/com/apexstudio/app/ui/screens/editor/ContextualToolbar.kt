@@ -73,7 +73,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
     "Challenge", "Subtitles", "Next", "Draw", "AI", "AR Face",
-    "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack",
+    "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
 )
 
@@ -187,6 +187,7 @@ fun ContextualBottomToolbar(
     onHistory: () -> Unit,
     onSignature: () -> Unit = {},
     onEditPack: () -> Unit,
+    onMegaPack: () -> Unit = {},
     onScopes: () -> Unit,
     onBgRemover: () -> Unit,
     // Collapse (deselect)
@@ -338,6 +339,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Transition", Icons.Default.Transform, onClick = onTransition),
             // Phase 3: pack panels + Auto Clip + Music + History.
             CtxToolItem("Edit Pack", Icons.Default.ContentCut, onClick = onEditPack),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, onClick = onMegaPack),
             CtxToolItem("Scopes", Icons.Default.Insights, onClick = onScopes),
             CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, onClick = onBgRemover),
             CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonPink, onClick = onAutoClip),
@@ -1289,6 +1291,7 @@ fun EditorBottomToolbarSection(
         onHistory = { vm.openHistoryDraftsPanel() },
         onSignature = onSignature,
         onEditPack = { vm.openEditPackPanel() },
+        onMegaPack = { vm.openMegaPackPanel() },
         onScopes = { vm.openColorScopesPanel() },
         onBgRemover = { vm.openBgRemoverPanel() },
         // PR-G: per-clip Background replace panel (selected video clip).

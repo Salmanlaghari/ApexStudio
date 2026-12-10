@@ -109,6 +109,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
@@ -157,8 +158,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.sample
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameMillis
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -541,6 +544,7 @@ fun VideoTimeline(
     beatMarkersByTrackUri: Map<String, List<Long>> = emptyMap(),
     snapToBeat: Boolean = false,
     magneticSnapping: Boolean = true,
+    snapToMarkersEnabled: Boolean = true,
     sharedSnapTimes: Set<Long> = emptySet(),
     // Snapping actions use the current project's cuts, keyframes, and beats.
     onToggleMagneticSnapping: () -> Unit = {},
@@ -721,6 +725,29 @@ fun VideoTimeline(
     } else 0
     val leadingPadDp = with(density) { leadingPadPx.toDp() }
     val latestPlayheadMs = rememberUpdatedState(safePlayheadMs)
+    val latestMsToPx = rememberUpdatedState(msToPx)
+    val latestLeadingPadPx = rememberUpdatedState(leadingPadPx)
+    val latestSafeDurationMs = rememberUpdatedState(safeDurationMs)
+    val latestViewportWidthPx = rememberUpdatedState(timelineViewportWidthPx)
+    // T2a (TR-4): visible window in LANE-LOCAL px (leading pad excluded —
+    // lanes are laid out inside the pad), read at drag time so trim
+    // bubbles can be clamped inside the viewport without recomposing
+    // lanes on every scroll frame.
+    val visibleWindowProvider = remember(scrollState) {
+        {
+            val start = scrollState.value - latestLeadingPadPx.value
+            start to start + latestViewportWidthPx.value
+        }
+    }
+
+    // T1b scrub/driver arbitration (SC-7): while a user scrub gesture
+    // (lane drag/fling or ruler drag) is active it OWNS the scroll —
+    // the playback/paused drivers below must not scrollTo against it.
+    // driverScrollPx records the last scroll value a driver wrote, so
+    // the scroll->time observer never mistakes a driver write for a
+    // user scrub (no seek<->scroll feedback loop).
+    var scrubGestureActive by remember { mutableStateOf(false) }
+    var driverScrollPx by remember { mutableIntStateOf(-1) }
 
     // Pinch-to-zoom interactive state
     var isPinchZooming by remember { mutableStateOf(false) }
@@ -773,14 +800,18 @@ fun VideoTimeline(
         if (!isPlaying) return@LaunchedEffect
         val flow = playerPositionFlow ?: return@LaunchedEffect
         flow.collect { posMs ->
+            // SC-7: a user scrub in progress wins over playback
+            // scrolling — the lane/ruler observer is seeking the
+            // player to the scrubbed time instead.
+            if (scrubGestureActive) return@collect
             val viewportWidth = scrollState.viewportSize
             if (viewportWidth <= 0) return@collect
             if (playheadCentric) {
-                scrollState.scrollTo(
-                    scrollPxForPlayhead(
-                        posMs.coerceIn(0L, safeDurationMs), msToPx, viewportWidth, leadingPadPx
-                    ).roundToInt().coerceAtMost(scrollState.maxValue)
-                )
+                val target = scrollPxForPlayhead(
+                    posMs.coerceIn(0L, safeDurationMs), msToPx, viewportWidth, leadingPadPx
+                ).roundToInt().coerceAtMost(scrollState.maxValue)
+                scrollState.scrollTo(target)
+                driverScrollPx = target
             } else {
                 val playheadPx = with(density) {
                     (posMs.coerceIn(0L, safeDurationMs) * msToDp).dp.toPx()
@@ -799,6 +830,26 @@ fun VideoTimeline(
     LaunchedEffect(safePlayheadMs) {
         val viewportWidth = scrollState.viewportSize
         if (viewportWidth <= 0) return@LaunchedEffect
+        if (playheadCentric) {
+            // T1b paused/snapshot driver (PH-1/PH-2): the playhead time
+            // is ALWAYS centred — there is no scroll-it-off-screen
+            // state. Yields to an active user scrub, to an in-progress
+            // native scroll, and to the raw-flow playback driver above
+            // while playing (it owns the scroll then; this snapshot is
+            // only the no-flow fallback).
+            if (!scrubGestureActive && !scrollState.isScrollInProgress &&
+                !(isPlaying && playerPositionFlow != null)
+            ) {
+                val target = scrollPxForPlayhead(
+                    safePlayheadMs, msToPx, viewportWidth, leadingPadPx
+                ).roundToInt().coerceAtMost(scrollState.maxValue)
+                if (target != scrollState.value) {
+                    scrollState.scrollTo(target)
+                    driverScrollPx = target
+                }
+            }
+            return@LaunchedEffect
+        }
         // Content-space playhead position; the leading pad shifts it when
         // the playhead-centric mapping is on.
         val playheadPx = leadingPadPx +
@@ -831,12 +882,22 @@ fun VideoTimeline(
                 with(density) { playheadX.dp.toPx() }.roundToInt()
             val viewportWidth = scrollState.viewportSize
             if (playheadPx > scrollState.value + viewportWidth || playheadPx < scrollState.value) {
-                val targetScroll = centeredTimelineScrollTarget(
-                    playheadPx,
-                    viewportWidth,
-                    scrollState.maxValue,
-                )
+                // Playhead-centric: re-derive through the one mapping
+                // (and record it as a driver write); legacy keeps the
+                // centred-target helper.
+                val targetScroll = if (playheadCentric) {
+                    scrollPxForPlayhead(
+                        safePlayheadMs, msToPx, viewportWidth, leadingPadPx
+                    ).roundToInt().coerceAtMost(scrollState.maxValue)
+                } else {
+                    centeredTimelineScrollTarget(
+                        playheadPx,
+                        viewportWidth,
+                        scrollState.maxValue,
+                    )
+                }
                 scrollState.scrollTo(targetScroll)
+                if (playheadCentric) driverScrollPx = targetScroll
             }
         }
     }
@@ -845,12 +906,14 @@ fun VideoTimeline(
     // current playheadMs — time is truth, pixels are not. Skipped during
     // a pinch (the pinch path sets its own anchored targets).
     LaunchedEffect(timelineViewportWidthPx, msToPx) {
-        if (playheadCentric && !isPinchZooming && timelineViewportWidthPx > 0) {
-            scrollState.scrollTo(
-                scrollPxForPlayhead(
-                    latestPlayheadMs.value, msToPx, timelineViewportWidthPx, leadingPadPx
-                ).roundToInt().coerceAtMost(scrollState.maxValue)
-            )
+        if (playheadCentric && !isPinchZooming && !scrubGestureActive && timelineViewportWidthPx > 0) {
+            val target = scrollPxForPlayhead(
+                latestPlayheadMs.value, msToPx, timelineViewportWidthPx, leadingPadPx
+            ).roundToInt().coerceAtMost(scrollState.maxValue)
+            scrollState.scrollTo(target)
+            // Record the driver write so the lane-scrub observer never
+            // mistakes a viewport/zoom re-derive for a user scrub.
+            driverScrollPx = target
         }
     }
 
@@ -863,6 +926,11 @@ fun VideoTimeline(
     // cumulatively, not by timelineOffsetMs, so their reveal needs
     // different math (the centre-playhead logic already covers V1).
     LaunchedEffect(selectedClipId) {
+        // Playhead-centric: scroll is derived from playheadMs only —
+        // a selection reveal would move the viewport without moving
+        // time (and selection never seeks, Invariant 3). The centre
+        // playhead model supersedes reveal-on-select.
+        if (playheadCentric) return@LaunchedEffect
         val clip = clips.firstOrNull { it.id == selectedClipId } ?: return@LaunchedEffect
         if (clip.type != ClipType.OVERLAY) return@LaunchedEffect
         val viewportWidth = scrollState.viewportSize
@@ -888,6 +956,12 @@ fun VideoTimeline(
     // shows 00:00, not a mid-timeline overlay.
     var seenOverlayIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(clips) {
+        // Playhead-centric: same reasoning as the selection reveal
+        // above — appearance reveals never move the derived scroll.
+        if (playheadCentric) {
+            seenOverlayIds = clips.filter { it.type == ClipType.OVERLAY }.map { it.id }.toSet()
+            return@LaunchedEffect
+        }
         val previousIds = seenOverlayIds
         val currentIds = clips.filter { it.type == ClipType.OVERLAY }.map { it.id }.toSet()
         seenOverlayIds = currentIds
@@ -963,6 +1037,74 @@ fun VideoTimeline(
     var draggingClipId by remember { mutableStateOf<String?>(null) }
     var dragAccumulatedOffsetPx by remember { mutableFloatStateOf(0f) }
     var targetDropIndex by remember { mutableIntStateOf(-1) }
+
+    // T2b (MV-6): snap guide line time, owned HERE so exactly one line is
+    // drawn, at the canvas root as a sibling of the playhead overlay.
+    // Lanes report their live snap target; null clears the line (drag
+    // end / snap loss).
+    var snapGuideMs by remember { mutableStateOf<Long?>(null) }
+    val snapGuideAction = remember { { ms: Long? -> snapGuideMs = ms } }
+    // T2b (MV-6): first haptics in the app (see TimelineHaptics).
+    val timelineHaptics = rememberTimelineHaptics()
+    val snapTickAction = remember(timelineHaptics) { { timelineHaptics.tick() } }
+    val pickupHapticAction = remember(timelineHaptics) { { timelineHaptics.pickup() } }
+    // T2b (MV-11): edge auto-scroll session. A lane registers a step
+    // handler at drag start; the frame loop below scrolls the shared
+    // scroll state while the pointer is inside an edge hot zone and
+    // forwards the CONSUMED scroll delta to the handler, which folds it
+    // into the drag's accumulated offset (dragOffsetAfterAutoScroll).
+    var dragStepHandler by remember { mutableStateOf<((Float) -> Unit)?>(null) }
+    var dragPointerViewportX by remember { mutableFloatStateOf(-1f) }
+    val dragSessionStartAction = remember {
+        { handler: (Float) -> Unit -> dragStepHandler = handler }
+    }
+    val dragSessionEndAction = remember {
+        {
+            dragStepHandler = null
+            snapGuideMs = null
+        }
+    }
+    // Marker snap targets, gated by the markers toggle (MS-4 family).
+    val markersSnapMs = remember(markers, snapToMarkersEnabled) {
+        if (snapToMarkersEnabled) markers.map { it.timeMs } else emptyList()
+    }
+
+    // T2b (MV-11): the auto-scroll frame loop — runs only while a drag
+    // session is registered. dispatchRawDelta returns the delta the
+    // scroll state actually consumed (clamped at the content ends), so
+    // the lane's bookkeeping matches reality.
+    LaunchedEffect(dragStepHandler) {
+        val handler = dragStepHandler ?: return@LaunchedEffect
+        val zonePx = EDGE_AUTO_SCROLL_ZONE_DP * density.density
+        val maxVelocityPxPerSec = EDGE_AUTO_SCROLL_MAX_DP_PER_SEC * density.density
+        var lastFrameMs = -1L
+        var previousPointerX = -1f
+        while (true) {
+            withFrameMillis { frameMs ->
+                val pointerX = dragPointerViewportX
+                // Auto-scroll engages only while the finger is HELD
+                // (near-)stationary in the hot zone: a finger still
+                // moving is already revealing content through the drag
+                // itself, and scrolling then would fight the gesture.
+                val fingerHeld = previousPointerX >= 0f &&
+                    kotlin.math.abs(pointerX - previousPointerX) <= 2f
+                if (fingerHeld && lastFrameMs >= 0L && pointerX >= 0f &&
+                    timelineViewportWidthPx > 0
+                ) {
+                    val dtSec = (frameMs - lastFrameMs) / 1000f
+                    val velocity = edgeAutoScrollVelocityPxPerSec(
+                        pointerX, timelineViewportWidthPx, zonePx, maxVelocityPxPerSec
+                    )
+                    if (velocity != 0f && dtSec > 0f) {
+                        val consumed = scrollState.dispatchRawDelta(velocity * dtSec)
+                        if (consumed != 0f) handler(consumed)
+                    }
+                }
+                previousPointerX = pointerX
+                lastFrameMs = frameMs
+            }
+        }
+    }
 
     // Measured clip bounds in horizontal track space (index -> Pair(leftPx, widthPx))
     val clipLayoutBounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
@@ -1060,6 +1202,76 @@ fun VideoTimeline(
         supportRowsTotal
     val scrollableTotalDp = timelineTotalDp - fixedHeaderHeight
 
+    // T1b lane-scrub observer (SC-1/SC-3, PH-10): the lanes already pan
+    // the shared scrollState through their native scrollable /
+    // horizontalScroll modifiers — clip move/trim handlers consume
+    // their drags first, so only EMPTY-lane drags and flings reach the
+    // scroll. While that scroll is in progress, derive the playhead
+    // time from it through the one mapping and seek the preview live
+    // (the same wrapped scrub action the ruler uses: beat snap, then
+    // the caller's magnetic snap + seek). On settle, one final seek
+    // lands the preview exactly at the fling's rest position.
+    val laneScrubAction = rememberUpdatedState<(Long) -> Unit>(
+        newValue = { requestedMs ->
+            onScrub(snapToBeatTime(requestedMs, beatMarkersMs, snapToBeat, snapThresholdMs))
+        }
+    )
+    val laneScrubActiveAction = rememberUpdatedState(onScrubActiveChange)
+    LaunchedEffect(scrollState, playheadCentric) {
+        if (!playheadCentric) return@LaunchedEffect
+        var wasScrolling = false
+        snapshotFlow { scrollState.value to scrollState.isScrollInProgress }
+            .distinctUntilChanged()
+            .collect { (scrollPx, inProgress) ->
+                if (isPinchZooming) return@collect
+                if (inProgress) {
+                    // A driver write is not a user scrub.
+                    if (scrollPx == driverScrollPx) return@collect
+                    if (!wasScrolling) {
+                        wasScrolling = true
+                        scrubGestureActive = true
+                        laneScrubActiveAction.value(true)
+                    }
+                    laneScrubAction.value(
+                        scrubMsForScroll(
+                            scrollPx.toFloat(),
+                            latestMsToPx.value,
+                            latestLeadingPadPx.value,
+                            latestSafeDurationMs.value
+                        )
+                    )
+                } else if (wasScrolling) {
+                    wasScrolling = false
+                    laneScrubAction.value(
+                        scrubMsForScroll(
+                            scrollPx.toFloat(),
+                            latestMsToPx.value,
+                            latestLeadingPadPx.value,
+                            latestSafeDurationMs.value
+                        )
+                    )
+                    scrubGestureActive = false
+                    laneScrubActiveAction.value(false)
+                }
+            }
+    }
+
+    // T1b settle: when a scrub gesture ends, centre the final playhead
+    // time (the safePlayheadMs driver may have yielded throughout the
+    // gesture and its key may not change again afterwards).
+    LaunchedEffect(scrubGestureActive, playheadCentric) {
+        if (!playheadCentric || scrubGestureActive) return@LaunchedEffect
+        val viewportWidth = timelineViewportWidthPx
+        if (viewportWidth <= 0) return@LaunchedEffect
+        val target = scrollPxForPlayhead(
+            latestPlayheadMs.value, latestMsToPx.value, viewportWidth, latestLeadingPadPx.value
+        ).roundToInt().coerceAtMost(scrollState.maxValue)
+        if (target != scrollState.value) {
+            scrollState.scrollTo(target)
+            driverScrollPx = target
+        }
+    }
+
     // Timeline lanes use the complete viewport width. Their identity chips
     // are rendered inside populated rows, so the ruler and clip time origin
     // stay aligned and no fixed gutter steals phone editing space.
@@ -1095,7 +1307,13 @@ fun VideoTimeline(
                     delay(1200)
                     showZoomHud = false
                 }
-                coroutineScope.launch { scrollState.scrollTo(0) }
+                coroutineScope.launch {
+                    // Record before the write so the T1b lane-scrub
+                    // observer never mistakes this fit-zoom jump for a
+                    // user scrub.
+                    driverScrollPx = 0
+                    scrollState.scrollTo(0)
+                }
             }
         )
         val compactHeight = maxHeight < 240.dp
@@ -1159,6 +1377,24 @@ fun VideoTimeline(
                             }
                         }
                     )
+                }
+                // T2b (MV-11): track the pointer's viewport x in the
+                // Final pass (never consumes) so the auto-scroll loop
+                // knows when a drag sits in an edge hot zone.
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Final
+                        )
+                        dragPointerViewportX = down.position.x
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Final)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            dragPointerViewportX = change.position.x
+                            if (!change.pressed) break
+                        }
+                    }
                 }
                 // Deselect only after descendants get a chance to consume an
                 // empty-space tap; the ruler's delayed tap must not compete
@@ -1262,6 +1498,10 @@ fun VideoTimeline(
                                         return@awaitEachGesture
                                     }
                                     scrubActiveAction.value(true)
+                                    // T1b: the drivers yield while the
+                                    // ruler scrub owns the playhead; the
+                                    // settle effect re-centres on release.
+                                    scrubGestureActive = true
                                     val downContentPosition = contentPosition(down.position)
                                     var movedBeyondSlop = false
                                     var horizontalDrag = false
@@ -1390,6 +1630,7 @@ fun VideoTimeline(
                                         }
                                     }
                                     scrubActiveAction.value(false)
+                                    scrubGestureActive = false
                                 }
                             } finally {
                                 pendingTapJob?.cancel()
@@ -1470,6 +1711,14 @@ fun VideoTimeline(
                                 beatMarkersMs = beatMarkersMs,
                                 snapToBeat = snapToBeat,
                                 snapThresholdMs = snapThresholdMs,
+                                markersMs = markersSnapMs,
+                                playheadMsProvider = playheadMsProvider,
+                                magneticSnapping = magneticSnapping,
+                                onPickupHaptic = pickupHapticAction,
+                                onSnapGuideChange = snapGuideAction,
+                                onSnapTick = snapTickAction,
+                                onDragSessionStart = dragSessionStartAction,
+                                onDragSessionEnd = dragSessionEndAction,
                                 onTrimClip = onTrimClip,
                                 onReorderByDrag = { clipId, deltaX ->
                                     // Direct finger-drag reorder for the selected clip (no long-press needed).
@@ -1507,12 +1756,9 @@ fun VideoTimeline(
                                     dragAccumulatedOffsetPx = 0f
                                     targetDropIndex = -1
                                 },
-                                onSplitClip = onSplitClip,
-                                onDuplicateClip = onDuplicateClip,
-                                onDeleteClip = onDeleteClip,
-                                onOpenSpeed = onOpenSpeed,
-                                onOpenTrim = onOpenTrim,
-                                playheadMsProvider = playheadMsProvider,
+                                onScrub = onScrub,
+                                onScrubActiveChange = onScrubActiveChange,
+                                visibleWindowProvider = visibleWindowProvider,
                                 onMoveKeyframe = onMoveKeyframe,
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1608,6 +1854,9 @@ fun VideoTimeline(
                                     onSelectLayer = onSelectAdjustmentLayer,
                                     onMoveLayer = onMoveAdjustmentLayer,
                                     onTrimLayer = onTrimAdjustmentLayer,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(adjLaneHeight.dp)
@@ -1649,7 +1898,16 @@ fun VideoTimeline(
                                     magneticSnapping = magneticSnapping,
                                     snapToBeat = snapToBeat,
                                     beatMarkersMs = beatMarkersMs,
+                                    markersMs = markersSnapMs,
+                                    onPickupHaptic = pickupHapticAction,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
                                     onTrimClip = onTrimClip,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(groupedOverlayLayerHeight)
@@ -1686,7 +1944,16 @@ fun VideoTimeline(
                                     magneticSnapping = magneticSnapping,
                                     snapToBeat = snapToBeat,
                                     beatMarkersMs = beatMarkersMs,
+                                    markersMs = markersSnapMs,
+                                    onPickupHaptic = pickupHapticAction,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
                                     onTrimClip = onTrimClip,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(overlayLayerHeight)
@@ -1713,6 +1980,19 @@ fun VideoTimeline(
                                     onMoveTextMaskKeyframe = onMoveTextMaskKeyframe,
                                     onToggleTextMaskKeyframeAtPlayhead = onToggleTextMaskKeyframeAtPlayhead,
                                     onSetTextOverlayRange = onSetTextOverlayRange,
+                                    snapEdges = allSnapEdges,
+                                    markersMs = markersSnapMs,
+                                    magneticSnapping = magneticSnapping,
+                                    snapToBeat = snapToBeat,
+                                    beatMarkersMs = beatMarkersMs,
+                                    timelineDurationSnapMs = safeDurationMs,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(textLaneHeight.dp)
@@ -1733,13 +2013,28 @@ fun VideoTimeline(
                                     timelineDurationMs = totalDurationMs,
                                     onSetStickerRange = onSetStickerRange,
                                     onSetClipStickerRange = onSetClipStickerRange,
+                                    snapEdges = allSnapEdges,
+                                    markersMs = markersSnapMs,
+                                    magneticSnapping = magneticSnapping,
+                                    snapToBeat = snapToBeat,
+                                    beatMarkersMs = beatMarkersMs,
+                                    timelineDurationSnapMs = safeDurationMs,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
                                     onSelectSticker = onSelectSticker,
                                     onSelectClipSticker = { ownerId, id, start, end ->
+                                        // T2a (PH-11 / Invariant 3): sticker
+                                        // selection selects only — the old
+                                        // seek-to-sticker-start is removed.
                                         onSelectClip(ownerId)
-                                        if (playheadMs !in start until end) onScrub(start)
                                         onSelectSticker(id)
                                     },
                                     onSeekToKeyframe = onScrub,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     onMoveStickerKeyframe = onMoveStickerKeyframe,
                                     onToggleStickerKeyframeAtPlayhead = onToggleStickerKeyframeAtPlayhead,
                                     onMoveClipStickerKeyframe = onMoveClipStickerKeyframe,
@@ -1794,11 +2089,21 @@ fun VideoTimeline(
                                     beatMarkersMs = beatMarkersMs,
                                     beatMarkersByTrackUri = beatMarkersByTrackUri,
                                     snapToBeat = snapToBeat,
+                                    snapEdges = allSnapEdges,
+                                    markersMs = markersSnapMs,
+                                    magneticSnapping = magneticSnapping,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
                                     playheadMsProvider = playheadMsProvider,
                                     selectedAudioTrackId = selectedAudioTrackId,
                                     onSelectAudioTrack = onSelectAudioTrack,
                                     onMoveAudioTrack = onMoveAudioTrack,
                                     onTrimAudioTrack = onTrimAudioTrack,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(a0Height)
@@ -1816,11 +2121,21 @@ fun VideoTimeline(
                                     beatMarkersMs = beatMarkersMs,
                                     beatMarkersByTrackUri = beatMarkersByTrackUri,
                                     snapToBeat = snapToBeat,
+                                    snapEdges = allSnapEdges,
+                                    markersMs = markersSnapMs,
+                                    magneticSnapping = magneticSnapping,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
                                     playheadMsProvider = playheadMsProvider,
                                     selectedAudioTrackId = selectedAudioTrackId,
                                     onSelectAudioTrack = onSelectAudioTrack,
                                     onMoveAudioTrack = onMoveAudioTrack,
                                     onTrimAudioTrack = onTrimAudioTrack,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(a1Height)
@@ -1836,11 +2151,21 @@ fun VideoTimeline(
                                     beatMarkersMs = beatMarkersMs,
                                     beatMarkersByTrackUri = beatMarkersByTrackUri,
                                     snapToBeat = snapToBeat,
+                                    snapEdges = allSnapEdges,
+                                    markersMs = markersSnapMs,
+                                    magneticSnapping = magneticSnapping,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
                                     playheadMsProvider = playheadMsProvider,
                                     selectedAudioTrackId = selectedAudioTrackId,
                                     onSelectAudioTrack = onSelectAudioTrack,
                                     onMoveAudioTrack = onMoveAudioTrack,
                                     onTrimAudioTrack = onTrimAudioTrack,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(a2Height)
@@ -1868,6 +2193,7 @@ fun VideoTimeline(
                     msToDp = msToDp,
                     leadingPadDp = leadingPadDp,
                     brightLine = playheadCentric,
+                    centreFixed = playheadCentric,
                     isSnapped = isPlayheadSnapped,
                     // Provider, not a snapshot read: reading
                     // scrollState.value here would recompose the whole
@@ -1875,6 +2201,31 @@ fun VideoTimeline(
                     scrollOffsetPx = { scrollState.value.toFloat() },
                     modifier = Modifier
                 )
+            }
+            // T2b (MV-6): snap guide line — drawn ONCE here at the
+            // canvas root, sibling of the playhead overlay, above the
+            // lanes: a bright 2dp line at the live snap target, full
+            // height. Its content-space x is shifted by the scroll
+            // offset in the layout phase (provider pattern, like the
+            // playhead overlay) so scrolling never recomposes it.
+            snapGuideMs?.let { guideMs ->
+                Box(modifier = Modifier.fillMaxSize().clipToBounds()) {
+                    Box(
+                        modifier = Modifier.graphicsLayer {
+                            translationX = -scrollState.value.toFloat()
+                        }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .offset(x = leadingPadDp + (guideMs * msToDp).dp - 1.dp)
+                                .width(2.dp)
+                                .fillMaxHeight()
+                                .zIndex(190f)
+                                .background(Color(0xFFFFC400))
+                                .testTag("timeline-snap-guide")
+                        )
+                    }
+                }
             }
             // NOTE: the canvas Box stays open — the Zoom HUD + multi-select
             // overlays below are its children (they use BoxScope align).
@@ -2127,6 +2478,7 @@ fun VideoTimeline(
         onRulerLongPress = onRulerLongPress,
         snapToBeat = state.snapToBeat,
         magneticSnapping = state.magneticSnapping,
+        snapToMarkersEnabled = state.snapToMarkersEnabled,
         sharedSnapTimes = sharedSnapTimes,
         onToggleMagneticSnapping = onToggleMagneticSnapping,
         onToggleSnapToBeat = onToggleSnapToBeat,
@@ -2529,6 +2881,66 @@ private fun FilmstripCells(
 }
 
 /**
+ * T2a (TR-4): live duration bubble shown above the dragged trim edge.
+ * Shows the clip's NEW duration and the signed delta from the duration at
+ * drag start, e.g. "3.5s (+0.5s)". Rendered by the lane that owns the drag,
+ * anchored to the dragged edge so it stays on screen while that edge is
+ * under the finger.
+ */
+@Composable
+internal fun TrimDurationBubble(
+    durationMs: Long,
+    deltaMs: Long,
+    modifier: Modifier = Modifier,
+    // When true the bubble extends LEFT from the anchor point (its right
+    // edge sits at the anchor), keeping it inside the viewport when the
+    // dragged edge is in the viewport's right half (see
+    // trimBubbleAnchorLeft).
+    anchorLeft: Boolean = false
+) {
+    Box(
+        modifier = modifier
+            .then(
+                if (anchorLeft) Modifier.layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height) {
+                        placeable.placeRelative(-placeable.width, 0)
+                    }
+                } else Modifier
+            )
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xF2FFFFFF))
+            .border(1.dp, Color(0xFF111827), RoundedCornerShape(6.dp))
+            .testTag("timeline-trim-readout")
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "${formatTrimDuration(durationMs)} (${formatTrimDelta(deltaMs)})",
+            color = Color(0xFF111827),
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
+/**
+ * T2a (TR-4): lane-level trim bubble state, hoisted out of the clip
+ * segments (several lanes clip their own bounds, which would cut a
+ * bubble rendered inside a segment). [topYDp] is the bubble's y offset
+ * within the lane root.
+ */
+internal data class LaneTrimBubble(
+    val durationMs: Long,
+    val deltaMs: Long,
+    val isStartEdge: Boolean,
+    val edgeMs: Long,
+    val topYDp: Int
+)
+
+/**
  * One PiP lane or ordinary V2..V10 video layer row.
  *
  * In grouped mode, clips from V2..V10 share one display row while keeping
@@ -2572,19 +2984,43 @@ private fun TimelineVideoLayerRow(
     magneticSnapping: Boolean = true,
     snapToBeat: Boolean = false,
     beatMarkersMs: List<Long> = emptyList(),
+    // T2b (MV-5/MV-6/MV-11): live snap plumbing.
+    markersMs: List<Long> = emptyList(),
+    onSnapGuideChange: (Long?) -> Unit = {},
+    onSnapTick: () -> Unit = {},
+    onPickupHaptic: () -> Unit = {},
+    onDragSessionStart: ((Float) -> Unit) -> Unit = {},
+    onDragSessionEnd: () -> Unit = {},
     // Trim commit (called ONCE at drag end — the trim handles keep
     // local state during the drag so a trim never spams undo entries).
-    onTrimClip: (clipId: String, startMs: Long, endMs: Long) -> Unit = { _, _, _ -> }
+    onTrimClip: (clipId: String, startMs: Long, endMs: Long) -> Unit = { _, _, _ -> },
+    // T2a (TR-3): trim drags seek the preview to the dragged edge's
+    // PROJECT time through the caller's scrub pipeline, and toggle scrub
+    // mode for the duration of the drag.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 }
 ) {
     val visibleClips = if (groupedOverlayLane) {
         clips.filter { it.trackIndex !in hiddenLayerIndices }
     } else clips
     val allGroupedClipsHidden = groupedOverlayLane && clips.isNotEmpty() && visibleClips.isEmpty()
+    val laneDensity = LocalDensity.current
+    // T2a (TR-4): bubble hoisted to the lane root (Kilo re-review, PR
+    // #373) — same LaneTrimBubble pattern as the text/sticker/audio
+    // lanes, rendered outside the lane's column.
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
+    // Y of the filmstrip's top within the lane: column padding (4) plus
+    // the grouped lane's header when present.
+    val bubbleTopYDp = 4 + (if (groupedOverlayLane) OVERLAY_LANE_HEADER_HEIGHT_DP else 0) - 20
+    Box(modifier = modifier) {
     // Readable filmstrip with a source name and keyframe strip. In grouped
     // mode the header reserves space for the real add action, even when no
     // overlay clips exist yet.
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .background(if (isHidden || allGroupedClipsHidden) Color(0xFF111827) else Color(0xFF0A1B2D))
             .padding(vertical = 4.dp)
     ) {
@@ -2677,10 +3113,107 @@ private fun TimelineVideoLayerRow(
                     clip.trackIndex in lockedLayerIndices
                 } else isLocked
                 // Speed-ramped clips occupy their OUTPUT length.
-                val clipDur = clip.effectiveDurationMs().coerceAtLeast(500L)
+                // T2a (TR-5): no >=500ms display coercion — rendered width
+                // is the true duration above the 100ms trim floor.
+                val clipDur = clip.effectiveDurationMs().coerceAtLeast(1L)
                 val clipWidthDp = maxOf((clipDur * msToDp).dp, 56.dp)
                 val clipOffsetDp = (clip.timelineOffsetMs * msToDp).dp
                 var dragDx by remember(clip.id) { mutableFloatStateOf(0f) }
+                // T2b: the move drag's RAW finger accumulator — dragDx
+                // (the rendered translation) is derived from it through
+                // the snap resolver on every event, so the preview is
+                // the SNAPPED position live, not at release.
+                var dragRawDx by remember(clip.id) { mutableFloatStateOf(0f) }
+                var moveSnappedOffsetMs by remember(clip.id) { mutableStateOf(clip.timelineOffsetMs) }
+                val moveSnapTracker = remember(clip.id) { SnapHapticTracker() }
+                val trimSnapTracker = remember(clip.id) { SnapHapticTracker() }
+                // T2b (TR-11): trim-edge snap for this clip. Playhead
+                // excluded (trim seeks move it onto the edge); project
+                // bounds arrive via the root's edge list (it contains
+                // t=0 and the project end as clip edges).
+                // T2b Kilo fix: snap targets are a pure function of the
+                // drag's static inputs — build them ONCE (remembered,
+                // like the audio lane) instead of rebuilding the list on
+                // every drag event.
+                val overlayTrimSnapTargets = remember(
+                    snapEdges, markersMs, beatMarkersMs, magneticSnapping,
+                    snapToBeat, clip.timelineOffsetMs, clipDur
+                ) {
+                    when {
+                        magneticSnapping -> buildSnapTargets(
+                            edges = snapEdges.filter {
+                                it != clip.timelineOffsetMs &&
+                                    it != clip.timelineOffsetMs + clipDur
+                            },
+                            playheadMs = 0L,
+                            markersMs = markersMs,
+                            beatsMs = beatMarkersMs,
+                            includeBeats = snapToBeat,
+                            durationMs = 0L,
+                            includePlayhead = false,
+                            includeProjectBounds = false
+                        )
+                        snapToBeat -> buildSnapTargets(
+                            edges = emptyList(),
+                            playheadMs = 0L,
+                            markersMs = emptyList(),
+                            beatsMs = beatMarkersMs,
+                            includeBeats = true,
+                            durationMs = 0L,
+                            includePlayhead = false,
+                            includeProjectBounds = false
+                        )
+                        else -> emptyList()
+                    }
+                }
+                // The trim pointerInput blocks are keyed without the
+                // snap inputs, so they capture this fun stale — read the
+                // targets through rememberUpdatedState (Kilo re-review
+                // fix; same pattern as the move lane and audio lane).
+                val latestOverlayTrimSnapTargets by rememberUpdatedState(overlayTrimSnapTargets)
+                fun overlayTrimSnap(rawEdgeMs: Long): SnapResult? {
+                    val targets = latestOverlayTrimSnapTargets
+                    return if (targets.isEmpty()) null else {
+                        resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
+                    }
+                }
+                // T2b Kilo fix: the MOVE drag's targets are likewise
+                // built once per drag, not per pointer event. The
+                // playhead is captured at drag start (move drags never
+                // seek, and the audio lane already freezes its playhead
+                // target the same way via dragPlayheadMs).
+                var moveDragPlayheadMs by remember(clip.id) { mutableStateOf(0L) }
+                val moveSnapTargets = remember(
+                    snapEdges, markersMs, beatMarkersMs, magneticSnapping,
+                    snapToBeat, clip.timelineOffsetMs, clipDur, moveDragPlayheadMs
+                ) {
+                    when {
+                        magneticSnapping -> buildSnapTargets(
+                            edges = snapEdges.filter {
+                                it != clip.timelineOffsetMs &&
+                                    it != clip.timelineOffsetMs + clipDur
+                            },
+                            playheadMs = moveDragPlayheadMs,
+                            markersMs = markersMs,
+                            beatsMs = beatMarkersMs,
+                            includeBeats = snapToBeat,
+                            durationMs = 0L,
+                            includeProjectBounds = false
+                        )
+                        snapToBeat -> buildSnapTargets(
+                            edges = emptyList(),
+                            playheadMs = 0L,
+                            markersMs = emptyList(),
+                            beatsMs = beatMarkersMs,
+                            includeBeats = true,
+                            durationMs = 0L,
+                            includePlayhead = false,
+                            includeProjectBounds = false
+                        )
+                        else -> emptyList()
+                    }
+                }
+                val latestMoveSnapTargets by rememberUpdatedState(moveSnapTargets)
                 var isDragging by remember(clip.id) { mutableStateOf(false) }
                 var showOverlapStackMenu by remember(clip.id) { mutableStateOf(false) }
                 // Trim-handle drag state (pixels, local until commit).
@@ -2691,6 +3224,8 @@ private fun TimelineVideoLayerRow(
                 // next event accumulates drift on speed-ramped clips.
                 var trimStartRequestedDxPx by remember(clip.id) { mutableFloatStateOf(0f) }
                 var trimEndRequestedDxPx by remember(clip.id) { mutableFloatStateOf(0f) }
+                val trimScrubAction by rememberUpdatedState(onScrub)
+                val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
                 val density = LocalDensity.current
                 // Snap targets are computed at drag END (the only place
                 // they're read) from the live playhead — never
@@ -2715,7 +3250,17 @@ private fun TimelineVideoLayerRow(
                             .width(liveChipWidthDp.coerceAtLeast(24.dp))
                             .height(OVERLAY_CLIP_HEIGHT_DP.dp)
                             .testTag("timeline-overlay-clip-${clip.id}")
-                            .graphicsLayer { translationX = dragDx }
+                            .graphicsLayer {
+                                translationX = dragDx
+                                // T2a (SEL-9/MV-1): unified long-press pickup
+                                // lift visual — overlays lift like main clips.
+                                if (isDragging) {
+                                    scaleX = 1.05f
+                                    scaleY = 1.05f
+                                    shadowElevation = 16f
+                                    alpha = 0.92f
+                                }
+                            }
                             .clip(RoundedCornerShape(7.dp))
                             .background(
                                 if (isMultiSelected) Color(0xFF28231B)
@@ -2732,56 +3277,72 @@ private fun TimelineVideoLayerRow(
                             )
                             .pointerInput(clip, clipIsLocked, msToDp, density.density) {
                                 if (!clipIsLocked) {
+                                    // T2b (MV-5): LIVE move snapping. One
+                                    // shared application path for finger
+                                    // events and edge auto-scroll steps:
+                                    // resolve the raw offset through the
+                                    // snap resolver and render the
+                                    // SNAPPED position on every event.
+                                    fun applyMoveDrag() {
+                                        val deltaMs = (dragRawDx / (msToDp * density.density)).toLong()
+                                        val rawOffset =
+                                            (clip.timelineOffsetMs + deltaMs).coerceAtLeast(0L)
+                                        val snapTargets = latestMoveSnapTargets
+                                        val moveResult = if (snapTargets.isEmpty()) null else {
+                                            resolveMoveSnap(
+                                                rawOffset, clipDur, snapTargets,
+                                                snapThresholdMsFromDp(msToDp)
+                                            )
+                                        }
+                                        onSnapGuideChange(moveResult?.target?.timeMs)
+                                        if (moveSnapTracker.onMoveSnapResult(moveResult)) {
+                                            onSnapTick()
+                                        }
+                                        val resolvedOffset = moveResult?.snappedStartMs ?: rawOffset
+                                        moveSnappedOffsetMs = resolvedOffset
+                                        dragDx =
+                                            (resolvedOffset - clip.timelineOffsetMs) *
+                                                msToDp * density.density
+                                    }
                                     // Let ordinary horizontal swipes pan the
                                     // timeline; moving an overlay is an explicit
                                     // long-press drag so the two gestures do not
                                     // compete for the same pointer stream.
                                     detectDragGesturesAfterLongPress(
-                                        onDragStart = { isDragging = true },
+                                        onDragStart = {
+                                            isDragging = true
+                                            dragRawDx = 0f
+                                            moveSnappedOffsetMs = clip.timelineOffsetMs
+                                            moveDragPlayheadMs = playheadMsProvider()
+                                            moveSnapTracker.reset()
+                                            onPickupHaptic()
+                                            onDragSessionStart { step ->
+                                                dragRawDx = dragOffsetAfterAutoScroll(dragRawDx, step)
+                                                applyMoveDrag()
+                                            }
+                                        },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
-                                            dragDx += dragAmount.x
+                                            dragRawDx += dragAmount.x
+                                            applyMoveDrag()
                                         },
                                         onDragEnd = {
-                                            val deltaMs = (dragDx / (msToDp * density.density)).toLong()
-                                            val rawOffset =
-                                                (clip.timelineOffsetMs + deltaMs).coerceAtLeast(0L)
-                                            // Tolerance follows an 8px target at this zoom.
-                                            // Shared snap times include typed keyframes and every lane.
-                                            val snapThresholdMs = (8f / (msToDp * density.density))
-                                                .roundToLong().coerceAtLeast(1L)
-                                            val snapTargets = when {
-                                                magneticSnapping -> snapEdges + playheadMsProvider() +
-                                                    if (snapToBeat) beatMarkersMs else emptyList()
-                                                snapToBeat -> beatMarkersMs
-                                                else -> emptyList()
-                                            }.filter {
-                                                it != clip.timelineOffsetMs &&
-                                                    it != clip.timelineOffsetMs + clipDur
-                                            }.distinct()
-                                            var snapped = rawOffset
-                                            var bestDist = snapThresholdMs
-                                            for (edge in snapTargets) {
-                                                val dStart = kotlin.math.abs(rawOffset - edge)
-                                                if (dStart < bestDist) {
-                                                    bestDist = dStart
-                                                    snapped = edge
-                                                }
-                                                val dEnd = kotlin.math.abs(
-                                                    (rawOffset + clipDur) - edge
-                                                )
-                                                if (dEnd < bestDist) {
-                                                    bestDist = dEnd
-                                                    snapped = (edge - clipDur).coerceAtLeast(0L)
-                                                }
-                                            }
+                                            onDragSessionEnd()
+                                            moveSnapTracker.reset()
                                             dragDx = 0f
+                                            dragRawDx = 0f
                                             isDragging = false
-                                            if (snapped != clip.timelineOffsetMs) {
-                                                onMoveClipOffset(clip.id, snapped)
+                                            if (moveSnappedOffsetMs != clip.timelineOffsetMs) {
+                                                onMoveClipOffset(clip.id, moveSnappedOffsetMs)
                                             }
                                         },
-                                        onDragCancel = { dragDx = 0f; isDragging = false }
+                                        onDragCancel = {
+                                            onDragSessionEnd()
+                                            moveSnapTracker.reset()
+                                            dragDx = 0f
+                                            dragRawDx = 0f
+                                            isDragging = false
+                                        }
                                     )
                                 }
                             }
@@ -2904,7 +3465,10 @@ private fun TimelineVideoLayerRow(
                         // the chip's move-drag (they consume the drag).
                         // Minimum trimmed span is 100ms (matches
                         // trimClip's own enforcement).
-                        if (!clipIsLocked) {
+                        // T2a (TR-1): overlay trim strips are gated on
+                        // selection like the main track — they used to show
+                        // on every clip at all times.
+                        if (!clipIsLocked && isSelected && !multiSelectMode) {
                             // Left edge → trimStartMs.
                             Box(
                                 modifier = Modifier
@@ -2914,33 +3478,106 @@ private fun TimelineVideoLayerRow(
                                     .background(Color.White.copy(alpha = 0.12f))
                                     .testTag("timeline-overlay-trim-start-${clip.id}")
                                     .pointerInput(clip, msToDp, density.density) {
+                                        // T2b: shared application path for
+                                        // finger events and auto-scroll
+                                        // steps (identical math both ways).
+                                        fun applyStartTrim() {
+                                            var newStart = timelineTrimStartForOutputDeltaMs(
+                                                clip,
+                                                sourceTrimDeltaToMs(trimStartRequestedDxPx, msToDp, density.density)
+                                            )
+                                            // Keep the live chip edge under the pointer using the
+                                            // actual output-duration change after curve renormalization.
+                                            var newDurationMs = clip.copy(trimStartMs = newStart).effectiveDurationMs()
+                                            var outputShiftMs = clip.effectiveDurationMs() - newDurationMs
+                                            // T2b (TR-11): live snap of the
+                                            // start edge's project time.
+                                            val snapResult = overlayTrimSnap(
+                                                clip.timelineOffsetMs + outputShiftMs
+                                            )
+                                            onSnapGuideChange(snapResult?.snappedMs)
+                                            if (trimSnapTracker.onSnapResult(snapResult)) {
+                                                onSnapTick()
+                                            }
+                                            if (snapResult != null) {
+                                                newStart = timelineTrimStartForOutputDeltaMs(
+                                                    clip,
+                                                    snapResult.snappedMs - clip.timelineOffsetMs
+                                                )
+                                                newDurationMs = clip.copy(trimStartMs = newStart).effectiveDurationMs()
+                                                outputShiftMs = clip.effectiveDurationMs() - newDurationMs
+                                            }
+                                            trimStartDxPx = sourceTrimDeltaToPx(outputShiftMs, msToDp, density.density)
+                                            // T2a (TR-3): seek the preview to the dragged
+                                            // edge's PROJECT time (head trim shifts the
+                                            // clip's project start by the output shift).
+                                            trimScrubAction(clip.timelineOffsetMs + outputShiftMs)
+                                            laneTrimBubble = LaneTrimBubble(
+                                                newDurationMs,
+                                                newDurationMs - clip.effectiveDurationMs(),
+                                                true,
+                                                clip.timelineOffsetMs + outputShiftMs,
+                                                bubbleTopYDp
+                                            )
+                                        }
                                         detectDragGestures(
+                                            onDragStart = {
+                                                trimScrubActiveAction(true)
+                                                trimSnapTracker.reset()
+                                                onDragSessionStart { step ->
+                                                    trimStartRequestedDxPx =
+                                                        dragOffsetAfterAutoScroll(trimStartRequestedDxPx, step)
+                                                    applyStartTrim()
+                                                }
+                                            },
                                             onDrag = { change, dragAmount ->
                                                 change.consume()
-                                                val requestedDxPx = trimStartRequestedDxPx + dragAmount.x
-                                                trimStartRequestedDxPx = requestedDxPx
-                                                val newStart = timelineTrimStartForOutputDeltaMs(
-                                                    clip,
-                                                    sourceTrimDeltaToMs(requestedDxPx, msToDp, density.density)
-                                                )
-                                                // Keep the live chip edge under the pointer using the
-                                                // actual output-duration change after curve renormalization.
-                                                val outputShiftMs = clip.effectiveDurationMs() -
-                                                    clip.copy(trimStartMs = newStart).effectiveDurationMs()
-                                                trimStartDxPx = sourceTrimDeltaToPx(outputShiftMs, msToDp, density.density)
+                                                trimStartRequestedDxPx += dragAmount.x
+                                                applyStartTrim()
                                             },
                                             onDragEnd = {
-                                                val newStart = timelineTrimStartForOutputDeltaMs(
+                                                // T2b: commit the SNAPPED
+                                                // value (the preview was
+                                                // snapped live during drag).
+                                                val rawNewStart = timelineTrimStartForOutputDeltaMs(
                                                     clip,
                                                     sourceTrimDeltaToMs(trimStartRequestedDxPx, msToDp, density.density)
                                                 )
+                                                val rawStartShiftMs = clip.effectiveDurationMs() -
+                                                    clip.copy(trimStartMs = rawNewStart).effectiveDurationMs()
+                                                val startSnap = overlayTrimSnap(
+                                                    clip.timelineOffsetMs + rawStartShiftMs
+                                                )
+                                                val newStart = if (startSnap != null) {
+                                                    timelineTrimStartForOutputDeltaMs(
+                                                        clip,
+                                                        startSnap.snappedMs - clip.timelineOffsetMs
+                                                    )
+                                                } else {
+                                                    rawNewStart
+                                                }
+                                                val outputShiftMs = clip.effectiveDurationMs() -
+                                                    clip.copy(trimStartMs = newStart).effectiveDurationMs()
+                                                // Final seek to the edge, then exit scrub mode.
+                                                trimScrubAction(clip.timelineOffsetMs + outputShiftMs)
+                                                trimScrubActiveAction(false)
+                                                onDragSessionEnd()
+                                                trimSnapTracker.reset()
+                                                laneTrimBubble = null
                                                 trimStartRequestedDxPx = 0f
                                                 trimStartDxPx = 0f
                                                 if (newStart != clip.trimStartMs) {
                                                     onTrimClip(clip.id, newStart, clip.trimEndMs)
                                                 }
                                             },
-                                            onDragCancel = { trimStartRequestedDxPx = 0f; trimStartDxPx = 0f }
+                                            onDragCancel = {
+                                                trimScrubActiveAction(false)
+                                                onDragSessionEnd()
+                                                trimSnapTracker.reset()
+                                                laneTrimBubble = null
+                                                trimStartRequestedDxPx = 0f
+                                                trimStartDxPx = 0f
+                                            }
                                         )
                                     }
                             )
@@ -2953,31 +3590,101 @@ private fun TimelineVideoLayerRow(
                                     .background(Color.White.copy(alpha = 0.12f))
                                     .testTag("timeline-overlay-trim-end-${clip.id}")
                                     .pointerInput(clip, msToDp, density.density) {
+                                        // T2b: shared application path for
+                                        // finger events and auto-scroll
+                                        // steps (identical math both ways).
+                                        fun applyEndTrim() {
+                                            var newEnd = timelineTrimEndForOutputDeltaMs(
+                                                clip,
+                                                sourceTrimDeltaToMs(trimEndRequestedDxPx, msToDp, density.density)
+                                            )
+                                            var newDurationMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs()
+                                            // T2b (TR-11): live snap of the
+                                            // end edge's project time.
+                                            val snapResult = overlayTrimSnap(
+                                                clip.timelineOffsetMs + newDurationMs
+                                            )
+                                            onSnapGuideChange(snapResult?.snappedMs)
+                                            if (trimSnapTracker.onSnapResult(snapResult)) {
+                                                onSnapTick()
+                                            }
+                                            if (snapResult != null) {
+                                                newEnd = timelineTrimEndForOutputDeltaMs(
+                                                    clip,
+                                                    (snapResult.snappedMs - clip.timelineOffsetMs) -
+                                                        clip.effectiveDurationMs()
+                                                )
+                                                newDurationMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs()
+                                            }
+                                            val outputShiftMs = newDurationMs - clip.effectiveDurationMs()
+                                            trimEndDxPx = sourceTrimDeltaToPx(outputShiftMs, msToDp, density.density)
+                                            // T2a (TR-3): end edge's project time =
+                                            // clip project start + new output duration.
+                                            trimScrubAction(clip.timelineOffsetMs + newDurationMs)
+                                            laneTrimBubble = LaneTrimBubble(
+                                                newDurationMs,
+                                                newDurationMs - clip.effectiveDurationMs(),
+                                                false,
+                                                clip.timelineOffsetMs + newDurationMs,
+                                                bubbleTopYDp
+                                            )
+                                        }
                                         detectDragGestures(
+                                            onDragStart = {
+                                                trimScrubActiveAction(true)
+                                                trimSnapTracker.reset()
+                                                onDragSessionStart { step ->
+                                                    trimEndRequestedDxPx =
+                                                        dragOffsetAfterAutoScroll(trimEndRequestedDxPx, step)
+                                                    applyEndTrim()
+                                                }
+                                            },
                                             onDrag = { change, dragAmount ->
                                                 change.consume()
-                                                val requestedDxPx = trimEndRequestedDxPx + dragAmount.x
-                                                trimEndRequestedDxPx = requestedDxPx
-                                                val newEnd = timelineTrimEndForOutputDeltaMs(
-                                                    clip,
-                                                    sourceTrimDeltaToMs(requestedDxPx, msToDp, density.density)
-                                                )
-                                                val outputShiftMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs() -
-                                                    clip.effectiveDurationMs()
-                                                trimEndDxPx = sourceTrimDeltaToPx(outputShiftMs, msToDp, density.density)
+                                                trimEndRequestedDxPx += dragAmount.x
+                                                applyEndTrim()
                                             },
                                             onDragEnd = {
-                                                val newEnd = timelineTrimEndForOutputDeltaMs(
+                                                // T2b: commit the SNAPPED
+                                                // value (the preview was
+                                                // snapped live during drag).
+                                                val rawNewEnd = timelineTrimEndForOutputDeltaMs(
                                                     clip,
                                                     sourceTrimDeltaToMs(trimEndRequestedDxPx, msToDp, density.density)
                                                 )
+                                                val endSnap = overlayTrimSnap(
+                                                    clip.timelineOffsetMs +
+                                                        clip.copy(trimEndMs = rawNewEnd).effectiveDurationMs()
+                                                )
+                                                val newEnd = if (endSnap != null) {
+                                                    timelineTrimEndForOutputDeltaMs(
+                                                        clip,
+                                                        (endSnap.snappedMs - clip.timelineOffsetMs) -
+                                                            clip.effectiveDurationMs()
+                                                    )
+                                                } else {
+                                                    rawNewEnd
+                                                }
+                                                val newDurationMs = clip.copy(trimEndMs = newEnd).effectiveDurationMs()
+                                                trimScrubAction(clip.timelineOffsetMs + newDurationMs)
+                                                trimScrubActiveAction(false)
+                                                onDragSessionEnd()
+                                                trimSnapTracker.reset()
+                                                laneTrimBubble = null
                                                 trimEndRequestedDxPx = 0f
                                                 trimEndDxPx = 0f
                                                 if (newEnd != clip.trimEndMs) {
                                                     onTrimClip(clip.id, clip.trimStartMs, newEnd)
                                                 }
                                             },
-                                            onDragCancel = { trimEndRequestedDxPx = 0f; trimEndDxPx = 0f }
+                                            onDragCancel = {
+                                                trimScrubActiveAction(false)
+                                                onDragSessionEnd()
+                                                trimSnapTracker.reset()
+                                                laneTrimBubble = null
+                                                trimEndRequestedDxPx = 0f
+                                                trimEndDxPx = 0f
+                                            }
                                         )
                                     }
                             )
@@ -3013,6 +3720,22 @@ private fun TimelineVideoLayerRow(
                 }
             }
         }
+    }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level.
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * laneDensity.density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 /**
@@ -3066,12 +3789,33 @@ private fun TimelineTextLane(
     onMoveTextMaskKeyframe: (clipId: String, overlayId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _, _ -> },
     onToggleTextMaskKeyframeAtPlayhead: (clipId: String, overlayId: String) -> Unit = { _, _ -> },
     onSetTextOverlayRange: ((clipId: String, overlayId: String, startMs: Long, endMs: Long) -> Unit)? = null,
+    // T2a (TR-3): range-handle drags seek the preview to the dragged edge.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
+    // T2b (TR-11/MV-5/MV-11): live snap + auto-scroll plumbing.
+    snapEdges: List<Long> = emptyList(),
+    markersMs: List<Long> = emptyList(),
+    magneticSnapping: Boolean = true,
+    snapToBeat: Boolean = false,
+    beatMarkersMs: List<Long> = emptyList(),
+    timelineDurationSnapMs: Long = 0L,
+    onSnapGuideChange: (Long?) -> Unit = {},
+    onSnapTick: () -> Unit = {},
+    onDragSessionStart: ((Float) -> Unit) -> Unit = {},
+    onDragSessionEnd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current.density
+    // T2a (TR-4): bubble hoisted to the lane root — the lane's content
+    // box clips its bounds, which would cut a bubble rendered inside a
+    // segment (Kilo review, PR #373).
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
+    Box(modifier = modifier.fillMaxWidth()) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier
+            .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .background(Color(0xFF0A1B2D))
             .border(1.dp, Color(0xFF203047), RoundedCornerShape(8.dp))
@@ -3089,6 +3833,50 @@ private fun TimelineTextLane(
             var dragBaseStartMs by remember(textOverlay.id) { mutableStateOf(baseStartMs) }
             var dragBaseEndMs by remember(textOverlay.id) { mutableStateOf(baseEndMs) }
             var dragAccumulatedPx by remember(textOverlay.id) { mutableFloatStateOf(0f) }
+            val trimScrubAction by rememberUpdatedState(onScrub)
+            val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
+            // T2b (TR-11): range-edge snap for this text layer (playhead
+            // excluded — range drags seek it onto the edge each event).
+            val textSnapTracker = remember(textOverlay.id) { SnapHapticTracker() }
+            // T2b Kilo fix: build the target list once (remembered),
+            // not on every drag event.
+            val textSnapTargets = remember(
+                snapEdges, baseStartMs, baseEndMs, markersMs, beatMarkersMs,
+                magneticSnapping, snapToBeat, timelineDurationSnapMs
+            ) {
+                when {
+                    magneticSnapping -> buildSnapTargets(
+                        edges = snapEdges.filter { it != baseStartMs && it != baseEndMs },
+                        playheadMs = 0L,
+                        markersMs = markersMs,
+                        beatsMs = beatMarkersMs,
+                        includeBeats = snapToBeat,
+                        durationMs = timelineDurationSnapMs,
+                        includePlayhead = false
+                    )
+                    snapToBeat -> buildSnapTargets(
+                        edges = emptyList(),
+                        playheadMs = 0L,
+                        markersMs = emptyList(),
+                        beatsMs = beatMarkersMs,
+                        includeBeats = true,
+                        durationMs = 0L,
+                        includePlayhead = false,
+                        includeProjectBounds = false
+                    )
+                    else -> emptyList()
+                }
+            }
+            // Read through rememberUpdatedState: the range
+            // pointerInput blocks are keyed without the snap inputs
+            // and would otherwise capture this fun stale (Kilo fix).
+            val latestTextSnapTargets by rememberUpdatedState(textSnapTargets)
+            fun textRangeSnap(rawEdgeMs: Long): SnapResult? {
+                val targets = latestTextSnapTargets
+                return if (targets.isEmpty()) null else {
+                    resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
+                }
+            }
             val ovStartMs = previewStartMs.coerceIn(0L, timelineEndMs - 1L)
             val ovEndMs = previewEndMs.coerceIn(ovStartMs + 1L, timelineEndMs)
             val ovDur = (ovEndMs - ovStartMs).coerceAtLeast(1L)
@@ -3203,31 +3991,82 @@ private fun TimelineTextLane(
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(Color.White)
                                 .pointerInput(textOverlay.id, isStart, msToDp, density, timelineEndMs) {
+                                    // T2b: shared application path for
+                                    // finger events and auto-scroll steps.
+                                    fun applyTextDrag() {
+                                        val deltaMs = sourceTrimDeltaToMs(dragAccumulatedPx, msToDp, density)
+                                        if (isStart) {
+                                            previewStartMs = (dragBaseStartMs + deltaMs).coerceIn(0L, dragBaseEndMs - 1L)
+                                        } else {
+                                            previewEndMs = (dragBaseEndMs + deltaMs).coerceIn(dragBaseStartMs + 1L, timelineEndMs)
+                                        }
+                                        // T2b (TR-11): live snap of the
+                                        // dragged range edge.
+                                        val snapResult = textRangeSnap(
+                                            if (isStart) previewStartMs else previewEndMs
+                                        )
+                                        onSnapGuideChange(snapResult?.snappedMs)
+                                        if (textSnapTracker.onSnapResult(snapResult)) {
+                                            onSnapTick()
+                                        }
+                                        if (snapResult != null) {
+                                            if (isStart) {
+                                                previewStartMs = snapResult.snappedMs.coerceIn(0L, dragBaseEndMs - 1L)
+                                            } else {
+                                                previewEndMs = snapResult.snappedMs.coerceIn(dragBaseStartMs + 1L, timelineEndMs)
+                                            }
+                                        }
+                                        // T2a (TR-3/4): seek to the dragged
+                                        // edge + live duration readout. Text
+                                        // ranges are already project time.
+                                        val edgeMs = if (isStart) previewStartMs else previewEndMs
+                                        trimScrubAction(edgeMs)
+                                        val newDurationMs = previewEndMs - previewStartMs
+                                        laneTrimBubble = LaneTrimBubble(
+                                            newDurationMs,
+                                            newDurationMs - (dragBaseEndMs - dragBaseStartMs),
+                                            isStart,
+                                            edgeMs,
+                                            rowIndices.getOrElse(itemIndex) { 0 } * 28 - 20
+                                        )
+                                    }
                                     detectDragGestures(
                                         onDragStart = {
                                             dragAccumulatedPx = 0f
                                             dragBaseStartMs = ovStartMs
                                             dragBaseEndMs = ovEndMs
+                                            textSnapTracker.reset()
+                                            trimScrubActiveAction(true)
+                                            onDragSessionStart { step ->
+                                                dragAccumulatedPx =
+                                                    dragOffsetAfterAutoScroll(dragAccumulatedPx, step)
+                                                applyTextDrag()
+                                            }
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             dragAccumulatedPx += dragAmount.x
-                                            val deltaMs = sourceTrimDeltaToMs(dragAccumulatedPx, msToDp, density)
-                                            if (isStart) {
-                                                previewStartMs = (dragBaseStartMs + deltaMs).coerceIn(0L, dragBaseEndMs - 1L)
-                                            } else {
-                                                previewEndMs = (dragBaseEndMs + deltaMs).coerceIn(dragBaseStartMs + 1L, timelineEndMs)
-                                            }
+                                            applyTextDrag()
                                         },
                                         onDragEnd = {
                                             val finalStart = previewStartMs.coerceIn(0L, timelineEndMs - 1L)
                                             val finalEnd = previewEndMs.coerceIn(finalStart + 1L, timelineEndMs)
+                                            // Final seek to the edge, then exit scrub mode.
+                                            trimScrubAction(if (isStart) finalStart else finalEnd)
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
+                                            textSnapTracker.reset()
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             if (finalStart != baseStartMs || finalEnd != baseEndMs) {
                                                 latestHandler?.invoke(ownerClipId, textOverlay.id, finalStart, finalEnd)
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
+                                            textSnapTracker.reset()
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             previewStartMs = baseStartMs
                                             previewEndMs = baseEndMs
@@ -3245,6 +4084,23 @@ private fun TimelineTextLane(
                 TimelineLaneIdentity("Text overlay", Color(0xFFAE8BFF))
             }
         }
+        }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level
+    // (outside the lane's clipped content box).
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 
@@ -3445,23 +4301,27 @@ private fun TimelineVideoTrack(
     onReorderByDrag: (clipId: String, deltaX: Float) -> Unit = { _, _ -> },
     onReorderByDragEnd: () -> Unit = {},
     onMoveKeyframe: (clipId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _ -> },
-    // Long-press context menu (P2/P3): Split / Duplicate / Speed /
-    // Trim / Delete, offered directly on the clip. The playhead
-    // provider makes "Split at playhead" land wherever the user is
-    // currently scrubbed to — the second-by-second edit path.
-    onSplitClip: (clipId: String, atMs: Long) -> Unit = { _, _ -> },
-    onDuplicateClip: (clipId: String) -> Unit = {},
-    onDeleteClip: (clipId: String) -> Unit = {},
-    onOpenSpeed: () -> Unit,
-    onOpenTrim: () -> Unit,
-    // Live playhead: the long-press menu splits at THIS position.
+    // T2b (MV-5/TR-11/MS-4): live snap inputs for trim drags + the
+    // long-press reorder. Playhead is a provider (read in drag
+    // callbacks only, never during composition).
+    markersMs: List<Long> = emptyList(),
     playheadMsProvider: () -> Long = { 0L },
+    magneticSnapping: Boolean = true,
+    onSnapGuideChange: (Long?) -> Unit = {},
+    onSnapTick: () -> Unit = {},
+    onPickupHaptic: () -> Unit = {},
+    onDragSessionStart: ((Float) -> Unit) -> Unit = {},
+    onDragSessionEnd: () -> Unit = {},
+    // T2a (TR-3): trim-grip drags seek the preview to the dragged edge's
+    // PROJECT time through the caller's scrub pipeline.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
 
-    // Which clip's long-press menu is open (null = dismissed).
     val density = LocalDensity.current.density
-    var contextMenuClipId by remember { mutableStateOf<String?>(null) }
     // Timeline-global start offset for each V1 clip (keyframes are timeline-global).
     val transitionPlan = remember(videoClips, transitions) {
         com.apexstudio.app.data.export.ProjectTransitionTimeline.build(videoClips, transitions)
@@ -3512,12 +4372,18 @@ private fun TimelineVideoTrack(
                 val effTrimEnd = trimPreviewEnd ?: clip.trimEndMs
                 // Speed-ramped clips occupy their OUTPUT length; during a
                 // live trim drag the preview trims define the span.
+                // T2a (TR-5): no >=500ms display coercion — rendered width
+                // is the true duration above the 100ms trim floor.
                 val clipDur = if (trimPreviewStart != null || trimPreviewEnd != null) {
                     clip.copy(trimStartMs = effTrimStart, trimEndMs = effTrimEnd)
-                        .effectiveDurationMs().coerceAtLeast(500L)
+                        .effectiveDurationMs().coerceAtLeast(1L)
                 } else {
-                    clip.effectiveDurationMs().coerceAtLeast(500L)
+                    clip.effectiveDurationMs().coerceAtLeast(1L)
                 }
+                // T2a (TR-4): which edge is being trimmed (true = start).
+                var trimDragIsStart by remember(clip.id) { mutableStateOf(true) }
+                val trimScrubAction by rememberUpdatedState(onScrub)
+                val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
                 val clipWidth = maxOf((clipDur * msToDp).dp, 64.dp)
                 val clipStartDp = (clipTimelineStarts.getOrElse(index) { 0L } * msToDp).dp
 
@@ -3574,38 +4440,51 @@ private fun TimelineVideoTrack(
                             else Color(0xFF178B9B).copy(alpha = 0.75f),
                             shape = RoundedCornerShape(7.dp)
                         )
-                        .pointerInput(clip.id, isSelected) {
-                            // Direct finger-drag reorder for the SELECTED clip (no long-press
-                            // needed).
-                            // Long-press itself now opens the clip context menu (see below).
-                            // One V1 clip cannot be reordered. Let the shared
-                            // timeline scroll own its swipe, including after
-                            // selection, instead of swallowing it as a no-op.
-                            if (isSelected && !multiSelectMode && videoClips.size > 1) {
-                                detectDragGestures(
-                                    onDrag = { change, dragAmount ->
-                                        change.consume()
-                                        onReorderByDrag(clip.id, dragAmount.x)
-                                    },
-                                    onDragEnd = { onReorderByDragEnd() },
-                                    onDragCancel = { onReorderByDragEnd() }
-                                )
-                            }
-                        }
                         .pointerInput(clip.id) {
                             detectTapGestures(
                                 onTap = {
                                     if (multiSelectMode) onToggleMultiSelect(clip.id)
                                     else onSelectClip(clip.id)
-                                },
-                                onLongPress = {
-                                    // Long-press opens the clip context menu
-                                    // (Split / Duplicate / Speed / Trim /
-                                    // Delete) on the video layer itself.
-                                    onSelectClip(clip.id)
-                                    contextMenuClipId = clip.id
                                 }
                             )
+                        }
+                        .pointerInput(clip.id, multiSelectMode) {
+                            // T2a (SEL-9/MV-1): unified pickup — long-press
+                            // picks the clip up and drags to reorder, on the
+                            // main track exactly like overlays. The old
+                            // long-press popup menu is deleted, and the old
+                            // selected-clip body drag is gone (it fought the
+                            // lane scrub). Ordinary body drags fall through
+                            // to the shared timeline scroll/scrub.
+                            // One V1 clip cannot be reordered; let the
+                            // shared timeline scroll own its swipe instead.
+                            if (!multiSelectMode && videoClips.size > 1) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = {
+                                        onSelectClip(clip.id)
+                                        // T2b (MV-1): pickup haptic +
+                                        // edge auto-scroll session — the
+                                        // step handler folds consumed
+                                        // scroll into the reorder drag.
+                                        onPickupHaptic()
+                                        onDragSessionStart { step ->
+                                            onReorderByDrag(clip.id, step)
+                                        }
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        onReorderByDrag(clip.id, dragAmount.x)
+                                    },
+                                    onDragEnd = {
+                                        onDragSessionEnd()
+                                        onReorderByDragEnd()
+                                    },
+                                    onDragCancel = {
+                                        onDragSessionEnd()
+                                        onReorderByDragEnd()
+                                    }
+                                )
+                            }
                         }
                 ) {
                     // Filmstrip: dp-interval cells (one frame per
@@ -3726,6 +4605,116 @@ private fun TimelineVideoTrack(
                     // Trim Grips on active clip — draggable to trim start/end.
                     if (isSelected && !multiSelectMode) {
                         var trimDragAccumX by remember(clip, msToDp, density) { mutableFloatStateOf(0f) }
+                        // T2b (MV-6): snap engagement tracker for the
+                        // end-edge drag (haptic tick on engage / change /
+                        // disengage only).
+                        val trimSnapTracker = remember(clip.id) { SnapHapticTracker() }
+                        // T2b Kilo fix: the end-trim target list is a
+                        // pure function of static inputs — build it once
+                        // (remembered), not on every drag event.
+                        val mainTrimSnapTargets = remember(
+                            snapCandidates, markersMs, beatMarkersMs,
+                            magneticSnapping, snapToBeat,
+                            transitionPlan.durationMs, clipTimelineStarts,
+                            index, clip
+                        ) {
+                            val cs = clipTimelineStarts.getOrElse(index) { 0L }
+                            when {
+                                magneticSnapping -> buildSnapTargets(
+                                    edges = snapCandidates.filter {
+                                        it != cs &&
+                                            it != cs + clip.effectiveDurationMs()
+                                    },
+                                    playheadMs = 0L,
+                                    markersMs = markersMs,
+                                    beatsMs = beatMarkersMs,
+                                    includeBeats = snapToBeat,
+                                    durationMs = transitionPlan.durationMs,
+                                    includePlayhead = false
+                                )
+                                snapToBeat -> buildSnapTargets(
+                                    edges = emptyList(),
+                                    playheadMs = 0L,
+                                    markersMs = emptyList(),
+                                    beatsMs = beatMarkersMs,
+                                    includeBeats = true,
+                                    durationMs = 0L,
+                                    includePlayhead = false,
+                                    includeProjectBounds = false
+                                )
+                                else -> emptyList()
+                            }
+                        }
+                        // Read through rememberUpdatedState: the trim
+                        // pointerInput blocks are keyed without the full
+                        // snap inputs and would otherwise capture this
+                        // fun stale (Kilo re-review fix).
+                        val latestMainTrimSnapTargets by rememberUpdatedState(mainTrimSnapTargets)
+                        // T2b: one shared application path for finger
+                        // events AND edge auto-scroll steps, so both run
+                        // the exact same trim math + snap + seek.
+                        fun applyMainTrimDrag(isStart: Boolean) {
+                            val deltaMs = sourceTrimDeltaToMs(trimDragAccumX, msToDp, density)
+                            val clipStartMs = clipTimelineStarts.getOrElse(index) { 0L }
+                            if (isStart) {
+                                // Main-track START edge is position-fixed
+                                // by the gapless layout (the clip start is
+                                // the previous clip's end) — there is no
+                                // free position to snap; the head content
+                                // shifts under a fixed edge.
+                                val end = trimPreviewEnd ?: clip.trimEndMs
+                                trimPreviewStart = timelineTrimStartForOutputDeltaMs(
+                                    clip.copy(trimEndMs = end), deltaMs
+                                )
+                                val previewClip = clip.copy(
+                                    trimStartMs = trimPreviewStart ?: clip.trimStartMs,
+                                    trimEndMs = end
+                                )
+                                trimScrubAction(
+                                    clipStartMs +
+                                        com.apexstudio.app.domain.model.ClipTimeMapping
+                                            .mainOutputOffsetAtSourceMs(previewClip, previewClip.trimStartMs)
+                                )
+                            } else {
+                                val start = trimPreviewStart ?: clip.trimStartMs
+                                val baseClip = clip.copy(trimStartMs = start)
+                                val requestedEnd = timelineTrimEndForOutputDeltaMs(baseClip, deltaMs)
+                                // T2b (TR-11/MV-5): LIVE snap of the end
+                                // edge's PROJECT time through the
+                                // resolver — this replaces (folds in) the
+                                // old beat-only snapVideoTrimEndToBeat
+                                // path. Playhead target excluded: the
+                                // trim seek moves the playhead onto the
+                                // edge on every event (see
+                                // buildSnapTargets).
+                                val rawEdgeMs = clipStartMs +
+                                    baseClip.copy(trimEndMs = requestedEnd).effectiveDurationMs()
+                                val snapTargets = latestMainTrimSnapTargets
+                                val snapResult = if (snapTargets.isEmpty()) null else {
+                                    resolveSnap(rawEdgeMs, snapTargets, snapThresholdMsFromDp(msToDp))
+                                }
+                                onSnapGuideChange(snapResult?.snappedMs)
+                                if (trimSnapTracker.onSnapResult(snapResult)) onSnapTick()
+                                trimPreviewEnd = if (snapResult != null) {
+                                    timelineTrimEndForOutputDeltaMs(
+                                        baseClip,
+                                        (snapResult.snappedMs - clipStartMs) -
+                                            baseClip.effectiveDurationMs()
+                                    )
+                                } else {
+                                    requestedEnd
+                                }
+                                val previewClip = clip.copy(
+                                    trimStartMs = start,
+                                    trimEndMs = trimPreviewEnd ?: clip.trimEndMs
+                                )
+                                trimScrubAction(
+                                    clipStartMs +
+                                        com.apexstudio.app.domain.model.ClipTimeMapping
+                                            .mainClipDurationMs(previewClip)
+                                )
+                            }
+                        }
                         // Left grip: trim start
                         Box(
                             modifier = Modifier
@@ -3737,19 +4726,30 @@ private fun TimelineVideoTrack(
                                         onDragStart = {
                                             trimDragAccumX = 0f
                                             trimPreviewStart = clip.trimStartMs
+                                            trimDragIsStart = true
+                                            trimScrubActiveAction(true)
+                                            onDragSessionStart { step ->
+                                                trimDragAccumX = dragOffsetAfterAutoScroll(trimDragAccumX, step)
+                                                applyMainTrimDrag(true)
+                                            }
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             trimDragAccumX += dragAmount.x
-                                            val deltaMs = sourceTrimDeltaToMs(trimDragAccumX, msToDp, density)
-                                            val end = trimPreviewEnd ?: clip.trimEndMs
-                                            trimPreviewStart = timelineTrimStartForOutputDeltaMs(
-                                                clip.copy(trimEndMs = end), deltaMs
-                                            )
+                                            applyMainTrimDrag(true)
                                         },
                                         onDragEnd = {
                                             val s = trimPreviewStart ?: clip.trimStartMs
                                             val e = trimPreviewEnd ?: clip.trimEndMs
+                                            // Final seek to the edge, then exit scrub mode.
+                                            val previewClip = clip.copy(trimStartMs = s, trimEndMs = e)
+                                            trimScrubAction(
+                                                clipTimelineStarts.getOrElse(index) { 0L } +
+                                                    com.apexstudio.app.domain.model.ClipTimeMapping
+                                                        .mainOutputOffsetAtSourceMs(previewClip, s)
+                                            )
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                             if (s != clip.trimStartMs || e != clip.trimEndMs) {
@@ -3757,6 +4757,8 @@ private fun TimelineVideoTrack(
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                         }
@@ -3781,28 +4783,32 @@ private fun TimelineVideoTrack(
                                         onDragStart = {
                                             trimDragAccumX = 0f
                                             trimPreviewEnd = clip.trimEndMs
+                                            trimDragIsStart = false
+                                            trimSnapTracker.reset()
+                                            trimScrubActiveAction(true)
+                                            onDragSessionStart { step ->
+                                                trimDragAccumX = dragOffsetAfterAutoScroll(trimDragAccumX, step)
+                                                applyMainTrimDrag(false)
+                                            }
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             trimDragAccumX += dragAmount.x
-                                            val deltaMs = sourceTrimDeltaToMs(trimDragAccumX, msToDp, density)
-                                            val start = trimPreviewStart ?: clip.trimStartMs
-                                            val requestedEnd = timelineTrimEndForOutputDeltaMs(
-                                                clip.copy(trimStartMs = start), deltaMs
-                                            )
-                                            trimPreviewEnd = snapVideoTrimEndToBeat(
-                                                clip = clip,
-                                                trimStartMs = start,
-                                                requestedEndMs = requestedEnd,
-                                                timelineStartMs = clipTimelineStarts.getOrElse(index) { 0L },
-                                                beatMarkersMs = beatMarkersMs,
-                                                enabled = snapToBeat,
-                                                thresholdMs = snapThresholdMs
-                                            )
+                                            applyMainTrimDrag(false)
                                         },
                                         onDragEnd = {
                                             val s = trimPreviewStart ?: clip.trimStartMs
                                             val e = trimPreviewEnd ?: clip.trimEndMs
+                                            // Final seek to the edge, then exit scrub mode.
+                                            val previewClip = clip.copy(trimStartMs = s, trimEndMs = e)
+                                            trimScrubAction(
+                                                clipTimelineStarts.getOrElse(index) { 0L } +
+                                                    com.apexstudio.app.domain.model.ClipTimeMapping
+                                                        .mainClipDurationMs(previewClip)
+                                            )
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
+                                            trimSnapTracker.reset()
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                             if (s != clip.trimStartMs || e != clip.trimEndMs) {
@@ -3810,6 +4816,9 @@ private fun TimelineVideoTrack(
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
+                                            trimSnapTracker.reset()
                                             trimPreviewStart = null
                                             trimPreviewEnd = null
                                         }
@@ -3881,52 +4890,37 @@ private fun TimelineVideoTrack(
                         )
                     }
 
-                    // Long-press context menu (P2/P3): every action the
-                    // clip bar exposes, reachable straight from the clip.
-                    // Split uses the LIVE playhead, so the Second-by-second
-                    // edit flow needs no detour through the toolbar.
-                    androidx.compose.material3.DropdownMenu(
-                        expanded = contextMenuClipId == clip.id,
-                        onDismissRequest = { contextMenuClipId = null }
-                    ) {
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Split at playhead") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onSplitClip(clip.id, playheadMsProvider())
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Duplicate") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onDuplicateClip(clip.id)
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Speed") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onSelectClip(clip.id)
-                                onOpenSpeed()
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Trim") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onSelectClip(clip.id)
-                                onOpenTrim()
-                            }
-                        )
-                        androidx.compose.material3.DropdownMenuItem(
-                            text = { Text("Delete") },
-                            onClick = {
-                                contextMenuClipId = null
-                                onDeleteClip(clip.id)
-                            }
-                        )
+                    // T2a (SEL-9): the long-press popup menu that used to
+                    // live here is deleted — long-press now picks the clip
+                    // up (see the clip's pointerInput above); Split /
+                    // Duplicate / Speed / Trim / Delete live in the
+                    // contextual bottom bar.
+                }
+
+                // T2a (TR-4): duration bubble above the dragged edge,
+                // rendered at track level (the clip's own Box clips its
+                // children to the clip bounds).
+                if (trimPreviewStart != null || trimPreviewEnd != null) {
+                    val previewClip = clip.copy(trimStartMs = effTrimStart, trimEndMs = effTrimEnd)
+                    val newDurationMs = previewClip.effectiveDurationMs()
+                    val edgeOffsetDp = if (trimDragIsStart) {
+                        clipStartDp + (com.apexstudio.app.domain.model.ClipTimeMapping
+                            .mainOutputOffsetAtSourceMs(previewClip, effTrimStart) * msToDp).dp
+                    } else {
+                        clipStartDp + clipWidth
                     }
+                    TrimDurationBubble(
+                        durationMs = newDurationMs,
+                        deltaMs = newDurationMs - clip.effectiveDurationMs(),
+                        anchorLeft = trimBubbleAnchorLeft(
+                            edgeOffsetDp.value * density,
+                            visibleWindowProvider(),
+                            isStartEdge = trimDragIsStart
+                        ),
+                        modifier = Modifier
+                            .offset(x = edgeOffsetDp, y = (-20).dp)
+                            .zIndex(50f)
+                    )
                 }
 
                 // Transition Junction between this clip and the next clip
@@ -4010,14 +5004,34 @@ private fun TimelineStickerLane(
     onToggleStickerKeyframeAtPlayhead: (stickerId: String) -> Unit = {},
     onMoveClipStickerKeyframe: ((ownerClipId: String, stickerId: String, keyframeId: String, projectTimeMs: Long) -> Unit)? = null,
     onToggleClipStickerKeyframeAtPlayhead: ((ownerClipId: String, stickerId: String) -> Unit)? = null,
+    // T2a (TR-3): range-handle drags seek the preview to the dragged edge.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
+    // T2b (TR-11/MV-5/MV-11): live snap + auto-scroll plumbing.
+    snapEdges: List<Long> = emptyList(),
+    markersMs: List<Long> = emptyList(),
+    magneticSnapping: Boolean = true,
+    snapToBeat: Boolean = false,
+    beatMarkersMs: List<Long> = emptyList(),
+    timelineDurationSnapMs: Long = 0L,
+    onSnapGuideChange: (Long?) -> Unit = {},
+    onSnapTick: () -> Unit = {},
+    onDragSessionStart: ((Float) -> Unit) -> Unit = {},
+    onDragSessionEnd: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val imageCache = remember(context) { StickerImageCache(context.applicationContext) }
+    // T2a (TR-4): bubble hoisted to the lane root, outside the clipped
+    // content box (Kilo review, PR #373).
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
+    Box(modifier = modifier.fillMaxWidth()) {
     Box(
-        modifier = modifier
-            .fillMaxWidth()
+        modifier = Modifier
+            .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .background(Color(0xFF0A1B2D))
             .border(1.dp, Color(0xFF203047), RoundedCornerShape(8.dp))
@@ -4041,6 +5055,50 @@ private fun TimelineStickerLane(
             var dragBaseStart by remember(itemKey) { mutableStateOf(start) }
             var dragBaseEnd by remember(itemKey) { mutableStateOf(rawEnd) }
             var dragAccumulatedPx by remember(itemKey) { mutableFloatStateOf(0f) }
+            val trimScrubAction by rememberUpdatedState(onScrub)
+            val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
+            // T2b (TR-11): range-edge snap for this sticker (playhead
+            // excluded — range drags seek it onto the edge each event).
+            val stickerSnapTracker = remember(itemKey) { SnapHapticTracker() }
+            // T2b Kilo fix: build the target list once (remembered),
+            // not on every drag event.
+            val stickerSnapTargets = remember(
+                snapEdges, start, rawEnd, markersMs, beatMarkersMs,
+                magneticSnapping, snapToBeat, timelineDurationSnapMs
+            ) {
+                when {
+                    magneticSnapping -> buildSnapTargets(
+                        edges = snapEdges.filter { it != start && it != rawEnd },
+                        playheadMs = 0L,
+                        markersMs = markersMs,
+                        beatsMs = beatMarkersMs,
+                        includeBeats = snapToBeat,
+                        durationMs = timelineDurationSnapMs,
+                        includePlayhead = false
+                    )
+                    snapToBeat -> buildSnapTargets(
+                        edges = emptyList(),
+                        playheadMs = 0L,
+                        markersMs = emptyList(),
+                        beatsMs = beatMarkersMs,
+                        includeBeats = true,
+                        durationMs = 0L,
+                        includePlayhead = false,
+                        includeProjectBounds = false
+                    )
+                    else -> emptyList()
+                }
+            }
+            // Read through rememberUpdatedState: the range
+            // pointerInput blocks are keyed without the snap inputs
+            // and would otherwise capture this fun stale (Kilo fix).
+            val latestStickerSnapTargets by rememberUpdatedState(stickerSnapTargets)
+            fun stickerRangeSnap(rawEdgeMs: Long): SnapResult? {
+                val targets = latestStickerSnapTargets
+                return if (targets.isEmpty()) null else {
+                    resolveSnap(rawEdgeMs, targets, snapThresholdMsFromDp(msToDp))
+                }
+            }
             val rangeStart = previewStart.coerceIn(0L, timelineEnd - 1L)
             val rangeEnd = previewEnd.coerceIn(rangeStart + 1L, timelineEnd)
             val dur = (rangeEnd - rangeStart).coerceAtLeast(1L)
@@ -4175,25 +5233,71 @@ private fun TimelineStickerLane(
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(Color.White)
                                 .pointerInput(itemKey, isStart, msToDp, density.density, timelineEnd) {
+                                    // T2b: shared application path for
+                                    // finger events and auto-scroll steps.
+                                    fun applyStickerDrag() {
+                                        val deltaMs = sourceTrimDeltaToMs(dragAccumulatedPx, msToDp, density.density)
+                                        if (isStart) {
+                                            previewStart = (dragBaseStart + deltaMs).coerceIn(0L, dragBaseEnd - 1L)
+                                        } else {
+                                            previewEnd = (dragBaseEnd + deltaMs).coerceIn(dragBaseStart + 1L, timelineEnd)
+                                        }
+                                        // T2b (TR-11): live snap of the
+                                        // dragged range edge.
+                                        val snapResult = stickerRangeSnap(
+                                            if (isStart) previewStart else previewEnd
+                                        )
+                                        onSnapGuideChange(snapResult?.snappedMs)
+                                        if (stickerSnapTracker.onSnapResult(snapResult)) {
+                                            onSnapTick()
+                                        }
+                                        if (snapResult != null) {
+                                            if (isStart) {
+                                                previewStart = snapResult.snappedMs.coerceIn(0L, dragBaseEnd - 1L)
+                                            } else {
+                                                previewEnd = snapResult.snappedMs.coerceIn(dragBaseStart + 1L, timelineEnd)
+                                            }
+                                        }
+                                        // T2a (TR-3/4): seek to the dragged
+                                        // edge (sticker ranges are project
+                                        // time) + live duration readout.
+                                        trimScrubAction(if (isStart) previewStart else previewEnd)
+                                        val newDurationMs = previewEnd - previewStart
+                                        laneTrimBubble = LaneTrimBubble(
+                                            newDurationMs,
+                                            newDurationMs - (dragBaseEnd - dragBaseStart),
+                                            isStart,
+                                            if (isStart) previewStart else previewEnd,
+                                            rowIndices.getOrElse(itemIndex) { 0 } * 28 - 20
+                                        )
+                                    }
                                     detectDragGestures(
                                         onDragStart = {
                                             dragAccumulatedPx = 0f
                                             dragBaseStart = rangeStart
                                             dragBaseEnd = rangeEnd
+                                            stickerSnapTracker.reset()
+                                            trimScrubActiveAction(true)
+                                            onDragSessionStart { step ->
+                                                dragAccumulatedPx =
+                                                    dragOffsetAfterAutoScroll(dragAccumulatedPx, step)
+                                                applyStickerDrag()
+                                            }
                                         },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             dragAccumulatedPx += dragAmount.x
-                                            val deltaMs = sourceTrimDeltaToMs(dragAccumulatedPx, msToDp, density.density)
-                                            if (isStart) {
-                                                previewStart = (dragBaseStart + deltaMs).coerceIn(0L, dragBaseEnd - 1L)
-                                            } else {
-                                                previewEnd = (dragBaseEnd + deltaMs).coerceIn(dragBaseStart + 1L, timelineEnd)
-                                            }
+                                            applyStickerDrag()
                                         },
                                         onDragEnd = {
                                             val finalStart = previewStart.coerceIn(0L, timelineEnd - 1L)
                                             val finalEnd = previewEnd.coerceIn(finalStart + 1L, timelineEnd)
+                                            // Final seek to the edge, then exit scrub mode.
+                                            trimScrubAction(if (isStart) finalStart else finalEnd)
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
+                                            stickerSnapTracker.reset()
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             if (finalStart != start || finalEnd != rawEnd) {
                                                 if (ownerClipId != null) {
@@ -4204,6 +5308,10 @@ private fun TimelineStickerLane(
                                             }
                                         },
                                         onDragCancel = {
+                                            trimScrubActiveAction(false)
+                                            onDragSessionEnd()
+                                            stickerSnapTracker.reset()
+                                            laneTrimBubble = null
                                             dragAccumulatedPx = 0f
                                             previewStart = start
                                             previewEnd = rawEnd
@@ -4221,6 +5329,23 @@ private fun TimelineStickerLane(
         Box(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).zIndex(5f)) {
             TimelineLaneIdentity("Sticker overlay", Color(0xFFA88CFF))
         }
+    }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level
+    // (outside the lane's clipped content box).
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * density.density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 
@@ -4465,8 +5590,16 @@ private fun TimelineAudioTrack(
     msToDp: Float,
     isMuted: Boolean,
     beatMarkersMs: List<Long>,
-    beatMarkersByTrackUri: Map<String, List<Long>>,
+    beatMarkersByTrackUri: Map<String, List<Long>> = emptyMap(),
     snapToBeat: Boolean,
+    // T2b (MV-5/MV-11): live snap + auto-scroll plumbing, forwarded to rows.
+    snapEdges: List<Long> = emptyList(),
+    markersMs: List<Long> = emptyList(),
+    magneticSnapping: Boolean = true,
+    onSnapGuideChange: (Long?) -> Unit = {},
+    onSnapTick: () -> Unit = {},
+    onDragSessionStart: ((Float) -> Unit) -> Unit = {},
+    onDragSessionEnd: () -> Unit = {},
     // Playhead provider (read in draw phase only): passing the ticking
     // Long recomposed every audio row on every playhead tick just to
     // re-tint 120 waveform boxes.
@@ -4475,16 +5608,27 @@ private fun TimelineAudioTrack(
     onSelectAudioTrack: (String) -> Unit = {},
     onMoveAudioTrack: (trackId: String, startTimeMs: Long) -> Unit = { _, _ -> },
     onTrimAudioTrack: (trackId: String, trimStartMs: Long, trimEndMs: Long, startTimeMs: Long) -> Unit = { _, _, _, _ -> },
+    // T2a (TR-3): edge-trim drags seek the preview to the dragged edge.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): visible window (lane-local px) for bubble clamping.
+    visibleWindowProvider: () -> Pair<Int, Int> = { 0 to 0 },
     modifier: Modifier = Modifier
 ) {
     val samples = FloatArray(0)
+    val density = LocalDensity.current.density
     // A track is selected only after a user tap. Highlighting the first row
     // without updating EditorState made the UI look selected while its
     // contextual actions still targeted the global tools.
     val effectiveSelectedId = selectedAudioTrackId
+    // T2a (TR-4): bubble hoisted to the lane root, outside the clipped
+    // lane column (Kilo review, PR #373).
+    var laneTrimBubble by remember { mutableStateOf<LaneTrimBubble?>(null) }
 
+    Box(modifier = modifier) {
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxSize()
             .clip(RoundedCornerShape(8.dp))
             .background(TIMELINE_AUDIO_LANE_BACKGROUND)
             .border(1.dp, EditorPalette.NeonCyan.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
@@ -4492,7 +5636,7 @@ private fun TimelineAudioTrack(
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
 
-        audioTracks.forEach { track ->
+        audioTracks.forEachIndexed { trackIndex, track ->
             val isSelected = track.id == effectiveSelectedId
             // Phase 4: each track paints its OWN decoded waveform
             // (falls back to the shared clip waveform while decoding).
@@ -4511,14 +5655,44 @@ private fun TimelineAudioTrack(
                 beatMarkersMs = trackBeatMarkersMs,
                 snapToBeat = snapToBeat,
                 snapCandidatesMs = beatMarkersMs,
+                snapEdges = snapEdges,
+                markersMs = markersMs,
+                magneticSnapping = magneticSnapping,
+                onSnapGuideChange = onSnapGuideChange,
+                onSnapTick = onSnapTick,
+                onDragSessionStart = onDragSessionStart,
+                onDragSessionEnd = onDragSessionEnd,
                 isMuted = isMuted || track.isMuted,
                 onSelect = { onSelectAudioTrack(track.id) },
                 msToDp = msToDp,
                 onMove = onMoveAudioTrack,
                 onTrim = onTrimAudioTrack,
+                onScrub = onScrub,
+                onScrubActiveChange = onScrubActiveChange,
+                onTrimBubble = { bubble ->
+                    laneTrimBubble = bubble?.copy(
+                        topYDp = 3 + trackIndex * (AUDIO_TRACK_ITEM_HEIGHT_DP + 3) - 20
+                    )
+                },
                 modifier = Modifier.fillMaxWidth()
             )
         }
+    }
+    // T2a (TR-4): duration bubble above the dragged edge, at lane level.
+    laneTrimBubble?.let { bubble ->
+        TrimDurationBubble(
+            durationMs = bubble.durationMs,
+            deltaMs = bubble.deltaMs,
+            anchorLeft = trimBubbleAnchorLeft(
+                bubble.edgeMs * msToDp * density,
+                visibleWindowProvider(),
+                isStartEdge = bubble.isStartEdge
+            ),
+            modifier = Modifier
+                .offset(x = (bubble.edgeMs * msToDp).dp, y = bubble.topYDp.dp)
+                .zIndex(50f)
+        )
+    }
     }
 }
 
@@ -4537,54 +5711,131 @@ private fun AudioTrackLaneRow(
     beatMarkersMs: List<Long>,
     snapToBeat: Boolean,
     snapCandidatesMs: List<Long>,
+    // T2b (MV-5/MV-6/MV-11): live snap + guide/haptics + auto-scroll.
+    snapEdges: List<Long> = emptyList(),
+    markersMs: List<Long> = emptyList(),
+    magneticSnapping: Boolean = true,
+    onSnapGuideChange: (Long?) -> Unit = {},
+    onSnapTick: () -> Unit = {},
+    onDragSessionStart: ((Float) -> Unit) -> Unit = {},
+    onDragSessionEnd: () -> Unit = {},
     isMuted: Boolean,
     onSelect: () -> Unit,
     msToDp: Float,
     onMove: (trackId: String, startTimeMs: Long) -> Unit,
     onTrim: (trackId: String, trimStartMs: Long, trimEndMs: Long, startTimeMs: Long) -> Unit,
+    // T2a (TR-3): edge-trim drags seek the preview to the dragged edge's
+    // project time; body (MOVE) drags do not seek.
+    onScrub: (Long) -> Unit = {},
+    onScrubActiveChange: (Boolean) -> Unit = {},
+    // T2a (TR-4): bubble state is hoisted to the lane (null clears it);
+    // topYDp is filled in by the lane, which knows the row index.
+    onTrimBubble: (LaneTrimBubble?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val accent = if (track.kind != AudioTrack.Kind.MUSIC) Color(0xFF26D7C8) else Color(0xFFA17AFF)
     val density = LocalDensity.current
     var transientDxPx by remember(track.id) { mutableFloatStateOf(0f) }
     var gestureMode by remember(track.id) { mutableStateOf(AudioBlockGesture.NONE) }
+    // T2b: playhead captured at drag start (provider read in the drag
+    // callback, never during composition) + snap haptic tracker.
+    var dragPlayheadMs by remember(track.id) { mutableStateOf(0L) }
+    val audioSnapTracker = remember(track.id) { SnapHapticTracker() }
+    val trimScrubAction by rememberUpdatedState(onScrub)
+    val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
     val sourceEnd = track.sourceEndMs.coerceAtLeast(1L)
     val initialTrimStart = track.trimStartMs.coerceIn(0L, sourceEnd - 1L)
     val initialTrimEnd = track.trimEndMs.coerceIn(initialTrimStart + 1L, sourceEnd)
     val initialStart = track.startTimeMs.coerceAtLeast(0L)
     val deltaMs = (transientDxPx / (msToDp * density.density)).roundToInt().toLong()
-    val snapThresholdMs = beatSnapThresholdMs(msToDp, density.density)
+    // T2b (MV-5/TR-11): ALL audio snap paths now go through the shared
+    // resolver with a zoom-scaled 12dp threshold — replacing the
+    // beat-only snapToBeatTime / snapAudioMoveStart application. The
+    // full target set (magnetic on) is clip edges + markers + playhead
+    // + beats (if enabled) + project bounds; beat-only when magnetic is
+    // off; empty (bypass) when both toggles are off (MS-4).
+    val snapThresholdMs = snapThresholdMsFromDp(msToDp)
+    val initialSpanMs = initialTrimEnd - initialTrimStart
+    val audioSnapTargets = remember(
+        snapEdges, markersMs, snapCandidatesMs, snapToBeat, magneticSnapping,
+        dragPlayheadMs, durationMs, initialStart, initialSpanMs
+    ) {
+        when {
+            magneticSnapping -> buildSnapTargets(
+                edges = snapEdges.filter { it != initialStart && it != initialStart + initialSpanMs },
+                playheadMs = dragPlayheadMs,
+                markersMs = markersMs,
+                beatsMs = snapCandidatesMs,
+                includeBeats = snapToBeat,
+                durationMs = durationMs
+            )
+            snapToBeat -> buildSnapTargets(
+                edges = emptyList(),
+                playheadMs = 0L,
+                markersMs = emptyList(),
+                beatsMs = snapCandidatesMs,
+                includeBeats = true,
+                durationMs = 0L,
+                includePlayhead = false,
+                includeProjectBounds = false
+            )
+            else -> emptyList()
+        }
+    }
+    val audioTrimTargets = remember(audioSnapTargets) {
+        audioSnapTargets.filter { it.kind != SnapTargetKind.PLAYHEAD }
+    }
+    val latestAudioSnapTargets by rememberUpdatedState(audioSnapTargets)
+    val latestAudioTrimTargets by rememberUpdatedState(audioTrimTargets)
     val requestedHeadRaw = (initialTrimStart + deltaMs).coerceIn(0L, (initialTrimEnd - 250L).coerceAtLeast(0L))
     val rawHeadTimelineStart = AudioTrackPlacement.timelineStartAfterHeadTrim(track, requestedHeadRaw)
+    // Trim resolutions exclude the playhead target (the trim seek moves
+    // it onto the edge every event — see buildSnapTargets).
+    val leftSnapResult = if (gestureMode == AudioBlockGesture.LEFT) {
+        resolveSnap(rawHeadTimelineStart, audioTrimTargets, snapThresholdMs)
+    } else null
     val requestedHead = if (gestureMode == AudioBlockGesture.LEFT) {
-        val snappedTimelineStart = snapToBeatTime(rawHeadTimelineStart, snapCandidatesMs, snapToBeat, snapThresholdMs)
+        val snappedTimelineStart = leftSnapResult?.snappedMs ?: rawHeadTimelineStart
         (requestedHeadRaw + snappedTimelineStart - rawHeadTimelineStart)
             .coerceIn(0L, (initialTrimEnd - 250L).coerceAtLeast(0L))
     } else requestedHeadRaw
     val headPreview = if (gestureMode == AudioBlockGesture.LEFT) AudioTrackPlacement.trimmed(
         track, requestedHead, initialTrimEnd, AudioTrackPlacement.timelineStartAfterHeadTrim(track, requestedHead)
     ) else null
+    val rawMoveStart = (initialStart + deltaMs).coerceAtLeast(0L)
+    val moveSnapResult = if (gestureMode == AudioBlockGesture.MOVE) {
+        resolveMoveSnap(rawMoveStart, initialSpanMs, audioSnapTargets, snapThresholdMs)
+    } else null
     val previewStart = when (gestureMode) {
-        AudioBlockGesture.MOVE -> snapAudioMoveStart(
-            (initialStart + deltaMs).coerceAtLeast(0L),
-            initialTrimEnd - initialTrimStart,
-            snapCandidatesMs,
-            snapToBeat,
-            snapThresholdMs
-        )
+        AudioBlockGesture.MOVE -> moveSnapResult?.snappedStartMs ?: rawMoveStart
         AudioBlockGesture.LEFT -> headPreview!!.startTimeMs
         else -> initialStart
     }
     val previewTrimStart = if (gestureMode == AudioBlockGesture.LEFT) {
         headPreview!!.trimStartMs
     } else initialTrimStart
+    val rawPreviewTrimEnd = (initialTrimEnd + deltaMs)
+        .coerceIn(previewTrimStart + 250L, sourceEnd.coerceAtLeast(previewTrimStart + 250L))
+    val rawRightTimelineEnd = initialStart + (rawPreviewTrimEnd - initialTrimStart)
+    val rightSnapResult = if (gestureMode == AudioBlockGesture.RIGHT) {
+        resolveSnap(rawRightTimelineEnd, audioTrimTargets, snapThresholdMs)
+    } else null
     val previewTrimEnd = if (gestureMode == AudioBlockGesture.RIGHT) {
-        val rawEnd = (initialTrimEnd + deltaMs).coerceIn(previewTrimStart + 250L, sourceEnd.coerceAtLeast(previewTrimStart + 250L))
-        val rawTimelineEnd = initialStart + (rawEnd - initialTrimStart)
-        val snappedTimelineEnd = snapToBeatTime(rawTimelineEnd, snapCandidatesMs, snapToBeat, snapThresholdMs)
-        (rawEnd + snappedTimelineEnd - rawTimelineEnd)
+        val snappedTimelineEnd = rightSnapResult?.snappedMs ?: rawRightTimelineEnd
+        (rawPreviewTrimEnd + snappedTimelineEnd - rawRightTimelineEnd)
             .coerceIn(previewTrimStart + 250L, sourceEnd.coerceAtLeast(previewTrimStart + 250L))
     } else initialTrimEnd
+    // T2b (MV-6): guide line + haptic tick as a side effect of the
+    // composition-computed snap, only while a drag is active.
+    val activeSnapTarget = moveSnapResult?.target ?: leftSnapResult?.target ?: rightSnapResult?.target
+    LaunchedEffect(gestureMode, activeSnapTarget?.key) {
+        if (gestureMode == AudioBlockGesture.NONE) return@LaunchedEffect
+        onSnapGuideChange(activeSnapTarget?.timeMs)
+        val asResult = activeSnapTarget?.let { SnapResult(it.timeMs, it) }
+        if (audioSnapTracker.onSnapResult(asResult)) onSnapTick()
+    }
+    val latestPreviewStart by rememberUpdatedState(previewStart)
+    val latestDisplayedSpanForSeek by rememberUpdatedState((previewTrimEnd - previewTrimStart).coerceAtLeast(250L))
     val displayedSpanMs = (previewTrimEnd - previewTrimStart).coerceAtLeast(250L)
     val displayedWidth = maxOf((displayedSpanMs * msToDp).dp, 42.dp)
     val visibleBeatMarkersMs = remember(beatMarkersMs, previewTrimStart, initialTrimStart, displayedSpanMs) {
@@ -4616,47 +5867,120 @@ private fun AudioTrackLaneRow(
                                 else -> AudioBlockGesture.MOVE
                             }
                             transientDxPx = 0f
+                            // T2b: capture the playhead for move-snap
+                            // targets + start the edge auto-scroll
+                            // session (the step folds consumed scroll
+                            // into transientDxPx; the composition-derived
+                            // preview follows automatically).
+                            dragPlayheadMs = playheadMsProvider()
+                            audioSnapTracker.reset()
+                            onDragSessionStart { step ->
+                                transientDxPx = dragOffsetAfterAutoScroll(transientDxPx, step)
+                            }
+                            // T2a (TR-3): only EDGE trims enter scrub mode.
+                            if (gestureMode != AudioBlockGesture.MOVE) {
+                                trimScrubActiveAction(true)
+                            }
                         },
                         onDrag = { change, amount ->
                             change.consume()
                             transientDxPx += amount.x
+                            // T2a (TR-3) + T2b: live seek to the dragged
+                            // edge's project time, read from the latest
+                            // SNAPPED composition preview (one event of
+                            // lag at most): head edge = preview start,
+                            // tail edge = preview start + preview span.
+                            when (gestureMode) {
+                                AudioBlockGesture.LEFT -> {
+                                    trimScrubAction(latestPreviewStart)
+                                    onTrimBubble(
+                                        LaneTrimBubble(
+                                            latestDisplayedSpanForSeek,
+                                            latestDisplayedSpanForSeek - (initialTrimEnd - initialTrimStart),
+                                            true,
+                                            latestPreviewStart,
+                                            0
+                                        )
+                                    )
+                                }
+                                AudioBlockGesture.RIGHT -> {
+                                    val edge = latestPreviewStart + latestDisplayedSpanForSeek
+                                    trimScrubAction(edge)
+                                    onTrimBubble(
+                                        LaneTrimBubble(
+                                            latestDisplayedSpanForSeek,
+                                            latestDisplayedSpanForSeek - (initialTrimEnd - initialTrimStart),
+                                            false,
+                                            edge,
+                                            0
+                                        )
+                                    )
+                                }
+                                else -> Unit
+                            }
                         },
                         onDragEnd = {
+                            // T2b: commit recomputed fresh from the
+                            // accumulated offset through the resolver
+                            // (latest target lists via rememberUpdatedState).
                             val changeMs = (transientDxPx / (msToDp * density.density)).roundToInt().toLong()
+                            val commitThresholdMs = snapThresholdMsFromDp(msToDp)
+                            var commitEdgeMs: Long? = null
                             when (gestureMode) {
                                 AudioBlockGesture.MOVE -> onMove(
                                     track.id,
-                                    snapAudioMoveStart(
+                                    resolveMoveSnap(
                                         (initialStart + changeMs).coerceAtLeast(0L),
                                         initialTrimEnd - initialTrimStart,
-                                        snapCandidatesMs,
-                                        snapToBeat,
-                                        snapThresholdMs
-                                    )
+                                        latestAudioSnapTargets,
+                                        commitThresholdMs
+                                    )?.snappedStartMs
+                                        ?: (initialStart + changeMs).coerceAtLeast(0L)
                                 )
                                 AudioBlockGesture.LEFT -> {
                                     val rawSourceStart = (initialTrimStart + changeMs).coerceIn(0L, (initialTrimEnd - 250L).coerceAtLeast(0L))
                                     val rawTimelineStart = AudioTrackPlacement.timelineStartAfterHeadTrim(track, rawSourceStart)
-                                    val snappedTimelineStart = snapToBeatTime(rawTimelineStart, snapCandidatesMs, snapToBeat, snapThresholdMs)
+                                    val snappedTimelineStart = resolveSnap(rawTimelineStart, latestAudioTrimTargets, commitThresholdMs)?.snappedMs ?: rawTimelineStart
                                     val sourceStart = (rawSourceStart + snappedTimelineStart - rawTimelineStart)
                                         .coerceIn(0L, (initialTrimEnd - 250L).coerceAtLeast(0L))
                                     val timelineStart = AudioTrackPlacement.timelineStartAfterHeadTrim(track, sourceStart)
+                                    commitEdgeMs = timelineStart
                                     onTrim(track.id, sourceStart, initialTrimEnd, timelineStart)
                                 }
                                 AudioBlockGesture.RIGHT -> {
                                     val rawSourceEnd = (initialTrimEnd + changeMs).coerceIn(initialTrimStart + 250L, sourceEnd.coerceAtLeast(initialTrimStart + 250L))
                                     val rawTimelineEnd = initialStart + (rawSourceEnd - initialTrimStart)
-                                    val snappedTimelineEnd = snapToBeatTime(rawTimelineEnd, snapCandidatesMs, snapToBeat, snapThresholdMs)
+                                    val snappedTimelineEnd = resolveSnap(rawTimelineEnd, latestAudioTrimTargets, commitThresholdMs)?.snappedMs ?: rawTimelineEnd
                                     val sourceEndMs = (rawSourceEnd + snappedTimelineEnd - rawTimelineEnd)
                                         .coerceIn(initialTrimStart + 250L, sourceEnd.coerceAtLeast(initialTrimStart + 250L))
+                                    commitEdgeMs = initialStart + (sourceEndMs - initialTrimStart)
                                     onTrim(track.id, initialTrimStart, sourceEndMs, initialStart)
                                 }
                                 AudioBlockGesture.NONE -> Unit
                             }
+                            // T2a (TR-3): final seek to the committed
+                            // (snapped) edge, then exit scrub mode.
+                            commitEdgeMs?.let { trimScrubAction(it) }
+                            if (gestureMode == AudioBlockGesture.LEFT ||
+                                gestureMode == AudioBlockGesture.RIGHT
+                            ) {
+                                trimScrubActiveAction(false)
+                            }
+                            onDragSessionEnd()
+                            audioSnapTracker.reset()
+                            onTrimBubble(null)
                             transientDxPx = 0f
                             gestureMode = AudioBlockGesture.NONE
                         },
                         onDragCancel = {
+                            if (gestureMode == AudioBlockGesture.LEFT ||
+                                gestureMode == AudioBlockGesture.RIGHT
+                            ) {
+                                trimScrubActiveAction(false)
+                            }
+                            onDragSessionEnd()
+                            audioSnapTracker.reset()
+                            onTrimBubble(null)
                             transientDxPx = 0f
                             gestureMode = AudioBlockGesture.NONE
                         }
@@ -4684,6 +6008,7 @@ private fun AudioTrackLaneRow(
             Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
             Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
         }
+
         Box(Modifier.align(Alignment.TopStart).padding(start = 4.dp, top = 2.dp).zIndex(5f)) {
             TimelineLaneIdentity(
                 when (track.kind) {
@@ -4864,6 +6189,7 @@ private fun TimelinePlayheadOverlay(
     msToDp: Float,
     leadingPadDp: Dp = 0.dp,
     brightLine: Boolean = false,
+    centreFixed: Boolean = false,
     isSnapped: Boolean = false,
     // Horizontal scroll offset (px) provider of the canvas. The overlay
     // sits at canvas-root level (not inside the scrolled content), so
@@ -4888,6 +6214,23 @@ private fun TimelinePlayheadOverlay(
     }
     val liveMs = maxOf(flowMs, fallbackMs)
     val posMs = liveMs.coerceIn(0L, durationMs.coerceAtLeast(1L))
+    if (centreFixed) {
+        // T1b (PH-1): the playhead is a FIXED centre line — paused,
+        // playing or scrubbing. The world scrolls beneath it; the line
+        // itself never translates and can never leave the screen.
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            TimelinePlayhead(
+                playheadX = maxWidth / 2,
+                playheadMs = posMs,
+                onScrub = {},
+                msToDp = msToDp,
+                isSnapped = isSnapped,
+                brightLine = brightLine,
+                modifier = modifier
+            )
+        }
+        return
+    }
     // Content-space X (unscrolled); the scroll shift is applied as a
     // layer translation below, so scrolling never recomposes this.
     Box(modifier = Modifier.graphicsLayer { translationX = -scrollOffsetPx() }) {

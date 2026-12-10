@@ -54,13 +54,11 @@ class EditorReviewPlaybackRegressionTest {
         assertTrue(isPreviewFrameReadyForSource("still", null, 0L, 0L, isImage = true, hasPlayer = false))
     }
 
-    @Test fun firstFrameWatchdogOnlyTargetsAStalledReadyMainVideo() {
+    @Test fun firstFrameWatchdogTargetsAStalledMainVideoEvenWhileBuffering() {
         fun shouldWatch(
             clipType: ClipType? = ClipType.VIDEO,
             hasPlayer: Boolean = true,
             isMainPlayer: Boolean = true,
-            isPlayerReady: Boolean = true,
-            isBuffering: Boolean = false,
             firstFrameRendered: Boolean = false,
             isTransitionPreview: Boolean = false,
             playerError: String? = null,
@@ -68,22 +66,54 @@ class EditorReviewPlaybackRegressionTest {
             clipType = clipType,
             hasPlayer = hasPlayer,
             isMainPlayer = isMainPlayer,
-            isPlayerReady = isPlayerReady,
-            isBuffering = isBuffering,
             firstFrameRendered = firstFrameRendered,
             isTransitionPreview = isTransitionPreview,
             playerError = playerError,
         )
 
+        // The stall states themselves (BUFFERING / not READY) must be
+        // watched — gating on READY is what let the spinner latch forever.
         assertTrue(shouldWatch())
         assertFalse(shouldWatch(clipType = ClipType.IMAGE))
         assertFalse(shouldWatch(hasPlayer = false))
         assertFalse(shouldWatch(isMainPlayer = false))
-        assertFalse(shouldWatch(isPlayerReady = false))
-        assertFalse(shouldWatch(isBuffering = true))
         assertFalse(shouldWatch(firstFrameRendered = true))
         assertFalse(shouldWatch(isTransitionPreview = true))
         assertFalse(shouldWatch(playerError = "decoder error"))
+    }
+
+    @Test fun stallTrackerFallsBackToRawBeforeGivingUpWhenEffectsAreActive() {
+        val tracker = PreviewStallTracker(timeoutMs = 1_000L)
+        tracker.begin("clip-a", nowMs = 0L)
+        assertEquals(PreviewStallAction.NONE, tracker.evaluate(999L, effectsActive = true))
+        assertEquals(PreviewStallAction.FALLBACK_TO_RAW, tracker.evaluate(1_000L, effectsActive = true))
+        tracker.onFallbackApplied(nowMs = 1_000L)
+        assertEquals(PreviewStallAction.NONE, tracker.evaluate(1_999L, effectsActive = true))
+        assertEquals(PreviewStallAction.SHOW_ERROR, tracker.evaluate(2_000L, effectsActive = true))
+    }
+
+    @Test fun stallTrackerSkipsRawFallbackWhenNoEffectsAreActive() {
+        val tracker = PreviewStallTracker(timeoutMs = 1_000L)
+        tracker.begin("clip-a", nowMs = 0L)
+        assertEquals(PreviewStallAction.SHOW_ERROR, tracker.evaluate(1_000L, effectsActive = false))
+    }
+
+    @Test fun stallTrackerStopsOnceAFrameRendersAndResetsPerSource() {
+        val tracker = PreviewStallTracker(timeoutMs = 1_000L)
+        tracker.begin("clip-a", nowMs = 0L)
+        tracker.frameRendered("clip-a")
+        assertEquals(PreviewStallAction.NONE, tracker.evaluate(60_000L, effectsActive = true))
+
+        // Re-beginning the same source keeps the original clock.
+        tracker.begin("clip-a", nowMs = 0L)
+        tracker.begin("clip-a", nowMs = 900L)
+        assertEquals(PreviewStallAction.FALLBACK_TO_RAW, tracker.evaluate(1_000L, effectsActive = true))
+        tracker.onFallbackApplied(nowMs = 1_000L)
+
+        // A new source gets a fresh two-stage budget.
+        tracker.begin("clip-b", nowMs = 5_000L)
+        assertEquals(PreviewStallAction.NONE, tracker.evaluate(5_999L, effectsActive = true))
+        assertEquals(PreviewStallAction.FALLBACK_TO_RAW, tracker.evaluate(6_000L, effectsActive = true))
     }
 
     @Test fun itemBindingResetsOldCurveRateEvenWhenNextConstantMultiplierMatches() {

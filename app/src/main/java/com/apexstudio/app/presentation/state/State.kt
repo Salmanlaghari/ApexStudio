@@ -253,6 +253,8 @@ data class EditorState(
     val lutGalleryViewMode: LutGalleryViewMode = LutGalleryViewMode.STRIP,
     // ---- Phase 3: Pack panels ----
     val editPackPanelOpen: Boolean = false,
+    // Mega Pack panel (Beyond-Nova Phase 1): unified preset browser.
+    val megaPackPanelOpen: Boolean = false,
     val adjustPackPanelOpen: Boolean = false,
     val colorScopesPanelOpen: Boolean = false,
     val bgRemoverPanelOpen: Boolean = false,

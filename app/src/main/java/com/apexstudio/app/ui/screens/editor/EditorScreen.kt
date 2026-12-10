@@ -886,7 +886,25 @@ private fun EditorScreenContent(
                     ?.let { preset ->
                         add(com.apexstudio.app.data.filter.LutFilterGlEffect(
                             context, preset,
-                            intensityProvider = { previewGpuFilterIntensity.get() }
+                            intensityProvider = { previewGpuFilterIntensity.get() },
+                            // Filter animations (Wave 4 D): same ratio formula
+                            // + keyframe sampling as export, so preview and
+                            // export render identical intensity-over-time.
+                            presentationTimeIntensityProvider = sharedPreviewClip?.let { typed ->
+                                { timeUs ->
+                                    val projectMs = mainPreviewClip?.let { clip ->
+                                        com.apexstudio.app.domain.model.ClipTimeMapping.projectAtSourceTime(
+                                            state.project?.clips.orEmpty(), clip, timeUs / 1_000L
+                                        )
+                                    } ?: timeUs / 1_000L
+                                    com.apexstudio.app.data.animation.FilterAnimationTemplates.effectiveGpuFilterIntensity(
+                                        gpuBase = previewGpuFilterConfig.filterIntensity,
+                                        clipBase = typed.filterIntensity,
+                                        absoluteAt = typed.filterIntensityAt(projectMs),
+                                        hasKeyframes = typed.filterKeyframes.isNotEmpty()
+                                    )
+                                }
+                            }
                         ))
                     }
                 val perClipAdjustments = previewGpuFilterConfig.toProjectExportAdjustments()
@@ -1116,7 +1134,17 @@ private fun EditorScreenContent(
                         ?.let { com.apexstudio.app.data.filter.FilterManifest.presetById(it) }
                         ?.let { preset ->
                             add(com.apexstudio.app.data.filter.LutFilterGlEffect(
-                                context, preset, clipGpuConfig.filterIntensity
+                                context, preset, clipGpuConfig.filterIntensity,
+                                presentationTimeIntensityProvider = shared?.let { typed ->
+                                    { timeUs ->
+                                        com.apexstudio.app.data.animation.FilterAnimationTemplates.effectiveGpuFilterIntensity(
+                                            gpuBase = clipGpuConfig.filterIntensity,
+                                            clipBase = typed.filterIntensity,
+                                            absoluteAt = typed.filterIntensityAt(projectTimeAtPresentationTimeUs(timeUs)),
+                                            hasKeyframes = typed.filterKeyframes.isNotEmpty()
+                                        )
+                                    }
+                                }
                             ))
                         }
                     val perClipAdjustments = clipGpuConfig.toProjectExportAdjustments()
@@ -1324,6 +1352,28 @@ private fun EditorScreenContent(
             val lastFrameMs = (projectTransitionPlan.durationMs - 1L).coerceAtLeast(0L)
             player.seekTo(state.playerPositionMs.coerceIn(0L, lastFrameMs))
             if (state.isPlaying) player.play() else player.pause()
+            // A CompositionPlayer whose GL graph stalls never raises a
+            // PlaybackException — it simply never renders. Bound the wait for
+            // its first frame; on timeout fail over to the source player
+            // exactly like a player error does, instead of holding the
+            // decoder/GL resources (and the preview) hostage forever.
+            val firstFrameRendered = kotlinx.coroutines.withTimeoutOrNull(
+                PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS
+            ) {
+                snapshotFlow { transitionPreviewReady }.first { it }
+            }
+            if (firstFrameRendered == null && transitionPreviewPlayer === player) {
+                Log.e("EditorScreen", "Transition preview timed out waiting for first frame; using source player")
+                runCatching { player.release() }
+                transitionPreviewReady = false
+                transitionPreviewFailed = true
+                transitionPreviewPlayer = null
+                vm.setPreviewOnlyError("Transition preview is unavailable on this device; export still renders the transition.")
+            }
+        } catch (cancelled: CancellationException) {
+            // Effect restarts (plan/effects changed) must not run the
+            // failure failover below on their way out.
+            throw cancelled
         } catch (error: Exception) {
             Log.e("EditorScreen", "Transition preview composition failed; using source player", error)
             runCatching { player.release() }
@@ -2143,6 +2193,7 @@ private fun EditorScreenContent(
         openEffectsWorkspace(true)
     })
     if (activeEditorPanel == EditorPanelKey.ADJUST_PACK) AdjustPackPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.MEGA_PACK) MegaPackPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COLOR_SCOPES) ColorScopesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.BG_REMOVER) BgRemoverPanelOverlay(state = state, vm = vm)
     // Workstream E (PR-A): per-clip Background removal preview matte.

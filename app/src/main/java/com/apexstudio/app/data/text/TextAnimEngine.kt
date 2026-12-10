@@ -265,6 +265,34 @@ object TextAnimEngine {
                 scaleX = 0.92f + 0.08f * p,
                 scaleY = 0.92f + 0.08f * p
             )
+            // Enters moving leftwards: starts offset to the RIGHT of
+            // its resting point and slides left into place.
+            "SLIDE_LEFT" -> State(
+                alpha = easeOutCubic(p),
+                transXFrac = (1f - easeOutCubic(p)) * 0.10f
+            )
+            // Enters moving rightwards: starts offset to the LEFT.
+            "SLIDE_RIGHT" -> State(
+                alpha = easeOutCubic(p),
+                transXFrac = -(1f - easeOutCubic(p)) * 0.10f
+            )
+            "ZOOM_IN" -> {
+                val e = easeOutCubic(p)
+                State(
+                    alpha = e,
+                    scaleX = 0.6f + 0.4f * e,
+                    scaleY = 0.6f + 0.4f * e
+                )
+            }
+            // Drops from above with the same easeOutBack overshoot
+            // family as SLIDE_BOUNCE, on the vertical axis.
+            "DROP_IN" -> {
+                val settle = easeOutBack(p).coerceIn(-0.2f, 1.2f)
+                State(
+                    alpha = p.coerceIn(0f, 1f),
+                    transYFrac = -(1f - settle) * 0.12f
+                )
+            }
             "SLIDE_BOUNCE" -> {
                 // Rises from below with an easeOutBack overshoot so it
                 // pops slightly past its resting point, then settles.
@@ -380,6 +408,27 @@ object TextAnimEngine {
                 val s = (1f - easeInCubic(q) * 0.92f).coerceIn(0.08f, 1f)
                 State(alpha = 1f - q, scaleX = s, scaleY = s)
             }
+            "SLIDE_UP" -> State(
+                alpha = 1f - q,
+                transYFrac = -easeInCubic(q) * 0.08f
+            )
+            // Exits moving leftwards: resting point -> offset LEFT.
+            "SLIDE_LEFT_OUT" -> State(
+                alpha = 1f - q,
+                transXFrac = -easeInCubic(q) * 0.10f
+            )
+            "ZOOM_OUT" -> {
+                val e = easeInCubic(q)
+                State(
+                    alpha = 1f - q,
+                    scaleX = 1f + 0.4f * e,
+                    scaleY = 1f + 0.4f * e
+                )
+            }
+            "BLUR_OUT" -> State(
+                alpha = 1f - easeInCubic(q),
+                blurFrac = easeInCubic(q) * 0.035f
+            )
             else -> State.Identity
         }
     }

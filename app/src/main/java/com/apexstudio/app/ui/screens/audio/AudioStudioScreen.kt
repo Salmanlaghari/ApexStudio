@@ -44,6 +44,7 @@ import com.apexstudio.app.ui.screens.editor.SfxLibraryPanelOverlay
 import com.apexstudio.app.ui.theme.ApexPalette
 import com.apexstudio.app.util.WaveformGenerator
 import com.apexstudio.app.data.audio.TrackWaveformCache
+import com.apexstudio.app.data.audio.VoiceEffectPreset
 import com.apexstudio.app.domain.model.AudioTrack
 import kotlin.math.abs
 
@@ -160,6 +161,18 @@ fun AudioStudioScreen(
                 cornerRadius = 14.dp
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
+                    VoiceEffectPresetRow(
+                        selected = VoiceEffectPreset.findMatching(
+                            pitchSemitones = state.pitchSemitones,
+                            reverbEnabled = state.reverbEnabled,
+                            reverbPreset = state.reverbPreset,
+                            echoEnabled = state.echoEnabled,
+                            bassBoostEnabled = state.bassBoostEnabled,
+                            bassBoostStrength = state.bassBoostStrength
+                        ),
+                        onSelect = { vm.applyVoiceEffectPreset(it) }
+                    )
+                    Spacer(Modifier.height(8.dp))
                     LabeledSlider(
                         label = "Pitch",
                         valueLabel = "${state.pitchSemitones.toInt()} st",
@@ -584,13 +597,47 @@ private fun EffectToggleRow(
 }
 
 @Composable
+private fun VoiceEffectPresetRow(selected: VoiceEffectPreset?, onSelect: (VoiceEffectPreset) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(VoiceEffectPreset.values()) { preset ->
+            val isSelected = preset == selected
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (isSelected) ApexPalette.NeonCyan.copy(alpha = 0.2f) else ApexPalette.BgGlass)
+                    .border(
+                        1.dp,
+                        if (isSelected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                        RoundedCornerShape(8.dp)
+                    )
+                    .clickable { onSelect(preset) }
+                    .testTag("voice-preset-${preset.name.lowercase(java.util.Locale.ROOT)}")
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    preset.label,
+                    color = if (isSelected) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ReverbPresetRow(selected: Int, onSelect: (Int) -> Unit) {
+    // Labels follow the android.media.audiofx.PresetReverb.PRESET_*
+    // constants exactly: 0 NONE, 1 SMALLROOM, 2 MEDIUMROOM,
+    // 3 LARGEROOM, 4 MEDIUMHALL, 5 LARGEHALL, 6 PLATE.
     val presets = listOf(
         "None" to 0,
         "Small Room" to 1,
-        "Medium Hall" to 2,
-        "Large Hall" to 3,
-        "Plate" to 4
+        "Medium Room" to 2,
+        "Large Room" to 3,
+        "Medium Hall" to 4,
+        "Large Hall" to 5,
+        "Plate" to 6
     )
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(presets) { (name, presetId) ->

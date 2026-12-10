@@ -9,6 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class ProjectFileIOTest {
 
@@ -36,6 +38,41 @@ class ProjectFileIOTest {
         assertEquals(1, ok.project.clips.size)
         assertNotEquals("orig-id", ok.project.id)
         assertEquals(listOf("content://media/1", "content://media/2"), ok.mediaRefs)
+    }
+
+    @Test
+    fun readZipRejectsOversizedProjectEntry() {
+        // 40 MB of one repeated byte compresses to almost nothing but must
+        // be rejected on inflation, not loaded into memory.
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("""{"format":"apexproj","version":1,"projectId":"orig-id","mediaRefs":["content://media/1","content://media/2"]}""".toByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("project.json"))
+            val chunk = ByteArray(1024 * 1024) { 'a'.code.toByte() }
+            repeat(40) { zip.write(chunk) }
+            zip.closeEntry()
+        }
+        val r = ProjectFileIO.readZip(ByteArrayInputStream(bytes.toByteArray()))
+        assertTrue(r is ProjectFileIO.ImportResult.Error)
+    }
+
+    @Test
+    fun readZipRejectsManifestProjectMismatch() {
+        val projectJson = kotlinx.serialization.json.Json { encodeDefaults = true }
+            .encodeToString(com.apexstudio.app.domain.model.Project.serializer(), sampleProject())
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { zip ->
+            zip.putNextEntry(ZipEntry("manifest.json"))
+            zip.write("""{"format":"apexproj","version":1,"projectId":"someone-else","mediaRefs":["content://media/1","content://media/2"]}""".toByteArray())
+            zip.closeEntry()
+            zip.putNextEntry(ZipEntry("project.json"))
+            zip.write(projectJson.toByteArray())
+            zip.closeEntry()
+        }
+        val r = ProjectFileIO.readZip(ByteArrayInputStream(bytes.toByteArray()))
+        assertTrue(r is ProjectFileIO.ImportResult.Error)
     }
 
     @Test

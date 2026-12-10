@@ -154,10 +154,16 @@ fun HomeScreen(
                 }
                 projectFileMessage = when (result) {
                     is ProjectFileIO.ImportResult.Ok -> {
-                        runCatching { projectRepo.saveProject(result.project) }
-                        "Imported '${result.project.name}' as a new project. It references " +
-                            "${result.mediaRefs.size} media file(s) — clips whose files are not on this " +
-                            "phone will need their media re-added."
+                        val saved = withContext(Dispatchers.IO) {
+                            runCatching { projectRepo.saveProject(result.project) }.isSuccess
+                        }
+                        if (saved) {
+                            "Imported '${result.project.name}' as a new project. It references " +
+                                "${result.mediaRefs.size} media file(s) — clips whose files are not on this " +
+                                "phone will need their media re-added."
+                        } else {
+                            "Import failed: the project could not be saved."
+                        }
                     }
                     is ProjectFileIO.ImportResult.Error -> "Import failed: ${result.reason}"
                 }

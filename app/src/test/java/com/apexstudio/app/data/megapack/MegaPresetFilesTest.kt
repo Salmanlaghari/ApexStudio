@@ -43,6 +43,34 @@ class MegaPresetFilesTest {
     }
 
     @Test
+    fun decodeRejectsMissingEnvelopeFields() {
+        val body = """{"version":1,"presets":[{"id":"x","name":"X","category":"SHAKES","keyframes":[{"timeMs":0}]}]}"""
+        assertTrue(MegaPresetIO.decode(body) is MegaPresetIO.DecodeResult.Error)
+        val noVersion = """{"format":"apexpreset","presets":[{"id":"x","name":"X","category":"SHAKES","keyframes":[{"timeMs":0}]}]}"""
+        assertTrue(MegaPresetIO.decode(noVersion) is MegaPresetIO.DecodeResult.Error)
+        val zeroVersion = """{"format":"apexpreset","version":0,"presets":[{"id":"x","name":"X","category":"SHAKES","keyframes":[{"timeMs":0}]}]}"""
+        assertTrue(MegaPresetIO.decode(zeroVersion) is MegaPresetIO.DecodeResult.Error)
+    }
+
+    @Test
+    fun decodeDedupesDuplicateIds() {
+        val one = """{"id":"dup","name":"One","category":"SHAKES","keyframes":[{"timeMs":0}]}"""
+        val text = """{"format":"apexpreset","version":1,"presets":[$one,$one]}"""
+        val r = MegaPresetIO.decode(text)
+        assertTrue(r is MegaPresetIO.DecodeResult.Ok)
+        assertEquals(1, (r as MegaPresetIO.DecodeResult.Ok).presets.size)
+    }
+
+    @Test
+    fun decodeAcceptsFilterAnimationOnlyPreset() {
+        val text = """{"format":"apexpreset","version":1,"presets":[{"id":"anim_only","name":"Anim","category":"EFFECTS","filterAnimationId":"pulse"}]}"""
+        val r = MegaPresetIO.decode(text)
+        assertTrue(r is MegaPresetIO.DecodeResult.Ok)
+        val blankFx = """{"format":"apexpreset","version":1,"presets":[{"id":"blank","name":"Blank","category":"EFFECTS","fxId":""}]}"""
+        assertTrue(MegaPresetIO.decode(blankFx) is MegaPresetIO.DecodeResult.Error)
+    }
+
+    @Test
     fun mergedKeepsShippedFirstAndSkipsClashes() {
         val clash = MegaPack.presets.first().copy(name = "Impostor")
         val fresh = MegaPreset(id = "user_one", name = "Mine", category = MegaCategory.EFFECTS, fxId = "bloom")

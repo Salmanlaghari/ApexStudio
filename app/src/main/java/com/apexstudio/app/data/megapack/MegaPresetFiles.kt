@@ -3,6 +3,8 @@ package com.apexstudio.app.data.megapack
 import android.content.Context
 import android.util.Log
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 /**
@@ -29,20 +31,34 @@ object MegaPresetIO {
     }
 
     fun decode(text: String): DecodeResult {
+        // The envelope fields must be PRESENT, not merely defaulted:
+        // ApexPresetFile's defaults would otherwise let a foreign file
+        // with no format/version slip past the strict identity check.
+        val root = try {
+            json.parseToJsonElement(text) as? JsonObject
+        } catch (e: Exception) {
+            null
+        } ?: return DecodeResult.Error("Not a valid .apexpreset file")
+        val format = (root["format"] as? JsonPrimitive)?.content
+        if (format != ApexPresetFile.FORMAT) return DecodeResult.Error("Not an ApexStudio preset file")
+        val version = (root["version"] as? JsonPrimitive)?.content?.toIntOrNull()
+            ?: return DecodeResult.Error("Preset file has no version")
+        if (version < 1) return DecodeResult.Error("Invalid preset file version $version")
+        if (version > 1) return DecodeResult.Error("Preset file version $version is newer than this app supports")
         val file = try {
             json.decodeFromString(ApexPresetFile.serializer(), text)
         } catch (e: Exception) {
             return DecodeResult.Error("Not a valid .apexpreset file")
         }
-        if (file.format != ApexPresetFile.FORMAT) return DecodeResult.Error("Not an ApexStudio preset file")
-        if (file.version > 1) return DecodeResult.Error("Preset file version ${file.version} is newer than this app supports")
         if (file.presets.isEmpty()) return DecodeResult.Error("The file contains no presets")
         val valid = file.presets.filter { p ->
             p.id.isNotBlank() && p.name.isNotBlank() && (
-                p.hasTransformKeyframes || p.grade != null || p.fxId != null ||
-                    p.transitionId != null || p.textStyleId != null || p.framePresetId != null
+                p.hasTransformKeyframes || p.grade != null ||
+                    !p.fxId.isNullOrBlank() || !p.filterAnimationId.isNullOrBlank() ||
+                    !p.transitionId.isNullOrBlank() || !p.textStyleId.isNullOrBlank() ||
+                    !p.framePresetId.isNullOrBlank()
                 )
-        }
+        }.distinctBy { it.id }
         if (valid.isEmpty()) return DecodeResult.Error("No usable presets in the file")
         return DecodeResult.Ok(valid.map { it.copy(isUserImported = true) })
     }
@@ -72,11 +88,20 @@ class UserPresetRepository(context: Context) {
     /** Adds [incoming], skipping ids that already exist (user or shipped). Returns how many were added. */
     fun add(incoming: List<MegaPreset>): Int {
         val current = load()
-        val known = (MegaPack.presets.map { it.id } + current.map { it.id }).toSet()
-        val fresh = incoming.filter { it.id !in known }
+        val known = (MegaPack.presets.map { it.id } + current.map { it.id }).toMutableSet()
+        // known.add() returns false for ids already present, so duplicate
+        // ids inside one incoming file are deduped as well.
+        val fresh = incoming.filter { known.add(it.id) }
         if (fresh.isEmpty()) return 0
         file.parentFile?.mkdirs()
-        file.writeText(MegaPresetIO.encode(current + fresh))
+        // Write to a temp file and rename over the store: a crash mid-write
+        // must never leave a truncated user_presets.json behind.
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeText(MegaPresetIO.encode(current + fresh))
+        if (!tmp.renameTo(file)) {
+            file.writeText(tmp.readText())
+            tmp.delete()
+        }
         return fresh.size
     }
 

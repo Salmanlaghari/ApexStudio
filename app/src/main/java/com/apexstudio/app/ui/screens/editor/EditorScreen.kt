@@ -2191,6 +2191,7 @@ private fun EditorScreenContent(
         openEffectsWorkspace(true)
     })
     if (activeEditorPanel == EditorPanelKey.ADJUST_PACK) AdjustPackPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.MEGA_PACK) MegaPackPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.COLOR_SCOPES) ColorScopesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.BG_REMOVER) BgRemoverPanelOverlay(state = state, vm = vm)
     // Workstream E (PR-A): per-clip Background removal preview matte.

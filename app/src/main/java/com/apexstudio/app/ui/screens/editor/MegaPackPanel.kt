@@ -1,0 +1,291 @@
+package com.apexstudio.app.ui.screens.editor
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.effect.CropSourceDimensions
+import com.apexstudio.app.data.effect.VideoCropPreset
+import com.apexstudio.app.data.effect.readCropSourceDimensions
+import com.apexstudio.app.data.megapack.MegaCategory
+import com.apexstudio.app.data.megapack.MegaPack
+import com.apexstudio.app.data.megapack.MegaPreset
+import com.apexstudio.app.presentation.state.EditorState
+import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.applyMegaPreset
+import com.apexstudio.app.presentation.viewmodel.applyVideoCropPreset
+import com.apexstudio.app.presentation.viewmodel.closeMegaPackPanel
+import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Mega Pack browser (Beyond-Nova Phase 1): one searchable, categorised
+ * library over ApexStudio's original preset catalogue. Category chips
+ * carry live counts; search matches name / description / category.
+ * Tapping a card applies the preset through the existing engines (see
+ * [applyMegaPreset]); FRAMES go through the crop path, which needs the
+ * source dimensions read first — exactly like the Crop tool.
+ */
+@Composable
+fun MegaPackPanel(
+    presets: List<MegaPreset> = MegaPack.presets,
+    selectedClipName: String?,
+    onApply: (MegaPreset) -> String?,
+    onApplyFrame: (MegaPreset) -> String?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var query by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf<MegaCategory?>(null) }
+    var lastResult by remember { mutableStateOf<Pair<String, Pair<String, Boolean>>?>(null) }
+
+    val counts = remember(presets) { presets.groupingBy { it.category }.eachCount() }
+    val visible = remember(presets, query, category) {
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
+        presets.filter { p ->
+            (category == null || p.category == category) && megaPresetMatches(p, q)
+        }
+    }
+    // The "All" chip reflects the search: with an active query it shows
+    // how many presets match across all categories, not the catalogue size.
+    val allCount = remember(presets, query) {
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
+        if (q.isEmpty()) presets.size else presets.count { megaPresetMatches(it, q) }
+    }
+    // Category chips use the same query filter, so during a search the
+    // chip counts sum to the "All" count.
+    val chipCounts = remember(presets, query) {
+        val q = query.trim().lowercase(java.util.Locale.ROOT)
+        if (q.isEmpty()) counts
+        else presets.filter { megaPresetMatches(it, q) }.groupingBy { it.category }.eachCount()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(max = 560.dp)
+            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+            .background(ApexPalette.BgSurface)
+            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text("Mega Pack", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    selectedClipName?.let { "Applies to: $it" } ?: "Select a clip to apply presets",
+                    color = ApexPalette.TextTertiary, fontSize = 11.sp, maxLines = 1
+                )
+            }
+            Icon(
+                Icons.Default.Close, contentDescription = "Close Mega Pack",
+                tint = ApexPalette.TextPrimary,
+                modifier = Modifier.clickable { onClose() }.padding(6.dp)
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Search
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(ApexPalette.BgElevated)
+                .padding(horizontal = 10.dp, vertical = 8.dp)
+        ) {
+            Icon(Icons.Default.Search, contentDescription = null, tint = ApexPalette.TextTertiary)
+            Spacer(Modifier.padding(horizontal = 4.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                textStyle = TextStyle(color = ApexPalette.TextPrimary, fontSize = 13.sp),
+                cursorBrush = SolidColor(ApexPalette.NeonCyan),
+                modifier = Modifier.weight(1f),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) {
+                        Text("Search presets (glow, shake, noir…)", color = ApexPalette.TextTertiary, fontSize = 13.sp)
+                    }
+                    inner()
+                }
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Category chips with counts
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            MegaChip("All · $allCount", category == null) { category = null }
+            MegaCategory.entries.forEach { cat ->
+                MegaChip("${cat.label} · ${chipCounts[cat] ?: 0}", category == cat) { category = cat }
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        if (visible.isEmpty()) {
+            Text(
+                "No presets match — try another search.",
+                color = ApexPalette.TextTertiary, fontSize = 12.sp,
+                modifier = Modifier.padding(vertical = 18.dp)
+            )
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(visible, key = { it.id }) { preset ->
+                    MegaPresetCard(preset, lastResult?.takeIf { it.first == preset.id }?.second) {
+                        val result = if (preset.framePresetId != null) onApplyFrame(preset) else onApply(preset)
+                        lastResult = preset.id to
+                            (if (result == null) ("Applied: ${preset.name}" to true) else (result to false))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MegaChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        color = if (selected) ApexPalette.BgDeep else ApexPalette.TextPrimary,
+        fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) ApexPalette.NeonCyan else ApexPalette.BgElevated)
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    )
+}
+
+private fun megaPresetMatches(p: MegaPreset, q: String): Boolean =
+    q.isEmpty() ||
+        p.name.lowercase(java.util.Locale.ROOT).contains(q) ||
+        p.description.lowercase(java.util.Locale.ROOT).contains(q) ||
+        p.category.label.lowercase(java.util.Locale.ROOT).contains(q)
+
+@Composable
+private fun MegaPresetCard(preset: MegaPreset, result: Pair<String, Boolean>? = null, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(ApexPalette.BgElevated)
+            .clickable { onClick() }
+            .padding(10.dp)
+    ) {
+        Text(
+            preset.name, color = ApexPalette.TextPrimary, fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 2
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            preset.description, color = ApexPalette.TextTertiary, fontSize = 10.sp, maxLines = 3
+        )
+        if (preset.isUserImported) {
+            Spacer(Modifier.height(3.dp))
+            Text("IMPORTED", color = ApexPalette.NeonCyan, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+        }
+        if (result != null) {
+            Spacer(Modifier.height(3.dp))
+            Text(
+                result.first,
+                color = if (result.second) ApexPalette.NeonCyan else ApexPalette.NeonPink,
+                fontSize = 9.sp, maxLines = 6
+            )
+        }
+    }
+}
+
+/** Mega Pack bottom-sheet overlay (mirrors the Edit Pack overlay). */
+@Composable
+fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
+    if (!state.megaPackPanelOpen) return
+    val context = LocalContext.current
+    val project = state.project
+    val selectedClip = project?.clips?.firstOrNull { it.id == state.selectedClipId }
+        ?: project?.clips?.firstOrNull { it.trackIndex == 0 }
+
+    var dims by remember(selectedClip?.id) { mutableStateOf<CropSourceDimensions?>(null) }
+    LaunchedEffect(selectedClip?.id, selectedClip?.uri) {
+        dims = selectedClip?.let {
+            withContext(Dispatchers.IO) { readCropSourceDimensions(context, it) }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.closeMegaPackPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            MegaPackPanel(
+                selectedClipName = selectedClip?.name,
+                onApply = { preset -> vm.applyMegaPreset(preset) },
+                onApplyFrame = { preset ->
+                    val clip = selectedClip
+                    val cropPreset = VideoCropPreset.byId(preset.framePresetId)
+                    val size = dims
+                    when {
+                        clip == null || project == null -> "Select a clip first"
+                        cropPreset == null -> "Unknown frame"
+                        size == null -> "Reading source size — try again in a moment"
+                        // applyVideoCropPreset returns true on success
+                        // (same contract as the Crop tool's caller).
+                        vm.applyVideoCropPreset(project.id, clip, cropPreset, size.aspect) -> null
+                        else -> "The selected clip changed — reopen and retry"
+                    }
+                },
+                onClose = { vm.closeMegaPackPanel() }
+            )
+        }
+    }
+}

@@ -730,7 +730,16 @@ data class TextOverlay(
     val bgPaddingScale: Float = 1f,
     val bgCornerRadiusScale: Float = 1f,
     // Multiplies the pill colour's alpha (0..1).
-    val bgOpacity: Float = 1f
+    val bgOpacity: Float = 1f,
+    // Speech/thought bubble (round-2 text sheet). Null shape = no
+    // bubble; when set, the bubble replaces the background pill in
+    // both preview and export (shared TextBubble geometry) and the
+    // words wrap inside it. Older project JSONs deserialise as null.
+    val bubbleShape: String? = null,
+    val bubbleColorArgb: Long? = null,
+    val bubbleOutlineArgb: Long? = null,
+    // Tail direction id (TextBubble.Tail): bottom_left etc.
+    val bubbleTail: String = "bottom_left"
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs

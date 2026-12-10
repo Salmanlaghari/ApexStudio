@@ -627,6 +627,28 @@ fun TextPanelOverlay(
                         vm.applyTextPreset(textClip.id, targetOverlayId, preset)
                     }
                 },
+                onApplyBubble = { template ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applyTextBubble(textClip.id, targetOverlayId, template)
+                    }
+                },
+                onBubbleTail = { tailId ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextBubbleTail(textClip.id, activeOverlayId, tailId)
+                    }
+                },
+                onClearBubble = {
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.clearTextBubble(textClip.id, activeOverlayId)
+                    }
+                },
+                onApplySavedPreset = { preset ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applySavedTextPreset(textClip.id, targetOverlayId, preset)
+                    }
+                },
                 onApplyStyleGallery = { style ->
                     val targetOverlayId = ensureStyleTargetOverlayId()
                     if (textClip != null && targetOverlayId != null) {
@@ -2308,7 +2330,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     "Filters" to { vm.openFilterPanel() },
                     "Effects" to { vm.openFxPanel() },
                     "Adjust" to { vm.openAdjustPackPanel() },
-                    "Text" to { vm.openTextPanel() }
+                    "Text" to { vm.openTextHub() }
                 ).forEach { (label, action) ->
                     Box(
                         modifier = Modifier

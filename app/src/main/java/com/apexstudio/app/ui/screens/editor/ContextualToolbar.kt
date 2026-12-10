@@ -1337,7 +1337,7 @@ fun EditorBottomToolbarSection(
             selectedAudioTrack?.let { vm.toggleAudioTrackSolo(it.id) }
         },
         isTrackSolo = selectedAudioTrack?.isSolo == true,
-        onText = { vm.openTextPanel() },
+        onText = { vm.openTextHub() },
         onDraw = onDraw,
         onEffects = onEffectsWorkspace,
         onStickers = { vm.openStickerPanel() },

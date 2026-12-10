@@ -1148,9 +1148,9 @@ fun VideoTimeline(
     // Measured clip bounds in horizontal track space (index -> Pair(leftPx, widthPx))
     val clipLayoutBounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
 
-    // Tracks Mute / Active states
-    var isAudioMuted by remember { mutableStateOf(false) }
-    // (Per-layer visibility replaced the old single overlay toggle.)
+    // Mute state is real project/track state, never local timeline
+    // state: original-video audio follows isClipMuted; music/voice
+    // rows follow each track's own isMuted (Kilo, PR #401).
 
     // Visible-window (content px) for filmstrip cell culling: lanes
     // compose ONLY cells intersecting [scroll - buffer, scroll +
@@ -1879,7 +1879,7 @@ fun VideoTimeline(
                                         durationMs = firstClip.effectiveDurationMs(),
                                         playheadMsProvider = playheadMsProvider,
                                         beatMarkersMs = emptyList(),
-                                        isMuted = isAudioMuted,
+                                        isMuted = isClipMuted,
                                         modifier = Modifier.fillMaxSize()
                                     )
                                 }
@@ -2185,7 +2185,7 @@ fun VideoTimeline(
                                     audioTracks = originalVideoAudioTracks,
                                     durationMs = safeDurationMs,
                                     msToDp = msToDp,
-                                    isMuted = isAudioMuted,
+                                    laneMuted = isClipMuted,
                                     beatMarkersMs = beatMarkersMs,
                                     beatMarkersByTrackUri = beatMarkersByTrackUri,
                                     snapToBeat = snapToBeat,
@@ -2217,7 +2217,6 @@ fun VideoTimeline(
                                     audioTracks = musicTracks,
                                     durationMs = safeDurationMs,
                                     msToDp = msToDp,
-                                    isMuted = isAudioMuted,
                                     beatMarkersMs = beatMarkersMs,
                                     beatMarkersByTrackUri = beatMarkersByTrackUri,
                                     snapToBeat = snapToBeat,
@@ -2247,7 +2246,6 @@ fun VideoTimeline(
                                     audioTracks = voiceTracks,
                                     durationMs = safeDurationMs,
                                     msToDp = msToDp,
-                                    isMuted = isAudioMuted,
                                     beatMarkersMs = beatMarkersMs,
                                     beatMarkersByTrackUri = beatMarkersByTrackUri,
                                     snapToBeat = snapToBeat,
@@ -5795,7 +5793,9 @@ private fun TimelineAudioTrack(
     audioTracks: List<AudioTrack>,
     durationMs: Long,
     msToDp: Float,
-    isMuted: Boolean,
+    // Lane-level mute (original-video A0 only); per-track mute is
+    // combined with this inside each row.
+    laneMuted: Boolean = false,
     beatMarkersMs: List<Long>,
     beatMarkersByTrackUri: Map<String, List<Long>> = emptyMap(),
     snapToBeat: Boolean,
@@ -5868,7 +5868,7 @@ private fun TimelineAudioTrack(
                 onSnapTick = onSnapTick,
                 onDragSessionStart = onDragSessionStart,
                 onDragSessionEnd = onDragSessionEnd,
-                isMuted = isMuted || track.isMuted,
+                isMuted = laneMuted || track.isMuted,
                 onSelect = { onSelectAudioTrack(track.id) },
                 msToDp = msToDp,
                 onMove = onMoveAudioTrack,

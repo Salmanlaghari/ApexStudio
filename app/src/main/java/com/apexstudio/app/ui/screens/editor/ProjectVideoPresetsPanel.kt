@@ -17,6 +17,8 @@ import com.apexstudio.app.presentation.viewmodel.applyProjectVideoTemplate
 import com.apexstudio.app.presentation.viewmodel.applyProjectVideoTextMotion
 import com.apexstudio.app.presentation.viewmodel.applyProjectVideoEffect
 import com.apexstudio.app.presentation.viewmodel.applyCleanHdRecipe
+import com.apexstudio.app.presentation.viewmodel.applyProCleanRecipe
+import com.apexstudio.app.presentation.viewmodel.clearProCleanRecipe
 import com.apexstudio.app.presentation.viewmodel.applyProjectVideoTextTemplate
 import com.apexstudio.app.presentation.viewmodel.clearProjectVideoEffect
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
@@ -56,6 +58,7 @@ fun ProjectVideoPresetsOverlay(
         }
     } }
     var cleanHdFeedback by remember { mutableStateOf<String?>(null) }
+    var proCleanFeedback by remember { mutableStateOf<String?>(null) }
     val templateBlockReason = target?.clip?.let(::projectVideoTemplateBlockReason)
     val videoEligible = target?.clip?.let { it.type == ClipType.VIDEO && it.trackIndex == 0 && it.uri.isNotBlank() &&
         it.durationMs > 0L && it.trimStartMs >= 0L && it.trimEndMs > it.trimStartMs && it.trimEndMs <= it.durationMs } == true
@@ -103,6 +106,13 @@ fun ProjectVideoPresetsOverlay(
                 }
             } ?: "Select a video clip first"
         },
+        onProClean = { id ->
+            proCleanFeedback = cleanHdTarget?.let { t ->
+                if (id == CLEAR_PRO_CLEAN) vm.clearProCleanRecipe(t.projectId, t.clip)
+                else vm.applyProCleanRecipe(t.projectId, t.clip, id)
+            } ?: "Select a video clip first"
+        },
+        proCleanFeedback = proCleanFeedback,
         cleanHdEligible = cleanHdTarget != null,
         cleanHdTargetName = cleanHdTarget?.clip?.name,
         cleanHdFeedback = cleanHdFeedback
@@ -111,6 +121,9 @@ fun ProjectVideoPresetsOverlay(
 
 /** onCleanHd sentinel: remove the look instead of applying a recipe. */
 internal const val CLEAR_CLEAN_HD = "__clear_clean_hd__"
+
+/** onProClean sentinel: remove the combo instead of applying a variant. */
+internal const val CLEAR_PRO_CLEAN = "__clear_pro_clean__"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,6 +139,8 @@ internal fun ProjectVideoPresetsPanel(
     templateEligible: Boolean = eligible,
     templateBlockReason: String? = null,
     onCleanHd: (String) -> Unit = {},
+    onProClean: (String) -> Unit = {},
+    proCleanFeedback: String? = null,
     cleanHdEligible: Boolean = false,
     cleanHdTargetName: String? = null,
     cleanHdFeedback: String? = null
@@ -187,6 +202,27 @@ internal fun ProjectVideoPresetsPanel(
                     Text(preset.label)
                 }
             }
+            Text("Pro Clean · Colour Combo Pack", style = MaterialTheme.typography.titleMedium)
+            Text("One tap, pro-editor combo: white-balance + clean blacks + skin-safe colour, plus shadow/highlight, vibrance, clarity and real unsharp sharpness on main-track clips, and the export HD Video upscale inside its envelope. Deterministic colour only — no AI, nothing is generated.",
+                style = MaterialTheme.typography.bodySmall)
+            Text(
+                if (cleanHdEligible) "Pro Clean target: $cleanHdTargetName"
+                else "Select a video clip (main track or overlay) to use Pro Clean.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            com.apexstudio.app.data.template.ProCleanRecipes.recipes.forEach { recipe ->
+                OutlinedButton(onClick = { onProClean(recipe.id) }, enabled = cleanHdEligible,
+                    modifier = Modifier.fillMaxWidth().testTag("pro_clean_${recipe.id}")) {
+                    Column {
+                        Text(recipe.label)
+                        Text(recipe.description, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (cleanHdEligible) {
+                TextButton(onClick = { onProClean(CLEAR_PRO_CLEAN) }) { Text("Remove Pro Clean from this clip") }
+            }
+            proCleanFeedback?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             Text("Clean HD · One-Tap Looks", style = MaterialTheme.typography.titleMedium)
             Text("One tap: a fixed clean-HD colour recipe on the selected clip, plus the export HD Video upscale for main-track clips inside its envelope. Deterministic colour only — no AI, nothing is generated.",
                 style = MaterialTheme.typography.bodySmall)

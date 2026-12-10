@@ -365,6 +365,18 @@ object PhotoEditRenderer {
         if (lutTexture != null && settings.filterId != null && settings.filterIntensity > 0f) {
             advance(LutBitmapCache.applyToBitmap(cur, lutTexture, settings.filterIntensity))
         }
+        // 6b. Still-photo effect (Photo group of the grouped Effects
+        // sheet): CPU pixel renderer shared by preview + export.
+        if (PhotoFxRenderer.isSupported(settings.fxId) && settings.fxIntensity > 0f) {
+            val w = cur.width
+            val h = cur.height
+            val pixels = IntArray(w * h)
+            cur.getPixels(pixels, 0, w, 0, 0, w, h)
+            val effected = PhotoFxRenderer.apply(pixels, w, h, settings.fxId, settings.fxIntensity)
+            val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            out.setPixels(effected, 0, w, 0, 0, w, h)
+            advance(out)
+        }
         // 7. Canvas is composed AFTER grading: filters affect the image only,
         // never the user's solid background. Output stays within the decode budget.
         val canvasAspect = settings.canvas.aspectRatio

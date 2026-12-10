@@ -332,7 +332,9 @@ fun AdjustmentsPanelOverlay(
 @Composable
 fun FxPanelOverlay(
     state: EditorState,
-    vm: EditorViewModel
+    vm: EditorViewModel,
+    overlayIsVideo: Map<String, Boolean> = emptyMap(),
+    onOpenClipWorkspace: () -> Unit = {}
 ) {
     if (!state.fxPanelOpen) return
     val context = LocalContext.current
@@ -360,6 +362,12 @@ fun FxPanelOverlay(
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+          GroupedEffectsSheet(
+            state = state,
+            vm = vm,
+            overlayIsVideo = overlayIsVideo,
+            onOpenClipWorkspace = onOpenClipWorkspace
+          ) {
             FxPanel(
                 activeFxId = state.activeFxId,
                 intensity = state.fxIntensity,
@@ -385,6 +393,7 @@ fun FxPanelOverlay(
                 },
                 onClose = { vm.closeFxPanel() }
             )
+          }
         }
     }
 }
@@ -2245,7 +2254,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             drawingBrushWidth = drawingBrushWidth,
             onDrawingLayerChange = vm::updateVideoDrawingLayer,
             backgroundRemovalClip = if (isTransitionPreview) null else
-                mainPreviewClip?.takeIf { it.type == ClipType.VIDEO && it.backgroundRemoval.enabled },
+                mainPreviewClip?.takeIf {
+                    it.type == ClipType.VIDEO &&
+                        (it.backgroundRemoval.enabled || it.bodyEffect.isEnabled)
+                },
             backgroundRemovalClips = state.project?.clips.orEmpty(),
             onBackgroundRemovalError = { vm.setBackgroundRemovalPreviewError(it) },
             videoCrop = if (isTransitionPreview) null else {

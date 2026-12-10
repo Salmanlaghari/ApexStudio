@@ -77,7 +77,8 @@ internal class MatteExportCoordinator(context: Context) {
                         },
                         // PR-C: the clip's edge controls bake with the
                         // same values the preview shows.
-                        settings = clip.backgroundRemoval.sanitized()
+                        settings = clip.backgroundRemoval.sanitized(),
+                        bodyEffect = clip.bodyEffect.sanitized()
                     )
                 } catch (e: Exception) {
                     out.delete()

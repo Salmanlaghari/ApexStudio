@@ -20,6 +20,8 @@ import android.util.Log
 import com.apexstudio.app.data.background.publishBackgroundOutput
 import com.apexstudio.app.data.photoedit.PhotoVideoEncoder
 import com.apexstudio.app.domain.model.BackgroundRemovalSettings
+import com.apexstudio.app.domain.model.BodyEffectMode
+import com.apexstudio.app.domain.model.BodyEffectSettings
 import com.apexstudio.app.domain.model.sanitized
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.ensureActive
@@ -114,9 +116,11 @@ object MatteClipBaker {
         provider: MatteProvider,
         outputFile: File,
         onProgress: (Float) -> Unit = {},
-        settings: BackgroundRemovalSettings = BackgroundRemovalSettings()
+        settings: BackgroundRemovalSettings = BackgroundRemovalSettings(),
+        bodyEffect: BodyEffectSettings = BodyEffectSettings()
     ): BakedMatteClip = withContext(bakeDispatcher) {
         val edgeSettings = settings.sanitized()
+        val bodySettings = bodyEffect.sanitized()
         val appContext = context.applicationContext
         val outputDirectory = outputFile.parentFile
             ?: throw IllegalArgumentException("Output file needs a parent directory.")
@@ -403,9 +407,19 @@ object MatteClipBaker {
                                                     featherPx = edgeSettings.featherPx,
                                                     spillSuppression = edgeSettings.spillSuppression
                                                 )
-                                                val flat = MatteCompositor.compositeOverSolid(
-                                                    cutout, MatteCompositor.DEFAULT_BACKDROP_ARGB
-                                                )
+                                                // Body effect wins over the plain
+                                                // cutout backdrop when set; the
+                                                // compositor is the same one the
+                                                // preview overlay calls.
+                                                val flat = if (bodySettings.mode != BodyEffectMode.NONE) {
+                                                    BodyEffectCompositor.compose(
+                                                        sourcePixels, cutout, outW, outH, bodySettings
+                                                    )
+                                                } else {
+                                                    MatteCompositor.compositeOverSolid(
+                                                        cutout, MatteCompositor.DEFAULT_BACKDROP_ARGB
+                                                    )
+                                                }
                                                 outBitmap.setPixels(flat, 0, outW, 0, 0, outW, outH)
                                             },
                                             onFailure = {

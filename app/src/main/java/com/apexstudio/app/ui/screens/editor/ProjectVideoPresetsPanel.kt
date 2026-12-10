@@ -16,7 +16,9 @@ import com.apexstudio.app.presentation.viewmodel.projectVideoTemplateBlockReason
 import com.apexstudio.app.presentation.viewmodel.applyProjectVideoTemplate
 import com.apexstudio.app.presentation.viewmodel.applyProjectVideoTextMotion
 import com.apexstudio.app.presentation.viewmodel.applyProjectVideoEffect
+import com.apexstudio.app.presentation.viewmodel.applyCleanHdRecipe
 import com.apexstudio.app.presentation.viewmodel.applyProjectVideoTextTemplate
+import com.apexstudio.app.presentation.viewmodel.clearProjectVideoEffect
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 private data class CapturedProjectVideoTarget(
@@ -43,6 +45,17 @@ fun ProjectVideoPresetsOverlay(
         }
     } }
     var feedback by remember { mutableStateOf<String?>(null) }
+    // Clean HD target: the SELECTED clip — main-track video OR an
+    // overlay video (the other sections stay main-track-only by their
+    // own rules; Clean HD's engines render on both).
+    val cleanHdTarget = remember { vm.state.value.let { state ->
+        state.project?.let { project ->
+            project.clips.firstOrNull { it.id == state.selectedClipId }
+                ?.takeIf { it.type == ClipType.VIDEO || it.type == ClipType.OVERLAY }
+                ?.let { clip -> CapturedProjectVideoTarget(project.id, clip, allowUnselectedMainTrackTarget = false) }
+        }
+    } }
+    var cleanHdFeedback by remember { mutableStateOf<String?>(null) }
     val templateBlockReason = target?.clip?.let(::projectVideoTemplateBlockReason)
     val videoEligible = target?.clip?.let { it.type == ClipType.VIDEO && it.trackIndex == 0 && it.uri.isNotBlank() &&
         it.durationMs > 0L && it.trimStartMs >= 0L && it.trimEndMs > it.trimStartMs && it.trimEndMs <= it.durationMs } == true
@@ -80,9 +93,24 @@ fun ProjectVideoPresetsOverlay(
                 it.projectId, it.clip, id,
                 allowUnselectedMainTrackTarget = it.allowUnselectedMainTrackTarget,
             )
-        } == true) }
+        } == true) },
+        onCleanHd = { id ->
+            cleanHdFeedback = cleanHdTarget?.let { t ->
+                if (id == CLEAR_CLEAN_HD) {
+                    vm.clearProjectVideoEffect(t.projectId, t.clip) ?: "Look removed."
+                } else {
+                    vm.applyCleanHdRecipe(t.projectId, t.clip, id)
+                }
+            } ?: "Select a video clip first"
+        },
+        cleanHdEligible = cleanHdTarget != null,
+        cleanHdTargetName = cleanHdTarget?.clip?.name,
+        cleanHdFeedback = cleanHdFeedback
     )
 }
+
+/** onCleanHd sentinel: remove the look instead of applying a recipe. */
+internal const val CLEAR_CLEAN_HD = "__clear_clean_hd__"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -96,7 +124,11 @@ internal fun ProjectVideoPresetsPanel(
     onVideoTemplate: (String) -> Unit = {},
     onTextMotion: (String) -> Unit = {},
     templateEligible: Boolean = eligible,
-    templateBlockReason: String? = null
+    templateBlockReason: String? = null,
+    onCleanHd: (String) -> Unit = {},
+    cleanHdEligible: Boolean = false,
+    cleanHdTargetName: String? = null,
+    cleanHdFeedback: String? = null
 ) {
     ModalBottomSheet(onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -155,6 +187,24 @@ internal fun ProjectVideoPresetsPanel(
                     Text(preset.label)
                 }
             }
+            Text("Clean HD · One-Tap Looks", style = MaterialTheme.typography.titleMedium)
+            Text("One tap: a fixed clean-HD colour recipe on the selected clip, plus the export HD Video upscale for main-track clips inside its envelope. Deterministic colour only — no AI, nothing is generated.",
+                style = MaterialTheme.typography.bodySmall)
+            Text(
+                if (cleanHdEligible) "Clean HD target: $cleanHdTargetName"
+                else "Select a video clip (main track or overlay) to use Clean HD.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            com.apexstudio.app.data.template.CleanHdRecipes.recipes.forEach { recipe ->
+                OutlinedButton(onClick = { onCleanHd(recipe.id) }, enabled = cleanHdEligible,
+                    modifier = Modifier.fillMaxWidth().testTag("clean_hd_${recipe.id}")) {
+                    Text(recipe.label)
+                }
+            }
+            if (cleanHdEligible) {
+                TextButton(onClick = { onCleanHd(CLEAR_CLEAN_HD) }) { Text("Remove look from this clip") }
+            }
+            cleanHdFeedback?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             feedback?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             TextButton(onClick = onClose) { Text("Close") }
         }

@@ -9,6 +9,7 @@ import com.apexstudio.app.domain.model.TransitionLibrary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class MegaPackTest {
@@ -148,5 +149,59 @@ class MegaPackTest {
         val back = json.decodeFromString(ApexPresetFile.serializer(), text)
         assertEquals(file.presets.map { it.id }, back.presets.map { it.id })
         assertEquals("apexpreset", back.format)
+    }
+
+    @Test
+    fun everyPresetHasAnImageThumbnailPlan() {
+        // Round 2: every tile is a real image thumbnail, so every
+        // shipped preset must resolve to a concrete treatment and
+        // the treatment must match its payload family.
+        for (p in MegaPack.presets) {
+            val plan = MegaThumbPlans.planFor(p)
+            when (p.category) {
+                MegaCategory.CCS ->
+                    assertEquals("${p.id}", MegaThumbTreatment.GRADE, plan.treatment)
+                MegaCategory.SHAKES -> {
+                    assertEquals("${p.id}", MegaThumbTreatment.MOTION_GHOST, plan.treatment)
+                    assertNotNull("${p.id} peak keyframe", plan.peakKeyframe)
+                }
+                MegaCategory.EFFECTS ->
+                    assertTrue("${p.id} fx treatment", plan.treatment.name.startsWith("FX_"))
+                MegaCategory.TRANSITIONS ->
+                    assertTrue(
+                        "${p.id} transition treatment",
+                        plan.treatment.name.startsWith("TRANSITION_")
+                    )
+                MegaCategory.TEXTS ->
+                    assertEquals("${p.id}", MegaThumbTreatment.TEXT_STYLE, plan.treatment)
+                MegaCategory.FRAMES ->
+                    assertEquals("${p.id}", MegaThumbTreatment.FRAME_WINDOW, plan.treatment)
+            }
+        }
+    }
+
+    @Test
+    fun thumbnailCacheIsBoundedWellBelowFullCatalogue() {
+        val perTile = MegaThumbPlans.thumbBytes()
+        assertEquals(320 * 180 * 4, perTile)
+        // The LRU cap holds a couple of grid screens, never all 231.
+        val residentTiles = MegaThumbPlans.CACHE_MAX_BYTES / perTile
+        assertTrue("resident tiles $residentTiles >= 24", residentTiles >= 24)
+        assertTrue(
+            "resident tiles $residentTiles < catalogue ${MegaPack.presets.size}",
+            residentTiles < MegaPack.presets.size
+        )
+        assertNotEquals(
+            MegaThumbPlans.cacheKey("cc_noir", "clipA@3"),
+            MegaThumbPlans.cacheKey("cc_noir", "clipB@3")
+        )
+    }
+
+    @Test
+    fun shakeThumbnailPeaksAtLargestDisplacement() {
+        val p = MegaPack.byId("shk_impact_hit")!!
+        val plan = MegaThumbPlans.planFor(p)
+        // The 60ms jolt (x=0.14, y=0.10) is the peak, not a rest key.
+        assertEquals(60L, plan.peakKeyframe!!.timeMs)
     }
 }

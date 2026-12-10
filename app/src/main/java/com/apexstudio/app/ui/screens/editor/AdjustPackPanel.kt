@@ -81,8 +81,10 @@ fun AdjustPresetUi.toAdjustments(base: VideoAdjustments = VideoAdjustments()): V
         saturation = (base.saturation + saturation).coerceIn(0f, 3f),
         highlights = (base.highlights + highlights).coerceIn(-1f, 1f),
         shadows = (base.shadows + shadows).coerceIn(-1f, 1f),
-        temperature = (base.temperature + warmth * 1000f).coerceIn(-3000f, 3000f),
-        tint = (base.tint + tint * 100f).coerceIn(-100f, 100f)
+        // warmth/tint are unit deltas and VideoAdjustments carries
+        // -1..1 (the old x1000/x100 scaling saturated every preset).
+        temperature = (base.temperature + warmth).coerceIn(-1f, 1f),
+        tint = (base.tint + tint).coerceIn(-1f, 1f)
     )
 
 private fun emojiForCategory(category: String): String = when {

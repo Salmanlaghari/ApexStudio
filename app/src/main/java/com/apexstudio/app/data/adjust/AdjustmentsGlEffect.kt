@@ -628,7 +628,23 @@ class AdjustmentsGlEffect(
                     vec3 soft = t0 * 0.4 + (t1 + t2 + t3 + t4) * 0.15;
                     c = t0;
                     if (uDenoise > 0.0) {
-                        c = mix(c, soft, uDenoise * 0.85);
+                        // Edge-aware bilateral blend over the SAME four
+                        // taps (no extra texture reads, so preview cost
+                        // on low-end GPUs is unchanged): neighbours whose
+                        // colour differs strongly from the centre — real
+                        // edges — get near-zero weight, flat noisy areas
+                        // average out. Identical shader in preview and
+                        // export, so the result matches exactly.
+                        float rangeSigma = mix(0.02, 0.12, uDenoise);
+                        float invSigma2 = 1.0 / (rangeSigma * rangeSigma);
+                        float w0 = 0.4;
+                        float w1 = 0.15 * exp(-dot(t1 - t0, t1 - t0) * invSigma2);
+                        float w2 = 0.15 * exp(-dot(t2 - t0, t2 - t0) * invSigma2);
+                        float w3 = 0.15 * exp(-dot(t3 - t0, t3 - t0) * invSigma2);
+                        float w4 = 0.15 * exp(-dot(t4 - t0, t4 - t0) * invSigma2);
+                        vec3 bilateral = (t0 * w0 + t1 * w1 + t2 * w2 + t3 * w3 + t4 * w4)
+                            / (w0 + w1 + w2 + w3 + w4);
+                        c = mix(c, bilateral, uDenoise * 0.85);
                     }
                     if (uSharpness > 0.0) {
                         c = c + (c - soft) * (uSharpness * 1.6);

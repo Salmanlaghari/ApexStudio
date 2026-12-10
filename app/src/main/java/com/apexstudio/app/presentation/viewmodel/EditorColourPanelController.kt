@@ -1,0 +1,234 @@
+package com.apexstudio.app.presentation.viewmodel
+
+import android.graphics.Bitmap
+import com.apexstudio.app.domain.color.AutoAdjust
+import com.apexstudio.app.domain.color.FrameColourStats
+import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.VideoAdjustments
+import com.apexstudio.app.domain.model.toVideoAdjustments
+import com.apexstudio.app.presentation.state.EditorState
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/* ================= Colour panel (round-2, 10 Dec 2026) =================
+ * One panel, four tabs: Presets / Filters / Adjust / Video quality.
+ * It reuses the adjustments sheet's open flag (so panel exclusivity,
+ * back handling and the timeline lane's single entry keep working)
+ * and routes every scattered colour entry point into the right tab:
+ *   Adjust button        -> Adjust tab
+ *   Filters / LUT entry  -> Filters tab
+ *   Adjust Pack entry    -> Presets tab
+ * The old GpuVideoFilterPanel / ColorGradingLutPanel / AdjustPackPanel
+ * composables stay in the tree (beauty/stabilisation live in the GPU
+ * panel) but colour entry points no longer open them.
+ */
+
+const val COLOUR_TAB_PRESETS = 0
+const val COLOUR_TAB_FILTERS = 1
+const val COLOUR_TAB_ADJUST = 2
+const val COLOUR_TAB_VIDEO_QUALITY = 3
+
+fun EditorViewModel.openColourPanel(tab: Int) {
+    _state.update {
+        it.copy(
+            adjustmentsPanelOpen = true,
+            adjustmentsCompareMode = false,
+            lutCompareMode = false,
+            colourPanelTab = tab.coerceIn(0, 3),
+            colourAutoStatus = null
+        )
+    }
+    if (tab == COLOUR_TAB_FILTERS || tab == COLOUR_TAB_PRESETS) ensureFilterThumbnails()
+}
+
+fun EditorViewModel.setColourPanelTab(tab: Int) {
+    _state.update { it.copy(colourPanelTab = tab.coerceIn(0, 3)) }
+    if (tab == COLOUR_TAB_FILTERS) ensureFilterThumbnails()
+}
+
+/** The clip the colour panel is grading, or null for project/layer grade. */
+internal fun EditorState.colourOverlayTarget(): MediaClip? {
+    if (gradeTargetLayerId != null) return null
+    val clip = project?.clips?.firstOrNull { it.id == selectedClipId } ?: return null
+    return clip.takeIf { it.type == ClipType.OVERLAY }
+}
+
+/**
+ * Adjustments the panel should display: an overlay clip's own grade
+ * (via its gpuFilterConfig, rendered by OverlayGrade in preview and
+ * export), otherwise the project / adjustment-layer grade mirror.
+ */
+fun EditorState.effectiveColourAdjustments(): VideoAdjustments =
+    colourOverlayTarget()?.gpuFilterConfig?.toVideoAdjustments() ?: adjustments
+
+/**
+ * Write a panel adjustment change to the right home: overlay clip ->
+ * its gpuFilterConfig (supported fields only; brilliance/hdr/fade and
+ * selective HSL have no overlay carrier and are shown disabled there),
+ * otherwise the existing project/adjustment-layer path.
+ */
+fun EditorViewModel.updateColourAdjustments(
+    transform: (VideoAdjustments) -> VideoAdjustments
+) {
+    val overlay = _state.value.colourOverlayTarget()
+    if (overlay == null) {
+        updateAdjustments(transform)
+        return
+    }
+    val updated = transform(overlay.gpuFilterConfig.toVideoAdjustments())
+    updateClip(overlay.id) { clip ->
+        clip.copy(
+            gpuFilterConfig = clip.gpuFilterConfig.copy(
+                brightness = updated.brightness,
+                contrast = updated.contrast,
+                saturation = updated.saturation,
+                exposure = updated.exposure,
+                temperature = (5000f + updated.temperature * 3000f).coerceIn(2000f, 8000f),
+                tint = (updated.tint * 100f).coerceIn(-100f, 100f),
+                highlights = updated.highlights + 1f,
+                shadows = updated.shadows,
+                vibrance = updated.vibrance,
+                lightness = updated.lightness,
+                whites = updated.whites,
+                blacks = updated.blacks,
+                hue = updated.hue,
+                clarity = updated.clarity,
+                denoise = updated.denoise,
+                sharpness = updated.sharpness,
+                vignette = updated.vignette,
+                grain = updated.grain
+            )
+        )
+    }
+    persistProject()
+}
+
+enum class ColourAutoMode { AUTO_ADJUST, AUTO_ENHANCE, COLOUR_MATCH }
+
+/**
+ * One-tap deterministic correction: sample up to three frames from the
+ * target clip (start/middle/end of its trimmed span), reduce them to
+ * histogram statistics, and write the correction into the ordinary
+ * adjustment values via [updateColourAdjustments] — tweakable in
+ * Customize, rendered by the shared preview/export grade chain.
+ * Colour match additionally samples [referenceClipId]'s frames.
+ * Failures are reported honestly in [EditorState.colourAutoStatus];
+ * nothing is applied when no frame could be read.
+ */
+fun EditorViewModel.applyColourAuto(
+    mode: ColourAutoMode,
+    strength: Float = 1f,
+    referenceClipId: String? = null
+) {
+    val ctx = context?.applicationContext
+    val snapshot = _state.value
+    val project = snapshot.project
+    val target = snapshot.colourOverlayTarget()
+        ?: project?.clips?.firstOrNull { it.id == snapshot.selectedClipId }
+        ?: project?.clips?.firstOrNull { it.trackIndex == 0 }
+    if (ctx == null || project == null || target == null || target.uri.isBlank()) {
+        _state.update { it.copy(colourAutoStatus = "Select a video clip first.") }
+        return
+    }
+    val reference = referenceClipId?.let { id ->
+        project.clips.firstOrNull { it.id == id && it.id != target.id }
+    }
+    if (mode == ColourAutoMode.COLOUR_MATCH && reference == null) {
+        _state.update { it.copy(colourAutoStatus = "Pick another clip to match colours from.") }
+        return
+    }
+    if (snapshot.colourAutoBusy) return
+    _state.update { it.copy(colourAutoBusy = true, colourAutoStatus = "Reading frames…") }
+    viewModelScope.launch {
+        val targetStats = sampleClipStats(ctx, target)
+        val referenceStats = reference?.let { sampleClipStats(ctx, it) }
+        // The project/clip may have changed while frames were read;
+        // never grade a different clip than the one sampled.
+        val now = _state.value
+        val stillThere = now.project?.id == project.id &&
+            now.project.clips.any { it.id == target.id }
+        if (!stillThere) {
+            _state.update {
+                it.copy(colourAutoBusy = false, colourAutoStatus = "Project changed — try again.")
+            }
+            return@launch
+        }
+        if (targetStats == null || (mode == ColourAutoMode.COLOUR_MATCH && referenceStats == null)) {
+            _state.update {
+                it.copy(
+                    colourAutoBusy = false,
+                    colourAutoStatus = "Couldn't read this clip's frames — nothing changed."
+                )
+            }
+            return@launch
+        }
+        pushUndo()
+        updateColourAdjustments { base ->
+            when (mode) {
+                ColourAutoMode.AUTO_ADJUST -> AutoAdjust.correction(base, targetStats, strength)
+                ColourAutoMode.AUTO_ENHANCE -> AutoAdjust.autoEnhance(base, targetStats, strength)
+                ColourAutoMode.COLOUR_MATCH ->
+                    AutoAdjust.colourMatch(base, targetStats, referenceStats!!, strength)
+            }
+        }
+        _state.update {
+            it.copy(
+                colourAutoBusy = false,
+                colourAutoStatus = when (mode) {
+                    ColourAutoMode.AUTO_ADJUST ->
+                        "Auto adjust applied — fine-tune any value in Customize."
+                    ColourAutoMode.AUTO_ENHANCE ->
+                        "Auto enhance applied — fine-tune any value in Adjust."
+                    ColourAutoMode.COLOUR_MATCH ->
+                        "Colours matched to the reference clip — fine-tune in Customize."
+                }
+            )
+        }
+    }
+}
+
+private suspend fun sampleClipStats(
+    ctx: android.content.Context,
+    clip: MediaClip
+): FrameColourStats? = withContext(Dispatchers.IO) {
+    val playable = runCatching {
+        com.apexstudio.app.data.media.MediaUriResolver.resolvePlayableUri(ctx, clip.uri).toString()
+    }.getOrNull() ?: return@withContext null
+    val span = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1L)
+    val times = listOf(
+        clip.trimStartMs + span / 4,
+        clip.trimStartMs + span / 2,
+        clip.trimStartMs + span * 3 / 4
+    ).distinct()
+    val stats = times.mapNotNull { timeMs ->
+        val bitmap = runCatching {
+            com.apexstudio.app.data.media.VideoThumbnailExtractor.extractFrame(ctx, playable, timeMs)
+        }.getOrNull() ?: return@mapNotNull null
+        try {
+            bitmapStats(bitmap)
+        } finally {
+            if (!bitmap.isRecycled) bitmap.recycle()
+        }
+    }
+    AutoAdjust.mergeStats(stats)
+}
+
+private fun bitmapStats(bitmap: Bitmap): FrameColourStats? {
+    // Downscale first: statistics do not need full resolution, and a
+    // 96px-wide sample keeps this instant on low-end hardware.
+    val scaled = if (bitmap.width > 96) {
+        val height = (bitmap.height * 96 / bitmap.width).coerceAtLeast(1)
+        Bitmap.createScaledBitmap(bitmap, 96, height, true)
+    } else bitmap
+    try {
+        val pixels = IntArray(scaled.width * scaled.height)
+        scaled.getPixels(pixels, 0, scaled.width, 0, 0, scaled.width, scaled.height)
+        return AutoAdjust.statsFromPixels(pixels)
+    } finally {
+        if (scaled !== bitmap && !scaled.isRecycled) scaled.recycle()
+    }
+}

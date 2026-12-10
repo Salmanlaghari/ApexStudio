@@ -4,9 +4,7 @@ import com.apexstudio.app.domain.model.*
 import com.apexstudio.app.presentation.state.*
 import kotlinx.coroutines.flow.update
 
-fun EditorViewModel.openAdjustmentsPanel() = _state.update {
-    it.copy(adjustmentsPanelOpen = true, adjustmentsCompareMode = false, lutCompareMode = false)
-}
+fun EditorViewModel.openAdjustmentsPanel() = openColourPanel(COLOUR_TAB_ADJUST)
 
 fun EditorViewModel.closeAdjustmentsPanel() {
     _state.update { it.copy(adjustmentsPanelOpen = false, adjustmentsCompareMode = false) }
@@ -218,7 +216,7 @@ fun EditorViewModel.openEditPackPanel() = _state.update { it.copy(editPackPanelO
 fun EditorViewModel.closeEditPackPanel() =
     _state.update { it.copy(editPackPanelOpen = false, freezeFrameMessage = null) }
 
-fun EditorViewModel.openAdjustPackPanel() = _state.update { it.copy(adjustPackPanelOpen = true) }
+fun EditorViewModel.openAdjustPackPanel() = openColourPanel(COLOUR_TAB_PRESETS)
 
 fun EditorViewModel.closeAdjustPackPanel() {
     _state.update { it.copy(adjustPackPanelOpen = false) }
@@ -310,7 +308,7 @@ fun EditorViewModel.openMaskPanelTopLevel() {
 /** UI-only ownership key for the editor's mutually exclusive feature surfaces. */
 internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, FX, TRANSMISSION, TRANSITION,
-    TEXT, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
+    TEXT, TEXT_HUB, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
     SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
     TEXT_MASK, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
     COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
@@ -330,6 +328,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (transmissionPanelOpen) add(EditorPanelKey.TRANSMISSION)
     if (transitionPickerOpen) add(EditorPanelKey.TRANSITION)
     if (textPanelOpen) add(EditorPanelKey.TEXT)
+    if (textHubOpen) add(EditorPanelKey.TEXT_HUB)
     if (audioMixerOpen) add(EditorPanelKey.AUDIO_MIXER)
     if (clipVolumeSheetOpen) add(EditorPanelKey.CLIP_VOLUME)
     if (audioFadeSheetOpen) add(EditorPanelKey.AUDIO_FADE)
@@ -388,6 +387,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             transmissionPanelOpen = active == EditorPanelKey.TRANSMISSION && state.transmissionPanelOpen,
             transitionPickerOpen = active == EditorPanelKey.TRANSITION && state.transitionPickerOpen,
             textPanelOpen = active == EditorPanelKey.TEXT && state.textPanelOpen,
+            textHubOpen = active == EditorPanelKey.TEXT_HUB && state.textHubOpen,
             audioMixerOpen = active == EditorPanelKey.AUDIO_MIXER && state.audioMixerOpen,
             clipVolumeSheetOpen = active == EditorPanelKey.CLIP_VOLUME && state.clipVolumeSheetOpen,
             audioFadeSheetOpen = active == EditorPanelKey.AUDIO_FADE && state.audioFadeSheetOpen,

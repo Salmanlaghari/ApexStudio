@@ -303,7 +303,8 @@ fun ColorGradingPanelOverlay(
 @Composable
 fun AdjustmentsPanelOverlay(
     state: EditorState,
-    vm: EditorViewModel
+    vm: EditorViewModel,
+    filterEngine: LutFilterEngine
 ) {
     if (!state.adjustmentsPanelOpen) return
     Box(
@@ -320,15 +321,8 @@ fun AdjustmentsPanelOverlay(
                 .fillMaxWidth()
                 .clickable(enabled = false) {}
         ) {
-            AdjustPanel(
-                adjustments = state.adjustments,
-                onUpdate = { vm.updateAdjustments(it) },
-                onReset = { vm.resetAdjustments() },
-                onResetAll = { vm.resetAllAdjustments() },
-                onClose = { vm.closeAdjustmentsPanel() },
-                compareMode = state.adjustmentsCompareMode,
-                onToggleCompare = { vm.toggleAdjustmentsCompareMode() }
-            )
+            // Round-2: the one colour panel replaces the old Adjust sheet.
+            ColourPanel(state = state, vm = vm, filterEngine = filterEngine)
         }
     }
 }
@@ -634,6 +628,28 @@ fun TextPanelOverlay(
                     val targetOverlayId = ensureStyleTargetOverlayId()
                     if (textClip != null && targetOverlayId != null) {
                         vm.applyTextPreset(textClip.id, targetOverlayId, preset)
+                    }
+                },
+                onApplyBubble = { template ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applyTextBubble(textClip.id, targetOverlayId, template)
+                    }
+                },
+                onBubbleTail = { tailId ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextBubbleTail(textClip.id, activeOverlayId, tailId)
+                    }
+                },
+                onClearBubble = {
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.clearTextBubble(textClip.id, activeOverlayId)
+                    }
+                },
+                onApplySavedPreset = { preset ->
+                    val targetOverlayId = ensureStyleTargetOverlayId()
+                    if (textClip != null && targetOverlayId != null) {
+                        vm.applySavedTextPreset(textClip.id, targetOverlayId, preset)
                     }
                 },
                 onApplyStyleGallery = { style ->
@@ -2320,7 +2336,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     "Filters" to { vm.openFilterPanel() },
                     "Effects" to { vm.openFxPanel() },
                     "Adjust" to { vm.openAdjustPackPanel() },
-                    "Text" to { vm.openTextPanel() }
+                    "Text" to { vm.openTextHub() }
                 ).forEach { (label, action) ->
                     Box(
                         modifier = Modifier

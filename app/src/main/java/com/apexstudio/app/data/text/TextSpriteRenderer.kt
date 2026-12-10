@@ -269,6 +269,15 @@ object TextSpriteRenderer {
         val visualAlpha = (state.alpha * captionFrame.alpha).coerceIn(0f, 1f)
         if (text.isEmpty() || visualAlpha <= 0.01f) return
 
+        // Speech/thought bubble: wrapped multi-line words inside the
+        // shared TextBubble geometry (the Compose preview draws the
+        // same primitives, so preview and export match).
+        val bubbleShape = TextBubble.Shape.fromId(overlay.bubbleShape)
+        if (bubbleShape != null) {
+            drawBubbleOverlay(canvas, overlay, bubbleShape, text, width, height, state, visualAlpha, isHighlighted)
+            return
+        }
+
         val centerX = overlay.x.coerceIn(0f, 1f) * width
         val centerY = overlay.y.coerceIn(0f, 1f) * height
 
@@ -515,6 +524,153 @@ object TextSpriteRenderer {
             }
         } finally {
             if (needsTransform) canvas.restore()
+        }
+    }
+
+    /**
+     * Bubble text: words wrap to [TextBubble.MAX_BUBBLE_WIDTH_FRACTION]
+     * of the frame, the bubble shape wraps the wrapped block, and the
+     * intro/outro alpha, scale, translation and Z-rotation apply
+     * around the overlay centre (3D flip animations degrade to their
+     * scale/alpha for bubbles). Same geometry the preview draws.
+     */
+    private fun drawBubbleOverlay(
+        canvas: Canvas,
+        overlay: TextOverlay,
+        shape: TextBubble.Shape,
+        text: String,
+        width: Int,
+        height: Int,
+        state: TextAnimEngine.State,
+        visualAlpha: Float,
+        isHighlighted: Boolean
+    ) {
+        val centerX = overlay.x.coerceIn(0f, 1f) * width
+        val centerY = overlay.y.coerceIn(0f, 1f) * height
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = TextFontRegistry.resolve(
+                overlay.fontFamily, overlay.isBold, overlay.isItalic, overlay.captionFontWeight
+            )
+            textAlign = Paint.Align.CENTER
+            color = withAlpha(overlay.colorArgb, visualAlpha)
+            textSize = height * BASE_FONT_FRACTION * overlay.sizeScale.coerceIn(0.3f, 4f)
+            letterSpacing = overlay.letterSpacingEm.coerceIn(-0.2f, 1f)
+        }
+        overlay.shadowColorArgb?.let { shadowColor ->
+            val (dx, dy) = TextStyleMath.shadowOffsetPx(
+                height.toFloat(), overlay.shadowAngleDeg, overlay.shadowDistanceScale
+            )
+            paint.setShadowLayer(
+                TextStyleMath.shadowRadiusPx(height.toFloat(), overlay.shadowBlurScale),
+                dx, dy,
+                withAlpha(shadowColor, visualAlpha * overlay.shadowOpacity.coerceIn(0f, 1f))
+            )
+        }
+        if (state.blurFrac > 0f) {
+            paint.maskFilter = BlurMaskFilter(state.blurFrac * height, BlurMaskFilter.Blur.NORMAL)
+        }
+        val maxLineWidth = width * TextBubble.MAX_BUBBLE_WIDTH_FRACTION
+        var lines = TextBubble.wrapLines(text, maxLineWidth) { paint.measureText(it) }
+        // Backstop shrink: a single unbreakable word wider than the
+        // bubble scales the type down instead of spilling out.
+        val widest = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
+        if (widest > maxLineWidth && widest > 0f) {
+            paint.textSize *= maxLineWidth / widest
+            lines = TextBubble.wrapLines(text, maxLineWidth) { paint.measureText(it) }
+        }
+        val metrics = paint.fontMetrics
+        val lineHeight = (metrics.descent - metrics.ascent) * 1.12f
+        val blockWidth = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
+        val blockHeight = lineHeight * lines.size
+        val padX = height * 0.028f
+        val padY = height * 0.022f
+        val left = centerX - blockWidth / 2f
+        val top = centerY - blockHeight / 2f
+
+        canvas.save()
+        canvas.translate(
+            centerX + state.transXFrac * width,
+            centerY + state.transYFrac * height
+        )
+        if (state.rotZDeg != 0f) canvas.rotate(state.rotZDeg)
+        canvas.scale(state.scaleX, state.scaleY)
+        canvas.translate(-centerX, -centerY)
+        try {
+            val primitives = TextBubble.primitives(
+                shape = shape,
+                tail = TextBubble.Tail.fromId(overlay.bubbleTail),
+                left = left, top = top,
+                right = left + blockWidth, bottom = top + blockHeight,
+                padX = padX, padY = padY
+            )
+            val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+                color = withAlpha(overlay.bubbleColorArgb ?: 0xFFFFFFFFL, visualAlpha)
+            }
+            val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = (height * 0.004f).coerceAtLeast(2f)
+                color = withAlpha(overlay.bubbleOutlineArgb ?: 0xFF14181FL, visualAlpha)
+            }
+            // Fill every primitive first, then outline, so cloud /
+            // thought unions don't show internal seams.
+            for (pass in listOf(fill, outline)) {
+                for (primitive in primitives) drawBubblePrimitive(canvas, primitive, pass)
+            }
+            val strokePaint = overlay.strokeColorArgb?.let { strokeColor ->
+                Paint(paint).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = TextStyleMath.strokeWidthPx(height.toFloat(), overlay.strokeWidthScale)
+                    color = withAlpha(strokeColor, visualAlpha)
+                    clearShadowLayer()
+                    maskFilter = null
+                }
+            }
+            var baseline = top - metrics.ascent + (lineHeight - (metrics.descent - metrics.ascent)) / 2f
+            for (line in lines) {
+                strokePaint?.let { canvas.drawText(line, centerX, baseline, it) }
+                canvas.drawText(line, centerX, baseline, paint)
+                baseline += lineHeight
+            }
+            if (isHighlighted) {
+                val border = Paint().apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = (height * 0.004f).coerceAtLeast(2f)
+                    color = 0xFF00E5FF.toInt()
+                }
+                canvas.drawRect(
+                    RectF(left - padX, top - padY, left + blockWidth + padX, top + blockHeight + padY),
+                    border
+                )
+            }
+        } finally {
+            canvas.restore()
+        }
+    }
+
+    private fun drawBubblePrimitive(
+        canvas: Canvas,
+        primitive: TextBubble.Primitive,
+        paint: Paint
+    ) {
+        when (primitive) {
+            is TextBubble.Primitive.RoundRect -> canvas.drawRoundRect(
+                RectF(primitive.left, primitive.top, primitive.right, primitive.bottom),
+                primitive.radius, primitive.radius, paint
+            )
+            is TextBubble.Primitive.Ellipse -> canvas.drawOval(
+                RectF(primitive.left, primitive.top, primitive.right, primitive.bottom), paint
+            )
+            is TextBubble.Primitive.Circle ->
+                canvas.drawCircle(primitive.cx, primitive.cy, primitive.radius, paint)
+            is TextBubble.Primitive.Polygon -> {
+                val path = android.graphics.Path()
+                primitive.points.forEachIndexed { index, (x, y) ->
+                    if (index == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                path.close()
+                canvas.drawPath(path, paint)
+            }
         }
     }
 }

@@ -128,6 +128,11 @@ data class EditorState(
     // edited / dragged on the preview.
     val textPanelOpen: Boolean = false,
     val textPanelStartsOnCaptions: Boolean = false,
+    // Consolidated Text sheet (Text FX / Add text / Auto Captions /
+    // Stickers / Draw) behind the toolbar Text entry.
+    val textHubOpen: Boolean = false,
+    // TextPanelTab name the text editor should open on (null = default).
+    val textPanelInitialTab: String? = null,
     val selectedTextOverlayId: String? = null,
     // Set to true while the Trim & Set Points bottom sheet is open.
     val trimPanelOpen: Boolean = false,
@@ -182,6 +187,11 @@ data class EditorState(
     val adjustmentsPanelOpen: Boolean = false,
     /** Preview-only A/B state; never persisted to the project. */
     val adjustmentsCompareMode: Boolean = false,
+    /** Colour panel (round-2): 0 Presets, 1 Filters, 2 Adjust, 3 Video quality. The panel itself reuses [adjustmentsPanelOpen]. */
+    val colourPanelTab: Int = 2,
+    /** Honest status line for Auto adjust / Auto enhance / Colour match. */
+    val colourAutoStatus: String? = null,
+    val colourAutoBusy: Boolean = false,
     // Photo-editing tools (PR F): true while the Edit Photo bottom
     // sheet is open for the selected IMAGE clip; photoEditTab selects
     // which tool tab is visible (the Crop tab also arms the drag

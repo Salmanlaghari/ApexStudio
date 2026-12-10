@@ -107,13 +107,17 @@ class EditorViewModelTest {
     }
 
     @Test
-    fun `openFilterPanel and closeFilterPanel toggle the GPU filter panel`() {
+    fun `openFilterPanel opens the colour panel on the Filters tab`() {
+        // Round-2 colour panel: the Filters entry lands on the one
+        // colour panel's Filters tab; the GPU panel keeps its own
+        // entry for beauty/stabilisation.
         val vm = viewModel()
-        assertFalse(vm.state.value.gpuFilterPanelOpen)
+        assertFalse(vm.state.value.adjustmentsPanelOpen)
         vm.openFilterPanel()
-        assertTrue(vm.state.value.gpuFilterPanelOpen)
-        vm.closeFilterPanel()
-        assertFalse(vm.state.value.gpuFilterPanelOpen)
+        assertTrue(vm.state.value.adjustmentsPanelOpen)
+        assertEquals(COLOUR_TAB_FILTERS, vm.state.value.colourPanelTab)
+        vm.closeAdjustmentsPanel()
+        assertFalse(vm.state.value.adjustmentsPanelOpen)
     }
 
     @Test

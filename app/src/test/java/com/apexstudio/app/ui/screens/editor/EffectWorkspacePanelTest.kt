@@ -207,7 +207,7 @@ class EffectWorkspacePanelTest {
         }
         choosePreset("Monochrome")
         compose.runOnIdle { vm._state.value = vm.state.value.copy(previewOnlyError = "Transition preview unavailable") }
-        compose.onNodeWithText("Preview unavailable:", substring = true).assertExists()
+        compose.onNodeWithText("Apply still saves the effect for export", substring = true).assertExists()
         compose.onNodeWithText("Apply").assertIsEnabled().performClick()
         compose.runOnIdle {
             val savedProject = vm.state.value.project!!

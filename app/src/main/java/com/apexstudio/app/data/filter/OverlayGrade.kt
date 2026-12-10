@@ -45,7 +45,7 @@ object OverlayGrade {
     fun combinedMatrix(clip: MediaClip): FloatArray? {
         if (!hasGrade(clip)) return null
         val effectMatrix = clip.projectVideoEffectId
-            ?.let { ProjectVideoPresets.effect(it)?.colorMatrix }
+            ?.let { ProjectVideoPresets.effect(it)?.colorMatrix()?.array }
         val adjustmentsMatrix = FilterColorMatrix.getCombinedMatrix(
             filterId = null,
             intensity = 0f,

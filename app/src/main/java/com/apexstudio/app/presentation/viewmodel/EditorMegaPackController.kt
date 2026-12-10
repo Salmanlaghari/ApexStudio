@@ -1,7 +1,6 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.data.megapack.MegaPreset
-import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.ui.screens.editor.AdjustPresetUi
 import com.apexstudio.app.ui.screens.editor.toAdjustments
 import kotlinx.coroutines.flow.update
@@ -91,7 +90,7 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
     preset.textStyleId?.let { styleId ->
         val style = com.apexstudio.app.data.text.TextStyleGallery.find(styleId)
         val overlayId = clip.textOverlays.firstOrNull()?.id
-        if (style != null && clip.type == ClipType.TEXT && overlayId != null) {
+        if (style != null && overlayId != null) {
             applyTextStyleGallery(clip.id, overlayId, style)
             applied = true
         } else if (note == null) {

@@ -1674,7 +1674,7 @@ fun TextPanel(
                         unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
                         cursorColor = ApexThemeTokens.current.primary
                     ),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().testTag("text-design-motion-search")
                 )
                 val matchingDesignMotions = TextDesignMotionPack.search(designMotionQuery)
                 Text("Swipe samples sideways to browse; tap a preview to apply it.",

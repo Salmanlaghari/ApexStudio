@@ -196,10 +196,10 @@ class TimelineWorkspaceLayoutTest {
             ),
         )
 
-        assertEquals(28.dp, compactTimelineHeight(empty)) // 28dp ruler; no duplicate title row
-        assertEquals(90.dp, compactTimelineHeight(singleMain))
-        assertEquals(150.dp, compactTimelineHeight(singleMain, includeEmptyOverlayLane = true))
-        assertEquals(150.dp, compactTimelineHeight(mainAndOverlay))
+        assertEquals(24.dp, compactTimelineHeight(empty)) // 24dp ruler; no duplicate title row
+        assertEquals(86.dp, compactTimelineHeight(singleMain))
+        assertEquals(146.dp, compactTimelineHeight(singleMain, includeEmptyOverlayLane = true))
+        assertEquals(146.dp, compactTimelineHeight(mainAndOverlay))
     }
 
     @Test
@@ -267,7 +267,7 @@ class TimelineWorkspaceLayoutTest {
 
         val gapBounds = composeRule.onNodeWithTag("timeline-header-scroll-gap", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        val expectedGapHeightPx = with(composeRule.density) { 10.dp.toPx() }
+        val expectedGapHeightPx = with(composeRule.density) { 6.dp.toPx() } // 6dp since the 10 Dec 2026 preview rebalance
         assertEquals("The visual gap stays compact", expectedGapHeightPx, gapBounds.height, 1f)
         val panTargetBounds = composeRule.onNodeWithTag("timeline-header-pan-target", useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
@@ -594,7 +594,7 @@ class TimelineWorkspaceLayoutTest {
             .fetchSemanticsNode().boundsInRoot
         val main = composeRule.onNodeWithContentDescription("Main video track")
             .fetchSemanticsNode().boundsInRoot
-        assertEquals("Ruler uses the compact 28dp height", 28f, ruler.height, 1f)
+        assertEquals("Ruler uses the compact 24dp height", 24f, ruler.height, 1f) // 24dp since the 10 Dec 2026 preview rebalance
         assertEquals("Ruler and V1 share the same 00:00 origin", ruler.left, main.left, 0.5f)
     }
 

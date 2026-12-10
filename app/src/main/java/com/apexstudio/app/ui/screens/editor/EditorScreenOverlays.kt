@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1748,6 +1749,15 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // Tap-on-video quick controls (restored, Prince 10 Dec 2026): each
+    // tap on the video bumps the tick; the rail stays visible ~2.5s.
+    var quickControlsRevealTick by remember { mutableStateOf(0) }
+    LaunchedEffect(quickControlsRevealTick) {
+        if (quickControlsRevealTick > 0) {
+            delay(2_500L)
+            quickControlsRevealTick = 0
+        }
+    }
     val downloadedFxProfiles by com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.collectAsStateWithLifecycle()
     val activeDownloadedFx by produceState<com.apexstudio.app.data.fx.DownloadedFxEffect?>(
         initialValue = null,
@@ -2230,7 +2240,23 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 mainPreviewClip?.id?.let { vm.setPhotoCrop(it, rect) }
             },
             onTapVideo = {
-                vm.togglePlay()
+                // Prince, 10 Dec 2026: restore tap-on-video behaviour.
+                // A tap selects the clip under the playhead (CapCut-style
+                // tap-to-select, which arms its selection overlay and the
+                // contextual dock) and reveals the quick-action rail for
+                // a few seconds. Previously the tap ONLY toggled
+                // play/pause, so none of the tap features ever appeared;
+                // play/pause lives on the transport bar's play button.
+                // Overlay/text taps are consumed by their own items and
+                // never reach this handler, so their selection behaviour
+                // is unchanged.
+                // Only when a clip is actually under the playhead:
+                // revealing the rail over an empty stage would offer
+                // actions with nothing to act on (Kilo, #393).
+                mainPreviewClip?.let { clip ->
+                    vm.selectClip(clip.id)
+                    quickControlsRevealTick++
+                }
             },
             lookaheadVideoUri = mainPreviewClip?.uri,
             onSeekToLookahead = { targetMs -> seekPlayerAndState(targetMs) },
@@ -2263,9 +2289,42 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             modifier = Modifier.fillMaxSize()
         )
 
-        // All editing actions live in the horizontally scrolling bottom dock.
-        // Floating vertical rails intercepted PiP drag/resize touches and covered
-        // the source picture on narrow phones. Keep the preview gesture-only.
+        // Tap-on-video quick-action rail (restored, Prince 10 Dec 2026).
+        // The old floating rail was removed because it intercepted PiP
+        // drag/resize touches and covered the picture. This version is
+        // safe: it renders ONLY for ~2.5s after a tap on the video, and
+        // every chip is an independent clickable — there is deliberately
+        // NO full-area pointerInput on the container, so PiP/text
+        // gestures pass through everywhere except on the chips
+        // themselves. All actions also remain in the bottom dock.
+        if (quickControlsRevealTick > 0 && !isCoverMode && !isTransitionPreview) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    "Filters" to { vm.openFilterPanel() },
+                    "Effects" to { vm.openFxPanel() },
+                    "Adjust" to { vm.openAdjustPackPanel() },
+                    "Text" to { vm.openTextPanel() }
+                ).forEach { (label, action) ->
+                    Box(
+                        modifier = Modifier
+                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
+                            .background(ApexPalette.BgSurface.copy(alpha = 0.92f))
+                            .clickable {
+                                quickControlsRevealTick = 0
+                                action()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text(label, color = ApexPalette.TextPrimary, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
 
         // Screen-Level Wording & Object Overlays (Positioned relative to Screen, NOT clipped by video view)
         PreviewContentCanvas(

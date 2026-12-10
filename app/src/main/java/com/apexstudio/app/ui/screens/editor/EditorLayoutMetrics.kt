@@ -11,9 +11,11 @@ internal object EditorLayoutMetrics {
     val TimelineActionHeight = 48.dp
     /** The compact layer controls remain 44dp tall and comfortably tappable. */
     val TimelineLayerControlsHeight = 44.dp
-    /** 36dp of viewport reclaimed from the removed metadata/zoom toolbar. */
-    val TimelineExtraVideoLayerHeight = 36.dp
-    /** Keep the previous 80dp pane budget: controls + additional video-layer viewport. */
+    /** 24dp (was 36): preview-space rebalance, Prince 10 Dec 2026 — the
+     * preview pane gets the reclaimed height; layer rows keep their own
+     * content-sized heights and the 44dp controls stay tappable. */
+    val TimelineExtraVideoLayerHeight = 24.dp
+    /** Pane budget: controls + additional video-layer viewport. */
     val TimelineHostExtraHeight = TimelineLayerControlsHeight + TimelineExtraVideoLayerHeight
     /** 46dp reference toolbar row plus its 4dp top/bottom inset. */
     val ReferenceToolbarHeight = 54.dp

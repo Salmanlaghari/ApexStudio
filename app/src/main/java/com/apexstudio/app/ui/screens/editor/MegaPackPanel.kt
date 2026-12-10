@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,7 @@ import com.apexstudio.app.presentation.viewmodel.applyVideoCropPreset
 import com.apexstudio.app.presentation.viewmodel.closeMegaPackPanel
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -71,6 +73,9 @@ fun MegaPackPanel(
     onApply: (MegaPreset) -> String?,
     onApplyFrame: (MegaPreset) -> String?,
     onClose: () -> Unit,
+    onImport: () -> Unit = {},
+    onExport: () -> Unit = {},
+    externalNote: String? = null,
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -164,6 +169,20 @@ fun MegaPackPanel(
             }
         }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            androidx.compose.material3.TextButton(onClick = onImport) {
+                Text("Import .apexpreset", fontSize = 11.sp)
+            }
+            androidx.compose.material3.TextButton(onClick = onExport) {
+                Text("Export pack", fontSize = 11.sp)
+            }
+        }
+
+        if (externalNote != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(externalNote, color = ApexPalette.NeonPink, fontSize = 11.sp)
+        }
+
         Spacer(Modifier.height(8.dp))
 
         if (visible.isEmpty()) {
@@ -243,6 +262,25 @@ private fun MegaPresetCard(preset: MegaPreset, result: Pair<String, Boolean>? = 
     }
 }
 
+private const val PRESET_FILE_CAP_BYTES = 4 * 1024 * 1024
+
+/** Reads a picked preset file fully, or null once it exceeds [capBytes]. */
+private fun readBoundedText(input: java.io.InputStream, capBytes: Int): String? {
+    val out = java.io.ByteArrayOutputStream()
+    val chunk = ByteArray(64 * 1024)
+    var total = 0
+    input.use {
+        while (true) {
+            val n = it.read(chunk)
+            if (n < 0) break
+            total += n
+            if (total > capBytes) return null
+            out.write(chunk, 0, n)
+        }
+    }
+    return out.toString(Charsets.UTF_8)
+}
+
 /** Mega Pack bottom-sheet overlay (mirrors the Edit Pack overlay). */
 @Composable
 fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
@@ -259,6 +297,71 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
         }
     }
 
+    // ---- .apexpreset import/export + user preset store (Phase 2) ----
+    val presetRepo = remember(context) {
+        com.apexstudio.app.data.megapack.UserPresetRepository(context.applicationContext)
+    }
+    var userPresets by remember { mutableStateOf<List<MegaPreset>>(emptyList()) }
+    var fileNote by remember { mutableStateOf<String?>(null) }
+    val ioScope = rememberCoroutineScope()
+    LaunchedEffect(presetRepo) {
+        userPresets = withContext(Dispatchers.IO) { presetRepo.load() }
+    }
+    val mergedPresets = remember(userPresets) { com.apexstudio.app.data.megapack.UserPresetRepository.merged(userPresets) }
+
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            ioScope.launch {
+                val outcome = withContext(Dispatchers.IO) {
+                    val text = runCatching {
+                        context.contentResolver.openInputStream(uri)
+                            ?.let { readBoundedText(it, PRESET_FILE_CAP_BYTES) }
+                    }.getOrNull()
+                    when {
+                        text == null ->
+                            "Import failed: the file could not be read (or is larger than 4 MB)" to null
+                        else -> when (val r = com.apexstudio.app.data.megapack.MegaPresetIO.decode(text)) {
+                            is com.apexstudio.app.data.megapack.MegaPresetIO.DecodeResult.Ok -> {
+                                val added = runCatching { presetRepo.add(r.presets) }.getOrNull()
+                                if (added == null) {
+                                    "Import failed: presets could not be saved" to null
+                                } else {
+                                    (if (added > 0) "Imported $added preset(s)"
+                                    else "Those presets are already in your library") to presetRepo.load()
+                                }
+                            }
+                            is com.apexstudio.app.data.megapack.MegaPresetIO.DecodeResult.Error ->
+                                "Import failed: ${r.reason}" to null
+                        }
+                    }
+                }
+                fileNote = outcome.first
+                outcome.second?.let { userPresets = it }
+            }
+        }
+    }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            ioScope.launch {
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use {
+                            it.write(
+                                com.apexstudio.app.data.megapack.MegaPresetIO.encode(mergedPresets)
+                                    .toByteArray(Charsets.UTF_8)
+                            )
+                        } ?: error("no stream")
+                    }.isSuccess
+                }
+                fileNote = if (ok) "Exported ${mergedPresets.size} presets — share the file anywhere" else "Export failed"
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -268,6 +371,7 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
             MegaPackPanel(
+                presets = mergedPresets,
                 selectedClipName = selectedClip?.name,
                 onApply = { preset -> vm.applyMegaPreset(preset) },
                 onApplyFrame = { preset ->
@@ -284,7 +388,10 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                         else -> "The selected clip changed — reopen and retry"
                     }
                 },
-                onClose = { vm.closeMegaPackPanel() }
+                onClose = { vm.closeMegaPackPanel() },
+                onImport = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
+                onExport = { exportLauncher.launch("apex-mega-pack.apexpreset") },
+                externalNote = fileNote
             )
         }
     }

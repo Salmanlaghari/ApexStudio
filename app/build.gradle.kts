@@ -196,6 +196,17 @@ android {
   testOptions {
     unitTests {
       isIncludeAndroidResources = true
+      // The suite (2,766 tests, mostly Robolectric) ran in a single fork on
+      // Gradle's default 512m test heap. Robolectric sandboxes and
+      // process-scoped caches accumulate for the life of the fork, so the
+      // heaviest test near the end (LUT thumbnail gallery: parses all 110
+      // .cube presets) OOM'd once the suite grew past the margin. Give the
+      // test JVM a real heap and recycle the fork periodically so retained
+      // state stays bounded as more tests are added.
+      all { test ->
+        test.maxHeapSize = "2g"
+        test.forkEvery = 1000L
+      }
       if (System.getenv("CI") == "true") {
         all { test ->
           test.addTestOutputListener(object : org.gradle.api.tasks.testing.TestOutputListener {

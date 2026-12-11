@@ -2533,7 +2533,6 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 modifier = Modifier.align(Alignment.Center).padding(20.dp)
             )
         }
-        }
         if (!state.isPlaying && selectedClip != null && state.project?.clips?.isNotEmpty() == true) {
             SelectionFrameOverlay(
                 label = selectedClip.name,

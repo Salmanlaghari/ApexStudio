@@ -1,6 +1,18 @@
 {
  "categories": [
   {
+   "id": "creator_essentials",
+   "name": "Creator Essentials",
+   "filters": [
+    "creator_clean",
+    "creator_peach",
+    "creator_travel",
+    "creator_matte",
+    "creator_night",
+    "creator_mono"
+   ]
+  },
+  {
    "id": "face_fun",
    "name": "Face & Fun",
    "filters": [
@@ -18,18 +30,6 @@
     "ff_teal_cinema",
     "ff_fresh_day",
     "ff_mono_chic"
-   ]
-  },
-  {
-   "id": "creator_essentials",
-   "name": "Creator Essentials",
-   "filters": [
-    "creator_clean",
-    "creator_peach",
-    "creator_travel",
-    "creator_matte",
-    "creator_night",
-    "creator_mono"
    ]
   },
   {

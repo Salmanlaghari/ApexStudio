@@ -303,17 +303,29 @@ object TextAnimEngine {
                 )
             }
             // Looping accents — run for the whole visible window.
+            // The intro duration slider sets the loop period via
+            // TextAnimationAssist.loopPeriodMs: the historical
+            // default duration (800ms) maps to the original fixed
+            // periods (PULSE 1200ms, BOUNCE 900ms), so existing
+            // projects render identically and the slider now
+            // honestly controls loop speed in preview AND export.
             "PULSE" -> {
+                val periodMs = TextAnimationAssist.loopPeriodMs(
+                    TextAnimationAssist.Candidate(type, "NONE", dur, 0L)
+                ).toFloat()
                 val loop = kotlin.math.sin(
-                    (timeMs - animationStartMs).toFloat() / 1200f * 2f * kotlin.math.PI.toFloat()
+                    (timeMs - animationStartMs).toFloat() / periodMs * 2f * kotlin.math.PI.toFloat()
                 )
                 val s = 1f + 0.05f * loop
                 State(scaleX = s, scaleY = s)
             }
             "BOUNCE" -> {
+                val periodMs = TextAnimationAssist.loopPeriodMs(
+                    TextAnimationAssist.Candidate(type, "NONE", dur, 0L)
+                ).toFloat()
                 val loop = kotlin.math.abs(
                     kotlin.math.sin(
-                        (timeMs - animationStartMs).toFloat() / 900f * kotlin.math.PI.toFloat()
+                        (timeMs - animationStartMs).toFloat() / periodMs * kotlin.math.PI.toFloat()
                     )
                 )
                 State(transYFrac = -0.02f * loop)

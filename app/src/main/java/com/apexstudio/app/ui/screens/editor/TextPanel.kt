@@ -62,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.TextAnimEngine
+import com.apexstudio.app.data.text.TextAnimationAssist
 import com.apexstudio.app.data.text.TextPreset
 import com.apexstudio.app.data.text.TextPresetEngine
 import com.apexstudio.app.data.text.TextDesignMotionPack
@@ -165,9 +166,16 @@ fun TextPanel(
     onAlignChange: (String) -> Unit = {},
     onLetterSpacingChange: (Float) -> Unit = {},
     onGradientChange: (Pair<Long, Long>?) -> Unit = {},
-    onAnimDurationChange: (Long) -> Unit = {},
-    onOutroChange: (String) -> Unit = {},
-    onOutroDurationChange: (Long) -> Unit = {},
+    // Animations tab live preview (Mega Pack pattern): tapping an
+    // animation / moving a duration slider previews the candidate
+    // looping on the actual text over the video; the project is
+    // untouched until onApplyAnimPreview. animPreview is the
+    // in-flight candidate for the selected overlay, or null.
+    animPreview: TextAnimationAssist.Candidate? = null,
+    onPreviewAnimation: (TextAnimationAssist.Candidate) -> Unit = {},
+    onApplyAnimPreview: () -> Unit = {},
+    onCancelAnimPreview: () -> Unit = {},
+    onAnimationAssist: () -> Unit = {},
     onDuplicate: (String) -> Unit = {},
     onDelete: (String) -> Unit,
     onApplyPreset: (TextPreset) -> Unit = {},
@@ -184,7 +192,6 @@ fun TextPanel(
     onBgRadiusChange: (Float) -> Unit = {},
     onBgOpacityChange: (Float) -> Unit = {},
     onApplyDesignMotion: (TextDesignMotionPreset) -> Unit = {},
-    onAnimationChange: (String) -> Unit = {},
     onClose: () -> Unit,
     captionUiState: CaptionUiState = CaptionUiState(),
     onAutoCaptions: () -> Unit = {},
@@ -1369,33 +1376,113 @@ fun TextPanel(
 
             TextPanelTab.ANIMATION -> {
               if (selected != null) {
+                // Candidate being previewed on the canvas, or the
+                // saved animation when nothing is previewing. Every
+                // control below edits the candidate; Apply writes it.
+                val animCandidate = animPreview ?: TextAnimationAssist.candidateOf(selected)
+                val animSegmentMs = TextAnimationAssist.segmentMs(selected, timelineDurationMs)
+                val animSuggestion = remember(selected.id, selected.presetId, selected.text, animSegmentMs) {
+                    TextAnimationAssist.suggest(selected, animSegmentMs)
+                }
+                val animOverBudget = TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs) != animCandidate
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(end = 4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     item {
+                        TextFeatureCard("Animation Assist") {
+                            Text(
+                                "Fixed-rule suggestion for this text — not AI. " +
+                                    "It previews on your video first; nothing changes until you tap Apply.",
+                                color = ApexThemeTokens.current.textSecondary,
+                                fontSize = 10.sp
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                "${animSuggestion.candidate.introType} → ${animSuggestion.candidate.outroType}" +
+                                    " · ${(animSuggestion.candidate.introDurationMs / 1000f).let { String.format("%.1fs", it) }}" +
+                                    " in / ${(animSuggestion.candidate.outroDurationMs / 1000f).let { String.format("%.1fs", it) }} out",
+                                color = ApexThemeTokens.current.textPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                animSuggestion.reason +
+                                    " · fitted to your ${String.format("%.1fs", animSegmentMs / 1000f)} text segment.",
+                                color = ApexThemeTokens.current.textSecondary,
+                                fontSize = 10.sp
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(ApexThemeTokens.current.primary)
+                                        .clickable { onAnimationAssist() }
+                                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        "Preview suggestion",
+                                        color = ApexThemeTokens.current.bgDeep,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                if (animOverBudget) {
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(ApexThemeTokens.current.bgElevated)
+                                            .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                            .clickable {
+                                                onPreviewAnimation(
+                                                    TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs)
+                                                )
+                                            }
+                                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                                    ) {
+                                        Text(
+                                            "Fit timing to segment",
+                                            color = ApexThemeTokens.current.primary,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                            if (animOverBudget) {
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    "Current in + out is long for this segment — the readable hold gets squeezed.",
+                                    color = ApexThemeTokens.current.textSecondary,
+                                    fontSize = 10.sp
+                                )
+                            }
+                        }
+                    }
+                    item {
                         TextFeatureCard("Preview & Intro") {
                         if (enableAnimationPreview) {
-                        // --- Live intro → hold → outro demo, driven by the
-                    // same TextAnimEngine that powers the preview layer
-                    // and the export bake. ---
+                        // --- Live intro → hold → outro demo of the
+                    // CANDIDATE (previewing or saved), driven by the
+                    // same TextAnimEngine + cycle the canvas preview
+                    // and the export bake use. Durations are the real
+                    // slider values — no silent clamping. ---
                     val demoDensity = LocalDensity.current
-                    val demoOverlay = remember(selected) {
-                        selected.copy(
-                            startMs = 0L,
-                            endMs = DEMO_CYCLE_MS,
-                            animationDurationMs = selected.animationDurationMs.coerceIn(200L, 1200L),
-                            outroAnimationDurationMs = selected.outroAnimationDurationMs.coerceIn(150L, 1200L)
+                    val demoCycleMs = TextAnimationAssist.cycleMs(animCandidate)
+                    val demoOverlay = remember(selected, animCandidate) {
+                        TextAnimationAssist.previewOverlayAt(
+                            selected, animCandidate, phaseMs = 0L, anchorTimeMs = 0L
                         )
                     }
                     val demoTransition = rememberInfiniteTransition(label = "text_anim_demo")
                     val demoTimeMs by demoTransition.animateFloat(
                         initialValue = 0f,
-                        targetValue = DEMO_CYCLE_MS.toFloat(),
+                        targetValue = demoCycleMs.toFloat(),
                         animationSpec = infiniteRepeatable(
                             animation = tween(
-                                durationMillis = DEMO_CYCLE_MS.toInt(),
+                                durationMillis = demoCycleMs.toInt(),
                                 easing = LinearEasing
                             ),
                             repeatMode = RepeatMode.Restart
@@ -1427,14 +1514,14 @@ fun TextPanel(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "LIVE PREVIEW",
+                                    text = if (animPreview != null) "PREVIEWING ON VIDEO" else "LIVE PREVIEW",
                                     color = ApexThemeTokens.current.primary,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.sp
                                 )
                                 Text(
-                                    text = "${selected.animationType} → ${selected.outroAnimationType}",
+                                    text = "${animCandidate.introType} → ${animCandidate.outroType}",
                                     color = ApexThemeTokens.current.textPrimary.copy(alpha = 0.7f),
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Medium
@@ -1486,21 +1573,68 @@ fun TextPanel(
                             )
                         }
 
-                    // Intro duration slider
+                    if (animPreview != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(ApexThemeTokens.current.primary)
+                                    .clickable { onApplyAnimPreview() }
+                                    .padding(vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "Apply animation",
+                                    color = ApexThemeTokens.current.bgDeep,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(ApexThemeTokens.current.bgElevated)
+                                    .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                    .clickable { onCancelAnimPreview() }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    "Cancel",
+                                    color = ApexThemeTokens.current.textPrimary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                        Text(
+                            "Previewing on your video — your project is unchanged until you tap Apply.",
+                            color = ApexThemeTokens.current.textSecondary,
+                            fontSize = 10.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+
+                    // Intro duration slider (loop period for loop intros)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Intro speed",
+                            if (animCandidate.isLoop) "Loop period" else "Intro duration",
                             color = ApexThemeTokens.current.textSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.width(64.dp)
+                            modifier = Modifier.width(88.dp)
                         )
                         Slider(
-                            value = (selected.animationDurationMs / 1000f).coerceIn(0.2f, 2.5f),
-                            onValueChange = { onAnimDurationChange((it * 1000L).toLong()) },
+                            value = (animCandidate.introDurationMs / 1000f).coerceIn(0.2f, 2.5f),
+                            onValueChange = { onPreviewAnimation(animCandidate.copy(introDurationMs = (it * 1000L).toLong())) },
                             valueRange = 0.2f..2.5f,
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(
@@ -1510,7 +1644,7 @@ fun TextPanel(
                             )
                         )
                         Text(
-                            String.format("%.1fs", selected.animationDurationMs / 1000f),
+                            String.format("%.1fs", animCandidate.introDurationMs / 1000f),
                             color = ApexThemeTokens.current.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -1524,14 +1658,19 @@ fun TextPanel(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
+                    Text(
+                        "Tap to preview it looping on your video, then Apply.",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 10.sp
+                    )
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(TEXT_ANIMATIONS, key = { it.id }) { opt ->
-                            val isSel = TextAnimEngine.normalizeIntro(selected.animationType) == opt.id
+                            val isSel = animCandidate.introType == opt.id
                             AnimationOptionRow(
                                 opt = opt,
                                 isSelected = isSel,
-                                onClick = { onAnimationChange(opt.id) },
+                                onClick = { onPreviewAnimation(animCandidate.copy(introType = opt.id)) },
                                 modifier = Modifier.width(190.dp)
                             )
                         }
@@ -1547,15 +1686,15 @@ fun TextPanel(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            "Outro speed",
+                            "Outro duration",
                             color = ApexThemeTokens.current.textSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.width(64.dp)
+                            modifier = Modifier.width(88.dp)
                         )
                         Slider(
-                            value = (selected.outroAnimationDurationMs / 1000f).coerceIn(0.15f, 2.5f),
-                            onValueChange = { onOutroDurationChange((it * 1000L).toLong()) },
+                            value = (animCandidate.outroDurationMs / 1000f).coerceIn(0.15f, 2.5f),
+                            onValueChange = { onPreviewAnimation(animCandidate.copy(outroDurationMs = (it * 1000L).toLong())) },
                             valueRange = 0.15f..2.5f,
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(
@@ -1565,7 +1704,7 @@ fun TextPanel(
                             )
                         )
                         Text(
-                            String.format("%.1fs", selected.outroAnimationDurationMs / 1000f),
+                            String.format("%.1fs", animCandidate.outroDurationMs / 1000f),
                             color = ApexThemeTokens.current.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -1582,11 +1721,11 @@ fun TextPanel(
 
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(TEXT_OUTRO_ANIMATIONS, key = { it.id }) { opt ->
-                            val isSel = selected.outroAnimationType.equals(opt.id, ignoreCase = true)
+                            val isSel = animCandidate.outroType.equals(opt.id, ignoreCase = true)
                             AnimationOptionRow(
                                 opt = opt,
                                 isSelected = isSel,
-                                onClick = { onOutroChange(opt.id) },
+                                onClick = { onPreviewAnimation(animCandidate.copy(outroType = opt.id)) },
                                 modifier = Modifier.width(190.dp)
                             )
                         }
@@ -2142,7 +2281,6 @@ private fun TextFeatureCard(
     }
 }
 
-private const val DEMO_CYCLE_MS = 2600L
 
 @Composable
 private fun AnimationOptionRow(

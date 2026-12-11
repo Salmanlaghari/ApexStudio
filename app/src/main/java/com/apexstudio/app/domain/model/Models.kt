@@ -2097,7 +2097,8 @@ data class VideoAdjustments(
                 clarity == 0f &&
                 denoise == 0f &&
                 vibrance == 0f &&
-                selectiveHsl.isDefault
+                selectiveHsl.isDefault &&
+                splitMode == 0
 
     /**
      * True when any adjustment that can't be expressed as a color matrix is

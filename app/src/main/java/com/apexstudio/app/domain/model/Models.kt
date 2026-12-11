@@ -1948,7 +1948,15 @@ data class ExportSettings(
     val aspectRatio: String = "16:9", // "16:9" | "9:16" | "1:1"
     val bitrateMbps: Int = 0, // 0 = auto (resolution-based default)
     /** Export-sheet "HD Video" enhance toggle: ESPCN upscale (when in envelope) + colour lift. Default off = legacy export. */
-    val hdVideoEnabled: Boolean = false
+    val hdVideoEnabled: Boolean = false,
+    /**
+     * "Ultra Smooth HDR" (Video quality tab): HDR-style SDR grade recipe
+     * (written into the clip adjustments) + 60 fps export with frame
+     * blending when the source is below 60 fps. Session state only; the
+     * grade itself persists with the clip adjustments. This is NOT HDR10
+     * output — the export stays standard SDR video.
+     */
+    val ultraSmooth: Boolean = false
 )
 
 /** Shared source-aspect validation for project creation, preview sizing and export defaults. */

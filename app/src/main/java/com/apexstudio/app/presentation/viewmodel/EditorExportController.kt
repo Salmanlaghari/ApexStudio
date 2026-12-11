@@ -255,6 +255,9 @@ fun EditorViewModel.startExport(
     val exportConfig = ExportEngine.ExportConfig(
             resolution = resolvedResolution,
             fps = fps,
+            // Ultra Smooth HDR blending is a 60 fps feature; a different
+            // fps chosen for this export keeps the legacy repeat cadence.
+            ultraSmooth = _export.value.settings.ultraSmooth && fps == 60,
             quality = quality,
             aspectRatio = aspectRatio,
             videoFitMode = selected?.videoFitMode ?: com.apexstudio.app.domain.model.VideoFitMode.COVER,

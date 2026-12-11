@@ -353,7 +353,15 @@ class ExportEngine(private val context: Context) {
         /** Adjustment layers for whole-project segment-split export (PR-B); empty = exact legacy path. */
         val adjustmentLayers: List<com.apexstudio.app.domain.model.AdjustmentLayerClip> = emptyList(),
         /** Ids of adjustment layers hidden in the editor (bypassed, matching preview). */
-        val hiddenAdjustmentLayers: Set<String> = emptySet()
+        val hiddenAdjustmentLayers: Set<String> = emptySet(),
+        /**
+         * Ultra Smooth HDR export: at 60 fps the encoder keeps distinct
+         * source frames (no repeat-fill) so the CFR normalizer can create
+         * the in-between frames by deterministic frame blending
+         * (minterpolate mi_mode=blend, not AI/optical flow). Standard SDR
+         * output; never HDR10 signalling.
+         */
+        val ultraSmooth: Boolean = false
     )
 
     /**
@@ -1124,7 +1132,7 @@ class ExportEngine(private val context: Context) {
                     diagnostics.stage(
                         "project_encoder_repeat_interval",
                         "verifiedCfrSourceIntervalUs=${verifiedProjectCfrSourceRepeatIntervalUs ?: "not_applied"} " +
-                            "effectiveIntervalUs=${verifiedProjectCfrSourceRepeatIntervalUs ?: exportRepeatPreviousFrameIntervalUs(config.fps)}"
+                            "effectiveIntervalUs=${exportRepeatPreviousFrameIntervalUs(config, verifiedProjectCfrSourceRepeatIntervalUs)}"
                     )
                     diagnostics.stage("project_preparation_completed", "durationMs=${plan.durationMs}")
                     publishProjectStage(run, ExportProgressStage.VIDEO_RENDER, diagnostics)
@@ -1598,7 +1606,7 @@ class ExportEngine(private val context: Context) {
                 diagnostics.stage(
                     "video_encoder_repeat_interval",
                     "verifiedCfrSourceIntervalUs=${videoVerifiedRepeatIntervalUs ?: "not_applied"} " +
-                        "effectiveIntervalUs=${videoVerifiedRepeatIntervalUs ?: exportRepeatPreviousFrameIntervalUs(config.fps)}"
+                        "effectiveIntervalUs=${exportRepeatPreviousFrameIntervalUs(config, videoVerifiedRepeatIntervalUs)}"
                 )
                 val normalizeKnownCfrFasterSource = config.pipOverlays.isEmpty() &&
                     isVerifiedFasterCfrSource(
@@ -2544,11 +2552,17 @@ class ExportEngine(private val context: Context) {
                 val targetFps = effectiveExportFrameRate(config.fps)
                 diagnostics?.stage("cfr${targetFps}_fallback_started", audit.diagnosticSummary())
                 onFrameRateVerificationStarted()
+                val blendFrames = ExportCfrCadenceNormalizer.shouldBlendFrames(config, audit)
+                diagnostics?.stage(
+                    "cfr${targetFps}_fallback_mode",
+                    "ultraSmooth=${config.ultraSmooth} blendFrames=$blendFrames"
+                )
                 val candidate = ExportCfrCadenceNormalizer.transcode(
                     inputFile = outputFile,
                     targetBitrate = exportTargetBitrate(config),
                     outputDurationMs = checkNotNull(audit.outputDurationMs),
                     targetFps = targetFps,
+                    blendFrames = blendFrames,
                     finalizationProgressStart = frameRateProgressStart,
                     onProgress = onFrameRateVerificationProgress
                 )

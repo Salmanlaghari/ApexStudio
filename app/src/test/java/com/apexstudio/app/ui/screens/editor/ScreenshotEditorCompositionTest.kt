@@ -66,7 +66,7 @@ class ScreenshotEditorCompositionTest {
                 EditorTransportSection(state, vm, seekPlayerAndState = {}, onOpenAddMediaMenu = {})
             }
         }
-        compose.onNodeWithText("00:00 / 02:59").assertIsDisplayed()
+        compose.onNodeWithText("00:00:00 / 02:59:00").assertIsDisplayed()
         listOf("Animation", "Position", "Scale", "Rotation", "Opacity").forEach { compose.onNodeWithText(it).assertDoesNotExist() }
         compose.onNodeWithTag("timeline-header").assertDoesNotExist()
         compose.onNodeWithContentDescription("Add media").assertDoesNotExist()

@@ -614,120 +614,6 @@ private fun MegaPresetTile(
                 fontSize = 9.sp, maxLines = 6
             )
         }
-        if (aeStep > 0) {
-            Box(
-                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
-                    .clickable(enabled = false) {},
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
-                        .heightIn(max = 560.dp).clip(RoundedCornerShape(18.dp))
-                        .background(ApexPalette.BgSurface).padding(16.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Add After Effects presets", color = ApexPalette.TextPrimary,
-                            fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f))
-                        androidx.compose.material3.TextButton(onClick = { aeStep = 0 }) {
-                            Text("Done", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Text("1  Choose files      2  Review conversions      3  Save presets",
-                        color = if (aeStep == 2) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
-                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    when (aeStep) {
-                        1 -> {
-                            Text("Choose up to 50 .ffx or .json files together, review each conversion, then save your selection to My Presets.",
-                                color = ApexPalette.TextTertiary, fontSize = 12.sp)
-                            Spacer(Modifier.height(12.dp))
-                            Text("Choose AE Files", color = ApexPalette.BgDeep, fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-                                    .background(ApexPalette.NeonCyan)
-                                    .clickable { aeLauncher.launch(arrayOf("*/*")) }
-                                    .padding(vertical = 14.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        }
-                        2 -> {
-                            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                                items(aeConversions, key = { it.fileName + (it.preset?.id ?: "") }) { conv ->
-                                    val preset = conv.preset
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
-                                    ) {
-                                        androidx.compose.material3.Checkbox(
-                                            checked = preset != null && preset.id in aeChecked,
-                                            enabled = preset != null,
-                                            onCheckedChange = { on ->
-                                                if (preset != null) aeChecked =
-                                                    if (on) aeChecked + preset.id else aeChecked - preset.id
-                                            }
-                                        )
-                                        Column(Modifier.weight(1f)) {
-                                            Text(conv.fileName, color = ApexPalette.TextPrimary,
-                                                fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                                            Text(
-                                                when {
-                                                    conv.error != null -> conv.error
-                                                    else -> buildString {
-                                                        if (conv.converted.isNotEmpty())
-                                                            append("Converted: " + conv.converted.joinToString(", ") + ". ")
-                                                        if (conv.approximated.isNotEmpty())
-                                                            append("Approximately: " + conv.approximated.joinToString(", ") + ". ")
-                                                        if (conv.leftOut.isNotEmpty())
-                                                            append("Left out: " + conv.leftOut.joinToString(", ") + ".")
-                                                    }.ifBlank { "Converted to an Apex colour look." }
-                                                },
-                                                color = if (conv.error != null) ApexPalette.NeonPink
-                                                    else ApexPalette.TextTertiary,
-                                                fontSize = 10.sp, maxLines = 4
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(10.dp))
-                            Text("Save ${aeChecked.size} to My Presets", color = ApexPalette.BgDeep,
-                                fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-                                    .background(ApexPalette.NeonCyan)
-                                    .clickable {
-                                        val chosen = aeConversions.mapNotNull { it.preset }
-                                            .filter { it.id in aeChecked }
-                                        ioScope.launch {
-                                            val added = withContext(Dispatchers.IO) {
-                                                runCatching { presetRepo.add(chosen) }.getOrDefault(0)
-                                            }
-                                            aeSavedCount = added
-                                            userPresets = withContext(Dispatchers.IO) { presetRepo.load() }
-                                            aeStep = 3
-                                        }
-                                    }
-                                    .padding(vertical = 12.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        }
-                        else -> {
-                            Text(
-                                if (aeSavedCount > 0) "$aeSavedCount preset(s) saved to My Presets. Applied tab mein milenge."
-                                else "Koi naya preset save nahi hua (pehle se library mein thay).",
-                                color = ApexPalette.TextPrimary, fontSize = 13.sp
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            Text("Done", color = ApexPalette.BgDeep, fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
-                                    .background(ApexPalette.NeonCyan)
-                                    .clickable { aeStep = 0 }
-                                    .padding(vertical = 12.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -1036,6 +922,120 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                     }
                 }
             )
+        }
+        if (aeStep > 0) {
+            Box(
+                modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.6f))
+                    .clickable(enabled = false) {},
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp)
+                        .heightIn(max = 560.dp).clip(RoundedCornerShape(18.dp))
+                        .background(ApexPalette.BgSurface).padding(16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Add After Effects presets", color = ApexPalette.TextPrimary,
+                            fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f))
+                        androidx.compose.material3.TextButton(onClick = { aeStep = 0 }) {
+                            Text("Done", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text("1  Choose files      2  Review conversions      3  Save presets",
+                        color = if (aeStep == 2) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    when (aeStep) {
+                        1 -> {
+                            Text("Choose up to 50 .ffx or .json files together, review each conversion, then save your selection to My Presets.",
+                                color = ApexPalette.TextTertiary, fontSize = 12.sp)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Choose AE Files", color = ApexPalette.BgDeep, fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+                                    .background(ApexPalette.NeonCyan)
+                                    .clickable { aeLauncher.launch(arrayOf("*/*")) }
+                                    .padding(vertical = 14.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        2 -> {
+                            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                                items(aeConversions, key = { it.fileName + (it.preset?.id ?: "") }) { conv ->
+                                    val preset = conv.preset
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)
+                                    ) {
+                                        androidx.compose.material3.Checkbox(
+                                            checked = preset != null && preset.id in aeChecked,
+                                            enabled = preset != null,
+                                            onCheckedChange = { on ->
+                                                if (preset != null) aeChecked =
+                                                    if (on) aeChecked + preset.id else aeChecked - preset.id
+                                            }
+                                        )
+                                        Column(Modifier.weight(1f)) {
+                                            Text(conv.fileName, color = ApexPalette.TextPrimary,
+                                                fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                            Text(
+                                                when {
+                                                    conv.error != null -> conv.error
+                                                    else -> buildString {
+                                                        if (conv.converted.isNotEmpty())
+                                                            append("Converted: " + conv.converted.joinToString(", ") + ". ")
+                                                        if (conv.approximated.isNotEmpty())
+                                                            append("Approximately: " + conv.approximated.joinToString(", ") + ". ")
+                                                        if (conv.leftOut.isNotEmpty())
+                                                            append("Left out: " + conv.leftOut.joinToString(", ") + ".")
+                                                    }.ifBlank { "Converted to an Apex colour look." }
+                                                },
+                                                color = if (conv.error != null) ApexPalette.NeonPink
+                                                    else ApexPalette.TextTertiary,
+                                                fontSize = 10.sp, maxLines = 4
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            Text("Save ${aeChecked.size} to My Presets", color = ApexPalette.BgDeep,
+                                fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+                                    .background(ApexPalette.NeonCyan)
+                                    .clickable {
+                                        val chosen = aeConversions.mapNotNull { it.preset }
+                                            .filter { it.id in aeChecked }
+                                        ioScope.launch {
+                                            val added = withContext(Dispatchers.IO) {
+                                                runCatching { presetRepo.add(chosen) }.getOrDefault(0)
+                                            }
+                                            aeSavedCount = added
+                                            userPresets = withContext(Dispatchers.IO) { presetRepo.load() }
+                                            aeStep = 3
+                                        }
+                                    }
+                                    .padding(vertical = 12.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                        else -> {
+                            Text(
+                                if (aeSavedCount > 0) "$aeSavedCount preset(s) saved to My Presets. Applied tab mein milenge."
+                                else "Koi naya preset save nahi hua (pehle se library mein thay).",
+                                color = ApexPalette.TextPrimary, fontSize = 13.sp
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            Text("Done", color = ApexPalette.BgDeep, fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(50))
+                                    .background(ApexPalette.NeonCyan)
+                                    .clickable { aeStep = 0 }
+                                    .padding(vertical = 12.dp),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
+            }
         }
     }
 }

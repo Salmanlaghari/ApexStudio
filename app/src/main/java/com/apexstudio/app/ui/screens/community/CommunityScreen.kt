@@ -94,17 +94,18 @@ import java.util.UUID
  * users, no fake counts.
  */
 @Composable
-fun CommunityScreen(onBack: () -> Unit) {
+fun CommunityScreen(onBack: () -> Unit, onUseDownloaded: () -> Unit = {}) {
     // No guest access (Prince, 11 Dec 2026): Community needs sign-in.
     CommunityGate(onBack = onBack) { account ->
-        CommunityContent(account = account, onBack = onBack)
+        CommunityContent(account = account, onBack = onBack, onUseDownloaded = onUseDownloaded)
     }
 }
 
 @Composable
 private fun CommunityContent(
     account: com.apexstudio.app.data.auth.AccountUser,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onUseDownloaded: () -> Unit
 ) {
     val context = LocalContext.current
     val repo = remember { CommunityFactory.create(context) }
@@ -121,6 +122,7 @@ private fun CommunityContent(
     var mineError by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<CommunityItem?>(null) }
+    var downloadedTitle by remember { mutableStateOf<String?>(null) }
     var showRules by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
@@ -351,7 +353,14 @@ private fun CommunityContent(
             onDismiss = { selected = null },
             onDownload = {
                 scope.launch {
-                    message = downloadToLibrary(context, item)
+                    // Never a silent download into nowhere (Prince,
+                    // 11 Dec 2026): success opens a clear
+                    // "Downloaded — tap to use" dialog that takes the
+                    // user straight to the editor.
+                    when (val r = downloadToLibrary(context, item)) {
+                        is DownloadOutcome.Saved -> downloadedTitle = item.title
+                        is DownloadOutcome.Failed -> message = r.reason
+                    }
                     selected = null
                 }
             },
@@ -365,6 +374,28 @@ private fun CommunityContent(
             onBlock = {
                 act { repo.setAuthorBlocked(item.authorId, true) }
                 selected = null
+            }
+        )
+    }
+
+    downloadedTitle?.let { title ->
+        AlertDialog(
+            onDismissRequest = { downloadedTitle = null },
+            title = { Text("Downloaded \"$title\"") },
+            text = {
+                Text(
+                    "Saved to your Mega Pack library. Tap Use now to open " +
+                        "the editor with it ready to apply to your clip."
+                )
+            },
+            confirmButton = {
+                Button(onClick = {
+                    downloadedTitle = null
+                    onUseDownloaded()
+                }) { Text("Use now — open editor") }
+            },
+            dismissButton = {
+                TextButton(onClick = { downloadedTitle = null }) { Text("Stay here") }
             }
         )
     }
@@ -408,14 +439,24 @@ private fun CommunityMessage(text: String, isError: Boolean, onRetry: (() -> Uni
     }
 }
 
-private suspend fun downloadToLibrary(context: android.content.Context, item: CommunityItem): String =
-    withContext(Dispatchers.IO) {
-        val preset = CommunityValidation.presetForDownload(item)
-            ?: return@withContext "This item could not be downloaded safely."
-        val added = UserPresetRepository(context.applicationContext).add(listOf(preset))
-        if (added > 0) "Downloaded \"${item.title}\" — find it in Mega Pack inside the editor."
-        else "\"${item.title}\" is already in your library."
-    }
+private sealed class DownloadOutcome {
+    data object Saved : DownloadOutcome()
+    data class Failed(val reason: String) : DownloadOutcome()
+}
+
+private suspend fun downloadToLibrary(
+    context: android.content.Context,
+    item: CommunityItem
+): DownloadOutcome = withContext(Dispatchers.IO) {
+    val preset = CommunityValidation.presetForDownload(item)
+        ?: return@withContext DownloadOutcome.Failed(
+            "This item could not be downloaded safely."
+        )
+    // added == 0 means it was already in the library — still saved,
+    // still offer "Use now" so the user lands in the editor.
+    UserPresetRepository(context.applicationContext).add(listOf(preset))
+    DownloadOutcome.Saved
+}
 
 @Composable
 private fun CommunityCard(

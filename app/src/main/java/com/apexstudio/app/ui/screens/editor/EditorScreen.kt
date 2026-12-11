@@ -165,7 +165,7 @@ private fun EditorScreenContent(
         when (entryWorkspace) {
             "text-styles", "captions" -> vm.closeTextPanel()
             "bg-removal" -> vm.closeBackgroundRemovalPanel()
-            "mega-pack" -> vm.closeMegaPackPanel()
+            "mega-pack", "community-download" -> vm.closeMegaPackPanel()
             "voiceover" -> vm.closeTtsPanel()
             "music" -> vm.closeMusicLibraryPanel()
             "beauty" -> vm.closeGpuFilterPanel()
@@ -357,7 +357,7 @@ private fun EditorScreenContent(
         when (entryWorkspace) {
             "captions" -> { selectMainVideoClip(); vm.openCaptionsPanel() }
             "bg-removal" -> { selectMainVideoClip(); vm.openBackgroundRemovalPanel() }
-            "mega-pack" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
+            "mega-pack", "community-download" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
             "clean-hd" -> {
                 selectMainVideoClip()
                 showVideoPresets = true

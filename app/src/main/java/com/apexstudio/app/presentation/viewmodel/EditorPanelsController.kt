@@ -410,6 +410,9 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             megaPackPanelOpen = active == EditorPanelKey.MEGA_PACK && state.megaPackPanelOpen,
             // Leaving Mega Pack for another panel ends its live preview.
             megaPreview = if (active == EditorPanelKey.MEGA_PACK) state.megaPreview else null,
+            // Same for the text-animation preview: it belongs to the
+            // Text panel's Animations tab, Apply/Cancel live there.
+            textAnimPreview = if (active == EditorPanelKey.TEXT) state.textAnimPreview else null,
             adjustPackPanelOpen = active == EditorPanelKey.ADJUST_PACK && state.adjustPackPanelOpen,
             colorScopesPanelOpen = active == EditorPanelKey.COLOR_SCOPES && state.colorScopesPanelOpen,
             bgRemoverPanelOpen = active == EditorPanelKey.BG_REMOVER && state.bgRemoverPanelOpen,

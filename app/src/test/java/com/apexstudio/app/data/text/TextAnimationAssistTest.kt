@@ -116,16 +116,55 @@ class TextAnimationAssistTest {
     }
 
     @Test
-    fun `preview phase wraps and loop candidate cycles`() {
+    fun `fitToSegment drops to minimums on segments too short to fit`() {
+        val candidate = TextAnimationAssist.Candidate("FADE_IN", "FADE_OUT", 800L, 600L)
+        val fitted = TextAnimationAssist.fitToSegment(candidate, segmentMs = 300L)
+        assertEquals(TextAnimationAssist.MIN_INTRO_MS, fitted.introDurationMs)
+        assertEquals(TextAnimationAssist.MIN_OUTRO_MS, fitted.outroDurationMs)
+    }
+
+    @Test
+    fun `fitToSegment never rescales a loop period`() {
+        // Loop intro has no span; only the outro counts. A long
+        // outro on a short segment shrinks, period stays put.
+        val candidate = TextAnimationAssist.Candidate("PULSE", "FADE_OUT", 2_500L, 2_000L)
+        val fitted = TextAnimationAssist.fitToSegment(candidate, segmentMs = 2_000L)
+        assertEquals(2_500L, fitted.introDurationMs)
+        assertTrue(fitted.outroDurationMs <= 1_400L)
+    }
+
+    @Test
+    fun `preview with no outro fades across the gap instead of snapping`() {
+        val base = overlay()
+        val candidate = TextAnimationAssist.Candidate("FADE_IN", "NONE", 800L, 600L)
+        val cycle = TextAnimationAssist.cycleMs(candidate)
+        val anchor = 9_000L
+        // Mid-gap phase: alpha must be between hold (1) and restart (0).
+        val gapPhase = cycle - TextAnimationAssist.GAP_MS / 2L
+        val preview = TextAnimationAssist.previewOverlayAt(base, candidate, gapPhase, anchor)
+        val alpha = TextAnimEngine.compute(preview, anchor).alpha
+        assertTrue(alpha > 0f && alpha < 1f)
+        // The candidate itself is unchanged — gap fade is preview-only.
+        assertEquals("NONE", candidate.outroType)
+    }
+
+    @Test
+    fun `loop preview samples like applied loop at same phase`() {
         val base = overlay()
         val candidate = TextAnimationAssist.Candidate("PULSE", "FADE_OUT", 800L, 600L)
         val cycle = TextAnimationAssist.cycleMs(candidate)
         assertTrue(cycle >= 2_400L) // at least two 1200ms pulse periods + hold/outro/gap
-        val a = TextAnimationAssist.previewOverlayAt(base, candidate, 300L, 9_000L)
-        val b = TextAnimationAssist.previewOverlayAt(base, candidate, 300L + cycle, 9_000L)
-        assertEquals(
-            TextAnimEngine.compute(a, 9_000L),
-            TextAnimEngine.compute(b, 9_000L)
+        val reference = TextAnimationAssist.appliedTo(base, candidate).copy(
+            startMs = 0L, endMs = cycle,
+            animationWindowStartMs = 0L,
+            animationWindowEndMs = cycle - TextAnimationAssist.GAP_MS
         )
+        for (phase in listOf(0L, 300L, 900L, 1_800L, cycle - TextAnimationAssist.GAP_MS - 300L)) {
+            val preview = TextAnimationAssist.previewOverlayAt(base, candidate, phase, 9_000L)
+            assertEquals(
+                TextAnimEngine.compute(reference, phase),
+                TextAnimEngine.compute(preview, 9_000L)
+            )
+        }
     }
 }

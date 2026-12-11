@@ -2464,7 +2464,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // paused. Idle (no preview) = no ticking, no recomposition.
         val textAnimPreview = state.textAnimPreview
         var textAnimPreviewPhaseMs by remember { mutableLongStateOf(0L) }
-        LaunchedEffect(textAnimPreview) {
+        // Keyed on the preview TARGET only: retiming/re-picking a
+        // candidate mid-preview must not restart the loop clock
+        // (slider drags would jump the phase back to 0 every tick).
+        LaunchedEffect(textAnimPreview?.clipId, textAnimPreview?.overlayId) {
             if (textAnimPreview == null) return@LaunchedEffect
             var startFrameMs = -1L
             while (true) {

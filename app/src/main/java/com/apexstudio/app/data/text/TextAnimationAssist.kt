@@ -73,18 +73,32 @@ object TextAnimationAssist {
 
     /**
      * Fits [candidate]'s durations to a segment of [segmentMs]:
-     * intro/outro together may take at most 70% of the segment (the
-     * rest stays readable), each side keeps its slider minimum, and
-     * a "NONE" side is left alone. Pure scaling — types never change.
+     * the intro/outro spans together may take at most 70% of the
+     * segment (the rest stays readable), each side keeps its slider
+     * minimum, and a "NONE" side is left alone. A loop intro has no
+     * span — it runs the whole window and its duration only sets
+     * the period — so only the outro counts against the budget and
+     * the loop speed is never rescaled. Segments shorter than the
+     * combined minimums cannot fit at all; both sides drop to their
+     * minimums (the fastest the engine allows) instead of
+     * pretending a hold remains. Pure scaling — types never change.
      */
     fun fitToSegment(candidate: Candidate, segmentMs: Long): Candidate {
         val c = candidate.clamped()
         val segment = segmentMs.coerceAtLeast(1L)
-        val budget = (segment * 7L / 10L).coerceAtLeast(MIN_INTRO_MS + MIN_OUTRO_MS)
-        val introWanted = if (c.introType == "NONE") 0L else c.introDurationMs
+        val budget = segment * 7L / 10L
+        val introWanted = if (c.introType == "NONE" || c.isLoop) 0L else c.introDurationMs
         val outroWanted = if (c.outroType == "NONE") 0L else c.outroDurationMs
         val wanted = introWanted + outroWanted
         if (wanted <= budget) return c
+        val minimums = (if (introWanted > 0L) MIN_INTRO_MS else 0L) +
+            (if (outroWanted > 0L) MIN_OUTRO_MS else 0L)
+        if (budget <= minimums) {
+            return c.copy(
+                introDurationMs = if (introWanted > 0L) MIN_INTRO_MS else c.introDurationMs,
+                outroDurationMs = if (outroWanted > 0L) MIN_OUTRO_MS else c.outroDurationMs
+            )
+        }
         val scale = budget.toFloat() / wanted.toFloat()
         return c.copy(
             introDurationMs = if (introWanted == 0L) c.introDurationMs
@@ -190,16 +204,20 @@ object TextAnimationAssist {
         val cycle = cycleMs(c)
         val phase = ((phaseMs % cycle) + cycle) % cycle
         val windowStart = anchorTimeMs - phase
+        // With no outro the text would stay fully visible through
+        // the blank gap and snap back at the loop restart, so the
+        // preview (only the preview) fades it out across the gap.
+        val gapFade = c.outroType == "NONE"
         return overlay.copy(
             startMs = windowStart,
             endMs = windowStart + cycle,
             rangeEndExclusive = true,
             animationType = c.introType,
             animationDurationMs = c.introDurationMs,
-            outroAnimationType = c.outroType,
-            outroAnimationDurationMs = c.outroDurationMs,
+            outroAnimationType = if (gapFade) "FADE_OUT" else c.outroType,
+            outroAnimationDurationMs = if (gapFade) GAP_MS else c.outroDurationMs,
             animationWindowStartMs = windowStart,
-            animationWindowEndMs = windowStart + cycle - GAP_MS
+            animationWindowEndMs = windowStart + cycle - if (gapFade) 0L else GAP_MS
         )
     }
 

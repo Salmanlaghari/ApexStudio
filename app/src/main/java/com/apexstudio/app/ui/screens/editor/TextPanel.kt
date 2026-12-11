@@ -1381,86 +1381,86 @@ fun TextPanel(
                 // control below edits the candidate; Apply writes it.
                 val animCandidate = animPreview ?: TextAnimationAssist.candidateOf(selected)
                 val animSegmentMs = TextAnimationAssist.segmentMs(selected, timelineDurationMs)
-                val animSuggestion = remember(selected.id, selected.presetId, selected.text, animSegmentMs) {
+                val animSuggestion = remember(selected.id, selected.presetId, selected.captionStyleId, selected.text, animSegmentMs) {
                     TextAnimationAssist.suggest(selected, animSegmentMs)
                 }
                 val animOverBudget = TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs) != animCandidate
+                TextFeatureCard("Animation Assist") {
+                    Text(
+                        "Fixed-rule suggestion for this text — not AI. " +
+                            "It previews on your video first; nothing changes until you tap Apply.",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "${animSuggestion.candidate.introType} → ${animSuggestion.candidate.outroType}" +
+                            " · ${(animSuggestion.candidate.introDurationMs / 1000f).let { String.format("%.1fs", it) }}" +
+                            " in / ${(animSuggestion.candidate.outroDurationMs / 1000f).let { String.format("%.1fs", it) }} out",
+                        color = ApexThemeTokens.current.textPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        animSuggestion.reason +
+                            " · fitted to your ${String.format("%.1fs", animSegmentMs / 1000f)} text segment.",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(ApexThemeTokens.current.primary)
+                                .clickable { onAnimationAssist() }
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
+                        ) {
+                            Text(
+                                "Preview suggestion",
+                                color = ApexThemeTokens.current.bgDeep,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        if (animOverBudget) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(ApexThemeTokens.current.bgElevated)
+                                    .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        onPreviewAnimation(
+                                            TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs)
+                                        )
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    "Fit timing to segment",
+                                    color = ApexThemeTokens.current.primary,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                    if (animOverBudget) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Current in + out is long for this segment — the readable hold gets squeezed.",
+                            color = ApexThemeTokens.current.textSecondary,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(end = 4.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    item {
-                        TextFeatureCard("Animation Assist") {
-                            Text(
-                                "Fixed-rule suggestion for this text — not AI. " +
-                                    "It previews on your video first; nothing changes until you tap Apply.",
-                                color = ApexThemeTokens.current.textSecondary,
-                                fontSize = 10.sp
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                "${animSuggestion.candidate.introType} → ${animSuggestion.candidate.outroType}" +
-                                    " · ${(animSuggestion.candidate.introDurationMs / 1000f).let { String.format("%.1fs", it) }}" +
-                                    " in / ${(animSuggestion.candidate.outroDurationMs / 1000f).let { String.format("%.1fs", it) }} out",
-                                color = ApexThemeTokens.current.textPrimary,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                animSuggestion.reason +
-                                    " · fitted to your ${String.format("%.1fs", animSegmentMs / 1000f)} text segment.",
-                                color = ApexThemeTokens.current.textSecondary,
-                                fontSize = 10.sp
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(ApexThemeTokens.current.primary)
-                                        .clickable { onAnimationAssist() }
-                                        .padding(horizontal = 12.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        "Preview suggestion",
-                                        color = ApexThemeTokens.current.bgDeep,
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                                if (animOverBudget) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .background(ApexThemeTokens.current.bgElevated)
-                                            .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
-                                            .clickable {
-                                                onPreviewAnimation(
-                                                    TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs)
-                                                )
-                                            }
-                                            .padding(horizontal = 12.dp, vertical = 7.dp)
-                                    ) {
-                                        Text(
-                                            "Fit timing to segment",
-                                            color = ApexThemeTokens.current.primary,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                            if (animOverBudget) {
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    "Current in + out is long for this segment — the readable hold gets squeezed.",
-                                    color = ApexThemeTokens.current.textSecondary,
-                                    fontSize = 10.sp
-                                )
-                            }
-                        }
-                    }
+
                     item {
                         TextFeatureCard("Preview & Intro") {
                         if (enableAnimationPreview) {
@@ -1644,7 +1644,11 @@ fun TextPanel(
                             )
                         )
                         Text(
-                            String.format("%.1fs", animCandidate.introDurationMs / 1000f),
+                            String.format(
+                                "%.1fs",
+                                (if (animCandidate.isLoop) TextAnimationAssist.loopPeriodMs(animCandidate)
+                                else animCandidate.introDurationMs) / 1000f
+                            ),
                             color = ApexThemeTokens.current.primary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,

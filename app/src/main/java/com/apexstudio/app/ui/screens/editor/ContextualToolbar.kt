@@ -238,6 +238,8 @@ fun ContextualBottomToolbar(
     // Animated Banners pack (204 templates) — direct entry, not buried
     // inside Text > Templates.
     onBanners: () -> Unit = onText,
+    onTextDuration: (Long?) -> Unit = {},
+    onStickerDuration: (Long?) -> Unit = {},
     onScopes: () -> Unit,
     onBgRemover: () -> Unit,
     // Collapse (deselect)
@@ -383,6 +385,7 @@ fun ContextualBottomToolbar(
     var showOverlayChoices by remember { mutableStateOf(false) }
     var showToolbarNotes by remember { mutableStateOf(false) }
     var showMoreTools by remember { mutableStateOf(false) }
+    var durationDialogTarget by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(referenceToolMode) {
         if (referenceToolMode) showMoreTools = false
     }
@@ -464,6 +467,43 @@ fun ContextualBottomToolbar(
     check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
     check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
 
+    if (durationDialogTarget != null) {
+        // Plain duration choices; full video only when the user
+        // explicitly picks it (new text defaults to a short window).
+        AlertDialog(
+            onDismissRequest = { durationDialogTarget = null },
+            title = { Text("How long should this stay on screen?") },
+            text = {
+                Column {
+                    listOf(
+                        "3 seconds" to 3_000L, "5 seconds" to 5_000L,
+                        "10 seconds" to 10_000L, "Full video" to null
+                    ).forEach { (label, durationMs) ->
+                        Text(
+                            label,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                val target = durationDialogTarget
+                                durationDialogTarget = null
+                                if (target == "sticker") onStickerDuration(durationMs)
+                                else onTextDuration(durationMs)
+                            }.padding(vertical = 12.dp)
+                        )
+                    }
+                    Text(
+                        "Tip: drag the edges of the text bar on the timeline for any length.",
+                        fontSize = 12.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Text(
+                    "Cancel",
+                    modifier = Modifier.clickable { durationDialogTarget = null }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+        )
+    }
     if (showOverlayChoices) {
         AlertDialog(
             onDismissRequest = { showOverlayChoices = false },
@@ -670,6 +710,7 @@ fun ContextualBottomToolbar(
             // and bubble items are text overlays, so they share this
             // complete bar.
             add(CtxToolItem("Edit Text", Icons.Default.TextFields, tint = Color(0xFFA855F7), onClick = { onEditTextTab("EDIT") }))
+            add(CtxToolItem("Duration", Icons.Default.Timer, tint = Color(0xFFA855F7), onClick = { durationDialogTarget = "text" }))
             add(CtxToolItem("Styles", Icons.Default.Palette, tint = Color(0xFFA855F7), onClick = { onEditTextTab("STYLES") }))
             add(CtxToolItem("Animation", Icons.Default.Layers, tint = Color(0xFFA855F7), onClick = { onEditTextTab("ANIMATION") }))
             add(CtxToolItem("Bubble", Icons.Default.ChatBubbleOutline, tint = Color(0xFFA855F7), onClick = { onEditTextTab("BUBBLES") }))
@@ -697,6 +738,7 @@ fun ContextualBottomToolbar(
             // mask like the canvas chip. Crop stays on the canvas
             // floating bar (it needs the on-canvas crop editor).
             CtxToolItem("Edit", Icons.Default.EmojiEmotions, tint = Color(0xFFEC4899), onClick = onStickers),
+            CtxToolItem("Duration", Icons.Default.Timer, tint = Color(0xFFEC4899), onClick = { durationDialogTarget = "sticker" }),
             CtxToolItem(stickerCutoutLabel, Icons.Default.ContentCut, tint = Color(0xFFEC4899), onClick = onCycleStickerCutout),
             // Round-2: sticker keyframe add lives here now that the
             // lane's "+" chip is gone.
@@ -1664,6 +1706,8 @@ fun EditorBottomToolbarSection(
         onEditPack = { vm.openEditPackPanel() },
         onMegaPack = { vm.openMegaPackPanel() },
         onBanners = { vm.openTextPanel("BANNERS") },
+        onTextDuration = { vm.setSelectedTextOverlayDuration(it) },
+        onStickerDuration = { vm.setSelectedStickerDuration(it) },
         onScopes = { vm.openColorScopesPanel() },
         onBgRemover = { vm.openBgRemoverPanel() },
         // PR-G: per-clip Background replace panel (selected video clip).

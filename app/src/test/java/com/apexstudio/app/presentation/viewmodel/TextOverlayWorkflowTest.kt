@@ -39,6 +39,35 @@ class TextOverlayWorkflowTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun newTextDefaultsToShortWindowNotFullVideo() {
+        // Prince (11 Dec): new text spanned 0:00-5:36 by default.
+        val clip = MediaClip(
+            id = "main", name = "Main video", uri = "file:///main.mp4",
+            durationMs = 336_000L, trimEndMs = 336_000L, type = ClipType.VIDEO
+        )
+        val vm = EditorViewModel().apply {
+            _state.update { it.copy(
+                project = Project("p", "P", 336_000L, clips = listOf(clip)),
+                selectedClipId = clip.id, durationMs = 336_000L
+            ) }
+        }
+        vm.addTextOverlay(clip.id, text = "Mentioned")
+        var overlay = vm.state.value.project!!.clips.single().textOverlays.single()
+        assertEquals(0L, overlay.startMs)
+        assertEquals(4_000L, overlay.endMs)
+
+        vm.setSelectedTextOverlayDuration(10_000L)
+        overlay = vm.state.value.project!!.clips.single().textOverlays.single()
+        assertEquals(10_000L, overlay.endMs - overlay.startMs)
+
+        // Full video only as an explicit choice.
+        vm.setSelectedTextOverlayDuration(null)
+        overlay = vm.state.value.project!!.clips.single().textOverlays.single()
+        assertEquals(0L, overlay.startMs)
+        assertEquals(336_000L, overlay.endMs)
+    }
+
+    @Test
     fun createEditStyleMoveFeedsPreviewAndTimelineFromTheSameOverlay() {
         val clip = MediaClip(
             id = "main",

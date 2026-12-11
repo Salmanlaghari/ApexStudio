@@ -48,6 +48,9 @@ fun EditorViewModel.closeStickerPanel() = _state.update { it.copy(stickerPanelOp
 
 fun EditorViewModel.addStickerOverlay(symbolOrUri: String, category: String, name: String) {
     if (_state.value.project == null || symbolOrUri.isBlank()) return
+    val (startMs, endMs) = defaultOverlayWindow(
+        livePlayheadMs(), 0L, _state.value.durationMs.coerceAtLeast(1L)
+    )
     pushUndo()
     val newSticker = StickerOverlay(
         symbolOrUri = symbolOrUri,
@@ -56,7 +59,9 @@ fun EditorViewModel.addStickerOverlay(symbolOrUri: String, category: String, nam
         x = 0.5f,
         y = 0.5f,
         sizeScale = 1f,
-        opacity = 1f
+        opacity = 1f,
+        startMs = startMs,
+        endMs = endMs
     )
     _state.update { st ->
         val proj = st.project ?: return@update st
@@ -200,17 +205,103 @@ private fun resolveTextOverlayOwner(clips: List<MediaClip>, clipId: String?, ove
     return null
 }
 
+/** Default on-screen time for a newly added text/sticker (Prince,
+ *  11 Dec: new text must NOT span the whole video by default). */
+internal const val NEW_OVERLAY_DEFAULT_DURATION_MS = 4_000L
+
+/** Window of [durationMs] starting at [playheadMs], clamped inside
+ *  [rangeStartMs]..[rangeEndMs]; near the end the start shifts back
+ *  so the full duration fits when the range allows it. */
+internal fun defaultOverlayWindow(
+    playheadMs: Long, rangeStartMs: Long, rangeEndMs: Long,
+    durationMs: Long = NEW_OVERLAY_DEFAULT_DURATION_MS
+): Pair<Long, Long> {
+    val end = rangeEndMs.coerceAtLeast(rangeStartMs + 1L)
+    var start = playheadMs.coerceIn(rangeStartMs, end - 1L)
+    if (start + durationMs > end) start = (end - durationMs).coerceAtLeast(rangeStartMs)
+    return start to minOf(start + durationMs, end)
+}
+
 fun EditorViewModel.addTextOverlay(clipId: String, text: String = "Text", x: Float = 0.5f, y: Float = 0.35f) {
     val owner = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val (placedX, placedY) = suggestedTextOverlayAnchor(owner.textOverlays, x, y)
+    // Short window at the playhead, never the whole video; the user
+    // extends it with the timeline edge handles or Duration choices.
+    val clipStart = owner.timelineOffsetMs.coerceAtLeast(0L)
+    val (startMs, endMs) = defaultOverlayWindow(
+        livePlayheadMs(), clipStart,
+        clipStart + owner.effectiveDurationMs().coerceAtLeast(1L)
+    )
     pushUndo()
     val overlay = com.apexstudio.app.domain.model.TextOverlay.of(
-        text = text, x = placedX, y = placedY
+        text = text, x = placedX, y = placedY, startMs = startMs, endMs = endMs
     )
     updateClip(clipId) { it.copy(textOverlays = it.textOverlays + overlay) }
     _state.update { it.copy(selectedTextOverlayId = overlay.id) }
 }
 
+
+/** Plain duration choices for the selected text/banner/bubble:
+ *  [durationMs] null = full owner clip (explicit user choice only);
+ *  otherwise the window keeps its start and lasts that long,
+ *  shifting back inside the clip when needed. */
+fun EditorViewModel.setSelectedTextOverlayDuration(durationMs: Long?) {
+    val state = _state.value
+    val overlayId = state.selectedTextOverlayId ?: return
+    val owners = state.project?.clips?.filter { c ->
+        c.textOverlays.any { it.id == overlayId }
+    }.orEmpty()
+    val owner = owners.firstOrNull() ?: return
+    // Project text layers span several clips: the window range is
+    // the union of every owner clip, not just the first (Kilo #434).
+    val clipStart = owners.minOf { it.timelineOffsetMs.coerceAtLeast(0L) }
+    val clipEnd = owners.maxOf {
+        it.timelineOffsetMs.coerceAtLeast(0L) + it.effectiveDurationMs().coerceAtLeast(1L)
+    }
+    pushUndo()
+    updateTextOverlay(owner.id, overlayId) { ov ->
+        if (durationMs == null) {
+            ov.copy(startMs = clipStart, endMs = clipEnd)
+        } else {
+            val (s, e) = defaultOverlayWindow(ov.startMs, clipStart, clipEnd, durationMs)
+            ov.copy(startMs = s, endMs = e)
+        }
+    }
+}
+
+/** Same plain duration choices for the selected sticker. */
+fun EditorViewModel.setSelectedStickerDuration(durationMs: Long?) {
+    val state = _state.value
+    val stickerId = state.selectedStickerId ?: return
+    val project = state.project ?: return
+    val owners = project.clips.filter { c -> c.stickers.any { it.id == stickerId } }
+    val isProjectSticker = project.stickers.any { it.id == stickerId }
+    if (owners.isEmpty() && !isProjectSticker) return
+    val rangeStart = if (owners.isEmpty()) 0L
+        else owners.minOf { it.timelineOffsetMs.coerceAtLeast(0L) }
+    val rangeEnd = if (owners.isEmpty()) state.durationMs.coerceAtLeast(1L)
+        else owners.maxOf {
+            it.timelineOffsetMs.coerceAtLeast(0L) + it.effectiveDurationMs().coerceAtLeast(1L)
+        }
+    pushUndo()
+    _state.update { st ->
+        val p = st.project ?: return@update st
+        fun window(startMs: Long): Pair<Long, Long> =
+            if (durationMs == null) rangeStart to rangeEnd
+            else defaultOverlayWindow(startMs, rangeStart, rangeEnd, durationMs)
+        st.copy(project = p.copy(
+            stickers = p.stickers.map {
+                if (it.id == stickerId) window(it.startMs).let { (s, e) -> it.copy(startMs = s, endMs = e) } else it
+            },
+            clips = p.clips.map { clip ->
+                clip.copy(stickers = clip.stickers.map {
+                    if (it.id == stickerId) window(it.startMs).let { (s, e) -> it.copy(startMs = s, endMs = e) } else it
+                })
+            }
+        ))
+    }
+    persistProject(refreshLegacyTextStickerFields = true)
+}
 
 fun EditorViewModel.setTextOverlayAnimation(clipId: String, overlayId: String, animationType: String, durationMs: Long = 800L) =
     updateTextOverlay(clipId, overlayId) { it.copy(animationType = animationType, animationDurationMs = durationMs) }
@@ -957,6 +1048,11 @@ fun EditorViewModel.addStickerAsset(assetPath: String, name: String, category: S
     } ?: project.clips.firstOrNull {
         it.type == com.apexstudio.app.domain.model.ClipType.VIDEO && it.trackIndex == 0
     } ?: return
+    val clipStart = targetClip.timelineOffsetMs.coerceAtLeast(0L)
+    val (startMs, endMs) = defaultOverlayWindow(
+        livePlayheadMs(), clipStart,
+        clipStart + targetClip.effectiveDurationMs().coerceAtLeast(1L)
+    )
     pushUndo()
     val newSticker = StickerOverlay(
         symbolOrUri = "",
@@ -966,7 +1062,9 @@ fun EditorViewModel.addStickerAsset(assetPath: String, name: String, category: S
         x = 0.5f,
         y = 0.5f,
         sizeScale = 1f,
-        opacity = 1f
+        opacity = 1f,
+        startMs = startMs,
+        endMs = endMs
     )
     _state.update { st ->
         val proj = st.project ?: return@update st

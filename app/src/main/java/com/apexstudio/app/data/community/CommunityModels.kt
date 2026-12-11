@@ -127,6 +127,12 @@ object CommunityBrowse {
         val q = query.trim().lowercase()
         return items
             .filter { it.authorId !in blockedAuthorIds }
+            // TEMPLATES is the umbrella chip: every community item is a
+            // preset/template, and no upload path produces the TEMPLATES
+            // category itself (CommunityCategory.of maps presets to
+            // EFFECTS/COLOUR/TEXT/...), so an exact match would make the
+            // Templates chip permanently empty. All other chips filter
+            // exactly. Pinned by CommunityBrowseTest.
             .filter { category == null || category == CommunityCategory.TEMPLATES ||
                 it.communityCategory == category }
             .filter { q.isEmpty() || it.title.lowercase().contains(q) ||
@@ -142,12 +148,16 @@ object CommunityLoadErrors {
             "Could not load Community. Check your internet and tap Retry."
         "PERMISSION_DENIED", "UNAUTHENTICATED" ->
             "Could not load Community — sign-in problem. Tap Retry; if it keeps happening, reopen the app."
+        "FAILED_PRECONDITION" ->
+            "Community is still setting up on the server. Tap Retry in a few minutes."
         else ->
             "Could not load Community. Tap Retry in a moment."
     }
 
+    // Sign-in can fail for network or server-config reasons; do not
+    // blame only the user's internet.
     const val CONNECT_FAILED =
-        "Could not connect to Community. Check your internet and tap Retry."
+        "Could not connect to Community. Tap Retry; if it keeps happening, check your internet and reopen the app."
 }
 
 interface CommunityRepository {

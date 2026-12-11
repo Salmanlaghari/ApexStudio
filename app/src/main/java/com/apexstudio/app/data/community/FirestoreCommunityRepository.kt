@@ -1,5 +1,7 @@
 package com.apexstudio.app.data.community
 
+import android.util.Log
+
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -83,7 +85,8 @@ class FirestoreCommunityRepository(
             // (FAILED_PRECONDITION). That is exactly why Browse showed
             // "Nothing here yet" on 11 Dec 2026 while an APPROVED item
             // existed. Newest-first sorting happens on the device in
-            // CommunityBrowse.filterAndSort.
+            // CommunityBrowse.filterAndSort. Limit 200 (was 100) because
+            // category/search filtering now happens on the device.
             db.collection(ITEMS)
                 .whereEqualTo("status", CommunityStatus.APPROVED.name)
                 .limit(200)
@@ -195,11 +198,19 @@ class FirestoreCommunityRepository(
     }
 
     override suspend fun likedIds(): Set<String> {
+        // Non-critical decoration (filled hearts): a failure must not
+        // block Browse, unlike browse()/myUploads() errors. Logged so
+        // it is diagnosable instead of silent.
         val me = uid() ?: return emptySet()
-        val snapshot = runCatching {
-            db.collection(LIKES).whereEqualTo("userId", me).limit(500).get().await()
-        }.getOrNull() ?: return emptySet()
-        return snapshot.documents.mapNotNull { it.getString("itemId") }.toSet()
+        return try {
+            val snapshot = db.collection(LIKES).whereEqualTo("userId", me).limit(500).get().await()
+            snapshot.documents.mapNotNull { it.getString("itemId") }.toSet()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Community", "likedIds load failed", e)
+            emptySet()
+        }
     }
 
     override suspend fun report(report: CommunityReport): CommunityResult {

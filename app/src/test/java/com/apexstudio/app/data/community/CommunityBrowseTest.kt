@@ -71,6 +71,21 @@ class CommunityBrowseTest {
         )
     }
 
+    @Test fun templatesChipIsUmbrellaForAllPresetTypes() {
+        // No upload path creates TEMPLATES-category items (see
+        // CommunityBrowse), so the Templates chip shows every preset
+        // type instead of being permanently empty.
+        val items = listOf(
+            item("colour", CommunityCategory.COLOUR),
+            item("fx", CommunityCategory.EFFECTS)
+        )
+        assertEquals(
+            setOf("colour", "fx"),
+            CommunityBrowse.filterAndSort(items, CommunityCategory.TEMPLATES, "", emptySet())
+                .map { it.id }.toSet()
+        )
+    }
+
     @Test fun loadErrorsArePlainLanguageAndNeverEmptyState() {
         // Every failure maps to a retry-able message, distinct from the
         // true-empty "Nothing here yet" state.

@@ -78,6 +78,8 @@ import com.apexstudio.app.data.megapack.MegaPreset
 import com.apexstudio.app.data.megapack.MegaPresetIO
 import com.apexstudio.app.data.megapack.UserPresetRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -113,16 +115,22 @@ fun CommunityScreen(onBack: () -> Unit) {
 
     LaunchedEffect(category, query, refreshKey) {
         loading = true
-        // A failed load is an error with Retry — never a fake empty list.
-        when (val r = repo.browse(category, query)) {
-            is CommunityLoadResult.Ok -> { items = r.items; browseError = null }
-            is CommunityLoadResult.Error -> { items = emptyList(); browseError = r.message }
+        // Independent loads in parallel. A failed load is an error with
+        // Retry — never a fake empty list.
+        coroutineScope {
+            val browseDeferred = async { repo.browse(category, query) }
+            val mineDeferred = async { repo.myUploads() }
+            val likedDeferred = async { repo.likedIds() }
+            when (val r = browseDeferred.await()) {
+                is CommunityLoadResult.Ok -> { items = r.items; browseError = null }
+                is CommunityLoadResult.Error -> { items = emptyList(); browseError = r.message }
+            }
+            when (val r = mineDeferred.await()) {
+                is CommunityLoadResult.Ok -> { mine = r.items; mineError = null }
+                is CommunityLoadResult.Error -> { mine = emptyList(); mineError = r.message }
+            }
+            liked = likedDeferred.await()
         }
-        when (val r = repo.myUploads()) {
-            is CommunityLoadResult.Ok -> { mine = r.items; mineError = null }
-            is CommunityLoadResult.Error -> { mine = emptyList(); mineError = r.message }
-        }
-        liked = repo.likedIds()
         loading = false
     }
 

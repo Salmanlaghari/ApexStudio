@@ -694,7 +694,6 @@ object MegaPack {
         return presets.filter {
             it.name.lowercase(java.util.Locale.ROOT).contains(q) ||
                 it.description.lowercase(java.util.Locale.ROOT).contains(q) ||
-                it.group.lowercase(java.util.Locale.ROOT).contains(q) ||
                 CcPack.groupOf(it).lowercase(java.util.Locale.ROOT).contains(q) ||
                 it.category.label.lowercase(java.util.Locale.ROOT).contains(q)
         }

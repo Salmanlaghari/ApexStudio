@@ -127,8 +127,9 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
     // browsed by plain-language group so 128 looks stay findable.
     val ccs = remember { MegaPack.byCategory(MegaCategory.CCS) }
     ColourSectionTitle("Colour grades (${ccs.size})")
+    val ccsByGroup = remember(ccs) { ccs.groupBy { CcPack.groupOf(it) } }
     CcPack.groupsIn(ccs).forEach { group ->
-        val groupCcs = ccs.filter { CcPack.groupOf(it) == group }
+        val groupCcs = ccsByGroup[group].orEmpty()
         ColourSectionTitle("$group (${groupCcs.size})")
         groupCcs.chunked(4).forEach { row ->
         Row(

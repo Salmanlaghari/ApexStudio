@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -113,13 +114,8 @@ fun TimelineAdjustmentLane(
             .background(Color(0xFF1B1035))
             .semantics { contentDescription = "Adjustment lane" }
     ) {
-        Text(
-            text = "ADJUSTMENT",
-            color = Color(0xFFB79CFF),
-            fontSize = 8.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 2.dp)
-        )
+        // CapCut: no lane header text — each block carries its own
+        // icon + name, so the lane reads at a glance.
         layers.forEachIndexed { index, layer ->
             val row = rowIndices.getOrElse(index) { 0 }
             AdjustmentLayerBlock(
@@ -300,10 +296,16 @@ private fun AdjustmentLayerBlock(
         contentAlignment = Alignment.CenterStart
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.Tune,
+                contentDescription = null,
+                tint = Color(0xFFD6C2FF),
+                modifier = Modifier.size(12.dp).padding(end = 4.dp)
+            )
             Text(
                 text = layer.name,
                 color = Color.White,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 modifier = Modifier.weight(1f, fill = false)

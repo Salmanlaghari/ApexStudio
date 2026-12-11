@@ -238,6 +238,7 @@ fun ContextualBottomToolbar(
     // Animated Banners pack (204 templates) — direct entry, not buried
     // inside Text > Templates.
     onBanners: () -> Unit = onText,
+    onTextDuration: (Long?) -> Unit = {},
     onScopes: () -> Unit,
     onBgRemover: () -> Unit,
     // Collapse (deselect)
@@ -383,6 +384,7 @@ fun ContextualBottomToolbar(
     var showOverlayChoices by remember { mutableStateOf(false) }
     var showToolbarNotes by remember { mutableStateOf(false) }
     var showMoreTools by remember { mutableStateOf(false) }
+    var textDurationDialogOpen by remember { mutableStateOf(false) }
     LaunchedEffect(referenceToolMode) {
         if (referenceToolMode) showMoreTools = false
     }
@@ -464,6 +466,41 @@ fun ContextualBottomToolbar(
     check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
     check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
 
+    if (textDurationDialogOpen) {
+        // Plain duration choices; full video only when the user
+        // explicitly picks it (new text defaults to a short window).
+        AlertDialog(
+            onDismissRequest = { textDurationDialogOpen = false },
+            title = { Text("How long should this text stay?") },
+            text = {
+                Column {
+                    listOf(
+                        "3 seconds" to 3_000L, "5 seconds" to 5_000L,
+                        "10 seconds" to 10_000L, "Full video" to null
+                    ).forEach { (label, durationMs) ->
+                        Text(
+                            label,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                textDurationDialogOpen = false
+                                onTextDuration(durationMs)
+                            }.padding(vertical = 12.dp)
+                        )
+                    }
+                    Text(
+                        "Tip: drag the edges of the text bar on the timeline for any length.",
+                        fontSize = 12.sp
+                    )
+                }
+            },
+            confirmButton = {
+                Text(
+                    "Cancel",
+                    modifier = Modifier.clickable { textDurationDialogOpen = false }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+            }
+        )
+    }
     if (showOverlayChoices) {
         AlertDialog(
             onDismissRequest = { showOverlayChoices = false },
@@ -670,6 +707,7 @@ fun ContextualBottomToolbar(
             // and bubble items are text overlays, so they share this
             // complete bar.
             add(CtxToolItem("Edit Text", Icons.Default.TextFields, tint = Color(0xFFA855F7), onClick = { onEditTextTab("EDIT") }))
+            add(CtxToolItem("Duration", Icons.Default.Timer, tint = Color(0xFFA855F7), onClick = { textDurationDialogOpen = true }))
             add(CtxToolItem("Styles", Icons.Default.Palette, tint = Color(0xFFA855F7), onClick = { onEditTextTab("STYLES") }))
             add(CtxToolItem("Animation", Icons.Default.Layers, tint = Color(0xFFA855F7), onClick = { onEditTextTab("ANIMATION") }))
             add(CtxToolItem("Bubble", Icons.Default.ChatBubbleOutline, tint = Color(0xFFA855F7), onClick = { onEditTextTab("BUBBLES") }))
@@ -1664,6 +1702,7 @@ fun EditorBottomToolbarSection(
         onEditPack = { vm.openEditPackPanel() },
         onMegaPack = { vm.openMegaPackPanel() },
         onBanners = { vm.openTextPanel("BANNERS") },
+        onTextDuration = { vm.setSelectedTextOverlayDuration(it) },
         onScopes = { vm.openColorScopesPanel() },
         onBgRemover = { vm.openBgRemoverPanel() },
         // PR-G: per-clip Background replace panel (selected video clip).

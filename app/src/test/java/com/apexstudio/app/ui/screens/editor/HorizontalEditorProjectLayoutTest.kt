@@ -165,13 +165,18 @@ class HorizontalEditorProjectLayoutTest {
         val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue("Landscape preview should be full-width and 16:9, not stretched: $preview",
             preview.width >= root.width * 0.88f && kotlin.math.abs(preview.width / preview.height - 16f / 9f) < 0.12f)
-        assertTrue("Playback must follow the preview without a large blank pane: preview=$preview playback=$playback",
-            playback.top >= preview.bottom && playback.top - preview.bottom < 36f)
+        // Prince (11 Dec): dead space must not sit below the clip.
+        // Leftover height goes to the preview pane; the timeline pane
+        // wraps its compact content and tools stay at the bottom.
+        assertTrue("Playback follows the preview pane: preview=$preview playback=$playback",
+            playback.top >= preview.bottom)
+        assertTrue("Timeline pane stays compact, not half the screen: timeline=$timeline root=$root",
+            timeline.height < root.height * 0.45f)
         assertTrue("Timeline card must follow playback: playback=$playback timeline=$timeline", timeline.top >= playback.bottom)
         assertTrue("The primary tool row must stay inside the screen: edit=$editTools root=$root",
             editTools.bottom <= root.bottom)
 
-        listOf("Trim", "Split", "Text", "Music", "More").forEach { label ->
+        listOf("Trim", "Split", "Text", "Mega Pack", "Colour", "More").forEach { label ->
             compose.onNodeWithText(label).assertIsDisplayed()
             compose.onNodeWithContentDescription(label).assertIsDisplayed()
         }

@@ -116,6 +116,7 @@ class ScreenshotEditorCompositionTest {
         // T3: More sits on the primary bar — back out of the clip bar first.
         compose.onNodeWithContentDescription("Deselect").performClick()
         compose.onNodeWithText("More").assertIsDisplayed().performClick()
-        compose.onNodeWithText("SFX").assertIsDisplayed()
+        compose.onNodeWithText("Mega Pack").assertIsDisplayed()
+        compose.onNodeWithText("SFX").performScrollTo().assertIsDisplayed()
     }
 }

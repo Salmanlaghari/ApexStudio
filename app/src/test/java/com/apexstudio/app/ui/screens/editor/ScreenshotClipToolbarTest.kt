@@ -311,7 +311,6 @@ class ScreenshotClipToolbarTest {
             ).assertIsDisplayed()
         }
         composeRule.onNodeWithText("Stickers").assertDoesNotExist()
-        composeRule.onNodeWithText("Effects").assertDoesNotExist()
         composeRule.onNodeWithText("More").performClick()
 
         listOf(

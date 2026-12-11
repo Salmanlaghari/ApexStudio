@@ -77,11 +77,11 @@ class PhaseZeroToolbarTest {
             testToolbar(ToolbarSelectionKind.NONE, calls)
         }
 
-        listOf("Text", "FX", "Captions").forEach { label ->
+        listOf("Text", "FX", "Mega Pack").forEach { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
         }
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
-        listOf("Stickers", "Filters", "Music", "Project tools", "Canvas").forEach { label ->
+        listOf("Captions", "Stickers", "Filters", "Music", "Project tools", "Canvas").forEach { label ->
             composeRule.onNodeWithText(label).performScrollTo().performClick()
         }
 
@@ -193,7 +193,7 @@ class PhaseZeroToolbarTest {
     @Test fun approvedPrimaryDockAndOverlayChoicesDispatchRealRoutes() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(ToolbarSelectionKind.NONE, calls) }
-        listOf("Media", "Audio", "FX", "Captions").forEach {
+        listOf("Media", "Audio", "FX", "Mega Pack").forEach {
             composeRule.onNodeWithText(it).assertIsDisplayed().performClick()
         }
         composeRule.onNodeWithText("Overlay").assertIsDisplayed().performClick()
@@ -202,7 +202,7 @@ class PhaseZeroToolbarTest {
         composeRule.onNodeWithText("Video").performClick()
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Filters").performScrollTo().performClick()
-        listOf("media", "device-audio", "effects", "captions", "filters", "add-image", "add-video").forEach {
+        listOf("media", "device-audio", "effects", "mega-pack", "filters", "add-image", "add-video").forEach {
             assertEquals(it, 1, calls[it] ?: 0)
         }
     }
@@ -352,6 +352,9 @@ class PhaseZeroToolbarTest {
             onAutoClip = { count("auto-clip") },
             onHistory = { count("history") },
             onEditPack = { count("edit-pack") },
+            onMegaPack = { count("mega-pack") },
+            onBanners = { count("banners") },
+            onColorWorkspace = { count("colour") },
             onScopes = { count("scopes") },
             onBgRemover = { count("bg-remover") },
             onCollapse = { count("collapse"); deselectAction() },

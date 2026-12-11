@@ -75,7 +75,7 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                         content = preview
                     )
                     Column(
-                        Modifier.fillMaxWidth().wrapContentHeight().testTag("horizontal-project-timeline-pane"),
+                        Modifier.fillMaxWidth().weight(1f, fill = false).testTag("horizontal-project-timeline-pane"),
                         content = { timeline(false) }
                     )
                 }

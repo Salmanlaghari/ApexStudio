@@ -87,7 +87,21 @@ fun ApexRoot() {
                         onBack = { overlay = if (packsReturnToSettings) Overlay.Settings else null }
                     )
                     is Overlay.Community -> CommunityScreen(
-                        onBack = { overlay = null }
+                        onBack = { overlay = null },
+                        onUseDownloaded = {
+                            // Downloaded preset must land somewhere
+                            // visible (Prince, 11 Dec 2026): straight
+                            // to the editor with Mega Pack open, or to
+                            // the new-project picker if no project yet.
+                            overlay = null
+                            if (projectId != null) {
+                                editorEntryWorkspace = "community-download"
+                                currentTab = "edit"
+                            } else {
+                                currentTab = "home"
+                                createRequest++
+                            }
+                        }
                     )
                     is Overlay.ShortTemplates -> ShortsTemplatesScreen(
                         onBack = { overlay = null },

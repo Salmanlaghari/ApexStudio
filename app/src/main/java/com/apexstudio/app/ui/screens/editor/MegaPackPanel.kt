@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
 
+import com.apexstudio.app.presentation.viewmodel.splitClip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image
@@ -105,6 +106,7 @@ fun MegaPackPanel(
     onPreview: (MegaPreset) -> String? = { null },
     onApplyPreview: () -> String? = { null },
     onCancelPreview: () -> Unit = {},
+    onSplitHere: () -> String? = { null },
     externalNote: String? = null,
     // Sample still every tile thumbnail is rendered on: the selected
     // clip's frame (or the bundled portrait). Null while it loads —
@@ -146,7 +148,7 @@ fun MegaPackPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 560.dp)
+            .heightIn(max = 460.dp)
             .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
@@ -318,6 +320,39 @@ fun MegaPackPanel(
             }
 
             Spacer(Modifier.height(8.dp))
+
+            // Transition guidance is not a dead end: one tap splits
+            // the video at the playhead so a transition can land.
+            val splitGuidance = lastResult?.second?.first
+                ?.takeIf { it == com.apexstudio.app.presentation.viewmodel.TRANSITION_NEEDS_SPLIT_MESSAGE }
+            if (splitGuidance != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(ApexPalette.BgElevated)
+                        .padding(12.dp)
+                ) {
+                    Text(splitGuidance, color = ApexPalette.TextPrimary, fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "✂ Split video at playhead",
+                        color = ApexPalette.NeonCyan, fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                val note = onSplitHere()
+                                lastResult = if (note == null) null
+                                    else (lastResult!!.first to (note to false))
+                            }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                    )
+                    Text(
+                        "Split ke baad transition tile dobara tap karo.",
+                        color = ApexPalette.TextSecondary, fontSize = 12.sp
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
 
             if (visible.isEmpty()) {
                 Text(
@@ -694,7 +729,18 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                         else -> vm.applyMegaPreview()
                     }
                 },
-                onCancelPreview = { vm.cancelMegaPreview() }
+                onCancelPreview = { vm.cancelMegaPreview() },
+                onSplitHere = {
+                    val clip = selectedClip
+                    val playhead = vm.livePlayheadMs()
+                    when {
+                        clip == null -> "Pehle ek video clip select karo"
+                        playhead <= clip.timelineOffsetMs + 300L ||
+                            playhead >= clip.timelineOffsetMs + clip.effectiveDurationMs() - 300L ->
+                            "Playhead ko video ke darmiyan le jao, phir Split karo"
+                        else -> { vm.splitClip(clip.id, playhead); null }
+                    }
+                }
             )
         }
     }

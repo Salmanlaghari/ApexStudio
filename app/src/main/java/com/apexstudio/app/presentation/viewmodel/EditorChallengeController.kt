@@ -28,7 +28,12 @@ internal fun EditorViewModel.applyLocalChallenge(projectId: String, original: Me
         original.type != ClipType.VIDEO || original.trackIndex != 0 || original.uri.isBlank() || original.durationMs <= 0L || original.trimStartMs < 0L ||
         original.trimEndMs <= original.trimStartMs || original.trimEndMs > original.durationMs) return@synchronized false
     pushUndo()
-    val title = TextOverlay.of(text = tag, x = 0.5f, y = 0.8f)
+    val clipStart = original.timelineOffsetMs.coerceAtLeast(0L)
+    val (startMs, endMs) = defaultOverlayWindow(
+        livePlayheadMs(), clipStart,
+        clipStart + original.effectiveDurationMs().coerceAtLeast(1L)
+    )
+    val title = TextOverlay.of(text = tag, x = 0.5f, y = 0.8f, startMs = startMs, endMs = endMs)
     updateClip(original.id) { it.copy(textOverlays = it.textOverlays + title) }
     _state.update { it.copy(selectedTextOverlayId = title.id, selectedStickerId = null) }
     true

@@ -22,7 +22,12 @@ fun EditorViewModel.applyProjectVideoTextTemplate(
     val target = validatedVideoPresetTarget(
         projectId, expectedClip, requireSelectedClip = !allowUnselectedMainTrackTarget,
     ) ?: return@synchronized false
-    val overlay = template.createTextOverlay()
+    val clipStart = target.timelineOffsetMs.coerceAtLeast(0L)
+    val (startMs, endMs) = defaultOverlayWindow(
+        livePlayheadMs(), clipStart,
+        clipStart + target.effectiveDurationMs().coerceAtLeast(1L)
+    )
+    val overlay = template.createTextOverlay().copy(startMs = startMs, endMs = endMs)
 
     pushUndo()
     updateClip(target.id) { clip -> clip.copy(textOverlays = clip.textOverlays + overlay) }
@@ -42,7 +47,12 @@ fun EditorViewModel.applyProjectVideoTextMotion(
         projectId, expectedClip, requireSelectedClip = !allowUnselectedMainTrackTarget,
     ) ?: return@synchronized false
     val title = ProjectVideoPresets.textTemplate("title-bold") ?: return@synchronized false
-    val overlay = title.createTextOverlay(motion)
+    val clipStart = target.timelineOffsetMs.coerceAtLeast(0L)
+    val (startMs, endMs) = defaultOverlayWindow(
+        livePlayheadMs(), clipStart,
+        clipStart + target.effectiveDurationMs().coerceAtLeast(1L)
+    )
+    val overlay = title.createTextOverlay(motion).copy(startMs = startMs, endMs = endMs)
 
     pushUndo()
     updateClip(target.id) { clip -> clip.copy(textOverlays = clip.textOverlays + overlay) }

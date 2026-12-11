@@ -27,6 +27,7 @@ import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import com.apexstudio.app.domain.model.timeline.updateSharedKeyframeTrack
 import com.apexstudio.app.domain.model.timeline.updateSharedTextItem
 import com.apexstudio.app.domain.model.timeline.animationTransformAt
+import com.apexstudio.app.ui.components.hasSyntheticDuration
 /**
  * Minimum interval between [EditorState] position mirrors. The live
  * playhead ([EditorViewModel.playerPositionFlow]) still ticks at ~30Hz,
@@ -1089,7 +1090,7 @@ fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
     // durationMs with the span so the trimEndMs <= durationMs
     // invariant every other consumer relies on is preserved. Video
     // clips keep the hard source bounds.
-    val synthetic = source.type == ClipType.IMAGE
+    val synthetic = source.hasSyntheticDuration()
     var rawStart = startMs
     var rawEnd = endMs
     if (synthetic) {

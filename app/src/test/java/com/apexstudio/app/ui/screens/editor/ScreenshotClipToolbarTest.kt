@@ -85,9 +85,7 @@ class ScreenshotClipToolbarTest {
             "Speed" to "speed",
             "Volume" to "volume"
         ).forEach { (label, action) ->
-            composeRule.onNode(
-                hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
-            ).performScrollTo().performClick()
+            composeRule.onNodeWithText(label).performScrollTo().performClick()
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
     }
@@ -341,7 +339,9 @@ class ScreenshotClipToolbarTest {
             "Project tools" to "project-tools",
             "History" to "history"
         ).forEach { (label, action) ->
-            composeRule.onNodeWithText(label).performScrollTo().performClick()
+            composeRule.onNode(
+                hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
+            ).performScrollTo().performClick()
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
         composeRule.onNodeWithText("Device Music").performScrollTo().performClick()

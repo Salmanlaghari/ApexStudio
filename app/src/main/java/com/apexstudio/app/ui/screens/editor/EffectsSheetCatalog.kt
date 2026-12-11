@@ -178,8 +178,12 @@ object EffectsSheetCatalog {
     const val RECENT_LIMIT = 12
 
     /** Keep only known effect ids, de-duplicated, order preserved. */
+    private val knownFxIds: Set<String> by lazy {
+        FxPreset.values().mapTo(mutableSetOf()) { it.id }
+    }
+
     fun sanitizeEffectIds(ids: Iterable<String>, limit: Int = RECENT_LIMIT): List<String> {
-        val known = FxPreset.values().mapTo(mutableSetOf()) { it.id }
+        val known = knownFxIds
         val seen = mutableSetOf<String>()
         return ids.asSequence()
             .map { it.trim() }

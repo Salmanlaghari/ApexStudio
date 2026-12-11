@@ -1,6 +1,7 @@
 package com.apexstudio.app.ui.screens.editor
 
 import android.content.Context
+import android.util.Log
 import org.json.JSONArray
 
 /**
@@ -44,6 +45,10 @@ internal object EffectsDiscoveryStore {
                 .edit()
                 .putString(key, json)
                 .apply()
+        }.onFailure { error ->
+            // Favourites/recents are a convenience, never block the
+            // edit — but a failed write must not be silent.
+            Log.w("EffectsDiscoveryStore", "Could not save $key", error)
         }
     }
 }

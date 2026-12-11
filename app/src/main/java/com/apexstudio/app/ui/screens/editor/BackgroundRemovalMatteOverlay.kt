@@ -56,9 +56,6 @@ import kotlin.coroutines.coroutineContext
  */
 private const val PLAYING_REQUEST_BUCKET_MS = 100L
 
-/** Bounded wait for the worker to finish before closing the segmenter. */
-private const val SHUTDOWN_JOIN_TIMEOUT_MS = 5_000L
-
 /** One conflated unit of matte work: always the LATEST playhead state. */
 private data class MattePreviewRequest(
     val key: String,
@@ -143,62 +140,64 @@ private class MattePreviewWorker(
 
     @Volatile private var shutdownStarted = false
 
-    /** Cancels the worker, waits for it, then releases native resources. */
+    /**
+     * Stops the worker. Native resources are released by the worker
+     * itself in [runLoop]'s finally — never from here: cancellation
+     * cannot interrupt a blocking grab/segment call, so closing the
+     * segmenter or recycling bitmaps from another thread could race
+     * a still-running inference. If that call ever returns, the loop
+     * sees the cancellation, exits, and cleans up on its own thread.
+     */
     fun shutdown() {
         if (shutdownStarted) return
         shutdownStarted = true
-        val workerJob = job
+        job?.cancel()
         job = null
-        // Detached scope: the composition scope is already going away,
-        // but the segmenter must not be closed under a running
-        // inference, so join first, then close. The join is bounded:
-        // a worker stuck in a blocking native call must not leak the
-        // cleanup forever — after the timeout we close anyway (the
-        // provider's own closed flag makes later calls fail safe).
-        CoroutineScope(Dispatchers.IO).launch {
-            workerJob?.cancel()
-            if (workerJob != null) {
-                withTimeoutOrNull(SHUTDOWN_JOIN_TIMEOUT_MS) { workerJob.join() }
+    }
+
+    private suspend fun runLoop() {
+        var lastProcessedKey: String? = null
+        try {
+            while (coroutineContext.isActive) {
+                val request = latestRequest.get()
+                if (request == null || request.key == lastProcessedKey) {
+                    signal.receive()
+                    continue
+                }
+                val startedAt = SystemClock.uptimeMillis()
+                process(request)
+                lastProcessedKey = request.key
+                val paceMs = MattePreviewPacer.paceDelayMs(
+                    cycleDurationMs = SystemClock.uptimeMillis() - startedAt,
+                    isPlaying = request.isPlaying
+                )
+                if (paceMs > 0L) {
+                    // Wait out the pace, but wake immediately for a
+                    // paused/seek request — the user is waiting on
+                    // that exact frame. Playing requests that arrive
+                    // during the wait simply replace the pending one
+                    // (conflated).
+                    val deadline = SystemClock.uptimeMillis() + paceMs
+                    while (coroutineContext.isActive) {
+                        val remaining = deadline - SystemClock.uptimeMillis()
+                        if (remaining <= 0L) break
+                        val pending = latestRequest.get()
+                        if (pending != null && !pending.isPlaying &&
+                            pending.key != lastProcessedKey
+                        ) break
+                        withTimeoutOrNull(remaining) { signal.receive() } ?: break
+                    }
+                }
             }
+        } finally {
+            // Worker-thread cleanup (see shutdown()): by the time we
+            // get here no grab/segment call is running, so closing
+            // the segmenter and recycling bitmaps cannot race one.
             provider?.close()
             provider = null
             retiredBitmap?.let { if (!it.isRecycled) it.recycle() }
             retiredBitmap = null
             cutoutState.value?.let { if (!it.isRecycled) it.recycle() }
-        }
-    }
-
-    private suspend fun runLoop() {
-        var lastProcessedKey: String? = null
-        while (coroutineContext.isActive) {
-            val request = latestRequest.get()
-            if (request == null || request.key == lastProcessedKey) {
-                signal.receive()
-                continue
-            }
-            val startedAt = SystemClock.uptimeMillis()
-            process(request)
-            lastProcessedKey = request.key
-            val paceMs = MattePreviewPacer.paceDelayMs(
-                cycleDurationMs = SystemClock.uptimeMillis() - startedAt,
-                isPlaying = request.isPlaying
-            )
-            if (paceMs > 0L) {
-                // Wait out the pace, but wake immediately for a
-                // paused/seek request — the user is waiting on that
-                // exact frame. Playing requests that arrive during
-                // the wait simply replace the pending one (conflated).
-                val deadline = SystemClock.uptimeMillis() + paceMs
-                while (coroutineContext.isActive) {
-                    val remaining = deadline - SystemClock.uptimeMillis()
-                    if (remaining <= 0L) break
-                    val pending = latestRequest.get()
-                    if (pending != null && !pending.isPlaying &&
-                        pending.key != lastProcessedKey
-                    ) break
-                    withTimeoutOrNull(remaining) { signal.receive() } ?: break
-                }
-            }
         }
     }
 

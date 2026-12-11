@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -281,6 +282,7 @@ internal fun rangeLabel(effect: WorkspaceEffect, clip: MediaClip): String {
     return String.format(Locale.US, "From %.1fs to %.1fs of this clip", start, end)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EffectStackCatalog(
     full: Boolean,

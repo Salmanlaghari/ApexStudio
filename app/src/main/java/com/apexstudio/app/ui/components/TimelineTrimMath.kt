@@ -27,11 +27,15 @@ private val STILL_IMAGE_EXTENSIONS = setOf(
     "jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif", "tif", "tiff"
 )
 
+private fun String.fileExtension(): String =
+    substringBefore('?').substringBefore('#')
+        .substringAfterLast('/').substringAfterLast('.', "").lowercase()
+
 internal fun MediaClip.hasSyntheticDuration(): Boolean =
     type == ClipType.IMAGE ||
         (type == ClipType.OVERLAY &&
-            (name.substringAfterLast('.', "").lowercase() in STILL_IMAGE_EXTENSIONS ||
-                uri.substringBefore('?').substringAfterLast('.', "").lowercase() in STILL_IMAGE_EXTENSIONS))
+            (name.fileExtension() in STILL_IMAGE_EXTENSIONS ||
+                uri.fileExtension() in STILL_IMAGE_EXTENSIONS))
 
 /**
  * Map a horizontal timeline/output-time drag to a source head boundary.

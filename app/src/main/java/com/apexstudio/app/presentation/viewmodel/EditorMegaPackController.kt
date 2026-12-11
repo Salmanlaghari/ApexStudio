@@ -7,6 +7,9 @@ import com.apexstudio.app.ui.screens.editor.AdjustPresetUi
 import com.apexstudio.app.ui.screens.editor.toAdjustments
 import kotlinx.coroutines.flow.update
 
+internal const val TRANSITION_NEEDS_SPLIT_MESSAGE =
+    "Transition do clips ke darmiyan lagta hai. Pehle video ko Split se 2 hisso mein kaato, phir transition lagega."
+
 /* ================= Mega Pack panel (Beyond-Nova Phase 1) ================= */
 
 fun EditorViewModel.openMegaPackPanel() = _state.update { it.copy(megaPackPanelOpen = true) }
@@ -78,7 +81,7 @@ fun EditorViewModel.previewMegaPreset(preset: MegaPreset): String? {
             .sortedBy { it.timelineOffsetMs }
         val idx = mainTrack.indexOfFirst { it.id == clip.id }
         if (mainTrack.getOrNull(idx + 1) == null) {
-            return "Transition do clips ke darmiyan lagta hai. Pehle video ko Split se 2 hisso mein kaato, phir transition lagega."
+            return TRANSITION_NEEDS_SPLIT_MESSAGE
         }
     }
     if (preset.textStyleId != null && clip.textOverlays.isEmpty()) {

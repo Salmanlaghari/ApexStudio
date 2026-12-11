@@ -324,7 +324,7 @@ fun MegaPackPanel(
             // Transition guidance is not a dead end: one tap splits
             // the video at the playhead so a transition can land.
             val splitGuidance = lastResult?.second?.first
-                ?.takeIf { it.contains("Split se 2 hisso") }
+                ?.takeIf { it == com.apexstudio.app.presentation.viewmodel.TRANSITION_NEEDS_SPLIT_MESSAGE }
             if (splitGuidance != null) {
                 Column(
                     modifier = Modifier.fillMaxWidth()

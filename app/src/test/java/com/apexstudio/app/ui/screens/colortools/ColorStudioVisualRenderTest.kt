@@ -39,8 +39,8 @@ class ColorStudioVisualRenderTest {
         compose.setContent { ColorStudioScreen("fixture", {}, {}, vm = vm, embedded = true) }
 
         compose.onNodeWithText("Paused preview.", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Apply & preview saves the grade and returns to Edit for live video preview", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("Export when finished.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Apply saves this colour look for all videos on the main timeline", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("returns to Edit so you can watch it play.", substring = true).assertIsDisplayed()
     }
 
     @Test fun compactPhoneWorkspaceStacksSourceSlidersToneWheelsAndCurvesVertically() {

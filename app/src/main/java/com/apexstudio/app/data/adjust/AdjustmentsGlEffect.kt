@@ -12,6 +12,7 @@ import androidx.media3.effect.GlShaderProgram
 import com.apexstudio.app.domain.model.HslColorRange
 import com.apexstudio.app.domain.model.SelectiveHslAdjustments
 import com.apexstudio.app.domain.model.VideoAdjustments
+import com.apexstudio.app.data.filter.setSplitUniforms
 
 /**
  * Real-time video adjustments wired into the Media3 GL pipeline.
@@ -67,7 +68,9 @@ class AdjustmentsGlEffect(
     private val sharpnessProvider: (() -> Float)? = null,
     private val fadeProvider: (() -> Float)? = null,
     private val vibranceProvider: (() -> Float)? = null,
-    private val selectiveHslProvider: (() -> SelectiveHslAdjustments)? = null
+    private val selectiveHslProvider: (() -> SelectiveHslAdjustments)? = null,
+    /** Half-apply mask; defaults to the adjustments' own split fields. */
+    private val splitProvider: (() -> com.apexstudio.app.data.filter.SplitApply)? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
@@ -96,6 +99,7 @@ class AdjustmentsGlEffect(
             fadeProvider = fadeProvider,
             vibranceProvider = vibranceProvider,
             selectiveHslProvider = selectiveHslProvider,
+            splitProvider = splitProvider,
             useHdr = useHdr
         )
     }
@@ -126,6 +130,7 @@ class AdjustmentsGlEffect(
         private val fadeProvider: (() -> Float)?,
         private val vibranceProvider: (() -> Float)?,
         private val selectiveHslProvider: (() -> SelectiveHslAdjustments)?,
+        private val splitProvider: (() -> com.apexstudio.app.data.filter.SplitApply)? = null,
         useHdr: Boolean
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
 
@@ -157,6 +162,10 @@ class AdjustmentsGlEffect(
         private var fade: Float = adjustments.fade
         private var vibrance: Float = adjustments.vibrance
         private var selectiveHsl: SelectiveHslAdjustments = adjustments.selectiveHsl
+        private val staticSplit =
+            com.apexstudio.app.data.filter.SplitApply(
+                adjustments.splitMode, adjustments.splitPosition, adjustments.splitFeather
+            ).sanitized()
         private val hslRanges = HslColorRange.values()
         private val hslUniformBuffers = Array(hslRanges.size) { FloatArray(4) }
         private var texelWidth: Float = 0f
@@ -270,6 +279,7 @@ class AdjustmentsGlEffect(
                     glProgram.setFloatsUniform(range.shaderUniformName, uniform)
                 }
                 glProgram.setFloatsUniform("uTexelSize", floatArrayOf(texelWidth, texelHeight))
+                glProgram.setSplitUniforms(splitProvider?.invoke() ?: staticSplit)
                 glProgram.setFloatsUniform("uResolution", floatArrayOf(inputResW, inputResH))
                 glProgram.bindAttributesAndUniforms()
                 android.opengl.GLES20.glDrawArrays(
@@ -363,6 +373,22 @@ class AdjustmentsGlEffect(
             uniform vec4 uHslMagenta;
             uniform vec2 uTexelSize;
             uniform vec2 uResolution;
+            uniform float uSplitMode;
+            uniform float uSplitPosition;
+            uniform float uSplitFeather;
+            float splitMask(vec2 uv) {
+                if (uSplitMode < 0.5) return 1.0;
+                float f = max(uSplitFeather, 0.001);
+                if (uSplitMode < 1.5) {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 2.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 3.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                } else {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                }
+            }
 
             vec3 applyContrast(vec3 c, float k) {
                 // Same formula as Android ColorMatrix contrast: scale
@@ -659,7 +685,9 @@ class AdjustmentsGlEffect(
                     c += vec3(g * uGrain * 0.28);
                 }
 
-                gl_FragColor = vec4(clamp(c, 0.0, 1.0), src.a);
+                gl_FragColor = vec4(
+                    mix(src.rgb, clamp(c, 0.0, 1.0), splitMask(vTextureCoord)),
+                    src.a);
             }
         """.trimIndent()
     }

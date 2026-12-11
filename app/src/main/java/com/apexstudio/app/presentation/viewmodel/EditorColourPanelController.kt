@@ -110,6 +110,39 @@ fun EditorViewModel.updateColourAdjustments(
 enum class ColourAutoMode { AUTO_ADJUST, AUTO_ENHANCE, COLOUR_MATCH }
 
 /**
+ * Last auto correction session: sampled stats + the adjustments as
+ * they were BEFORE applying. The strength slider re-derives from
+ * [baseBefore] with cached stats, so dragging it updates the preview
+ * live and never stacks correction on correction.
+ */
+private object ColourAutoSession {
+    var projectId: String? = null
+    var clipId: String? = null
+    var mode: ColourAutoMode? = null
+    var targetStats: FrameColourStats? = null
+    var referenceStats: FrameColourStats? = null
+    var baseBefore: VideoAdjustments? = null
+}
+
+/** Live strength change after an apply; no-op before the first apply. */
+fun EditorViewModel.applyColourAutoLive(mode: ColourAutoMode, strength: Float) {
+    val s = _state.value
+    if (ColourAutoSession.projectId != s.project?.id ||
+        ColourAutoSession.mode != mode
+    ) return
+    val stats = ColourAutoSession.targetStats ?: return
+    val base = ColourAutoSession.baseBefore ?: return
+    val corrected = when (mode) {
+        ColourAutoMode.AUTO_ADJUST -> AutoAdjust.correction(base, stats, strength)
+        ColourAutoMode.AUTO_ENHANCE -> AutoAdjust.autoEnhance(base, stats, strength)
+        ColourAutoMode.COLOUR_MATCH -> ColourAutoSession.referenceStats?.let {
+            AutoAdjust.colourMatch(base, stats, it, strength)
+        } ?: return
+    }
+    updateColourAdjustments { corrected }
+}
+
+/**
  * One-tap deterministic correction: sample up to three frames from the
  * target clip (start/middle/end of its trimmed span), reduce them to
  * histogram statistics, and write the correction into the ordinary
@@ -167,12 +200,31 @@ fun EditorViewModel.applyColourAuto(
             return@launch
         }
         pushUndo()
-        updateColourAdjustments { base ->
+        // Re-applying the same mode to the same clip re-derives from
+        // the pre-auto base instead of stacking corrections.
+        val baseBefore = if (ColourAutoSession.projectId == project.id &&
+            ColourAutoSession.clipId == target.id &&
+            ColourAutoSession.mode == mode &&
+            ColourAutoSession.baseBefore != null
+        ) {
+            ColourAutoSession.baseBefore!!
+        } else {
+            _state.value.effectiveColourAdjustments()
+        }
+        ColourAutoSession.projectId = project.id
+        ColourAutoSession.clipId = target.id
+        ColourAutoSession.mode = mode
+        ColourAutoSession.targetStats = targetStats
+        ColourAutoSession.referenceStats = referenceStats
+        ColourAutoSession.baseBefore = baseBefore
+        updateColourAdjustments {
             when (mode) {
-                ColourAutoMode.AUTO_ADJUST -> AutoAdjust.correction(base, targetStats, strength)
-                ColourAutoMode.AUTO_ENHANCE -> AutoAdjust.autoEnhance(base, targetStats, strength)
+                ColourAutoMode.AUTO_ADJUST ->
+                    AutoAdjust.correction(baseBefore, targetStats, strength)
+                ColourAutoMode.AUTO_ENHANCE ->
+                    AutoAdjust.autoEnhance(baseBefore, targetStats, strength)
                 ColourAutoMode.COLOUR_MATCH ->
-                    AutoAdjust.colourMatch(base, targetStats, referenceStats!!, strength)
+                    AutoAdjust.colourMatch(baseBefore, targetStats, referenceStats!!, strength)
             }
         }
         _state.update {

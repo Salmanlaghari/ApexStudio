@@ -24,9 +24,9 @@ import org.robolectric.annotation.Config
 class ArFaceFilterTest {
 
     @Test
-    fun catalog_hasThirteenPresetsWithUniqueIds() {
+    fun catalog_hasFourteenPresetsWithUniqueIds() {
         val filters = ArFilterCatalog.FILTERS
-        assertEquals(13, filters.size)
+        assertEquals(14, filters.size)
         assertEquals(filters.size, filters.map { it.id }.toSet().size)
     }
 

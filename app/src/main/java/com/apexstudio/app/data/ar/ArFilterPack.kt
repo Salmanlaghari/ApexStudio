@@ -145,6 +145,16 @@ object ArFilterCatalog {
             defaultIntensity = 0.80f,
             accentHex = 0xFFFFC24B
         ),
+        // Sunglasses (Face & Fun): dark shades pinned to the detected
+        // eye line; same geometry in preview overlay and export shader.
+        ArFilterPreset(
+            id = "ar_sunglasses",
+            title = "Sunglasses",
+            category = ArFilterCategory.FACE_EYES,
+            subtitle = "Cool dark shades on your eyes — Face & Fun",
+            defaultIntensity = 0.95f,
+            accentHex = 0xFF111827
+        ),
         // Face Zoom Pulse
         ArFilterPreset(
             id = "ar_face_zoom_pulse",

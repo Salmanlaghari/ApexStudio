@@ -129,34 +129,41 @@ object AutoAdjust {
         if (s == 0f || stats.sampleCount == 0) return base
 
         // Exposure/brightness: steer mean luma to target, split between
-        // the two controls so neither saturates on its own.
+        // the two controls so neither saturates on its own. Gains are
+        // deliberately decisive (Prince, 11 Dec: at 100% the old
+        // correction was barely visible) — a frame already near the
+        // targets still gets the visible floor lift below.
         val lumaError = TARGET_MEAN_LUMA - stats.meanLuma
-        val exposureDelta = clampDelta(lumaError * 0.9f, 0.45f) * s
-        val brightnessDelta = clampDelta(lumaError * 0.35f, 0.25f) * s
+        val exposureDelta = clampDelta(lumaError * 1.35f, 0.60f) * s
+        val brightnessDelta = clampDelta(lumaError * 0.55f, 0.35f) * s
 
-        // Contrast: widen a flat histogram, relax a crushed one.
+        // Contrast: widen a flat histogram, relax a crushed one, with
+        // a visible floor so 100% strength always reads on screen.
         val spreadError = TARGET_SPREAD - stats.tonalSpread
-        val contrastDelta = clampDelta(spreadError * 0.55f, 0.35f) * s
+        val contrastDelta = (clampDelta(spreadError * 0.85f, 0.45f) +
+            if (stats.tonalSpread < 0.92f) 0.10f else 0f) * s
 
         // Shadows/highlights: lift buried shadows, pull near-clipped
         // highlights down (never push either the wrong way).
-        val shadowsDelta = clampDelta((0.06f - stats.shadowLuma) * 1.4f, 0.30f)
-            .coerceAtLeast(0f) * s
-        val highlightsDelta = clampDelta((0.90f - stats.highlightLuma) * 1.6f, 0.30f)
+        val shadowsDelta = (clampDelta((0.10f - stats.shadowLuma) * 1.8f, 0.40f)
+            .coerceAtLeast(0f) + 0.06f) * s
+        val highlightsDelta = clampDelta((0.88f - stats.highlightLuma) * 1.8f, 0.40f)
             .coerceAtMost(0f) * s
 
         // White balance (grey-world): warm/cool from red-vs-blue means,
         // tint from green excess. Weak weight — grey-world is a hint,
         // not truth, on strongly coloured scenes.
         val warmError = stats.meanBlue - stats.meanRed
-        val temperatureDelta = clampDelta(warmError * 0.9f, 0.35f) * s
+        val temperatureDelta = clampDelta(warmError * 1.3f, 0.45f) * s
         val greenExcess = stats.meanGreen - (stats.meanRed + stats.meanBlue) / 2f
-        val tintDelta = clampDelta(-greenExcess * 0.9f, 0.30f) * s
+        val tintDelta = clampDelta(-greenExcess * 1.3f, 0.40f) * s
 
-        // Saturation: toward a moderate mean, gentler when already vivid.
+        // Saturation: toward a vivid-but-sane mean, with a floor lift
+        // unless the frame is already highly saturated.
         val satError = TARGET_SATURATION - stats.meanSaturation
-        val saturationDelta = clampDelta(satError * 0.7f, 0.35f) * s
-        val vibranceDelta = clampDelta(satError * 0.4f, 0.25f) * s
+        val saturationDelta = (clampDelta(satError * 1.1f, 0.45f) +
+            if (stats.meanSaturation < 0.55f) 0.12f else 0f) * s
+        val vibranceDelta = (clampDelta(satError * 0.7f, 0.35f) + 0.08f) * s
 
         return base.copy(
             exposure = (base.exposure + exposureDelta).coerceIn(-1f, 1f),
@@ -167,7 +174,11 @@ object AutoAdjust {
             temperature = (base.temperature + temperatureDelta).coerceIn(-1f, 1f),
             tint = (base.tint + tintDelta).coerceIn(-1f, 1f),
             saturation = (base.saturation + saturationDelta).coerceIn(0f, 2f),
-            vibrance = (base.vibrance + vibranceDelta).coerceIn(-1f, 1f)
+            vibrance = (base.vibrance + vibranceDelta).coerceIn(-1f, 1f),
+            // A touch of clarity/sharpness so the improvement reads
+            // as detail, not only colour (preview = export chain).
+            clarity = (base.clarity + 0.14f * s).coerceIn(-1f, 1f),
+            sharpness = (base.sharpness + 0.10f * s).coerceIn(0f, 1f)
         )
     }
 
@@ -185,10 +196,11 @@ object AutoAdjust {
         val corrected = correction(base, stats, s)
         if (s == 0f) return corrected
         return corrected.copy(
-            clarity = (corrected.clarity + 0.22f * s).coerceIn(-1f, 1f),
-            sharpness = (corrected.sharpness + 0.18f * s).coerceIn(0f, 1f),
-            contrast = (corrected.contrast + 0.06f * s).coerceIn(0.2f, 2f),
-            saturation = (corrected.saturation + 0.05f * s).coerceIn(0f, 2f)
+            clarity = (corrected.clarity + 0.30f * s).coerceIn(-1f, 1f),
+            sharpness = (corrected.sharpness + 0.28f * s).coerceIn(0f, 1f),
+            contrast = (corrected.contrast + 0.12f * s).coerceIn(0.2f, 2f),
+            saturation = (corrected.saturation + 0.12f * s).coerceIn(0f, 2f),
+            denoise = (corrected.denoise + 0.15f * s).coerceIn(0f, 1f)
         )
     }
 

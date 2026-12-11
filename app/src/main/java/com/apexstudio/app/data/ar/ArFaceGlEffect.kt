@@ -37,18 +37,23 @@ import androidx.media3.effect.GlShaderProgram
 @UnstableApi
 class ArFaceGlEffect(
     private val arFilterId: String,
-    private val intensity: Float
+    private val intensity: Float,
+    /** Detected face geometry (GL UV space) for landmark-pinned
+     *  presets such as Sunglasses; null = centred default anchor,
+     *  exactly what the preview overlay falls back to. */
+    private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return ArFaceShaderProgram(arFilterId, intensity.coerceIn(0f, 1f), useHdr)
+        return ArFaceShaderProgram(arFilterId, intensity.coerceIn(0f, 1f), useHdr, face)
     }
 
     @UnstableApi
     private class ArFaceShaderProgram(
         private val arFilterId: String,
         private val intensity: Float,
-        useHdr: Boolean
+        useHdr: Boolean,
+        private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
 
         private val glProgram: GlProgram
@@ -92,6 +97,23 @@ class ArFaceGlEffect(
                 glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
                 glProgram.setFloatUniform("uIntensity", intensity)
                 glProgram.setFloatUniform("uTime", presentationTimeUs / 1_000_000f)
+                // Face anchor for landmark presets (Sunglasses). The
+                // preview overlay uses the same detected geometry;
+                // without a detection both fall back to the centred
+                // default eyes (0.38/0.62 across, 0.40 down = 0.60 up).
+                val leftEye = face?.takeIf { it.present }?.leftEye
+                    ?: floatArrayOf(0.38f, 0.60f)
+                val rightEye = face?.takeIf { it.present }?.rightEye
+                    ?: floatArrayOf(0.62f, 0.60f)
+                runCatching {
+                    glProgram.setFloatsUniform("uLeftEye", leftEye)
+                    glProgram.setFloatsUniform("uRightEye", rightEye)
+                    glProgram.setFloatUniform(
+                        "uAspect",
+                        inputWidth.coerceAtLeast(1).toFloat() /
+                            inputHeight.coerceAtLeast(1).toFloat()
+                    )
+                }
                 glProgram.setFloatsUniform(
                     "uTexel",
                     floatArrayOf(
@@ -130,7 +152,8 @@ class ArFaceGlEffect(
             "ar_diya_flower",
             "ar_temple_lotus",
             "ar_warm_glow",
-            "ar_face_zoom_pulse"
+            "ar_face_zoom_pulse",
+            "ar_sunglasses"
         )
 
         private val VERTEX_SHADER = """
@@ -158,6 +181,7 @@ class ArFaceGlEffect(
             "ar_temple_lotus" -> templeLotusShader()
             "ar_warm_glow" -> warmGlowShader()
             "ar_face_zoom_pulse" -> faceZoomPulseShader()
+            "ar_sunglasses" -> sunglassesShader()
             else -> identityShader()
         }
 
@@ -169,6 +193,9 @@ class ArFaceGlEffect(
             uniform float uIntensity;
             uniform float uTime;
             uniform vec2 uTexel;
+            uniform vec2 uLeftEye;
+            uniform vec2 uRightEye;
+            uniform float uAspect;
         """.trimIndent()
 
         private fun identityShader(): String = """
@@ -349,6 +376,47 @@ class ArFaceGlEffect(
                 vec2 uv = (vTextureCoord - anchor) * (1.0 - pulse) + anchor;
                 vec4 zoomed = texture2D(uTexSampler, clamp(uv, 0.0, 1.0));
                 gl_FragColor = mix(orig, zoomed, uIntensity);
+            }
+        """.trimIndent()
+
+        // Sunglasses: dark rounded lenses + bridge pinned to the eye
+        // line (same geometry the preview overlay draws). Aspect-
+        // corrected SDF so lenses stay round on any frame shape.
+        private fun sunglassesShader(): String = """
+            $HEADER
+            float roundedBox(vec2 p, vec2 halfSize, float radius) {
+                vec2 q = abs(p) - halfSize + radius;
+                return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+            }
+            void main() {
+                vec4 orig = texture2D(uTexSampler, vTextureCoord);
+                vec2 uv = vec2(vTextureCoord.x * uAspect, vTextureCoord.y);
+                vec2 le = vec2(uLeftEye.x * uAspect, uLeftEye.y);
+                vec2 re = vec2(uRightEye.x * uAspect, uRightEye.y);
+                float eyeDist = max(distance(le, re), 0.05);
+                vec2 halfLens = vec2(eyeDist * 0.46, eyeDist * 0.31);
+                float dLeft = roundedBox(uv - le, halfLens, halfLens.y * 0.75);
+                float dRight = roundedBox(uv - re, halfLens, halfLens.y * 0.75);
+                float lens = smoothstep(0.004, -0.004, min(dLeft, dRight));
+                // Bridge between the lenses.
+                vec2 bridgeC = (le + re) * 0.5 + vec2(0.0, halfLens.y * 0.36);
+                float dBridge = roundedBox(
+                    uv - bridgeC, vec2(eyeDist * 0.30, eyeDist * 0.045), eyeDist * 0.04);
+                float bridge = smoothstep(0.004, -0.004, dBridge);
+                float shade = max(lens, bridge) * uIntensity;
+                vec3 glass = mix(vec3(0.10, 0.13, 0.18), vec3(0.01, 0.02, 0.04),
+                    clamp((vTextureCoord.y - (uLeftEye.y - halfLens.y)) /
+                        max(halfLens.y * 2.0, 0.001), 0.0, 1.0));
+                // Diagonal shine streak inside each lens.
+                float shine = lens * smoothstep(0.05, 0.0,
+                    abs((uv.x - le.x) * 0.7 + (uv.y - le.y) - eyeDist * 0.05)) * 0.35
+                    + lens * smoothstep(0.05, 0.0,
+                    abs((uv.x - re.x) * 0.7 + (uv.y - re.y) - eyeDist * 0.05)) * 0.35;
+                vec3 res = mix(orig.rgb, glass, shade * 0.94);
+                res += vec3(1.0) * shine * uIntensity;
+                // Slight cool grade so the look reads as one filter.
+                res = mix(res, res * vec3(0.96, 1.0, 1.08), 0.35 * uIntensity);
+                gl_FragColor = vec4(res, orig.a);
             }
         """.trimIndent()
     }

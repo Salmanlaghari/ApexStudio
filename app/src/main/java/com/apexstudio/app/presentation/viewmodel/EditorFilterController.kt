@@ -248,10 +248,11 @@ fun EditorViewModel.applyBeautyToAllClips(beauty: com.apexstudio.app.domain.mode
  * the cache without uniforms and the effect simply contributes no node.
  */
 private fun EditorViewModel.prepareBeautyFaceGeometry(
-    clip: com.apexstudio.app.domain.model.MediaClip
+    clip: com.apexstudio.app.domain.model.MediaClip,
+    force: Boolean = false
 ) {
     val ctx = context ?: return
-    if (clip.gpuFilterConfig.beauty.isDefault) return
+    if (!force && clip.gpuFilterConfig.beauty.isDefault) return
     if (com.apexstudio.app.data.ar.BeautyFaceCache.isPrepared(clip.id, clip.uri)) return
     viewModelScope.launch {
         com.apexstudio.app.data.ar.BeautyFaceCache.prepare(clip.id, clip.uri) {
@@ -402,8 +403,18 @@ fun EditorViewModel.openArFilterPanel() = _state.update { it.copy(arFilterPanelO
 
 fun EditorViewModel.closeArFilterPanel() = _state.update { it.copy(arFilterPanelOpen = false) }
 
-fun EditorViewModel.selectArFilter(id: String?, intensity: Float = 0.85f) = _state.update {
-    it.copy(activeArFilterId = id, arFilterIntensity = intensity.coerceIn(0f, 1f))
+fun EditorViewModel.selectArFilter(id: String?, intensity: Float = 0.85f) {
+    _state.update {
+        it.copy(activeArFilterId = id, arFilterIntensity = intensity.coerceIn(0f, 1f))
+    }
+    // Sunglasses pin to the detected eye line: resolve face geometry
+    // for the main clip now so preview + export share one anchor.
+    if (id == "ar_sunglasses") {
+        val clip = _state.value.project?.clips
+            ?.firstOrNull { it.id == _state.value.selectedClipId }
+            ?: _state.value.project?.clips?.firstOrNull { it.trackIndex == 0 }
+        if (clip != null) prepareBeautyFaceGeometry(clip, force = true)
+    }
 }
 
 fun EditorViewModel.setArFilterIntensity(v: Float) = _state.update { it.copy(arFilterIntensity = v.coerceIn(0f, 1f)) }

@@ -98,6 +98,9 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
     // these win over the clip's own kind. Ids are validated against the
     // project: a stale id (item deleted elsewhere) must not resurrect
     // a bar whose actions would all no-op.
+    // Text overlays exist only clip-attached in the model (logical
+    // project text layers are derived from clip overlays), so the
+    // clip scan is the complete existence check.
     if (state.selectedTextOverlayId != null &&
         project.clips.any { clip -> clip.textOverlays.any { it.id == state.selectedTextOverlayId } }
     ) {

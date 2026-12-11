@@ -20,6 +20,12 @@ import kotlinx.coroutines.flow.update
  * Selecting any item clears every other kind, so exactly one
  * contextual toolbar shows and it always belongs to the tapped item.
  *
+ * Panel open-flags are deliberately NOT cleared here (except the
+ * selection-bound inspector/overlay-props sheets): open panels
+ * retarget to the new selection, and panel arbitration
+ * (keepOnlyEditorPanel) owns which sheet is up. Clearing them on
+ * every tap would close the panel the tap just opened.
+ *
  * [clearedItemSelection] is the shared "deselect everything else"
  * transform each select* entry point applies before setting its own
  * id. It also returns grade editing to the project-wide grade

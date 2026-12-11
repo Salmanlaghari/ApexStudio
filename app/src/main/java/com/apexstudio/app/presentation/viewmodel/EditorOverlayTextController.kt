@@ -128,8 +128,14 @@ fun EditorViewModel.selectTextOverlay(id: String?) = _state.update {
     if (id == null) {
         it.copy(selectedTextOverlayId = null)
     } else {
+        // Resolve the OWNER clip from the overlay id (canvas taps do
+        // not pass it): preserving the previous selectedClipId could
+        // highlight a different clip than the one owning this text.
+        val ownerClipId = it.project?.clips?.firstOrNull { clip ->
+            clip.textOverlays.any { overlay -> overlay.id == id }
+        }?.id ?: it.selectedClipId
         it.clearedItemSelection().copy(
-            selectedClipId = it.selectedClipId,
+            selectedClipId = ownerClipId,
             selectedTextOverlayId = id
         )
     }
@@ -462,8 +468,13 @@ fun EditorViewModel.selectSticker(id: String?) {
         if (id == null) {
             it.copy(selectedStickerId = null)
         } else {
+            // Clip-attached stickers resolve their owner clip;
+            // project-level stickers keep the current clip highlight.
+            val ownerClipId = it.project?.clips?.firstOrNull { clip ->
+                clip.stickers.any { sticker -> sticker.id == id }
+            }?.id ?: it.selectedClipId
             it.clearedItemSelection().copy(
-                selectedClipId = it.selectedClipId,
+                selectedClipId = ownerClipId,
                 selectedStickerId = id
             )
         }

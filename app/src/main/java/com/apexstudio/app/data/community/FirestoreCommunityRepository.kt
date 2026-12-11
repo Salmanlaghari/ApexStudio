@@ -80,6 +80,19 @@ class FirestoreCommunityRepository(
     }
 
     override suspend fun upload(item: CommunityItem): CommunityResult {
+        // Serialise uploads from this install so the daily-limit check
+        // below cannot be raced by double-taps/concurrent calls.
+        if (!uploadInFlight.compareAndSet(false, true)) {
+            return CommunityResult.Error("An upload is already in progress.")
+        }
+        try {
+            return uploadInternal(item)
+        } finally {
+            uploadInFlight.set(false)
+        }
+    }
+
+    private suspend fun uploadInternal(item: CommunityItem): CommunityResult {
         CommunityValidation.uploadProblem(item.title, item.description, item.authorName, item.payloadJson)
             ?.let { return CommunityResult.Error(it) }
         val me = uid() ?: return CommunityResult.Error(
@@ -158,7 +171,11 @@ class FirestoreCommunityRepository(
             "note" to report.note.take(300),
             "createdAtMs" to System.currentTimeMillis()
         )
-        return runCatching { db.collection(REPORTS).add(doc).await() }
+        // Deterministic id: one report per user per item (rules deny
+        // updates, so re-reporting cannot spam the moderation queue).
+        return runCatching {
+            db.collection(REPORTS).document("${report.itemId}_$me").set(doc).await()
+        }
             .fold(
                 onSuccess = { CommunityResult.Ok("Thanks — this item has been reported for review.") },
                 onFailure = { CommunityResult.Error("Could not send the report. Try again.") }
@@ -189,6 +206,7 @@ class FirestoreCommunityRepository(
     }
 
     companion object {
+        private val uploadInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
         const val ITEMS = "community_items"
         const val LIKES = "community_likes"
         const val REPORTS = "community_reports"

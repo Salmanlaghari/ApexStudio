@@ -3,6 +3,7 @@ package com.apexstudio.app.data.community
 import android.util.Log
 
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -31,22 +32,41 @@ class FirestoreCommunityRepository(
 
     override val isLive: Boolean = true
 
-    private suspend fun uid(): String? {
-        auth.currentUser?.let { return it.uid }
+    /** Sign-in outcome: a uid, or a plain-language reason it failed. */
+    private sealed class AuthOutcome {
+        data class SignedIn(val uid: String) : AuthOutcome()
+        data class Failed(val message: String) : AuthOutcome()
+    }
+
+    private suspend fun signIn(): AuthOutcome {
+        auth.currentUser?.let { return AuthOutcome.SignedIn(it.uid) }
         return try {
-            auth.signInAnonymously().await().user?.uid
+            val uid = auth.signInAnonymously().await().user?.uid
+            if (uid != null) AuthOutcome.SignedIn(uid)
+            else AuthOutcome.Failed(CommunityLoadErrors.CONNECT_FAILED)
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            null
+        } catch (e: Exception) {
+            // Never swallow the reason: the FirebaseAuthException code
+            // distinguishes network failure from server config (e.g.
+            // ERROR_OPERATION_NOT_ALLOWED = anonymous provider off,
+            // ERROR_INVALID_API_KEY / ERROR_APP_NOT_AUTHORIZED = API
+            // key / SHA-1 registration). Logged and shown in brackets
+            // so one screenshot identifies the failure class.
+            val code = (e as? FirebaseAuthException)?.errorCode
+            Log.w("Community", "anonymous sign-in failed: ${code ?: e.javaClass.simpleName}", e)
+            AuthOutcome.Failed(CommunityLoadErrors.authMessageFor(code))
         }
     }
 
+    private suspend fun uid(): String? = (signIn() as? AuthOutcome.SignedIn)?.uid
+
     /** Load failure as a plain-language result — never a fake empty list. */
-    private fun loadError(e: Exception): CommunityLoadResult.Error =
-        CommunityLoadResult.Error(
-            CommunityLoadErrors.messageFor((e as? FirebaseFirestoreException)?.code?.name)
-        )
+    private fun loadError(e: Exception): CommunityLoadResult.Error {
+        val code = (e as? FirebaseFirestoreException)?.code?.name
+        Log.w("Community", "load failed: ${code ?: e.javaClass.simpleName}", e)
+        return CommunityLoadResult.Error(CommunityLoadErrors.messageFor(code))
+    }
 
     private fun com.google.firebase.firestore.DocumentSnapshot.toItem(): CommunityItem? {
         val title = getString("title") ?: return null
@@ -67,15 +87,27 @@ class FirestoreCommunityRepository(
     }
 
     override suspend fun browse(category: CommunityCategory?, query: String): CommunityLoadResult {
-        if (uid() == null) return CommunityLoadResult.Error(CommunityLoadErrors.CONNECT_FAILED)
-        // Blocked creators must really be hidden: if that list cannot be
-        // loaded, fail honestly instead of showing blocked authors.
+        when (val outcome = signIn()) {
+            is AuthOutcome.Failed -> return CommunityLoadResult.Error(outcome.message)
+            is AuthOutcome.SignedIn -> Unit
+        }
+        // Blocked creators are hidden whenever the list loads. If it
+        // cannot load, Browse still shows the items: on 11 Dec 2026
+        // the server rules denied reading community_blocks (even a
+        // user's own documents) while the items query worked, and
+        // failing the whole screen left Community unusable with a
+        // misleading "sign-in problem". The failure is logged with
+        // its code, and filtering applies again on the next load once
+        // the rules are fixed. Items themselves still fail honestly
+        // below — never a fake empty list.
         val blocked = try {
             blockedAuthorIdsStrict()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return loadError(e)
+            val code = (e as? FirebaseFirestoreException)?.code?.name
+            Log.w("Community", "blocked list load failed: ${code ?: e.javaClass.simpleName}", e)
+            emptySet()
         }
         val snapshot = try {
             // Single-field equality only — served by Firestore's automatic
@@ -104,7 +136,10 @@ class FirestoreCommunityRepository(
     }
 
     override suspend fun myUploads(): CommunityLoadResult {
-        val me = uid() ?: return CommunityLoadResult.Error(CommunityLoadErrors.CONNECT_FAILED)
+        val me = when (val outcome = signIn()) {
+            is AuthOutcome.SignedIn -> outcome.uid
+            is AuthOutcome.Failed -> return CommunityLoadResult.Error(outcome.message)
+        }
         val snapshot = try {
             db.collection(ITEMS).whereEqualTo("authorId", me).limit(100).get().await()
         } catch (e: CancellationException) {

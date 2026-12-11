@@ -198,6 +198,13 @@ fun VideoPreviewArea(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    // Background-removal preview captures the frame this player is
+    // already displaying while playing (no second decoder — see
+    // MattePreviewFrameSource). The PlayerView below registers its
+    // TextureView here; the matte overlay reads it.
+    val matteFrameSource = remember {
+        com.apexstudio.app.data.segmentation.MattePreviewFrameSource()
+    }
     val usesViralHdrPipeline = gpuFilterConfig.activeProfileId ==
         com.apexstudio.app.data.filter.OneTapLooks.VIRAL_HDR_ID
     val gpuFilterStageKey = gpuFilterConfigPreviewKey(gpuFilterConfig)
@@ -411,10 +418,17 @@ fun VideoPreviewArea(
                             resizeMode = currentResizeMode
                             player = previewPlayer
                         }
+                        matteFrameSource.register(
+                            pv.videoSurfaceView as? android.view.TextureView
+                        )
+                        pv
                     },
                     update = { view ->
                         view.player = previewPlayer
                         view.resizeMode = currentResizeMode
+                        matteFrameSource.register(
+                            view.videoSurfaceView as? android.view.TextureView
+                        )
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -460,7 +474,8 @@ fun VideoPreviewArea(
                     playheadMs = projectTimeMs,
                     isPlaying = isPlaying,
                     onError = onBackgroundRemovalError,
-                    modifier = mediaContentModifier
+                    modifier = mediaContentModifier,
+                    frameSource = matteFrameSource
                 )
             }
 

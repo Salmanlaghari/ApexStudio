@@ -17,16 +17,26 @@ import android.os.Build
  * A fresh retriever is opened per grab: the preview switches clips
  * and seeks freely, and holding a retriever open across those
  * transitions buys little while adding lifecycle risk.
- * OPTION_CLOSEST (not CLOSEST_SYNC) is used because the matte is
- * re-grabbed continuously while playing; an occasional frame that is
- * one GOP off is hidden by the temporal smoothing, while the
- * keyframe-decode cost of CLOSEST_SYNC is not.
+ * OPTION_CLOSEST gives the exact frame at the playhead — but it is
+ * the EXPENSIVE option: the retriever decodes forward from the
+ * previous keyframe, which can take far longer than a preview frame
+ * interval on a mid-range phone. That is why this grabber is now
+ * only the paused/seek path and the playing fallback, always behind
+ * the single-flight paced worker in BackgroundRemovalMatteOverlay;
+ * while playing, the preview captures the player's own displayed
+ * frame instead (MattePreviewFrameSource). Never call this in a
+ * launch-per-tick loop: overlapping grabs starve the player.
  */
 object MatteFrameGrabber {
 
     const val MAX_FRAME_SIDE_PX = 720
 
-    fun grabFrame(context: Context, uriString: String, sourceTimeMs: Long): Bitmap {
+    fun grabFrame(
+        context: Context,
+        uriString: String,
+        sourceTimeMs: Long,
+        maxSidePx: Int = MAX_FRAME_SIDE_PX
+    ): Bitmap {
         val retriever = MediaMetadataRetriever()
         try {
             val uri = Uri.parse(uriString)
@@ -40,7 +50,7 @@ object MatteFrameGrabber {
             val h = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
                 ?.toIntOrNull() ?: 0
             require(w > 0 && h > 0) { "Source dimensions unavailable" }
-            val factor = minOf(1f, MAX_FRAME_SIDE_PX.toFloat() / maxOf(w, h))
+            val factor = minOf(1f, maxSidePx.coerceAtLeast(1).toFloat() / maxOf(w, h))
             val targetW = (w * factor).toInt().coerceAtLeast(1)
             val targetH = (h * factor).toInt().coerceAtLeast(1)
             return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {

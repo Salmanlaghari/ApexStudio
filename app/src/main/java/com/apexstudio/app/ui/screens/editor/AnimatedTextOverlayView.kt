@@ -671,17 +671,18 @@ fun AnimatedTextOverlayView(
         if (isSelected) {
             // Dashed selection border hugging the pill/bubble (inset
             // by the 16dp handle ring), rotating with the box.
+            val selectionColor = ApexPalette.NeonCyan
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val inset = 16.dp.toPx()
+                val inset = ringPx
                 drawRect(
-                    color = ApexPalette.NeonCyan,
+                    color = selectionColor,
                     topLeft = Offset(inset, inset),
                     size = Size(
                         (size.width - inset * 2).coerceAtLeast(0f),
                         (size.height - inset * 2).coerceAtLeast(0f)
                     ),
                     style = DrawStroke(
-                        width = 1.5.dp.toPx(),
+                        width = ringPx / 16f * 1.5f,
                         pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
                     )
                 )

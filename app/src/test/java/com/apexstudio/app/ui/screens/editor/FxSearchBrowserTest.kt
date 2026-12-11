@@ -71,12 +71,12 @@ class FxSearchBrowserTest {
             assertEquals(listOf("glitch"), FxSearchCatalog.loadRecent(context))
         }
 
-        compose.onNodeWithTag("fx-search-download-pack").performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag("fx-search-download-pack").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals(1, downloadRequests) }
 
         compose.onNodeWithContentDescription("Clear effect search").performClick()
-        compose.onNodeWithTag("fx-search-recent-glitch").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("fx-search-clear-recent").performScrollTo().performClick()
+        compose.onNodeWithTag("fx-search-recent-glitch").assertIsDisplayed()
+        compose.onNodeWithTag("fx-search-clear-recent").performClick()
         compose.onNodeWithText("Your searches appear here after you preview an effect.").assertIsDisplayed()
         compose.runOnIdle { assertTrue(FxSearchCatalog.loadRecent(context).isEmpty()) }
     }

@@ -108,7 +108,7 @@ fun FxPanel(
         modifier = Modifier
             .fillMaxWidth()
             // Keep the preview visible; FX presets and categories are already horizontal.
-            .heightIn(max = if (searchOpen) 420.dp else 240.dp)
+            .heightIn(max = if (searchOpen) 520.dp else 240.dp)
             .navigationBarsPadding()
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)

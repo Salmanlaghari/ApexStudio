@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Brush
+import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -67,6 +68,11 @@ enum class TextHubEntry(
         "Styles, templates & bubbles",
         "Text editor panel, Templates tab (preset grid; Effects/Animations/Bubbles/Presets tabs beside it)"
     ),
+    BANNERS(
+        "Animated Banners",
+        "204 festival, birthday, name-bar & sale banners",
+        "Animated Banners browser (editable animated title banners)"
+    ),
     ADD_TEXT(
         "Add text",
         "New editable title",
@@ -91,6 +97,7 @@ enum class TextHubEntry(
 
 private fun TextHubEntry.icon(): ImageVector = when (this) {
     TextHubEntry.TEXT_FX -> Icons.Outlined.AutoAwesome
+    TextHubEntry.BANNERS -> Icons.Default.Celebration
     TextHubEntry.ADD_TEXT -> Icons.Outlined.Title
     TextHubEntry.AUTO_CAPTIONS -> Icons.Default.Subtitles
     TextHubEntry.STICKERS -> Icons.Outlined.SentimentSatisfiedAlt

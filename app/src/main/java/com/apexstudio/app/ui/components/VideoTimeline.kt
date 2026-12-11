@@ -3146,8 +3146,9 @@ private fun TimelineAddRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(TIMELINE_ADD_ROW_HEIGHT_DP.dp)
-            .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF0D1626))
+            // No clip(): the label is offset into the leading-pad area
+            // and clipping hid it entirely (invisible add-rows).
+            .background(Color(0xFF0D1626), RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
             .semantics { contentDescription = label },

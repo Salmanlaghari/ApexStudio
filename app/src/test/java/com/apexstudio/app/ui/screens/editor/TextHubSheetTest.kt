@@ -11,9 +11,9 @@ import org.junit.Test
 class TextHubSheetTest {
 
     @Test
-    fun `sheet has the five entries in order, each with a real destination`() {
+    fun `sheet has the six entries in order, each with a real destination`() {
         assertEquals(
-            listOf("Text FX", "Add text", "Auto Captions", "Stickers", "Draw"),
+            listOf("Text FX", "Animated Banners", "Add text", "Auto Captions", "Stickers", "Draw"),
             TextHubEntry.entries.map { it.label }
         )
         for (entry in TextHubEntry.entries) {

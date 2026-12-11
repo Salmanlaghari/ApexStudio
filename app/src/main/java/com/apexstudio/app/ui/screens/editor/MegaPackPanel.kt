@@ -961,7 +961,7 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                         }
                         2 -> {
                             LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                                items(aeConversions, key = { it.fileName + (it.preset?.id ?: "") }) { conv ->
+                                items(aeConversions.withIndex().toList(), key = { it.index }) { (_, conv) ->
                                     val preset = conv.preset
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
@@ -1008,7 +1008,7 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                                             .filter { it.id in aeChecked }
                                         ioScope.launch {
                                             val added = withContext(Dispatchers.IO) {
-                                                runCatching { presetRepo.add(chosen) }.getOrDefault(0)
+                                                runCatching { presetRepo.add(chosen) }.getOrElse { -1 }
                                             }
                                             aeSavedCount = added
                                             userPresets = withContext(Dispatchers.IO) { presetRepo.load() }
@@ -1020,8 +1020,11 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                         }
                         else -> {
                             Text(
-                                if (aeSavedCount > 0) "$aeSavedCount preset(s) saved to My Presets. Applied tab mein milenge."
-                                else "Koi naya preset save nahi hua (pehle se library mein thay).",
+                                when {
+                                    aeSavedCount > 0 -> "$aeSavedCount preset(s) saved to My Presets. Applied tab mein milenge."
+                                    aeSavedCount < 0 -> "Save fail ho gaya — storage check karke dobara try karo."
+                                    else -> "Koi naya preset save nahi hua (pehle se library mein thay)."
+                                },
                                 color = ApexPalette.TextPrimary, fontSize = 13.sp
                             )
                             Spacer(Modifier.height(12.dp))

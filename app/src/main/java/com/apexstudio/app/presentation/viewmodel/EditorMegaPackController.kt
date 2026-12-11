@@ -120,7 +120,7 @@ fun EditorViewModel.previewMegaPreset(preset: MegaPreset): String? {
 fun EditorViewModel.setMegaWipe(position: Float?) {
     _state.update { s ->
         val p = s.megaPreview ?: return@update s
-        s.copy(megaPreview = p.copy(wipePosition = position?.coerceIn(0.1f, 0.9f)))
+        s.copy(megaPreview = p.copy(wipePosition = position?.takeIf { it.isFinite() }?.coerceIn(0.1f, 0.9f)))
     }
 }
 

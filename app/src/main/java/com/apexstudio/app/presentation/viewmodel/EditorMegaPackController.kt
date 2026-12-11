@@ -12,13 +12,14 @@ internal const val TRANSITION_NEEDS_SPLIT_MESSAGE =
 
 /* ================= Mega Pack panel (Beyond-Nova Phase 1) ================= */
 
-fun EditorViewModel.openMegaPackPanel() = _state.update { it.copy(megaPackPanelOpen = true) }
+fun EditorViewModel.openMegaPackPanel(focusPresetId: String? = null) =
+    _state.update { it.copy(megaPackPanelOpen = true, megaFocusPresetId = focusPresetId) }
 
 fun EditorViewModel.closeMegaPackPanel() {
     // Leaving the panel ends any live preview and restores the
     // transport to where the user was before previewing.
     cancelMegaPreview()
-    _state.update { it.copy(megaPackPanelOpen = false) }
+    _state.update { it.copy(megaPackPanelOpen = false, megaFocusPresetId = null) }
 }
 
 /**

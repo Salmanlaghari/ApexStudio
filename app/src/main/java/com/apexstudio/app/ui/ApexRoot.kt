@@ -49,6 +49,8 @@ fun ApexRoot() {
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var packsReturnToSettings by remember { mutableStateOf(false) }
     var createRequest by remember { mutableStateOf(0) }
+    var communityPresetId by remember { mutableStateOf<String?>(null) }
+    var communityCreatePending by remember { mutableStateOf(false) }
 
     // System back / gesture returns to the previous screen — same
     // destination as each overlay's on-screen back button. Without
@@ -88,16 +90,20 @@ fun ApexRoot() {
                     )
                     is Overlay.Community -> CommunityScreen(
                         onBack = { overlay = null },
-                        onUseDownloaded = {
-                            // Downloaded preset must land somewhere
-                            // visible (Prince, 11 Dec 2026): straight
-                            // to the editor with Mega Pack open, or to
-                            // the new-project picker if no project yet.
+                        onUseDownloaded = { presetId ->
+                            // Downloaded preset front-and-centre
+                            // (Prince, 11 Dec 2026): editor opens the
+                            // most recent project with Mega Pack
+                            // filtered to this preset, previewing live.
+                            // No project yet: new-project picker first,
+                            // preset lands when the project opens.
+                            communityPresetId = presetId
                             overlay = null
                             if (projectId != null) {
                                 editorEntryWorkspace = "community-download"
                                 currentTab = "edit"
                             } else {
+                                communityCreatePending = true
                                 currentTab = "home"
                                 createRequest++
                             }
@@ -113,10 +119,16 @@ fun ApexRoot() {
                     else -> when (apexContentTab(currentTab, showExportSettings)) {
                         "home", "library" -> HomeScreen(
                             onProjectOpen = { id ->
+                                // Projects-list taps always open plainly;
+                                // a stale community preset never hijacks.
                                 projectId = id
                                 editorEntryWorkspace = "edit"
+                                communityPresetId = null
+                                communityCreatePending = false
                                 currentTab = "edit"
                             },
+                            communityCreatePending = communityCreatePending,
+                            onCommunityCreateSettled = { communityCreatePending = false },
                             onOpenEditorTool = { id, entryWorkspace ->
                                 projectId = id
                                 editorEntryWorkspace = entryWorkspace
@@ -136,7 +148,7 @@ fun ApexRoot() {
                         )
                         "edit", "color", "audio" -> EditorScreen(
                             projectId = projectId ?: "p1",
-                            onBack = { editorEntryWorkspace = "edit"; currentTab = "home" },
+                            onBack = { editorEntryWorkspace = "edit"; communityPresetId = null; currentTab = "home" },
                             onExport = { showExportSettings = true },
                             onColor = { currentTab = "color" },
                             onAudio = { currentTab = "audio" },
@@ -145,9 +157,11 @@ fun ApexRoot() {
                                 currentTab == "color" || currentTab == "audio" -> currentTab
                                 else -> editorEntryWorkspace
                             },
+                            focusPresetId = communityPresetId,
                             onCloseWorkspace = {
                                 showExportSettings = false
                                 editorEntryWorkspace = "edit"
+                                communityPresetId = null
                                 currentTab = "edit"
                             }
                         )

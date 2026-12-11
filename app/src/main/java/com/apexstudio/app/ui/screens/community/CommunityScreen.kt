@@ -46,7 +46,10 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -58,7 +61,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -94,18 +103,70 @@ import java.util.UUID
  * users, no fake counts.
  */
 @Composable
-fun CommunityScreen(onBack: () -> Unit, onUseDownloaded: () -> Unit = {}) {
-    // No guest access (Prince, 11 Dec 2026): Community needs sign-in.
-    CommunityGate(onBack = onBack) { account ->
-        CommunityContent(account = account, onBack = onBack, onUseDownloaded = onUseDownloaded)
+fun CommunityScreen(onBack: () -> Unit, onUseDownloaded: (String) -> Unit = {}) {
+    // Prince, 11 Dec 2026: "sab ke sab items dikhao, lekin use karne
+    // ke liye sign in hona zaroori hai" — Browse opens directly for
+    // everyone (view-only); the sign-in card appears only when a
+    // signed-out user taps download/like/share/report/block. After
+    // sign-in the social cards show once, then the pending action
+    // runs automatically.
+    val auth = remember { com.apexstudio.app.data.auth.AuthRepository() }
+    val account by auth.accountFlow().collectAsState(initial = auth.currentUser())
+    val signedIn = account?.takeIf { it.isSignedIn }
+    var showSignIn by remember { mutableStateOf(false) }
+    var justSignedIn by remember { mutableStateOf(false) }
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // Content stays composed underneath the sign-in/social overlay:
+    // disposing it would cancel its coroutine scope and lose the
+    // pending post-sign-in action (Kilo CRITICAL, PR #440).
+    Box(Modifier.fillMaxSize()) {
+        CommunityContent(
+            account = signedIn,
+            onBack = onBack,
+            onUseDownloaded = onUseDownloaded,
+            requireSignIn = { action ->
+                if (signedIn != null) action()
+                else { pendingAction = action; showSignIn = true }
+            }
+        )
+        if (showSignIn) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground
+            ) {
+                SignInScreen(
+                    auth = auth,
+                    onBack = { showSignIn = false; pendingAction = null },
+                    onSignedIn = { showSignIn = false; justSignedIn = true }
+                )
+            }
+        } else if (justSignedIn && signedIn != null) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground
+            ) {
+                SocialLinksPanel(
+                    user = signedIn,
+                    onContinue = {
+                        justSignedIn = false
+                        val action = pendingAction
+                        pendingAction = null
+                        action?.invoke()
+                    }
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun CommunityContent(
-    account: com.apexstudio.app.data.auth.AccountUser,
+    account: com.apexstudio.app.data.auth.AccountUser?,
     onBack: () -> Unit,
-    onUseDownloaded: () -> Unit
+    onUseDownloaded: (String) -> Unit,
+    requireSignIn: (() -> Unit) -> Unit
 ) {
     val context = LocalContext.current
     val repo = remember { CommunityFactory.create(context) }
@@ -122,18 +183,24 @@ private fun CommunityContent(
     var mineError by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<CommunityItem?>(null) }
-    var downloadedTitle by remember { mutableStateOf<String?>(null) }
+    var downloaded by remember { mutableStateOf<Pair<String, String>?>(null) } // presetId to title
     var showRules by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(category, query, refreshKey) {
+    LaunchedEffect(category, query, refreshKey, account?.uid) {
         loading = true
         // Independent loads in parallel. A failed load is an error with
         // Retry — never a fake empty list.
         coroutineScope {
             val browseDeferred = async { repo.browse(category, query) }
-            val mineDeferred = async { repo.myUploads() }
-            val likedDeferred = async { repo.likedIds() }
+            // Signed out: browse only — no my-uploads/likes calls.
+            val mineDeferred = async {
+                if (account == null) CommunityLoadResult.Ok(emptyList())
+                else repo.myUploads()
+            }
+            val likedDeferred = async {
+                if (account == null) emptySet() else repo.likedIds()
+            }
             when (val r = browseDeferred.await()) {
                 is CommunityLoadResult.Ok -> { items = r.items; browseError = null }
                 is CommunityLoadResult.Error -> { items = emptyList(); browseError = r.message }
@@ -200,7 +267,22 @@ private fun CommunityContent(
             TextButton(onClick = { showRules = true }) { Text("Rules") }
         }
 
-        AccountHeader(user = account, onSignedOut = {})
+        if (account != null) {
+            AccountHeader(user = account, onSignedOut = { refreshKey++ })
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Dekhna sab ke liye free hai — use karne ke liye sign in karo",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Button(onClick = { requireSignIn {} }) { Text("Sign in") }
+            }
+        }
 
         if (!repo.isLive) {
             Card(
@@ -218,8 +300,10 @@ private fun CommunityContent(
 
         TabRow(selectedTabIndex = tab) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Browse") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Share yours") })
-            Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("My uploads") })
+            Tab(selected = tab == 1, onClick = { requireSignIn { tab = 1 } },
+                text = { Text("Share yours") })
+            Tab(selected = tab == 2, onClick = { requireSignIn { tab = 2 } },
+                text = { Text("My uploads") })
         }
 
         message?.let {
@@ -284,7 +368,7 @@ private fun CommunityContent(
                                 item = item,
                                 isLiked = item.id in liked,
                                 onOpen = { selected = item },
-                                onLike = { act { repo.setLiked(item.id, item.id !in liked) } }
+                                onLike = { requireSignIn { act { repo.setLiked(item.id, item.id !in liked) } } }
                             )
                         }
                         item { Spacer(Modifier.height(16.dp)) }
@@ -292,8 +376,8 @@ private fun CommunityContent(
                 }
             }
             1 -> ShareTab(
-                defaultAuthorName = account.displayName,
-                onUpload = { item -> act { repo.upload(item) } }
+                defaultAuthorName = account?.displayName ?: "",
+                onUpload = { item -> requireSignIn { act { repo.upload(item) } } }
             )
             else -> Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 if (loading) {
@@ -333,7 +417,7 @@ private fun CommunityContent(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    IconButton(onClick = { act { repo.deleteUpload(item.id) } }) {
+                                    IconButton(onClick = { requireSignIn { act { repo.deleteUpload(item.id) } } }) {
                                         Icon(Icons.Default.Delete, contentDescription = "Delete upload")
                                     }
                                 }
@@ -352,50 +436,55 @@ private fun CommunityContent(
             isLiked = item.id in liked,
             onDismiss = { selected = null },
             onDownload = {
+                requireSignIn {
                 scope.launch {
                     // Never a silent download into nowhere (Prince,
                     // 11 Dec 2026): success opens a clear
                     // "Downloaded — tap to use" dialog that takes the
                     // user straight to the editor.
                     when (val r = downloadToLibrary(context, item)) {
-                        is DownloadOutcome.Saved -> downloadedTitle = item.title
+                        is DownloadOutcome.Saved -> downloaded = r.presetId to item.title
                         is DownloadOutcome.Failed -> message = r.reason
                     }
                     selected = null
                 }
+                }
             },
-            onLike = { act { repo.setLiked(item.id, item.id !in liked) } },
+            onLike = { requireSignIn { act { repo.setLiked(item.id, item.id !in liked) } } },
             onReport = { reason ->
-                act {
-                    repo.report(CommunityReport(itemId = item.id, reporterId = "", reason = reason.name))
+                requireSignIn {
+                    act {
+                        repo.report(CommunityReport(itemId = item.id, reporterId = "", reason = reason.name))
+                    }
                 }
                 selected = null
             },
             onBlock = {
-                act { repo.setAuthorBlocked(item.authorId, true) }
+                requireSignIn { act { repo.setAuthorBlocked(item.authorId, true) } }
                 selected = null
             }
         )
     }
 
-    downloadedTitle?.let { title ->
+    downloaded?.let { (presetId, title) ->
         AlertDialog(
-            onDismissRequest = { downloadedTitle = null },
+            onDismissRequest = { downloaded = null },
             title = { Text("Downloaded \"$title\"") },
             text = {
                 Text(
-                    "Saved to your Mega Pack library. Tap Use now to open " +
-                        "the editor with it ready to apply to your clip."
+                    "Saved to your Mega Pack library. Tap Use now — the " +
+                        "editor opens in your most recent project with " +
+                        "\"$title\" previewing live on your clip, ready to Apply."
                 )
             },
             confirmButton = {
                 Button(onClick = {
-                    downloadedTitle = null
-                    onUseDownloaded()
+                    downloaded = null
+                    onUseDownloaded(presetId)
                 }) { Text("Use now — open editor") }
             },
             dismissButton = {
-                TextButton(onClick = { downloadedTitle = null }) { Text("Stay here") }
+                TextButton(onClick = { downloaded = null }) { Text("Stay here") }
             }
         )
     }
@@ -440,7 +529,7 @@ private fun CommunityMessage(text: String, isError: Boolean, onRetry: (() -> Uni
 }
 
 private sealed class DownloadOutcome {
-    data object Saved : DownloadOutcome()
+    data class Saved(val presetId: String) : DownloadOutcome()
     data class Failed(val reason: String) : DownloadOutcome()
 }
 
@@ -455,7 +544,7 @@ private suspend fun downloadToLibrary(
     // added == 0 means it was already in the library — still saved,
     // still offer "Use now" so the user lands in the editor.
     UserPresetRepository(context.applicationContext).add(listOf(preset))
-    DownloadOutcome.Saved
+    DownloadOutcome.Saved(preset.id)
 }
 
 @Composable
@@ -467,18 +556,7 @@ private fun CommunityCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth().clickable { onOpen() }) {
         Column {
-            Box(
-                modifier = Modifier.fillMaxWidth().height(96.dp)
-                    .background(brushFor(item.communityCategory)),
-                contentAlignment = Alignment.BottomStart
-            ) {
-                Text(
-                    item.communityCategory.label,
-                    modifier = Modifier.padding(12.dp),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            CommunityCardArt(item = item, modifier = Modifier.fillMaxWidth().height(120.dp))
             Row(
                 modifier = Modifier.fillMaxWidth().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -542,14 +620,10 @@ private fun CommunityDetailDialog(
         title = { Text(item.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(80.dp).clip(RoundedCornerShape(12.dp))
-                        .background(brushFor(item.communityCategory)),
-                    contentAlignment = Alignment.BottomStart
-                ) {
-                    Text(item.communityCategory.label, modifier = Modifier.padding(12.dp),
-                        color = Color.White, fontWeight = FontWeight.Bold)
-                }
+                CommunityCardArt(
+                    item = item,
+                    modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(12.dp))
+                )
                 Text(
                     if (item.isStarterPick) "ApexStudio starter pick" else "by ${item.authorName}",
                     style = MaterialTheme.typography.bodySmall,
@@ -735,4 +809,150 @@ private fun LookSlider(label: String, value: Float, onChange: (Float) -> Unit) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Slider(value = value, onValueChange = onChange, valueRange = -0.5f..0.5f)
     }
+}
+
+/**
+ * Rich card background (Prince, 11 Dec 2026: "inke background image
+ * set karo") — no plain gradients. The bundled sample scene is
+ * rendered with the item's own look: colour items show their grade
+ * on the scene, shakes show motion ghosts, transitions a split
+ * scene, frames a framed window, text a styled title. All drawn
+ * in-app from bundled artwork — no cloud fetch, no copied images.
+ */
+@Composable
+private fun CommunityCardArt(item: CommunityItem, modifier: Modifier = Modifier) {
+    val preset = remember(item.id, item.payloadJson) {
+        (MegaPresetIO.decode(item.payloadJson) as? MegaPresetIO.DecodeResult.Ok)
+            ?.presets?.firstOrNull()
+    }
+    val gradeFilter = remember(preset?.grade) { preset?.grade?.let { gradeColorFilter(it) } }
+    val painter = painterResource(com.apexstudio.app.R.drawable.filter_sample_portrait)
+    Box(modifier = modifier.background(brushFor(item.communityCategory))) {
+        when (item.communityCategory) {
+            CommunityCategory.SHAKES -> {
+                // Motion ghosts: offset translucent copies.
+                listOf(-26f to 0.25f, 26f to 0.25f, 0f to 1f).forEach { (dx, alpha) ->
+                    Image(
+                        painter = painter, contentDescription = null,
+                        contentScale = ContentScale.Crop, alpha = alpha,
+                        modifier = Modifier.fillMaxSize()
+                            .padding(start = if (dx > 0) 26.dp else 0.dp, end = if (dx < 0) 26.dp else 0.dp)
+                    )
+                }
+            }
+            CommunityCategory.TRANSITIONS -> {
+                Row(Modifier.fillMaxSize()) {
+                    Image(
+                        painter = painter, contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.weight(1f).fillMaxSize()
+                    )
+                    Image(
+                        painter = painter, contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        colorFilter = gradeFilter ?: gradeColorFilter(
+                            MegaGrade(saturation = 0.5f, warmth = 0.3f, contrast = 0.2f)
+                        ),
+                        modifier = Modifier.weight(1f).fillMaxSize()
+                    )
+                }
+                Canvas(Modifier.fillMaxSize()) {
+                    drawLine(
+                        Color.White, Offset(size.width / 2f, 0f),
+                        Offset(size.width / 2f, size.height), strokeWidth = 4f
+                    )
+                }
+            }
+            CommunityCategory.FRAMES -> {
+                Image(
+                    painter = painter, contentDescription = null,
+                    contentScale = ContentScale.Crop, alpha = 0.45f,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    Modifier.align(Alignment.Center).fillMaxSize(0.62f)
+                        .clip(RoundedCornerShape(10.dp))
+                ) {
+                    Image(
+                        painter = painter, contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Canvas(Modifier.fillMaxSize()) {
+                    val w = size.width * 0.62f; val h = size.height * 0.62f
+                    drawRect(
+                        Color.White,
+                        topLeft = Offset((size.width - w) / 2f, (size.height - h) / 2f),
+                        size = androidx.compose.ui.geometry.Size(w, h),
+                        style = Stroke(width = 5f)
+                    )
+                }
+            }
+            CommunityCategory.TEXT -> {
+                Image(
+                    painter = painter, contentDescription = null,
+                    contentScale = ContentScale.Crop, alpha = 0.8f,
+                    colorFilter = gradeColorFilter(MegaGrade(brightness = -0.18f, saturation = 0.2f)),
+                    modifier = Modifier.fillMaxSize()
+                )
+                Text(
+                    item.title,
+                    color = Color(0xFF00E5FF),
+                    fontWeight = FontWeight.ExtraBold,
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp)
+                )
+            }
+            else -> {
+                // COLOUR / EFFECTS / TEMPLATES: the item's own grade
+                // (or a rich default look) on the scene.
+                Image(
+                    painter = painter, contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    colorFilter = gradeFilter ?: gradeColorFilter(
+                        MegaGrade(saturation = 0.45f, contrast = 0.22f, warmth = 0.18f)
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        // Bottom scrim + category label, readable over any image.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))
+                )
+            )
+        )
+        Text(
+            item.communityCategory.label,
+            modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
+            color = Color.White,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/** MegaGrade -> Compose colour matrix (same math family as preview). */
+private fun gradeColorFilter(g: MegaGrade): ColorFilter {
+    val sat = 1f + g.saturation
+    val con = 1f + g.contrast
+    val bri = g.brightness * 255f
+    val warmR = 1f + g.warmth * 0.25f
+    val warmB = 1f - g.warmth * 0.25f
+    val tintG = 1f - g.tint * 0.15f
+    val lr = 0.2126f; val lg = 0.7152f; val lb = 0.0722f
+    val inv = 1f - sat
+    fun row(r: Float, gg: Float, b: Float, scale: Float): FloatArray {
+        val t = (1f - con) * 127.5f + bri
+        return floatArrayOf(r * con * scale, gg * con * scale, b * con * scale, 0f, t)
+    }
+    val m = ColorMatrix(
+        row(lr * inv + sat, lg * inv, lb * inv, warmR) +
+            row(lr * inv, lg * inv + sat, lb * inv, tintG) +
+            row(lr * inv, lg * inv, lb * inv + sat, warmB) +
+            floatArrayOf(0f, 0f, 0f, 1f, 0f)
+    )
+    return ColorFilter.colorMatrix(m)
 }

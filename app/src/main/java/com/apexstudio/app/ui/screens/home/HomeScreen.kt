@@ -83,6 +83,10 @@ fun HomeScreen(
     onOpenProjects: () -> Unit = {},
     createRequest: Int = 0,
     onCreateRequestConsumed: () -> Unit = {},
+    // Community Use-now with no project: the NEXT newly created
+    // project (and only that one) lands on the downloaded preset.
+    communityCreatePending: Boolean = false,
+    onCommunityCreateSettled: () -> Unit = {},
     libraryMode: Boolean = false
 ) {
     val context = LocalContext.current
@@ -104,6 +108,10 @@ fun HomeScreen(
     // Entry workspace to activate in the editor once the picked media has
     // become a project (a Home tool tile, or Edit Photo). Null = plain edit.
     var pendingEntryWorkspace by remember { mutableStateOf<String?>(null) }
+    // The picker-batch collector below is LaunchedEffect(Unit): read
+    // the latest flag through updated state, not the first capture.
+    val communityCreatePendingNow by androidx.compose.runtime.rememberUpdatedState(communityCreatePending)
+    val onCommunityCreateSettledNow by androidx.compose.runtime.rememberUpdatedState(onCommunityCreateSettled)
     var activeShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsVideo by remember { mutableStateOf<MediaMetadata?>(null) }
@@ -231,6 +239,7 @@ fun HomeScreen(
     val mediaPicker = remember { MediaPickerHelper(context) }
     mediaPicker.registerLaunchers(onCancelled = {
         pendingEntryWorkspace = null
+        if (communityCreatePendingNow) onCommunityCreateSettledNow()
         if (activeShortsTemplateId != null) {
             activeShortsTemplateId = null
             onShortsTemplateRequestConsumed()
@@ -400,10 +409,16 @@ fun HomeScreen(
                 CrashMarker.mark(context, "HomeScreen: opening project ${newProject.id}")
                 val entryWorkspace = pendingEntryWorkspace
                 pendingEntryWorkspace = null
-                if (entryWorkspace != null) {
-                    onOpenEditorTool(newProject.id, entryWorkspace)
-                } else {
-                    onProjectOpen(newProject.id)
+                when {
+                    entryWorkspace != null -> {
+                        if (communityCreatePendingNow) onCommunityCreateSettledNow()
+                        onOpenEditorTool(newProject.id, entryWorkspace)
+                    }
+                    communityCreatePendingNow -> {
+                        onCommunityCreateSettledNow()
+                        onOpenEditorTool(newProject.id, "community-download")
+                    }
+                    else -> onProjectOpen(newProject.id)
                 }
             }
         }
@@ -419,10 +434,10 @@ fun HomeScreen(
     }
 
     /**
-     * Every Home tool tile lands somewhere real. Editor tools reuse the
-     * latest saved video project when one exists; otherwise the user picks
-     * a video first and the tool panel opens on the new project — never a
-     * dead end.
+     * Prince, 11 Dec 2026: New Video / Smart Tools must ALWAYS start
+     * fresh — never reopen the recent/draft project. Drafts open only
+     * when tapped in the Projects list. So editor tools pick a video
+     * first and open their panel on the brand-new project.
      */
     fun openHomeTool(tool: HomeTool) {
         when (tool.action) {
@@ -431,13 +446,8 @@ fun HomeScreen(
             HomeToolAction.IMPORT_PROJECT -> showImportChooser = true
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
-                val existingProjectId = latestSavedVideoProjectId(projects, savedProjectIds)
-                if (existingProjectId != null) {
-                    onOpenEditorTool(existingProjectId, entryWorkspace)
-                } else {
-                    pendingEntryWorkspace = entryWorkspace
-                    openEditorFor(ClipType.VIDEO)
-                }
+                pendingEntryWorkspace = entryWorkspace
+                openEditorFor(ClipType.VIDEO)
             }
         }
     }

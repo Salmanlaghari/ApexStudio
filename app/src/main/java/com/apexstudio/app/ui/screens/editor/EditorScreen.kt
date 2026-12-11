@@ -95,6 +95,7 @@ fun EditorScreen(
     onColor: () -> Unit,
     onAudio: () -> Unit,
     entryWorkspace: String = "edit",
+    focusPresetId: String? = null,
     onCloseWorkspace: () -> Unit = {},
     vm: EditorViewModel = viewModel(
         key = projectId,
@@ -105,6 +106,12 @@ fun EditorScreen(
     )
 ) {
     EditorPortraitOrientationEffect()
+    // Community download focus is applied here, not via a Content
+    // parameter: adding a parameter to the huge EditorScreenContent
+    // triggered a dex VerifyError (register type mismatch) on device.
+    androidx.compose.runtime.LaunchedEffect(entryWorkspace, focusPresetId) {
+        if (entryWorkspace == "community-download") vm.openMegaPackPanel(focusPresetId)
+    }
     EditorScreenContent(projectId, onBack, onExport, onColor, onAudio, vm, entryWorkspace, onCloseWorkspace)
 }
 
@@ -357,7 +364,8 @@ private fun EditorScreenContent(
         when (entryWorkspace) {
             "captions" -> { selectMainVideoClip(); vm.openCaptionsPanel() }
             "bg-removal" -> { selectMainVideoClip(); vm.openBackgroundRemovalPanel() }
-            "mega-pack", "community-download" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
+            "mega-pack" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
+            "community-download" -> { selectMainVideoClip() }
             "clean-hd" -> {
                 selectMainVideoClip()
                 showVideoPresets = true

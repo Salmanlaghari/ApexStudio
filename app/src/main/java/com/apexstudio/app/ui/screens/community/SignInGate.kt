@@ -51,36 +51,14 @@ import com.apexstudio.app.data.social.SocialLinks
 import kotlinx.coroutines.launch
 
 /**
- * Community sign-in gate (Prince, 11 Dec 2026): no guest access.
- * Opening Community without an account shows a clear sign-in screen;
- * immediately after sign-in our social options are shown once, then
- * Community opens.
+ * Community sign-in card (Prince, 11 Dec 2026): Browse is open to
+ * everyone; this card appears only when a signed-out user tries to
+ * USE something (download, like, share, report…). Immediately after
+ * sign-in our social options are shown once, then the pending
+ * action continues.
  */
 @Composable
-fun CommunityGate(
-    onBack: () -> Unit,
-    content: @Composable (AccountUser) -> Unit
-) {
-    val auth = remember { AuthRepository() }
-    val account by auth.accountFlow().collectAsState(initial = auth.currentUser())
-    var justSignedIn by remember { mutableStateOf(false) }
-    val user = account
-    when {
-        user == null || !user.isSignedIn -> SignInScreen(
-            auth = auth,
-            onBack = onBack,
-            onSignedIn = { justSignedIn = true }
-        )
-        justSignedIn -> SocialLinksPanel(
-            user = user,
-            onContinue = { justSignedIn = false }
-        )
-        else -> content(user)
-    }
-}
-
-@Composable
-private fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Unit) {
+fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -104,8 +82,9 @@ private fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: (
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Sign in with Google to see templates, effects and colour " +
-                "looks from ApexStudio creators — and to share your own.",
+            "Browsing is free for everyone. Sign in with Google to " +
+                "download and use templates, effects and colour looks — " +
+                "and to share your own.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

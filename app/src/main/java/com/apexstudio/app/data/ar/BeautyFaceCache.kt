@@ -148,3 +148,34 @@ object BeautyFaceCache {
     private const val MAX_DETECTION_SIDE_PX = 512
     private const val DETECTION_TIMEOUT_MS = 10_000L
 }
+
+/**
+ * Inverse of [toBeautyUniforms] for the preview overlay: GL UV space
+ * (bottom-left origin) back to image space (top-left origin) on a
+ * 1000x1000 virtual frame, so the overlay's normalized helpers land
+ * exactly where the export shader draws.
+ */
+fun BeautyFaceUniforms.toDetectedFaceData(): DetectedFaceData {
+    val w = 1000
+    val h = 1000
+    fun point(eye: FloatArray) =
+        android.graphics.PointF(eye[0] * w, (1f - eye[1]) * h)
+    return DetectedFaceData(
+        bounds = android.graphics.Rect(
+            (bounds[0] * w).toInt(),
+            ((1f - bounds[3]) * h).toInt(),
+            (bounds[2] * w).toInt(),
+            ((1f - bounds[1]) * h).toInt()
+        ),
+        leftEye = point(leftEye),
+        rightEye = point(rightEye),
+        noseBase = null,
+        mouthCenter = null,
+        leftCheek = null,
+        rightCheek = null,
+        headEulerAngleY = 0f,
+        headEulerAngleZ = 0f,
+        imageWidth = w,
+        imageHeight = h
+    )
+}

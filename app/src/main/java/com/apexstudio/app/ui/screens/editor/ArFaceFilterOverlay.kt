@@ -304,6 +304,55 @@ fun ArFaceFilterOverlay(
                     )
                 }
 
+                // Sunglasses: dark lenses + bridge + temples on the eye line.
+                "ar_sunglasses" -> {
+                    val lensW = eyeDist * 0.92f
+                    val lensH = eyeDist * 0.62f
+                    val cy = (leftEyeY + rightEyeY) / 2f
+                    val alpha = clampedIntensity
+                    listOf(leftEyeX, rightEyeX).forEach { ex ->
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                listOf(
+                                    Color(0xFF1F2937).copy(alpha = 0.92f * alpha),
+                                    Color(0xFF030712).copy(alpha = 0.96f * alpha)
+                                )
+                            ),
+                            topLeft = Offset(ex - lensW / 2f, cy - lensH / 2f),
+                            size = Size(lensW, lensH),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                                lensH * 0.38f, lensH * 0.38f
+                            )
+                        )
+                        // Glass shine streak.
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.35f * alpha),
+                            start = Offset(ex - lensW * 0.28f, cy + lensH * 0.30f),
+                            end = Offset(ex + lensW * 0.05f, cy - lensH * 0.32f),
+                            strokeWidth = lensH * 0.10f
+                        )
+                    }
+                    // Bridge + temple arms.
+                    drawLine(
+                        color = Color(0xFF030712).copy(alpha = 0.96f * alpha),
+                        start = Offset(leftEyeX + lensW / 2f, cy - lensH * 0.18f),
+                        end = Offset(rightEyeX - lensW / 2f, cy - lensH * 0.18f),
+                        strokeWidth = lensH * 0.14f
+                    )
+                    drawLine(
+                        color = Color(0xFF030712).copy(alpha = 0.9f * alpha),
+                        start = Offset(leftEyeX - lensW / 2f, cy - lensH * 0.22f),
+                        end = Offset(leftEyeX - lensW * 0.95f, cy - lensH * 0.34f),
+                        strokeWidth = lensH * 0.12f
+                    )
+                    drawLine(
+                        color = Color(0xFF030712).copy(alpha = 0.9f * alpha),
+                        start = Offset(rightEyeX + lensW / 2f, cy - lensH * 0.22f),
+                        end = Offset(rightEyeX + lensW * 0.95f, cy - lensH * 0.34f),
+                        strokeWidth = lensH * 0.12f
+                    )
+                }
+
                 // 7. Portrait Bokeh Blur
                 "ar_bokeh_blur" -> {
                     // Simulates optical lens background blur with clear focal face center

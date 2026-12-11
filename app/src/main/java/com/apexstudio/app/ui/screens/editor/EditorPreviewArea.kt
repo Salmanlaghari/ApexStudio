@@ -49,6 +49,7 @@ import com.apexstudio.app.domain.model.VideoDrawingTool
 import com.apexstudio.app.domain.model.VideoDrawingStroke
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.util.TimeFormat
+import com.apexstudio.app.data.ar.toDetectedFaceData
 
 // === 2. VIDEO PREVIEW AREA ===
 internal const val DEFAULT_PREVIEW_COVER_MODE = false
@@ -91,6 +92,10 @@ fun VideoPreviewArea(
     lutCompareSplitPosition: Float = 0.5f,
     activeArFilterId: String? = null,
     arFilterIntensity: Float = 0.85f,
+    // Main clip identity for the AR face-geometry cache (Sunglasses
+    // anchor); null = overlay falls back to its centred default.
+    arFaceClipId: String? = null,
+    arFaceClipUri: String? = null,
     arFilterCustomText: String = "",
     playerError: String? = null,
     transitionPreviewNotice: String? = null,
@@ -539,10 +544,33 @@ fun VideoPreviewArea(
 
             // Live AR/AI Face & Festival Filter Overlay
             if (activeArFilterId != null && arFilterIntensity > 0f) {
+                // Detected face geometry (same cache export reads), so
+                // Sunglasses sit on the real eye line in both. The
+                // cache fills asynchronously after selection, so poll
+                // briefly until it lands.
+                var arFace by remember(activeArFilterId, arFaceClipId, arFaceClipUri) {
+                    mutableStateOf<com.apexstudio.app.data.ar.DetectedFaceData?>(null)
+                }
+                LaunchedEffect(activeArFilterId, arFaceClipId, arFaceClipUri) {
+                    if (arFaceClipId == null || arFaceClipUri == null) return@LaunchedEffect
+                    repeat(20) {
+                        val uniforms = com.apexstudio.app.data.ar.BeautyFaceCache
+                            .get(arFaceClipId, arFaceClipUri)
+                        if (uniforms != null && uniforms.present) {
+                            arFace = uniforms.toDetectedFaceData()
+                            return@LaunchedEffect
+                        }
+                        if (com.apexstudio.app.data.ar.BeautyFaceCache
+                                .isPrepared(arFaceClipId, arFaceClipUri)
+                        ) return@LaunchedEffect
+                        kotlinx.coroutines.delay(500L)
+                    }
+                }
                 ArFaceFilterOverlay(
                     filterId = activeArFilterId,
                     intensity = arFilterIntensity,
                     customText = arFilterCustomText,
+                    detectedFace = arFace,
                     isPlaying = isPlaying,
                     modifier = mediaContentModifier
                 )

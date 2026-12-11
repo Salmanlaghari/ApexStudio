@@ -2068,7 +2068,12 @@ data class VideoAdjustments(
     val denoise: Float = 0f,
     @FloatRange(from = -1.0, to = 1.0)
     val vibrance: Float = 0f,
-    val selectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments()
+    val selectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments(),
+    // Half-apply: 0=Full, 1=Left, 2=Right, 3=Top, 4=Bottom. The
+    // look applies to that side only; the other side stays original.
+    val splitMode: Int = 0,
+    val splitPosition: Float = 0.5f,
+    val splitFeather: Float = 0.05f
 ) {
     val isDefault: Boolean
         get() = hdr == 0f &&

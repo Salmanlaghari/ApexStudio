@@ -2406,6 +2406,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             lutCompareSplitPosition = state.lutCompareSplitPosition,
             activeArFilterId = if (isTransitionPreview) null else state.activeArFilterId,
             arFilterIntensity = if (isTransitionPreview) 0f else state.arFilterIntensity,
+            arFaceClipId = mainPreviewClip?.id,
+            arFaceClipUri = mainPreviewClip?.uri,
             arFilterCustomText = if (isTransitionPreview) "" else state.arFilterCustomText,
             playerError = state.playerError,
             transitionPreviewNotice = displayedPreviewNotice,

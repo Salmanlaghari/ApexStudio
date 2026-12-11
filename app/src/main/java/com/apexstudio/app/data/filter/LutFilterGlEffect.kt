@@ -41,11 +41,14 @@ class LutFilterGlEffect(
     private val intensityProvider: (() -> Float)? = null,
     private val preloaded: LutTexture? = null,
     /** Per-rendered-frame intensity source for project/export keyframe sampling. */
-    private val presentationTimeIntensityProvider: ((Long) -> Float)? = null
+    private val presentationTimeIntensityProvider: ((Long) -> Float)? = null,
+    /** Half-apply mask (live provider wins over the static value). */
+    private val split: SplitApply = SplitApply.FULL,
+    private val splitProvider: (() -> SplitApply)? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return LutShaderProgram(context, preset, intensity.coerceIn(0f, 1f), intensityProvider, preloaded, presentationTimeIntensityProvider, useHdr)
+        return LutShaderProgram(context, preset, intensity.coerceIn(0f, 1f), intensityProvider, preloaded, presentationTimeIntensityProvider, useHdr, split, splitProvider)
     }
 
     @UnstableApi
@@ -56,7 +59,9 @@ class LutFilterGlEffect(
         private val intensityProvider: (() -> Float)?,
         preloaded: LutTexture?,
         private val presentationTimeIntensityProvider: ((Long) -> Float)?,
-        useHdr: Boolean
+        useHdr: Boolean,
+        private val split: SplitApply = SplitApply.FULL,
+        private val splitProvider: (() -> SplitApply)? = null
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
 
         private val glProgram: GlProgram
@@ -194,6 +199,7 @@ class LutFilterGlEffect(
                     ?: intensityProvider?.invoke()?.coerceIn(0f, 1f)
                     ?: intensity
                 glProgram.setFloatUniform("uIntensity", currentIntensity)
+                glProgram.setSplitUniforms(splitProvider?.invoke() ?: split)
                 glProgram.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             } catch (e: GlUtil.GlException) {
@@ -244,6 +250,7 @@ class LutFilterGlEffect(
             uniform sampler2D uLutSampler;
             uniform float uLutSize;
             uniform float uIntensity;
+            ${'$'}{SplitApply.GLSL}
             void main() {
                 vec4 color = texture2D(uTexSampler, vTextureCoord);
                 // 3D LUT lookup via 2D strip texture.
@@ -264,7 +271,8 @@ class LutFilterGlEffect(
                 vec3 lo = texture2D(uLutSampler, vec2(xLow, yCoord)).rgb;
                 vec3 hi = texture2D(uLutSampler, vec2(xHigh, yCoord)).rgb;
                 vec3 graded = mix(lo, hi, bT);
-                vec3 outRgb = mix(color.rgb, graded, uIntensity);
+                vec3 outRgb = mix(color.rgb, graded,
+                    uIntensity * splitMask(vTextureCoord));
                 gl_FragColor = vec4(outRgb, color.a);
             }
         """.trimIndent()

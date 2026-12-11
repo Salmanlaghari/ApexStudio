@@ -494,7 +494,8 @@ class ExportEngine(private val context: Context) {
                     // cache is populated before any effect list reads it.
                     // Any failure degrades to no beauty node for that clip.
                     for (beautyClip in clips) {
-                        if (beautyClip.gpuFilterConfig.beauty.isDefault) continue
+                        if (beautyClip.gpuFilterConfig.beauty.isDefault &&
+                            config.arFilterId != "ar_sunglasses") continue
                         if (com.apexstudio.app.data.ar.BeautyFaceCache
                                 .isPrepared(beautyClip.id, beautyClip.uri)
                         ) continue
@@ -1497,7 +1498,8 @@ class ExportEngine(private val context: Context) {
                 // failure degrades to no beauty node; it never fails the
                 // export.
                 val beautyClipId = config.beautySourceClipId
-                if (!config.beauty.isDefault && beautyClipId != null &&
+                if ((!config.beauty.isDefault ||
+                        config.arFilterId == "ar_sunglasses") && beautyClipId != null &&
                     !com.apexstudio.app.data.ar.BeautyFaceCache.isPrepared(beautyClipId, inputUri)
                 ) {
                     val beautySpanMs = (config.trimEndMs - config.trimStartMs)
@@ -1712,6 +1714,11 @@ class ExportEngine(private val context: Context) {
                         context,
                         config.filterPreset,
                         config.filterIntensity,
+                        split = com.apexstudio.app.data.filter.SplitApply(
+                            config.adjustments.splitMode,
+                            config.adjustments.splitPosition,
+                            config.adjustments.splitFeather
+                        ).sanitized(),
                         presentationTimeIntensityProvider = sharedAnimation?.let { typed ->
                             { presentationTimeUs ->
                                 val projectMs = keyframeClock.projectTimeMs(presentationTimeUs)
@@ -1726,7 +1733,16 @@ class ExportEngine(private val context: Context) {
                         intensity = 0f,
                         adjustments = config.adjustments
                     )
-                    videoEffects.add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(adjustMatrix))
+                    videoEffects.add(
+                        com.apexstudio.app.data.filter.ColorMatrixGlEffect(
+                            adjustMatrix,
+                            com.apexstudio.app.data.filter.SplitApply(
+                                config.adjustments.splitMode,
+                                config.adjustments.splitPosition,
+                                config.adjustments.splitFeather
+                            ).sanitized()
+                        )
+                    )
                 }
                 // Video Adjustments v2 (export): bake the non-matrix
                 // adjustments into the exported MP4 via the GL shader.
@@ -1780,7 +1796,17 @@ class ExportEngine(private val context: Context) {
                 if (config.arFilterId != null && config.arFilterIntensity > 0f &&
                     ArFaceGlEffect.isKnownFilter(config.arFilterId)
                 ) {
-                    videoEffects.add(ArFaceGlEffect(config.arFilterId, config.arFilterIntensity))
+                    videoEffects.add(
+                        ArFaceGlEffect(
+                            config.arFilterId,
+                            config.arFilterIntensity,
+                            // Sunglasses anchor: same detected geometry
+                            // the preview overlay draws from.
+                            face = config.beautySourceClipId?.let {
+                                com.apexstudio.app.data.ar.BeautyFaceCache.get(it, inputUri)
+                            }
+                        )
+                    )
                 }
 
                 // 4. Transitions

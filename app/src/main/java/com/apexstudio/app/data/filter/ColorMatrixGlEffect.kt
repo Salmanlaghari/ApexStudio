@@ -18,19 +18,25 @@ import androidx.media3.effect.GlShaderProgram
  */
 @UnstableApi
 class ColorMatrixGlEffect(
-    private val matrixProvider: () -> FloatArray
+    private val matrixProvider: () -> FloatArray,
+    private val split: SplitApply = SplitApply.FULL,
+    private val splitProvider: (() -> SplitApply)? = null
 ) : GlEffect {
 
     constructor(matrix: FloatArray) : this({ matrix })
 
+    constructor(matrix: FloatArray, split: SplitApply) : this({ matrix }, split)
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return ColorMatrixShaderProgram(matrixProvider, useHdr)
+        return ColorMatrixShaderProgram(matrixProvider, useHdr, split, splitProvider)
     }
 
     @UnstableApi
     private class ColorMatrixShaderProgram(
         private val matrixProvider: () -> FloatArray,
-        useHdr: Boolean
+        useHdr: Boolean,
+        private val split: SplitApply = SplitApply.FULL,
+        private val splitProvider: (() -> SplitApply)? = null
     ) : BaseGlShaderProgram(useHdr, 4) {
 
         private val glProgram: GlProgram
@@ -86,6 +92,7 @@ class ColorMatrixGlEffect(
                     glProgram.setFloatsUniform("uColorOffset", floatArrayOf(0f, 0f, 0f, 0f))
                 }
 
+                glProgram.setSplitUniforms(splitProvider?.invoke() ?: split)
                 glProgram.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             } catch (e: GlUtil.GlException) {
@@ -114,6 +121,7 @@ class ColorMatrixGlEffect(
                 uniform vec4 uRow2;
                 uniform vec4 uRow3;
                 uniform vec4 uColorOffset;
+                ${'$'}{SplitApply.GLSL}
 
                 void main() {
                     vec4 src = texture2D(uTexSampler, vTextureCoord);
@@ -121,7 +129,10 @@ class ColorMatrixGlEffect(
                     float g = dot(src, uRow1) + uColorOffset.g;
                     float b = dot(src, uRow2) + uColorOffset.b;
                     float a = dot(src, uRow3) + uColorOffset.a;
-                    gl_FragColor = vec4(clamp(vec3(r, g, b), 0.0, 1.0), clamp(a, 0.0, 1.0));
+                    vec3 graded = clamp(vec3(r, g, b), 0.0, 1.0);
+                    gl_FragColor = vec4(
+                        mix(src.rgb, graded, splitMask(vTextureCoord)),
+                        clamp(a, 0.0, 1.0));
                 }
             """.trimIndent()
         }

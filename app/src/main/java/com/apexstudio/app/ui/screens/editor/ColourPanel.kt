@@ -81,6 +81,7 @@ import com.apexstudio.app.presentation.viewmodel.ColourAutoMode
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.addAdjustmentLayer
 import com.apexstudio.app.presentation.viewmodel.applyColourAuto
+import com.apexstudio.app.presentation.viewmodel.applyColourAutoLive
 import com.apexstudio.app.presentation.viewmodel.closeAdjustmentsPanel
 import com.apexstudio.app.presentation.viewmodel.effectiveColourAdjustments
 import com.apexstudio.app.presentation.viewmodel.resetAllAdjustments
@@ -165,7 +166,7 @@ fun ColourPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ColourChip(
-                    label = if (state.adjustmentsCompareMode) "After" else "Before",
+                    label = if (state.adjustmentsCompareMode) "Before" else "After",
                     selected = state.adjustmentsCompareMode,
                     testTag = "colour_compare_toggle"
                 ) { vm.toggleAdjustmentsCompareMode() }
@@ -230,6 +231,59 @@ fun ColourPanel(
             }
         }
         Spacer(Modifier.height(8.dp))
+
+        // Half-apply: look on one side only, other side original.
+        if (!overlayTarget) {
+            Text(
+                "Half par lagao — doosri side original rahegi",
+                color = ApexPalette.TextSecondary, fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(4.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(
+                    0 to "Full", 1 to "Left half", 2 to "Right half",
+                    3 to "Top half", 4 to "Bottom half"
+                ).forEach { (mode, label) ->
+                    item {
+                        ColourChip(
+                            label = label,
+                            selected = adjustments.splitMode == mode,
+                            testTag = "colour_split_$mode"
+                        ) {
+                            vm.updateColourAdjustments { it.copy(splitMode = mode) }
+                        }
+                    }
+                }
+            }
+            if (adjustments.splitMode != 0) {
+                ColourToolSlider(
+                    label = "Split jagah",
+                    valueText = "%.0f%%".format(adjustments.splitPosition * 100),
+                    value = adjustments.splitPosition,
+                    range = 0.1f..0.9f,
+                    onChange = { v ->
+                        vm.updateColourAdjustments { it.copy(splitPosition = v) }
+                    },
+                    onReset = {
+                        vm.updateColourAdjustments { it.copy(splitPosition = 0.5f) }
+                    }
+                )
+                ColourToolSlider(
+                    label = "Kinara soft (feather)",
+                    valueText = "%.0f%%".format(adjustments.splitFeather * 100),
+                    value = adjustments.splitFeather,
+                    range = 0f..0.25f,
+                    onChange = { v ->
+                        vm.updateColourAdjustments { it.copy(splitFeather = v) }
+                    },
+                    onReset = {
+                        vm.updateColourAdjustments { it.copy(splitFeather = 0.05f) }
+                    }
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+        }
 
         Column(
             modifier = Modifier
@@ -587,7 +641,7 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
                 valueText = "%.0f%%".format(strength * 100),
                 value = strength,
                 range = 0f..1f,
-                onChange = { strength = it },
+                onChange = { strength = it; vm.applyColourAutoLive(ColourAutoMode.COLOUR_MATCH, it) },
                 onReset = { strength = 1f }
             )
             Spacer(Modifier.height(6.dp))
@@ -611,7 +665,7 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
                 valueText = "%.0f%%".format(strength * 100),
                 value = strength,
                 range = 0f..1f,
-                onChange = { strength = it },
+                onChange = { strength = it; vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, it) },
                 onReset = { strength = 1f }
             )
             Spacer(Modifier.height(6.dp))
@@ -856,7 +910,10 @@ private fun ColourVideoQualityTab(
                 valueText = "%.0f%%".format(enhanceStrength * 100),
                 value = enhanceStrength,
                 range = 0f..1f,
-                onChange = { enhanceStrength = it },
+                onChange = {
+                    enhanceStrength = it
+                    vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, it)
+                },
                 onReset = { enhanceStrength = 1f }
             )
             Spacer(Modifier.height(6.dp))
@@ -880,7 +937,10 @@ private fun ColourVideoQualityTab(
                 valueText = "%.0f%%".format(enhanceStrength * 100),
                 value = enhanceStrength,
                 range = 0f..1f,
-                onChange = { enhanceStrength = it },
+                onChange = {
+                    enhanceStrength = it
+                    vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, it)
+                },
                 onReset = { enhanceStrength = 1f }
             )
             Spacer(Modifier.height(6.dp))

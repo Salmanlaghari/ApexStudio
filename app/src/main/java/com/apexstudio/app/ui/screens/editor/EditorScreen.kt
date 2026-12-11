@@ -1113,6 +1113,7 @@ private fun EditorScreenContent(
                 add(
                     com.apexstudio.app.data.filter.LutFilterGlEffect(
                         context, activePreset, intensityProvider = { globalFilterIntensity.get() },
+                        splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() },
                         presentationTimeIntensityProvider = sharedPreviewClip?.let { typed ->
                             { timeUs ->
                                 val projectMs = mainPreviewClip?.let { clip ->
@@ -1133,7 +1134,7 @@ private fun EditorScreenContent(
                 // the whole GL chain per tick.
                 var cachedFor: com.apexstudio.app.domain.model.VideoAdjustments? = null
                 var cachedMatrix: FloatArray? = null
-                add(com.apexstudio.app.data.filter.ColorMatrixGlEffect {
+                add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }) {
                     val current = liveAdjustments.get()
                     if (current !== cachedFor) {
                         cachedFor = current
@@ -1176,7 +1177,8 @@ private fun EditorScreenContent(
                         vibranceProvider = { liveAdjustments.get().vibrance },
                         clarityProvider = { liveAdjustments.get().clarity },
                         denoiseProvider = { liveAdjustments.get().denoise },
-                        selectiveHslProvider = { liveAdjustments.get().selectiveHsl }
+                        selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
+                        splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                     )
                 )
             }
@@ -1407,6 +1409,7 @@ private fun EditorScreenContent(
                         context,
                         activePreset,
                         intensityProvider = { globalFilterIntensity.get() },
+                        splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() },
                         presentationTimeIntensityProvider = shared?.let { typed ->
                             { timeUs ->
                                 globalFilterIntensity.get() * typed.filterIntensityAt(
@@ -1422,7 +1425,7 @@ private fun EditorScreenContent(
                     // so slider moves only change uniforms.
                     var cachedFor: com.apexstudio.app.domain.model.VideoAdjustments? = null
                     var cachedMatrix: FloatArray? = null
-                    add(com.apexstudio.app.data.filter.ColorMatrixGlEffect {
+                    add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }) {
                         val current = liveAdjustments.get()
                         if (current !== cachedFor) {
                             cachedFor = current
@@ -1452,7 +1455,8 @@ private fun EditorScreenContent(
                             vibranceProvider = { liveAdjustments.get().vibrance },
                             clarityProvider = { liveAdjustments.get().clarity },
                             denoiseProvider = { liveAdjustments.get().denoise },
-                            selectiveHslProvider = { liveAdjustments.get().selectiveHsl }
+                            selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
+                        splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                         ))
                     }
                 }

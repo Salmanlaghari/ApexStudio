@@ -250,7 +250,22 @@ class LutFilterGlEffect(
             uniform sampler2D uLutSampler;
             uniform float uLutSize;
             uniform float uIntensity;
-            ${'$'}{SplitApply.GLSL}
+            uniform float uSplitMode;
+            uniform float uSplitPosition;
+            uniform float uSplitFeather;
+            float splitMask(vec2 uv) {
+                if (uSplitMode < 0.5) return 1.0;
+                float f = max(uSplitFeather, 0.001);
+                if (uSplitMode < 1.5) {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 2.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 3.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                } else {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                }
+            }
             void main() {
                 vec4 color = texture2D(uTexSampler, vTextureCoord);
                 // 3D LUT lookup via 2D strip texture.

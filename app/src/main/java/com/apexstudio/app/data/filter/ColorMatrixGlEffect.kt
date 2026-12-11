@@ -121,7 +121,22 @@ class ColorMatrixGlEffect(
                 uniform vec4 uRow2;
                 uniform vec4 uRow3;
                 uniform vec4 uColorOffset;
-                ${'$'}{SplitApply.GLSL}
+                uniform float uSplitMode;
+            uniform float uSplitPosition;
+            uniform float uSplitFeather;
+            float splitMask(vec2 uv) {
+                if (uSplitMode < 0.5) return 1.0;
+                float f = max(uSplitFeather, 0.001);
+                if (uSplitMode < 1.5) {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 2.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 3.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                } else {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                }
+            }
 
                 void main() {
                     vec4 src = texture2D(uTexSampler, vTextureCoord);

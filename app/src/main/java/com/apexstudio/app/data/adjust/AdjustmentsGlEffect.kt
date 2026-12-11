@@ -373,7 +373,22 @@ class AdjustmentsGlEffect(
             uniform vec4 uHslMagenta;
             uniform vec2 uTexelSize;
             uniform vec2 uResolution;
-            ${'$'}{com.apexstudio.app.data.filter.SplitApply.GLSL}
+            uniform float uSplitMode;
+            uniform float uSplitPosition;
+            uniform float uSplitFeather;
+            float splitMask(vec2 uv) {
+                if (uSplitMode < 0.5) return 1.0;
+                float f = max(uSplitFeather, 0.001);
+                if (uSplitMode < 1.5) {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 2.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.x);
+                } else if (uSplitMode < 3.5) {
+                    return smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                } else {
+                    return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
+                }
+            }
 
             vec3 applyContrast(vec3 c, float k) {
                 // Same formula as Android ColorMatrix contrast: scale

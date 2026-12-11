@@ -40,6 +40,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.amimport.AmImportStorage
+import com.apexstudio.app.data.amimport.AmProjectImporter
 import com.apexstudio.app.data.crashlog.CrashMarker
 import com.apexstudio.app.data.picker.MediaMetadata
 import com.apexstudio.app.data.picker.MediaPickerHelper
@@ -167,6 +169,52 @@ fun HomeScreen(
                         }
                     }
                     is ProjectFileIO.ImportResult.Error -> "Import failed: ${result.reason}"
+                }
+            }
+        }
+    }
+
+    // ---- Import a project from another editor (.alight / .xml) ----
+    // Free and fully on-device: the file is read here, mapped onto a
+    // brand-new project, and an honest report says what came in, what
+    // was matched approximately, and what was left out.
+    var amImportBusy by remember { mutableStateOf(false) }
+    var amImportReport by remember {
+        mutableStateOf<Pair<Project, AmProjectImporter.ImportReport>?>(null)
+    }
+    val importAmProjectLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            amImportBusy = true
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            AmProjectImporter.importStream(
+                                stream,
+                                AmImportStorage(context),
+                                System.currentTimeMillis()
+                            )
+                        }
+                    }.getOrNull()
+                        ?: AmProjectImporter.Result.Error("The file could not be read.")
+                }
+                amImportBusy = false
+                when (result) {
+                    is AmProjectImporter.Result.Ok -> {
+                        val saved = withContext(Dispatchers.IO) {
+                            runCatching { projectRepo.saveProject(result.project) }.isSuccess
+                        }
+                        if (saved) {
+                            amImportReport = result.project to result.report
+                        } else {
+                            projectFileMessage =
+                                "Import failed: the project could not be saved."
+                        }
+                    }
+                    is AmProjectImporter.Result.Error ->
+                        projectFileMessage = "Import failed: ${result.reason}"
                 }
             }
         }
@@ -367,6 +415,12 @@ fun HomeScreen(
             HomeToolAction.IMPORT_PROJECT -> importProjectLauncher.launch(
                 arrayOf("application/zip", "application/octet-stream")
             )
+            HomeToolAction.IMPORT_AM_PROJECT -> importAmProjectLauncher.launch(
+                arrayOf(
+                    "application/zip", "application/octet-stream",
+                    "application/xml", "text/xml", "text/plain"
+                )
+            )
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
                 val existingProjectId = latestSavedVideoProjectId(projects, savedProjectIds)
@@ -474,6 +528,35 @@ fun HomeScreen(
             confirmButton = {
                 TextButton(onClick = { projectFileMessage = null }) { Text("OK") }
             }
+        )
+    }
+
+    if (amImportBusy) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Bringing in your project") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "Reading the file on this phone and building a new " +
+                            "project from it. Nothing is uploaded."
+                    )
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                }
+            },
+            confirmButton = {}
+        )
+    }
+
+    amImportReport?.let { (project, report) ->
+        AmImportReportDialog(
+            projectName = project.name,
+            report = report,
+            onOpenProject = {
+                amImportReport = null
+                onProjectOpen(project.id)
+            },
+            onDismiss = { amImportReport = null }
         )
     }
 

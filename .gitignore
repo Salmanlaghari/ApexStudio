@@ -20,3 +20,9 @@ debug.keystore.base64
 **/build/
 __pycache__/
 *.py[cod]
+
+# Signing keys — never commit (debug.keystore is the one tracked exception)
+*.jks
+*.p12
+*.keystore
+!debug.keystore

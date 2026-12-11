@@ -1012,16 +1012,30 @@ class ExportEngine(private val context: Context) {
                             }
                             .build()
                     } else {
+                        // Every sequence spans the full plan duration: the
+                        // compositor only composites while every input has a
+                        // queued frame and the first sequence drives output
+                        // timestamps, so an unpadded sequence starves the
+                        // composite once its clip ends. Zero-length gaps are
+                        // rejected by Media3, so the first entry (timeline
+                        // start zero) gets no leading gap.
                         val videoSequences = plan.entries.mapIndexed { index, entry ->
-                            val startMs = entry.timelineStartMs.coerceAtLeast(0L)
-                            val gapUs = if (startMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE
-                                else startMs * 1_000L
-                            EditedMediaItemSequence.Builder(
+                            val builder = EditedMediaItemSequence.Builder(
                                 setOf(androidx.media3.common.C.TRACK_TYPE_VIDEO)
                             )
-                                .addGap(gapUs)
-                                .addItem(items[index])
-                                .build()
+                            transitionGapUs(entry.timelineStartMs)?.let { builder.addGap(it) }
+                            builder.addItem(
+                                items[index].buildUpon()
+                                    .setDurationUs(
+                                        transitionItemDurationUs(
+                                            entry.clip.durationMs, entry.sourceEndMs
+                                        )
+                                    )
+                                    .build()
+                            )
+                            transitionGapUs(plan.durationMs - entry.timelineEndMs)
+                                ?.let { builder.addGap(it) }
+                            builder.build()
                         }
                         val audioSequence = if (plan.audioSegments.isEmpty()) null else {
                             val builder = EditedMediaItemSequence.Builder(
@@ -1029,12 +1043,8 @@ class ExportEngine(private val context: Context) {
                             )
                             var cursorMs = 0L
                             plan.audioSegments.forEach { segment ->
-                                if (segment.timelineStartMs > cursorMs) {
-                                    val gapMs = segment.timelineStartMs - cursorMs
-                                    val gapUs = if (gapMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE
-                                        else gapMs * 1_000L
-                                    builder.addGap(gapUs)
-                                }
+                                transitionGapUs(segment.timelineStartMs - cursorMs)
+                                    ?.let { builder.addGap(it) }
                                 val clip = segment.clip
                                 val itemConfig = config.copy(
                                     trimStartMs = segment.sourceStartMs,
@@ -1064,11 +1074,18 @@ class ExportEngine(private val context: Context) {
                                     .build()
                                 builder.addItem(
                                     EditedMediaItem.Builder(mediaItem)
+                                        .setDurationUs(
+                                            transitionItemDurationUs(
+                                                clip.durationMs, segment.sourceEndMs
+                                            )
+                                        )
                                         .setEffects(Effects(audioProcessors, emptyList()))
                                         .build()
                                 )
                                 cursorMs = segment.timelineEndMs
                             }
+                            transitionGapUs(plan.durationMs - cursorMs)
+                                ?.let { builder.addGap(it) }
                             builder.build()
                         }
                         val sequences = videoSequences + listOfNotNull(audioSequence)

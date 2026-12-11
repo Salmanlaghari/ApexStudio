@@ -1632,10 +1632,28 @@ fun TextPanel(
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.width(88.dp)
                         )
+                        // For loop intros the slider controls the
+                        // period directly (label, position and
+                        // readout all agree); the stored duration
+                        // is derived from it.
                         Slider(
-                            value = (animCandidate.introDurationMs / 1000f).coerceIn(0.2f, 2.5f),
-                            onValueChange = { onPreviewAnimation(animCandidate.copy(introDurationMs = (it * 1000L).toLong())) },
-                            valueRange = 0.2f..2.5f,
+                            value = if (animCandidate.isLoop) {
+                                (TextAnimationAssist.loopPeriodMs(animCandidate) / 1000f)
+                                    .coerceIn(0.3f, 3.75f)
+                            } else {
+                                (animCandidate.introDurationMs / 1000f).coerceIn(0.2f, 2.5f)
+                            },
+                            onValueChange = { seconds ->
+                                val ms = (seconds * 1000L).toLong()
+                                onPreviewAnimation(
+                                    animCandidate.copy(
+                                        introDurationMs = if (animCandidate.isLoop) {
+                                            TextAnimationAssist.introDurationForLoopPeriod(animCandidate, ms)
+                                        } else ms
+                                    )
+                                )
+                            },
+                            valueRange = if (animCandidate.isLoop) 0.3f..3.75f else 0.2f..2.5f,
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(
                                 thumbColor = ApexThemeTokens.current.primary,

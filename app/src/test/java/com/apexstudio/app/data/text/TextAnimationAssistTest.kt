@@ -134,18 +134,27 @@ class TextAnimationAssistTest {
     }
 
     @Test
-    fun `preview with no outro fades across the gap instead of snapping`() {
+    fun `preview with no outro samples exactly what apply writes`() {
         val base = overlay()
         val candidate = TextAnimationAssist.Candidate("FADE_IN", "NONE", 800L, 600L)
         val cycle = TextAnimationAssist.cycleMs(candidate)
         val anchor = 9_000L
-        // Mid-gap phase: alpha must be between hold (1) and restart (0).
+        // No synthesized outro: mid-gap the text rests at full
+        // alpha, exactly as the applied overlay would render.
         val gapPhase = cycle - TextAnimationAssist.GAP_MS / 2L
         val preview = TextAnimationAssist.previewOverlayAt(base, candidate, gapPhase, anchor)
-        val alpha = TextAnimEngine.compute(preview, anchor).alpha
-        assertTrue(alpha > 0f && alpha < 1f)
-        // The candidate itself is unchanged — gap fade is preview-only.
-        assertEquals("NONE", candidate.outroType)
+        assertEquals("NONE", preview.outroAnimationType)
+        assertEquals(1f, TextAnimEngine.compute(preview, anchor).alpha, 0.001f)
+    }
+
+    @Test
+    fun `fitToSegment total never exceeds budget when one side clamps`() {
+        // Kilo case: segment 600 (budget 420), intro 2500, outro 150.
+        val candidate = TextAnimationAssist.Candidate("FADE_IN", "FADE_OUT", 2_500L, 150L)
+        val fitted = TextAnimationAssist.fitToSegment(candidate, segmentMs = 600L)
+        assertTrue(fitted.introDurationMs + fitted.outroDurationMs <= 420L)
+        assertTrue(fitted.introDurationMs >= TextAnimationAssist.MIN_INTRO_MS)
+        assertTrue(fitted.outroDurationMs >= TextAnimationAssist.MIN_OUTRO_MS)
     }
 
     @Test

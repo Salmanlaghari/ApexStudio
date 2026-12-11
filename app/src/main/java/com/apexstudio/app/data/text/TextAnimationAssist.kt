@@ -72,16 +72,19 @@ object TextAnimationAssist {
     }
 
     /**
-     * Fits [candidate]'s durations to a segment of [segmentMs]:
-     * the intro/outro spans together may take at most 70% of the
-     * segment (the rest stays readable), each side keeps its slider
-     * minimum, and a "NONE" side is left alone. A loop intro has no
-     * span — it runs the whole window and its duration only sets
-     * the period — so only the outro counts against the budget and
-     * the loop speed is never rescaled. Segments shorter than the
-     * combined minimums cannot fit at all; both sides drop to their
-     * minimums (the fastest the engine allows) instead of
-     * pretending a hold remains. Pure scaling — types never change.
+     * Fits [candidate]'s durations to a segment of [segmentMs].
+     * Contract: whenever the segment can hold them, the intro/outro
+     * spans together take at most 70% of the segment (the rest
+     * stays readable) and each side keeps its slider minimum. The
+     * one exception is a segment too short for the combined
+     * minimums themselves (the engine floors intro/outro at
+     * 200/150ms, so no smaller span exists): both sides drop to
+     * their minimums — the fastest possible — rather than
+     * pretending a hold remains. A "NONE" side is left alone, and
+     * a loop intro has no span (it runs the whole window; its
+     * duration only sets the period), so only the outro counts
+     * against the budget and loop speed is never rescaled. Pure
+     * scaling — types never change.
      */
     fun fitToSegment(candidate: Candidate, segmentMs: Long): Candidate {
         val c = candidate.clamped()
@@ -99,12 +102,25 @@ object TextAnimationAssist {
                 outroDurationMs = if (outroWanted > 0L) MIN_OUTRO_MS else c.outroDurationMs
             )
         }
+        // Scale proportionally, but a side clamped up to its
+        // minimum takes that much of the budget and the other side
+        // absorbs the remainder — the total never exceeds budget
+        // (budget > minimums is guaranteed by the branch above).
         val scale = budget.toFloat() / wanted.toFloat()
+        var introMs = if (introWanted == 0L) 0L
+            else (introWanted * scale).toLong().coerceAtLeast(MIN_INTRO_MS)
+        var outroMs = if (outroWanted == 0L) 0L
+            else (outroWanted * scale).toLong().coerceAtLeast(MIN_OUTRO_MS)
+        if (introMs + outroMs > budget) {
+            val excess = introMs + outroMs - budget
+            val outroRoom = (outroMs - MIN_OUTRO_MS).coerceAtLeast(0L)
+            val outroCut = minOf(excess, outroRoom)
+            outroMs -= outroCut
+            introMs -= (excess - outroCut)
+        }
         return c.copy(
-            introDurationMs = if (introWanted == 0L) c.introDurationMs
-                else (introWanted * scale).toLong().coerceIn(MIN_INTRO_MS, MAX_INTRO_MS),
-            outroDurationMs = if (outroWanted == 0L) c.outroDurationMs
-                else (outroWanted * scale).toLong().coerceIn(MIN_OUTRO_MS, MAX_OUTRO_MS)
+            introDurationMs = if (introWanted == 0L) c.introDurationMs else introMs,
+            outroDurationMs = if (outroWanted == 0L) c.outroDurationMs else outroMs
         )
     }
 
@@ -171,6 +187,18 @@ object TextAnimationAssist {
         return introSpan + HOLD_MS + outroSpan + GAP_MS
     }
 
+    /**
+     * Inverse of [loopPeriodMs]: the intro duration that yields
+     * [periodMs], so the Animations-tab slider can control the
+     * loop period directly (what the label says is what moves).
+     */
+    fun introDurationForLoopPeriod(candidate: Candidate, periodMs: Long): Long =
+        when (TextAnimEngine.normalizeIntro(candidate.introType)) {
+            "PULSE" -> (periodMs * 2L / 3L).coerceIn(MIN_INTRO_MS, MAX_INTRO_MS)
+            "BOUNCE" -> (periodMs * 8L / 9L).coerceIn(MIN_INTRO_MS, MAX_INTRO_MS)
+            else -> periodMs.coerceIn(MIN_INTRO_MS, MAX_INTRO_MS)
+        }
+
     /** Loop period the engine derives from the intro duration slider. */
     fun loopPeriodMs(candidate: Candidate): Long =
         when (TextAnimEngine.normalizeIntro(candidate.introType)) {
@@ -204,20 +232,20 @@ object TextAnimationAssist {
         val cycle = cycleMs(c)
         val phase = ((phaseMs % cycle) + cycle) % cycle
         val windowStart = anchorTimeMs - phase
-        // With no outro the text would stay fully visible through
-        // the blank gap and snap back at the loop restart, so the
-        // preview (only the preview) fades it out across the gap.
-        val gapFade = c.outroType == "NONE"
+        // No synthesized outro: preview must sample exactly what
+        // Apply writes (preview = export parity). With outro NONE
+        // the gap is a visible rest beat, then the intro restarts —
+        // the loop point reads as a restart, not a promised fade.
         return overlay.copy(
             startMs = windowStart,
             endMs = windowStart + cycle,
             rangeEndExclusive = true,
             animationType = c.introType,
             animationDurationMs = c.introDurationMs,
-            outroAnimationType = if (gapFade) "FADE_OUT" else c.outroType,
-            outroAnimationDurationMs = if (gapFade) GAP_MS else c.outroDurationMs,
+            outroAnimationType = c.outroType,
+            outroAnimationDurationMs = c.outroDurationMs,
             animationWindowStartMs = windowStart,
-            animationWindowEndMs = windowStart + cycle - if (gapFade) 0L else GAP_MS
+            animationWindowEndMs = windowStart + cycle - GAP_MS
         )
     }
 

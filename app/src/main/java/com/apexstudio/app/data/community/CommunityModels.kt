@@ -198,6 +198,11 @@ object CommunityLoadErrors {
     // blame only the user's internet.
     const val CONNECT_FAILED =
         "Could not connect to Community. Tap Retry; if it keeps happening, check your internet and reopen the app."
+
+    // Defence in depth: the UI gate shows the sign-in card first, so
+    // this only appears if a session ends mid-use.
+    const val SIGN_IN_REQUIRED =
+        "Community ke liye sign in karo — sign in with Google to continue."
 }
 
 interface CommunityRepository {

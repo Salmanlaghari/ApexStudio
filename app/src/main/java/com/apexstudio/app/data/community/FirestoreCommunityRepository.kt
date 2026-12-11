@@ -38,28 +38,20 @@ class FirestoreCommunityRepository(
         data class Failed(val message: String) : AuthOutcome()
     }
 
-    private suspend fun signIn(): AuthOutcome {
-        auth.currentUser?.let { return AuthOutcome.SignedIn(it.uid) }
-        return try {
-            val uid = auth.signInAnonymously().await().user?.uid
-            if (uid != null) AuthOutcome.SignedIn(uid)
-            else AuthOutcome.Failed(CommunityLoadErrors.CONNECT_FAILED)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Never swallow the reason: the FirebaseAuthException code
-            // distinguishes network failure from server config (e.g.
-            // ERROR_OPERATION_NOT_ALLOWED = anonymous provider off,
-            // ERROR_INVALID_API_KEY / ERROR_APP_NOT_AUTHORIZED = API
-            // key / SHA-1 registration). Logged and shown in brackets
-            // so one screenshot identifies the failure class.
-            val code = (e as? FirebaseAuthException)?.errorCode
-            Log.w("Community", "anonymous sign-in failed: ${code ?: e.javaClass.simpleName}", e)
-            AuthOutcome.Failed(CommunityLoadErrors.authMessageFor(code))
+    // No guest access (Prince, 11 Dec 2026): Community requires a real
+    // Google sign-in, enforced by the UI gate (sign-in card first, no
+    // Browse attempt). Never auto-create an anonymous account here;
+    // this is defence in depth if a session ends mid-use.
+    private fun signIn(): AuthOutcome {
+        val user = auth.currentUser
+        return if (user != null && !user.isAnonymous) {
+            AuthOutcome.SignedIn(user.uid)
+        } else {
+            AuthOutcome.Failed(CommunityLoadErrors.SIGN_IN_REQUIRED)
         }
     }
 
-    private suspend fun uid(): String? = (signIn() as? AuthOutcome.SignedIn)?.uid
+    private fun uid(): String? = (signIn() as? AuthOutcome.SignedIn)?.uid
 
     /** Load failure as a plain-language result — never a fake empty list. */
     private fun loadError(e: Exception): CommunityLoadResult.Error {
@@ -169,7 +161,7 @@ class FirestoreCommunityRepository(
         CommunityValidation.uploadProblem(item.title, item.description, item.authorName, item.payloadJson)
             ?.let { return CommunityResult.Error(it) }
         val me = uid() ?: return CommunityResult.Error(
-            "Could not connect. Check your internet and try again.")
+            "Sign in to Community first, then try again.")
         val dayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
         val mine = when (val r = myUploads()) {
             is CommunityLoadResult.Ok -> r.items
@@ -210,7 +202,7 @@ class FirestoreCommunityRepository(
             )
 
     override suspend fun setLiked(itemId: String, liked: Boolean): CommunityResult {
-        val me = uid() ?: return CommunityResult.Error("Could not connect. Try again.")
+        val me = uid() ?: return CommunityResult.Error("Sign in to Community first, then try again.")
         val likeRef = db.collection(LIKES).document("${itemId}_$me")
         val itemRef = db.collection(ITEMS).document(itemId)
         return runCatching {
@@ -249,7 +241,7 @@ class FirestoreCommunityRepository(
     }
 
     override suspend fun report(report: CommunityReport): CommunityResult {
-        val me = uid() ?: return CommunityResult.Error("Could not connect. Try again.")
+        val me = uid() ?: return CommunityResult.Error("Sign in to Community first, then try again.")
         val doc = mapOf(
             "itemId" to report.itemId,
             "reporterId" to me,
@@ -284,7 +276,7 @@ class FirestoreCommunityRepository(
     }
 
     override suspend fun setAuthorBlocked(authorId: String, blocked: Boolean): CommunityResult {
-        val me = uid() ?: return CommunityResult.Error("Could not connect. Try again.")
+        val me = uid() ?: return CommunityResult.Error("Sign in to Community first, then try again.")
         val ref = db.collection(BLOCKS).document("${me}_$authorId")
         return runCatching {
             if (blocked) ref.set(mapOf("userId" to me, "blockedAuthorId" to authorId,

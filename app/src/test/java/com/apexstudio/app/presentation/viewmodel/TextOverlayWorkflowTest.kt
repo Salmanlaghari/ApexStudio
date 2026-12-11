@@ -15,6 +15,8 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.Keyframe
+import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.TextOverlay
@@ -89,15 +91,20 @@ class TextOverlayWorkflowTest {
                     selectedTextOverlayId = overlay.id,
                     currentTimeMs = 0L,
                     isPlaying = false,
+                    onTransformTextOverlay = { _, _, _, _, _, _ -> },
+                    onTextOverlayTextChange = { _, _ -> },
+                    onDeleteTextOverlay = {},
                     modifier = Modifier.size(360.dp, 640.dp)
                 )
             }
         }
         compose.onNodeWithText("Edited caption").assertIsDisplayed()
-        compose.onAllNodesWithContentDescription("Delete Text").assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("Duplicate Text").assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("Resize Text Size").assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("Edit Text Content").assertCountEquals(0)
+        // CapCut-style selection handles (Prince device feedback
+        // 11 Dec 2026): delete / edit / rotate / resize on the box.
+        compose.onAllNodesWithContentDescription("Delete text").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Edit text").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Rotate text").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Resize text").assertCountEquals(1)
     }
 
     @Test
@@ -113,7 +120,6 @@ class TextOverlayWorkflowTest {
                     currentTimeMs = 0L,
                     isPlaying = false,
                     onSelect = {},
-                    onPositionChange = { _, _ -> }
                 )
             }
         }
@@ -141,8 +147,7 @@ class TextOverlayWorkflowTest {
                         currentTimeMs = 0L,
                         isPlaying = false,
                         onSelect = {},
-                        onPositionChange = { _, _ -> }
-                    )
+                        )
                 }
             }
         }
@@ -196,5 +201,55 @@ class TextOverlayWorkflowTest {
         assertTrue("second title should not start directly on top of the first", distanceSquared(first, second) >= 0.09f)
         assertTrue("duplicated title should be visibly separated from the first", distanceSquared(first, duplicate) >= 0.09f)
         assertTrue("duplicated title should be visibly separated from the second", distanceSquared(second, duplicate) >= 0.09f)
+    }
+    @Test
+    fun canvasTransformWritesEffectiveValuesToBaseAndKeyframes() {
+        val clip = MediaClip(
+            id = "main",
+            name = "Main video",
+            uri = "file:///main.mp4",
+            durationMs = 10_000L,
+            trimEndMs = 10_000L,
+            type = ClipType.VIDEO,
+            textOverlays = listOf(
+                TextOverlay(id = "plain", text = "Plain", x = 0.5f, y = 0.5f),
+                TextOverlay(
+                    id = "keyed", text = "Keyed", x = 0.5f, y = 0.5f, sizeScale = 2f,
+                    keyframes = KeyframeTrack(listOf(
+                        Keyframe(id = "k1", timeMs = 0L, translateX = 0.1f, scale = 1.5f, opacity = 0.8f)
+                    ))
+                )
+            )
+        )
+        val vm = EditorViewModel().apply {
+            _state.update { it.copy(
+                project = Project("text-transform", "Text transform", 10_000L, clips = listOf(clip)),
+                selectedClipId = clip.id,
+                durationMs = 10_000L
+            ) }
+        }
+
+        // No keyframes: base fields take the effective transform,
+        // clamped/normalised to the export-honoured ranges.
+        vm.transformTextOverlayAtPlayhead(clip.id, "plain", 0.2f, 0.8f, 9f, 370f, persist = false)
+        val plain = vm.state.value.project!!.clips.single().textOverlays.first { it.id == "plain" }
+        assertEquals(0.2f, plain.x, 0.0001f)
+        assertEquals(0.8f, plain.y, 0.0001f)
+        assertEquals(4f, plain.sizeScale, 0.0001f)
+        assertEquals(10f, plain.rotationDeg, 0.0001f)
+
+        // Keyframed: base fields stay, the playhead keyframe offsets
+        // compose back to exactly the effective values, and opacity
+        // is preserved (no visibility pop on release).
+        vm.transformTextOverlayAtPlayhead(clip.id, "keyed", 0.7f, 0.3f, 3f, 45f, persist = true)
+        val keyed = vm.state.value.project!!.clips.single().textOverlays.first { it.id == "keyed" }
+        assertEquals(0.5f, keyed.x, 0.0001f)
+        assertEquals(2f, keyed.sizeScale, 0.0001f)
+        val kf = keyed.keyframes.keyframes.single()
+        assertEquals(0.7f, keyed.x + kf.translateX, 0.0001f)
+        assertEquals(0.3f, keyed.y + kf.translateY, 0.0001f)
+        assertEquals(3f, keyed.sizeScale * kf.scale, 0.0001f)
+        assertEquals(45f, keyed.rotationDeg + kf.rotationDeg, 0.0001f)
+        assertEquals(0.8f, kf.opacity, 0.0001f)
     }
 }

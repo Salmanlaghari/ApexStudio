@@ -142,6 +142,13 @@ class TimelineLaneMathTest {
     }
 
     @Test
+    fun laneTimeRangeLabelShowsPlacementAndLength() {
+        assertEquals("0:03–0:08 · 5.0s", laneTimeRangeLabel(3_000L, 8_000L))
+        assertEquals("1:05–1:20 · 15s", laneTimeRangeLabel(65_000L, 80_000L))
+        assertEquals("0:00–0:02 · 2.5s", laneTimeRangeLabel(0L, 2_500L))
+    }
+
+    @Test
     fun textAnimationLabelShowsOnSegment() {
         assertNull(textLayerAnimationLabel("NONE", "NONE"))
         assertNull(textLayerAnimationLabel(null, ""))

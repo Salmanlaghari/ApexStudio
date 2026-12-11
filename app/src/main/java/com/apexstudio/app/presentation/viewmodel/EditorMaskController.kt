@@ -120,11 +120,8 @@ fun EditorViewModel.captureMaskPen(
 
 /**
  * Move a text overlay to an absolute position, honouring keyframes
- * CapCut-style: when the overlay already has keyframes, the drag
- * writes the new position into a keyframe at the playhead (updating
- * the nearest one within 150 ms, else adding a new one) instead of
- * moving the base position — so the text animates between keyframes.
- * With no keyframes, the base position moves as before.
+ * CapCut-style (see [transformTextOverlayAtPlayhead]). Kept as the
+ * position-only entry point for existing callers/tests.
  */
 fun EditorViewModel.moveTextOverlayAtPlayhead(
     clipId: String,
@@ -134,51 +131,89 @@ fun EditorViewModel.moveTextOverlayAtPlayhead(
 ) {
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val overlay = clip.textOverlays.firstOrNull { it.id == overlayId } ?: return
+    val kf = overlay.keyframes.interpolateAt(livePlayheadMs())
+    transformTextOverlayAtPlayhead(
+        clipId = clipId,
+        overlayId = overlayId,
+        newX = newX,
+        newY = newY,
+        newSizeScale = overlay.sizeScale * kf.scale,
+        newRotationDeg = overlay.rotationDeg + kf.rotationDeg,
+        persist = true
+    )
+}
+
+/**
+ * Apply one on-canvas text-box transform (drag / pinch / corner
+ * resize / rotate handle) as a single atomic model update.
+ *
+ * [newX]/[newY]/[newSizeScale]/[newRotationDeg] are the EFFECTIVE
+ * values the user sees at the playhead (base fields composed with
+ * keyframe interpolation), centre-anchored in frame fractions.
+ * With no keyframes the base fields move directly. With keyframes
+ * the gesture writes a keyframe at the playhead (updating the
+ * nearest one within 150 ms, else adding one) whose offsets compose
+ * back to exactly the effective values — so the text animates
+ * between keyframes and never pops on release. A brand-new keyframe
+ * pins the currently-interpolated opacity, so a position/scale/
+ * rotation gesture cannot change how visible the text is.
+ *
+ * Call with persist=false on every gesture move (live preview, no
+ * disk write — persisting per move event was the old drag lag) and
+ * once with persist=true when the gesture ends.
+ */
+fun EditorViewModel.transformTextOverlayAtPlayhead(
+    clipId: String,
+    overlayId: String,
+    newX: Float,
+    newY: Float,
+    newSizeScale: Float,
+    newRotationDeg: Float,
+    persist: Boolean
+) {
+    val math = com.apexstudio.app.data.text.TextBoxTransformMath
+    val cx = newX.coerceIn(math.MIN_ANCHOR, math.MAX_ANCHOR)
+    val cy = newY.coerceIn(math.MIN_ANCHOR, math.MAX_ANCHOR)
+    val scale = math.clampScale(newSizeScale)
+    val rotation = math.normalizeDeg(newRotationDeg)
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
+    val overlay = clip.textOverlays.firstOrNull { it.id == overlayId } ?: return
     if (overlay.keyframes.keyframes.isEmpty()) {
-        // Classic behaviour: move the base anchor.
-        updateTextOverlay(clipId, overlayId) {
-            it.copy(
-                x = newX.coerceIn(0.04f, 0.96f),
-                y = newY.coerceIn(0.06f, 0.94f)
-            )
+        updateTextOverlay(clipId, overlayId, persist = persist) {
+            it.copy(x = cx, y = cy, sizeScale = scale, rotationDeg = rotation)
         }
         return
     }
     val playheadMs = livePlayheadMs()
-    val cx = newX.coerceIn(0.04f, 0.96f)
-    val cy = newY.coerceIn(0.06f, 0.94f)
-    updateTextOverlay(clipId, overlayId) { ov ->
+    updateTextOverlay(clipId, overlayId, persist = persist) { ov ->
         val kfs = ov.keyframes.keyframes
         val near = kfs.minByOrNull { abs(it.timeMs - playheadMs) }
+        // Offsets that compose with the base fields back to the
+        // effective values the finger produced.
+        val translateX = cx - ov.x
+        val translateY = cy - ov.y
+        val kfScale = if (ov.sizeScale != 0f) scale / ov.sizeScale else 1f
+        val kfRotation = math.normalizeDeg(rotation - ov.rotationDeg)
         val updated = if (near != null && abs(near.timeMs - playheadMs) <= 150L) {
-            // Rewrite the nearby keyframe's offset so the text sits
-            // exactly where the user dropped it.
             kfs.map {
                 if (it.id == near.id) it.copy(
-                    translateX = cx - ov.x,
-                    translateY = cy - ov.y
+                    translateX = translateX,
+                    translateY = translateY,
+                    scale = kfScale,
+                    rotationDeg = kfRotation
                 ) else it
             }
         } else {
-            // New keyframe at the playhead: a drag is a POSITION gesture,
-            // so pin only the position. Scale/rotation/opacity stay neutral
-            // (the Keyframe defaults) — capturing the interpolated values
-            // here would bake in transient states the user never asked to
-            // keyframe (e.g. a mid-flight preset scale pop), and subsequent
-            // interpolation would animate toward that unintended pin.
-            // This mirrors the nearby-keyframe branch above, which also
-            // rewrites position only.
             kfs + Keyframe(
                 id = java.util.UUID.randomUUID().toString(),
                 timeMs = playheadMs,
-                translateX = cx - ov.x,
-                translateY = cy - ov.y,
-                scale = 1f,
-                rotationDeg = 0f,
-                opacity = 1f
+                translateX = translateX,
+                translateY = translateY,
+                scale = kfScale,
+                rotationDeg = kfRotation,
+                opacity = ov.keyframes.interpolateAt(playheadMs).opacity
             )
         }
         ov.copy(keyframes = KeyframeTrack(updated).sorted())
     }
-    // Note: updateTextOverlay persists via updateClip already.
 }

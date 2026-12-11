@@ -2124,9 +2124,11 @@ fun VideoTimeline(
                                     onDragSessionEnd = dragSessionEndAction,
                                     onSelectSticker = onSelectSticker,
                                     onSelectClipSticker = { ownerId, id, start, end ->
-                                        // T2a (PH-11 / Invariant 3): sticker
-                                        // selection selects only — the old
-                                        // seek-to-sticker-start is removed.
+                                        // Prince (11 Dec 2026) supersedes
+                                        // PH-11: tapping a sticker item
+                                        // selects it AND jumps the
+                                        // playhead/preview to it (the lane
+                                        // seeks via onSeekToKeyframe).
                                         onSelectClip(ownerId)
                                         onSelectSticker(id)
                                     },
@@ -4192,7 +4194,14 @@ private fun TimelineTextLane(
                             shape = RoundedCornerShape(7.dp)
                         )
                         .clickable {
-                            if (ownerClipId != null) onSelectTextOverlay(ownerClipId, textOverlay.id)
+                            if (ownerClipId != null) {
+                                onSelectTextOverlay(ownerClipId, textOverlay.id)
+                                // Prince (11 Dec 2026): tapping the
+                                // item jumps the playhead/preview to
+                                // where the title sits, so its place
+                                // in the video is never a guess.
+                                onSeekToKeyframe(ovStartMs)
+                            }
                         }
                         .then(
                             if (ownerClipId != null && onSetTextOverlayRange != null) {
@@ -4287,6 +4296,17 @@ private fun TimelineTextLane(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
                         )
+                        Text(
+                            laneTimeRangeLabel(ovStartMs, ovEndMs),
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color.Black.copy(alpha = 0.35f))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        )
                         if (animationLabel != null) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -4362,17 +4382,31 @@ private fun TimelineTextLane(
                             .testTag("timeline-keyframe-layer-text-mask-${textOverlay.id}")
                     )
                 }
-                if (isSelected && ownerClipId != null && onSetTextOverlayRange != null) {
+                if (ownerClipId != null && onSetTextOverlayRange != null) {
                     val latestHandler by rememberUpdatedState(onSetTextOverlayRange)
                     @Composable
                     fun handle(isStart: Boolean) {
                         Box(
                             Modifier
                                 .align(if (isStart) Alignment.CenterStart else Alignment.CenterEnd)
-                                .width(8.dp)
-                                .height(18.dp)
+                                // CapCut edge handle: wide grip, always
+                                // visible (solid when selected, faint
+                                // otherwise) so duration is drag-to-
+                                // extend without hunting for it.
+                                .width(12.dp)
+                                .height(22.dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(Color.White)
+                                .background(
+                                    if (isSelected) Color.White
+                                    else Color.White.copy(alpha = 0.35f)
+                                )
+                                .semantics {
+                                    contentDescription = if (isStart) {
+                                        "Drag to change text start time"
+                                    } else {
+                                        "Drag to change text end time"
+                                    }
+                                }
                                 .pointerInput(textOverlay.id, isStart, msToDp, density, timelineEndMs) {
                                     // T2b: shared application path for
                                     // finger events and auto-scroll steps.
@@ -4418,6 +4452,7 @@ private fun TimelineTextLane(
                                             dragAccumulatedPx = 0f
                                             dragBaseStartMs = ovStartMs
                                             dragBaseEndMs = ovEndMs
+                                            onSelectTextOverlay(ownerClipId, textOverlay.id)
                                             textSnapTracker.reset()
                                             trimScrubActiveAction(true)
                                             onDragSessionStart { step ->
@@ -5450,6 +5485,12 @@ private fun TimelineStickerLane(
             var dragBaseStart by remember(itemKey) { mutableStateOf(start) }
             var dragBaseEnd by remember(itemKey) { mutableStateOf(rawEnd) }
             var dragAccumulatedPx by remember(itemKey) { mutableFloatStateOf(0f) }
+            var bodyDragAccumPx by remember(itemKey) { mutableFloatStateOf(0f) }
+            var bodyBaseStart by remember(itemKey) { mutableStateOf(start) }
+            var bodyBaseEnd by remember(itemKey) { mutableStateOf(rawEnd) }
+            val canSetRangeBody =
+                if (ownerClipId == null) onSetStickerRange != null
+                else onSetClipStickerRange != null
             val trimScrubAction by rememberUpdatedState(onScrub)
             val trimScrubActiveAction by rememberUpdatedState(onScrubActiveChange)
             // T2b (TR-11): range-edge snap for this sticker (playhead
@@ -5540,7 +5581,88 @@ private fun TimelineStickerLane(
                             } else {
                                 onSelectSticker(sticker.id)
                             }
+                            // Same as text: tap jumps playhead/preview
+                            // to where the item sits.
+                            onSeekToKeyframe(rangeStart)
                         }
+                        .then(
+                            if (canSetRangeBody) {
+                                Modifier.pointerInput(
+                                    itemKey, msToDp, density.density, timelineEnd
+                                ) {
+                                    // CapCut segment move: drag the body
+                                    // in time, duration preserved.
+                                    fun applyBodyDrag() {
+                                        val deltaMs = sourceTrimDeltaToMs(
+                                            bodyDragAccumPx, msToDp, density.density
+                                        )
+                                        val spanMs = bodyBaseEnd - bodyBaseStart
+                                        var newStart = (bodyBaseStart + deltaMs)
+                                            .coerceIn(0L, (timelineEnd - spanMs).coerceAtLeast(0L))
+                                        val snapResult = stickerRangeSnap(newStart)
+                                        onSnapGuideChange(snapResult?.snappedMs)
+                                        if (stickerSnapTracker.onSnapResult(snapResult)) {
+                                            onSnapTick()
+                                        }
+                                        if (snapResult != null) {
+                                            newStart = snapResult.snappedMs
+                                                .coerceIn(0L, (timelineEnd - spanMs).coerceAtLeast(0L))
+                                        }
+                                        previewStart = newStart
+                                        previewEnd = newStart + spanMs
+                                    }
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            bodyDragAccumPx = 0f
+                                            bodyBaseStart = rangeStart
+                                            bodyBaseEnd = rangeEnd
+                                            stickerSnapTracker.reset()
+                                            if (ownerClipId != null && onSelectClipSticker != null) {
+                                                onSelectClipSticker(
+                                                    ownerClipId, sticker.id, rangeStart, rangeEnd
+                                                )
+                                            } else {
+                                                onSelectSticker(sticker.id)
+                                            }
+                                            onDragSessionStart { step ->
+                                                bodyDragAccumPx =
+                                                    dragOffsetAfterAutoScroll(bodyDragAccumPx, step)
+                                                applyBodyDrag()
+                                            }
+                                        },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            bodyDragAccumPx += dragAmount.x
+                                            applyBodyDrag()
+                                        },
+                                        onDragEnd = {
+                                            onDragSessionEnd()
+                                            stickerSnapTracker.reset()
+                                            bodyDragAccumPx = 0f
+                                            if (previewStart != start || previewEnd != rawEnd) {
+                                                if (ownerClipId != null) {
+                                                    onSetClipStickerRange?.invoke(
+                                                        ownerClipId, sticker.id,
+                                                        previewStart, previewEnd
+                                                    )
+                                                } else {
+                                                    onSetStickerRange?.invoke(
+                                                        sticker.id, previewStart, previewEnd
+                                                    )
+                                                }
+                                            }
+                                        },
+                                        onDragCancel = {
+                                            onDragSessionEnd()
+                                            stickerSnapTracker.reset()
+                                            bodyDragAccumPx = 0f
+                                            previewStart = start
+                                            previewEnd = rawEnd
+                                        }
+                                    )
+                                }
+                            } else Modifier
+                        )
                         .semantics {
                             contentDescription = "Sticker $label"
                             selected = isSelected
@@ -5568,7 +5690,19 @@ private fun TimelineStickerLane(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        Text(
+                            laneTimeRangeLabel(rangeStart, rangeEnd),
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color.Black.copy(alpha = 0.35f))
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
                         )
                     }
                 }
@@ -5607,17 +5741,27 @@ private fun TimelineStickerLane(
                             .testTag("timeline-keyframe-layer-sticker-markers-$testSuffix")
                     )
                 }
-                val canSetRange = if (ownerClipId == null) onSetStickerRange != null else onSetClipStickerRange != null
-                if (isSelected && canSetRange) {
+                val canSetRange = canSetRangeBody
+                if (canSetRange) {
                     @Composable
                     fun rangeHandle(isStart: Boolean) {
                         Box(
                             Modifier
                                 .align(if (isStart) Alignment.CenterStart else Alignment.CenterEnd)
-                                .width(8.dp)
-                                .height(20.dp)
+                                .width(12.dp)
+                                .height(22.dp)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(Color.White)
+                                .background(
+                                    if (isSelected) Color.White
+                                    else Color.White.copy(alpha = 0.35f)
+                                )
+                                .semantics {
+                                    contentDescription = if (isStart) {
+                                        "Drag to change sticker start time"
+                                    } else {
+                                        "Drag to change sticker end time"
+                                    }
+                                }
                                 .pointerInput(itemKey, isStart, msToDp, density.density, timelineEnd) {
                                     // T2b: shared application path for
                                     // finger events and auto-scroll steps.
@@ -5662,6 +5806,13 @@ private fun TimelineStickerLane(
                                             dragAccumulatedPx = 0f
                                             dragBaseStart = rangeStart
                                             dragBaseEnd = rangeEnd
+                                            if (ownerClipId != null && onSelectClipSticker != null) {
+                                                onSelectClipSticker(
+                                                    ownerClipId, sticker.id, rangeStart, rangeEnd
+                                                )
+                                            } else {
+                                                onSelectSticker(sticker.id)
+                                            }
                                             stickerSnapTracker.reset()
                                             trimScrubActiveAction(true)
                                             onDragSessionStart { step ->

@@ -163,3 +163,26 @@ fun textLayerAnimationLabel(animationType: String?, outroAnimationType: String?)
         else -> intro ?: outro
     }
 }
+
+/**
+ * Start/end + duration label shown on a lane segment (Prince,
+ * 11 Dec 2026: "kis part par title hai, length kitni hai — uljhan
+ * hai"). Format "0:03–0:08 · 5.0s" so placement and length read at a
+ * glance; updates live while dragging/trimming because callers pass
+ * the preview range.
+ */
+fun laneTimeRangeLabel(startMs: Long, endMs: Long): String {
+    fun clock(ms: Long): String {
+        val totalSec = (ms.coerceAtLeast(0L)) / 1000L
+        val minutes = totalSec / 60L
+        val seconds = totalSec % 60L
+        return "$minutes:${seconds.toString().padStart(2, '0')}"
+    }
+    val durationSec = (endMs - startMs).coerceAtLeast(0L) / 1000f
+    val duration = if (durationSec >= 10f) {
+        "${durationSec.toInt()}s"
+    } else {
+        String.format(java.util.Locale.US, "%.1fs", durationSec)
+    }
+    return "${clock(startMs)}–${clock(endMs)} · $duration"
+}

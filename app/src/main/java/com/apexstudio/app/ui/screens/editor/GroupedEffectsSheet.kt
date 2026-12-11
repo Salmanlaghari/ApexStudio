@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Photo
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.Icon
@@ -39,6 +41,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -57,6 +61,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.template.CleanHdRecipes
 import com.apexstudio.app.domain.model.BodyEffectMode
 import com.apexstudio.app.domain.model.ClipType
@@ -69,6 +74,7 @@ import com.apexstudio.app.presentation.viewmodel.openBackgroundRemovalPanel
 import com.apexstudio.app.presentation.viewmodel.openCaptionsPanel
 import com.apexstudio.app.presentation.viewmodel.openGpuFilterPanel
 import com.apexstudio.app.presentation.viewmodel.openPhotoEditPanel
+import com.apexstudio.app.presentation.viewmodel.setActiveFx
 import com.apexstudio.app.presentation.viewmodel.setBodyEffect
 import com.apexstudio.app.presentation.viewmodel.setGpuFilterSelectedTab
 import com.apexstudio.app.presentation.viewmodel.setPhotoEffect
@@ -165,6 +171,7 @@ fun GroupedEffectsSheet(
         }
         when (group) {
             EffectsGroup.VIDEO -> VideoGroupSection(
+                state = state,
                 vm = vm,
                 onOpenClipWorkspace = onOpenClipWorkspace,
                 videoGroupContent = videoGroupContent
@@ -181,12 +188,14 @@ fun GroupedEffectsSheet(
 
 @Composable
 private fun VideoGroupSection(
+    state: EditorState,
     vm: EditorViewModel,
     onOpenClipWorkspace: () -> Unit,
     videoGroupContent: @Composable () -> Unit
 ) {
     var message by remember { mutableStateOf<String?>(null) }
     Column {
+        EffectsDiscoverySection(state = state, vm = vm)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -268,6 +277,228 @@ private fun VideoGroupSection(
             )
         }
         videoGroupContent()
+    }
+}
+
+
+/**
+ * Discovery layer: curated collections, favourites and recently
+ * used. Plain names, one-line explanations, one tap applies the
+ * effect to the selected clip with live preview (same
+ * [setActiveFx] path as the FX panel below).
+ */
+@Composable
+private fun EffectsDiscoverySection(state: EditorState, vm: EditorViewModel) {
+    val context = LocalContext.current
+    var favourites by remember(context) {
+        mutableStateOf(EffectsDiscoveryStore.loadFavourites(context))
+    }
+    var recent by remember(context) {
+        mutableStateOf(EffectsDiscoveryStore.loadRecent(context))
+    }
+    var selectedCollectionId by remember {
+        mutableStateOf(EffectsSheetCatalog.collections.firstOrNull()?.id)
+    }
+    // Any effect applied anywhere in this sheet (discovery rows,
+    // combos' FX, or the embedded FX panel) becomes most-recent.
+    LaunchedEffect(state.activeFxId) {
+        val fxId = state.activeFxId ?: return@LaunchedEffect
+        if (FxPreset.byId(fxId) != null && recent.firstOrNull() != fxId) {
+            recent = EffectsSheetCatalog.pushRecent(recent, fxId)
+            EffectsDiscoveryStore.saveRecent(context, recent)
+        }
+    }
+    fun toggleFavourite(fxId: String) {
+        favourites = EffectsSheetCatalog.toggleFavourite(favourites, fxId)
+        EffectsDiscoveryStore.saveFavourites(context, favourites)
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "Made for your video",
+            color = ApexPalette.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(EffectsSheetCatalog.collections, key = { it.id }) { collection ->
+                val isSelected = collection.id == selectedCollectionId
+                Column(
+                    modifier = Modifier
+                        .size(width = 150.dp, height = 76.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    ApexPalette.NeonCyan.copy(alpha = 0.35f),
+                                    ApexPalette.BgElevated
+                                )
+                            )
+                        )
+                        .border(
+                            if (isSelected) 2.dp else 1.dp,
+                            if (isSelected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable { selectedCollectionId = collection.id }
+                        .semantics {
+                            selected = isSelected
+                            contentDescription = collection.name
+                        }
+                        .padding(10.dp)
+                        .testTag("effects-collection-${collection.id}"),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        collection.name,
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        collection.description,
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 10.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${collection.effects.size} effects",
+                        color = ApexPalette.NeonCyan,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+        val selectedCollection = EffectsSheetCatalog.collections
+            .firstOrNull { it.id == selectedCollectionId }
+        if (selectedCollection != null) {
+            DiscoveryEffectRow(
+                title = null,
+                effects = selectedCollection.effects,
+                activeFxId = state.activeFxId,
+                favourites = favourites,
+                tagPrefix = "effects-collection-fx",
+                onApply = { vm.setActiveFx(it) },
+                onToggleFavourite = ::toggleFavourite
+            )
+        }
+        if (favourites.isNotEmpty()) {
+            DiscoveryEffectRow(
+                title = "Your favourites",
+                effects = favourites.mapNotNull { FxPreset.byId(it) },
+                activeFxId = state.activeFxId,
+                favourites = favourites,
+                tagPrefix = "effects-favourite",
+                onApply = { vm.setActiveFx(it) },
+                onToggleFavourite = ::toggleFavourite
+            )
+        } else {
+            Text(
+                "Tap the star on any effect to keep it here as a favourite.",
+                color = ApexPalette.TextTertiary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+        if (recent.isNotEmpty()) {
+            DiscoveryEffectRow(
+                title = "Recently used",
+                effects = recent.mapNotNull { FxPreset.byId(it) },
+                activeFxId = state.activeFxId,
+                favourites = favourites,
+                tagPrefix = "effects-recent",
+                onApply = { vm.setActiveFx(it) },
+                onToggleFavourite = ::toggleFavourite
+            )
+        }
+    }
+}
+
+@Composable
+private fun DiscoveryEffectRow(
+    title: String?,
+    effects: List<FxPreset>,
+    activeFxId: String?,
+    favourites: List<String>,
+    tagPrefix: String,
+    onApply: (String) -> Unit,
+    onToggleFavourite: (String) -> Unit
+) {
+    if (effects.isEmpty()) return
+    Column {
+        if (title != null) {
+            Text(
+                title,
+                color = ApexPalette.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(effects, key = { it.id }) { preset ->
+                val isFavourite = preset.id in favourites
+                val isActive = preset.id == activeFxId
+                Column(
+                    modifier = Modifier
+                        .size(width = 84.dp, height = 64.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(ApexPalette.BgElevated)
+                        .border(
+                            if (isActive) 2.dp else 1.dp,
+                            if (isActive) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable { onApply(preset.id) }
+                        .semantics {
+                            selected = isActive
+                            contentDescription = "Apply ${preset.label}"
+                        }
+                        .padding(8.dp)
+                        .testTag("$tagPrefix-${preset.id}"),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        Icon(
+                            if (isFavourite) Icons.Default.Star else Icons.Default.StarBorder,
+                            contentDescription = if (isFavourite) {
+                                "Remove ${preset.label} from favourites"
+                            } else {
+                                "Add ${preset.label} to favourites"
+                            },
+                            tint = if (isFavourite) ApexPalette.NeonCyan
+                            else ApexPalette.TextTertiary,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clickable { onToggleFavourite(preset.id) }
+                                .testTag("$tagPrefix-star-${preset.id}")
+                        )
+                    }
+                    Text(
+                        preset.label,
+                        color = ApexPalette.TextPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
     }
 }
 

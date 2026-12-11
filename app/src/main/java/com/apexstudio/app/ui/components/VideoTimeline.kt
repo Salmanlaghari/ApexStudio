@@ -1242,8 +1242,17 @@ fun VideoTimeline(
     } else {
         SOURCE_WAVEFORM_SPACING_DP
     }
-    val overlayRowsTotal =
-        aboveMainRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
+    // Pin at most the two frontmost overlay rows above the main
+    // strip: pinning every layer would push the main strip out of
+    // the viewport in compact/landscape layouts (7 layers = 280dp of
+    // header). Remaining layers continue the same descending z-order
+    // at the top of the scrollable lanes below the main strip.
+    val pinnedOverlayRows = aboveMainRows.take(2)
+    val overflowOverlayRows = aboveMainRows.drop(2)
+    val pinnedOverlayRowsTotal =
+        pinnedOverlayRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
+    val overflowOverlayRowsTotal =
+        overflowOverlayRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
     val textLaneTotal = if (textOverlays.isNotEmpty()) textLaneHeight + TIMELINE_LANE_GAP_DP else 0
     val stickerLaneTotal =
         if (timelineStickerLayers.isNotEmpty()) stickerLaneHeight + TIMELINE_LANE_GAP_DP else 0
@@ -1266,7 +1275,7 @@ fun VideoTimeline(
         // Overlay/video layers stack above the main strip inside the
         // pinned header (CapCut order); their height is header height,
         // not scrollable-lane height.
-        overlayRowsTotal +
+        pinnedOverlayRowsTotal +
         (if (showWaveformStrip) waveformStripSpacing + waveformStripHeight else 0)
     val showAddRows = hasMainVideo || showEmptyMainAddRow
     val showAddAudioRow = showAddRows && musicTracks.isEmpty() && voiceTracks.isEmpty()
@@ -1275,7 +1284,7 @@ fun VideoTimeline(
         additionalVideoLayers.isEmpty()
     val addRowsTotal = listOf(showAddAudioRow, showAddTextRow, showAddOverlayRow)
         .count { it } * (TIMELINE_ADD_ROW_HEIGHT_DP + TIMELINE_LANE_GAP_DP)
-    val supportRowsTotal = adjLaneTotal + textLaneTotal + stickerLaneTotal +
+    val supportRowsTotal = adjLaneTotal + overflowOverlayRowsTotal + textLaneTotal + stickerLaneTotal +
         fxLaneTotal + a0Total + a1Total + a2Total + addRowsTotal
     val timelineTotalDp = fixedHeaderHeight +
         (if (supportRowsTotal > 0) TIMELINE_LANE_GAP_DP else 0) +
@@ -1766,7 +1775,7 @@ fun VideoTimeline(
                             // trackIndex). One row per populated layer;
                             // empty layers collapse to the slim
                             // "+ Add overlay" row below the main strip.
-                            aboveMainRows.forEach { (layer, rowClips) ->
+                            pinnedOverlayRows.forEach { (layer, rowClips) ->
                                 TimelineVideoLayerRow(
                                     layerIndex = layer,
                                     clips = rowClips,
@@ -1804,13 +1813,6 @@ fun VideoTimeline(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(overlayLayerHeight)
-                                        // Empty lane area pans the timeline
-                                        // like V1; clip gestures win.
-                                        .scrollable(
-                                            state = scrollState,
-                                            orientation = Orientation.Horizontal,
-                                            reverseDirection = true
-                                        )
                                         .semantics {
                                             contentDescription = "Overlay lane V${layer + 1}"
                                         }
@@ -2000,6 +2002,57 @@ fun VideoTimeline(
                                 .padding(top = TIMELINE_LANE_GAP_DP.dp, start = leadingPadDp),
                             verticalArrangement = Arrangement.spacedBy(TIMELINE_LANE_GAP_DP.dp)
                         ) {
+                            // Overflow overlay layers (beyond the two
+                            // pinned frontmost rows) continue the
+                            // descending z-order here, directly below
+                            // the main strip.
+                            overflowOverlayRows.forEach { (layer, rowClips) ->
+                                TimelineVideoLayerRow(
+                                    layerIndex = layer,
+                                    clips = rowClips,
+                                    filmstripFrames = filmstripFrames,
+                                    frameIntervalMs = frameIntervalMs,
+                                    visibleWindowPx = visibleWindowPx,
+                                    selectedClipId = selectedClipId,
+                                    selectedClipIds = selectedClipIds,
+                                    multiSelectMode = multiSelectMode,
+                                    onToggleSelectedClip = onToggleSelectedClip,
+                                    msToDp = msToDp,
+                                    isHidden = layer in hiddenVideoLayers,
+                                    isLocked = layer in lockedVideoLayers,
+                                    onSelectClip = onSelectClip,
+                                    onMoveClipOffset = onMoveClipOffset,
+                                    onDeleteClip = onDeleteClip,
+                                    onSeekToKeyframe = onScrub,
+                                    onMoveKeyframe = onMoveKeyframe,
+                                    onToggleKeyframeAtPlayhead = onToggleKeyframeAtPlayhead,
+                                    playheadMsProvider = playheadMsProvider,
+                                    snapEdges = allSnapEdges,
+                                    magneticSnapping = magneticSnapping,
+                                    snapToBeat = snapToBeat,
+                                    beatMarkersMs = beatMarkersMs,
+                                    markersMs = markersSnapMs,
+                                    onPickupHaptic = pickupHapticAction,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
+                                    onTrimClip = onTrimClip,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(overlayLayerHeight)
+                                        .semantics {
+                                            contentDescription = "Overlay lane V${layer + 1}"
+                                        }
+                                        .testTag("timeline-overlay-lane-$layer")
+                                )
+                                Spacer(Modifier.height(TIMELINE_LANE_GAP_DP.dp))
+                            }
+
+
                             // TEXT lane — only when text exists. No "+ Add
                             // text" placeholder: text is added from the
                             // bottom bar, which creates this lane.
@@ -2328,7 +2381,7 @@ fun VideoTimeline(
                         .align(Alignment.TopStart)
                         .padding(
                             top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp +
-                                overlayRowsTotal.dp,
+                                pinnedOverlayRowsTotal.dp,
                             start = 4.dp
                         )
                         .zIndex(40f),

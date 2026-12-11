@@ -2526,8 +2526,6 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             modifier = Modifier.fillMaxSize()
         )
-        // Premium canvas empty state (Prince 11 Dec): import/add-text
-        // centre stage when the project has no clips yet.
         if (state.project?.clips.isNullOrEmpty()) {
             CanvasEmptyState(
                 onImportMedia = { vm.openMediaLibrary() },

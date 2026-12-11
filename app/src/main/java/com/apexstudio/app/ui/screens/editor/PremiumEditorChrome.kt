@@ -674,22 +674,6 @@ fun TimelineChromeBar(
             )
         }
 
-        Text(
-            text = "Timeline",
-            color = textTertiary.copy(alpha = 0.0f),
-            fontSize = 0.sp,
-            modifier = Modifier.size(0.dp),
-            maxLines = 1
-        )
-
-        Spacer(modifier = Modifier.width(0.dp))
-
-        Text(
-            text = bgDeep.name.let { "" },
-            color = Color.Transparent,
-            fontSize = 1.sp,
-            modifier = Modifier.size(1.dp)
-        )
     }
 }
 

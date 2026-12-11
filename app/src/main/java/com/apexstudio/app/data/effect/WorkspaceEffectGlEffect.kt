@@ -25,7 +25,8 @@ import com.apexstudio.app.domain.model.isActiveAtSourceTime
  */
 @UnstableApi
 class WorkspaceEffectGlEffect(
-    private val effect: WorkspaceEffect,
+    /** The stack row this stage renders; internal so tests can assert render order. */
+    internal val effect: WorkspaceEffect,
     private val sourceTimeOffsetMs: Long = 0L,
     private val frameIntensityProvider: ((Long) -> Float)? = null,
     private val frameEffectProvider: ((Long) -> WorkspaceEffect?)? = null

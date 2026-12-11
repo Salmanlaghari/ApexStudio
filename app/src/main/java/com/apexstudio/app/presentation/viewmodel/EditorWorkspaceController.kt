@@ -17,7 +17,9 @@ fun EditorViewModel.applyWorkspaceEffects(
     val current = project.clips.firstOrNull { it.id == expectedClip.id } ?: return@synchronized false
     if (project.id != projectId || snapshot.selectedClipId != expectedClip.id || current != expectedClip ||
         current.type != ClipType.VIDEO || current.trackIndex != 0 || current.uri.isBlank()) return@synchronized false
-    if (effects.size > 16 || effects.any { !it.hasValidParameters(current.durationMs) }) return@synchronized false
+    // Switched-off rows render nowhere, so stale parameters on one must not
+    // block saving the rest of the stack.
+    if (effects.size > 16 || effects.any { it.enabled && !it.hasValidParameters(current.durationMs) }) return@synchronized false
     if (current.workspaceEffects == effects) return@synchronized true
     pushUndo()
     updateClip(current.id) { it.copy(workspaceEffects = effects.toList()) }

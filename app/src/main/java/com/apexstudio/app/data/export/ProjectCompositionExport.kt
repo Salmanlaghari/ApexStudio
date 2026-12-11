@@ -125,7 +125,7 @@ internal fun projectCompositionUnsupportedReason(
         if (clip.trimStartMs < 0L || clip.trimEndMs <= clip.trimStartMs || clip.trimEndMs > clip.durationMs) {
             return "Video clip '${clip.name}' has an invalid trim range."
         }
-        if (clip.workspaceEffects.size > 16 || clip.workspaceEffects.any { !it.hasValidParameters(clip.durationMs) }) {
+        if (clip.workspaceEffects.size > 16 || clip.workspaceEffects.any { it.enabled && !it.hasValidParameters(clip.durationMs) }) {
             return "Video clip '${clip.name}' has an invalid or unsupported ranged filter; export stopped rather than dropping it."
         }
         if (!clip.speedMultiplier.isFinite() || clip.speedMultiplier !in SpeedCurveMath.MIN_SPEED..SpeedCurveMath.MAX_SPEED) {

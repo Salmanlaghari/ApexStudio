@@ -143,6 +143,10 @@ internal fun EffectWorkspacePanel(
         previewRange: WorkspaceRange = range,
         previewIntensity: Float = intensity
     ): MediaClip = id?.let { selectedId ->
+        // Never preview a 17th effect that Apply/export would reject.
+        if (stackDraft.size >= com.apexstudio.app.domain.model.EffectStack.MAX_EFFECTS_PER_CLIP) {
+            return originalClip.copy(workspaceEffects = stackDraft)
+        }
         originalClip.copy(workspaceEffects = stackDraft + WorkspaceEffect(
             id = selectedId,
             startMs = previewRange.startMs,
@@ -174,7 +178,9 @@ internal fun EffectWorkspacePanel(
         visualId = id
         rendered = null
         timeOperation = null
-        message = "Preview only · Apply saves this range effect"
+        message = if (stackDraft.size >= com.apexstudio.app.domain.model.EffectStack.MAX_EFFECTS_PER_CLIP) {
+            "This clip already has 16 effects. Remove one in 'On this clip' to add another."
+        } else "Preview only · Apply saves this range effect"
         onPreviewClip(visualPreview(id = id))
         onSeekSource(range.startMs)
     }
@@ -327,7 +333,7 @@ internal fun EffectWorkspacePanel(
                     fontSize = 16.sp, modifier = Modifier.weight(1f))
                 Text(when (category) {
                     WorkspaceCategory.STACK ->
-                        "${stackDraft.count { it.enabled }} on · ${stackDraft.size} in the list"
+                        "${stackDraft.count { it.enabled && it.intensity > 0f }} on · ${stackDraft.size} in the list"
                     WorkspaceCategory.TIME -> "Render & apply"
                     WorkspaceCategory.TRANSITIONS -> "Real timeline/export transitions"
                     else -> "100+ real looks · preview + export"

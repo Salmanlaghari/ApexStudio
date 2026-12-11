@@ -277,8 +277,9 @@ private fun EffectStackRow(
 /** "Whole clip", or the part of the trimmed clip the effect covers, in seconds. */
 internal fun rangeLabel(effect: WorkspaceEffect, clip: MediaClip): String {
     if (effect.startMs <= clip.trimStartMs && effect.endMs >= clip.trimEndMs) return "Whole clip"
-    val start = (effect.startMs - clip.trimStartMs).coerceAtLeast(0L) / 1000f
-    val end = (effect.endMs - clip.trimStartMs).coerceAtLeast(0L) / 1000f
+    val spanMs = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(0L)
+    val start = (effect.startMs - clip.trimStartMs).coerceIn(0L, spanMs) / 1000f
+    val end = (effect.endMs - clip.trimStartMs).coerceIn(0L, spanMs) / 1000f
     return String.format(Locale.US, "From %.1fs to %.1fs of this clip", start, end)
 }
 

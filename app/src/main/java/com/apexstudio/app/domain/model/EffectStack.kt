@@ -73,7 +73,7 @@ object EffectStack {
         startMs: Long,
         endMs: Long
     ): List<WorkspaceEffect> {
-        if (!canAdd(stack) || id !in WorkspaceEffectPresets.all || endMs <= startMs) return stack
+        if (!canAdd(stack) || id !in WorkspaceEffectPresets.all || startMs < 0L || endMs <= startMs) return stack
         return stack + WorkspaceEffect(id = id, startMs = startMs, endMs = endMs)
     }
 

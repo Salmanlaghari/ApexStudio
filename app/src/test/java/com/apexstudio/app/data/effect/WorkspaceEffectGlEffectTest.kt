@@ -124,6 +124,11 @@ class WorkspaceEffectGlEffectTest {
         )
         // Order is render order: the factory preserves stack order exactly.
         val warm = WorkspaceEffect(WorkspaceEffectPresets.WARM, 0L, 1_000L)
-        assertEquals(2, WorkspaceEffectGlEffect.createEffects(listOf(warm, on)).size)
+        val stages = WorkspaceEffectGlEffect.createEffects(listOf(warm, on))
+            .map { (it as WorkspaceEffectGlEffect).effect.id }
+        assertEquals(listOf(WorkspaceEffectPresets.WARM, WorkspaceEffectPresets.MONO), stages)
+        val reversed = WorkspaceEffectGlEffect.createEffects(listOf(on, warm))
+            .map { (it as WorkspaceEffectGlEffect).effect.id }
+        assertEquals(listOf(WorkspaceEffectPresets.MONO, WorkspaceEffectPresets.WARM), reversed)
     }
 }

@@ -122,27 +122,18 @@ fun EditorViewModel.selectClip(id: String?) = _state.update { state ->
         state.copy(megaPreview = null)
     } else state
     val clip = id?.let { clipId -> state.project?.clips?.firstOrNull { it.id == clipId } }
-    state.copy(
+    // Universal tap-to-edit: picking a clip clears every other item
+    // kind (audio, text, sticker, adjustment + grade mirror,
+    // transition junction, marker) via the shared transform.
+    // Deselecting (id == null) only drops the clip/canvas selection.
+    val base = if (id != null) state.clearedItemSelection() else state
+    base.copy(
         selectedClipId = id,
         // Single selection: picking an OVERLAY clip on the timeline
         // also selects it on the preview canvas (so the transform box
         // shows); picking anything else clears the canvas selection.
         selectedOverlayClipId = if (clip?.type == ClipType.OVERLAY) id else null,
-        // CapCut-style single selection: picking a clip clears the audio-lane
-        // selection, and also any text/sticker selection — otherwise the
-        // TEXT/STICKER bar (higher precedence in resolveToolbarSelection)
-        // would keep showing and the clip actions would stay unreachable.
-        selectedAudioTrackId = if (id != null) null else state.selectedAudioTrackId,
-        selectedTextOverlayId = if (id != null) null else state.selectedTextOverlayId,
-        selectedStickerId = if (id != null) null else state.selectedStickerId,
-        // Picking a clip returns grade editing to the project-wide grade.
-        selectedAdjustmentLayerId = if (id != null) null else state.selectedAdjustmentLayerId,
-        gradeTargetLayerId = if (id != null) null else state.gradeTargetLayerId,
-        adjustments = if (id != null) {
-            state.project?.videoAdjustments ?: state.adjustments
-        } else {
-            state.adjustments
-        },
+        overlayPropsOpen = if (clip?.type == ClipType.OVERLAY) base.overlayPropsOpen else false,
         activeGpuFilterConfig = clip?.gpuFilterConfig ?: com.apexstudio.app.data.filter.GpuFilterConfig(),
         chromaKeySettings = clip?.chromaKeySettings ?: clip?.backgroundReplace?.chromaKeySettings
             ?: com.apexstudio.app.domain.model.ChromaKeySettings()

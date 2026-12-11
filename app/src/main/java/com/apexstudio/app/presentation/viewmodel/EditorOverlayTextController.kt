@@ -121,14 +121,18 @@ fun EditorViewModel.applySavedTextPreset(
 ) = updateTextOverlay(clipId, overlayId) { preset.applyTo(it) }
 
 fun EditorViewModel.selectTextOverlay(id: String?) = _state.update {
-    // Single selection: picking a text overlay clears a stale sticker
-    // selection (TEXT outranks STICKER in resolveToolbarSelection, so a
-    // leftover sticker id would resurrect the STICKER bar on deselect).
-    // The clip selection is kept so the owner clip stays highlighted.
-    it.copy(
-        selectedTextOverlayId = id,
-        selectedStickerId = if (id != null) null else it.selectedStickerId
-    )
+    // Universal tap-to-edit: picking a text/banner/bubble item clears
+    // every other item kind (sticker, audio, adjustment + inspector,
+    // transition, marker, PiP canvas box). The owner clip selection
+    // is kept so the clip stays highlighted on the timeline.
+    if (id == null) {
+        it.copy(selectedTextOverlayId = null)
+    } else {
+        it.clearedItemSelection().copy(
+            selectedClipId = it.selectedClipId,
+            selectedTextOverlayId = id
+        )
+    }
 }
 
 
@@ -452,10 +456,17 @@ fun EditorViewModel.selectSticker(id: String?) {
     // instead of the STICKER bar). The clip selection is kept so the
     // owner clip stays highlighted.
     _state.update {
-        it.copy(
-            selectedStickerId = id,
-            selectedTextOverlayId = if (id != null) null else it.selectedTextOverlayId
-        )
+        // Universal tap-to-edit: same single-selection contract as
+        // selectTextOverlay — every other item kind clears, the owner
+        // clip stays highlighted.
+        if (id == null) {
+            it.copy(selectedStickerId = null)
+        } else {
+            it.clearedItemSelection().copy(
+                selectedClipId = it.selectedClipId,
+                selectedStickerId = id
+            )
+        }
     }
 }
 

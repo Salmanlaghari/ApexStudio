@@ -56,14 +56,20 @@ fun EditorViewModel.selectOverlayClip(id: String?) =
         // target it); deselecting it clears the timeline selection only
         // if the timeline selection IS an overlay.
         val selectedClip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
-        state.copy(
-            selectedOverlayClipId = id,
-            selectedClipId = when {
-                id != null -> id
-                selectedClip?.type == ClipType.OVERLAY -> null
-                else -> state.selectedClipId
-            }
-        )
+        if (id == null) {
+            state.copy(
+                selectedOverlayClipId = null,
+                overlayPropsOpen = false,
+                selectedClipId = if (selectedClip?.type == ClipType.OVERLAY) null else state.selectedClipId
+            )
+        } else {
+            // Universal tap-to-edit: canvas PiP tap clears text /
+            // sticker / audio / adjustment / transition selections.
+            state.clearedItemSelection().copy(
+                selectedOverlayClipId = id,
+                selectedClipId = id
+            )
+        }
     }
 
 fun EditorViewModel.moveOverlayClip(

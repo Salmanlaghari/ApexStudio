@@ -162,11 +162,18 @@ fun EditorViewModel.openTransmissionTemplatesPanel() = _state.update { it.copy(t
  * Open the Transition Picker bottom sheet for the junction between [fromClipId] and [toClipId].
  */
 fun EditorViewModel.openTransitionPicker(fromClipId: String, toClipId: String) {
-    _state.update {
-        it.copy(
+    _state.update { state ->
+        // Universal tap-to-edit: the junction becomes THE selection
+        // (every other item kind clears) and its editing panel — the
+        // picker: type, duration, apply-to-all, remove — opens. The
+        // selection survives closing the picker so the TRANSITION
+        // contextual bar (Edit / Delete) stays reachable.
+        state.clearedItemSelection().copy(
             transitionPickerOpen = true,
             transitionPickerFromClipId = fromClipId,
-            transitionPickerToClipId = toClipId
+            transitionPickerToClipId = toClipId,
+            selectedTransitionFromClipId = fromClipId,
+            selectedTransitionToClipId = toClipId
         )
     }
 }

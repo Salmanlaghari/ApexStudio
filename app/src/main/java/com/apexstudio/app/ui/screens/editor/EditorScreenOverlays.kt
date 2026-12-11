@@ -2526,7 +2526,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             }
             SignaturePreviewOverlay(
                 signature = state.project?.signature,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                onTap = { vm.openSignaturePanel() }
             )
         }
 

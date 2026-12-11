@@ -104,7 +104,12 @@ internal fun containedPreviewStageSize(
     verticalInset: Float,
 ): PreviewStageSize? {
     val availableWidth = (maxWidth - horizontalInset.coerceAtLeast(0f)).coerceAtLeast(1f)
-    val availableHeight = (maxHeight - verticalInset.coerceAtLeast(0f)).coerceAtLeast(1f)
+    // The margin never eats the stable minimum preview height: on a
+    // short landscape pane the stage keeps its 180dp floor and the
+    // inset yields instead.
+    val availableHeight = (maxHeight - verticalInset.coerceAtLeast(0f))
+        .coerceAtLeast(minOf(maxHeight, MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP))
+        .coerceAtLeast(1f)
     return fittedPreviewStageSize(availableWidth, availableHeight, aspectRatio)
 }
 

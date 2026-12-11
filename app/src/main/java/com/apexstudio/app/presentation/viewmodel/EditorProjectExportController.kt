@@ -58,6 +58,8 @@ internal fun buildProjectExportConfig(
 ): ExportEngine.ExportConfig = ExportEngine.ExportConfig(
     resolution = ExportResolution.canonical(settings.resolution),
     fps = settings.frameRate,
+    // Ultra Smooth HDR blending is a 60 fps feature only (see ColourPanel).
+    ultraSmooth = settings.ultraSmooth && settings.frameRate == 60,
     quality = settings.quality.label.lowercase(),
     aspectRatio = settings.aspectRatio,
     bitrateMbps = settings.bitrateMbps,

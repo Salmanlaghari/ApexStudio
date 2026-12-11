@@ -184,12 +184,20 @@ internal fun ExportBrandHeader(onSettings: (() -> Unit)?) {
     }
 }
 
-internal fun exportFrameRateDisclosure(frameRate: Int): String =
-    if (frameRate == 60) {
+internal fun exportFrameRateDisclosure(
+    frameRate: Int,
+    ultraSmooth: Boolean = false
+): String = when {
+    // Ultra Smooth HDR: deterministic frame blending, never AI/optical
+    // flow, and the HDR-style grade exports as standard SDR (not HDR10).
+    ultraSmooth && frameRate == 60 ->
+        "Smooth 60fps uses frame blending (not AI). " +
+            "The HDR-style look is standard video, not HDR10."
+    frameRate == 60 ->
         "60 fps output is verified after encoding. No motion interpolation is used."
-    } else {
+    else ->
         "The selected fps is an output target. No motion interpolation is used."
-    }
+}
 
 internal fun exportFrameRateOptionsForScope(wholeProject: Boolean): List<Int> =
     if (wholeProject) listOf(24, 30, 60) else listOf(24, 30, 60, 90, 120)
@@ -204,7 +212,8 @@ internal fun ExportPrimarySettingsRows(
     enabled: Boolean,
     onResolutionSelected: (String) -> Unit,
     onFrameRateSelected: (Int) -> Unit,
-    resolutionUnavailableReason: String? = null
+    resolutionUnavailableReason: String? = null,
+    ultraSmooth: Boolean = false
 ) {
     val resolutionOptions = listOf(
         "720P" to "1280 × 720",
@@ -247,7 +256,7 @@ internal fun ExportPrimarySettingsRows(
             onSelect = { onFrameRateSelected(it.substringBefore(' ').toInt()) }
         )
         Text(
-            exportFrameRateDisclosure(frameRate),
+            exportFrameRateDisclosure(frameRate, ultraSmooth),
             modifier = Modifier.padding(horizontal = 4.dp),
             color = ApexPalette.TextSecondary,
             fontSize = 9.sp,

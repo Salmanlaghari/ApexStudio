@@ -55,6 +55,8 @@ import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.EditorViewModelFactory
 import com.apexstudio.app.ui.components.compactTimelineHeight
+import com.apexstudio.app.ui.screens.settings.SettingsPreferences
+import com.apexstudio.app.ui.screens.settings.VideoSettingsPrefs
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.util.TimeFormat
 import kotlinx.coroutines.CancellationException
@@ -192,6 +194,13 @@ private fun EditorScreenContent(
     val context = LocalContext.current
     val currentProjectId by rememberUpdatedState(projectId)
     val scope = rememberCoroutineScope()
+    // Video settings (Settings > Video): autosave cadence and preview
+    // quality read this live; export defaults + the Ultra Smooth HDR
+    // default look are applied once per editor entry below.
+    val videoSettingsFlow = remember(context) { SettingsPreferences.videoSettings(context) }
+    val videoSettingsPrefs by videoSettingsFlow.collectAsStateWithLifecycle(
+        initialValue = VideoSettingsPrefs()
+    )
     CrashMarker.mark(context, "EditorScreen: composable start")
     val mediaPicker = remember { MediaPickerHelper(context) }
     val mediaImportProgress by mediaPicker.importProgress.collectAsStateWithLifecycle()
@@ -422,20 +431,76 @@ private fun EditorScreenContent(
         previousStateEditorPanels = stateEditorPanels
     }
 
-    // Phase 3: auto-save every 30s while a project is open.
-    // LaunchedEffect is cancelled automatically when this composable leaves the
-    // composition; `isActive` + rethrowing CancellationException keep the loop
-    // cooperative (a blanket `catch (Exception)` would swallow cancellation and
-    // spin forever), and the flush itself runs on IO off the main thread.
-    LaunchedEffect(Unit) {
+    // Auto-save while a project is open, at the cadence chosen in
+    // Settings > Video (default every 30s; can be turned off there).
+    // Keyed on the preference so changing it restarts the loop with
+    // the new interval. LaunchedEffect is cancelled automatically
+    // when this composable leaves the composition; `isActive` +
+    // rethrowing CancellationException keep the loop cooperative (a
+    // blanket `catch (Exception)` would swallow cancellation and spin
+    // forever), and the flush itself runs on IO off the main thread.
+    LaunchedEffect(videoSettingsPrefs.autosaveEnabled, videoSettingsPrefs.autosaveIntervalSec) {
+        if (!videoSettingsPrefs.autosaveEnabled) return@LaunchedEffect
+        val intervalMs = videoSettingsPrefs.autosaveIntervalSec.coerceAtLeast(1) * 1_000L
         while (isActive) {
-            delay(30_000)
+            delay(intervalMs)
             try {
                 withContext(Dispatchers.IO) { vm.flushProject() }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) { }
         }
+    }
+
+    // Seed the export settings from Settings > Video once per editor
+    // entry. Reads the stored preference directly (not the collected
+    // state, whose first value is the built-in default) so a saved
+    // choice is never briefly overwritten by defaults. The user can
+    // still change quality/frame rate before exporting; this only
+    // sets the starting point. Ultra Smooth HDR defaults exports to
+    // 60 fps for the smooth part of the look.
+    LaunchedEffect(projectId) {
+        val prefs = try {
+            videoSettingsFlow.first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ApexEditor", "Video settings read failed; export defaults not seeded", e)
+            return@LaunchedEffect
+        }
+        vm.updateExport {
+            it.copy(
+                resolution = prefs.defaultExportResolution,
+                frameRate = if (prefs.ultraHdrDefault) 60 else prefs.defaultExportFps,
+                ultraSmooth = prefs.ultraHdrDefault
+            )
+        }
+    }
+
+    // Ultra Smooth HDR look by default: when the project has no
+    // colour grade yet, apply the HDR-style recipe once as it opens.
+    // Every guard is re-checked against live state after the
+    // preference read, and the effect is keyed on the project id, so
+    // a grade the user made (or resets to later in this session) is
+    // never overwritten.
+    LaunchedEffect(state.project?.id) {
+        if (state.project == null) return@LaunchedEffect
+        val prefs = try {
+            videoSettingsFlow.first()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("ApexEditor", "Video settings read failed; Ultra HDR default not applied", e)
+            return@LaunchedEffect
+        }
+        if (!prefs.ultraHdrDefault) return@LaunchedEffect
+        val live = vm.state.value
+        if (live.project?.id != state.project?.id) return@LaunchedEffect
+        if (live.gradeTargetLayerId != null) return@LaunchedEffect
+        if (live.colourOverlayTarget() != null) return@LaunchedEffect
+        if (live.project?.videoAdjustments?.isDefault != true) return@LaunchedEffect
+        if (!live.adjustments.isDefault) return@LaunchedEffect
+        vm.updateColourAdjustments { ultraSmoothHdrAdjustments(it, 1f) }
     }
 
     // Phase 3: refresh saved projects when History/Drafts opens.
@@ -1288,11 +1353,24 @@ private fun EditorScreenContent(
         previewQualityRevision, previewScrubbing,
         previewVideoTrackCount, previewHasGlWork,
         state.videoWidth, state.videoHeight,
+        videoSettingsPrefs.previewQuality,
     ) {
+        // Settings > Video preview quality biases the policy inputs:
+        // High asks for the top (720p) tier even with layered/GL
+        // work, Balanced caps at the 540p tier for smoothness, Auto
+        // leaves the policy untouched. Thermal throttling and the
+        // dropped-frame downgrader inside the controller still apply
+        // on top, so High can still step down on a hot/struggling
+        // phone rather than stutter.
+        val previewQualityPref = videoSettingsPrefs.previewQuality
         val size = previewQuality.resolve(
             com.apexstudio.app.data.preview.PreviewPolicyInputs(
-                videoTrackCount = previewVideoTrackCount,
-                hasActiveGlEffectOrTransition = previewHasGlWork,
+                videoTrackCount = if (previewQualityPref == "High") 1 else previewVideoTrackCount,
+                hasActiveGlEffectOrTransition = when (previewQualityPref) {
+                    "High" -> false
+                    "Balanced" -> true
+                    else -> previewHasGlWork
+                },
                 isThermalThrottling = false,
                 isScrubbing = previewScrubbing,
                 sourceWidth = state.videoWidth,

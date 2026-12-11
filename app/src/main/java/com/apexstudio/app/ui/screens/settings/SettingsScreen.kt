@@ -41,6 +41,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -57,6 +58,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.ui.components.AppTopBar
@@ -84,6 +86,8 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val themeFlow = remember(context) { SettingsPreferences.theme(context) }
     val activeTheme by themeFlow.collectAsState(initial = ApexThemeOption.default)
+    val videoSettingsFlow = remember(context) { SettingsPreferences.videoSettings(context) }
+    val videoPrefs by videoSettingsFlow.collectAsState(initial = VideoSettingsPrefs())
     var showBuildIdentity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
@@ -207,6 +211,113 @@ fun SettingsScreen(
                     subtitle = activeTheme.displayName,
                     tint = MaterialTheme.colorScheme.primary,
                     onClick = { showThemes = true }
+                )
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        GlassCard(
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            cornerRadius = 22.dp
+        ) {
+            Column {
+                SettingsSectionTitle("Video")
+                Spacer(Modifier.height(8.dp))
+
+                VideoChoiceRow(
+                    title = "Default export quality",
+                    subtitle = "New exports start at this quality. You can still change it before exporting.",
+                    options = listOf("720P", "1080P", "1440P", "4K"),
+                    selected = videoPrefs.defaultExportResolution,
+                    testTagPrefix = "settings-export-resolution",
+                    onSelect = { choice ->
+                        scope.launch { SettingsPreferences.setDefaultExportResolution(context, choice) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoChoiceRow(
+                    title = "Default frame rate",
+                    subtitle = "60 fps looks smoother. 24 fps looks more like a film and makes smaller files.",
+                    options = listOf("24", "30", "60"),
+                    selected = videoPrefs.defaultExportFps.toString(),
+                    testTagPrefix = "settings-export-fps",
+                    onSelect = { choice ->
+                        scope.launch {
+                            SettingsPreferences.setDefaultExportFps(context, choice.toInt())
+                        }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoChoiceRow(
+                    title = "Preview quality",
+                    subtitle = "Auto adjusts to your phone. High is sharper but uses more battery. " +
+                        "Balanced stays smoother on slower phones. This never changes your exported video.",
+                    options = listOf("Auto", "High", "Balanced"),
+                    selected = videoPrefs.previewQuality,
+                    testTagPrefix = "settings-preview-quality",
+                    onSelect = { choice ->
+                        scope.launch { SettingsPreferences.setPreviewQuality(context, choice) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoToggleRow(
+                    title = "Ultra Smooth HDR look by default",
+                    subtitle = "When you open a project with no colour changes yet, the bright " +
+                        "HDR-style look is applied for you and exports default to 60 fps. " +
+                        "Colour changes you made yourself are never overwritten.",
+                    checked = videoPrefs.ultraHdrDefault,
+                    testTag = "settings-ultra-hdr-default",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setUltraHdrDefault(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoToggleRow(
+                    title = "Frame-step buttons",
+                    subtitle = "Show the −1 frame and +1 frame buttons next to the play button, " +
+                        "for moving one frame at a time. Press and hold to keep stepping.",
+                    checked = videoPrefs.showFrameStepButtons,
+                    testTag = "settings-frame-step-buttons",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setShowFrameStepButtons(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoToggleRow(
+                    title = "Autosave",
+                    subtitle = "Save your project automatically while you edit.",
+                    checked = videoPrefs.autosaveEnabled,
+                    testTag = "settings-autosave",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setAutosaveEnabled(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(8.dp))
+                VideoChoiceRow(
+                    title = "Save every",
+                    subtitle = if (videoPrefs.autosaveEnabled) {
+                        "How often autosave runs."
+                    } else {
+                        "Turn autosave on to use this."
+                    },
+                    options = listOf("15s", "30s", "60s"),
+                    selected = "${videoPrefs.autosaveIntervalSec}s",
+                    testTagPrefix = "settings-autosave-interval",
+                    enabled = videoPrefs.autosaveEnabled,
+                    onSelect = { choice ->
+                        scope.launch {
+                            SettingsPreferences.setAutosaveIntervalSec(
+                                context,
+                                choice.removeSuffix("s").toInt()
+                            )
+                        }
+                    }
                 )
             }
         }
@@ -369,6 +480,100 @@ private fun EmailFallbackDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
         dismissButton = { TextButton(onClick = onCopyAddress) { Text("Copy email") } }
     )
+}
+
+@Composable
+private fun VideoChoiceRow(
+    title: String,
+    subtitle: String,
+    options: List<String>,
+    selected: String,
+    testTagPrefix: String,
+    enabled: Boolean = true,
+    onSelect: (String) -> Unit
+) {
+    Column {
+        Text(
+            title,
+            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            subtitle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { option ->
+                val isSelected = option == selected
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                        )
+                        .border(
+                            1.dp,
+                            if (isSelected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                            RoundedCornerShape(50)
+                        )
+                        .clickable(enabled = enabled) { onSelect(option) }
+                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .testTag("$testTagPrefix-$option"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        option,
+                        color = when {
+                            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            isSelected -> MaterialTheme.colorScheme.onPrimary
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VideoToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    testTag: String,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                title,
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                subtitle,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag(testTag)
+        )
+    }
 }
 
 @Composable

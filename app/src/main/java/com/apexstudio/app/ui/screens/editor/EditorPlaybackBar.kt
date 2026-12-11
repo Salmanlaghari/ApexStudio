@@ -14,9 +14,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +39,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.theme.EditorPalette
 import com.apexstudio.app.util.TimeFormat
+import kotlinx.coroutines.delay
 
 /** Branded transport row beneath the preview, wired to the editor's real actions. */
 @Composable
@@ -53,7 +60,21 @@ fun PlaybackControlBar(
     onNext: () -> Unit = {},
     canNavigate: Boolean = true,
     showInlineKeyframe: Boolean = true,
-    keyframeUnavailableDescription: String = "Keyframe editing unavailable"
+    keyframeUnavailableDescription: String = "Keyframe editing unavailable",
+    /**
+     * Project frame rate. When > 0 the timecode shows frames
+     * (MM:SS:FF); 0 keeps the legacy MM:SS readout. The transport
+     * passes the project fps, so the editor always shows frames.
+     */
+    fps: Int = 0,
+    /**
+     * Show the "−1 frame" / "+1 frame" buttons flanking the play
+     * controls. Driven by the Settings toggle (default on there);
+     * defaults off here so bare callers keep the legacy row.
+     */
+    showFrameStepButtons: Boolean = false,
+    /** Step one frame: false = back, true = forward. */
+    onStepFrame: (Boolean) -> Unit = {}
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -63,17 +84,43 @@ fun PlaybackControlBar(
             .testTag("editor-playback-controls")
     ) {
         val compact = maxWidth < 360.dp
-        val iconWidth = if (compact) 40.dp else 42.dp
-        val playWidth = if (compact) 44.dp else 48.dp
-        val sideBalanceWidth = 48.dp - iconWidth
+        // With the frame-step buttons shown the row carries two extra
+        // controls, so every button narrows a step to keep the whole
+        // row (undo/redo, clip boundaries, play, keyframe, fullscreen)
+        // inside a 320dp phone without clipping.
+        val iconWidth = when {
+            showFrameStepButtons && compact -> 28.dp
+            showFrameStepButtons -> 32.dp
+            compact -> 40.dp
+            else -> 42.dp
+        }
+        val playWidth = when {
+            showFrameStepButtons && compact -> 38.dp
+            showFrameStepButtons -> 44.dp
+            compact -> 44.dp
+            else -> 48.dp
+        }
+        val frameStepWidth = if (compact) 42.dp else 50.dp
+        val keyframeWidth = when {
+            showFrameStepButtons && compact -> 32.dp
+            showFrameStepButtons -> 40.dp
+            else -> 48.dp
+        }
+        val sideBalanceWidth = if (showFrameStepButtons) 0.dp else 48.dp - iconWidth
 
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(color = EditorPalette.TextPrimary, fontWeight = FontWeight.SemiBold)) {
-                    append(TimeFormat.msToShort(currentTimeMs))
+                    append(
+                        if (fps > 0) frameTimecode(currentTimeMs, fps)
+                        else TimeFormat.msToShort(currentTimeMs)
+                    )
                 }
                 withStyle(SpanStyle(color = EditorPalette.TextSecondary)) {
-                    append(" / ${TimeFormat.msToShort(durationMs)}")
+                    append(
+                        " / " + if (fps > 0) frameTimecode(durationMs, fps)
+                        else TimeFormat.msToShort(durationMs)
+                    )
                 }
             },
             color = EditorPalette.TextPrimary,
@@ -115,6 +162,17 @@ fun PlaybackControlBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TransportIconButton(Icons.Default.SkipPrevious, "Previous clip boundary", canNavigate, onPrevious, buttonWidth = iconWidth)
+                if (showFrameStepButtons) {
+                    FrameStepButton(
+                        label = "−1 frame",
+                        description = "Previous frame",
+                        testTag = "previous-frame",
+                        enabled = canNavigate,
+                        buttonWidth = frameStepWidth,
+                        compact = compact,
+                        onStep = { onStepFrame(false) }
+                    )
+                }
                 TransportIconButton(
                     imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                     description = if (isPlaying) "Pause playback" else "Play playback",
@@ -123,6 +181,17 @@ fun PlaybackControlBar(
                     buttonWidth = playWidth,
                     prominent = true
                 )
+                if (showFrameStepButtons) {
+                    FrameStepButton(
+                        label = "+1 frame",
+                        description = "Next frame",
+                        testTag = "next-frame",
+                        enabled = canNavigate,
+                        buttonWidth = frameStepWidth,
+                        compact = compact,
+                        onStep = { onStepFrame(true) }
+                    )
+                }
                 TransportIconButton(Icons.Default.SkipNext, "Next clip boundary", canNavigate, onNext, buttonWidth = iconWidth)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -132,9 +201,10 @@ fun PlaybackControlBar(
                         canEditKeyframe,
                         onToggleKeyframe,
                         keyframeUnavailableDescription,
+                        buttonWidth = keyframeWidth,
                     )
                 } else {
-                    Spacer(Modifier.width(48.dp))
+                    Spacer(Modifier.width(keyframeWidth))
                 }
                 TransportIconButton(Icons.Default.Fullscreen, "Toggle fullscreen", true, onFullscreenToggle, buttonWidth = iconWidth)
             }
@@ -176,16 +246,90 @@ private fun TransportIconButton(
     }
 }
 
+/** MM:SS:FF at [fps]; past an hour the HH:MM:SS:FF form is kept whole. */
+private fun frameTimecode(ms: Long, fps: Int): String {
+    // Integer frame math: float division made 500ms at 60fps read
+    // as frame 29 instead of 30.
+    val safeMs = ms.coerceAtLeast(0L)
+    val safeFps = fps.coerceAtLeast(1)
+    val frames = ((safeMs % 1000L) * safeFps / 1000L).toInt()
+    val totalSec = safeMs / 1000L
+    val h = totalSec / 3600L
+    val m = (totalSec % 3600L) / 60L
+    val sec = totalSec % 60L
+    return if (h > 0L) "%02d:%02d:%02d:%02d".format(h, m, sec, frames)
+    else "%02d:%02d:%02d".format(m, sec, frames)
+}
+
+/**
+ * Plain-label frame-step button. A tap steps one frame (the click);
+ * press-and-hold keeps stepping about every 90ms after a short
+ * hold delay, driven by the pressed state of the interaction source.
+ */
+@Composable
+private fun FrameStepButton(
+    label: String,
+    description: String,
+    testTag: String,
+    enabled: Boolean,
+    buttonWidth: Dp,
+    compact: Boolean,
+    onStep: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val currentOnStep by rememberUpdatedState(onStep)
+    LaunchedEffect(isPressed, enabled) {
+        if (isPressed && enabled) {
+            // Let a plain tap finish as a single click step first;
+            // only a held press starts repeating.
+            delay(400L)
+            while (true) {
+                currentOnStep()
+                delay(90L)
+            }
+        }
+    }
+    Box(
+        modifier = Modifier
+            .size(width = buttonWidth, height = 44.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = enabled,
+                onClick = onStep,
+                role = Role.Button
+            )
+            .testTag(testTag)
+            .semantics { contentDescription = description }
+            .padding(vertical = 6.dp, horizontal = 1.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(EditorPalette.BgSurface)
+            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = if (enabled) EditorPalette.TextSecondary else EditorPalette.TextMuted,
+            fontSize = if (compact) 9.sp else 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
+}
+
 @Composable
 private fun KeyframeDiamondAddButton(
     hasKeyframeAtPlayhead: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
     unavailableDescription: String = "Keyframe editing unavailable",
+    buttonWidth: Dp = 48.dp,
 ) {
     val color = if (!enabled) EditorPalette.TextMuted else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan else EditorPalette.TextSecondary
     Box(
-        Modifier.size(width = 48.dp, height = 44.dp)
+        Modifier.size(width = buttonWidth, height = 44.dp)
             .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
             .testTag("playback-keyframe-button")
             .semantics {

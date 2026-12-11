@@ -437,7 +437,8 @@ internal fun ColourToolSlider(
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
-    onReset: () -> Unit
+    onReset: () -> Unit,
+    labelTestTag: String? = "colour_active_tool"
 ) {
     Column(
         modifier = Modifier
@@ -457,7 +458,11 @@ internal fun ColourToolSlider(
                 color = ApexPalette.NeonCyan,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.testTag("colour_active_tool")
+                modifier = if (labelTestTag != null) {
+                    Modifier.testTag(labelTestTag)
+                } else {
+                    Modifier
+                }
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -811,6 +816,37 @@ internal fun ColourToolRowWithSlider(
 
 /* ---------------- Video quality tab ---------------- */
 
+/**
+ * Ultra Smooth HDR grade recipe, scaled by [strength] (0..1). At 100%:
+ * hdr .75, brilliance .35, clarity .4, vibrance .35, saturation 1.22,
+ * contrast 1.1, highlights -.2 (roll-off), shadows .15 (lift),
+ * sharpness .3. Saturation/contrast interpolate from their neutral 1f.
+ * Only these fields are written; every other adjustment is preserved,
+ * and all values stay adjustable afterwards in Adjust. This is an
+ * HDR-style SDR look — it does not produce HDR10 output.
+ */
+internal fun ultraSmoothHdrAdjustments(
+    base: VideoAdjustments,
+    strength: Float
+): VideoAdjustments {
+    val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    return base.copy(
+        hdr = 0.75f * s,
+        brilliance = 0.35f * s,
+        clarity = 0.4f * s,
+        vibrance = 0.35f * s,
+        saturation = 1f + 0.22f * s,
+        contrast = 1f + 0.10f * s,
+        highlights = if (s == 0f) 0f else -0.2f * s,
+        shadows = 0.15f * s,
+        sharpness = 0.3f * s
+    )
+}
+
+/** Off/Reset: exactly the fields [ultraSmoothHdrAdjustments] sets, back to neutral. */
+internal fun ultraSmoothHdrReset(base: VideoAdjustments): VideoAdjustments =
+    ultraSmoothHdrAdjustments(base, 0f)
+
 @Composable
 private fun ColourVideoQualityTab(
     state: EditorState,
@@ -820,8 +856,129 @@ private fun ColourVideoQualityTab(
 ) {
     var selected by remember { mutableStateOf("auto_enhance") }
     var enhanceStrength by remember { mutableFloatStateOf(1f) }
+    var ultraSmoothStrength by remember { mutableFloatStateOf(1f) }
     val exportState by vm.export.collectAsStateWithLifecycle()
     val settings = exportState.settings
+
+    // Ultra Smooth HDR — prominent one-tap card. On/off derives from
+    // ExportSettings.ultraSmooth (session state); the grade recipe is
+    // written into the clip adjustments, so it previews live through the
+    // existing grade pipeline and persists with the project.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        ApexPalette.NeonAmber.copy(alpha = 0.18f),
+                        ApexPalette.NeonCyan.copy(alpha = 0.14f)
+                    )
+                )
+            )
+            .border(
+                1.dp,
+                if (settings.ultraSmooth) ApexPalette.NeonAmber
+                else ApexPalette.BorderGlass,
+                RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("colour_vq_ultra_smooth_card")
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.Hd,
+                contentDescription = null,
+                tint = ApexPalette.NeonAmber,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "Ultra Smooth HDR",
+                color = ApexPalette.TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                if (settings.ultraSmooth) "ON · 60 fps" else "OFF",
+                color = if (settings.ultraSmooth) ApexPalette.NeonAmber
+                else ApexPalette.TextTertiary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "HDR-style vivid look + smooth 60fps. Works on normal " +
+                "screens; export is standard video (not HDR10). " +
+                "Smooth 60fps uses frame blending (not AI) when the " +
+                "source is below 60 fps, for exports up to 10 minutes.",
+            color = ApexPalette.TextSecondary, fontSize = 10.sp
+        )
+        if (overlayTarget) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Select a main-track clip to apply the look — overlay " +
+                    "clips composite through a colour matrix that cannot " +
+                    "carry it yet.",
+                color = ApexPalette.TextTertiary, fontSize = 10.sp
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        ColourToolSlider(
+            label = "Ultra Smooth HDR strength",
+            valueText = "%.0f%%".format(ultraSmoothStrength * 100),
+            value = ultraSmoothStrength,
+            range = 0f..1f,
+            onChange = { v ->
+                ultraSmoothStrength = v
+                // Live preview: while on, the slider re-scales the recipe.
+                if (settings.ultraSmooth && !overlayTarget) {
+                    vm.updateColourAdjustments { ultraSmoothHdrAdjustments(it, v) }
+                }
+            },
+            onReset = {
+                ultraSmoothStrength = 1f
+                if (settings.ultraSmooth && !overlayTarget) {
+                    vm.updateColourAdjustments { ultraSmoothHdrAdjustments(it, 1f) }
+                }
+            },
+            labelTestTag = "colour_vq_ultra_smooth_strength"
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.weight(1f).testTag("colour_vq_ultra_smooth_apply")) {
+                ColourApplyButton(
+                    label = if (settings.ultraSmooth) {
+                        "Re-apply Ultra Smooth HDR"
+                    } else {
+                        "Apply Ultra Smooth HDR"
+                    },
+                    enabled = !overlayTarget
+                ) {
+                    vm.updateColourAdjustments {
+                        ultraSmoothHdrAdjustments(it, ultraSmoothStrength)
+                    }
+                    vm.updateExport { it.copy(frameRate = 60, ultraSmooth = true) }
+                }
+            }
+            ColourChip(
+                "Off / Reset",
+                selected = !settings.ultraSmooth,
+                testTag = "colour_vq_ultra_smooth_off"
+            ) {
+                if (!overlayTarget) {
+                    vm.updateColourAdjustments { ultraSmoothHdrReset(it) }
+                }
+                vm.updateExport { it.copy(ultraSmooth = false) }
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
@@ -975,7 +1132,14 @@ private fun ColourVideoQualityTab(
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(listOf(24, 30, 60), key = { it }) { fps ->
             ColourChip("$fps fps", settings.frameRate == fps) {
-                vm.updateExport { it.copy(frameRate = fps) }
+                // Frame blending is a 60 fps feature; another rate turns
+                // Ultra Smooth HDR off rather than silently not blending.
+                vm.updateExport {
+                    it.copy(
+                        frameRate = fps,
+                        ultraSmooth = it.ultraSmooth && fps == 60
+                    )
+                }
             }
         }
         items(ExportQuality.values().toList(), key = { it.name }) { quality ->

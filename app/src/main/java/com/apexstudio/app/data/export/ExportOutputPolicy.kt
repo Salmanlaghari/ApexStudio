@@ -53,6 +53,31 @@ internal fun exportRepeatPreviousFrameIntervalUs(requestedFps: Int): Long {
     return if (fps >= 60) (1_000_000L + fps / 2L) / fps else EXPORT_REPEAT_PREVIOUS_FRAME_INTERVAL_US
 }
 
+/**
+ * Ultra Smooth HDR at 60 fps must NOT repeat-fill to 60 in the encoder:
+ * blending an already-repeated A A B B sequence creates nothing new.
+ * Keeping the long stall-fill interval preserves the distinct source
+ * frames (a 30 fps source has 33 ms gaps, well under the 100 ms fill,
+ * which still covers stills/stalls), so the CFR normalizer's
+ * minterpolate blend can build real in-between frames. A native-60
+ * source is unaffected: its frames already arrive at 60 fps.
+ */
+internal fun exportRepeatPreviousFrameIntervalUs(
+    config: ExportEngine.ExportConfig,
+    verifiedCfrSourceRepeatIntervalUs: Long? = null
+): Long = when {
+    // Only where the CFR normalizer can actually run afterwards
+    // (H.264, not 8K); elsewhere repeat-fill stays so the 60 fps
+    // cadence contract still holds without blending.
+    config.ultraSmooth && effectiveExportFrameRate(config.fps) == 60 &&
+        config.videoMimeType == androidx.media3.common.MimeTypes.VIDEO_H264 &&
+        com.apexstudio.app.domain.model.ExportResolution
+            .canonical(config.resolution) != "8K" ->
+        EXPORT_REPEAT_PREVIOUS_FRAME_INTERVAL_US
+    else -> verifiedCfrSourceRepeatIntervalUs
+        ?: exportRepeatPreviousFrameIntervalUs(config.fps)
+}
+
 /** Encoder settings shared by selected-video and sequential project exports. */
 internal fun exportVideoEncoderSettings(
     config: ExportEngine.ExportConfig,
@@ -61,7 +86,7 @@ internal fun exportVideoEncoderSettings(
     VideoEncoderSettings.Builder()
         .setBitrate(exportTargetBitrate(config))
         .setRepeatPreviousFrameIntervalUs(
-            verifiedCfrSourceRepeatIntervalUs ?: exportRepeatPreviousFrameIntervalUs(config.fps)
+            exportRepeatPreviousFrameIntervalUs(config, verifiedCfrSourceRepeatIntervalUs)
         )
         .build()
 

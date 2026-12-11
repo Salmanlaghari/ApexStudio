@@ -81,6 +81,8 @@ import com.apexstudio.app.presentation.state.clipLayerAnchor
 import com.apexstudio.app.presentation.state.keyframeAnchor
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.*
+import com.apexstudio.app.ui.screens.settings.SettingsPreferences
+import com.apexstudio.app.ui.screens.settings.VideoSettingsPrefs
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.components.compactTimelineHeight
 import com.apexstudio.app.presentation.viewmodel.generateAutoCaptions
@@ -2795,6 +2797,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     onScrubActiveChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
+    // Frame-step buttons follow the Settings toggle (default on).
+    val videoSettingsPrefs by remember(context) {
+        SettingsPreferences.videoSettings(context)
+    }.collectAsState(initial = VideoSettingsPrefs())
     // Compact transport frees vertical room for the layered timeline.
     // Existing edit and playback handlers remain the source of truth.
     val livePlayheadMs = vm.livePlayheadMs()
@@ -2831,7 +2837,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
             seekPlayerAndState(editorClipBoundary(state.project?.clips.orEmpty(), vm.playerPositionFlow.value, state.durationMs, true))
         },
         showInlineKeyframe = keyframeTarget != null,
-        keyframeUnavailableDescription = "Move the playhead inside the selected clip to add a keyframe"
+        keyframeUnavailableDescription = "Move the playhead inside the selected clip to add a keyframe",
+        fps = state.project?.fps?.takeIf { it > 0 } ?: 60,
+        showFrameStepButtons = videoSettingsPrefs.showFrameStepButtons,
+        onStepFrame = { forward ->
+            vm.stepFrame(forward)
+            seekPlayerAndState(vm.livePlayheadMs())
+        }
     )
     }
 

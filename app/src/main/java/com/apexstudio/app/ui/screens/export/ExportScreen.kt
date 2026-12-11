@@ -404,10 +404,10 @@ fun ExportScreen(
                         Text("OUTPUT FPS • ${selectedFps.toInt()} fps", color = ApexPalette.TextSecondary, fontSize = 10.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (fps in exportFrameRateOptionsForScope(wholeProject)) {
-                                CompactExportChoice("$fps", selectedFps.toInt() == fps, !export.isExporting) { vm.updateExport { it.copy(frameRate = fps) } }
+                                CompactExportChoice("$fps", selectedFps.toInt() == fps, !export.isExporting) { vm.updateExport { it.copy(frameRate = fps, ultraSmooth = it.ultraSmooth && fps == 60) } }
                             }
                         }
-                        Text(exportFrameRateDisclosure(selectedFps.toInt()), color = ApexPalette.TextTertiary, fontSize = 9.sp, maxLines = 2)
+                        Text(exportFrameRateDisclosure(selectedFps.toInt(), export.settings.ultraSmooth), color = ApexPalette.TextTertiary, fontSize = 9.sp, maxLines = 2)
                     }
                 }
 
@@ -562,8 +562,9 @@ fun ExportScreen(
                 frameRate = selectedFps.toInt(),
                 enabled = !export.isExporting,
                 onResolutionSelected = { value -> vm.updateExport { it.copy(resolution = value) } },
-                onFrameRateSelected = { value -> vm.updateExport { it.copy(frameRate = value) } },
-                resolutionUnavailableReason = eightKResolutionUnavailableReason
+                onFrameRateSelected = { value -> vm.updateExport { it.copy(frameRate = value, ultraSmooth = it.ultraSmooth && value == 60) } },
+                resolutionUnavailableReason = eightKResolutionUnavailableReason,
+                ultraSmooth = export.settings.ultraSmooth
             )
             if (selectedResolution == "8K" && eightKResolutionUnavailableReason == null) {
                 Text(
@@ -668,7 +669,7 @@ fun ExportScreen(
                 }
             }
 
-            Text(exportFrameRateDisclosure(selectedFps.toInt()), color = ApexPalette.TextSecondary, fontSize = 10.sp)
+            Text(exportFrameRateDisclosure(selectedFps.toInt(), export.settings.ultraSmooth), color = ApexPalette.TextSecondary, fontSize = 10.sp)
             SectionLabel("OUTPUT FRAME RATE")
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -686,7 +687,7 @@ fun ExportScreen(
                             value = selectedFps,
                             enabled = !export.isExporting,
                             onValueChange = { v ->
-                                vm.updateExport { it.copy(frameRate = v.toInt()) }
+                                vm.updateExport { it.copy(frameRate = v.toInt(), ultraSmooth = it.ultraSmooth && v.toInt() == 60) }
                             },
                             valueRange = 30f..120f,
                             steps = 2,
@@ -728,7 +729,7 @@ fun ExportScreen(
                                         RoundedCornerShape(6.dp)
                                     )
                                     .clickable(enabled = !export.isExporting) {
-                                        vm.updateExport { it.copy(frameRate = f.toInt()) }
+                                        vm.updateExport { it.copy(frameRate = f.toInt(), ultraSmooth = it.ultraSmooth && f.toInt() == 60) }
                                     }
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
                                 contentAlignment = Alignment.Center

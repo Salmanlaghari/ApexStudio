@@ -1,8 +1,10 @@
 package com.apexstudio.app.ui.screens.settings
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.apexstudio.app.data.captions.CaptionFillerDetector
@@ -19,12 +21,37 @@ data class LocalCreatorProfile(
     val avatarId: String = "violet"
 )
 
+/**
+ * Video defaults chosen in Settings. These are starting points only:
+ * export quality/frame rate seed the editor's export settings when a
+ * project opens (still changeable before exporting), preview quality
+ * biases the preview-resolution policy, and the rest drive the
+ * frame-step buttons, the Ultra Smooth HDR default look, and autosave.
+ */
+data class VideoSettingsPrefs(
+    val defaultExportResolution: String = "1080P",
+    val defaultExportFps: Int = 60,
+    /** "Auto", "High", or "Balanced". */
+    val previewQuality: String = "Auto",
+    val ultraHdrDefault: Boolean = false,
+    val showFrameStepButtons: Boolean = true,
+    val autosaveEnabled: Boolean = true,
+    val autosaveIntervalSec: Int = 30
+)
+
 /** Small persistent settings independent of the project store. */
 object SettingsPreferences {
     private val themeKey = stringPreferencesKey("theme")
     private val captionFillerWordsKey = stringPreferencesKey("caption_filler_words")
     private val creatorDisplayNameKey = stringPreferencesKey("local_creator_name")
     private val creatorAvatarKey = stringPreferencesKey("local_creator_avatar")
+    private val defaultExportResolutionKey = stringPreferencesKey("video_default_export_resolution")
+    private val defaultExportFpsKey = intPreferencesKey("video_default_export_fps")
+    private val previewQualityKey = stringPreferencesKey("video_preview_quality")
+    private val ultraHdrDefaultKey = booleanPreferencesKey("video_ultra_hdr_default")
+    private val showFrameStepButtonsKey = booleanPreferencesKey("video_show_frame_step_buttons")
+    private val autosaveEnabledKey = booleanPreferencesKey("video_autosave_enabled")
+    private val autosaveIntervalSecKey = intPreferencesKey("video_autosave_interval_sec")
 
     fun localCreatorProfile(context: Context): Flow<LocalCreatorProfile> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
@@ -93,6 +120,107 @@ object SettingsPreferences {
             preferences[captionFillerWordsKey] = stored
         }
     }
+
+    fun videoSettings(context: Context): Flow<VideoSettingsPrefs> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences ->
+            val defaults = VideoSettingsPrefs()
+            normalizeVideoSettings(
+                VideoSettingsPrefs(
+                    defaultExportResolution = preferences[defaultExportResolutionKey]
+                        ?: defaults.defaultExportResolution,
+                    defaultExportFps = preferences[defaultExportFpsKey]
+                        ?: defaults.defaultExportFps,
+                    previewQuality = preferences[previewQualityKey]
+                        ?: defaults.previewQuality,
+                    ultraHdrDefault = preferences[ultraHdrDefaultKey]
+                        ?: defaults.ultraHdrDefault,
+                    showFrameStepButtons = preferences[showFrameStepButtonsKey]
+                        ?: defaults.showFrameStepButtons,
+                    autosaveEnabled = preferences[autosaveEnabledKey]
+                        ?: defaults.autosaveEnabled,
+                    autosaveIntervalSec = preferences[autosaveIntervalSecKey]
+                        ?: defaults.autosaveIntervalSec
+                )
+            )
+        }
+
+    suspend fun setDefaultExportResolution(context: Context, resolution: String) {
+        val normalized = normalizeVideoSettings(
+            VideoSettingsPrefs(defaultExportResolution = resolution)
+        ).defaultExportResolution
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[defaultExportResolutionKey] = normalized
+        }
+    }
+
+    suspend fun setDefaultExportFps(context: Context, fps: Int) {
+        val normalized = normalizeVideoSettings(
+            VideoSettingsPrefs(defaultExportFps = fps)
+        ).defaultExportFps
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[defaultExportFpsKey] = normalized
+        }
+    }
+
+    suspend fun setPreviewQuality(context: Context, quality: String) {
+        val normalized = normalizeVideoSettings(
+            VideoSettingsPrefs(previewQuality = quality)
+        ).previewQuality
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[previewQualityKey] = normalized
+        }
+    }
+
+    suspend fun setUltraHdrDefault(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[ultraHdrDefaultKey] = enabled
+        }
+    }
+
+    suspend fun setShowFrameStepButtons(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[showFrameStepButtonsKey] = enabled
+        }
+    }
+
+    suspend fun setAutosaveEnabled(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[autosaveEnabledKey] = enabled
+        }
+    }
+
+    suspend fun setAutosaveIntervalSec(context: Context, intervalSec: Int) {
+        val normalized = normalizeVideoSettings(
+            VideoSettingsPrefs(autosaveIntervalSec = intervalSec)
+        ).autosaveIntervalSec
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[autosaveIntervalSecKey] = normalized
+        }
+    }
+
+    /**
+     * Clamp stored/legacy values to the choices the Settings UI offers,
+     * so a stale or hand-edited value can never seed an export or an
+     * autosave loop with something the UI cannot display or undo.
+     */
+    internal fun normalizeVideoSettings(prefs: VideoSettingsPrefs): VideoSettingsPrefs =
+        prefs.copy(
+            defaultExportResolution = prefs.defaultExportResolution
+                .takeIf { it in VIDEO_EXPORT_RESOLUTIONS } ?: "1080P",
+            defaultExportFps = prefs.defaultExportFps
+                .takeIf { it in VIDEO_EXPORT_FPS } ?: 60,
+            previewQuality = prefs.previewQuality
+                .takeIf { it in VIDEO_PREVIEW_QUALITIES } ?: "Auto",
+            autosaveIntervalSec = prefs.autosaveIntervalSec
+                .takeIf { it in VIDEO_AUTOSAVE_INTERVALS_SEC } ?: 30
+        )
+
+    private val VIDEO_EXPORT_RESOLUTIONS = setOf("720P", "1080P", "1440P", "4K")
+    private val VIDEO_EXPORT_FPS = setOf(24, 30, 60)
+    private val VIDEO_PREVIEW_QUALITIES = setOf("Auto", "High", "Balanced")
+    private val VIDEO_AUTOSAVE_INTERVALS_SEC = setOf(15, 30, 60)
 
     private val LOCAL_AVATAR_IDS = setOf("violet", "cyan", "amber")
 }

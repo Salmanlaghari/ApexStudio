@@ -41,6 +41,43 @@ internal fun frameRateVerificationProgress(
 internal object ExportCfrCadenceNormalizer {
     private const val MIN_FREE_BYTES = 64L * 1024L * 1024L
 
+    /**
+     * Ultra Smooth HDR frame blending is capped at 10 minutes: beyond
+     * that the normalizer still repairs the cadence to 60 fps, but with
+     * plain frame repetition (fps filter) instead of blending, so a very
+     * long export does not pay the extra blend pass. Disclosed in the
+     * Video quality tab.
+     */
+    internal const val ULTRA_SMOOTH_BLEND_MAX_DURATION_MS = 10L * 60L * 1_000L
+
+    /**
+     * True only when blending can actually add smoothness: Ultra Smooth
+     * on, 60 fps target, and the rendered file's distinct frames average
+     * below 60 fps (the encoder repeat-fill is disabled for Ultra Smooth
+     * — see ExportOutputPolicy — so this average reflects the source
+     * cadence, e.g. ~30 for a 30 fps clip). A native-60 render averages
+     * ~60 and needs no blending (and no normalization at all).
+     */
+    internal fun shouldBlendFrames(
+        config: ExportEngine.ExportConfig,
+        audit: EncodedFrameRateAudit
+    ): Boolean {
+        if (!config.ultraSmooth) return false
+        if (effectiveExportFrameRate(config.fps) != 60) return false
+        val averageFps = audit.encodedAverageFps ?: return false
+        if (!averageFps.isFinite() || averageFps >= 59.5) return false
+        val durationMs = audit.outputDurationMs ?: return false
+        return durationMs in 1..ULTRA_SMOOTH_BLEND_MAX_DURATION_MS
+    }
+
+    /**
+     * Deterministic frame blending (weighted average of neighbouring
+     * frames) — explicitly NOT AI/optical-flow motion interpolation.
+     */
+    internal fun videoFilter(targetFps: Int, blendFrames: Boolean): String =
+        if (blendFrames) "minterpolate=fps=$targetFps:mi_mode=blend"
+        else "fps=$targetFps"
+
     internal fun shouldNormalize(
         config: ExportEngine.ExportConfig,
         audit: EncodedFrameRateAudit,
@@ -101,7 +138,8 @@ internal object ExportCfrCadenceNormalizer {
         inputPath: String,
         outputPath: String,
         targetBitrate: Int,
-        targetFps: Int = 60
+        targetFps: Int = 60,
+        blendFrames: Boolean = false
     ): Array<String> {
         require(inputPath.isNotBlank() && outputPath.isNotBlank()) { "CFR input and output paths are required." }
         require(targetBitrate in 1_000_000..100_000_000) { "CFR target bitrate is outside the supported export range." }
@@ -111,7 +149,7 @@ internal object ExportCfrCadenceNormalizer {
             "-i", inputPath,
             "-map", "0:v:0",
             "-map", "0:a?",
-            "-vf", "fps=$targetFps",
+            "-vf", videoFilter(targetFps, blendFrames),
             "-fps_mode", "cfr",
             "-c:v", "libopenh264",
             "-b:v", targetBitrate.toString(),
@@ -131,6 +169,7 @@ internal object ExportCfrCadenceNormalizer {
         targetBitrate: Int,
         outputDurationMs: Long,
         targetFps: Int = 60,
+        blendFrames: Boolean = false,
         finalizationProgressStart: Float = FINALIZATION_PROGRESS_START,
         onProgress: (Float) -> Unit = {}
     ): File =
@@ -154,7 +193,8 @@ internal object ExportCfrCadenceNormalizer {
                     inputFile.absolutePath,
                     temporary.absolutePath,
                     targetBitrate,
-                    targetFps
+                    targetFps,
+                    blendFrames
                 )
                 val session = executeCancellable(command) { encodedTimeMs ->
                     frameRateVerificationProgress(

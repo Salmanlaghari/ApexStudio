@@ -64,15 +64,19 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                 timeline(false)
             } else if (horizontalProjectMode && !focused) {
                 Column(Modifier.fillMaxWidth().weight(1f).testTag("horizontal-project-workspace")) {
+                    // Preview absorbs leftover height; the timeline pane
+                    // wraps its compact content height (Prince, 11 Dec:
+                    // 16:9 projects showed half a screen of dead space
+                    // below the clip because this pane took weight(1f)).
                     Column(
-                        Modifier.fillMaxWidth()
+                        Modifier.fillMaxWidth().weight(1f)
                             .heightIn(min = MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP.dp)
                             .testTag("horizontal-project-preview-pane"),
                         content = preview
                     )
                     Column(
-                        Modifier.fillMaxWidth().weight(1f).testTag("horizontal-project-timeline-pane"),
-                        content = { timeline(true) }
+                        Modifier.fillMaxWidth().weight(1f, fill = false).testTag("horizontal-project-timeline-pane"),
+                        content = { timeline(false) }
                     )
                 }
             } else if (focused) {

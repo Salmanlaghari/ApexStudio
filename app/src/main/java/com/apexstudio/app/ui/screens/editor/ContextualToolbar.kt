@@ -69,7 +69,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Overlay", "FX", "Captions", "More"
+    "Media", "Audio", "Text", "Overlay", "FX", "Colour", "Mega Pack", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -79,9 +79,12 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 
 /** Tools exposed by tapping More; clip-specific actions remain in the contextual clip row. */
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
-    "Stickers", "Filters", "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
+    // Headline packs first (Prince, 11 Dec 2026: new features must not
+    // hide at the end of a long More scroll — "kuch bhi add nahi hua").
+    "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
+    "Stickers", "Filters", "Music", "SFX", "HSL", "Edit Pack", "Project tools", "Canvas",
     "Challenge", "Next", "Draw", "AI", "AR Face",
-    "Chroma Key", "Mask", "Pin & Sway", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
+    "Chroma Key", "Mask", "Add Image", "Add Video", "Transition",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
 )
 
@@ -232,6 +235,9 @@ fun ContextualBottomToolbar(
     onSignature: () -> Unit = {},
     onEditPack: () -> Unit,
     onMegaPack: () -> Unit = {},
+    // Animated Banners pack (204 templates) — direct entry, not buried
+    // inside Text > Templates.
+    onBanners: () -> Unit = onText,
     onScopes: () -> Unit,
     onBgRemover: () -> Unit,
     // Collapse (deselect)
@@ -390,7 +396,8 @@ fun ContextualBottomToolbar(
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
         ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.TextPrimary, onClick = onEffects),
-        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.TextPrimary, onClick = onCaptions),
+        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.TextPrimary, onClick = onColorWorkspace),
+        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.TextPrimary, onClick = onMegaPack),
         CtxToolItem(
             "More", Icons.Outlined.MoreHoriz,
             tint = ApexPalette.TextPrimary,
@@ -408,11 +415,21 @@ fun ContextualBottomToolbar(
     // Supported tools formerly shown in the main scrolling row. Keep each wired
     // to its existing route; nothing is represented by a placeholder action.
     val secondaryItems: List<CtxToolItem> = listOf(
+            // Headline features first — one glance, no long scroll.
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
+            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
+            CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonPurple, onClick = onEffects),
+            CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonPurple, onClick = onBanners),
+            CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
+            CtxToolItem(
+                "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
+                onClick = onPinSway,
+                contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
+            ),
             CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, onClick = onStickers),
             CtxToolItem("Filters", Icons.Outlined.FilterNone, onClick = onFilters),
             CtxToolItem("Music", Icons.Default.MusicNote, onClick = onMusic),
             CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonPurple, onClick = onSfxLibrary),
-            CtxToolItem("Color", Icons.Default.Palette, onClick = onColorWorkspace),
             CtxToolItem(
                 "HSL",
                 Icons.Default.Tune,
@@ -420,42 +437,19 @@ fun ContextualBottomToolbar(
                 onClick = onAdjust,
                 contentDescription = "Manual HSL color grading",
             ),
+            CtxToolItem("Edit Pack", Icons.Default.ContentCut, onClick = onEditPack),
             CtxToolItem("Project tools", Icons.Default.Collections, onClick = onProjectVideoTools),
             CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
             CtxToolItem("Challenge", Icons.Default.LocalFireDepartment, onClick = onChallenge),
             CtxToolItem("Next", Icons.Default.Share, onClick = onNext),
-
-            // Additional supported tools remain available after the quick set.
             CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonPink, onClick = onDraw),
             CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPink, onClick = onAi),
             CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, onClick = onArFace),
             CtxToolItem("Chroma Key", Icons.Default.Colorize, onClick = onChromaKey),
-            // Bug 4: Mask is a TOP-LEVEL tool, reachable straight from the
-            // main bottom bar rather than buried under the selected-clip
-            // bar. With nothing selected, openMaskPanelTopLevel() targets
-            // the first video layer so the tool is never a dead button.
             CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),
-            // Pin & Sway: pin parts of the picture and make them sway
-            // gently. Top-level like Mask so it is findable without a
-            // selection; openPinSwayPanelTopLevel() picks the first
-            // main video clip when nothing eligible is selected.
-            CtxToolItem(
-                "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
-                onClick = onPinSway,
-                contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
-            ),
-            // Overlay: system photo/video picker → PiP clip at the
-            // playhead (images 5s, videos source length).
-            // P4: separate buttons for PNG/JPEG overlays and video
-            // overlays (both land on the V2..V9 PiP layers).
             CtxToolItem("Add Image", Icons.Default.Image, onClick = onAddOverlayImage),
             CtxToolItem("Add Video", Icons.Default.VideoLibrary, onClick = onAddOverlayVideo),
-            // Transition: nearest V1 junction to the playhead
-            // (relocated from the timeline tool row).
             CtxToolItem("Transition", Icons.Default.Transform, onClick = onTransition),
-            // Phase 3: pack panels + Auto Clip + Music + History.
-            CtxToolItem("Edit Pack", Icons.Default.ContentCut, onClick = onEditPack),
-            CtxToolItem("Mega Pack", Icons.Default.Dashboard, onClick = onMegaPack),
             CtxToolItem("Scopes", Icons.Default.Insights, onClick = onScopes),
             CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, onClick = onBgRemover),
             CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonPink, onClick = onAutoClip),
@@ -524,9 +518,26 @@ fun ContextualBottomToolbar(
             // Phase 2: Filters on video clips too — filters were unreachable
             // when a video clip was selected (main use case).
             add(CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters))
+            // Headline packs on the tapped clip's own bar, up front —
+            // Prince could not find them at the end of the More scroll.
+            add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack))
+            add(CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace))
+            add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects))
+            if (isOverlaySelected) {
+                // Per-layer tool grid (Nova-style, plain language): each
+                // entry opens the overlay properties panel section that
+                // owns it. Eye toggle sits with them, not at the end.
+                add(CtxToolItem("Border & Shadow", Icons.Default.BorderStyle, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
+                add(CtxToolItem("Opacity & Blend", Icons.Default.Opacity, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
+                add(CtxToolItem("Move & Transform", Icons.Default.OpenWith, tint = ApexPalette.NeonCyan, onClick = onOverlayProps))
+                add(CtxToolItem(
+                    if (isLayerHidden) "Show" else "Hide",
+                    if (isLayerHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    tint = ApexPalette.NeonCyan, onClick = onToggleLayerVisibility
+                ))
+            }
             add(CtxToolItem("Crop", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop))
             add(CtxToolItem("Adjust", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust))
-            add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             add(CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask))
             // Pin & Sway edits main-track video only in this version;
             // overlays do not get a button that would open a dead panel.
@@ -552,11 +563,9 @@ fun ContextualBottomToolbar(
                 ))
                 add(CtxToolItem("Chroma Key", Icons.Default.Colorize, tint = ApexPalette.NeonCyan, onClick = onChromaKey))
                 add(CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover))
-                add(CtxToolItem("Color", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace))
                 add(CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPink, onClick = onAi))
             }
             add(CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack))
-            add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack))
             add(CtxToolItem("Replace", Icons.Default.Autorenew, tint = ApexPalette.NeonCyan, onClick = onReplace))
             // Round-2 (TB-3): Freeze — main-track video only (the
             // freeze engine splits the main clip at the playhead);
@@ -575,15 +584,6 @@ fun ContextualBottomToolbar(
             // Hide/Show and Lock/Unlock, relocated from the removed
             // left sidebar pills (they act on the clip's layer).
             if (isOverlaySelected) {
-                add(CtxToolItem(
-                    "Properties", Icons.Default.Tune,
-                    tint = ApexPalette.NeonCyan, onClick = onOverlayProps
-                ))
-                add(CtxToolItem(
-                    if (isLayerHidden) "Show" else "Hide",
-                    if (isLayerHidden) Icons.Default.LayersClear else Icons.Default.Layers,
-                    tint = ApexPalette.NeonCyan, onClick = onToggleLayerVisibility
-                ))
                 add(CtxToolItem(
                     if (isLayerLocked) "Unlock" else "Lock",
                     if (isLayerLocked) Icons.Default.LockOpen else Icons.Default.Lock,
@@ -653,7 +653,9 @@ fun ContextualBottomToolbar(
             CtxToolItem("Canvas", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCanvas),
             CtxToolItem("AI Enhance", Icons.Default.AutoFixHigh, ApexPalette.NeonPink, onPhotoAiEnhance),
             CtxToolItem("Animation", Icons.Default.Layers, ApexPalette.NeonCyan, onAnimation),
-            CtxToolItem("Effects", Icons.Default.AutoAwesome, ApexPalette.NeonCyan, onEffects),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
+            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
+            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects),
             CtxToolItem("Mask", Icons.Default.Crop, ApexPalette.NeonCyan, onMask),
             CtxToolItem("Replace", Icons.Default.Autorenew, ApexPalette.NeonCyan, onReplace),
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, ApexPalette.NeonCyan, onDuplicate),
@@ -673,6 +675,7 @@ fun ContextualBottomToolbar(
             add(CtxToolItem("Bubble", Icons.Default.ChatBubbleOutline, tint = Color(0xFFA855F7), onClick = { onEditTextTab("BUBBLES") }))
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = Color(0xFFA855F7), onClick = { onEditTextTab("EFFECTS") }))
             add(CtxToolItem("Presets", Icons.Default.Dashboard, tint = Color(0xFFA855F7), onClick = { onEditTextTab("PRESETS") }))
+            add(CtxToolItem("Banners", Icons.Default.Celebration, tint = Color(0xFFA855F7), onClick = onBanners))
             add(CtxToolItem("Mask", Icons.Default.Crop, tint = Color(0xFFA855F7), onClick = onTextMask))
             add(CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleTextKeyframe))
             if (hasTextMaskSelected) {
@@ -789,7 +792,8 @@ fun ContextualBottomToolbar(
         CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onTrim),
         CtxToolItem("Split", Icons.Default.CallSplit, tint = ApexPalette.NeonCyan, onClick = onSplit),
         CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.TextPrimary, onClick = onText),
-        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.TextPrimary, onClick = onMusic),
+        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
+        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
         CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = ApexPalette.TextPrimary, onClick = { showMoreTools = !showMoreTools })
     ).map(::routed)
     val easyClipItems = when (selectionKind) {
@@ -806,23 +810,27 @@ fun ContextualBottomToolbar(
                 tint = ApexPalette.NeonCyan,
                 onClick = if (isOverlaySelected) onOverlayProps else onVolume
             ),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
+            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
+            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects),
             CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
-            if (isOverlaySelected) {
-                CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects)
-            } else {
-                null
-            },
             CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation),
+            if (isOverlaySelected) {
+                CtxToolItem("Border & Shadow", Icons.Default.BorderStyle, tint = ApexPalette.NeonCyan, onClick = onOverlayProps)
+            } else {
+                CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway)
+            },
             if (isOverlaySelected) {
                 CtxToolItem(
                     if (isLayerHidden) "Show" else "Hide",
-                    if (isLayerHidden) Icons.Default.LayersClear else Icons.Default.Layers,
+                    if (isLayerHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                     tint = ApexPalette.NeonCyan,
                     onClick = onToggleLayerVisibility
                 )
             } else {
                 null
             },
+            CtxToolItem("Replace", Icons.Default.Autorenew, tint = ApexPalette.NeonCyan, onClick = onReplace),
             CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete)
         ).map(::routed)
         ToolbarSelectionKind.AUDIO -> listOf(
@@ -838,15 +846,20 @@ fun ContextualBottomToolbar(
         else -> clipItems.map(::routed)
     }
     val easyMoreShortcuts = listOf(
-        CtxToolItem(
-            "Stickers", Icons.Outlined.SentimentSatisfiedAlt,
-            tint = ApexPalette.NeonCyan, onClick = onStickers
-        ),
+        CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
+        CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
+        CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonPurple, onClick = onEffects),
+        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonPurple, onClick = onBanners),
+        CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
         CtxToolItem(
             "Effects", Icons.Outlined.AutoAwesome,
             tint = ApexPalette.NeonPurple, onClick = onEffects
         ),
-        CtxToolItem("AI tools", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPink, onClick = onAi),
+        CtxToolItem(
+            "Stickers", Icons.Outlined.SentimentSatisfiedAlt,
+            tint = ApexPalette.NeonCyan, onClick = onStickers
+        ),
+        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.TextPrimary, onClick = onMusic),
         CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
         CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonPink, onClick = onBgRemover),
         CtxToolItem("Project tools", Icons.Default.Collections, onClick = onProjectVideoTools),
@@ -854,7 +867,10 @@ fun ContextualBottomToolbar(
     ).map(::routed)
     // Keep readable shortcuts for shared actions, then append only tools that
     // are not already represented by one of those shortcuts.
-    val easyMoreRepeatedLabels = setOf("Stickers", "AI", "Subtitles", "BG Remove", "Project tools", "History")
+    val easyMoreRepeatedLabels = setOf(
+        "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
+        "Stickers", "Music", "AI", "Subtitles", "BG Remove", "Project tools", "History"
+    )
     val easyMoreItems = easyMoreShortcuts + moreItems.filterNot { it.label in easyMoreRepeatedLabels }
 
     if (showToolbarNotes) {
@@ -890,7 +906,7 @@ fun ContextualBottomToolbar(
                     surfaceColor = Color(0xFF151F2D),
                     modifier = Modifier.testTag("mobile-editor-clip-options"),
                     itemWidth = 58.dp,
-                    fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 4 else null,
+                    fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 6 else null,
                     barHeight = 56.dp,
                     roundedSurface = true,
                     leadingContent = {
@@ -935,7 +951,7 @@ fun ContextualBottomToolbar(
                     surfaceColor = Color(0xFF101D2D),
                     modifier = Modifier.testTag("mobile-editor-edit-tools"),
                     itemWidth = 64.dp,
-                    fitVisibleCount = 5,
+                    fitVisibleCount = 6,
                     barHeight = 60.dp,
                     roundedSurface = true
                 )
@@ -1647,6 +1663,7 @@ fun EditorBottomToolbarSection(
         onSignature = onSignature,
         onEditPack = { vm.openEditPackPanel() },
         onMegaPack = { vm.openMegaPackPanel() },
+        onBanners = { vm.openTextPanel("BANNERS") },
         onScopes = { vm.openColorScopesPanel() },
         onBgRemover = { vm.openBgRemoverPanel() },
         // PR-G: per-clip Background replace panel (selected video clip).

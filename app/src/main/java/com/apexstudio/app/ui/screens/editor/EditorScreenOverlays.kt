@@ -499,6 +499,7 @@ fun TextPanelOverlay(
     state: EditorState,
     vm: EditorViewModel,
     initialTab: TextPanelTab = TextPanelTab.EDIT,
+    initialShowBanners: Boolean = false,
     onCloseWorkspace: () -> Unit = {}
 ) {
     if (!state.textPanelOpen) return
@@ -546,6 +547,7 @@ fun TextPanelOverlay(
             TextPanel(
                 overlays = panelOverlays,
                 initialTab = if (state.textPanelStartsOnCaptions) TextPanelTab.CAPTIONS else initialTab,
+                initialShowBanners = initialShowBanners,
                 selectedId = activeOverlayId,
                 timelineDurationMs = textTimeline.durationMs,
                 playheadMs = state.playerPositionMs,
@@ -2834,15 +2836,15 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     // The keyframe toggle occupies the existing fixed-height playback row;
     // Animation stays in selected-clip tools, without a variable-height
     // property strip that would shift the preview or timeline.
-    val compactPhoneTimeline = !compactLandscape && !horizontalProjectLayout &&
+    val compactPhoneTimeline = !compactLandscape &&
         !isTimelineFocusMode && !timelinePaneResized
-    val compactTimelineHostHeight = if (isTimelineFocusMode || horizontalProjectLayout || timelinePaneResized) null else {
+    val compactTimelineHostHeight = if (isTimelineFocusMode || timelinePaneResized) null else {
         // Keep the empty grouped V2 add row within the existing host slack; reserve a new row only once populated.
         compactTimelineHeight(state, compactWaveform = compactPhoneTimeline) +
             (if (compactLandscape) EditorLayoutMetrics.TimelineLayerControlsHeight else EditorLayoutMetrics.TimelineHostExtraHeight) + 2.dp
     }
     CenteredTimelineWorkspace(
-        layoutWeight = if (horizontalProjectLayout || timelinePaneResized) 1f else timelineTrackLayoutWeight(isTimelineFocusMode),
+        layoutWeight = if (timelinePaneResized) 1f else timelineTrackLayoutWeight(isTimelineFocusMode),
         compactHeight = compactTimelineHostHeight
     ) {
         if (compactLandscape && !horizontalProjectLayout) {

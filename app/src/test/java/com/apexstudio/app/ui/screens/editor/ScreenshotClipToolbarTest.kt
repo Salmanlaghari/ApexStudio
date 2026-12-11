@@ -44,7 +44,7 @@ class ScreenshotClipToolbarTest {
         assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
         assertTrue("More must not be clipped at the right edge", bounds.last().right <= 320f)
         listOf("Media" to "media", "Audio" to "device-audio", "Text" to "text",
-            "FX" to "effects", "Captions" to "captions").forEach { (label, action) ->
+            "FX" to "effects", "Colour" to "colour", "Mega Pack" to "mega-pack").forEach { (label, action) ->
             composeRule.onNodeWithText(label).performClick()
             assertEquals("$label must keep its real callback", 1, calls[action])
         }
@@ -73,7 +73,7 @@ class ScreenshotClipToolbarTest {
         // the global dock is hidden, not stacked below the clip bar.
         // ("Filters" is excluded: the video clip bar has its own Filters
         // item, so the label legitimately exists at this level.)
-        listOf("Media", "Audio", "Text", "Overlay", "Captions", "FX", "More")
+        listOf("Media", "Audio", "Text", "Overlay", "FX", "More")
             .forEach { label ->
                 assertTrue("Global dock hidden while a clip is selected: $label",
                     composeRule.onAllNodesWithText(label).fetchSemanticsNodes().isEmpty())
@@ -305,20 +305,24 @@ class ScreenshotClipToolbarTest {
     @Test fun easyModeMoreShowsSharedActionsOnceAndKeepsThemRouted() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls, horizontalProjectLayout = true) }
-        listOf("Trim", "Split", "Text", "Music", "More").forEach { label ->
+        listOf("Trim", "Split", "Text", "Mega Pack", "Colour", "More").forEach { label ->
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
             ).assertIsDisplayed()
         }
         composeRule.onNodeWithText("Stickers").assertDoesNotExist()
-        composeRule.onNodeWithText("Effects").assertDoesNotExist()
         composeRule.onNodeWithText("More").performClick()
 
+        // Headline tools also sit on the clip bar above, so count
+        // within the More bar itself: each appears exactly once there.
         listOf(
-            "Stickers", "Effects", "AI tools", "Captions",
+            "Mega Pack", "Colour & CC", "Collections", "Banners",
+            "Stickers", "Effects", "Captions",
             "BG Remove", "Project tools", "History"
         ).forEach {
-            composeRule.onAllNodesWithText(it).assertCountEquals(1)
+            composeRule.onAllNodes(
+                hasText(it).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
+            ).assertCountEquals(1)
         }
         listOf("AI", "Subtitles", "Enhance", "Templates").forEach {
             composeRule.onNodeWithText(it).assertDoesNotExist()
@@ -326,15 +330,18 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(1)
         listOf(
+            "Mega Pack" to "mega-pack",
+            "Banners" to "banners",
             "Stickers" to "stickers",
             "Effects" to "effects",
-            "AI tools" to "ai",
             "Captions" to "captions",
             "BG Remove" to "bg-remover",
             "Project tools" to "project-tools",
             "History" to "history"
         ).forEach { (label, action) ->
-            composeRule.onNodeWithText(label).performScrollTo().performClick()
+            composeRule.onNode(
+                hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
+            ).performScrollTo().performClick()
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
         composeRule.onNodeWithText("Device Music").performScrollTo().performClick()
@@ -391,6 +398,9 @@ class ScreenshotClipToolbarTest {
             onAutoClip = { count("auto-clip") },
             onHistory = { count("history") },
             onEditPack = { count("edit-pack") },
+            onMegaPack = { count("mega-pack") },
+            onBanners = { count("banners") },
+            onColorWorkspace = { count("colour") },
             onScopes = { count("scopes") },
             onBgRemover = { count("bg-remover") },
             onCollapse = { count("collapse") },

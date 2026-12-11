@@ -235,6 +235,9 @@ fun TextPanel(
     // Adds/removes a real shared text keyframe at the current playhead.
     onToggleTextKeyframe: () -> Unit = {},
     initialTab: TextPanelTab = TextPanelTab.EDIT,
+    // Direct Banners entry (toolbar/Text hub): open straight into the
+    // Animated Banners browser instead of hiding it in Templates.
+    initialShowBanners: Boolean = false,
     timelineDurationMs: Long = 0L,
     playheadMs: Long = 0L,
     clipEnds: List<Pair<String, Long>> = emptyList(),
@@ -246,7 +249,7 @@ fun TextPanel(
     var showCustomColor by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf("All") }
     var designMotionQuery by remember { mutableStateOf("") }
-    var showBanners by remember { mutableStateOf(false) }
+    var showBanners by remember(initialShowBanners) { mutableStateOf(initialShowBanners) }
     val scrollState = rememberScrollState()
     val settingsContext = LocalContext.current.applicationContext
     val settingsScope = rememberCoroutineScope()

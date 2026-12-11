@@ -2001,7 +2001,7 @@ private fun EditorScreenContent(
             overlayIsVideo = overlayIsVideo,
             mediaImportProgress = mediaImportProgress,
             onCancelMediaImport = mediaPicker::cancelImport,
-            fitAvailableHeight = !horizontalProjectLayout,
+            fitAvailableHeight = true,
             lockPreviewGeometry = workspaceTarget != null && !state.isFullscreenPreview,
             drawingEnabled = isDrawingMode,
             drawingTool = drawingTool,
@@ -2361,6 +2361,7 @@ private fun EditorScreenContent(
             initialTab = if (entryWorkspace == "text-styles") TextPanelTab.PRESETS
                 else TextPanelTab.entries.firstOrNull { it.name == state.textPanelInitialTab }
                     ?: TextPanelTab.EDIT,
+            initialShowBanners = state.textPanelInitialTab == "BANNERS",
             onCloseWorkspace = { if (entryWorkspace == "text-styles") onCloseWorkspace() }
         )
     // Consolidated Text sheet behind the toolbar Text entry: every
@@ -2373,6 +2374,7 @@ private fun EditorScreenContent(
         onEntry = { entry ->
             when (entry) {
                 TextHubEntry.TEXT_FX -> vm.openTextPanel("PRESETS")
+                TextHubEntry.BANNERS -> vm.openTextPanel("BANNERS")
                 TextHubEntry.ADD_TEXT -> {
                     val clip = mainPreviewClip
                         ?: state.project?.clips?.firstOrNull {

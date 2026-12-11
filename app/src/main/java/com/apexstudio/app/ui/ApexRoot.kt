@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +30,7 @@ import com.apexstudio.app.ui.screens.editor.EditorScreen
 import com.apexstudio.app.ui.screens.export.ExportScreen
 import com.apexstudio.app.ui.screens.home.HomeScreen
 import com.apexstudio.app.ui.screens.packs.PacksScreen
+import com.apexstudio.app.ui.screens.community.CommunityScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
 import com.apexstudio.app.ui.screens.templates.ShortsTemplatesScreen
 
@@ -67,6 +69,9 @@ fun ApexRoot() {
                     )
                     is Overlay.Packs -> PacksScreen(
                         onBack = { overlay = if (packsReturnToSettings) Overlay.Settings else null }
+                    )
+                    is Overlay.Community -> CommunityScreen(
+                        onBack = { overlay = null }
                     )
                     is Overlay.ShortTemplates -> ShortsTemplatesScreen(
                         onBack = { overlay = null },
@@ -145,6 +150,7 @@ fun ApexRoot() {
             currentTab == "home" || currentTab == "library" -> listOf(
                 BottomNavItem("home", "Edit", Icons.Default.ContentCut),
                 BottomNavItem("templates", "Templates", Icons.Default.PlayArrow),
+                BottomNavItem("community", "Community", Icons.Default.Groups),
                 BottomNavItem("library", "Library", Icons.Default.VideoLibrary),
                 BottomNavItem("me", "Me", Icons.Default.Person)
             )
@@ -159,6 +165,7 @@ fun ApexRoot() {
                 onSelect = { tab ->
                     when (tab) {
                         "templates" -> overlay = Overlay.ShortTemplates
+                        "community" -> overlay = Overlay.Community
                         "me", "settings" -> overlay = Overlay.Settings
                         "export" -> {
                             showExportSettings = true
@@ -184,4 +191,5 @@ private sealed class Overlay {
     data object Diagnostics : Overlay()
     data object Packs : Overlay()
     data object ShortTemplates : Overlay()
+    data object Community : Overlay()
 }

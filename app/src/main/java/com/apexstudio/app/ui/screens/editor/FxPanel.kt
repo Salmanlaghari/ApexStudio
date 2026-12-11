@@ -273,7 +273,6 @@ fun FxPanel(
                             RoundedCornerShape(10.dp)
                         )
                         .selectable(selected = selected, role = Role.Tab) { activeCategory = key }
-                        .semantics { contentDescription = label }
                         .testTag("fx-category-${key.lowercase().replace("_", "-")}")
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {

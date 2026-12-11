@@ -78,7 +78,7 @@ fun EditorViewModel.previewMegaPreset(preset: MegaPreset): String? {
             .sortedBy { it.timelineOffsetMs }
         val idx = mainTrack.indexOfFirst { it.id == clip.id }
         if (mainTrack.getOrNull(idx + 1) == null) {
-            return "Transition needs a clip after the selected one"
+            return "Transition do clips ke darmiyan lagta hai. Pehle video ko Split se 2 hisso mein kaato, phir transition lagega."
         }
     }
     if (preset.textStyleId != null && clip.textOverlays.isEmpty()) {
@@ -263,7 +263,7 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
                 applyTransition(clip.id, next.id, transitionId, preset.transitionDurationMs)
                 applied = true
             } else {
-                notes += "Transition needs a clip after the selected one"
+                notes += "Transition do clips ke darmiyan lagta hai. Pehle video ko Split se 2 hisso mein kaato, phir transition lagega."
             }
         }
     }

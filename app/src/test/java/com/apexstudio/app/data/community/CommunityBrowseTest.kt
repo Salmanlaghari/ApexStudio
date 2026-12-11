@@ -98,4 +98,44 @@ class CommunityBrowseTest {
         assertTrue(CommunityLoadErrors.messageFor("UNAVAILABLE").contains("internet"))
         assertTrue(CommunityLoadErrors.CONNECT_FAILED.contains("Retry"))
     }
+
+    @Test fun loadErrorsCarryTheRealCodeForDiagnosis() {
+        // 11 Dec 2026: PERMISSION_DENIED from the blocked-creators
+        // query surfaced as a vague "sign-in problem" while sign-in
+        // and the items query both worked. The code must be visible
+        // so one screenshot identifies the failure class, and
+        // PERMISSION_DENIED must not blame sign-in.
+        val denied = CommunityLoadErrors.messageFor("PERMISSION_DENIED")
+        assertTrue(denied.contains("(PERMISSION_DENIED)"))
+        assertTrue(!denied.contains("sign-in problem"))
+        assertTrue(
+            CommunityLoadErrors.messageFor("UNAUTHENTICATED")
+                .contains("(UNAUTHENTICATED)")
+        )
+    }
+
+    @Test fun authErrorsArePlainLanguageWithCode() {
+        listOf(
+            "ERROR_NETWORK_REQUEST_FAILED",
+            "ERROR_OPERATION_NOT_ALLOWED",
+            "ERROR_TOO_MANY_REQUESTS",
+            "ERROR_INVALID_API_KEY",
+            "ERROR_APP_NOT_AUTHORIZED",
+            "ERROR_USER_DISABLED",
+            "ERROR_SOMETHING_NEW",
+            null
+        ).forEach { code ->
+            val msg = CommunityLoadErrors.authMessageFor(code)
+            assertTrue(msg.contains("Retry"))
+            if (code != null) assertTrue(msg.contains("($code)"))
+        }
+        assertTrue(
+            CommunityLoadErrors.authMessageFor("ERROR_NETWORK_REQUEST_FAILED")
+                .contains("internet")
+        )
+        assertTrue(
+            CommunityLoadErrors.authMessageFor("ERROR_OPERATION_NOT_ALLOWED")
+                .contains("switched off")
+        )
+    }
 }

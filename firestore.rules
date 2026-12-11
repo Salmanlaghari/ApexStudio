@@ -56,11 +56,23 @@ service cloud.firestore {
         && resource.data.authorId == request.auth.uid;
     }
 
+    // Per-user documents: explicit get/list/create/delete. Do NOT
+    // fold these into one combined "allow read, create, delete" with
+    // resource/request.resource disjunctions — as published on
+    // 11 Dec 2026 that form denied every read of community_blocks
+    // and community_likes (even a user's own documents, verified
+    // live against apexstudio-91b12) while create/delete worked,
+    // which broke Community Browse. The list rule is provable from
+    // the app's whereEqualTo("userId", uid) query constraint.
     match /community_likes/{likeId} {
-      allow read, create, delete: if signedIn()
-        && (resource == null || resource.data.userId == request.auth.uid)
-        && (request.resource == null
-            || request.resource.data.userId == request.auth.uid);
+      allow get: if signedIn()
+        && (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if signedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
       allow update: if false;
     }
 
@@ -76,10 +88,14 @@ service cloud.firestore {
     }
 
     match /community_blocks/{blockId} {
-      allow read, create, delete: if signedIn()
-        && (resource == null || resource.data.userId == request.auth.uid)
-        && (request.resource == null
-            || request.resource.data.userId == request.auth.uid);
+      allow get: if signedIn()
+        && (resource == null || resource.data.userId == request.auth.uid);
+      allow list: if signedIn()
+        && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+      allow delete: if signedIn()
+        && resource.data.userId == request.auth.uid;
       allow update: if false;
     }
   }

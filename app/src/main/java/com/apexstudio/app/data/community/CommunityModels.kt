@@ -141,17 +141,57 @@ object CommunityBrowse {
     }
 }
 
-/** Plain-language message for a failed Community load, by Firestore error code name. */
+/**
+ * Plain-language message for a failed Community load, by Firestore
+ * error code name. The raw code is appended in brackets so a failure
+ * is self-diagnosing from a screenshot (11 Dec 2026: a
+ * PERMISSION_DENIED from the blocked-creators query was reported as a
+ * vague "sign-in problem" even though anonymous sign-in and the items
+ * query both worked — the code would have pointed straight at the
+ * server rules).
+ */
 object CommunityLoadErrors {
-    fun messageFor(codeName: String?): String = when (codeName) {
-        "UNAVAILABLE", "DEADLINE_EXCEEDED" ->
-            "Could not load Community. Check your internet and tap Retry."
-        "PERMISSION_DENIED", "UNAUTHENTICATED" ->
-            "Could not load Community — sign-in problem. Tap Retry; if it keeps happening, reopen the app."
-        "FAILED_PRECONDITION" ->
-            "Community is still setting up on the server. Tap Retry in a few minutes."
-        else ->
-            "Could not load Community. Tap Retry in a moment."
+    fun messageFor(codeName: String?): String {
+        val base = when (codeName) {
+            "UNAVAILABLE", "DEADLINE_EXCEEDED" ->
+                "Could not load Community. Check your internet and tap Retry."
+            "PERMISSION_DENIED" ->
+                "Could not load Community — the server refused this request. " +
+                    "Tap Retry; if it keeps happening, the server settings need a fix."
+            "UNAUTHENTICATED" ->
+                "Could not load Community — sign-in problem. Tap Retry; " +
+                    "if it keeps happening, reopen the app."
+            "FAILED_PRECONDITION" ->
+                "Community is still setting up on the server. Tap Retry in a few minutes."
+            else ->
+                "Could not load Community. Tap Retry in a moment."
+        }
+        return if (codeName.isNullOrBlank()) base else "$base ($codeName)"
+    }
+
+    /**
+     * Plain-language message for a failed Firebase Auth sign-in, by
+     * FirebaseAuthException error code. Anonymous sign-in is the
+     * current path; a Google sign-in flow is being added separately
+     * and should reuse this mapping.
+     */
+    fun authMessageFor(errorCode: String?): String {
+        val base = when (errorCode) {
+            "ERROR_NETWORK_REQUEST_FAILED" ->
+                "Could not sign in to Community. Check your internet and tap Retry."
+            "ERROR_OPERATION_NOT_ALLOWED" ->
+                "Community sign-in is switched off on the server. Tap Retry later."
+            "ERROR_TOO_MANY_REQUESTS" ->
+                "Too many sign-in tries. Wait a few minutes and tap Retry."
+            "ERROR_INVALID_API_KEY", "ERROR_APP_NOT_AUTHORIZED",
+            "ERROR_INVALID_APP_CREDENTIAL" ->
+                "Community sign-in is not set up correctly in this app build. " +
+                    "Tap Retry; if it keeps happening, update the app."
+            "ERROR_USER_DISABLED" ->
+                "This Community account is disabled. Tap Retry later."
+            else -> CONNECT_FAILED
+        }
+        return if (errorCode.isNullOrBlank()) base else "$base ($errorCode)"
     }
 
     // Sign-in can fail for network or server-config reasons; do not

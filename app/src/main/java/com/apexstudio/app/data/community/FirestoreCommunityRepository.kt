@@ -18,7 +18,8 @@ import kotlinx.coroutines.tasks.await
  * later behind this same interface if Prince upgrades.
  *
  * Security lives in Firestore rules (`firestore.rules` in the repo):
- * - signed-in users read APPROVED items (authors also see their own);
+ * - anyone may read APPROVED items (public view-only browse, Prince
+ *   11 Dec 2026); authors also see their own PENDING items;
  * - uploads are created PENDING with strict field/size validation and
  *   appear publicly only after moderation approves them;
  * - only the author can delete an upload; status changes are
@@ -38,10 +39,10 @@ class FirestoreCommunityRepository(
         data class Failed(val message: String) : AuthOutcome()
     }
 
-    // No guest access (Prince, 11 Dec 2026): Community requires a real
-    // Google sign-in, enforced by the UI gate (sign-in card first, no
-    // Browse attempt). Never auto-create an anonymous account here;
-    // this is defence in depth if a session ends mid-use.
+    // Browse is public view-only; USING Community (download counter,
+    // like, upload, report, block) requires a real Google sign-in,
+    // enforced by the UI sign-in card + these checks. Never
+    // auto-create an anonymous account here.
     private fun signIn(): AuthOutcome {
         val user = auth.currentUser
         return if (user != null && !user.isAnonymous) {
@@ -79,10 +80,8 @@ class FirestoreCommunityRepository(
     }
 
     override suspend fun browse(category: CommunityCategory?, query: String): CommunityLoadResult {
-        when (val outcome = signIn()) {
-            is AuthOutcome.Failed -> return CommunityLoadResult.Error(outcome.message)
-            is AuthOutcome.SignedIn -> Unit
-        }
+        // Public browse: APPROVED items load without sign-in (rules
+        // allow it). Blocked-creator filtering only applies signed in.
         // Blocked creators are hidden whenever the list loads. If it
         // cannot load, Browse still shows the items: on 11 Dec 2026
         // the server rules denied reading community_blocks (even a
@@ -93,7 +92,7 @@ class FirestoreCommunityRepository(
         // the rules are fixed. Items themselves still fail honestly
         // below — never a fake empty list.
         val blocked = try {
-            blockedAuthorIdsStrict()
+            if (uid() == null) emptySet() else blockedAuthorIdsStrict()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

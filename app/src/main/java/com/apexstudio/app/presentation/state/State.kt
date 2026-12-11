@@ -289,6 +289,8 @@ data class EditorState(
     val editPackPanelOpen: Boolean = false,
     // Mega Pack panel (Beyond-Nova Phase 1): unified preset browser.
     val megaPackPanelOpen: Boolean = false,
+    /** Community download landing: preset to front-and-centre in Mega Pack. */
+    val megaFocusPresetId: String? = null,
     /**
      * Mega Pack live-animation preview (round 2): the preset being
      * previewed on the real video, looping, WITHOUT mutating the

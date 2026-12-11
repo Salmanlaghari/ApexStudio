@@ -95,6 +95,7 @@ fun EditorScreen(
     onColor: () -> Unit,
     onAudio: () -> Unit,
     entryWorkspace: String = "edit",
+    focusPresetId: String? = null,
     onCloseWorkspace: () -> Unit = {},
     vm: EditorViewModel = viewModel(
         key = projectId,
@@ -105,7 +106,7 @@ fun EditorScreen(
     )
 ) {
     EditorPortraitOrientationEffect()
-    EditorScreenContent(projectId, onBack, onExport, onColor, onAudio, vm, entryWorkspace, onCloseWorkspace)
+    EditorScreenContent(projectId, onBack, onExport, onColor, onAudio, vm, entryWorkspace, focusPresetId, onCloseWorkspace)
 }
 
 @Composable
@@ -117,6 +118,7 @@ private fun EditorScreenContent(
     onAudio: () -> Unit,
     vm: EditorViewModel,
     entryWorkspace: String,
+    focusPresetId: String?,
     onCloseWorkspace: () -> Unit
 ) {
     fun workspaceDiagnostic(message: String) {
@@ -346,9 +348,10 @@ private fun EditorScreenContent(
     // Handled once per editor session so returning from Color/Audio does
     // not reopen a panel the user already closed.
     var handledHomeEntry by remember(projectId) { mutableStateOf<String?>(null) }
-    LaunchedEffect(entryWorkspace, savedState.project?.id) {
+    LaunchedEffect(entryWorkspace, savedState.project?.id, focusPresetId) {
         val project = savedState.project ?: return@LaunchedEffect
-        if (project.id != projectId || handledHomeEntry == entryWorkspace) return@LaunchedEffect
+        val entryKey = entryWorkspace + ":" + (focusPresetId ?: "")
+        if (project.id != projectId || handledHomeEntry == entryKey) return@LaunchedEffect
         fun selectMainVideoClip() {
             val clip = project.clips.firstOrNull { it.trackIndex == 0 && it.type == ClipType.VIDEO }
                 ?: project.clips.firstOrNull { it.type == ClipType.VIDEO }
@@ -357,7 +360,8 @@ private fun EditorScreenContent(
         when (entryWorkspace) {
             "captions" -> { selectMainVideoClip(); vm.openCaptionsPanel() }
             "bg-removal" -> { selectMainVideoClip(); vm.openBackgroundRemovalPanel() }
-            "mega-pack", "community-download" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
+            "mega-pack" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
+            "community-download" -> { selectMainVideoClip(); vm.openMegaPackPanel(focusPresetId) }
             "clean-hd" -> {
                 selectMainVideoClip()
                 showVideoPresets = true
@@ -384,7 +388,7 @@ private fun EditorScreenContent(
             }
             else -> return@LaunchedEffect
         }
-        handledHomeEntry = entryWorkspace
+        handledHomeEntry = entryKey
     }
     var showLocalAnalysis by remember { mutableStateOf(false) }
     var showCropPanel by remember { mutableStateOf(false) }

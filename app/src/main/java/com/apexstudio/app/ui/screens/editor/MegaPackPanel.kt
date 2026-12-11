@@ -112,9 +112,20 @@ fun MegaPackPanel(
     // clip's frame (or the bundled portrait). Null while it loads —
     // tiles show a placeholder gradient until it arrives.
     thumbSample: Pair<String, android.graphics.Bitmap>? = null,
+    // Community download landing: this preset opens front-and-centre
+    // (grid filtered to it, live preview running, Apply one tap).
+    focusPresetId: String? = null,
+    projectName: String? = null,
     modifier: Modifier = Modifier
 ) {
-    var query by remember { mutableStateOf("") }
+    val focusPreset = remember(presets, focusPresetId) {
+        presets.firstOrNull { it.id == focusPresetId }
+    }
+    var query by remember(focusPresetId) { mutableStateOf(focusPreset?.name ?: "") }
+    // Focus preset may arrive after user presets load from disk.
+    LaunchedEffect(focusPreset?.id) {
+        if (focusPreset != null && query.isBlank()) query = focusPreset.name
+    }
     var category by remember { mutableStateOf<MegaCategory?>(null) }
     // CC pack plain-language group filter (only inside the CCs grid).
     var ccGroup by remember { mutableStateOf<String?>(null) }
@@ -158,7 +169,12 @@ fun MegaPackPanel(
             Column(Modifier.weight(1f)) {
                 Text("Mega Pack", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    selectedClipName?.let { "Applies to: $it" } ?: "Select a clip to apply presets",
+                    when {
+                        focusPreset != null && projectName != null ->
+                            "Downloaded \"${focusPreset.name}\" — project: $projectName"
+                        selectedClipName != null -> "Applies to: $selectedClipName"
+                        else -> "Select a clip to apply presets"
+                    },
                     color = ApexPalette.TextTertiary, fontSize = 11.sp, maxLines = 1
                 )
             }
@@ -600,6 +616,18 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
     }
     val mergedPresets = remember(userPresets) { com.apexstudio.app.data.megapack.UserPresetRepository.merged(userPresets) }
 
+    // Community download: start live-previewing the downloaded preset
+    // on the clip as soon as it is in the merged library, so the user
+    // sees it working and only taps Apply (Prince, 11 Dec 2026).
+    var focusPreviewStarted by remember(state.megaFocusPresetId) { mutableStateOf(false) }
+    LaunchedEffect(mergedPresets, state.megaFocusPresetId) {
+        val focusId = state.megaFocusPresetId ?: return@LaunchedEffect
+        if (focusPreviewStarted) return@LaunchedEffect
+        val preset = mergedPresets.firstOrNull { it.id == focusId } ?: return@LaunchedEffect
+        focusPreviewStarted = true
+        vm.previewMegaPreset(preset)
+    }
+
     // Tile thumbnail sample: the selected clip's frame at the
     // playhead (bundled portrait fallback inside the loader).
     var thumbSample by remember { mutableStateOf<Pair<String, android.graphics.Bitmap>?>(null) }
@@ -703,6 +731,8 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                 onExportCcPack = { exportCcLauncher.launch("apex-cc-pack.apexpreset") },
                 externalNote = fileNote,
                 thumbSample = thumbSample,
+                focusPresetId = state.megaFocusPresetId,
+                projectName = project?.name,
                 previewingPreset = state.megaPreview?.preset,
                 onPreview = { preset -> vm.previewMegaPreset(preset) },
                 onApplyPreview = {

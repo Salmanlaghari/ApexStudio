@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,12 +30,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.filter.GpuColorProfileThumbnailGenerator
 import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.data.megapack.CcPack
@@ -269,10 +272,21 @@ internal fun ColourFiltersTab(
         else manifest.filters.filter { it.category.equals(category, ignoreCase = true) }
     }
 
-    // One-tap GPU looks first (existing profile presets).
+    // One-tap looks show the user's actual clip frame with the look
+    // applied (Prince, 11 Dec 2026) — same thumbnail pipeline as the
+    // Filters grid below, not plain gradients.
+    val profiles = remember { GpuColorProfiles.ALL_WITH_DOWNLOADED }
+    val unfilteredSample = state.filterThumbnails[null]
+    var profileThumbs by remember { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
+    LaunchedEffect(unfilteredSample, profiles) {
+        profileThumbs = if (unfilteredSample == null) emptyMap()
+        else GpuColorProfileThumbnailGenerator.generate(
+            unfilteredSample.asAndroidBitmap(), profiles
+        )
+    }
     ColourSectionTitle("One-tap looks")
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(GpuColorProfiles.ALL_WITH_DOWNLOADED, key = { it.id }) { profile ->
+        items(profiles, key = { it.id }) { profile ->
             Column(
                 modifier = Modifier
                     .width(76.dp)
@@ -293,7 +307,17 @@ internal fun ColourFiltersTab(
                         .border(
                             0.5.dp, ApexPalette.BorderGlass, RoundedCornerShape(10.dp)
                         )
-                )
+                ) {
+                    profileThumbs[profile.id]?.let { thumb ->
+                        Image(
+                            bitmap = thumb,
+                            contentDescription = profile.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxWidth().height(52.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        )
+                    }
+                }
                 Spacer(Modifier.height(3.dp))
                 Text(
                     profile.name,

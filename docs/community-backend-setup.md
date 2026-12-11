@@ -24,7 +24,9 @@ published, the app cannot read/write community data.
 
 ## How it works
 
-- Google sign-in required (no guest/anonymous access — see below).
+- Browse is public view-only (APPROVED items readable without
+  sign-in); using Community (download/like/upload/report/block)
+  requires Google sign-in. Anonymous auth is rejected.
 - Uploads are created `PENDING` (rules enforce field validation, size
   caps, author = yourself) and are invisible to others.
 - **Moderation (Prince):** Firestore → `community_items`, filter
@@ -37,9 +39,10 @@ published, the app cannot read/write community data.
   rewritten so community items never shadow shipped presets.
 
 
-## Google sign-in (no guest access, 11 Dec 2026)
+## Google sign-in (browse public, use gated — 11 Dec 2026)
 
-Community requires sign-in. Console steps, one time:
+Everyone can browse APPROVED items; sign-in is required to use
+them. Console steps, one time:
 
 1. Authentication → Sign-in method → enable **Google** (support email).
 2. Project settings → Android app `com.apexstudio.app` → **Add

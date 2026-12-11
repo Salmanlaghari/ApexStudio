@@ -24,7 +24,7 @@ published, the app cannot read/write community data.
 
 ## How it works
 
-- Every install signs in anonymously → stable uid, no email/password.
+- Google sign-in required (no guest/anonymous access — see below).
 - Uploads are created `PENDING` (rules enforce field validation, size
   caps, author = yourself) and are invisible to others.
 - **Moderation (Prince):** Firestore → `community_items`, filter
@@ -35,5 +35,32 @@ published, the app cannot read/write community data.
 - App-side limits: 10 uploads/day per user, payload ≤ 256 KB, strict
   `.apexpreset` validation on upload and download; download ids are
   rewritten so community items never shadow shipped presets.
-- Google sign-in provider: pending SHA-1 fingerprint (add later in
-  Project settings → Android app → Add fingerprint).
+
+
+## Google sign-in (no guest access, 11 Dec 2026)
+
+Community requires sign-in. Console steps, one time:
+
+1. Authentication → Sign-in method → enable **Google** (support email).
+2. Project settings → Android app `com.apexstudio.app` → **Add
+   fingerprint**: debug SHA-1
+   `33:A6:B6:E9:1B:87:65:E1:1E:90:21:56:1F:AD:5F:4A:EF:4A:18:7B`
+   (SHA-256
+   `A8:AC:7D:D4:D2:AC:D9:77:03:9F:18:E1:21:5A:43:71:6B:BC:58:6B:19:12:06:DB:FF:16:82:D8:A0:E9:EA:B1`).
+   The debug keystore is committed at the repo root (`debug.keystore`,
+   debug-only identity) so this fingerprint never changes between CI
+   builds. Before a Play release, also add the upload-key and Play
+   app-signing SHA-1/SHA-256 fingerprints.
+3. Re-download `google-services.json` (it will now contain the web
+   OAuth client) and replace `app/google-services.json`. Until then
+   the app honestly says Google sign-in is still being set up.
+4. Re-publish `firestore.rules` (now rejects anonymous auth and adds
+   the `app_config` read rule).
+
+## Social links after sign-in
+
+Cards ship with defaults in `SocialLinks.kt`. To change any link
+without an app update, create/edit Firestore document
+`app_config/social_links` with string fields `whatsapp`, `facebook`,
+`youtube`, `discord`, `gumroad`, `instagram`, `threads` (https URLs).
+That is where the real WhatsApp Channel and Discord invite links go.

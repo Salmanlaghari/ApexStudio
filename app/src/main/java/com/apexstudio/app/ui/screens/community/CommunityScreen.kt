@@ -95,6 +95,17 @@ import java.util.UUID
  */
 @Composable
 fun CommunityScreen(onBack: () -> Unit) {
+    // No guest access (Prince, 11 Dec 2026): Community needs sign-in.
+    CommunityGate(onBack = onBack) { account ->
+        CommunityContent(account = account, onBack = onBack)
+    }
+}
+
+@Composable
+private fun CommunityContent(
+    account: com.apexstudio.app.data.auth.AccountUser,
+    onBack: () -> Unit
+) {
     val context = LocalContext.current
     val repo = remember { CommunityFactory.create(context) }
     val scope = rememberCoroutineScope()
@@ -187,6 +198,8 @@ fun CommunityScreen(onBack: () -> Unit) {
             TextButton(onClick = { showRules = true }) { Text("Rules") }
         }
 
+        AccountHeader(user = account, onSignedOut = {})
+
         if (!repo.isLive) {
             Card(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -277,6 +290,7 @@ fun CommunityScreen(onBack: () -> Unit) {
                 }
             }
             1 -> ShareTab(
+                defaultAuthorName = account.displayName,
                 onUpload = { item -> act { repo.upload(item) } }
             )
             else -> Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -542,11 +556,14 @@ private fun CommunityDetailDialog(
 }
 
 @Composable
-private fun ShareTab(onUpload: (CommunityItem) -> Unit) {
+private fun ShareTab(defaultAuthorName: String, onUpload: (CommunityItem) -> Unit) {
     val context = LocalContext.current
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var authorName by remember { mutableStateOf("") }
+    // Display name comes from the signed-in account (editable).
+    var authorName by remember(defaultAuthorName) {
+        mutableStateOf(defaultAuthorName.take(CommunityValidation.MAX_AUTHOR_NAME))
+    }
     var mode by remember { mutableIntStateOf(0) } // 0 = colour look, 1 = my library preset
     var brightness by remember { mutableFloatStateOf(0f) }
     var contrast by remember { mutableFloatStateOf(0f) }

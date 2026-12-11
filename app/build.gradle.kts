@@ -149,7 +149,11 @@ android {
       keyPassword = System.getenv("KEY_PASSWORD")
     }
     create("debugConfig") {
+      // Committed, stable debug identity (PKCS12) so the SHA-1 used
+      // for Google sign-in never changes between CI builds. Debug
+      // only — never used for release signing.
       storeFile = file("${rootDir}/debug.keystore")
+      storeType = "PKCS12"
       storePassword = "android"
       keyAlias = "androiddebugkey"
       keyPassword = "android"
@@ -315,9 +319,13 @@ val gpuImageWithoutDecoder = gpuImageAarConfiguration.incoming.artifactView {
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
-  // Community backend: Firebase Auth (anonymous) + Firestore (free Spark).
+  // Community backend: Firebase Auth (Google sign-in, no guest) +
+  // Firestore (free Spark). Credential Manager drives Google sign-in.
   implementation(libs.firebase.auth)
   implementation(libs.firebase.firestore)
+  implementation(libs.androidx.credentials)
+  implementation(libs.androidx.credentials.play.services.auth)
+  implementation(libs.googleid)
   implementation(libs.kotlinx.coroutines.play.services)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material.icons.core)

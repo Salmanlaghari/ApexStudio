@@ -5,15 +5,24 @@ rules_version = '2';
 // (Project apexstudio-91b12, free Spark plan; no Cloud Storage needed —
 // preset payloads are small JSON documents, size-capped below.)
 //
-// Model: anonymous Auth gives every install a uid. Uploads start
-// PENDING and are invisible to others until moderation (Prince, in the
-// console) sets status to APPROVED. Only the author can delete an
-// upload. Nobody can change status from the app.
+// Model: Google sign-in required — NO guest/anonymous access
+// (Prince, 11 Dec 2026). Uploads start PENDING and are invisible to
+// others until moderation (Prince, in the console) sets status to
+// APPROVED. Only the author can delete an upload. Nobody can change
+// status from the app.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    // Social links shown after sign-in; edit doc app_config/social_links
+    // in the console to change links without an app update.
+    match /app_config/{docId} {
+      allow read: if signedIn();
+      allow write: if false;
     }
 
     function validItem(d) {

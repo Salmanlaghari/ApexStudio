@@ -96,12 +96,76 @@ sealed class CommunityResult {
  * [LocalCommunityRepository] (on-device starter catalogue + the user's
  * own uploads, used until then — the UI says so plainly).
  */
+/**
+ * Result of loading a list. A failure is NEVER an empty list: the UI
+ * shows a plain-language error with Retry, and the "nothing here yet"
+ * empty state only appears when loading succeeded with zero items.
+ * (11 Dec 2026: a failed Firestore query was swallowed into an empty
+ * list, so Browse claimed "Nothing here yet" while an APPROVED item
+ * existed on the server.)
+ */
+sealed class CommunityLoadResult {
+    data class Ok(val items: List<CommunityItem>) : CommunityLoadResult()
+    data class Error(val message: String) : CommunityLoadResult()
+}
+
+/** Pure browse filtering/sorting, shared by both repositories and unit-tested. */
+object CommunityBrowse {
+    /**
+     * Newest first. Sorting happens on the device: the live query is a
+     * single-field equality on `status`, which Firestore serves from its
+     * automatic index. Adding a server-side `orderBy(createdAtMs)` would
+     * need a composite index that does not exist in Prince's project —
+     * Firestore then fails the whole query with FAILED_PRECONDITION.
+     */
+    fun filterAndSort(
+        items: List<CommunityItem>,
+        category: CommunityCategory?,
+        query: String,
+        blockedAuthorIds: Set<String>
+    ): List<CommunityItem> {
+        val q = query.trim().lowercase()
+        return items
+            .filter { it.authorId !in blockedAuthorIds }
+            // TEMPLATES is the umbrella chip: every community item is a
+            // preset/template, and no upload path produces the TEMPLATES
+            // category itself (CommunityCategory.of maps presets to
+            // EFFECTS/COLOUR/TEXT/...), so an exact match would make the
+            // Templates chip permanently empty. All other chips filter
+            // exactly. Pinned by CommunityBrowseTest.
+            .filter { category == null || category == CommunityCategory.TEMPLATES ||
+                it.communityCategory == category }
+            .filter { q.isEmpty() || it.title.lowercase().contains(q) ||
+                it.description.lowercase().contains(q) || it.authorName.lowercase().contains(q) }
+            .sortedByDescending { it.createdAtMs }
+    }
+}
+
+/** Plain-language message for a failed Community load, by Firestore error code name. */
+object CommunityLoadErrors {
+    fun messageFor(codeName: String?): String = when (codeName) {
+        "UNAVAILABLE", "DEADLINE_EXCEEDED" ->
+            "Could not load Community. Check your internet and tap Retry."
+        "PERMISSION_DENIED", "UNAUTHENTICATED" ->
+            "Could not load Community — sign-in problem. Tap Retry; if it keeps happening, reopen the app."
+        "FAILED_PRECONDITION" ->
+            "Community is still setting up on the server. Tap Retry in a few minutes."
+        else ->
+            "Could not load Community. Tap Retry in a moment."
+    }
+
+    // Sign-in can fail for network or server-config reasons; do not
+    // blame only the user's internet.
+    const val CONNECT_FAILED =
+        "Could not connect to Community. Tap Retry; if it keeps happening, check your internet and reopen the app."
+}
+
 interface CommunityRepository {
     /** True when items really come from / go to other users. */
     val isLive: Boolean
 
-    suspend fun browse(category: CommunityCategory?, query: String): List<CommunityItem>
-    suspend fun myUploads(): List<CommunityItem>
+    suspend fun browse(category: CommunityCategory?, query: String): CommunityLoadResult
+    suspend fun myUploads(): CommunityLoadResult
     suspend fun upload(item: CommunityItem): CommunityResult
     suspend fun deleteUpload(itemId: String): CommunityResult
     suspend fun setLiked(itemId: String, liked: Boolean): CommunityResult

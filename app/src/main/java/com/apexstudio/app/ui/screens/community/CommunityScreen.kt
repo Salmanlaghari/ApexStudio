@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -38,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -62,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.community.CommunityCategory
 import com.apexstudio.app.data.community.CommunityFactory
 import com.apexstudio.app.data.community.CommunityItem
+import com.apexstudio.app.data.community.CommunityLoadResult
 import com.apexstudio.app.data.community.CommunityReport
 import com.apexstudio.app.data.community.CommunityResult
 import com.apexstudio.app.data.community.CommunityRules
@@ -73,6 +78,8 @@ import com.apexstudio.app.data.megapack.MegaPreset
 import com.apexstudio.app.data.megapack.MegaPresetIO
 import com.apexstudio.app.data.megapack.UserPresetRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -99,6 +106,8 @@ fun CommunityScreen(onBack: () -> Unit) {
     var mine by remember { mutableStateOf<List<CommunityItem>>(emptyList()) }
     var liked by remember { mutableStateOf<Set<String>>(emptySet()) }
     var loading by remember { mutableStateOf(true) }
+    var browseError by remember { mutableStateOf<String?>(null) }
+    var mineError by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var selected by remember { mutableStateOf<CommunityItem?>(null) }
     var showRules by remember { mutableStateOf(false) }
@@ -106,9 +115,22 @@ fun CommunityScreen(onBack: () -> Unit) {
 
     LaunchedEffect(category, query, refreshKey) {
         loading = true
-        items = repo.browse(category, query)
-        mine = repo.myUploads()
-        liked = repo.likedIds()
+        // Independent loads in parallel. A failed load is an error with
+        // Retry — never a fake empty list.
+        coroutineScope {
+            val browseDeferred = async { repo.browse(category, query) }
+            val mineDeferred = async { repo.myUploads() }
+            val likedDeferred = async { repo.likedIds() }
+            when (val r = browseDeferred.await()) {
+                is CommunityLoadResult.Ok -> { items = r.items; browseError = null }
+                is CommunityLoadResult.Error -> { items = emptyList(); browseError = r.message }
+            }
+            when (val r = mineDeferred.await()) {
+                is CommunityLoadResult.Ok -> { mine = r.items; mineError = null }
+                is CommunityLoadResult.Error -> { mine = emptyList(); mineError = r.message }
+            }
+            liked = likedDeferred.await()
+        }
         loading = false
     }
 
@@ -122,16 +144,39 @@ fun CommunityScreen(onBack: () -> Unit) {
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
+    Column(
+        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(48.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(26.dp)
+                )
             }
+            Spacer(Modifier.size(8.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Community", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    "Community",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
                 Text(
                     if (repo.isLive) "Templates, effects and colour looks by ApexStudio creators"
                     else "Starter picks by ApexStudio — community server connecting soon",
@@ -193,13 +238,27 @@ fun CommunityScreen(onBack: () -> Unit) {
                     }
                 }
                 if (loading) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 64.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         CircularProgressIndicator()
                     }
+                } else if (browseError != null) {
+                    CommunityMessage(
+                        text = browseError!!,
+                        isError = true,
+                        onRetry = { refreshKey++ }
+                    )
                 } else if (items.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text("Nothing here yet. Be the first to share from the \"Share yours\" tab.")
-                    }
+                    CommunityMessage(
+                        text = if (query.isNotBlank())
+                            "No matches for \"${query.trim()}\". Try another word."
+                        else
+                            "Nothing here yet. Be the first to share from the \"Share yours\" tab.",
+                        isError = false,
+                        onRetry = null
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -221,10 +280,21 @@ fun CommunityScreen(onBack: () -> Unit) {
                 onUpload = { item -> act { repo.upload(item) } }
             )
             else -> Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                if (mine.isEmpty()) {
-                    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                        Text("You have not shared anything yet. Use the \"Share yours\" tab.")
+                if (loading) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 64.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
                     }
+                } else if (mineError != null) {
+                    CommunityMessage(text = mineError!!, isError = true, onRetry = { refreshKey++ })
+                } else if (mine.isEmpty()) {
+                    CommunityMessage(
+                        text = "You have not shared anything yet. Use the \"Share yours\" tab.",
+                        isError = false,
+                        onRetry = null
+                    )
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(mine, key = { it.id }) { item ->
@@ -257,6 +327,7 @@ fun CommunityScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
     }
 
     selected?.let { item ->
@@ -298,6 +369,31 @@ fun CommunityScreen(onBack: () -> Unit) {
     }
 }
 
+/**
+ * Empty / error message placed in the upper part of the screen (not
+ * stranded at the bottom) with readable contrast on the dark background.
+ * Errors always offer Retry.
+ */
+@Composable
+private fun CommunityMessage(text: String, isError: Boolean, onRetry: (() -> Unit)?) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text,
+            modifier = Modifier.widthIn(max = 420.dp),
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (isError) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (onRetry != null) {
+            Button(onClick = onRetry) { Text("Retry") }
+        }
+    }
+}
+
 private suspend fun downloadToLibrary(context: android.content.Context, item: CommunityItem): String =
     withContext(Dispatchers.IO) {
         val preset = CommunityValidation.presetForDownload(item)
@@ -333,14 +429,23 @@ private fun CommunityCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(item.title, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        item.title,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                     Text(
                         if (item.isStarterPick) "ApexStudio starter pick" else "by ${item.authorName}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (item.description.isNotBlank()) {
-                        Text(item.description, style = MaterialTheme.typography.bodySmall, maxLines = 2)
+                        Text(
+                            item.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
                 IconButton(onClick = onLike) {

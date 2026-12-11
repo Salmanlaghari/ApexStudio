@@ -79,7 +79,13 @@ data class MegaGrade(
     val highlights: Float = 0f,
     val shadows: Float = 0f,
     val warmth: Float = 0f,
-    val tint: Float = 0f
+    val tint: Float = 0f,
+    // AE CC glossy-grade extras (default 0 = old files unchanged).
+    val clarity: Float = 0f,
+    val sharpness: Float = 0f,
+    val vignette: Float = 0f,
+    val vibrance: Float = 0f,
+    val blacks: Float = 0f
 )
 
 @Serializable
@@ -119,7 +125,10 @@ data class MegaPreset(
             grade = MegaGrade(
                 brightness = g.brightness * f, contrast = g.contrast * f,
                 saturation = g.saturation * f, highlights = g.highlights * f,
-                shadows = g.shadows * f, warmth = g.warmth * f, tint = g.tint * f
+                shadows = g.shadows * f, warmth = g.warmth * f, tint = g.tint * f,
+                clarity = g.clarity * f, sharpness = g.sharpness * f,
+                vignette = g.vignette * f, vibrance = g.vibrance * f,
+                blacks = g.blacks * f
             )
         )
     }

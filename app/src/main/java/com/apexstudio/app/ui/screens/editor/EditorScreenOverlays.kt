@@ -2148,7 +2148,9 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 category = megaOnMain.preset.category.label,
                 brightness = grade.brightness, contrast = grade.contrast,
                 saturation = grade.saturation, highlights = grade.highlights,
-                shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint
+                shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint,
+                clarity = grade.clarity, sharpness = grade.sharpness,
+                vignette = grade.vignette, vibrance = grade.vibrance, blacks = grade.blacks
             ).toAdjustments(state.adjustments)
         }
         val animatedTransform = remember(mainPreviewClip, state.playerPositionMs, megaOnMain) {
@@ -2183,7 +2185,9 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                         category = megaPreview.preset.category.label,
                         brightness = grade.brightness, contrast = grade.contrast,
                         saturation = grade.saturation, highlights = grade.highlights,
-                        shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint
+                        shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint,
+                clarity = grade.clarity, sharpness = grade.sharpness,
+                vignette = grade.vignette, vibrance = grade.vibrance, blacks = grade.blacks
                     ).toAdjustments(clip.gpuFilterConfig.toVideoAdjustments())
                     clip.copy(
                         gpuFilterConfig = clip.gpuFilterConfig.copy(

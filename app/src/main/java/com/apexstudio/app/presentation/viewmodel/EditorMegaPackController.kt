@@ -117,6 +117,13 @@ fun EditorViewModel.previewMegaPreset(preset: MegaPreset): String? {
  * the transport returns to the pre-preview playhead/playing state.
  * Safe to call when nothing is previewing.
  */
+fun EditorViewModel.setMegaWipe(position: Float?) {
+    _state.update { s ->
+        val p = s.megaPreview ?: return@update s
+        s.copy(megaPreview = p.copy(wipePosition = position?.takeIf { it.isFinite() }?.coerceIn(0.1f, 0.9f)))
+    }
+}
+
 fun EditorViewModel.cancelMegaPreview() {
     val preview = _state.value.megaPreview ?: return
     _state.update { it.copy(megaPreview = null) }
@@ -216,7 +223,9 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
         val ui = AdjustPresetUi(
             id = preset.id, name = preset.name, category = preset.category.label,
             brightness = g.brightness, contrast = g.contrast, saturation = g.saturation,
-            highlights = g.highlights, shadows = g.shadows, warmth = g.warmth, tint = g.tint
+            highlights = g.highlights, shadows = g.shadows, warmth = g.warmth, tint = g.tint,
+            clarity = g.clarity, sharpness = g.sharpness, vignette = g.vignette,
+            vibrance = g.vibrance, blacks = g.blacks
         )
         if (isOverlayTarget) {
             val adj = ui.toAdjustments(

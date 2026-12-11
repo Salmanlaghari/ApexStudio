@@ -1528,7 +1528,7 @@ class ExportEngine(private val context: Context) {
                             "export stopped rather than exporting unstabilized footage."
                     }
                 }
-                require(config.workspaceEffects.size <= 16 && config.workspaceEffects.all { it.hasValidParameters() }) {
+                require(config.workspaceEffects.size <= 16 && config.workspaceEffects.all { !it.enabled || it.hasValidParameters() }) {
                     "Invalid ranged filter or custom grading values; export stopped rather than dropping the edit."
                 }
                 require(config.chromaKeySettings == null || config.chromaKeySettings.hasValidChromaParameters()) {

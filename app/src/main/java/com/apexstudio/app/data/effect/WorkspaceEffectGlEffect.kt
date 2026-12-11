@@ -25,7 +25,8 @@ import com.apexstudio.app.domain.model.isActiveAtSourceTime
  */
 @UnstableApi
 class WorkspaceEffectGlEffect(
-    private val effect: WorkspaceEffect,
+    /** The stack row this stage renders; internal so tests can assert render order. */
+    internal val effect: WorkspaceEffect,
     private val sourceTimeOffsetMs: Long = 0L,
     private val frameIntensityProvider: ((Long) -> Float)? = null,
     private val frameEffectProvider: ((Long) -> WorkspaceEffect?)? = null
@@ -353,7 +354,11 @@ class WorkspaceEffectGlEffect(
             includeInactiveSlots: Boolean = false,
             frameEffectProvider: ((Int, Long) -> WorkspaceEffect?)? = null
         ): List<GlEffect> = effects.mapIndexedNotNull { index, effect ->
-            if (!effect.hasValidParameters() || (!includeInactiveSlots && effect.intensity <= 0f)) {
+            // A switched-off stack effect renders in neither preview nor export.
+            // Preview keeps its (silent) slot so live per-index updates stay aligned
+            // when the user flips the switch back on; export drops it entirely.
+            if (!effect.hasValidParameters() ||
+                (!includeInactiveSlots && (!effect.enabled || effect.intensity <= 0f))) {
                 null
             } else {
                 val provider: ((Long) -> WorkspaceEffect?)? = frameEffectProvider?.let { latest ->

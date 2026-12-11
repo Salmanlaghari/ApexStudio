@@ -62,7 +62,14 @@ data class WorkspaceEffect(
     /** Contrast multiplier; one is the neutral setting. */
     val contrast: Float = 1f,
     /** Saturation multiplier; one is the neutral setting. */
-    val saturation: Float = 1f
+    val saturation: Float = 1f,
+    /**
+     * On/off switch in the clip's effect stack ("Effects on this clip").
+     * A switched-off effect stays in the list with its settings kept, but
+     * neither preview nor export renders it. Defaults to true so projects
+     * saved before the stack existed deserialise unchanged.
+     */
+    val enabled: Boolean = true
 )
 
 /** Strict persisted-value validation shared by apply and export preflights. */
@@ -174,7 +181,7 @@ object WorkspaceFilterPresets {
 
 /** Pure half-open range check shared by preview/export and regression tests. */
 fun WorkspaceEffect.isActiveAtSourceTime(sourceTimeMs: Long): Boolean =
-    startMs >= 0L && endMs > startMs && sourceTimeMs >= startMs && sourceTimeMs < endMs &&
+    enabled && startMs >= 0L && endMs > startMs && sourceTimeMs >= startMs && sourceTimeMs < endMs &&
         hasValidParameters() && intensity > 0f
 
 /**

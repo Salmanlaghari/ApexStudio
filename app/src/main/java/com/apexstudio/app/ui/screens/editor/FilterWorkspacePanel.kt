@@ -143,7 +143,12 @@ internal fun FilterWorkspacePanel(
         selectedIndex = idx ?: effects.lastIndex
     }
 
-    fun currentDraft() = WorkspaceEffect(selectedId ?: catalog.first().id, startMs, endMs, intensity, exposure, contrast, saturation)
+    // Preserve the stack on/off switch: tuning a switched-off look here must
+    // not silently switch it back on in "Effects on this clip".
+    fun currentDraft() = WorkspaceEffect(
+        selectedId ?: catalog.first().id, startMs, endMs, intensity, exposure, contrast, saturation,
+        enabled = selectedIndex?.let { effects.getOrNull(it)?.enabled } ?: true
+    )
 
     fun previewPreset(id: String) {
         // Play the look on the moving video from its range start.
@@ -154,7 +159,8 @@ internal fun FilterWorkspacePanel(
         vm.setPlaying(true)
         selectedId = id
         val currentIdx = selectedIndex
-        val entry = currentDraft().copy(id = id)
+        // Tapping a look is an explicit "use this", so it turns the row on.
+        val entry = currentDraft().copy(id = id, enabled = true)
         effects = if (currentIdx != null && currentIdx in effects.indices) {
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry

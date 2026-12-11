@@ -13,6 +13,9 @@ name: Fast compile check
 #
 # Trigger: push to a branch named `compile/**`, or run manually.
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [ 'compile/**' ]

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Security hardening (11 Dec 2026): HTTPS only in production builds,
+     system trust anchors only (no user-installed CA interception).
+     Debug builds override this with debug_network_security_config.xml,
+     which additionally allows cleartext to localhost only. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Security hardening (11 Dec 2026): auth/session state (Firebase Auth
+     lives in SharedPreferences) must not leave the device via cloud
+     backup or device-to-device transfer. Project files still transfer. -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
     </cloud-backup>
     <device-transfer>
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="database" path="." />
     </device-transfer>
 </data-extraction-rules>

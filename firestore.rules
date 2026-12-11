@@ -53,13 +53,23 @@ service cloud.firestore {
         && request.resource.data.authorId == request.auth.uid
         && validItem(request.resource.data);
 
-      // The only app-side update: like/download counters moving by 1.
-      // Status/title/payload changes are moderation-only (console).
+      // The only app-side update: ONE counter moving by exactly one
+      // step (like +1/-1, download +1). Status/title/payload changes
+      // are moderation-only (console). Hardened 11 Dec 2026: the old
+      // rule let any signed-in user set counters to any value >= 0.
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['likeCount','downloadCount'])
         && request.resource.data.likeCount >= 0
-        && request.resource.data.downloadCount >= 0;
+        && request.resource.data.downloadCount >= 0
+        && (
+          (request.resource.data.likeCount == resource.data.likeCount + 1
+            && request.resource.data.downloadCount == resource.data.downloadCount)
+          || (request.resource.data.likeCount == resource.data.likeCount - 1
+            && request.resource.data.downloadCount == resource.data.downloadCount)
+          || (request.resource.data.downloadCount == resource.data.downloadCount + 1
+            && request.resource.data.likeCount == resource.data.likeCount)
+        );
 
       allow delete: if signedIn()
         && resource.data.authorId == request.auth.uid;
@@ -79,7 +89,12 @@ service cloud.firestore {
       allow list: if signedIn()
         && resource.data.userId == request.auth.uid;
       allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid;
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys()
+             .hasOnly(['itemId','userId','createdAtMs'])
+        && request.resource.data.itemId is string
+        && request.resource.data.itemId.size() <= 128
+        && request.resource.data.createdAtMs is int;
       allow delete: if signedIn()
         && resource.data.userId == request.auth.uid;
       allow update: if false;
@@ -89,6 +104,11 @@ service cloud.firestore {
       // Anyone signed in can report; reports are read only in the console.
       allow create: if signedIn()
         && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.keys().hasOnly(
+             ['itemId','reporterId','reason','note','createdAtMs'])
+        && request.resource.data.itemId is string
+        && request.resource.data.itemId.size() <= 128
+        && request.resource.data.createdAtMs is int
         && request.resource.data.reason is string
         && request.resource.data.reason.size() <= 40
         && request.resource.data.note is string
@@ -102,7 +122,12 @@ service cloud.firestore {
       allow list: if signedIn()
         && resource.data.userId == request.auth.uid;
       allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid;
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys()
+             .hasOnly(['userId','blockedAuthorId','createdAtMs'])
+        && request.resource.data.blockedAuthorId is string
+        && request.resource.data.blockedAuthorId.size() <= 128
+        && request.resource.data.createdAtMs is int;
       allow delete: if signedIn()
         && resource.data.userId == request.auth.uid;
       allow update: if false;

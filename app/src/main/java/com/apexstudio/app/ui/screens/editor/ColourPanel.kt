@@ -133,7 +133,7 @@ fun ColourPanel(
                 ),
                 RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             )
-            .heightIn(max = 520.dp)
+            .heightIn(max = 460.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .testTag("colour_panel")
     ) {

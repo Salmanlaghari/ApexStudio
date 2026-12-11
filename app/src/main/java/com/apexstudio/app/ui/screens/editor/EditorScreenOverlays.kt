@@ -2073,9 +2073,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             })
             .background(ApexPalette.BgBase)
             .semantics { contentDescription = "Editor preview stage" },
-        // Centred in the allocated pane: a tall 9:16 stage must not
-        // sit flush against (or over) the header row above it.
-        contentAlignment = Alignment.Center
+        // Top-aligned in the allocated pane (Prince, 11 Dec: frame
+        // small with dead space below — move it up and make it
+        // bigger, CapCut-style). The stage itself is sized below.
+        contentAlignment = Alignment.TopCenter
     ) {
         // The compact timeline host's fixed extra slack accommodates an empty add-only V2 row.
         val reservedTimelineChrome = EditorLayoutMetrics.PlaybackBarHeight +
@@ -2085,17 +2086,16 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         } else {
             previewStageHeightBudget(maxHeight.value, reservedTimelineChrome.value).coerceAtLeast(1f)
         }
-        // Contained with margin on every side (24dp horizontal,
-        // 16dp vertical reserved) for every aspect ratio — 9:16,
-        // 16:9, 1:1, 4:5 — so the frame clears the top bar and the
-        // transport controls instead of stretching into them.
+        // Near full-bleed width (4dp total horizontal inset) so a
+        // 16:9 frame is as large as the phone allows; aspect-fit
+        // containment still applies on every ratio.
         val stageSize = if (isFullscreenPreview) PreviewStageSize(maxWidth.value, maxHeight.value)
             else containedPreviewStageSize(
                 maxWidth.value, stageHeightLimit, previewStageAspectRatio,
-                horizontalInset = 24f, verticalInset = 16f
+                horizontalInset = 4f, verticalInset = 4f
             ) ?: PreviewStageSize(
-                (maxWidth.value - 24f).coerceAtLeast(1f),
-                (stageHeightLimit - 16f).coerceAtLeast(1f)
+                (maxWidth.value - 4f).coerceAtLeast(1f),
+                (stageHeightLimit - 4f).coerceAtLeast(1f)
             )
         // A viewport or media-aspect change should recompute, not reuse stale geometry.
         var lastUnlockedStageSize by remember(state.project?.id, maxWidth, previewStageAspectRatio) {

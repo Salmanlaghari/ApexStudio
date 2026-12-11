@@ -105,6 +105,10 @@ fun GroupedEffectsSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            // Partial-height sheet: the video preview stays visible
+            // above while browsing/applying effects (Prince, 11 Dec).
+            .heightIn(max = 480.dp)
+            .verticalScroll(rememberScrollState())
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))

@@ -146,7 +146,7 @@ fun MegaPackPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 560.dp)
+            .heightIn(max = 460.dp)
             .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))

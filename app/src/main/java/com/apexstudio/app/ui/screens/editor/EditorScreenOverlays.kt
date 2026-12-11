@@ -2326,6 +2326,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         val displayedPreviewNotice = transitionPreviewNotice
             ?: if (rawPreviewFallbackActive) "Preview is showing the plain video for now. Your effects are saved and will be in the exported video." else null
 
+        Box(modifier = Modifier.fillMaxSize()) {
         VideoPreviewArea(
             selectionFileLabel = null,
             showFrame = false,
@@ -2525,6 +2526,16 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             modifier = Modifier.fillMaxSize()
         )
+        // Premium canvas empty state (Prince 11 Dec): import/add-text
+        // centre stage when the project has no clips yet.
+        if (state.project?.clips.isNullOrEmpty()) {
+            CanvasEmptyState(
+                onImportMedia = { vm.openMediaLibrary() },
+                onAddText = { vm.openTextPanel() },
+                modifier = Modifier.align(Alignment.Center).padding(20.dp)
+            )
+        }
+        }
 
         // Tap-on-video quick-action rail (restored, Prince 10 Dec 2026).
         // The old floating rail was removed because it intercepted PiP

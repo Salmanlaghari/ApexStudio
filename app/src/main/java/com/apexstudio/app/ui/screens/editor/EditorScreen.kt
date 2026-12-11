@@ -114,7 +114,9 @@ fun EditorScreen(
     androidx.compose.runtime.LaunchedEffect(entryWorkspace, focusPresetId) {
         if (entryWorkspace == "community-download") vm.openMegaPackPanel(focusPresetId)
     }
-    EditorScreenContent(projectId, onBack, onExport, onColor, onAudio, vm, entryWorkspace, onCloseWorkspace)
+    EditorOpeningAnimation {
+        EditorScreenContent(projectId, onBack, onExport, onColor, onAudio, vm, entryWorkspace, onCloseWorkspace)
+    }
 }
 
 @Composable

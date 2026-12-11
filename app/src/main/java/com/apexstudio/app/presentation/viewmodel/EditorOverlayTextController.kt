@@ -274,11 +274,15 @@ fun EditorViewModel.setSelectedStickerDuration(durationMs: Long?) {
     val state = _state.value
     val stickerId = state.selectedStickerId ?: return
     val project = state.project ?: return
-    val owner = project.clips.firstOrNull { c -> c.stickers.any { it.id == stickerId } }
-    val rangeStart = owner?.timelineOffsetMs?.coerceAtLeast(0L) ?: 0L
-    val rangeEnd = owner?.let {
-        rangeStart + it.effectiveDurationMs().coerceAtLeast(1L)
-    } ?: state.durationMs.coerceAtLeast(1L)
+    val owners = project.clips.filter { c -> c.stickers.any { it.id == stickerId } }
+    val isProjectSticker = project.stickers.any { it.id == stickerId }
+    if (owners.isEmpty() && !isProjectSticker) return
+    val rangeStart = if (owners.isEmpty()) 0L
+        else owners.minOf { it.timelineOffsetMs.coerceAtLeast(0L) }
+    val rangeEnd = if (owners.isEmpty()) state.durationMs.coerceAtLeast(1L)
+        else owners.maxOf {
+            it.timelineOffsetMs.coerceAtLeast(0L) + it.effectiveDurationMs().coerceAtLeast(1L)
+        }
     pushUndo()
     _state.update { st ->
         val p = st.project ?: return@update st

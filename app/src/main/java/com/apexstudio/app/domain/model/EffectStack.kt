@@ -66,15 +66,26 @@ object EffectStack {
      * Append [id] as a new bottom row covering [startMs]..[endMs].
      * Returns the stack unchanged when full or when [id] is not a real
      * stackable effect, so the UI can never build an unrenderable row.
+     * When [durationMs] (the source length) is known, [endMs] is clamped
+     * to it — callers pass the raw trim end, which can be the
+     * `Long.MAX_VALUE` "to end of source" sentinel, and a row ending past
+     * the source fails `hasValidParameters(durationMs)` and would block
+     * Apply/export while enabled.
      */
     fun added(
         stack: List<WorkspaceEffect>,
         id: String,
         startMs: Long,
-        endMs: Long
+        endMs: Long,
+        durationMs: Long? = null
     ): List<WorkspaceEffect> {
-        if (!canAdd(stack) || id !in WorkspaceEffectPresets.all || startMs < 0L || endMs <= startMs) return stack
-        return stack + WorkspaceEffect(id = id, startMs = startMs, endMs = endMs)
+        val effectiveEndMs = if (durationMs != null && durationMs > 0L) {
+            endMs.coerceAtMost(durationMs)
+        } else endMs
+        if (!canAdd(stack) || id !in WorkspaceEffectPresets.all || startMs < 0L ||
+            effectiveEndMs <= startMs
+        ) return stack
+        return stack + WorkspaceEffect(id = id, startMs = startMs, endMs = effectiveEndMs)
     }
 
     fun removedAt(stack: List<WorkspaceEffect>, index: Int): List<WorkspaceEffect> =

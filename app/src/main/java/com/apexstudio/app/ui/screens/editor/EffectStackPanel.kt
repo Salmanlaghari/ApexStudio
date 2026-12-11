@@ -88,12 +88,22 @@ internal fun EffectStackPanel(
             EffectStackCatalog(
                 full = !EffectStack.canAdd(draft),
                 onPick = { id ->
+                    // trimEndMs can be the Long.MAX_VALUE "to end of source"
+                    // sentinel; the row must end at the real source end.
+                    val effectiveTrimEndMs = if (originalClip.trimEndMs == Long.MAX_VALUE) {
+                        originalClip.durationMs
+                    } else originalClip.trimEndMs
                     val next = EffectStack.added(
-                        draft, id, originalClip.trimStartMs, originalClip.trimEndMs
+                        draft, id, originalClip.trimStartMs, effectiveTrimEndMs,
+                        durationMs = originalClip.durationMs
                     )
                     if (next == draft) {
-                        message = "This clip already has ${EffectStack.MAX_EFFECTS_PER_CLIP} " +
-                            "effects. Remove one to add another."
+                        message = if (!EffectStack.canAdd(draft)) {
+                            "This clip already has ${EffectStack.MAX_EFFECTS_PER_CLIP} " +
+                                "effects. Remove one to add another."
+                        } else {
+                            "This effect could not be added to this clip."
+                        }
                     } else {
                         onDraftChange(next)
                         message = "${WorkspaceEffectPresets.label(id)} added at the bottom. " +
@@ -276,8 +286,12 @@ private fun EffectStackRow(
 
 /** "Whole clip", or the part of the trimmed clip the effect covers, in seconds. */
 internal fun rangeLabel(effect: WorkspaceEffect, clip: MediaClip): String {
-    if (effect.startMs <= clip.trimStartMs && effect.endMs >= clip.trimEndMs) return "Whole clip"
-    val spanMs = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(0L)
+    // trimEndMs can be the Long.MAX_VALUE "to end of source" sentinel;
+    // clamp against the effective end (the source duration), or the span
+    // stays huge and the label prints an absurd end time.
+    val effectiveTrimEndMs = if (clip.trimEndMs == Long.MAX_VALUE) clip.durationMs else clip.trimEndMs
+    if (effect.startMs <= clip.trimStartMs && effect.endMs >= effectiveTrimEndMs) return "Whole clip"
+    val spanMs = (effectiveTrimEndMs - clip.trimStartMs).coerceAtLeast(0L)
     val start = (effect.startMs - clip.trimStartMs).coerceIn(0L, spanMs) / 1000f
     val end = (effect.endMs - clip.trimStartMs).coerceIn(0L, spanMs) / 1000f
     return String.format(Locale.US, "From %.1fs to %.1fs of this clip", start, end)

@@ -45,6 +45,7 @@ import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.ClipTimeMapping
 import com.apexstudio.app.domain.model.SourceRangeMs
 import com.apexstudio.app.domain.model.WorkspaceEffect
+import com.apexstudio.app.domain.model.hasValidParameters
 import com.apexstudio.app.domain.model.WorkspaceEffectPresets
 import com.apexstudio.app.domain.model.WorkspaceFilterPresets
 import com.apexstudio.app.presentation.viewmodel.*
@@ -333,7 +334,10 @@ internal fun EffectWorkspacePanel(
                     fontSize = 16.sp, modifier = Modifier.weight(1f))
                 Text(when (category) {
                     WorkspaceCategory.STACK ->
-                        "${stackDraft.count { it.enabled && it.intensity > 0f }} on · ${stackDraft.size} in the list"
+                        // Count only rows the renderer actually draws:
+                        // enabled, strength above 0, and valid parameters
+                        // (preview/export drop invalid rows silently).
+                        "${stackDraft.count { it.enabled && it.intensity > 0f && it.hasValidParameters(originalClip.durationMs) }} on · ${stackDraft.size} in the list"
                     WorkspaceCategory.TIME -> "Render & apply"
                     WorkspaceCategory.TRANSITIONS -> "Real timeline/export transitions"
                     else -> "100+ real looks · preview + export"
@@ -614,7 +618,14 @@ internal fun EffectWorkspacePanel(
                 ?: editorState.previewOnlyError?.let { Text("$it. Apply still saves the effect for export.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
             Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { renderJob?.cancel(); resetPreview(); onDismiss() }, modifier = Modifier.testTag("workspace-cancel")) { Text("Cancel", color = foreground) }
-                Button(enabled = targetReason == null && editorState.playerError == null && !busy && heldEffectStart == null && (visualId != null || rendered != null), onClick = {
+                // At the 16-effect cap the picked Visual preset is not in
+                // the preview stack, so Apply would silently save the
+                // unchanged draft as if the pick had been applied.
+                // Disable it (the cap message explains why) unless a
+                // rendered time operation is what Apply would commit.
+                val visualBlockedByCap = visualId != null && rendered == null &&
+                    stackDraft.size >= com.apexstudio.app.domain.model.EffectStack.MAX_EFFECTS_PER_CLIP
+                Button(enabled = targetReason == null && editorState.playerError == null && !busy && heldEffectStart == null && !visualBlockedByCap && (visualId != null || rendered != null), onClick = {
                     vm.setPlaying(false)
                     val output = rendered
                     val operation = timeOperation

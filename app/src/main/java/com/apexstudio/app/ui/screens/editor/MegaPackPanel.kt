@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
 
+import com.apexstudio.app.presentation.viewmodel.splitClip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.Image

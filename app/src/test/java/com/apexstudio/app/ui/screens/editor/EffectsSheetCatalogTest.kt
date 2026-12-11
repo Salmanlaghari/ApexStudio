@@ -37,6 +37,52 @@ class EffectsSheetCatalogTest {
     }
 
     @Test
+    fun `collections are plain named and every effect resolves`() {
+        assertTrue(EffectsSheetCatalog.collections.size >= 5)
+        val ids = EffectsSheetCatalog.collections.map { it.id }
+        assertEquals(ids.size, ids.toSet().size)
+        for (collection in EffectsSheetCatalog.collections) {
+            assertTrue(collection.name.isNotBlank())
+            assertTrue(collection.description.isNotBlank())
+            // No dead tiles: every listed id is a real preset, shown count is honest.
+            assertEquals(collection.fxIds.size, collection.effects.size)
+            assertTrue(collection.effects.size >= 4)
+            assertEquals(
+                collection.fxIds.size, collection.fxIds.toSet().size
+            )
+        }
+    }
+
+    @Test
+    fun `recently used is most recent first deduped and capped`() {
+        var recent = emptyList<String>()
+        recent = EffectsSheetCatalog.pushRecent(recent, "vignette")
+        recent = EffectsSheetCatalog.pushRecent(recent, "glitch")
+        recent = EffectsSheetCatalog.pushRecent(recent, "vignette")
+        assertEquals(listOf("vignette", "glitch"), recent)
+        // Unknown ids never enter the row.
+        assertEquals(recent, EffectsSheetCatalog.pushRecent(recent, "not_a_real_effect"))
+        val many = FxPreset.values().take(20).fold(emptyList<String>()) { acc, preset ->
+            EffectsSheetCatalog.pushRecent(acc, preset.id)
+        }
+        assertEquals(EffectsSheetCatalog.RECENT_LIMIT, many.size)
+        assertEquals(FxPreset.values()[19].id, many.first())
+    }
+
+    @Test
+    fun `favourites toggle on and off and drop unknown ids`() {
+        var favourites = EffectsSheetCatalog.toggleFavourite(emptyList(), "bloom")
+        favourites = EffectsSheetCatalog.toggleFavourite(favourites, "glitch")
+        assertEquals(listOf("bloom", "glitch"), favourites)
+        favourites = EffectsSheetCatalog.toggleFavourite(favourites, "bloom")
+        assertEquals(listOf("glitch"), favourites)
+        assertEquals(
+            listOf("glitch"),
+            EffectsSheetCatalog.sanitizeEffectIds(listOf("glitch", "nope", "glitch", " "))
+        )
+    }
+
+    @Test
     fun `body group covers every non-none mode exactly once`() {
         val modes = EffectsSheetCatalog.bodyEffects.map { it.mode }
         assertEquals(

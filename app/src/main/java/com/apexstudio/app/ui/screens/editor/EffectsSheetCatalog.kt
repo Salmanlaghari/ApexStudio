@@ -35,6 +35,17 @@ data class SmartEffectEntry(
     val destination: SmartEffectDestination
 )
 
+/** A curated, original bundle of existing effects for one job. */
+data class EffectCollection(
+    val id: String,
+    val name: String,
+    val description: String,
+    val fxIds: List<String>
+) {
+    /** Only ids that still resolve to a real preset are ever shown/applied. */
+    val effects: List<FxPreset> get() = fxIds.mapNotNull { FxPreset.byId(it) }
+}
+
 data class BodyEffectEntry(
     val mode: BodyEffectMode,
     val label: String,
@@ -106,6 +117,71 @@ object EffectsSheetCatalog {
             SmartEffectDestination.BEAUTY
         )
     )
+
+    /**
+     * Curated collections: plain names for common jobs, built only
+     * from existing presets. One tap on an effect applies it to the
+     * clip with live preview; nothing here is a new render path.
+     */
+    val collections: List<EffectCollection> = listOf(
+        EffectCollection(
+            "sad_song_look", "Sad Song Look",
+            "Soft, faded and emotional — for slow sad songs",
+            listOf("vignette", "soft_blur", "sepia_grain", "halation", "film_grain", "double_exposure")
+        ),
+        EffectCollection(
+            "interview_clean", "Interview Clean",
+            "Clean and natural — faces stay clear and honest",
+            listOf("vignette", "glow_diffuse", "soft_blur", "bloom", "tilt_shift")
+        ),
+        EffectCollection(
+            "shorts_ready", "Shorts Ready",
+            "Bold and punchy — made to stop the scroll",
+            listOf("edge_glow", "zoom_punch", "crash_impact", "shimmer_star", "heart_beat", "chromatic")
+        ),
+        EffectCollection(
+            "wedding_soft", "Wedding Soft",
+            "Dreamy glow and petals for wedding clips",
+            listOf("wedding_glow", "cherry_blossom", "bloom", "halation", "bokeh_overlay")
+        ),
+        EffectCollection(
+            "old_film_night", "Old Film Night",
+            "Grain, scratches and warm old-camera colours",
+            listOf("film_grain", "vhs", "dust_scratches", "super_8_warm", "sepia_flicker", "scanlines")
+        ),
+        EffectCollection(
+            "glitch_energy", "Glitch Energy",
+            "Fast digital breaks for beats and gaming edits",
+            listOf("glitch", "rgb_jitter", "datamosh", "pixel_sort", "glitch_block", "bad_tv")
+        )
+    )
+
+    const val RECENT_LIMIT = 12
+
+    /** Keep only known effect ids, de-duplicated, order preserved. */
+    private val knownFxIds: Set<String> by lazy {
+        FxPreset.values().mapTo(mutableSetOf()) { it.id }
+    }
+
+    fun sanitizeEffectIds(ids: Iterable<String>, limit: Int = RECENT_LIMIT): List<String> {
+        val known = knownFxIds
+        val seen = mutableSetOf<String>()
+        return ids.asSequence()
+            .map { it.trim() }
+            .filter { it in known && seen.add(it) }
+            .take(limit)
+            .toList()
+    }
+
+    /** Most-recent first; re-using an effect moves it to the front. */
+    fun pushRecent(current: List<String>, fxId: String): List<String> =
+        sanitizeEffectIds(listOf(fxId) + current)
+
+    /** Star on/off; favourites keep the order they were starred in. */
+    fun toggleFavourite(current: List<String>, fxId: String): List<String> {
+        val clean = sanitizeEffectIds(current, limit = Int.MAX_VALUE)
+        return if (fxId in clean) clean - fxId else sanitizeEffectIds(clean + fxId, limit = Int.MAX_VALUE)
+    }
 
     /** Swatch colours offered for glow / backdrop / echo tint. */
     val bodyColours: List<Long> = listOf(

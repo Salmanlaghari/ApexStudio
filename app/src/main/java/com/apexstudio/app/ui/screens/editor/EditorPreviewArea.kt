@@ -198,6 +198,13 @@ fun VideoPreviewArea(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    // Background-removal preview captures the frame this player is
+    // already displaying while playing (no second decoder — see
+    // MattePreviewFrameSource). The PlayerView below registers its
+    // TextureView here; the matte overlay reads it.
+    val matteFrameSource = remember {
+        com.apexstudio.app.data.segmentation.MattePreviewFrameSource()
+    }
     val usesViralHdrPipeline = gpuFilterConfig.activeProfileId ==
         com.apexstudio.app.data.filter.OneTapLooks.VIRAL_HDR_ID
     val gpuFilterStageKey = gpuFilterConfigPreviewKey(gpuFilterConfig)
@@ -411,10 +418,29 @@ fun VideoPreviewArea(
                             resizeMode = currentResizeMode
                             player = previewPlayer
                         }
+                        val textureView =
+                            pv.videoSurfaceView as? android.view.TextureView
+                        if (textureView == null) {
+                            // view_player.xml pins surface_type to
+                            // texture_view; if a device/ROM ever gives
+                            // another surface, BG-remove preview falls
+                            // back to paced retriever grabs (slower,
+                            // still correct) — log so it's diagnosable.
+                            android.util.Log.w(
+                                "EditorPreviewArea",
+                                "Preview surface is not a TextureView; " +
+                                    "background-removal preview uses retriever grabs"
+                            )
+                        }
+                        matteFrameSource.register(textureView)
+                        pv
                     },
                     update = { view ->
                         view.player = previewPlayer
                         view.resizeMode = currentResizeMode
+                        matteFrameSource.register(
+                            view.videoSurfaceView as? android.view.TextureView
+                        )
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -460,7 +486,8 @@ fun VideoPreviewArea(
                     playheadMs = projectTimeMs,
                     isPlaying = isPlaying,
                     onError = onBackgroundRemovalError,
-                    modifier = mediaContentModifier
+                    modifier = mediaContentModifier,
+                    frameSource = matteFrameSource
                 )
             }
 

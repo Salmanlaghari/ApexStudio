@@ -184,16 +184,48 @@ object MattePostProcessor {
         require(width > 0 && height > 0 && argbPixels.size == width * height) {
             "Pixel buffer does not match its dimensions"
         }
+        require(maskWidth > 0 && maskHeight > 0 && confidence.size == maskWidth * maskHeight) {
+            "Mask buffer does not match its dimensions"
+        }
         val (bandLow, bandHigh) = featherBand(featherPx)
         val spill = if (spillSuppression.isFinite()) spillSuppression.coerceIn(0f, 1f) else 0f
         val out = IntArray(argbPixels.size)
+        // Bilinear column mapping is identical for every row: compute
+        // it once instead of per pixel. The math below is exactly
+        // sampleBilinear's (pixel-centre mapping, clamped edges) —
+        // hoisted because this loop runs per preview frame and per
+        // exported frame at full resolution, where the old
+        // per-pixel require()/division cost real time.
+        val colX0 = IntArray(width)
+        val colX1 = IntArray(width)
+        val colFx = FloatArray(width)
+        for (x in 0 until width) {
+            val u = (x + 0.5f) / width
+            val mx = (u.coerceIn(0f, 1f) * maskWidth - 0.5f)
+                .coerceIn(0f, (maskWidth - 1).toFloat())
+            val x0 = mx.toInt()
+            colX0[x] = x0
+            colX1[x] = minOf(x0 + 1, maskWidth - 1)
+            colFx[x] = mx - x0
+        }
         for (y in 0 until height) {
             val v = (y + 0.5f) / height
+            val my = (v.coerceIn(0f, 1f) * maskHeight - 0.5f)
+                .coerceIn(0f, (maskHeight - 1).toFloat())
+            val y0 = my.toInt()
+            val y1 = minOf(y0 + 1, maskHeight - 1)
+            val fy = my - y0
+            val row0 = y0 * maskWidth
+            val row1 = y1 * maskWidth
             for (x in 0 until width) {
-                val u = (x + 0.5f) / width
-                val alpha = alphaForConfidence(
-                    sampleBilinear(confidence, maskWidth, maskHeight, u, v), bandLow, bandHigh
-                )
+                val fx = colFx[x]
+                val a00 = confidence[row0 + colX0[x]]
+                val b00 = confidence[row0 + colX1[x]]
+                val c00 = confidence[row1 + colX0[x]]
+                val d00 = confidence[row1 + colX1[x]]
+                val sampled = (a00 * (1f - fx) + b00 * fx) * (1f - fy) +
+                    (c00 * (1f - fx) + d00 * fx) * fy
+                val alpha = alphaForConfidence(sampled, bandLow, bandHigh)
                 val i = y * width + x
                 val a = (alpha * 255f).toInt().coerceIn(0, 255)
                 val src = argbPixels[i]

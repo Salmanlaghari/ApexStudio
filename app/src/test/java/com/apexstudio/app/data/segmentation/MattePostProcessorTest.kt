@@ -202,6 +202,56 @@ class MattePostProcessorTest {
         assertEquals(0x00, (out[1] ushr 24) and 0xFF)
         assertEquals(0x00FF00, out[1] and 0x00FFFFFF)
     }
+
+    @Test
+    fun `applyMatte matches per-pixel bilinear reference exactly`() {
+        // Guards the hoisted column-mapping optimisation: output must
+        // stay bit-identical to sampling sampleBilinear per pixel,
+        // including feather and spill paths, at a non-integer
+        // mask-to-frame scale.
+        val width = 37
+        val height = 23
+        val maskWidth = 16
+        val maskHeight = 16
+        val confidence = FloatArray(maskWidth * maskHeight) { i ->
+            ((i * 37) % 101) / 100f
+        }
+        val pixels = IntArray(width * height) { i ->
+            val r = (i * 13) % 256
+            val g = (i * 29) % 256
+            val b = (i * 53) % 256
+            (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
+        for ((feather, spill) in listOf(6f to 0f, 12f to 0.7f, 0f to 1f)) {
+            val out = MattePostProcessor.applyMatteToPixels(
+                pixels, width, height, confidence, maskWidth, maskHeight,
+                featherPx = feather, spillSuppression = spill
+            )
+            val (low, high) = MattePostProcessor.featherBand(feather)
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    val alpha = MattePostProcessor.alphaForConfidence(
+                        MattePostProcessor.sampleBilinear(
+                            confidence, maskWidth, maskHeight,
+                            (x + 0.5f) / width, (y + 0.5f) / height
+                        ),
+                        low, high
+                    )
+                    val expectedAlpha = (alpha * 255f).toInt().coerceIn(0, 255)
+                    assertEquals(
+                        "alpha at $x,$y feather=$feather spill=$spill",
+                        expectedAlpha, (out[y * width + x] ushr 24) and 0xFF
+                    )
+                    if (spill == 0f) {
+                        assertEquals(
+                            pixels[y * width + x] and 0x00FFFFFF,
+                            out[y * width + x] and 0x00FFFFFF
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** Small indirection so the reset assertions read plainly. */

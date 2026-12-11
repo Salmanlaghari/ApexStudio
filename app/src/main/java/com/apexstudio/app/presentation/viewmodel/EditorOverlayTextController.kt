@@ -449,7 +449,9 @@ fun EditorViewModel.removeTextOverlay(clipId: String, overlayId: String) {
                 if (groupId != null) overlay.projectTextLayerId == groupId
                 else owner.id == target.clip.id && overlay.id == overlayId
             })
-        }), selectedTextOverlayId = state.selectedTextOverlayId.takeUnless { it == overlayId })
+        }), selectedTextOverlayId = state.selectedTextOverlayId.takeUnless { it == overlayId },
+            // Deleting the previewed overlay ends its preview too.
+            textAnimPreview = state.textAnimPreview?.takeUnless { it.overlayId == overlayId })
     }
     persistProject(refreshLegacyTextStickerFields = true)
 }

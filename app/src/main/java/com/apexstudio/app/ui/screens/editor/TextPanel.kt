@@ -1639,7 +1639,7 @@ fun TextPanel(
                         Slider(
                             value = if (animCandidate.isLoop) {
                                 (TextAnimationAssist.loopPeriodMs(animCandidate) / 1000f)
-                                    .coerceIn(0.3f, 3.75f)
+                                    .coerceIn(0.2f, 3.75f)
                             } else {
                                 (animCandidate.introDurationMs / 1000f).coerceIn(0.2f, 2.5f)
                             },
@@ -1653,7 +1653,7 @@ fun TextPanel(
                                     )
                                 )
                             },
-                            valueRange = if (animCandidate.isLoop) 0.3f..3.75f else 0.2f..2.5f,
+                            valueRange = if (animCandidate.isLoop) 0.2f..3.75f else 0.2f..2.5f,
                             modifier = Modifier.weight(1f),
                             colors = SliderDefaults.colors(
                                 thumbColor = ApexThemeTokens.current.primary,

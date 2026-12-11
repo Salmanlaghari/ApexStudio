@@ -135,6 +135,17 @@ fun VideoPreviewArea(
     onMaskCenterFinished: (x: Float, y: Float) -> Unit = { _, _ -> },
     onMaskSizeLive: (sx: Float, sy: Float) -> Unit = { _, _ -> },
     onMaskSizeFinished: (sx: Float, sy: Float) -> Unit = { _, _ -> },
+    // Pin & Sway editing on the main video clip: pin markers + tap/drag
+    // directly on the picture while the sheet is open. The warp itself
+    // is a GL effect on the player (same one export uses); this canvas
+    // only draws markers and takes gestures. Null = not editing pins.
+    pinSwaySettings: com.apexstudio.app.domain.model.PinSwaySettings? = null,
+    pinSwaySelectedPinId: String? = null,
+    onPinSwayAddPin: (x: Float, y: Float) -> Unit = { _, _ -> },
+    onPinSwaySelectPin: (String?) -> Unit = {},
+    onPinSwayDragStart: () -> Unit = {},
+    onPinSwayDragPin: (pinId: String, x: Float, y: Float, persist: Boolean) -> Unit =
+        { _, _, _, _ -> },
     // CapCut-style pinch-to-zoom on the V1 video/photo layer: a
     // two-finger pinch multiplies the selected clip's keyframed scale
     // at the playhead (auto-keyframe; no-op with no keyframes yet).
@@ -517,6 +528,21 @@ fun VideoPreviewArea(
                     onSizeChangeFinished = onMaskSizeFinished,
                     modifier = Modifier.fillMaxSize()
                 )
+                // Pin & Sway markers ride the same content bounds as the
+                // mask, so a tap lands in the same frame-normalised
+                // space the GL warp samples.
+                if (pinSwaySettings != null) {
+                    PinSwayCanvas(
+                        settings = pinSwaySettings,
+                        selectedPinId = pinSwaySelectedPinId,
+                        clipLocalMs = currentTimeMs,
+                        onAddPin = onPinSwayAddPin,
+                        onSelectPin = onPinSwaySelectPin,
+                        onDragStart = onPinSwayDragStart,
+                        onDragPin = onPinSwayDragPin,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
 
         // Drawings are constrained to the same centered FIT bounds as the

@@ -975,7 +975,17 @@ private fun EditorScreenContent(
         }
     }
 
+    // Pin & Sway preview: the effect reads the latest clip/settings
+    // through this ref every frame, so dragging a pin or tapping a
+    // style updates the warp live without rebuilding the effect chain.
+    // The chain only rebuilds when the clip or "has movement" flips.
+    val pinSwayPreviewClip by rememberUpdatedState(
+        mainPreviewClip?.takeIf { it.isPinSwayTarget() }
+    )
+    val pinSwayHasMovement = pinSwayPreviewClip?.pinSway?.hasMovement == true
     val currentEffects = remember(
+        pinSwayPreviewClip?.id,
+        pinSwayHasMovement,
         activePreset,
         downloadedFilterRegistryVersion,
         previewGpuFilterStageConfig,
@@ -1097,6 +1107,25 @@ private fun EditorScreenContent(
             }
             globalFxBinding?.createEffect()?.let(::add)
             addAll(projectColorEffects)
+            // Pin & Sway warp on the footage, before the keyframe
+            // transform moves the whole picture — the same position
+            // and effect both export paths use. Presentation time in
+            // the preview is source time; map it to clip-local output
+            // time, the clock pin spots are stored in.
+            if (pinSwayHasMovement) {
+                add(com.apexstudio.app.data.effect.PinSwayGlEffect(
+                    settingsProvider = {
+                        pinSwayPreviewClip?.pinSway
+                            ?: com.apexstudio.app.domain.model.PinSwaySettings()
+                    },
+                    clipLocalMsAtPresentationTimeUs = { timeUs ->
+                        pinSwayPreviewClip?.let { clip ->
+                            com.apexstudio.app.domain.model.ClipTimeMapping
+                                .outputOffsetAtSourceTime(clip, timeUs / 1_000L)
+                        } ?: timeUs / 1_000L
+                    }
+                ))
+            }
             val hasSharedAnimation = sharedPreviewClip?.let {
                 it.animationKeyframeTimes().isNotEmpty() || it.hasClipAnimation()
             } == true
@@ -1337,6 +1366,15 @@ private fun EditorScreenContent(
                     }
                 }
                 globalFxBinding?.createEffect()?.let(::add)
+                // Pin & Sway: same warp + clip-local clock as export.
+                if (clip.isPinSwayTarget()) {
+                    com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
+                        clip.pinSway
+                    ) { timeUs ->
+                        (projectTimeAtPresentationTimeUs(timeUs) - entry.timelineStartMs)
+                            .coerceAtLeast(0L)
+                    }?.let(::add)
+                }
                 if (!clip.keyframes.isEmpty() || shared?.animationKeyframeTimes()?.isNotEmpty() == true ||
                     shared?.hasClipAnimation() == true
                 ) {
@@ -2398,6 +2436,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
     if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)

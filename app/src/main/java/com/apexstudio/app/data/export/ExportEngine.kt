@@ -331,6 +331,9 @@ class ExportEngine(private val context: Context) {
         val pipOverlays: List<PipOverlayConfig> = emptyList(),
         // Shape mask (Mask tool) on the main clip. Null = no mask.
         val mask: com.apexstudio.app.domain.model.VideoMask? = null,
+        // Pin & Sway pins on the main clip (selected-clip export; the
+        // whole-project path reads them from each clip directly).
+        val pinSway: com.apexstudio.app.domain.model.PinSwaySettings? = null,
         // Timeline music: unmuted extra audio tracks are decoded and mixed over
         // the exported audio after the Transformer pass (see MusicExportMixer),
         // so added music is actually audible in the exported video. Empty = no-op.
@@ -870,6 +873,20 @@ class ExportEngine(private val context: Context) {
                                 }
                                 if (fxEffect != null) add(fxEffect)
                             }
+                            // Pin & Sway warp, before the keyframe transform
+                            // (same order as preview). Pin spots use the
+                            // clip-output clock, mapped exactly like the
+                            // mask clock below.
+                            com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
+                                clip.pinSway
+                            ) { compositionTimeUs ->
+                                (keyframeClock.projectTimeMs(
+                                    com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
+                                        compositionTimeUs, segment.timelineStartMs
+                                    )
+                                ) - segment.timelineStartMs + segment.clipOutputOffsetMs)
+                                    .coerceAtLeast(0L)
+                            }?.let(::add)
                             // Keyframes are in project-global time. This effect runs before
                             // speed changes PTS, so the mapper can apply this clip's source trim,
                             // speed curve, and sequential project placement exactly once.
@@ -1788,6 +1805,17 @@ class ExportEngine(private val context: Context) {
                         )
                     }
                 }
+
+                // Pin & Sway warp, before the keyframe transform (same
+                // order as preview). Pin spots use the clip-output
+                // clock: project time minus the clip's timeline start,
+                // the same conversion the mask uses above.
+                com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
+                    config.pinSway
+                ) { presentationTimeUs ->
+                    (keyframeClock.projectTimeMs(presentationTimeUs) -
+                        config.keyframeTimelineStartMs).coerceAtLeast(0L)
+                }?.let { videoEffects.add(it) }
 
                 // Keyframes are stored against the project playhead. Evaluate them on the
                 // clipped source clock before SpeedChangeEffect rewrites frame timestamps.

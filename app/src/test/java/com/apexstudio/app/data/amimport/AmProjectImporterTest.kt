@@ -137,8 +137,11 @@ class AmProjectImporterTest {
         val photo = project.clips[1]
         assertEquals(ClipType.OVERLAY, photo.type)
         assertEquals("content://media/external/images/media/42", photo.uri)
-        // size holds half-extents: 2 * 540 * 1 / 1080 = full width.
-        assertEquals(1.0f, photo.pipScale, 0.001f)
+        // size holds half-extents: 2 * 540 * 1 / 1080 = full width,
+        // brought to the editor's 0.9 overlay maximum (preview and
+        // export share that contract) and reported as approximated.
+        assertEquals(0.9f, photo.pipScale, 0.001f)
+        assertTrue(ok.report.approximated.any { it.contains("photo.jpg") })
         // Animated location became keyframes; the easing declared on
         // the first keyframe describes the segment, so it lands on
         // the second Apex keyframe as a cubic bezier.
@@ -241,6 +244,8 @@ class AmProjectImporterTest {
         val placeholder = ok.project.clips.first { it.type == ClipType.OVERLAY }
         assertEquals("", placeholder.uri)
         assertTrue(ok.report.approximated.any { it.contains("gone.jpg") })
+        // A placeholder is not counted as brought in.
+        assertTrue(ok.report.imported.none { it.contains("gone.jpg") })
     }
 
     @Test
@@ -305,5 +310,43 @@ class AmProjectImporterTest {
         assertTrue(result is AmProjectImporter.Result.Error)
         val error = result as AmProjectImporter.Result.Error
         assertTrue(error.reason.contains("does not look like"))
+    }
+
+    @Test
+    fun rotationSpinUnwrapsAcross180AndHugeTimesAreClamped() {
+        val xml = """
+            <scene title="Spin" width="1080" height="1920"
+                   totalTime="999999999999" fps="30">
+              <shape id="1" label="Bar" startTime="0" endTime="999999999999"
+                     fillType="color" s=".rect">
+                <transform>
+                  <location value="540,960,0" />
+                  <rotation>
+                    <kf t="0" v="170" />
+                    <kf t="1" v="190" />
+                  </rotation>
+                </transform>
+                <fillColor value="#ffffffff" />
+                <property name="size" type="vec2" value="100,100" />
+              </shape>
+              <text id="2" label="BadFont" startTime="0" endTime="1000"
+                    fillType="color" size="40"
+                    font="googlefonts?name=100%zz&amp;weight=400" align="center">
+                <transform><location value="540,300,0" /></transform>
+                <fillColor value="#ffffffff" />
+                <content>Still imports</content>
+              </text>
+            </scene>
+        """.trimIndent()
+        val result = importXml(xml)
+        assertTrue(result is AmProjectImporter.Result.Ok)
+        val ok = result as AmProjectImporter.Result.Ok
+        // 12-hour cap, no overflow into negative/nonsense times.
+        assertEquals(12L * 60 * 60 * 1000, ok.project.durationMs)
+        val bar = ok.project.clips.first { it.type == ClipType.OVERLAY }
+        val rotations = bar.keyframes.keyframes.map { it.rotationDeg }
+        assertEquals(listOf(170f, 190f), rotations)
+        // Malformed font escape does not abort the import.
+        assertEquals(1, ok.project.clips[0].textOverlays.size)
     }
 }

@@ -25,6 +25,9 @@ import java.util.Locale
 import java.util.UUID
 import java.util.zip.ZipInputStream
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.roundToLong
 
 /**
@@ -56,6 +59,10 @@ import kotlin.math.roundToLong
 object AmProjectImporter {
 
     private const val MAX_ZIP_ENTRIES = 512
+
+    /** Preview/export overlay scale contract (MediaClipPipScale.MAX). */
+    private const val OVERLAY_MAX_SCALE = 0.9f
+    private const val MAX_UNION_KEYFRAMES = 1000
     private const val MAX_MEDIA_ENTRY_BYTES = 256L * 1024 * 1024
     private const val MAX_TOTAL_MEDIA_BYTES = 512L * 1024 * 1024
 
@@ -319,22 +326,29 @@ object AmProjectImporter {
     // ------------------------------------------------------------------
 
     /**
-     * Coordinate composition for a (possibly nested) scene: a point in
-     * scene pixels becomes a normalised frame position via
-     * `origin + px * pxToNorm`. The root scene is origin 0,
-     * pxToNorm = 1/width, 1/height; a flattened group composes its
-     * own placement into these numbers.
+     * Coordinate composition for a (possibly nested) scene: a point
+     * in scene pixels becomes a normalised frame position via
+     * `origin + M * px`, where M is a 2x2 matrix. The root scene is
+     * origin 0, M = diag(1/width, 1/height); a flattened group
+     * composes its placement, scale and rotation into M, so children
+     * of a rotated group land rotated around the group centre.
      */
     private data class Compose(
         val originX: Float,
         val originY: Float,
-        val pxToNormX: Float,
-        val pxToNormY: Float,
+        val m00: Float,
+        val m01: Float,
+        val m10: Float,
+        val m11: Float,
         val rotationDeg: Float,
         val opacity: Float,
         val timeOffsetMs: Long,
         val timeScale: Double
-    )
+    ) {
+        /** Normalised length of one scene-pixel step along x / y. */
+        val xAxisNorm: Float get() = sqrt(m00 * m00 + m10 * m10)
+        val yAxisNorm: Float get() = sqrt(m01 * m01 + m11 * m11)
+    }
 
     private class Mapper(
         private val scene: AmScene,
@@ -363,8 +377,8 @@ object AmProjectImporter {
             val totalMs = scene.totalTimeMs.coerceAtLeast(1L)
             val rootCompose = Compose(
                 originX = 0f, originY = 0f,
-                pxToNormX = 1f / scene.width.toFloat(),
-                pxToNormY = 1f / scene.height.toFloat(),
+                m00 = 1f / scene.width.toFloat(), m01 = 0f,
+                m10 = 0f, m11 = 1f / scene.height.toFloat(),
                 rotationDeg = 0f, opacity = 1f,
                 timeOffsetMs = 0L, timeScale = 1.0
             )
@@ -416,6 +430,11 @@ object AmProjectImporter {
             }
             clips += overlayClips
 
+            if (overlayLane > 9) {
+                approximated += "${overlayLane - 9} layer(s) share the top timeline " +
+                    "lane with another layer (the editor has 9 overlay lanes), " +
+                    "so they show and hide together with it."
+            }
             val markers = scene.bookmarksMs.mapIndexed { index, t ->
                 TimelineMarker(
                     id = UUID.randomUUID().toString(),
@@ -468,6 +487,11 @@ object AmProjectImporter {
                     approximated += "Layer '${layer.displayName}' followed another layer " +
                         "in the original; here it moves on its own."
                 }
+                if (layer.speedClamped) {
+                    approximated += "Layer '${layer.displayName}' played faster or " +
+                        "slower than this editor supports; its speed was brought " +
+                        "to the closest supported speed."
+                }
                 if (layer.transform.hasPivot) {
                     approximated += "Layer '${layer.displayName}' rotated around a " +
                         "custom pivot point; here it rotates around its centre."
@@ -514,12 +538,41 @@ object AmProjectImporter {
             val timeScale = if (child.totalTimeMs > 0) {
                 (endMs - startMs).toDouble() / child.totalTimeMs.toDouble()
             } else 1.0
+            // Child px -> parent px: rotate/scale around the child
+            // centre, then place at the group location; then the
+            // parent compose maps parent px to the frame.
+            val rawLoc = layer.transform.location.valueAt(
+                0.0, listOf(scene.width / 2f, scene.height / 2f, 0f)
+            )
+            val rawScale = layer.transform.scale.valueAt(0.0, listOf(1f, 1f))
+            val rawRotation = layer.transform.rotation.valueAt(0.0, listOf(0f))
+                .getOrElse(0) { 0f }
+            val theta = Math.toRadians(rawRotation.toDouble())
+            val cosT = cos(theta).toFloat()
+            val sinT = sin(theta).toFloat()
+            val sx = rawScale.getOrElse(0) { 1f }
+            val sy = rawScale.getOrElse(1) { sx }
+            // A = R * diag(sx, sy): child px offset -> parent px offset.
+            val a00 = cosT * sx; val a01 = -sinT * sy
+            val a10 = sinT * sx; val a11 = cosT * sy
+            val childCx = child.width / 2f
+            val childCy = child.height / 2f
+            val parentPxAtChildOriginX =
+                rawLoc.getOrElse(0) { 0f } - (a00 * childCx + a01 * childCy)
+            val parentPxAtChildOriginY =
+                rawLoc.getOrElse(1) { 0f } - (a10 * childCx + a11 * childCy)
             val childCompose = Compose(
-                originX = base.centerX - (child.width / 2f) * base.scaleX * compose.pxToNormX,
-                originY = base.centerY - (child.height / 2f) * base.scaleY * compose.pxToNormY,
-                pxToNormX = base.scaleX * compose.pxToNormX,
-                pxToNormY = base.scaleY * compose.pxToNormY,
-                rotationDeg = compose.rotationDeg + base.rotationDeg,
+                originX = compose.originX +
+                    compose.m00 * parentPxAtChildOriginX +
+                    compose.m01 * parentPxAtChildOriginY,
+                originY = compose.originY +
+                    compose.m10 * parentPxAtChildOriginX +
+                    compose.m11 * parentPxAtChildOriginY,
+                m00 = compose.m00 * a00 + compose.m01 * a10,
+                m01 = compose.m00 * a01 + compose.m01 * a11,
+                m10 = compose.m10 * a00 + compose.m11 * a10,
+                m11 = compose.m10 * a01 + compose.m11 * a11,
+                rotationDeg = compose.rotationDeg + rawRotation,
                 opacity = compose.opacity * base.opacity,
                 timeOffsetMs = startMs,
                 timeScale = compose.timeScale * timeScale
@@ -579,7 +632,10 @@ object AmProjectImporter {
             }
             val (fontKey, fontNote) = mapFont(layer.font)
             if (fontNote != null) approximated += fontNote
-            val keyframes = buildKeyframes(layer, compose, defaultSizePx = null) { sample, _ ->
+            val keyframes = buildKeyframes(
+                layer, compose, defaultSizePx = null,
+                scaleMax = 4f, clampTranslate = false
+            ) { sample, _ ->
                 // Text keyframes are offsets from the base pose.
                 KeyframeValues(
                     translateX = sample.centerX - base.centerX,
@@ -696,8 +752,10 @@ object AmProjectImporter {
                     "or replace it in the editor."
             }
             addOverlayClip(layer, compose, uri ?: "", isVideo, media)
-            imported += "${if (isVideo) "Video" else "Photo"} layer " +
-                "'${layer.displayName}' (${timeLabel(startMs, endMs)})"
+            if (uri != null) {
+                imported += "${if (isVideo) "Video" else "Photo"} layer " +
+                    "'${layer.displayName}' (${timeLabel(startMs, endMs)})"
+            }
         }
 
         private fun addOverlayClip(
@@ -733,6 +791,15 @@ object AmProjectImporter {
                     .coerceIn(trimStart + 1L, maxOf(sourceDuration, trimStart + 1L))
             } else timelineDur
             val blend = mapBlend(layer)
+            val rawWidthFraction =
+                widthFraction(base, layer.size.valueAt(0.0, defaultSize), compose)
+            if (rawWidthFraction > OVERLAY_MAX_SCALE ||
+                base.centerX !in 0f..1f || base.centerY !in 0f..1f
+            ) {
+                approximated += "Layer '${layer.displayName}' was larger than, or " +
+                    "partly outside, the frame; it was brought to the closest " +
+                    "size and position this editor shows in preview and export."
+            }
             overlayLane += 1
             overlayClips += MediaClip(
                 id = UUID.randomUUID().toString(),
@@ -749,10 +816,9 @@ object AmProjectImporter {
                     listOf(SpeedPoint(0f, layer.speed), SpeedPoint(1f, layer.speed))
                 } else emptyList(),
                 keyframes = keyframes,
-                pipX = base.centerX,
-                pipY = base.centerY,
-                pipScale = widthFraction(base, layer.size.valueAt(0.0, defaultSize), compose)
-                    .coerceIn(0.01f, 4f),
+                pipX = base.centerX.coerceIn(0f, 1f),
+                pipY = base.centerY.coerceIn(0f, 1f),
+                pipScale = rawWidthFraction.coerceIn(0.05f, OVERLAY_MAX_SCALE),
                 pipRotationDeg = base.rotationDeg,
                 pipOpacity = base.opacity.coerceIn(0f, 1f),
                 overlayAspect = aspect.coerceIn(0.05f, 20f),
@@ -780,13 +846,13 @@ object AmProjectImporter {
             val base = sampleTransform(layer, 0.0, compose, sizePx)
             val widthFrac = widthFraction(base, sizePx, compose)
             val heightNorm = 2f * sizePx.getOrElse(1) { 100f } * abs(base.scaleY) *
-                compose.pxToNormY
+                compose.yAxisNorm
             if (heightNorm <= 0.0001f) return 1f
             return (widthFrac * scene.width) / (heightNorm * scene.height)
         }
 
         private fun widthFraction(sample: Sample, sizePx: List<Float>, compose: Compose): Float =
-            2f * sizePx.getOrElse(0) { 100f } * abs(sample.scaleX) * compose.pxToNormX
+            2f * sizePx.getOrElse(0) { 100f } * abs(sample.scaleX) * compose.xAxisNorm
 
         private data class Sample(
             val centerX: Float,
@@ -809,9 +875,11 @@ object AmProjectImporter {
             val scale = layer.transform.scale.valueAt(tNorm, listOf(1f, 1f))
             val rotation = layer.transform.rotation.valueAt(tNorm, listOf(0f))
             val opacity = layer.transform.opacity.valueAt(tNorm, listOf(1f))
+            val locX = loc.getOrElse(0) { 0f }
+            val locY = loc.getOrElse(1) { 0f }
             return Sample(
-                centerX = compose.originX + loc.getOrElse(0) { 0f } * compose.pxToNormX,
-                centerY = compose.originY + loc.getOrElse(1) { 0f } * compose.pxToNormY,
+                centerX = compose.originX + compose.m00 * locX + compose.m01 * locY,
+                centerY = compose.originY + compose.m10 * locX + compose.m11 * locY,
                 scaleX = scale.getOrElse(0) { 1f },
                 scaleY = scale.getOrElse(1) { scale.getOrElse(0) { 1f } },
                 rotationDeg = normaliseRotation(
@@ -848,6 +916,8 @@ object AmProjectImporter {
             layer: AmLayer,
             compose: Compose,
             defaultSizePx: List<Float>?,
+            scaleMax: Float = OVERLAY_MAX_SCALE,
+            clampTranslate: Boolean = true,
             values: (Sample, List<Float>) -> KeyframeValues
         ): KeyframeTrack {
             val props = listOf(
@@ -855,14 +925,29 @@ object AmProjectImporter {
                 layer.transform.rotation, layer.transform.opacity, layer.size
             )
             if (props.none { it.isAnimated }) return KeyframeTrack()
-            val times = sortedSetOf(0.0, 1.0)
-            for (prop in props) for (kf in prop.keyframes) times += kf.t
+            val allTimes = sortedSetOf(0.0, 1.0)
+            for (prop in props) for (kf in prop.keyframes) allTimes += kf.t
+            // A crafted file can carry ~10k union times; thin to a
+            // sane keyframe count and say so, instead of stalling
+            // the import and bloating the saved project.
+            val times: Set<Double> = if (allTimes.size > MAX_UNION_KEYFRAMES) {
+                approximated += "Layer '${layer.displayName}' had a very dense " +
+                    "animation (${allTimes.size} keyframe times); it was " +
+                    "simplified to $MAX_UNION_KEYFRAMES keyframes."
+                val list = allTimes.toList()
+                val step = list.size.toDouble() / MAX_UNION_KEYFRAMES
+                (0 until MAX_UNION_KEYFRAMES)
+                    .map { list[(it * step).toInt()] }
+                    .toSortedSet()
+                    .apply { add(1.0) }
+            } else allTimes
             val (startMs, endMs) = layerWindow(layer, compose)
             val duration = (endMs - startMs).coerceAtLeast(1L)
             val timeList = times.toList()
 
             var unsupportedEasing = false
             var mixedEasing = false
+            var previousRotation: Float? = null
             val keyframes = mutableListOf<Keyframe>()
             for ((index, t) in timeList.withIndex()) {
                 val sample = sampleTransform(layer, t, compose, defaultSizePx)
@@ -874,7 +959,7 @@ object AmProjectImporter {
                 var cp: DoubleArray? = null
                 if (index > 0) {
                     val segmentStart = timeList[index - 1]
-                    val easings = props.mapNotNull { it.easingAt(segmentStart) }
+                    val easings = props.mapNotNull { it.easingForSegment(segmentStart) }
                         .distinct()
                     if (easings.size > 1) mixedEasing = true
                     val easing = easings.firstOrNull()
@@ -885,13 +970,23 @@ object AmProjectImporter {
                     curve = mapped.first
                     cp = mapped.second
                 }
+                // Unwrap rotation so a spin crossing +/-180 keeps
+                // turning the short way instead of sweeping back.
+                var rotation = v.rotationDeg
+                previousRotation?.let { prev ->
+                    while (rotation - prev > 180f) rotation -= 360f
+                    while (rotation - prev < -180f) rotation += 360f
+                }
+                previousRotation = rotation
                 keyframes += Keyframe(
                     id = UUID.randomUUID().toString(),
                     timeMs = startMs + (t * duration).roundToLong(),
-                    translateX = v.translateX,
-                    translateY = v.translateY,
-                    scale = v.scale.coerceIn(0.01f, 4f),
-                    rotationDeg = v.rotationDeg,
+                    translateX = if (clampTranslate) v.translateX.coerceIn(0f, 1f)
+                        else v.translateX,
+                    translateY = if (clampTranslate) v.translateY.coerceIn(0f, 1f)
+                        else v.translateY,
+                    scale = v.scale.coerceIn(0.01f, scaleMax),
+                    rotationDeg = rotation,
                     opacity = v.opacity.coerceIn(0f, 1f),
                     curve = curve,
                     bezierCp1X = cp?.get(0)?.toFloat(),
@@ -1051,7 +1146,9 @@ object AmProjectImporter {
                 val key = pair.substringBefore('=')
                 val value = pair.substringAfter('=', "")
                 if (key.isBlank()) null
-                else key to java.net.URLDecoder.decode(value, "UTF-8")
+                else key to runCatching {
+                    java.net.URLDecoder.decode(value, "UTF-8")
+                }.getOrDefault(value)
             }.toMap()
         }
 

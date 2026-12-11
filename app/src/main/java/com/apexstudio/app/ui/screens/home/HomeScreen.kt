@@ -189,12 +189,13 @@ fun HomeScreen(
         if (uri != null) {
             amImportBusy = true
             scope.launch {
+                val storage = AmImportStorage(context)
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         context.contentResolver.openInputStream(uri)?.use { stream ->
                             AmProjectImporter.importStream(
                                 stream,
-                                AmImportStorage(context),
+                                storage,
                                 System.currentTimeMillis()
                             )
                         }
@@ -210,12 +211,15 @@ fun HomeScreen(
                         if (saved) {
                             amImportReport = result.project to result.report
                         } else {
+                            withContext(Dispatchers.IO) { storage.cleanup() }
                             projectFileMessage =
                                 "Import failed: the project could not be saved."
                         }
                     }
-                    is AmProjectImporter.Result.Error ->
+                    is AmProjectImporter.Result.Error -> {
+                        withContext(Dispatchers.IO) { storage.cleanup() }
                         projectFileMessage = "Import failed: ${result.reason}"
+                    }
                 }
             }
         }

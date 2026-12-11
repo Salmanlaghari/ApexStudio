@@ -35,6 +35,10 @@ object AmSceneParser {
     private const val MAX_EMBED_DEPTH = 4
     private const val MAX_TEXT_CHARS = 20_000
 
+    /** Longest timeline accepted: 12 hours in ms. Anything beyond is
+     *  clamped, so crafted times cannot overflow timeline math. */
+    const val MAX_TIME_MS = 12L * 60 * 60 * 1000
+
     class AmParseException(message: String) : Exception(message)
 
     /** One keyframe: [t] is normalised 0..1 across the layer window. */
@@ -56,24 +60,37 @@ object AmSceneParser {
         fun valueAt(tNorm: Double, default: List<Float>): List<Float> {
             staticValue?.let { return it }
             if (keyframes.isEmpty()) return default
-            val sorted = keyframes.sortedBy { it.t }
-            if (tNorm <= sorted.first().t) return sorted.first().values
-            if (tNorm >= sorted.last().t) return sorted.last().values
-            for (i in 0 until sorted.size - 1) {
-                val a = sorted[i]
-                val b = sorted[i + 1]
-                if (tNorm in a.t..b.t) {
-                    val span = (b.t - a.t).takeIf { it > 0.0 } ?: return b.values
-                    val frac = AmEasing.evaluate(a.easing, (tNorm - a.t) / span)
-                    val n = maxOf(a.values.size, b.values.size)
-                    return List(n) { idx ->
-                        val av = a.values.getOrElse(idx) { 0f }
-                        val bv = b.values.getOrElse(idx) { 0f }
-                        (av + (bv - av) * frac).toFloat()
-                    }
-                }
+            // Keyframes are sorted once at parse time; binary-search
+            // the segment instead of re-sorting on every sample.
+            if (tNorm <= keyframes.first().t) return keyframes.first().values
+            if (tNorm >= keyframes.last().t) return keyframes.last().values
+            var lo = 0
+            var hi = keyframes.size - 1
+            while (hi - lo > 1) {
+                val mid = (lo + hi) / 2
+                if (keyframes[mid].t <= tNorm) lo = mid else hi = mid
             }
-            return sorted.last().values
+            val a = keyframes[lo]
+            val b = keyframes[hi]
+            val span = (b.t - a.t).takeIf { it > 0.0 } ?: return b.values
+            val frac = AmEasing.evaluate(a.easing, (tNorm - a.t) / span)
+            val n = maxOf(a.values.size, b.values.size)
+            return List(n) { idx ->
+                val av = a.values.getOrElse(idx) { 0f }
+                val bv = b.values.getOrElse(idx) { 0f }
+                (av + (bv - av) * frac).toFloat()
+            }
+        }
+
+        /**
+         * Easing of the segment containing [tNorm] (declared on the
+         * last keyframe at or before it), or null when this property
+         * is not animating across that point.
+         */
+        fun easingForSegment(tNorm: Double): String? {
+            if (keyframes.size < 2) return null
+            if (tNorm < keyframes.first().t || tNorm >= keyframes.last().t) return null
+            return keyframes.lastOrNull { it.t <= tNorm + 1e-9 }?.easing
         }
 
         /** Easing declared on the keyframe exactly at [tNorm], if any. */
@@ -128,6 +145,7 @@ object AmSceneParser {
         val inTimeMs: Long? = null,
         val outTimeMs: Long? = null,
         val speed: Float = 1f,
+        val speedClamped: Boolean = false,
         val transform: AmTransform = AmTransform(),
         val fillColorArgb: Long? = null,
         val gradientStartArgb: Long? = null,
@@ -181,20 +199,22 @@ object AmSceneParser {
         // Refuse DOCTYPE entirely: legitimate scene files never carry
         // one, and this removes external entities (XXE) and entity
         // expansion ("billion laughs") in one move.
-        runCatching {
+        val doctypeDisallowed = runCatching {
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
-        }.onFailure {
-            // Parser does not support the feature: fall back to
-            // disabling every external-entity channel individually.
-            runCatching {
-                factory.setFeature("http://xml.org/sax/features/external-general-entities", false)
+        }.isSuccess
+        if (!doctypeDisallowed) {
+            // Fail closed: every external-entity channel must be
+            // disabled, otherwise do not parse at all.
+            val hardened = listOf(
+                "http://xml.org/sax/features/external-general-entities",
+                "http://xml.org/sax/features/external-parameter-entities",
+                "http://apache.org/xml/features/nonvalidating/load-external-dtd"
+            ).all { feature ->
+                runCatching { factory.setFeature(feature, false) }.isSuccess
             }
-            runCatching {
-                factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false)
-            }
-            runCatching {
-                factory.setFeature(
-                    "http://apache.org/xml/features/nonvalidating/load-external-dtd", false
+            if (!hardened) {
+                throw AmParseException(
+                    "This file could not be opened safely on this device."
                 )
             }
         }
@@ -236,7 +256,9 @@ object AmSceneParser {
                         parseMedia(child)?.let { media += it }
                     }
                 }
-                "bookmark" -> child.attrLong("t")?.let { if (it >= 0) bookmarks += it }
+                "bookmark" -> child.attrLong("t")?.let {
+                    if (it >= 0) bookmarks += it.coerceAtMost(MAX_TIME_MS)
+                }
                 "shape", "text", "audio", "embedScene" ->
                     layers += parseLayer(child, depth, layerCounter)
                 else -> {
@@ -250,7 +272,8 @@ object AmSceneParser {
             }
         }
         val maxLayerEnd = layers.maxOfOrNull { it.endMs } ?: 0L
-        val total = el.attrLong("totalTime")?.takeIf { it > 0 } ?: maxLayerEnd
+        val total = (el.attrLong("totalTime")?.takeIf { it > 0 } ?: maxLayerEnd)
+            .coerceAtMost(MAX_TIME_MS)
         return AmScene(
             title = el.getAttribute("title").takeIf { it.isNotBlank() },
             width = width,
@@ -273,7 +296,9 @@ object AmSceneParser {
             filename = el.getAttribute("filename").takeIf { it.isNotBlank() }
                 ?: el.getAttribute("title").takeIf { it.isNotBlank() },
             type = el.getAttribute("type").takeIf { it.isNotBlank() },
-            durationMs = durationUs?.let { if (it > 0) it / 1000L else null },
+            durationMs = durationUs?.let {
+                if (it > 0) (it / 1000L).coerceAtMost(MAX_TIME_MS) else null
+            },
             width = el.attrInt("width")?.takeIf { it > 0 },
             height = el.attrInt("height")?.takeIf { it > 0 }
         )
@@ -290,8 +315,8 @@ object AmSceneParser {
             "embedScene" -> AmLayerKind.EMBED
             else -> AmLayerKind.UNKNOWN
         }
-        val start = (el.attrLong("startTime") ?: 0L).coerceAtLeast(0L)
-        var end = el.attrLong("endTime") ?: start
+        val start = (el.attrLong("startTime") ?: 0L).coerceIn(0L, MAX_TIME_MS - 1)
+        var end = (el.attrLong("endTime") ?: start).coerceIn(0L, MAX_TIME_MS)
         if (end <= start) end = start + 1L
 
         var transform = AmTransform()
@@ -356,10 +381,15 @@ object AmSceneParser {
             fillVideo = el.getAttribute("fillVideo").takeIf { it.isNotBlank() },
             src = el.getAttribute("src").takeIf { it.isNotBlank() }
                 ?: el.getAttribute("uri").takeIf { it.isNotBlank() && kind == AmLayerKind.SHAPE },
-            inTimeMs = el.attrLong("inTime"),
-            outTimeMs = el.attrLong("outTime"),
+            inTimeMs = el.attrLong("inTime")?.coerceIn(0L, MAX_TIME_MS),
+            outTimeMs = el.attrLong("outTime")?.coerceIn(0L, MAX_TIME_MS),
             speed = (el.attrFloat("speed") ?: 1f).let {
-                if (it.isFinite() && it > 0f) it.coerceIn(0.05f, 20f) else 1f
+                // Match the playback sanitizer's range exactly, so
+                // trim windows sized here play at the same rate.
+                if (it.isFinite() && it > 0f) it.coerceIn(0.1f, 10f) else 1f
+            },
+            speedClamped = (el.attrFloat("speed") ?: 1f).let {
+                it.isFinite() && it > 0f && (it < 0.1f || it > 10f)
             },
             transform = transform,
             fillColorArgb = fillColor,
@@ -517,7 +547,11 @@ object AmEasing {
             "easeinout" -> if (t < 0.5) 2.0 * t * t else 1.0 - 2.0 * (1.0 - t) * (1.0 - t)
             "cubicbezier" -> {
                 val nums = parts.drop(1).mapNotNull { it.toDoubleOrNull() }
-                if (nums.size >= 4) cubicBezierY(t, nums[0], nums[1], nums[2], nums[3]) else t
+                if (nums.size >= 4) cubicBezierY(
+                        t,
+                        nums[0].coerceIn(0.0, 1.0), nums[1].coerceIn(-2.0, 2.0),
+                        nums[2].coerceIn(0.0, 1.0), nums[3].coerceIn(-2.0, 2.0)
+                    ) else t
             }
             else -> t
         }
@@ -531,7 +565,13 @@ object AmEasing {
         if (!parts.firstOrNull().equals("cubicBezier", ignoreCase = true)) return null
         val nums = parts.drop(1).mapNotNull { it.toDoubleOrNull() }
         if (nums.size < 4 || nums.any { !it.isFinite() }) return null
-        return doubleArrayOf(nums[0], nums[1], nums[2], nums[3])
+        // Clamp to a sane finite range: x must stay monotonic for
+        // the solver, and unbounded values would overflow to
+        // Infinity when stored as Float keyframe controls.
+        return doubleArrayOf(
+            nums[0].coerceIn(0.0, 1.0), nums[1].coerceIn(-2.0, 2.0),
+            nums[2].coerceIn(0.0, 1.0), nums[3].coerceIn(-2.0, 2.0)
+        )
     }
 
     private fun cubicBezierY(x: Double, x1: Double, y1: Double, x2: Double, y2: Double): Double {

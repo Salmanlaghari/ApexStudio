@@ -34,16 +34,24 @@ class AmImportStorage(context: Context) : AmProjectImporter.AmImportSink {
         "imported-projects/${UUID.randomUUID()}"
     )
 
+    /** Delete everything this import stored (failed/abandoned import). */
+    fun cleanup() {
+        runCatching { dir.deleteRecursively() }
+    }
+
     override fun storeMedia(fileName: String, input: InputStream): String? {
         val safeName = AmProjectImporter.sanitisedBasename(fileName) ?: return null
+        var targetFile: File? = null
         return runCatching {
             if (!dir.exists()) dir.mkdirs()
             var target = File(dir, safeName)
+            targetFile = target
             var counter = 1
             while (target.exists()) {
                 val stem = safeName.substringBeforeLast('.', safeName)
                 val ext = safeName.substringAfterLast('.', "")
                 target = File(dir, if (ext.isBlank()) "$stem-$counter" else "$stem-$counter.$ext")
+                targetFile = target
                 counter++
             }
             // Defence in depth: the final path must stay inside dir.
@@ -51,6 +59,8 @@ class AmImportStorage(context: Context) : AmProjectImporter.AmImportSink {
             FileOutputStream(target).use { out -> input.copyTo(out, 64 * 1024) }
             Uri.fromFile(target).toString()
         }.getOrElse { e ->
+            // Never leave a partial file behind.
+            runCatching { targetFile?.delete() }
             // Size-cap failures must abort the whole import, not be
             // swallowed as one missing file.
             if (e is AmProjectImporter.TooLargeException) throw e
@@ -112,10 +122,15 @@ class AmImportStorage(context: Context) : AmProjectImporter.AmImportSink {
                     else -> canvas.drawRect(rect, paint)
                 }
                 val target = File(dir, "shape-${UUID.randomUUID()}.png")
-                FileOutputStream(target).use { out ->
+                val encoded = FileOutputStream(target).use { out ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
                 }
-                Uri.fromFile(target).toString()
+                if (!encoded || target.length() == 0L) {
+                    target.delete()
+                    null
+                } else {
+                    Uri.fromFile(target).toString()
+                }
             } finally {
                 bitmap.recycle()
             }

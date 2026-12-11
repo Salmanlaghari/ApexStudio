@@ -55,7 +55,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 internal enum class WorkspaceCategory(val label: String) {
-    VISUAL("Visual"), VFX("VFX"), SPLIT("Split screen"), TIME("Actions"), TRANSITIONS("Transitions")
+    STACK("On this clip"), VISUAL("Visual"), VFX("VFX"), SPLIT("Split screen"),
+    TIME("Actions"), TRANSITIONS("Transitions")
 }
 
 private data class WorkspacePresetChoice(val id: String, val label: String, val description: String)
@@ -118,6 +119,10 @@ internal fun EffectWorkspacePanel(
     var heldEffectStart by remember { mutableStateOf<Long?>(null) }
     var beforeHold by remember { mutableStateOf<Pair<String?, WorkspaceRange>?>(null) }
     var visualId by remember { mutableStateOf<String?>(null) }
+    // Draft of the clip's effect stack ("Effects on this clip"). Hoisted here so
+    // switching tabs never loses it, and the Visual tab previews/applies on top
+    // of the same list — one stack, one commit boundary.
+    var stackDraft by remember(originalClip) { mutableStateOf(originalClip.workspaceEffects) }
     var intensity by remember(originalClip.id) { mutableFloatStateOf(1f) }
     var rendered by remember { mutableStateOf<RangeTimeRenderResult?>(null) }
     var timeOperation by remember { mutableStateOf<RangeTimeOperation?>(null) }
@@ -138,13 +143,13 @@ internal fun EffectWorkspacePanel(
         previewRange: WorkspaceRange = range,
         previewIntensity: Float = intensity
     ): MediaClip = id?.let { selectedId ->
-        originalClip.copy(workspaceEffects = originalClip.workspaceEffects + WorkspaceEffect(
+        originalClip.copy(workspaceEffects = stackDraft + WorkspaceEffect(
             id = selectedId,
             startMs = previewRange.startMs,
             endMs = previewRange.endMs,
             intensity = previewIntensity
         ))
-    } ?: originalClip
+    } ?: originalClip.copy(workspaceEffects = stackDraft)
 
     fun resetPreview() {
         vm.setPlaying(false)
@@ -153,6 +158,7 @@ internal fun EffectWorkspacePanel(
         heldEffectStart = null
         beforeHold = null
         range = WorkspaceRange.full(originalClip)
+        stackDraft = originalClip.workspaceEffects
         rendered = null
         timeOperation = null
         message = null
@@ -299,25 +305,29 @@ internal fun EffectWorkspacePanel(
     val galleryStartPx = ((292f + 10f) * context.resources.displayMetrics.density).toInt()
     val effectGalleryScroll = rememberScrollState(initial = galleryStartPx)
     val effectGalleryVerticalScroll = rememberScrollState()
+    val panelMaxHeight = if (category == WorkspaceCategory.STACK) 460.dp else 230.dp
     Surface(
         color = background,
         contentColor = foreground,
         shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(max = 230.dp).testTag("workspace-panel")
+        modifier = Modifier.fillMaxWidth().heightIn(max = panelMaxHeight).testTag("workspace-panel")
     ) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 230.dp).padding(horizontal = 12.dp, vertical = 4.dp)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = panelMaxHeight).padding(horizontal = 12.dp, vertical = 4.dp)) {
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val horizontalCardsFit = maxWidth >= 892.dp
             Column(Modifier.fillMaxSize()) {
             // The title stays pinned while compact card content scrolls vertically.
             Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(when (category) {
+                    WorkspaceCategory.STACK -> "Effects on this clip"
                     WorkspaceCategory.TIME -> "Motion actions"
                     WorkspaceCategory.TRANSITIONS -> "Transitions"
                     else -> "Effects · ${WorkspaceEffectPresets.all.size}"
                 },
                     fontSize = 16.sp, modifier = Modifier.weight(1f))
                 Text(when (category) {
+                    WorkspaceCategory.STACK ->
+                        "${stackDraft.count { it.enabled }} on · ${stackDraft.size} in the list"
                     WorkspaceCategory.TIME -> "Render & apply"
                     WorkspaceCategory.TRANSITIONS -> "Real timeline/export transitions"
                     else -> "100+ real looks · preview + export"
@@ -325,7 +335,49 @@ internal fun EffectWorkspacePanel(
                     fontSize = 11.sp, color = EditorPalette.TextSecondary)
             }
 
-            FlowRow(
+            if (category == WorkspaceCategory.STACK) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    WorkspaceCategory.entries.forEach { item ->
+                        FilterChip(
+                            selected = category == item,
+                            onClick = { if (!busy) category = item },
+                            label = { Text(when (item) {
+                                WorkspaceCategory.STACK -> "On this clip (${stackDraft.size})"
+                                WorkspaceCategory.VISUAL -> "Visual ${visualPresets.size}"
+                                WorkspaceCategory.VFX -> "VFX 5"
+                                WorkspaceCategory.SPLIT -> "Split screen"
+                                WorkspaceCategory.TIME -> "Actions"
+                                WorkspaceCategory.TRANSITIONS -> "Transition preview"
+                            }, color = foreground, fontSize = 10.sp, maxLines = 1) },
+                            modifier = Modifier.testTag("workspace-category-${item.name}")
+                        )
+                    }
+                }
+                EffectStackPanel(
+                    originalClip = originalClip,
+                    draft = stackDraft,
+                    targetReason = targetReason,
+                    onDraftChange = { next ->
+                        stackDraft = next
+                        visualId = null
+                        onPreviewClip(originalClip.copy(workspaceEffects = next))
+                    },
+                    onApply = {
+                        vm.setPlaying(false)
+                        val applied = vm.applyWorkspaceEffects(projectId, originalClip, stackDraft)
+                        if (applied) onDismiss()
+                        applied
+                    },
+                    onCancel = {
+                        stackDraft = originalClip.workspaceEffects
+                        onPreviewClip(originalClip)
+                        onDismiss()
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            } else FlowRow(
                 Modifier.weight(1f).fillMaxWidth().then(
                     if (horizontalCardsFit) Modifier.horizontalScroll(effectGalleryScroll)
                     else Modifier.verticalScroll(effectGalleryVerticalScroll)
@@ -420,6 +472,7 @@ internal fun EffectWorkspacePanel(
                         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                             WorkspaceCategory.entries.forEach { item ->
                                 val categoryLabel = when (item) {
+                                    WorkspaceCategory.STACK -> "On this clip (${stackDraft.size})"
                                     WorkspaceCategory.VISUAL -> "Visual ${visualPresets.size}"
                                     WorkspaceCategory.VFX -> "VFX 5"
                     WorkspaceCategory.SPLIT -> "Split screen"
@@ -428,13 +481,24 @@ internal fun EffectWorkspacePanel(
                                 }
                                 FilterChip(
                                     selected = category == item,
-                                    onClick = { if (!busy) category = item },
+                                    onClick = {
+                                        if (!busy) {
+                                            category = item
+                                            if (item == WorkspaceCategory.STACK) {
+                                                // Show the stack itself, not a Visual-tab draft on top of it.
+                                                visualId = null
+                                                onPreviewClip(originalClip.copy(workspaceEffects = stackDraft))
+                                            }
+                                        }
+                                    },
                                     label = { Text(categoryLabel, color = foreground, fontSize = 10.sp, maxLines = 1) },
                                     modifier = Modifier.testTag("workspace-category-${item.name}")
                                 )
                             }
                         }
-                        when (category) {
+                            when (category) {
+                            // STACK renders its own panel above; unreachable here.
+                            WorkspaceCategory.STACK -> {}
                             WorkspaceCategory.VISUAL -> LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(82.dp)) {
                                 items(visualPresets, key = { it.id }) { preset ->
                                     WorkspacePresetCard(preset.label, preset.description, visualId == preset.id, !busy,
@@ -522,6 +586,7 @@ internal fun EffectWorkspacePanel(
                             )
                         }
                         Text(message ?: when (category) {
+                            WorkspaceCategory.STACK -> "Effects on this clip apply top to bottom."
                             WorkspaceCategory.TIME -> "Local render: plain single-video projects ≤60s; range ≤10s. Reverse ≤5s / 720p / 150 frames."
                             WorkspaceCategory.SPLIT -> "Repeats the same source in side-by-side tiles; not multi-camera composition."
                             WorkspaceCategory.VFX -> "Source-video GLSL processing with the same range, strength and renderer in preview and export. Not generated media."
@@ -536,6 +601,8 @@ internal fun EffectWorkspacePanel(
             }
 
             // Cancel and Apply remain pinned while compact cards scroll vertically.
+            // The stack panel carries its own pinned row instead.
+            if (category != WorkspaceCategory.STACK) {
             targetReason?.let { Text(it, color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
                 ?: editorState.playerError?.let { Text("Playback error: $it. Apply is blocked until playback recovers.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
                 ?: editorState.previewOnlyError?.let { Text("$it. Apply still saves the effect for export.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
@@ -555,6 +622,7 @@ internal fun EffectWorkspacePanel(
                     } else vm.applyWorkspaceEffects(projectId, originalClip, visualPreview().workspaceEffects)
                     if (applied) onDismiss() else if (message == null) message = "The project changed. Close this workspace and select the video again."
                 }, modifier = Modifier.testTag("workspace-apply")) { Text("Apply") }
+            }
             }
         }
     }

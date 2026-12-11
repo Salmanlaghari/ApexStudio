@@ -4790,12 +4790,15 @@ private fun TimelineVideoTrack(
                                     Box(
                                         Modifier.offset(x = maxWidth * left, y = maxHeight - (14 + row * 12).dp)
                                             .width(bandWidth).height(11.dp).clip(RoundedCornerShape(3.dp))
-                                            .background(tint.copy(alpha = 0.93f))
+                                            // A switched-off stack effect stays visible but dimmed,
+                                            // so the timeline never promises a look that will not render.
+                                            .background(tint.copy(alpha = if (effect.enabled) 0.93f else 0.35f))
                                             .border(0.5.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(3.dp)),
                                         contentAlignment = Alignment.CenterStart
                                     ) {
                                         Text(
-                                            WorkspaceEffectPresets.label(effect.id),
+                                            WorkspaceEffectPresets.label(effect.id) +
+                                                if (effect.enabled) "" else " (off)",
                                             color = Color(0xFF10141B), fontSize = 7.sp, fontWeight = FontWeight.Bold,
                                             maxLines = 1, overflow = TextOverflow.Clip,
                                             modifier = Modifier.padding(horizontal = 3.dp)

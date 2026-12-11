@@ -1,0 +1,111 @@
+package com.apexstudio.app.domain.model
+
+/**
+ * The per-clip effect stack shown to the user as "Effects on this clip".
+ *
+ * A clip's [MediaClip.workspaceEffects] list IS the stack: effects render
+ * top to bottom (list order) through the one canonical preview/export
+ * renderer (`WorkspaceEffectGlEffect.createEffects`), so reordering the
+ * list reorders the render in both places — there is no preview-only path.
+ * This file only adds the plain-language catalog and the pure list
+ * operations the stack panel needs; it does not add a second effect model.
+ *
+ * Scope, honestly: the stack covers every effect the shared renderer can
+ * apply to one clip (fun effects, glow/glitch effects and colour looks).
+ * The whole-video FX tool, body effects and the colour grade panel are
+ * separate tools and are not stack rows yet.
+ */
+object EffectStack {
+    /** Same cap the apply boundary and export preflight already enforce. */
+    const val MAX_EFFECTS_PER_CLIP = 16
+
+    /** One pickable effect, explained in one plain line. */
+    data class CatalogEntry(
+        val id: String,
+        val label: String,
+        val description: String,
+        val group: String
+    )
+
+    const val GROUP_FUN = "Fun effects"
+    const val GROUP_GLOW = "Glow & glitch"
+    const val GROUP_COLOUR = "Colour looks"
+
+    val catalog: List<CatalogEntry> = listOf(
+        entry(WorkspaceEffectPresets.MONO, GROUP_FUN, "Turns the clip black and white"),
+        entry(WorkspaceEffectPresets.WARM, GROUP_FUN, "Adds a warm, sunny colour"),
+        entry(WorkspaceEffectPresets.PIXELATE, GROUP_FUN, "Makes the picture blocky, like big pixels"),
+        entry(WorkspaceEffectPresets.CARTOON, GROUP_FUN, "Flat colours with drawn outlines, like a cartoon"),
+        entry(WorkspaceEffectPresets.BUBBLE, GROUP_FUN, "Floating glass bubbles over the picture"),
+        entry(WorkspaceEffectPresets.HEARTS, GROUP_FUN, "Floating hearts over the picture"),
+        entry(WorkspaceEffectPresets.HEARTBEAT, GROUP_FUN, "A gentle pulse, like a heartbeat"),
+        entry(WorkspaceEffectPresets.ICE, GROUP_FUN, "Cold, frosty blue tint"),
+        entry(WorkspaceEffectPresets.SPLIT_2, GROUP_FUN, "Shows the same clip in 2 tiles side by side"),
+        entry(WorkspaceEffectPresets.SPLIT_3, GROUP_FUN, "Shows the same clip in 3 tiles side by side"),
+        entry(WorkspaceEffectPresets.VFX_CHROMATIC_SPLIT, GROUP_GLOW, "Splits colours apart at the edges"),
+        entry(WorkspaceEffectPresets.VFX_SCAN_GLITCH, GROUP_GLOW, "Broken-screen glitch lines"),
+        entry(WorkspaceEffectPresets.VFX_LIGHT_LEAK, GROUP_GLOW, "Soft light spilling in, like an old camera"),
+        entry(WorkspaceEffectPresets.VFX_VIGNETTE, GROUP_GLOW, "Darkens the corners so the centre stands out"),
+        entry(WorkspaceEffectPresets.VFX_EDGE_GLOW, GROUP_GLOW, "Glowing outlines around shapes")
+    ) + WorkspaceFilterPresets.all.map {
+        CatalogEntry(it.id, it.label, it.description, GROUP_COLOUR)
+    }
+
+    private fun entry(id: String, group: String, description: String) =
+        CatalogEntry(id, WorkspaceEffectPresets.label(id), description, group)
+
+    fun catalogEntry(id: String): CatalogEntry? = catalog.firstOrNull { it.id == id }
+
+    /** Plain one-line explanation for a stack row; never empty. */
+    fun describe(id: String): String =
+        catalogEntry(id)?.description ?: "Effect on this clip"
+
+    fun canAdd(stack: List<WorkspaceEffect>): Boolean = stack.size < MAX_EFFECTS_PER_CLIP
+
+    /**
+     * Append [id] as a new bottom row covering [startMs]..[endMs].
+     * Returns the stack unchanged when full or when [id] is not a real
+     * stackable effect, so the UI can never build an unrenderable row.
+     */
+    fun added(
+        stack: List<WorkspaceEffect>,
+        id: String,
+        startMs: Long,
+        endMs: Long
+    ): List<WorkspaceEffect> {
+        if (!canAdd(stack) || id !in WorkspaceEffectPresets.all || endMs <= startMs) return stack
+        return stack + WorkspaceEffect(id = id, startMs = startMs, endMs = endMs)
+    }
+
+    fun removedAt(stack: List<WorkspaceEffect>, index: Int): List<WorkspaceEffect> =
+        if (index in stack.indices) stack.filterIndexed { i, _ -> i != index } else stack
+
+    /** Move the row at [from] to [to]; out-of-range moves change nothing. */
+    fun moved(stack: List<WorkspaceEffect>, from: Int, to: Int): List<WorkspaceEffect> {
+        if (from !in stack.indices || to !in stack.indices || from == to) return stack
+        val next = stack.toMutableList()
+        next.add(to, next.removeAt(from))
+        return next
+    }
+
+    fun withEnabled(
+        stack: List<WorkspaceEffect>,
+        index: Int,
+        enabled: Boolean
+    ): List<WorkspaceEffect> =
+        if (index in stack.indices) {
+            stack.mapIndexed { i, effect -> if (i == index) effect.copy(enabled = enabled) else effect }
+        } else stack
+
+    /** Strength 0..1; non-finite input keeps the previous strength. */
+    fun withIntensity(
+        stack: List<WorkspaceEffect>,
+        index: Int,
+        intensity: Float
+    ): List<WorkspaceEffect> {
+        if (index !in stack.indices || !intensity.isFinite()) return stack
+        return stack.mapIndexed { i, effect ->
+            if (i == index) effect.copy(intensity = intensity.coerceIn(0f, 1f)) else effect
+        }
+    }
+}

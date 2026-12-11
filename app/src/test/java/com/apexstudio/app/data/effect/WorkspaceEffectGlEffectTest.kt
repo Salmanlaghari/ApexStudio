@@ -107,4 +107,23 @@ class WorkspaceEffectGlEffectTest {
         listOf("uniform vec3 uGain", "uniform vec3 uOffset", "uniform vec3 uTone", "uKind < 22.5", "uKind < 27.5")
             .forEach { assertTrue("Missing shader support: $it", shader.contains(it)) }
     }
+
+    @Test
+    fun switchedOffStackEffectNeverActivatesAndExportDropsItsSlot() {
+        val on = WorkspaceEffect(WorkspaceEffectPresets.MONO, 0L, 1_000L)
+        val off = on.copy(enabled = false)
+        assertTrue(on.isActiveAtSourceTime(500L))
+        assertFalse(off.isActiveAtSourceTime(500L))
+        // Export route: the off effect produces no shader stage at all.
+        assertEquals(1, WorkspaceEffectGlEffect.createEffects(listOf(on, off)).size)
+        // Preview route keeps a silent slot so live switch flips stay index-aligned;
+        // the shader gates it off via isActiveAtSourceTime above.
+        assertEquals(
+            2,
+            WorkspaceEffectGlEffect.createEffects(listOf(on, off), includeInactiveSlots = true).size
+        )
+        // Order is render order: the factory preserves stack order exactly.
+        val warm = WorkspaceEffect(WorkspaceEffectPresets.WARM, 0L, 1_000L)
+        assertEquals(2, WorkspaceEffectGlEffect.createEffects(listOf(warm, on)).size)
+    }
 }

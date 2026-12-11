@@ -286,6 +286,16 @@ fun FxPanel(
                 }
             }
         }
+        // One-line plain explanation of the chosen category.
+        EffectCategory.values().firstOrNull { it.name == activeCategory }?.let { category ->
+            Text(
+                category.description,
+                color = ApexPalette.TextTertiary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 6.dp)
+                    .testTag("fx-category-description")
+            )
+        }
         Spacer(Modifier.height(10.dp))
 
         val displayedPresets = remember(activeCategory) {

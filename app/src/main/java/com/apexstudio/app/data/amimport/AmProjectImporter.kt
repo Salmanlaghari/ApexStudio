@@ -1,6 +1,5 @@
 package com.apexstudio.app.data.amimport
 
-import com.apexstudio.app.data.amimport.AmSceneParser.AmAnimProp
 import com.apexstudio.app.data.amimport.AmSceneParser.AmEffect
 import com.apexstudio.app.data.amimport.AmSceneParser.AmLayer
 import com.apexstudio.app.data.amimport.AmSceneParser.AmLayerKind

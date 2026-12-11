@@ -84,9 +84,6 @@ internal enum class HomeToolAction {
     /** Opens the .apexproj file importer. */
     IMPORT_PROJECT,
 
-    /** Opens the importer for project files from another editor (.alight / .xml). */
-    IMPORT_AM_PROJECT,
-
     /**
      * Opens the editor on the latest saved video project (or a freshly
      * picked video when none exists) with [HomeTool.entryWorkspace] active,
@@ -138,7 +135,6 @@ internal val HOME_TOOLS: List<HomeTool> = listOf(
     HomeTool("beauty", "Beauty", HomeToolAction.EDITOR_TOOL, "beauty"),
     HomeTool("text-styles", "Text Styles", HomeToolAction.EDITOR_TOOL, "text-styles"),
     HomeTool("import", "Import Project", HomeToolAction.IMPORT_PROJECT),
-    HomeTool("import-am", "Import Alight Project", HomeToolAction.IMPORT_AM_PROJECT),
     HomeTool("packs", "Content Packs", HomeToolAction.PACKS)
 )
 
@@ -153,7 +149,7 @@ private fun homeToolIcon(toolId: String): ImageVector = when (toolId) {
     "voiceover" -> Icons.Default.RecordVoiceOver
     "beauty" -> Icons.Default.FaceRetouchingNatural
     "text-styles" -> Icons.Default.TextFields
-    "import", "import-am" -> Icons.Default.UploadFile
+    "import" -> Icons.Default.UploadFile
     else -> Icons.Default.Extension
 }
 
@@ -170,7 +166,6 @@ private fun homeToolColors(toolId: String): Pair<Color, Color> = when (toolId) {
     "beauty" -> Color(0xFFFFE4EC) to Color(0xFFAD1457)
     "text-styles" -> Color(0xFFECEFF7) to Color(0xFF37474F)
     "import" -> Color(0xFFE3F2FD) to Color(0xFF1565C0)
-    "import-am" -> Color(0xFFE0F2F1) to Color(0xFF00695C)
     else -> Color(0xFFF1EAFE) to Color(0xFF512DA8)
 }
 

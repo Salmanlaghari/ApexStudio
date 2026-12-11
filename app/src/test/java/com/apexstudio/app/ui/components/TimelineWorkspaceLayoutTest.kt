@@ -609,15 +609,20 @@ class TimelineWorkspaceLayoutTest {
                 })
         }
         composeRule.waitForIdle()
+        // CapCut stack: the frontmost overlay row (V5) pins above the
+        // main strip and is visible without scrolling; overflow layers
+        // scroll into view below it.
+        val rail = composeRule.onNodeWithContentDescription("V5 overlay").fetchSemanticsNode().boundsInRoot
+        val chip = composeRule.onNodeWithTag("timeline-overlay-clip-overlay-4", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("Pinned frontmost overlay must be visible", chip.height > 0f)
+        assertTrue("Lane identity follows its clip: rail=$rail chip=$chip", kotlin.math.abs(rail.center.y - chip.center.y) < 12f * composeRule.density.density)
         composeRule.runOnIdle {
             assertTrue("Compact timeline must retain a vertical scroll range", vertical.maxValue > 0)
             vertical.dispatchRawDelta(vertical.maxValue.toFloat())
         }
         composeRule.waitForIdle()
-        val rail = composeRule.onNodeWithContentDescription("V5 overlay").fetchSemanticsNode().boundsInRoot
-        val chip = composeRule.onNodeWithTag("timeline-overlay-clip-overlay-4", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue("Supporting clip must be visible after vertical scroll", chip.height > 0f)
-        assertTrue("Lane identity must follow compact scrolling: rail=$rail chip=$chip", kotlin.math.abs(rail.center.y - chip.center.y) < 12f * composeRule.density.density)
+        val overflowChip = composeRule.onNodeWithTag("timeline-overlay-clip-overlay-2", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue("Overflow overlay lane must scroll into view", overflowChip.height > 0f)
     }
 
 }

@@ -1813,6 +1813,14 @@ fun VideoTimeline(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(overlayLayerHeight)
+                                        // Ordinary swipe on the overlay
+                                        // row pans the timeline (like V1);
+                                        // long-press drag moves the clip.
+                                        .scrollable(
+                                            state = scrollState,
+                                            orientation = Orientation.Horizontal,
+                                            reverseDirection = true
+                                        )
                                         .semantics {
                                             contentDescription = "Overlay lane V${layer + 1}"
                                         }
@@ -4319,7 +4327,11 @@ private fun TimelineTextLane(
                     markerTagPrefix = "text-${textOverlay.id}",
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(22.dp)
+                        // With a mask, the mask diamonds ride a
+                        // sub-lane at the row bottom; keep this strip
+                        // at its original 16dp so the two diamond rows
+                        // never overlap and steal each other's drags.
+                        .height(if (textOverlay.mask != null) 16.dp else 22.dp)
                         .align(Alignment.TopStart)
                         .testTag("timeline-keyframe-layer-text-markers-${textOverlay.id}")
                 )

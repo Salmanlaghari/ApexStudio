@@ -60,9 +60,9 @@ class ColorBlockedLayoutTest {
             it._state.value = EditorState(project = project, selectedClipId = overlay.id)
         }
         val blocker = requireNotNull(projectVisualScopeUnsupportedReason(vm.state.value))
-        assertTrue(blocker.contains("nothing is skipped"))
-        assertTrue(blocker.contains("explicitly hide/remove PiP"))
-        assertFalse(blocker.contains("Use selected-clip export to keep"))
+        assertTrue(blocker.contains("instead of leaving them out"))
+        assertTrue(blocker.contains("Hide or remove the overlays"))
+        assertFalse(blocker.contains("selected-clip"))
         compose.setContent {
             Column(Modifier.requiredSize(375.dp, 430.dp)) {
                 ColorStudioScreen("p", {}, {}, vm = vm, embedded = true)
@@ -72,7 +72,7 @@ class ColorBlockedLayoutTest {
         val mode = compose.onNodeWithText("Project-wide video grade").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Body starts below the fixed header", close.bottom <= mode.top)
         compose.onNodeWithText("Apply & preview").assertIsDisplayed()
-        compose.onNodeWithText("Apply & preview saves the grade and returns to Edit for live video preview", substring = true)
+        compose.onNodeWithText("Apply saves this colour look for all videos on the main timeline", substring = true)
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithContentDescription("Drag to compare before and after").assertDoesNotExist()
         compose.runOnIdle {

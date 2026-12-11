@@ -38,7 +38,7 @@ class ColorStudioVisualRenderTest {
         vm._state.value = EditorState(project = Project("fixture", "Host only", 5_000L, clips = listOf(clip)), selectedClipId = clip.id)
         compose.setContent { ColorStudioScreen("fixture", {}, {}, vm = vm, embedded = true) }
 
-        compose.onNodeWithText("Paused source-frame preview.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Paused preview.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Apply & preview saves the grade and returns to Edit for live video preview", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Export when finished.", substring = true).assertIsDisplayed()
     }

@@ -207,7 +207,7 @@ class EffectWorkspacePanelTest {
         }
         choosePreset("Monochrome")
         compose.runOnIdle { vm._state.value = vm.state.value.copy(previewOnlyError = "Transition preview unavailable") }
-        compose.onNodeWithText("Apply still saves the effect for export", substring = true).assertExists()
+        compose.onNodeWithText("Transition preview unavailable", substring = true).assertExists()
         compose.onNodeWithText("Apply").assertIsEnabled().performClick()
         compose.runOnIdle {
             val savedProject = vm.state.value.project!!
@@ -248,7 +248,7 @@ class EffectWorkspacePanelTest {
         }
         compose.runOnIdle { vm._state.value = vm.state.value.copy(playerError = "Source decoder failed") }
         choosePreset("Monochrome")
-        compose.onNodeWithText("Playback error:", substring = true).assertExists()
+        compose.onNodeWithText("Preview isn't playing, so Apply is paused", substring = true).assertExists()
         compose.onNodeWithTag("workspace-apply").assertIsNotEnabled()
         compose.runOnIdle { assertEquals("Source decoder failed", vm.state.value.playerError) }
     }

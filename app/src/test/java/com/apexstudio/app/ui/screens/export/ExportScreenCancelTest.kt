@@ -65,7 +65,7 @@ class ExportScreenCancelTest {
     @Test fun absentBackendDoesNotOfferAnEnabledVideoExportAction() {
         val vm = EditorViewModel()
         compose.setContent { ExportScreen(projectId = "p", onBack = {}, onExport = {}, vm = vm) }
-        compose.onAllNodesWithText("Export engine unavailable")[0].assertIsNotEnabled()
+        compose.onAllNodesWithText("Export isn't ready yet")[0].assertIsNotEnabled()
         compose.onNodeWithContentDescription("Export").assertDoesNotExist()
     }
 
@@ -77,7 +77,7 @@ class ExportScreenCancelTest {
             vm._state.value = vm.state.value.copy(project = null, selectedClipId = null)
             vm._export.value = vm.export.value.copy(isExportEngineReady = true)
         }
-        compose.onNodeWithText("Select a project clip to export").assertIsNotEnabled()
+        compose.onNodeWithText("Select a clip to export").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Export").assertDoesNotExist()
     }
 

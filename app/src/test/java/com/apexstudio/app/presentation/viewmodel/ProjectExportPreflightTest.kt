@@ -147,7 +147,7 @@ class ProjectExportPreflightTest {
         val reason = wholeProjectExportUnsupportedReason(
             withMultiClipLane, AudioStudioState(), ExportSettings()
         )
-        assertTrue(reason, reason!!.contains("multiple clips in audio lane"))
+        assertTrue(reason, reason!!.contains("One sound row has several clips"))
 
         val singleClipLane = lane.copy(clips = listOf(first))
         val supportedSingleClip = withMultiClipLane.copy(project = project.copy(

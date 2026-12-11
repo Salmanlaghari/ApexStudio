@@ -14,6 +14,11 @@ import java.io.InputStreamReader
 object CubeLutParser {
     private const val TAG = "CubeLutParser"
 
+    // Hoisted: compiling this per data line meant ~4,900 Pattern compiles
+    // per 17^3 LUT (x110 presets in the thumbnail gallery) — pure allocation
+    // churn that OOM'd the unit-test JVM (Pattern.java in the stack trace).
+    private val WHITESPACE = Regex("\\s+")
+
     fun parse(reader: BufferedReader): FloatArray? {
         var size = 0
         val data = ArrayList<Float>(3 * 17 * 17 * 17)
@@ -25,7 +30,7 @@ object CubeLutParser {
                     size = trimmed.substringAfter("LUT_3D_SIZE").trim().toIntOrNull() ?: 0
                     continue
                 }
-                val parts = trimmed.split(Regex("\\s+"))
+                val parts = trimmed.split(WHITESPACE)
                 if (parts.size >= 3) {
                     val r = parts[0].toFloatOrNull()
                     val g = parts[1].toFloatOrNull()

@@ -596,8 +596,39 @@ private fun EditorScreenContent(
                     vm.recordPreviewFrameRendered(player.currentMediaItem?.mediaId)
                 }
                 override fun onPlayerError(error: PlaybackException) {
-                    val errorMsg = error.localizedMessage ?: error.errorCodeName
+                    // Frame-processing failures (the GL grade/effect
+                    // chain) must not surface as a raw "Unexpected
+                    // runtime error" dead preview (Prince, 11 Dec 2026,
+                    // Auto enhance). Fall back to the plain video with
+                    // a plain-language notice: edits stay saved and
+                    // still render in the exported video, and Retry
+                    // re-installs the full chain.
+                    val frameProcessingFailure =
+                        error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED ||
+                            error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED
+                    val errorMsg = if (frameProcessingFailure) {
+                        "This effect couldn't be shown in preview on this phone. " +
+                            "Your edits are saved and will be in the exported video."
+                    } else {
+                        error.localizedMessage ?: error.errorCodeName
+                    }
                     Log.e("EditorScreen", "ExoPlayer playback warning: $errorMsg", error)
+                    if (frameProcessingFailure) {
+                        val clipId = player.currentMediaItem?.mediaId
+                        if (clipId != null) {
+                            vm.setPreviewRawFallbackSourceId(clipId)
+                            vm.setPreviewOnlyError(errorMsg)
+                            try {
+                                player.setVideoEffects(emptyList())
+                                player.prepare()
+                                if (vm.state.value.isPlaying) player.play()
+                            } catch (ex: Exception) {
+                                Log.e("EditorScreen", "Raw preview fallback failed: ${ex.message}")
+                                vm.setPlayerError(errorMsg)
+                            }
+                            return
+                        }
+                    }
                     vm.setPlayerError(errorMsg)
                     if (workspacePreviewActive) {
                         vm.setPlaying(false)
@@ -860,6 +891,24 @@ private fun EditorScreenContent(
     }
     val effectiveAdjustmentsCompareMode =
         state.adjustmentsCompareMode && megaPreviewOnMain?.preset?.grade == null
+    // Live grade values for the preview GL chain (Prince, 11 Dec 2026:
+    // "yeh dono feature kaam nahi kar rahe" — Colour Adjust sliders and
+    // Auto enhance). The matrix/shader stages read this ref every frame,
+    // so dragging a slider only changes uniforms. Previously the whole
+    // effect list was rebuilt (and reinstalled via setVideoEffects) on
+    // EVERY slider tick: on mid-range hardware the GL pipeline never
+    // settled, the picture looked unchanged while playing, and the
+    // churn could kill the preview with a frame-processing error when
+    // Auto enhance flipped the shader stage on. Same AtomicReference
+    // pattern as previewGpuFilterIntensity above.
+    val liveAdjustments = remember {
+        java.util.concurrent.atomic.AtomicReference(effectiveAdjustments)
+    }
+    SideEffect { liveAdjustments.set(effectiveAdjustments) }
+    // Structural shape of the grade chain: the effect list only needs a
+    // rebuild when a stage appears/disappears, not when values move.
+    val adjustmentsStageActive = !effectiveAdjustments.isDefault
+    val adjustmentsShaderStageActive = effectiveAdjustments.hasNonMatrixAdjustments
     val effectiveFxId = megaPreview?.preset?.fxId ?: state.activeFxId
     val effectiveFxIntensity = megaPreview?.preset?.fxId
         ?.let { megaPreview.preset.fxIntensity } ?: state.fxIntensity
@@ -1001,7 +1050,8 @@ private fun EditorScreenContent(
         state.gpuFilterCompareMode,
         state.lutCompareMode,
         globalFxBinding,
-        effectiveAdjustments,
+        adjustmentsStageActive,
+        adjustmentsShaderStageActive,
         effectiveAdjustmentsCompareMode,
         selectedKeyframes,
         sharedPreviewClip,
@@ -1076,13 +1126,27 @@ private fun EditorScreenContent(
                     )
                 )
             }
-            if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode && !effectiveAdjustments.isDefault) {
-                val adjustMatrix = com.apexstudio.app.data.filter.FilterColorMatrix.getCombinedMatrix(
-                    filterId = null,
-                    intensity = 0f,
-                    adjustments = effectiveAdjustments
-                )
-                add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(adjustMatrix))
+            if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode && adjustmentsStageActive) {
+                // Live matrix: recomputed from the latest slider values
+                // each frame (cached by adjustments instance), so the
+                // grade moves with the slider instead of reinstalling
+                // the whole GL chain per tick.
+                var cachedFor: com.apexstudio.app.domain.model.VideoAdjustments? = null
+                var cachedMatrix: FloatArray? = null
+                add(com.apexstudio.app.data.filter.ColorMatrixGlEffect {
+                    val current = liveAdjustments.get()
+                    if (current !== cachedFor) {
+                        cachedFor = current
+                        cachedMatrix = com.apexstudio.app.data.filter.FilterColorMatrix
+                            .getCombinedMatrix(
+                                filterId = null,
+                                intensity = 0f,
+                                adjustments = current
+                            )
+                    }
+                    cachedMatrix ?: com.apexstudio.app.data.filter.FilterColorMatrix
+                        .getCombinedMatrix(filterId = null, intensity = 0f, adjustments = current)
+                })
             }
             // Video Adjustments v2: the non-matrix adjustments
             // (highlights/shadows/sharpness/fade/vignette/grain/lightness/
@@ -1090,29 +1154,31 @@ private fun EditorScreenContent(
             // as a color matrix, so they run in the live GL shader below.
             // Base = all-default VideoAdjustments so the matrix-covered
             // knobs don't double-apply; only the v2 providers are live.
-            if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode) run {
-                val v2 = effectiveAdjustments
-                if (v2.hasNonMatrixAdjustments) {
-                    add(
-                        com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
-                            adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
-                            highlightsProvider = { effectiveAdjustments.highlights },
-                            shadowsProvider = { effectiveAdjustments.shadows },
-                            sharpnessProvider = { effectiveAdjustments.sharpness },
-                            fadeProvider = { effectiveAdjustments.fade },
-                            vignetteProvider = { effectiveAdjustments.vignette },
-                            grainProvider = { effectiveAdjustments.grain },
-                            lightnessProvider = { effectiveAdjustments.lightness },
-                            whitesProvider = { effectiveAdjustments.whites },
-                            blacksProvider = { effectiveAdjustments.blacks },
-                            hueProvider = { effectiveAdjustments.hue },
-                            vibranceProvider = { effectiveAdjustments.vibrance },
-                            clarityProvider = { effectiveAdjustments.clarity },
-                            denoiseProvider = { effectiveAdjustments.denoise },
-                            selectiveHslProvider = { effectiveAdjustments.selectiveHsl }
-                        )
+            if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode &&
+                adjustmentsShaderStageActive
+            ) {
+                // Providers read the live ref, never a captured snapshot:
+                // a snapshot froze the shader stage at rebuild time and
+                // forced a chain reinstall for every slider move.
+                add(
+                    com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
+                        adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
+                        highlightsProvider = { liveAdjustments.get().highlights },
+                        shadowsProvider = { liveAdjustments.get().shadows },
+                        sharpnessProvider = { liveAdjustments.get().sharpness },
+                        fadeProvider = { liveAdjustments.get().fade },
+                        vignetteProvider = { liveAdjustments.get().vignette },
+                        grainProvider = { liveAdjustments.get().grain },
+                        lightnessProvider = { liveAdjustments.get().lightness },
+                        whitesProvider = { liveAdjustments.get().whites },
+                        blacksProvider = { liveAdjustments.get().blacks },
+                        hueProvider = { liveAdjustments.get().hue },
+                        vibranceProvider = { liveAdjustments.get().vibrance },
+                        clarityProvider = { liveAdjustments.get().clarity },
+                        denoiseProvider = { liveAdjustments.get().denoise },
+                        selectiveHslProvider = { liveAdjustments.get().selectiveHsl }
                     )
-                }
+                )
             }
             globalFxBinding?.createEffect()?.let(::add)
             addAll(projectColorEffects)
@@ -1263,7 +1329,8 @@ private fun EditorScreenContent(
         globalFxBinding,
         transitionProjectColorEffectsByClipId,
         state.filterIntensity,
-        effectiveAdjustments,
+        adjustmentsStageActive,
+        adjustmentsShaderStageActive,
         effectiveAdjustmentsCompareMode,
         state.gpuFilterCompareMode,
         state.lutCompareMode
@@ -1349,28 +1416,43 @@ private fun EditorScreenContent(
                         }
                     ))
                 }
-                if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode && !effectiveAdjustments.isDefault) {
-                    val matrix = com.apexstudio.app.data.filter.FilterColorMatrix.getCombinedMatrix(
-                        filterId = null, intensity = 0f, adjustments = effectiveAdjustments
-                    )
-                    add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(matrix))
-                    if (effectiveAdjustments.hasNonMatrixAdjustments) {
+                if (!state.lutCompareMode && !effectiveAdjustmentsCompareMode && adjustmentsStageActive) {
+                    // Same live-value pattern as the main preview: the
+                    // transition composition is expensive to rebuild,
+                    // so slider moves only change uniforms.
+                    var cachedFor: com.apexstudio.app.domain.model.VideoAdjustments? = null
+                    var cachedMatrix: FloatArray? = null
+                    add(com.apexstudio.app.data.filter.ColorMatrixGlEffect {
+                        val current = liveAdjustments.get()
+                        if (current !== cachedFor) {
+                            cachedFor = current
+                            cachedMatrix = com.apexstudio.app.data.filter.FilterColorMatrix
+                                .getCombinedMatrix(
+                                    filterId = null, intensity = 0f, adjustments = current
+                                )
+                        }
+                        cachedMatrix ?: com.apexstudio.app.data.filter.FilterColorMatrix
+                            .getCombinedMatrix(
+                                filterId = null, intensity = 0f, adjustments = current
+                            )
+                    })
+                    if (adjustmentsShaderStageActive) {
                         add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
                             adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
-                            highlightsProvider = { effectiveAdjustments.highlights },
-                            shadowsProvider = { effectiveAdjustments.shadows },
-                            sharpnessProvider = { effectiveAdjustments.sharpness },
-                            fadeProvider = { effectiveAdjustments.fade },
-                            vignetteProvider = { effectiveAdjustments.vignette },
-                            grainProvider = { effectiveAdjustments.grain },
-                            lightnessProvider = { effectiveAdjustments.lightness },
-                            whitesProvider = { effectiveAdjustments.whites },
-                            blacksProvider = { effectiveAdjustments.blacks },
-                            hueProvider = { effectiveAdjustments.hue },
-                            vibranceProvider = { effectiveAdjustments.vibrance },
-                            clarityProvider = { effectiveAdjustments.clarity },
-                            denoiseProvider = { effectiveAdjustments.denoise },
-                            selectiveHslProvider = { effectiveAdjustments.selectiveHsl }
+                            highlightsProvider = { liveAdjustments.get().highlights },
+                            shadowsProvider = { liveAdjustments.get().shadows },
+                            sharpnessProvider = { liveAdjustments.get().sharpness },
+                            fadeProvider = { liveAdjustments.get().fade },
+                            vignetteProvider = { liveAdjustments.get().vignette },
+                            grainProvider = { liveAdjustments.get().grain },
+                            lightnessProvider = { liveAdjustments.get().lightness },
+                            whitesProvider = { liveAdjustments.get().whites },
+                            blacksProvider = { liveAdjustments.get().blacks },
+                            hueProvider = { liveAdjustments.get().hue },
+                            vibranceProvider = { liveAdjustments.get().vibrance },
+                            clarityProvider = { liveAdjustments.get().clarity },
+                            denoiseProvider = { liveAdjustments.get().denoise },
+                            selectiveHslProvider = { liveAdjustments.get().selectiveHsl }
                         ))
                     }
                 }

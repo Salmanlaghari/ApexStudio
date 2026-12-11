@@ -454,7 +454,7 @@ object FilterColorMatrix {
         // accept the linear approximation below.
         includeLightness: Boolean = false
     ): FloatArray {
-        val matrix = getInterpolatedMatrix(filterId, intensity).copyOf()
+        var matrix = getInterpolatedMatrix(filterId, intensity).copyOf()
 
         // 1. Brightness & Exposure
         val bOffset = (adjustments.brightness + adjustments.exposure * 0.5f) * 100f
@@ -487,19 +487,25 @@ object FilterColorMatrix {
             matrix[14] += t
         }
 
-        // 3. Saturation
+        // 3. Saturation: full luma-mix matrix composed AFTER the
+        // stages above. The previous code only scaled the three
+        // diagonal entries and left the off-diagonals at identity, so
+        // saturation merely darkened/brightened each channel instead
+        // of mixing toward luma — the slider looked dead in preview
+        // and export (Prince, 11 Dec 2026).
         if (adjustments.saturation != 1f) {
             val sat = adjustments.saturation.coerceAtLeast(0f)
             val invSat = 1f - sat
             val r = 0.213f * invSat
             val g = 0.715f * invSat
             val b = 0.072f * invSat
-            val m0 = r + sat
-            val m1 = g
-            val m2 = b
-            matrix[0] = matrix[0] * m0 + matrix[1] * r + matrix[2] * r
-            matrix[6] = matrix[5] * g + matrix[6] * (g + sat) + matrix[7] * g
-            matrix[12] = matrix[10] * b + matrix[11] * b + matrix[12] * (b + sat)
+            val saturationMatrix = floatArrayOf(
+                r + sat, g, b, 0f, 0f,
+                r, g + sat, b, 0f, 0f,
+                r, g, b + sat, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )
+            matrix = compose(matrix, saturationMatrix)
         }
 
         // 4. Temperature (warm vs cool)

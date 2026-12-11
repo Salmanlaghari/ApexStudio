@@ -244,7 +244,14 @@ fun VideoPreviewArea(
         try {
             // Live uniforms update each frame while playing. When paused, debounce slider drags
             // and reinstall once so Media3 decodes a fresh frame instead of retaining the old surface.
+            // The paused reinstall below stop()s and re-prepare()s the
+            // player; without a coalescing delay, rapid structural flips
+            // (e.g. Auto enhance switching the shader stage on right
+            // after slider drags) stack stop/prepare cycles and the
+            // preview dies with a frame-processing error instead of
+            // showing the grade (Prince, 11 Dec 2026).
             if (pausedWorkspaceEffectSnapshot != null) kotlinx.coroutines.delay(75L)
+            else if (!player.playWhenReady) kotlinx.coroutines.delay(150L)
             if (photoClip == null) {
                 // Raw fallback (stall watchdog): install no effects at all so
                 // a stalled effect graph cannot keep the preview black.

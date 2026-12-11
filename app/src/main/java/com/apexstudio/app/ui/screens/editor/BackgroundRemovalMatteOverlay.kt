@@ -3,7 +3,7 @@ package com.apexstudio.app.ui.screens.editor
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.SystemClock
-import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,6 +55,9 @@ import kotlin.coroutines.coroutineContext
  * phones; this bucket just stops request churn on fast ones.
  */
 private const val PLAYING_REQUEST_BUCKET_MS = 100L
+
+/** Bounded wait for the worker to finish before closing the segmenter. */
+private const val SHUTDOWN_JOIN_TIMEOUT_MS = 5_000L
 
 /** One conflated unit of matte work: always the LATEST playhead state. */
 private data class MattePreviewRequest(
@@ -138,16 +141,25 @@ private class MattePreviewWorker(
         job = scope.launch(Dispatchers.Default) { runLoop() }
     }
 
+    @Volatile private var shutdownStarted = false
+
     /** Cancels the worker, waits for it, then releases native resources. */
     fun shutdown() {
+        if (shutdownStarted) return
+        shutdownStarted = true
         val workerJob = job
         job = null
         // Detached scope: the composition scope is already going away,
         // but the segmenter must not be closed under a running
-        // inference, so join first, then close.
+        // inference, so join first, then close. The join is bounded:
+        // a worker stuck in a blocking native call must not leak the
+        // cleanup forever — after the timeout we close anyway (the
+        // provider's own closed flag makes later calls fail safe).
         CoroutineScope(Dispatchers.IO).launch {
             workerJob?.cancel()
-            workerJob?.join()
+            if (workerJob != null) {
+                withTimeoutOrNull(SHUTDOWN_JOIN_TIMEOUT_MS) { workerJob.join() }
+            }
             provider?.close()
             provider = null
             retiredBitmap?.let { if (!it.isRecycled) it.recycle() }
@@ -386,7 +398,11 @@ fun BackgroundRemovalMatteOverlay(
         isPlaying,
         edgeSettings.featherPx,
         edgeSettings.spillSuppression,
-        bodySettings
+        // Explicit fields, not BodyEffectSettings.toString(), so the
+        // dedupe key can never silently miss a settings change.
+        bodySettings.mode,
+        bodySettings.intensity,
+        bodySettings.colourArgb
     ).joinToString("|")
     SideEffect {
         worker.request(
@@ -409,37 +425,48 @@ fun BackgroundRemovalMatteOverlay(
             // Checkerboard means "transparent here" — only for the
             // plain cutout; body-effect composites are opaque.
             if (bodySettings.mode == BodyEffectMode.NONE) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val cell = 24.dp.toPx()
-                    // Two cached paths instead of hundreds of rects
-                    // re-issued on every playhead recomposition.
-                    val lightPath = Path()
-                    val darkPath = Path()
-                    var row = 0
-                    var y = 0f
-                    while (y < size.height) {
-                        var col = 0
-                        var x = 0f
-                        while (x < size.width) {
-                            val path = if ((row + col) % 2 == 0) lightPath else darkPath
-                            path.addRect(
-                                androidx.compose.ui.geometry.Rect(
-                                    Offset(x, y),
-                                    Size(
-                                        minOf(cell, size.width - x),
-                                        minOf(cell, size.height - y)
+                // Checkerboard paths are built once per size in
+                // drawWithCache, not re-issued as hundreds of rects
+                // on every playhead recomposition.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .drawWithCache {
+                            val cell = 24.dp.toPx()
+                            val lightPath = Path()
+                            val darkPath = Path()
+                            var row = 0
+                            var y = 0f
+                            while (y < size.height) {
+                                var col = 0
+                                var x = 0f
+                                while (x < size.width) {
+                                    val path = if ((row + col) % 2 == 0) {
+                                        lightPath
+                                    } else {
+                                        darkPath
+                                    }
+                                    path.addRect(
+                                        androidx.compose.ui.geometry.Rect(
+                                            Offset(x, y),
+                                            Size(
+                                                minOf(cell, size.width - x),
+                                                minOf(cell, size.height - y)
+                                            )
+                                        )
                                     )
-                                )
-                            )
-                            x += cell
-                            col++
+                                    x += cell
+                                    col++
+                                }
+                                y += cell
+                                row++
+                            }
+                            onDrawBehind {
+                                drawPath(lightPath, Color(0xFF3A3F4E))
+                                drawPath(darkPath, Color(0xFF232733))
+                            }
                         }
-                        y += cell
-                        row++
-                    }
-                    drawPath(lightPath, Color(0xFF3A3F4E))
-                    drawPath(darkPath, Color(0xFF232733))
-                }
+                )
             }
             Image(
                 bitmap = cutout!!.asImageBitmap(),

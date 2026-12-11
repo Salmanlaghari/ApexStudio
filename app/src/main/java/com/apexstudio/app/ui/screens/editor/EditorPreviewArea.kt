@@ -418,9 +418,21 @@ fun VideoPreviewArea(
                             resizeMode = currentResizeMode
                             player = previewPlayer
                         }
-                        matteFrameSource.register(
+                        val textureView =
                             pv.videoSurfaceView as? android.view.TextureView
-                        )
+                        if (textureView == null) {
+                            // view_player.xml pins surface_type to
+                            // texture_view; if a device/ROM ever gives
+                            // another surface, BG-remove preview falls
+                            // back to paced retriever grabs (slower,
+                            // still correct) — log so it's diagnosable.
+                            android.util.Log.w(
+                                "EditorPreviewArea",
+                                "Preview surface is not a TextureView; " +
+                                    "background-removal preview uses retriever grabs"
+                            )
+                        }
+                        matteFrameSource.register(textureView)
                         pv
                     },
                     update = { view ->

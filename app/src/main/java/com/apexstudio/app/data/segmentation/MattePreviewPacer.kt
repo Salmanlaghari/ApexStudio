@@ -86,6 +86,10 @@ object MattePreviewPacer {
      */
     fun isMostlyBlack(argbPixels: IntArray): Boolean {
         if (argbPixels.isEmpty()) return true
+        // Captures are capped at PLAYING_CAPTURE_MAX_SIDE_PX, so the
+        // frame is at most ~512x512 and 4096 samples cover it densely
+        // (one sample per ~64 pixels worst case) — a real picture
+        // area cannot hide between samples.
         val stride = maxOf(1, argbPixels.size / 4096)
         var sampled = 0
         var nearBlack = 0

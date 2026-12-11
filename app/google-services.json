@@ -12,7 +12,20 @@
           "package_name": "com.apexstudio.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1041369961370-9611bk9jbc6m38ms9cn40jh4h361ge35.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.apexstudio.app",
+            "certificate_hash": "33a6b6e91b8765e11e9021561fad5f4aef4a187b"
+          }
+        },
+        {
+          "client_id": "1041369961370-shvrqsj9hvlopn3qee22ll8bhmfv2ksf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDCg2BRkyhybEZl2h0LakMzAeq434lKe48"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1041369961370-shvrqsj9hvlopn3qee22ll8bhmfv2ksf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

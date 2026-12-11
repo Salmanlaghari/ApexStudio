@@ -248,11 +248,16 @@ fun EditorViewModel.addTextOverlay(clipId: String, text: String = "Text", x: Flo
 fun EditorViewModel.setSelectedTextOverlayDuration(durationMs: Long?) {
     val state = _state.value
     val overlayId = state.selectedTextOverlayId ?: return
-    val owner = state.project?.clips?.firstOrNull { c ->
+    val owners = state.project?.clips?.filter { c ->
         c.textOverlays.any { it.id == overlayId }
-    } ?: return
-    val clipStart = owner.timelineOffsetMs.coerceAtLeast(0L)
-    val clipEnd = clipStart + owner.effectiveDurationMs().coerceAtLeast(1L)
+    }.orEmpty()
+    val owner = owners.firstOrNull() ?: return
+    // Project text layers span several clips: the window range is
+    // the union of every owner clip, not just the first (Kilo #434).
+    val clipStart = owners.minOf { it.timelineOffsetMs.coerceAtLeast(0L) }
+    val clipEnd = owners.maxOf {
+        it.timelineOffsetMs.coerceAtLeast(0L) + it.effectiveDurationMs().coerceAtLeast(1L)
+    }
     pushUndo()
     updateTextOverlay(owner.id, overlayId) { ov ->
         if (durationMs == null) {
@@ -262,6 +267,36 @@ fun EditorViewModel.setSelectedTextOverlayDuration(durationMs: Long?) {
             ov.copy(startMs = s, endMs = e)
         }
     }
+}
+
+/** Same plain duration choices for the selected sticker. */
+fun EditorViewModel.setSelectedStickerDuration(durationMs: Long?) {
+    val state = _state.value
+    val stickerId = state.selectedStickerId ?: return
+    val project = state.project ?: return
+    val owner = project.clips.firstOrNull { c -> c.stickers.any { it.id == stickerId } }
+    val rangeStart = owner?.timelineOffsetMs?.coerceAtLeast(0L) ?: 0L
+    val rangeEnd = owner?.let {
+        rangeStart + it.effectiveDurationMs().coerceAtLeast(1L)
+    } ?: state.durationMs.coerceAtLeast(1L)
+    pushUndo()
+    _state.update { st ->
+        val p = st.project ?: return@update st
+        fun window(startMs: Long): Pair<Long, Long> =
+            if (durationMs == null) rangeStart to rangeEnd
+            else defaultOverlayWindow(startMs, rangeStart, rangeEnd, durationMs)
+        st.copy(project = p.copy(
+            stickers = p.stickers.map {
+                if (it.id == stickerId) window(it.startMs).let { (s, e) -> it.copy(startMs = s, endMs = e) } else it
+            },
+            clips = p.clips.map { clip ->
+                clip.copy(stickers = clip.stickers.map {
+                    if (it.id == stickerId) window(it.startMs).let { (s, e) -> it.copy(startMs = s, endMs = e) } else it
+                })
+            }
+        ))
+    }
+    persistProject(refreshLegacyTextStickerFields = true)
 }
 
 fun EditorViewModel.setTextOverlayAnimation(clipId: String, overlayId: String, animationType: String, durationMs: Long = 800L) =

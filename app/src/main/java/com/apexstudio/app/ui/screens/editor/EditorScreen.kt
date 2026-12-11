@@ -953,13 +953,20 @@ private fun EditorScreenContent(
     val effectiveAdjustments = remember(state.adjustments, megaPreviewOnMain) {
         val grade = megaPreviewOnMain?.preset?.grade
         if (grade == null) state.adjustments else {
+            val graded =
             AdjustPresetUi(
                 id = megaPreviewOnMain.preset.id, name = megaPreviewOnMain.preset.name,
                 category = megaPreviewOnMain.preset.category.label,
                 brightness = grade.brightness, contrast = grade.contrast,
                 saturation = grade.saturation, highlights = grade.highlights,
-                shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint
+                shadows = grade.shadows, warmth = grade.warmth, tint = grade.tint,
+                clarity = grade.clarity, sharpness = grade.sharpness,
+                vignette = grade.vignette, vibrance = grade.vibrance, blacks = grade.blacks
             ).toAdjustments(state.adjustments)
+            val wipe = megaPreviewOnMain.wipePosition
+            if (wipe == null) graded else graded.copy(
+                splitMode = 2, splitPosition = wipe, splitFeather = 0.01f
+            )
         }
     }
     val effectiveAdjustmentsCompareMode =

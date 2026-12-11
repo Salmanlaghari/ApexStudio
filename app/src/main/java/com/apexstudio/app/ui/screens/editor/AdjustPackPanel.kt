@@ -64,7 +64,12 @@ data class AdjustPresetUi(
     val highlights: Float,
     val shadows: Float,
     val warmth: Float,
-    val tint: Float
+    val tint: Float,
+    val clarity: Float = 0f,
+    val sharpness: Float = 0f,
+    val vignette: Float = 0f,
+    val vibrance: Float = 0f,
+    val blacks: Float = 0f
 )
 
 private fun PackLoader.AdjustPreset.toUi() = AdjustPresetUi(
@@ -84,7 +89,12 @@ fun AdjustPresetUi.toAdjustments(base: VideoAdjustments = VideoAdjustments()): V
         // warmth/tint are unit deltas and VideoAdjustments carries
         // -1..1 (the old x1000/x100 scaling saturated every preset).
         temperature = (base.temperature + warmth).coerceIn(-1f, 1f),
-        tint = (base.tint + tint).coerceIn(-1f, 1f)
+        tint = (base.tint + tint).coerceIn(-1f, 1f),
+        clarity = (base.clarity + clarity).coerceIn(-1f, 1f),
+        sharpness = (base.sharpness + sharpness).coerceIn(-1f, 1f),
+        vignette = (base.vignette + vignette).coerceIn(-1f, 1f),
+        vibrance = (base.vibrance + vibrance).coerceIn(-1f, 1f),
+        blacks = (base.blacks + blacks).coerceIn(-1f, 1f)
     )
 
 private fun emojiForCategory(category: String): String = when {

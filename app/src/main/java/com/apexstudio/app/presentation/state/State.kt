@@ -557,7 +557,10 @@ data class MegaPreviewState(
     val windowStartMs: Long,
     val windowEndMs: Long,
     val returnPlayheadMs: Long,
-    val wasPlaying: Boolean
+    val wasPlaying: Boolean,
+    /** Before/after wipe: null = full graded frame; else split
+     *  position 0.1..0.9, left = original, right = graded. */
+    val wipePosition: Float? = null
 )
 
 /**

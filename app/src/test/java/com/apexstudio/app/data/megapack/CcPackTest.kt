@@ -12,14 +12,15 @@ class CcPackTest {
         // 84 new grades in 12 plain-language groups of 7, on top of
         // the original 44 CCs = 128 colour grades in total.
         assertEquals(84, CcPack.presets.size)
-        assertEquals(12, CcPack.groups.size)
-        for (group in CcPack.groups) {
+        assertEquals(13, CcPack.groups.size)
+        for (group in CcPack.groups - AeCcPack.GROUP) {
             assertEquals(
                 "group $group",
                 7, CcPack.presets.count { it.group == group }
             )
         }
-        assertEquals(128, MegaPack.byCategory(MegaCategory.CCS).size)
+        assertEquals(8, AeCcPack.presets.size)
+        assertEquals(136, MegaPack.byCategory(MegaCategory.CCS).size)
     }
 
     @Test

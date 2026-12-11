@@ -88,6 +88,9 @@ data class MegaPreset(
     val name: String,
     val category: MegaCategory,
     val description: String = "",
+    /** Plain-language sub-group inside a category (CC pack groups
+     *  like "Warm & Golden"); empty for ungrouped presets. */
+    val group: String = "",
     /** Length of the preset's own timeline; transform keyframes span it. */
     val durationMs: Long = 900L,
     val keyframes: List<MegaKeyframe> = emptyList(),
@@ -103,6 +106,23 @@ data class MegaPreset(
     val isUserImported: Boolean = false
 ) {
     val hasTransformKeyframes: Boolean get() = keyframes.isNotEmpty()
+
+    /**
+     * Copy with the colour grade scaled by [factor] (0 = no look,
+     * 1 = full look) — the CC intensity slider. Non-grade payloads
+     * are untouched.
+     */
+    fun scaledGrade(factor: Float): MegaPreset {
+        val g = grade ?: return this
+        val f = factor.coerceIn(0f, 1f)
+        return copy(
+            grade = MegaGrade(
+                brightness = g.brightness * f, contrast = g.contrast * f,
+                saturation = g.saturation * f, highlights = g.highlights * f,
+                shadows = g.shadows * f, warmth = g.warmth * f, tint = g.tint * f
+            )
+        )
+    }
 
     /**
      * Re-base the preset's relative keyframes onto a clip starting at

@@ -680,7 +680,7 @@ object MegaPack {
 
     // ---------- catalogue ----------
 
-    val presets: List<MegaPreset> = shakes + ccs + effects + transitions + texts + frames
+    val presets: List<MegaPreset> = shakes + ccs + CcPack.presets + effects + transitions + texts + frames
 
     fun byCategory(category: MegaCategory): List<MegaPreset> = presets.filter { it.category == category }
 
@@ -694,6 +694,8 @@ object MegaPack {
         return presets.filter {
             it.name.lowercase(java.util.Locale.ROOT).contains(q) ||
                 it.description.lowercase(java.util.Locale.ROOT).contains(q) ||
+                it.group.lowercase(java.util.Locale.ROOT).contains(q) ||
+                CcPack.groupOf(it).lowercase(java.util.Locale.ROOT).contains(q) ||
                 it.category.label.lowercase(java.util.Locale.ROOT).contains(q)
         }
     }

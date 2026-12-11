@@ -683,7 +683,7 @@ private fun HomeSmartToolsDialog(onDismiss: () -> Unit, onTool: (HomeTool) -> Un
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Real tools that run on your phone — tap one and it opens in your project.",
+                    "Real tools that run on your phone — tap one, pick a video, and it starts a new project.",
                     color = HomePalette.inkSecondary,
                     fontSize = 12.sp
                 )

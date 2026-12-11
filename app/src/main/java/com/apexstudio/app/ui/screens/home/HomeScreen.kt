@@ -419,10 +419,10 @@ fun HomeScreen(
     }
 
     /**
-     * Every Home tool tile lands somewhere real. Editor tools reuse the
-     * latest saved video project when one exists; otherwise the user picks
-     * a video first and the tool panel opens on the new project — never a
-     * dead end.
+     * Prince, 11 Dec 2026: New Video / Smart Tools must ALWAYS start
+     * fresh — never reopen the recent/draft project. Drafts open only
+     * when tapped in the Projects list. So editor tools pick a video
+     * first and open their panel on the brand-new project.
      */
     fun openHomeTool(tool: HomeTool) {
         when (tool.action) {
@@ -431,13 +431,8 @@ fun HomeScreen(
             HomeToolAction.IMPORT_PROJECT -> showImportChooser = true
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
-                val existingProjectId = latestSavedVideoProjectId(projects, savedProjectIds)
-                if (existingProjectId != null) {
-                    onOpenEditorTool(existingProjectId, entryWorkspace)
-                } else {
-                    pendingEntryWorkspace = entryWorkspace
-                    openEditorFor(ClipType.VIDEO)
-                }
+                pendingEntryWorkspace = entryWorkspace
+                openEditorFor(ClipType.VIDEO)
             }
         }
     }

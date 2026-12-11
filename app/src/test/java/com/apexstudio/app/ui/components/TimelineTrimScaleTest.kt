@@ -174,6 +174,17 @@ class TimelineTrimScaleTest {
     }
 
     @Test
+    fun `image overlay tail drag extends to minutes, video overlay caps at source`() {
+        // Prince (11 Dec): image overlay stuck at its 5s import length.
+        val imageOverlay = imageClip().copy(
+            id = "ov", name = "97144.jpg", type = ClipType.OVERLAY, trackIndex = 1
+        )
+        assertEquals(300_000L, timelineTrimEndForOutputDeltaMs(imageOverlay, 295_000L))
+        val videoOverlay = imageOverlay.copy(name = "clip.mp4", uri = "file:///clip.mp4")
+        assertEquals(5_000L, timelineTrimEndForOutputDeltaMs(videoOverlay, 295_000L))
+    }
+
+    @Test
     fun `image head drag extends before source zero as a negative start`() {
         val clip = imageClip()
         // trimClip normalizes the negative start into a longer span.

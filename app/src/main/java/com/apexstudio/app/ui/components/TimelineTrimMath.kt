@@ -18,8 +18,20 @@ internal const val MAX_SYNTHETIC_CLIP_SPAN_MS = 600_000L
 
 // Text/sticker items are not MediaClips (ClipType has no TEXT/STICKER
 // value; they are TextOverlay/ProjectSticker models with their own
-// range setters), so IMAGE is the only synthetic type on this path.
-internal fun MediaClip.hasSyntheticDuration(): Boolean = type == ClipType.IMAGE
+// range setters). IMAGE clips are synthetic, and so are still-image
+// OVERLAY clips (Prince, 11 Dec: an image overlay could not be
+// dragged past its 5s import length — its type is OVERLAY, so the
+// IMAGE-only check capped it like a video). Video overlays keep the
+// hard source-length bound.
+private val STILL_IMAGE_EXTENSIONS = setOf(
+    "jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif", "avif", "tif", "tiff"
+)
+
+internal fun MediaClip.hasSyntheticDuration(): Boolean =
+    type == ClipType.IMAGE ||
+        (type == ClipType.OVERLAY &&
+            (name.substringAfterLast('.', "").lowercase() in STILL_IMAGE_EXTENSIONS ||
+                uri.substringBefore('?').substringAfterLast('.', "").lowercase() in STILL_IMAGE_EXTENSIONS))
 
 /**
  * Map a horizontal timeline/output-time drag to a source head boundary.

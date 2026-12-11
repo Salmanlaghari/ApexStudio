@@ -3700,7 +3700,7 @@ private fun TimelineVideoLayerRow(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.CenterStart)
-                                    .width(12.dp)
+                                    .width(20.dp)
                                     .fillMaxHeight()
                                     .background(Color.White.copy(alpha = 0.12f))
                                     .testTag("timeline-overlay-trim-start-${clip.id}")
@@ -3840,7 +3840,7 @@ private fun TimelineVideoLayerRow(
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
-                                    .width(12.dp)
+                                    .width(20.dp)
                                     .fillMaxHeight()
                                     .background(Color.White.copy(alpha = 0.12f))
                                     .testTag("timeline-overlay-trim-end-${clip.id}")

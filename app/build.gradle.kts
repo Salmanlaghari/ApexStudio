@@ -304,6 +304,10 @@ val gpuImageWithoutDecoder = gpuImageAarConfiguration.incoming.artifactView {
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
+  // Community backend: Firebase Auth (anonymous) + Firestore (free Spark).
+  implementation(libs.firebase.auth)
+  implementation(libs.firebase.firestore)
+  implementation(libs.kotlinx.coroutines.play.services)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.material.icons.extended)

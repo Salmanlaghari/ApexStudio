@@ -2526,11 +2526,18 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             modifier = Modifier.fillMaxSize()
         )
-        if (state.project?.clips.isNullOrEmpty()) {
+        if (state.project != null && state.project.clips.isEmpty()) {
             CanvasEmptyState(
                 onImportMedia = { vm.openMediaLibrary() },
                 onAddText = { vm.openTextPanel() },
                 modifier = Modifier.align(Alignment.Center).padding(20.dp)
+            )
+        }
+        }
+        if (!state.isPlaying && selectedClip != null && state.project?.clips?.isNotEmpty() == true) {
+            SelectionFrameOverlay(
+                label = selectedClip.name,
+                modifier = Modifier.fillMaxSize().padding(14.dp)
             )
         }
         }

@@ -45,7 +45,7 @@ internal fun filterMediaLibraryItems(
 ): List<MediaMetadata> = items.filter { item ->
     val categoryMatches = when (category) {
         "Videos" -> item.type == ClipType.VIDEO || item.type == ClipType.OVERLAY
-        "Images" -> item.type == ClipType.IMAGE
+        "Images", "Photos" -> item.type == ClipType.IMAGE
         "Audio" -> item.type == ClipType.AUDIO || item.type == ClipType.SFX
         else -> true
     }
@@ -97,6 +97,7 @@ fun MediaLibrarySheet(
 ) {
     var selectedCategory by remember { mutableStateOf("All media") }
     var searchQuery by remember { mutableStateOf("") }
+    var showGuidance by remember { mutableStateOf(true) }
     val filteredItems = remember(libraryItems, selectedCategory, searchQuery) {
         filterMediaLibraryItems(libraryItems, selectedCategory, searchQuery)
     }
@@ -110,7 +111,7 @@ fun MediaLibrarySheet(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 430.dp)
+            .heightIn(max = 560.dp)
             .defaultMinSize(minHeight = 250.dp)
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)
@@ -146,8 +147,17 @@ fun MediaLibrarySheet(
             }
         }
 
+        if (showGuidance) {
+            Spacer(Modifier.height(8.dp))
+            SettingsGuidanceCard(
+                title = "Tip: set quality before you export",
+                message = "1080p and 30-60 fps keep exports fast. Raise them only when you really need it.",
+                onDismiss = { showGuidance = false },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
         Spacer(Modifier.height(8.dp))
-        MediaImportDashedCard(onClick = onOpenSystemPicker, modifier = Modifier.fillMaxWidth())
+        MediaImportDashedCard(onClick = onOpenSystemPicker, modifier = Modifier.fillMaxWidth().height(96.dp))
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = searchQuery,

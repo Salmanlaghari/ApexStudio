@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1041369961370",
+    "project_id": "apexstudio-91b12",
+    "storage_bucket": "apexstudio-91b12.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1041369961370:android:cfa600ac7a67a045686023",
+        "android_client_info": {
+          "package_name": "com.apexstudio.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDCg2BRkyhybEZl2h0LakMzAeq434lKe48"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

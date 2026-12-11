@@ -1,23 +1,20 @@
 package com.apexstudio.app.data.community
 
 import android.content.Context
-import com.apexstudio.app.BuildConfig
+import com.google.firebase.FirebaseApp
 
 /**
- * Picks the live Supabase backend when Prince has connected it
- * (SUPABASE_URL + SUPABASE_ANON_KEY build fields — see
- * docs/community-backend-setup.md), otherwise the honest on-device
- * catalogue. The UI reads [CommunityRepository.isLive] and tells the
- * user plainly which mode they are in.
+ * Live Community runs on Firebase (Prince's project, free Spark plan;
+ * google-services.json in the app module). If Firebase is somehow not
+ * initialised, fall back to the honest on-device catalogue — the UI
+ * reads [CommunityRepository.isLive] and tells the user plainly.
  */
 object CommunityFactory {
     fun create(context: Context): CommunityRepository {
-        val url = BuildConfig.SUPABASE_URL
-        val key = BuildConfig.SUPABASE_ANON_KEY
-        return if (url.isNotBlank() && key.isNotBlank()) {
-            SupabaseCommunityRepository(context.applicationContext, url, key)
-        } else {
-            LocalCommunityRepository(context.applicationContext)
-        }
+        val app = runCatching {
+            FirebaseApp.getApps(context).firstOrNull() ?: FirebaseApp.initializeApp(context)
+        }.getOrNull()
+        return if (app != null) FirestoreCommunityRepository()
+        else LocalCommunityRepository(context.applicationContext)
     }
 }

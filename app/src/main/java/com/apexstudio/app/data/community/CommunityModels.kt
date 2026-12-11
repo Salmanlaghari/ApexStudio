@@ -91,8 +91,8 @@ sealed class CommunityResult {
 
 /**
  * The community backend. Two implementations sit behind this interface:
- * [SupabaseCommunityRepository] (live server, once Prince creates the
- * free Supabase project and adds its keys) and
+ * [FirestoreCommunityRepository] (live server, once Prince creates the
+ * Firebase project and adds its keys) and
  * [LocalCommunityRepository] (on-device starter catalogue + the user's
  * own uploads, used until then — the UI says so plainly).
  */

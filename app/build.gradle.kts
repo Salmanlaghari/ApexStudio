@@ -136,11 +136,6 @@ android {
     buildConfigField("String", "BUILD_RUN", buildString(buildRun))
     // Royalty-free music library: free Jamendo API client ID (empty = offline mode).
     buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${musicApiKey("JAMENDO_CLIENT_ID")}\"")
-    // Community backend (Supabase free tier). Anon key is publishable; Row
-    // Level Security protects the data. Empty = on-device starter catalogue.
-    // Setup: docs/community-backend-setup.md. Never put a service-role key here.
-    buildConfigField("String", "SUPABASE_URL", "\"${musicApiKey("SUPABASE_URL")}\"")
-    buildConfigField("String", "SUPABASE_ANON_KEY", "\"${musicApiKey("SUPABASE_ANON_KEY")}\"")
   }
 
   sourceSets.getByName("main").assets.setSrcDirs(listOf(stagedAssets, identityAssets))
@@ -309,6 +304,10 @@ val gpuImageWithoutDecoder = gpuImageAarConfiguration.incoming.artifactView {
 dependencies {
   implementation(platform(libs.androidx.compose.bom))
   implementation(platform(libs.firebase.bom))
+  // Community backend: Firebase Auth (anonymous) + Firestore (free Spark).
+  implementation(libs.firebase.auth)
+  implementation(libs.firebase.firestore)
+  implementation(libs.kotlinx.coroutines.play.services)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material.icons.core)
   implementation(libs.androidx.compose.material.icons.extended)

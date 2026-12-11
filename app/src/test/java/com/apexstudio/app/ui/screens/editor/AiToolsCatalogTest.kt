@@ -78,7 +78,7 @@ class AiToolsCatalogTest {
             AiFeatureId.FACE_AWARE_REFRAME, AiAvailability.READY, "Face model present"
         ))).single()
         assertTrue(reframe.unavailableReason.contains("Review every sampled frame"))
-        assertTrue(reframe.unavailableReason.contains("selected-clip and whole-project export"))
+        assertTrue(reframe.unavailableReason.contains("stays on the video when you export"))
         assertTrue(AI_PROTECTED_BLOCKER.contains("some actions are still restricted"))
     }
 }

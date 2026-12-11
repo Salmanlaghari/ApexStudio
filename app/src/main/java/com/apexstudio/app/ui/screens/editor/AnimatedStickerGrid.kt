@@ -100,14 +100,14 @@ fun androidx.compose.foundation.layout.ColumnScope.AnimatedStickerGrid(
 
     Column(modifier = Modifier.fillMaxWidth().weight(1f)) {
         Text(
-            "Animated stickers play in preview and export using the same Lottie file.",
+            "Animated stickers look the same in preview and in your exported video.",
             color = ApexPalette.TextSecondary,
             fontSize = 10.sp,
             modifier = Modifier.padding(bottom = 5.dp)
         )
         if (!canAddStickers) {
             Text(
-                "Select a main-track video clip before adding a sticker.",
+                "Select a video on the main timeline before adding a sticker.",
                 color = androidx.compose.ui.graphics.Color(0xFFFFB86B),
                 fontSize = 10.sp,
                 modifier = Modifier.padding(bottom = 5.dp)
@@ -271,10 +271,10 @@ fun androidx.compose.foundation.layout.ColumnScope.AnimatedStickerGrid(
                         }
                     }
                 } else {
-                    Text("Bundled animated pack unavailable — see assets/stickers/ATTRIBUTION.md.", color = ApexPalette.TextSecondary, fontSize = 10.sp)
+                    Text("The built-in animated stickers couldn't be loaded.", color = ApexPalette.TextSecondary, fontSize = 10.sp)
                 }
                 Text(
-                    "Bundled pack: Lottie Simple License. On-demand pack artwork is original to ApexStudio; see pack metadata for sources.",
+                    "Built-in stickers are openly licensed; extra packs are original ApexStudio artwork.",
                     color = ApexPalette.TextSecondary,
                     fontSize = 9.sp,
                     modifier = Modifier.padding(top = 4.dp)

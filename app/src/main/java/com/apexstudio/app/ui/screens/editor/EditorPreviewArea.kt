@@ -420,7 +420,7 @@ fun VideoPreviewArea(
                 )
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Video preview unavailable", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                    Text("No preview yet", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                 }
             }
 
@@ -433,7 +433,7 @@ fun VideoPreviewArea(
                     Modifier
                         .fillMaxSize()
                         .background(Color.Black.copy(alpha = 0.78f))
-                        .semantics { contentDescription = "Rendering video preview" },
+                        .semantics { contentDescription = "Loading preview" },
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -445,7 +445,7 @@ fun VideoPreviewArea(
                             color = ApexPalette.NeonCyan,
                             strokeWidth = 2.dp
                         )
-                        Text("Rendering preview…", color = ApexPalette.TextSecondary, fontSize = 11.sp)
+                        Text("Loading preview…", color = ApexPalette.TextSecondary, fontSize = 11.sp)
                     }
                 }
             }
@@ -588,16 +588,37 @@ fun VideoPreviewArea(
         }
     }
 
-        if (transitionPreviewNotice != null) {
-            Box(
-                Modifier.align(Alignment.TopCenter).padding(8.dp)
+        // Plain-language heads-up only when preview really differs from the
+        // exported video. Dismissible, and it stays dismissed until the
+        // reason changes — never permanent clutter over the video. The end
+        // padding keeps it clear of the "Next 3s" button.
+        var dismissedNotice by remember { mutableStateOf<String?>(null) }
+        if (transitionPreviewNotice != null && transitionPreviewNotice != dismissedNotice) {
+            Row(
+                Modifier.align(Alignment.TopCenter)
+                    .padding(start = 8.dp, top = 8.dp, end = 84.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF2B2110).copy(alpha = .94f))
                     .border(1.dp, Color(0xFFFFD98A), RoundedCornerShape(8.dp))
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
-                    .semantics { contentDescription = "Transition preview notice: $transitionPreviewNotice" }
+                    .padding(start = 9.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+                    .semantics { contentDescription = transitionPreviewNotice ?: "" },
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(transitionPreviewNotice, color = Color(0xFFFFD98A), fontSize = 10.sp, maxLines = 3)
+                Text(
+                    transitionPreviewNotice,
+                    color = Color(0xFFFFD98A),
+                    fontSize = 10.sp,
+                    maxLines = 3,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = "Dismiss",
+                    tint = Color(0xFFFFD98A),
+                    modifier = Modifier.size(28.dp)
+                        .clickable { dismissedNotice = transitionPreviewNotice }
+                        .padding(6.dp),
+                )
             }
         }
 
@@ -613,13 +634,13 @@ fun VideoPreviewArea(
                 .background(ApexPalette.BgGlass.copy(alpha = 0.92f))
                 .border(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.55f), RoundedCornerShape(9.dp))
                 .clickable { showUpcomingFrames = true }
-                .semantics { contentDescription = "Show upcoming frames" }
+                .semantics { contentDescription = "See the next 3 seconds" }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center,
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.FastForward, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(14.dp))
-                Text("Future", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                Text("Next 3s", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         UpcomingFramesPreviewOverlay(

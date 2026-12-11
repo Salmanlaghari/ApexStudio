@@ -26,8 +26,8 @@ class ProjectExportPreflightTest {
 
     @Test fun `legacy audio and sound effect clips are not filtered without a gate`() {
         for ((type, expected) in listOf(
-            ClipType.AUDIO to "legacy audio clip",
-            ClipType.SFX to "legacy sound-effect clip"
+            ClipType.AUDIO to "old audio clip",
+            ClipType.SFX to "old sound-effect clip"
         )) {
             val legacy = video.copy(id = type.name, name = type.name, type = type)
             val edited = state.copy(project = state.project!!.copy(clips = listOf(video, legacy)))
@@ -111,7 +111,7 @@ class ProjectExportPreflightTest {
         assertEquals(listOf(overlay.uri), buildOverlayAudioExportSources(withOverlay.project!!.clips).map { it.uri })
         assertTrue(wholeProjectExportUnsupportedReason(
             withOverlay, AudioStudioState(), ExportSettings()
-        )!!.contains("cannot render visible PiP"))
+        )!!.contains("can't include overlay videos"))
         assertNull(wholeProjectExportUnsupportedReason(
             withOverlay.copy(hiddenVideoLayers = setOf(1)), AudioStudioState(), ExportSettings()
         ))
@@ -147,7 +147,7 @@ class ProjectExportPreflightTest {
         val reason = wholeProjectExportUnsupportedReason(
             withMultiClipLane, AudioStudioState(), ExportSettings()
         )
-        assertTrue(reason, reason!!.contains("multiple clips in audio lane"))
+        assertTrue(reason, reason!!.contains("One sound row has several clips"))
 
         val singleClipLane = lane.copy(clips = listOf(first))
         val supportedSingleClip = withMultiClipLane.copy(project = project.copy(
@@ -183,7 +183,7 @@ class ProjectExportPreflightTest {
         for (type in listOf(ClipType.IMAGE, ClipType.VIDEO)) {
             val other = video.copy(id = "other", type = type, trackIndex = 2)
             val saved = state.copy(project = state.project!!.copy(clips = listOf(video, other)))
-            assertTrue(projectVisualScopeUnsupportedReason(saved)!!.contains("cannot be omitted"))
+            assertTrue(projectVisualScopeUnsupportedReason(saved)!!.contains("would be left out"))
             assertNull(projectVisualScopeUnsupportedReason(saved.copy(hiddenVideoLayers = setOf(2))))
             assertEquals(listOf(video, other), saved.project!!.clips)
         }

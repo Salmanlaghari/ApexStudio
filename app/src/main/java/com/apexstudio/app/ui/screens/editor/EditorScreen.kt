@@ -903,11 +903,11 @@ private fun EditorScreenContent(
                     },
                     onInvalidGrade = { failure ->
                         Log.w("EditorScreen", "Invalid persisted Color grade; main preview effect was skipped", failure)
-                        reportColorPreviewFailure("Saved project Color grade is invalid. Reset it in Color Studio.")
+                        reportColorPreviewFailure("Your saved colour look couldn't be loaded. Open Colour Studio and apply it again.")
                     },
                     onFailure = { failure ->
                         Log.e("EditorScreen", "Project Color grade preview could not be prepared", failure)
-                        reportColorPreviewFailure("Project Color preview could not be prepared.")
+                        reportColorPreviewFailure("The colour look couldn't be shown in preview. Your saved look is unchanged.")
                     }
                 )
             } else {
@@ -919,7 +919,7 @@ private fun EditorScreenContent(
                     throw cancelled
                 } catch (failure: Exception) {
                     Log.e("EditorScreen", "Adjustment layer preview could not be prepared", failure)
-                    reportColorPreviewFailure("Adjustment layer preview could not be prepared.")
+                    reportColorPreviewFailure("The colour layer couldn't be shown in preview. Your edits are saved.")
                     emptyList()
                 }
             }
@@ -961,11 +961,11 @@ private fun EditorScreenContent(
                         },
                         onInvalidGrade = { failure ->
                             Log.w("EditorScreen", "Invalid persisted Color grade; transition preview effect was skipped for ${clip.id}", failure)
-                            reportColorPreviewFailure("Saved project Color grade is invalid. Reset it in Color Studio.")
+                            reportColorPreviewFailure("Your saved colour look couldn't be loaded. Open Colour Studio and apply it again.")
                         },
                         onFailure = { failure ->
                             Log.e("EditorScreen", "Project Color grade preview failed for ${clip.id}", failure)
-                            reportColorPreviewFailure("Project Color preview could not be prepared.")
+                            reportColorPreviewFailure("The colour look couldn't be shown in preview. Your saved look is unchanged.")
                         }
                     )
                 } else {
@@ -1440,9 +1440,9 @@ private fun EditorScreenContent(
             hasSignature = state.project?.signature != null,
             hasGlobalStickers = state.project?.stickers.orEmpty().isNotEmpty(),
             hasGlobalDrawings = state.project?.videoDrawings.orEmpty().isNotEmpty(),
-        )?.let { com.apexstudio.app.data.export.transitionPreviewBlockerMessage(it) }
-            ?.plus(" Whole-project export still includes saved transitions.")
-            ?: "The full transition preview is unavailable for this project. Whole-project export still includes saved transitions."
+        ).let { com.apexstudio.app.data.export.transitionPreviewNoticeText(it) }
+            ?: if (state.gpuFilterCompareMode || state.lutCompareMode) null
+            else "The transition won't play in preview. It will still be in your exported video."
     } else null
     LaunchedEffect(projectId, previewPlaybackSuspended, transitionPreviewEligible) {
         if (previewPlaybackSuspended || !transitionPreviewEligible) {
@@ -1478,7 +1478,7 @@ private fun EditorScreenContent(
                         transitionPreviewReady = false
                         transitionPreviewFailed = true
                         transitionPreviewPlayer = null
-                        vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
+                        vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
                     }
                 })
                 transitionPreviewPlayer = player
@@ -1489,7 +1489,7 @@ private fun EditorScreenContent(
                 transitionPreviewPlayer = null
                 transitionPreviewReady = false
                 transitionPreviewFailed = true
-                vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
+                vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
             }
         }
     }
@@ -1557,7 +1557,7 @@ private fun EditorScreenContent(
                 transitionPreviewReady = false
                 transitionPreviewFailed = true
                 transitionPreviewPlayer = null
-                vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
+                vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
             }
         } catch (cancelled: CancellationException) {
             // Effect restarts (plan/effects changed) must not run the
@@ -1569,7 +1569,7 @@ private fun EditorScreenContent(
             transitionPreviewReady = false
             transitionPreviewFailed = true
             transitionPreviewPlayer = null
-            vm.setPreviewOnlyError("Transition preview could not start on this device; export still renders the transition")
+            vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
         }
     }
 
@@ -1847,7 +1847,7 @@ private fun EditorScreenContent(
             workspacePreview = clip
             workspaceOpenTimeActions = openTimeActions
         } else {
-            android.widget.Toast.makeText(context, "Select a main-track project video first", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, "Select a video on the main timeline first", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     LaunchedEffect(projectId, savedState.project?.clips, entryWorkspace, horizontalProjectLayout) {
@@ -2100,7 +2100,7 @@ private fun EditorScreenContent(
                         vm.selectClip(clip.id)
                         vm.openTrimPanel()
                     } else {
-                        android.widget.Toast.makeText(context, "Select a main-track video before trimming", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, "Select a video on the main timeline before trimming", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 },
                 onBeforeToolAction = {
@@ -2206,7 +2206,7 @@ private fun EditorScreenContent(
                         workspacePreview = clip
                     }
                     if (!restarted) {
-                        android.widget.Toast.makeText(context, "Select a main-track project video first", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(context, "Select a video on the main timeline first", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 },
                 openTimeActions = workspaceOpenTimeActions
@@ -2223,7 +2223,7 @@ private fun EditorScreenContent(
             true
         } else {
             android.widget.Toast.makeText(context,
-                "The AI target changed. Close and reopen AI tools to choose a current main-track video.",
+                "That video is no longer selected. Close and reopen AI tools, then pick a video on the main timeline.",
                 android.widget.Toast.LENGTH_SHORT).show()
             false
         }

@@ -537,8 +537,8 @@ internal fun EffectWorkspacePanel(
 
             // Cancel and Apply remain pinned while compact cards scroll vertically.
             targetReason?.let { Text(it, color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
-                ?: editorState.playerError?.let { Text("Playback error: $it. Apply is blocked until playback recovers.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
-                ?: editorState.previewOnlyError?.let { Text("$it. Apply still saves the effect for export.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
+                ?: editorState.playerError?.let { Text("Preview isn't playing, so Apply is paused for now.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
+                ?: editorState.previewOnlyError?.let { Text(it, color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
             Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { renderJob?.cancel(); resetPreview(); onDismiss() }, modifier = Modifier.testTag("workspace-cancel")) { Text("Cancel", color = foreground) }
                 Button(enabled = targetReason == null && editorState.playerError == null && !busy && heldEffectStart == null && (visualId != null || rendered != null), onClick = {

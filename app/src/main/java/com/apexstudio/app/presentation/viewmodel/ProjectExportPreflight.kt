@@ -19,39 +19,38 @@ internal fun activeAdjustmentLayerExportBlockReason(
     project: com.apexstudio.app.domain.model.Project
 ): String? {
     if (!com.apexstudio.app.domain.color.AdjustmentStackResolver.hasActiveLayers(project)) return null
-    return "This project has adjustment layers, which a single-clip export cannot render. " +
-        "Use whole-project export to include them; nothing was rendered without them."
+    return "This project has colour layers, which exporting one clip can't include. " +
+        "Export the whole project to include them."
 }
 
 internal fun projectVisualScopeUnsupportedReason(state: EditorState): String? {
     val project = state.project ?: return "No project is open."
-    if (0 in state.hiddenVideoLayers) return "The main video track is hidden. Show it before whole-project export."
+    if (0 in state.hiddenVideoLayers) return "The main timeline is hidden. Show it first, then export the whole project."
     val unsupportedAudioClip = project.clips.firstOrNull { it.type == ClipType.AUDIO || it.type == ClipType.SFX }
     if (unsupportedAudioClip != null) {
         val kind = if (unsupportedAudioClip.type == ClipType.SFX) "sound-effect" else "audio"
-        return "Whole-project export does not yet include legacy $kind clip '${unsupportedAudioClip.name}'. Use the supported project audio-track controls or remove that clip."
+        return "Exporting the whole project can't include the old $kind clip '${unsupportedAudioClip.name}' yet. Remove it, or add the sound again as a music or voice track."
     }
     if (state.activeArFilterId != null) {
-        return "Whole-project export does not yet render AR filters. Use selected-clip export to keep that edit."
+        return "Exporting the whole project can't include the AR filter yet. Export the selected clip instead to keep it."
     }
     val gpuFilterSupported = state.activeGpuFilterConfig.isDefault ||
         (OneTapLooks.isValidRenderConfig(state.activeGpuFilterConfig) &&
             project.clips.any { it.gpuFilterConfig == state.activeGpuFilterConfig })
     if (!state.cropRect.isFullFrame() || !gpuFilterSupported) {
-        return "Whole-project export does not yet render GPU filters or crop. Use selected-clip export to keep those edits."
+        return "Exporting the whole project can't include this filter or crop yet. Export the selected clip instead to keep them."
     }
     if (project.clips.any {
             it.type == ClipType.OVERLAY && it.trackIndex !in state.hiddenVideoLayers
         }) {
-        return "Whole-project export cannot render visible PiP layers, so it is blocked; nothing is skipped. " +
-            "To export the main track only, return to the editor and explicitly hide/remove PiP. " +
-            "Selected source compares/exports one original source, not the PiP composition."
+        return "Exporting the whole project can't include overlay videos yet, so export stopped instead of leaving them out. " +
+            "Hide or remove the overlays in the editor, then export again."
     }
     if (project.clips.any {
             (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE) &&
                 it.trackIndex != 0 && it.trackIndex !in state.hiddenVideoLayers
         }) {
-        return "Whole-project export supports only the main video track. Visible video or photo clips on other tracks cannot be omitted."
+        return "Exporting the whole project only includes the main timeline. Videos or photos on other rows would be left out, so export stopped. Hide or remove them first."
     }
     return null
 }

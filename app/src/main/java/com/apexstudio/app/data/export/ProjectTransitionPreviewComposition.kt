@@ -41,16 +41,39 @@ internal fun transitionItemDurationUs(originalDurationMs: Long, sourceEndMs: Lon
 }
 
 /**
+ * One padded video sequence per plan entry, shared by preview and export.
+ * [itemsByEntry] holds each entry's items in timeline order — normally one,
+ * but export adjustment-layer splitting can fragment an entry into several
+ * consecutive items, and every fragment must land in its entry's sequence or
+ * the composite loses it. Each sequence spans the full plan duration
+ * (leading gap, items, trailing gap): the compositor only composites while
+ * EVERY registered input has a queued frame, and output timestamps are
+ * driven by the first sequence, so a sequence that simply ends at its
+ * clip's timeline end would starve the composite for the rest of the
+ * project. The compositor settings hide each input outside its own window,
+ * so the padding frames never show.
+ */
+@UnstableApi
+internal fun transitionVideoSequences(
+    plan: ProjectTransitionTimeline.Plan,
+    itemsByEntry: List<List<EditedMediaItem>>
+): List<EditedMediaItemSequence> {
+    require(itemsByEntry.size == plan.entries.size) {
+        "Transition sequences need one item list per plan entry"
+    }
+    return plan.entries.mapIndexed { index, entry ->
+        val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
+        transitionGapUs(entry.timelineStartMs)?.let { builder.addGap(it) }
+        itemsByEntry[index].forEach { builder.addItem(it) }
+        transitionGapUs(plan.durationMs - entry.timelineEndMs)?.let { builder.addGap(it) }
+        builder.build()
+    }
+}
+
+/**
  * Builds the real multi-sequence player preview for a transition-bearing V1 timeline.
  * Each visual input keeps its own effect graph; main-clip audio is rebuilt as one
  * non-overlapping sequence with a hard cut at each transition midpoint.
- *
- * Every video sequence spans the full plan duration (leading gap, item,
- * trailing gap): the compositor only composites while EVERY registered input
- * has a queued frame, and output timestamps are driven by the first
- * sequence, so a sequence that simply ends at its clip's timeline end would
- * starve the composite for the rest of the project. The compositor settings
- * hide each input outside its own window, so the padding frames never show.
  */
 @UnstableApi
 internal fun buildProjectTransitionPreviewComposition(
@@ -65,7 +88,7 @@ internal fun buildProjectTransitionPreviewComposition(
         "Multi-input transition preview currently requires video-only main-track clips"
     }
 
-    val videoSequences = plan.entries.map { entry ->
+    val itemsByEntry = plan.entries.map { entry ->
         val clip = entry.clip
         val mediaItem = MediaItem.Builder()
             .setUri(MediaUriResolver.resolvePlayableUri(context, clip.uri))
@@ -77,16 +100,14 @@ internal fun buildProjectTransitionPreviewComposition(
                     .build()
             )
             .build()
-        val editedItem = EditedMediaItem.Builder(mediaItem)
-            .setDurationUs(transitionItemDurationUs(clip.durationMs, entry.sourceEndMs))
-            .setEffects(Effects(emptyList(), previewEffectsByClipId[clip.id].orEmpty()))
-            .build()
-        val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
-        transitionGapUs(entry.timelineStartMs)?.let { builder.addGap(it) }
-        builder.addItem(editedItem)
-        transitionGapUs(plan.durationMs - entry.timelineEndMs)?.let { builder.addGap(it) }
-        builder.build()
+        listOf(
+            EditedMediaItem.Builder(mediaItem)
+                .setDurationUs(transitionItemDurationUs(clip.durationMs, entry.sourceEndMs))
+                .setEffects(Effects(emptyList(), previewEffectsByClipId[clip.id].orEmpty()))
+                .build()
+        )
     }
+    val videoSequences = transitionVideoSequences(plan, itemsByEntry)
 
     val audioSequence = plan.audioSegments.takeIf { it.isNotEmpty() }?.let { segments ->
         val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))

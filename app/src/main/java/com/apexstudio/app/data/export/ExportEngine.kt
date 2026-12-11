@@ -1012,31 +1012,31 @@ class ExportEngine(private val context: Context) {
                             }
                             .build()
                     } else {
-                        // Every sequence spans the full plan duration: the
-                        // compositor only composites while every input has a
-                        // queued frame and the first sequence drives output
-                        // timestamps, so an unpadded sequence starves the
-                        // composite once its clip ends. Zero-length gaps are
-                        // rejected by Media3, so the first entry (timeline
-                        // start zero) gets no leading gap.
-                        val videoSequences = plan.entries.mapIndexed { index, entry ->
-                            val builder = EditedMediaItemSequence.Builder(
-                                setOf(androidx.media3.common.C.TRACK_TYPE_VIDEO)
-                            )
-                            transitionGapUs(entry.timelineStartMs)?.let { builder.addGap(it) }
-                            builder.addItem(
-                                items[index].buildUpon()
-                                    .setDurationUs(
-                                        transitionItemDurationUs(
-                                            entry.clip.durationMs, entry.sourceEndMs
-                                        )
-                                    )
-                                    .build()
-                            )
-                            transitionGapUs(plan.durationMs - entry.timelineEndMs)
-                                ?.let { builder.addGap(it) }
-                            builder.build()
+                        // Group the built items back under their plan entry:
+                        // adjustment-layer splitting can fragment one entry
+                        // into several consecutive items, and every fragment
+                        // must land in that entry's sequence. Freeze-frame
+                        // items are image items whose duration IS their
+                        // presentation span, so they take the fragment's
+                        // timeline duration; video items take the original
+                        // media duration floored at the clipping end.
+                        val itemsByEntry = plan.entries.map { mutableListOf<EditedMediaItem>() }
+                        exportSegments.forEachIndexed { index, segment ->
+                            val entryIndex = plan.entries.indexOfFirst { it === segment.entry }
+                                .takeIf { it >= 0 } ?: plan.entries.indexOf(segment.entry)
+                            require(entryIndex >= 0) { "Export segment entry is not in the plan" }
+                            val durationUs = if (segment.entry.clip.isFreezeFrame) {
+                                transitionItemDurationUs(segment.durationMs, segment.durationMs)
+                            } else {
+                                transitionItemDurationUs(
+                                    segment.entry.clip.durationMs, segment.sourceEndMs
+                                )
+                            }
+                            itemsByEntry[entryIndex] += items[index].buildUpon()
+                                .setDurationUs(durationUs)
+                                .build()
                         }
+                        val videoSequences = transitionVideoSequences(plan, itemsByEntry)
                         val audioSequence = if (plan.audioSegments.isEmpty()) null else {
                             val builder = EditedMediaItemSequence.Builder(
                                 setOf(androidx.media3.common.C.TRACK_TYPE_AUDIO)

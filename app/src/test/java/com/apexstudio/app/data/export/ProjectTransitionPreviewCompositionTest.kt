@@ -128,6 +128,46 @@ class ProjectTransitionPreviewCompositionTest {
     }
 
     @Test
+    fun `fragmented entry keeps every fragment in its sequence`() {
+        // Export adjustment-layer splitting fragments one entry into several
+        // consecutive items; the shared sequence builder must keep them all,
+        // in order, inside that entry's padded sequence.
+        val plan = dissolvePlan()
+        fun fragment(id: String, startMs: Long, endMs: Long) = EditedMediaItem.Builder(
+            androidx.media3.common.MediaItem.Builder()
+                .setUri("file:///$id.mp4")
+                .setMediaId(id)
+                .setClippingConfiguration(
+                    androidx.media3.common.MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(startMs)
+                        .setEndPositionMs(endMs)
+                        .build()
+                )
+                .build()
+        ).setDurationUs(transitionItemDurationUs(4_000L, endMs)).build()
+
+        val sequences = transitionVideoSequences(
+            plan,
+            listOf(
+                listOf(fragment("a1", 0L, 2_000L), fragment("a2", 2_000L, 4_000L)),
+                listOf(fragment("b", 0L, 4_000L)),
+                listOf(fragment("c", 0L, 4_000L))
+            )
+        )
+
+        assertEquals(3, sequences.size)
+        sequences.forEach { sequence ->
+            assertEquals(plan.durationMs * 1_000L, sequenceDurationUs(sequence))
+        }
+        assertEquals(
+            listOf("a1", "a2"),
+            sequences[0].editedMediaItems
+                .map { it.mediaItem.mediaId }
+                .filter { it != "androidx-media3-GapMediaItem" }
+        )
+    }
+
+    @Test
     fun `gap helper rejects non-positive and saturates overflow`() {
         assertNull(transitionGapUs(0L))
         assertNull(transitionGapUs(-5L))

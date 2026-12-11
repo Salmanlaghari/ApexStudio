@@ -131,3 +131,35 @@ fun clampOverlayTrimEdge(
         if (floor > ceiling) floor else proposedEdgeMs.coerceIn(floor, ceiling)
     }
 }
+
+/**
+ * CapCut layer stack order (Prince, 11 Dec 2026): overlay/video layers
+ * render DIRECTLY ABOVE the main strip with the frontmost layer
+ * (highest trackIndex) topmost, so screen order reads as stacking
+ * order on the video. Input may mix overlay-clip layers and additional
+ * video layers; duplicates collapse, main (0) and out-of-range layers
+ * never produce a row.
+ */
+fun capCutAboveMainStackOrder(trackIndices: List<Int>): List<Int> =
+    trackIndices.filter { it in 1..9 }.distinct().sortedDescending()
+
+/**
+ * Animation badge for a text segment (CapCut shows the animation on
+ * the layer itself): prettified intro name, plus outro when both are
+ * set ("Fade in · Fade out"). Null when neither animation is active,
+ * so a plain text segment stays clean.
+ */
+fun textLayerAnimationLabel(animationType: String?, outroAnimationType: String?): String? {
+    fun pretty(raw: String?): String? {
+        val value = raw?.trim().orEmpty()
+        if (value.isEmpty() || value.equals("NONE", ignoreCase = true)) return null
+        return value.lowercase().replace('_', ' ')
+            .replaceFirstChar { it.uppercase() }
+    }
+    val intro = pretty(animationType)
+    val outro = pretty(outroAnimationType)
+    return when {
+        intro != null && outro != null -> "$intro · $outro"
+        else -> intro ?: outro
+    }
+}

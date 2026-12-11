@@ -236,7 +236,7 @@ fun MegaPackPanel(
                         onValueChangeFinished = {
                             onPreview(basePreset.scaledGrade(intensity))
                         },
-                        valueRange = 0.1f..1f,
+                        valueRange = 0f..1f,
                         modifier = Modifier.weight(1f)
                     )
                 }

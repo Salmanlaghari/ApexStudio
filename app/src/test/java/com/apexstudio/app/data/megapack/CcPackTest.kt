@@ -79,12 +79,13 @@ class CcPackTest {
     fun ccPackExportsAsOneBundle() {
         // The whole pack is one shareable .apexpreset bundle
         // (multi-preset ApexPresetFile), groups included.
-        val bundle = CcPack.presets.map { it.copy(group = CcPack.groupOf(it)) }
+        val bundle = MegaPack.byCategory(MegaCategory.CCS)
+            .map { it.copy(group = CcPack.groupOf(it)) }
         val text = MegaPresetIO.encode(bundle)
         val back = MegaPresetIO.decode(text)
         assertTrue(back is MegaPresetIO.DecodeResult.Ok)
         val presets = (back as MegaPresetIO.DecodeResult.Ok).presets
-        assertEquals(84, presets.size)
+        assertEquals(128, presets.size)
         assertTrue(presets.all { it.group in CcPack.groups })
     }
 }

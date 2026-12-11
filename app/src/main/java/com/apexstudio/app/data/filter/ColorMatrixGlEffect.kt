@@ -18,14 +18,16 @@ import androidx.media3.effect.GlShaderProgram
  */
 @UnstableApi
 class ColorMatrixGlEffect(
-    private val matrixProvider: () -> FloatArray,
     private val split: SplitApply = SplitApply.FULL,
-    private val splitProvider: (() -> SplitApply)? = null
+    private val splitProvider: (() -> SplitApply)? = null,
+    // Last so callers can pass the live matrix as a trailing lambda.
+    private val matrixProvider: () -> FloatArray
 ) : GlEffect {
 
-    constructor(matrix: FloatArray) : this({ matrix })
+    constructor(matrix: FloatArray) : this(matrixProvider = { matrix })
 
-    constructor(matrix: FloatArray, split: SplitApply) : this({ matrix }, split)
+    constructor(matrix: FloatArray, split: SplitApply) :
+        this(split = split, matrixProvider = { matrix })
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
         return ColorMatrixShaderProgram(matrixProvider, useHdr, split, splitProvider)

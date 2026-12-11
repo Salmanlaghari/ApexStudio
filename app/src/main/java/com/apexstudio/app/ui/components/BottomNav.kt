@@ -29,7 +29,9 @@ data class BottomNavItem(
     val label: String,
     val icon: ImageVector,
     val active: Boolean = false,
-    val selectedColor: Color? = null
+    val selectedColor: Color? = null,
+    /** Big raised centre "+" create button instead of a normal tab cell. */
+    val centreAction: Boolean = false
 )
 
 @Composable
@@ -69,7 +71,11 @@ fun BottomNavBar(
             verticalAlignment = Alignment.CenterVertically
         ) {
             for (item in items) {
-                BottomNavCell(item, item.id == current, referenceStyle, lightStyle, onSelect = { onSelect(item.id) })
+                if (item.centreAction) {
+                    BottomNavCentreAction(item, onSelect = { onSelect(item.id) })
+                } else {
+                    BottomNavCell(item, item.id == current, referenceStyle, lightStyle, onSelect = { onSelect(item.id) })
+                }
             }
         }
     }
@@ -132,6 +138,22 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
             Spacer(Modifier.height(4.dp))
             Box(Modifier.width(42.dp).height(2.dp).clip(RoundedCornerShape(50)).background(accent))
         }
+    }
+}
+
+@Composable
+private fun BottomNavCentreAction(item: BottomNavItem, onSelect: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(54.dp)
+            .shadow(8.dp, RoundedCornerShape(50))
+            .clip(RoundedCornerShape(50))
+            .background(Brush.linearGradient(listOf(Color(0xFF7C4DFF), Color(0xFF5B2EE5))))
+            .clickable(onClick = onSelect)
+            .testTag("bottom-nav-centre-${item.id}")
+    ) {
+        Icon(item.icon, contentDescription = item.label, tint = Color.White, modifier = Modifier.size(28.dp))
     }
 }
 

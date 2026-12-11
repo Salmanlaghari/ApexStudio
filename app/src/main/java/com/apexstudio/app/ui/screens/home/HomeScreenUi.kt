@@ -73,10 +73,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Home dashboard (and, with [libraryMode], the Library tab): a light,
- * scannable surface — hero banner, big New Video / Edit Photo cards, a
- * quick-tools grid where every tile opens a real feature, and recent
- * projects as a horizontal thumbnail row. The editor itself stays dark.
+ * Home (and, with [libraryMode], the Projects tab): dark premium
+ * surface in the structure Prince asked for — app header, hero with a
+ * big "+ New video", Smart Tools / Projects cards, "Your projects"
+ * with real thumbnails and meta, then the smart-tools grid where
+ * every tile opens a real feature. Original ApexStudio design.
  */
 @Composable
 internal fun ApexHomeContent(
@@ -97,6 +98,9 @@ internal fun ApexHomeContent(
     onImportProject: () -> Unit = {},
     onShowAll: () -> Unit,
     onTool: (HomeTool) -> Unit = {},
+    onOpenProjects: () -> Unit = {},
+    createRequest: Int = 0,
+    onCreateRequestConsumed: () -> Unit = {},
     libraryMode: Boolean = false,
     localProfile: LocalCreatorProfile = LocalCreatorProfile(),
     onSaveLocalProfile: suspend (LocalCreatorProfile) -> Unit = {}
@@ -117,11 +121,20 @@ internal fun ApexHomeContent(
         }
     }
     val showProjectList = libraryMode || showAllProjects || searchText.isNotBlank()
+    var showCreateChooser by remember { mutableStateOf(false) }
+    var showSmartTools by remember { mutableStateOf(false) }
+    // Centre "+" in the bottom nav asks Home to open the create chooser.
+    LaunchedEffect(createRequest) {
+        if (createRequest > 0) {
+            showCreateChooser = true
+            onCreateRequestConsumed()
+        }
+    }
 
     HomeLightChromeEffect()
 
     BoxWithConstraints(
-        modifier = Modifier.fillMaxSize().background(HomeLightPalette.background)
+        modifier = Modifier.fillMaxSize().background(HomePalette.background)
     ) {
     val compactPhone = maxWidth < 600.dp
     LazyColumn(
@@ -155,16 +168,16 @@ internal fun ApexHomeContent(
                     onValueChange = onSearchChange,
                     modifier = Modifier.fillMaxWidth().testTag("home-project-search"),
                     singleLine = true,
-                    placeholder = { Text("Search projects", color = HomeLightPalette.inkTertiary) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = HomeLightPalette.violet) },
+                    placeholder = { Text("Search projects", color = HomePalette.inkTertiary) },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = HomePalette.violet) },
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = HomeLightPalette.ink,
-                        unfocusedTextColor = HomeLightPalette.ink,
-                        focusedBorderColor = HomeLightPalette.violet,
-                        unfocusedBorderColor = HomeLightPalette.border,
-                        cursorColor = HomeLightPalette.violet,
-                        focusedContainerColor = HomeLightPalette.surface,
-                        unfocusedContainerColor = HomeLightPalette.surface
+                        focusedTextColor = HomePalette.ink,
+                        unfocusedTextColor = HomePalette.ink,
+                        focusedBorderColor = HomePalette.violet,
+                        unfocusedBorderColor = HomePalette.border,
+                        cursorColor = HomePalette.violet,
+                        focusedContainerColor = HomePalette.surface,
+                        unfocusedContainerColor = HomePalette.surface
                     )
                 )
             }
@@ -172,10 +185,10 @@ internal fun ApexHomeContent(
         if (libraryMode) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Library", color = HomeLightPalette.ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Library", color = HomePalette.ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
                         "${filteredProjects.size} project${if (filteredProjects.size == 1) "" else "s"} on this device",
-                        color = HomeLightPalette.inkSecondary,
+                        color = HomePalette.inkSecondary,
                         fontSize = 13.sp
                     )
                 }
@@ -183,27 +196,17 @@ internal fun ApexHomeContent(
         } else {
             item {
                 HomeHeroBanner(
-                    onOpenCleanHd = { HOME_TOOLS.firstOrNull { it.id == "clean-hd" }?.let(onTool) },
-                    compactPhone = compactPhone
-                )
-            }
-            item {
-                HomeStartCards(
                     onCreateVideo = onCreateVideo,
-                    onCreatePhoto = onCreatePhoto,
                     compactPhone = compactPhone
                 )
             }
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "Tools",
-                        color = HomeLightPalette.ink,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    HomeToolsGrid(onTool = onTool)
-                }
+                HomeQuickCards(
+                    projectCount = projects.size,
+                    onSmartTools = { showSmartTools = true },
+                    onProjects = onOpenProjects,
+                    compactPhone = compactPhone
+                )
             }
         }
         item {
@@ -213,22 +216,22 @@ internal fun ApexHomeContent(
                         when {
                             searchText.isNotBlank() -> "Search results"
                             libraryMode -> "All projects"
-                            else -> "Recent projects"
+                            else -> "Your projects"
                         },
-                        color = HomeLightPalette.ink,
+                        color = HomePalette.ink,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
                     if (searchText.isNotBlank()) {
-                        Text("${filteredProjects.size} matching projects", color = HomeLightPalette.inkSecondary, fontSize = 12.sp)
+                        Text("${filteredProjects.size} matching projects", color = HomePalette.inkSecondary, fontSize = 12.sp)
                     }
                 }
                 TextButton(onClick = onImportProject, modifier = Modifier.testTag("home-import-project")) {
-                    Text("Import", color = HomeLightPalette.violet, fontWeight = FontWeight.SemiBold)
+                    Text("Import", color = HomePalette.violet, fontWeight = FontWeight.SemiBold)
                 }
                 if (!libraryMode && filteredProjects.size > 3 && searchText.isBlank()) {
                     TextButton(onClick = onShowAll, modifier = Modifier.testTag("home-see-all")) {
-                        Text(if (showAllProjects) "Show less" else "See all", color = HomeLightPalette.violet, fontWeight = FontWeight.SemiBold)
+                        Text(if (showAllProjects) "Show less" else "See all ›", color = HomePalette.violet, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -268,7 +271,40 @@ internal fun ApexHomeContent(
                 }
             }
         }
+        if (!libraryMode && searchText.isBlank()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Smart tools",
+                        color = HomePalette.ink,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "One tap opens the real tool in your project. No fake AI — these run on your phone.",
+                        color = HomePalette.inkSecondary,
+                        fontSize = 12.sp
+                    )
+                    HomeToolsGrid(onTool = onTool)
+                }
+            }
+        }
     }
+    }
+
+    if (showCreateChooser) {
+        HomeCreateChooserDialog(
+            onDismiss = { showCreateChooser = false },
+            onCreateVideo = { showCreateChooser = false; onCreateVideo() },
+            onCreatePhoto = { showCreateChooser = false; onCreatePhoto() },
+            onImportProject = { showCreateChooser = false; onImportProject() }
+        )
+    }
+    if (showSmartTools) {
+        HomeSmartToolsDialog(
+            onDismiss = { showSmartTools = false },
+            onTool = { tool -> showSmartTools = false; onTool(tool) }
+        )
     }
 
     if (showLocalProfile) {
@@ -306,9 +342,9 @@ internal fun ApexHomeContent(
 }
 
 /**
- * Home/Library are light while the rest of the app chrome is dark, so the
- * status bar needs dark icons and a light background while they are shown.
- * Restores the dark chrome on dispose (e.g. entering the editor).
+ * Home/Projects use the dark premium palette, so the status and
+ * navigation bars match it while they are shown. Restores the editor
+ * chrome on dispose.
  */
 @Composable
 private fun HomeLightChromeEffect() {
@@ -318,10 +354,10 @@ private fun HomeLightChromeEffect() {
         val window = (view.context as? Activity)?.window
         if (window != null && !view.isInEditMode) {
             val insets = WindowCompat.getInsetsController(window, view)
-            window.statusBarColor = HomeLightPalette.background.toArgb()
-            insets.isAppearanceLightStatusBars = true
-            window.navigationBarColor = Color.White.toArgb()
-            insets.isAppearanceLightNavigationBars = true
+            window.statusBarColor = HomePalette.background.toArgb()
+            insets.isAppearanceLightStatusBars = false
+            window.navigationBarColor = HomePalette.background.toArgb()
+            insets.isAppearanceLightNavigationBars = false
         }
         onDispose {
             if (window != null && !view.isInEditMode) {
@@ -356,20 +392,20 @@ private fun ApexHomeHeader(
                 quadraticTo(w * .52f, h * .01f, w * .57f, h * .10f)
                 lineTo(w * .96f, h * .88f)
             }
-            drawPath(mark, Brush.linearGradient(listOf(HomeLightPalette.violet, HomeLightPalette.violet, HomeLightPalette.violet)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .18f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-            drawLine(HomeLightPalette.violet, androidx.compose.ui.geometry.Offset(w * .28f, h * .62f), androidx.compose.ui.geometry.Offset(w * .75f, h * .62f), strokeWidth = w * .14f, cap = StrokeCap.Round)
+            drawPath(mark, Brush.linearGradient(listOf(HomePalette.violet, HomePalette.violet, HomePalette.violet)), style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * .18f, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawLine(HomePalette.violet, androidx.compose.ui.geometry.Offset(w * .28f, h * .62f), androidx.compose.ui.geometry.Offset(w * .75f, h * .62f), strokeWidth = w * .14f, cap = StrokeCap.Round)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(color = HomeLightPalette.ink)) { append("Apex") }
-                    withStyle(SpanStyle(color = HomeLightPalette.violet)) { append("Studio") }
+                    withStyle(SpanStyle(color = HomePalette.ink)) { append("Apex") }
+                    withStyle(SpanStyle(color = HomePalette.violet)) { append("Studio") }
                 },
                 fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1
             )
-            Text("VIDEO & PHOTO EDITOR", color = HomeLightPalette.inkTertiary, fontSize = 9.sp, letterSpacing = 1.2.sp, maxLines = 1)
+            Text("VIDEO & PHOTO EDITOR", color = HomePalette.inkTertiary, fontSize = 9.sp, letterSpacing = 1.2.sp, maxLines = 1)
         }
         HeaderAction(Icons.Default.Search, "Search projects", onSearch, "dashboard-search")
         HeaderAction(Icons.Default.NotificationsNone, "App notification settings", onNotifications, "dashboard-notifications")
@@ -383,7 +419,7 @@ private fun HeaderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, 
         onClick = onClick,
         modifier = Modifier.size(36.dp).clip(CircleShape).testTag(tag)
     ) {
-        Icon(icon, contentDescription = description, tint = HomeLightPalette.ink, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = description, tint = HomePalette.ink, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -408,17 +444,17 @@ private fun ProjectThumbnail(project: Project, modifier: Modifier = Modifier) {
         clip.type == ClipType.IMAGE -> Uri.parse(clip.uri)
         else -> null
     }
-    Box(modifier.background(HomeLightPalette.surfaceMuted), contentAlignment = Alignment.Center) {
+    Box(modifier.background(HomePalette.surfaceMuted), contentAlignment = Alignment.Center) {
         when {
             extractedFrame != null -> androidx.compose.foundation.Image(extractedFrame!!, contentDescription = "Preview of ${project.name}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             imageModel != null -> AsyncImage(model = imageModel, contentDescription = "Preview of ${project.name}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             else -> {
-                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(HomeLightPalette.violet, HomeLightPalette.cyanDeep))), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(HomePalette.violet, HomePalette.cyanDeep))), contentAlignment = Alignment.Center) {
                     Icon(if (clip?.type == ClipType.IMAGE) Icons.Default.PhotoLibrary else Icons.Default.VideoLibrary, contentDescription = null, tint = Color.White.copy(alpha = .92f), modifier = Modifier.size(29.dp))
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomEnd).clip(RoundedCornerShape(topStart = 7.dp)).background(HomeLightPalette.ink.copy(alpha = .82f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
+        Box(Modifier.align(Alignment.BottomEnd).clip(RoundedCornerShape(topStart = 7.dp)).background(HomePalette.ink.copy(alpha = .82f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
             Text(TimeFormat.msToShort(project.durationMs), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -431,7 +467,7 @@ private fun ProjectManageMenu(
     onRename: () -> Unit,
     onDelete: () -> Unit,
     onExport: () -> Unit,
-    iconTint: Color = HomeLightPalette.inkSecondary,
+    iconTint: Color = HomePalette.inkSecondary,
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember(project.id) { mutableStateOf(false) }
@@ -459,10 +495,10 @@ private fun HomeRecentProjectCard(
 ) {
     Column(
         modifier = Modifier
-            .width(152.dp)
+            .width(172.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(HomeLightPalette.surface)
-            .border(1.dp, HomeLightPalette.border, RoundedCornerShape(16.dp))
+            .background(HomePalette.surface)
+            .border(1.dp, HomePalette.border, RoundedCornerShape(16.dp))
             .clickable(onClick = onOpen)
             .testTag("home-recent-project-${project.id}")
             .padding(8.dp),
@@ -471,7 +507,7 @@ private fun HomeRecentProjectCard(
         Box {
             ProjectThumbnail(
                 project = project,
-                modifier = Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(11.dp))
+                modifier = Modifier.fillMaxWidth().height(98.dp).clip(RoundedCornerShape(11.dp))
             )
             if (canManage) {
                 ProjectManageMenu(
@@ -482,21 +518,28 @@ private fun HomeRecentProjectCard(
                     iconTint = Color.White,
                     modifier = Modifier.align(Alignment.TopEnd)
                         .clip(CircleShape)
-                        .background(HomeLightPalette.ink.copy(alpha = .45f))
+                        .background(HomePalette.ink.copy(alpha = .45f))
                 )
             }
         }
         Text(
             project.name,
-            color = HomeLightPalette.ink,
+            color = HomePalette.ink,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
+            homeProjectMetaLine(project),
+            color = HomePalette.inkSecondary,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
             homeEditedLabel(project.lastEditedMs),
-            color = HomeLightPalette.inkSecondary,
+            color = HomePalette.inkTertiary,
             fontSize = 11.sp,
             maxLines = 1
         )
@@ -507,7 +550,7 @@ private fun HomeRecentProjectCard(
 private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: Boolean, onOpen: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, onExport: () -> Unit = {}) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(if (compactPhone) 14.dp else 17.dp))
-            .background(HomeLightPalette.surface).border(1.dp, HomeLightPalette.border, RoundedCornerShape(if (compactPhone) 14.dp else 17.dp))
+            .background(HomePalette.surface).border(1.dp, HomePalette.border, RoundedCornerShape(if (compactPhone) 14.dp else 17.dp))
             .clickable(onClick = onOpen).padding(if (compactPhone) 8.dp else 10.dp).testTag("home-recent-project-${project.id}"),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -519,12 +562,12 @@ private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: 
         )
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(project.name, color = HomeLightPalette.ink, fontSize = if (compactPhone) 12.sp else 14.sp,
+            Text(project.name, color = HomePalette.ink, fontSize = if (compactPhone) 12.sp else 14.sp,
                 fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Schedule, contentDescription = null, tint = HomeLightPalette.inkTertiary, modifier = Modifier.size(12.dp))
+                Icon(Icons.Default.Schedule, contentDescription = null, tint = HomePalette.inkTertiary, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(homeEditedLabel(project.lastEditedMs), color = HomeLightPalette.inkSecondary, fontSize = if (compactPhone) 9.sp else 10.sp, maxLines = 1)
+                Text(homeEditedLabel(project.lastEditedMs), color = HomePalette.inkSecondary, fontSize = if (compactPhone) 9.sp else 10.sp, maxLines = 1)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -540,8 +583,8 @@ private fun HomeProjectCard(project: Project, canManage: Boolean, compactPhone: 
 
 @Composable
 private fun ProjectMetaChip(label: String) {
-    Text(label, color = HomeLightPalette.inkSecondary, fontSize = 9.sp, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(HomeLightPalette.surfaceMuted).padding(horizontal = 7.dp, vertical = 4.dp))
+    Text(label, color = HomePalette.inkSecondary, fontSize = 9.sp, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(HomePalette.surfaceMuted).padding(horizontal = 7.dp, vertical = 4.dp))
 }
 
 private fun homeEditedLabel(lastEditedMs: Long): String {
@@ -558,14 +601,118 @@ private fun homeEditedLabel(lastEditedMs: Long): String {
 @Composable
 private fun HomeEmptyProjects(searching: Boolean) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(HomeLightPalette.surface)
-            .border(1.dp, HomeLightPalette.border, RoundedCornerShape(18.dp)).padding(18.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(HomePalette.surface)
+            .border(1.dp, HomePalette.border, RoundedCornerShape(18.dp)).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Icon(if (searching) Icons.Default.Search else Icons.Default.Folder, contentDescription = null, tint = HomeLightPalette.violet)
-        Text(if (searching) "No projects found" else "Your next story starts here", color = HomeLightPalette.ink, fontWeight = FontWeight.Bold)
-        Text(if (searching) "Try another project or clip name." else "Choose a video or photo to start editing.", color = HomeLightPalette.inkSecondary, fontSize = 12.sp)
+        Icon(if (searching) Icons.Default.Search else Icons.Default.Folder, contentDescription = null, tint = HomePalette.violet)
+        Text(if (searching) "No projects found" else "Your next story starts here", color = HomePalette.ink, fontWeight = FontWeight.Bold)
+        Text(if (searching) "Try another project or clip name." else "Choose a video or photo to start editing.", color = HomePalette.inkSecondary, fontSize = 12.sp)
     }
+}
+
+
+/** Aspect label for a project card, e.g. "16:9". Null ratio = not detected yet. */
+internal fun homeAspectLabel(videoAspectRatio: Float?): String {
+    val ratio = videoAspectRatio?.takeIf { it > 0f } ?: return "16:9"
+    val known = listOf(
+        16f / 9f to "16:9", 9f / 16f to "9:16", 1f to "1:1",
+        4f / 5f to "4:5", 5f / 4f to "5:4", 4f / 3f to "4:3", 3f / 4f to "3:4"
+    )
+    return known.minByOrNull { kotlin.math.abs(it.first - ratio) }
+        ?.takeIf { kotlin.math.abs(it.first - ratio) < 0.06f }?.second
+        ?: "16:9"
+}
+
+/** Nova-style meta line from real project data: "9:16 · 1080p · 30fps". */
+internal fun homeProjectMetaLine(project: Project): String =
+    "${homeAspectLabel(project.videoAspectRatio)} · ${project.resolution.lowercase()} · ${project.fps}fps"
+
+/** Centre "+" chooser: every option starts a real creation flow. */
+@Composable
+private fun HomeCreateChooserDialog(
+    onDismiss: () -> Unit,
+    onCreateVideo: () -> Unit,
+    onCreatePhoto: () -> Unit,
+    onImportProject: () -> Unit
+) {
+    AlertDialog(
+        modifier = Modifier.testTag("home-create-chooser"),
+        onDismissRequest = onDismiss,
+        containerColor = HomePalette.surface,
+        title = { Text("Create", color = HomePalette.ink, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                HomeChooserRow("New video", "Pick clips and start editing", "home-create-video", onCreateVideo)
+                HomeChooserRow("Edit photo", "Crop, adjust and filters", "home-create-photo", onCreatePhoto)
+                HomeChooserRow("Import project", "Open a .apexproj or Alight Motion file", "home-create-import", onImportProject)
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel", color = HomePalette.inkSecondary) }
+        }
+    )
+}
+
+@Composable
+private fun HomeChooserRow(title: String, subtitle: String, tag: String, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(tag)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(title, color = HomePalette.ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = HomePalette.inkSecondary, fontSize = 12.sp)
+    }
+}
+
+/** Smart Tools card destination: the deterministic tools, honestly named. */
+@Composable
+private fun HomeSmartToolsDialog(onDismiss: () -> Unit, onTool: (HomeTool) -> Unit) {
+    val smartToolIds = listOf("bg-removal", "hd-enhance", "auto-captions", "voiceover", "clean-hd", "beauty")
+    AlertDialog(
+        modifier = Modifier.testTag("home-smart-tools-dialog"),
+        onDismissRequest = onDismiss,
+        containerColor = HomePalette.surface,
+        title = { Text("Smart Tools", color = HomePalette.ink, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Real tools that run on your phone — tap one and it opens in your project.",
+                    color = HomePalette.inkSecondary,
+                    fontSize = 12.sp
+                )
+                smartToolIds.mapNotNull { id -> HOME_TOOLS.firstOrNull { it.id == id } }
+                    .forEach { tool ->
+                        HomeChooserRow(
+                            title = tool.label,
+                            subtitle = smartToolSubtitle(tool.id),
+                            tag = "home-smart-tool-${tool.id}",
+                            onClick = { onTool(tool) }
+                        )
+                    }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close", color = HomePalette.inkSecondary) }
+        }
+    )
+}
+
+private fun smartToolSubtitle(toolId: String): String = when (toolId) {
+    "bg-removal" -> "Remove the background from a clip"
+    "hd-enhance" -> "Make a small video look sharper in HD"
+    "auto-captions" -> "Captions from the voice, on your phone"
+    "voiceover" -> "Record or type a voice for your video"
+    "clean-hd" -> "Clean, clear colour looks in one tap"
+    "beauty" -> "Soft, natural skin smoothing"
+    else -> "Open in your project"
 }
 
 @Composable
@@ -605,8 +752,8 @@ internal fun LocalCreatorProfileDialog(
     AlertDialog(
         modifier = Modifier.testTag("local-profile-dialog"),
         onDismissRequest = { if (!isSaving) onDismiss() },
-        containerColor = HomeLightPalette.surface,
-        title = { Text("Creator profile", color = HomeLightPalette.ink, fontWeight = FontWeight.Bold) },
+        containerColor = HomePalette.surface,
+        title = { Text("Creator profile", color = HomePalette.ink, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LocalCreatorProfileForm(
@@ -648,7 +795,7 @@ internal fun LocalCreatorProfileForm(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             "This profile is stored locally and is not synced by ApexStudio. Android backup or transfer settings may move app data to another device.",
-            color = HomeLightPalette.inkSecondary,
+            color = HomePalette.inkSecondary,
             fontSize = 12.sp
         )
         OutlinedTextField(
@@ -658,18 +805,18 @@ internal fun LocalCreatorProfileForm(
             singleLine = true,
             label = { Text("Display name") },
             colors = OutlinedTextFieldDefaults.colors(
-                focusedTextColor = HomeLightPalette.ink,
-                unfocusedTextColor = HomeLightPalette.ink,
-                focusedBorderColor = HomeLightPalette.violet,
-                unfocusedBorderColor = HomeLightPalette.border,
-                focusedLabelColor = HomeLightPalette.violet,
-                unfocusedLabelColor = HomeLightPalette.inkTertiary,
-                cursorColor = HomeLightPalette.violet,
-                focusedContainerColor = HomeLightPalette.surfaceMuted,
-                unfocusedContainerColor = HomeLightPalette.surfaceMuted
+                focusedTextColor = HomePalette.ink,
+                unfocusedTextColor = HomePalette.ink,
+                focusedBorderColor = HomePalette.violet,
+                unfocusedBorderColor = HomePalette.border,
+                focusedLabelColor = HomePalette.violet,
+                unfocusedLabelColor = HomePalette.inkTertiary,
+                cursorColor = HomePalette.violet,
+                focusedContainerColor = HomePalette.surfaceMuted,
+                unfocusedContainerColor = HomePalette.surfaceMuted
             )
         )
-        Text("Avatar color", color = HomeLightPalette.inkSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text("Avatar color", color = HomePalette.inkSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("violet" to "Violet", "cyan" to "Cyan", "amber" to "Amber").forEach { (id, label) ->
                 FilterChip(

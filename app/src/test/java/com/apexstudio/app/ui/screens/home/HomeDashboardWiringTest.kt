@@ -79,24 +79,42 @@ class HomeDashboardWiringTest {
     }
 
     @Test
-    fun startCardsDispatchCreateVideoAndEditPhoto() {
+    fun heroAndQuickCardsDispatchRealDestinations() {
         var videos = 0
-        var photos = 0
+        var smartTools = 0
+        var projects = 0
         compose.setContent {
-            Box(Modifier.requiredSize(375.dp, 200.dp)) {
-                HomeStartCards(
-                    onCreateVideo = { videos++ },
-                    onCreatePhoto = { photos++ },
-                    compactPhone = true
-                )
+            Box(Modifier.requiredSize(375.dp, 420.dp)) {
+                androidx.compose.foundation.layout.Column {
+                    HomeHeroBanner(onCreateVideo = { videos++ }, compactPhone = true)
+                    HomeQuickCards(
+                        projectCount = 2,
+                        onSmartTools = { smartTools++ },
+                        onProjects = { projects++ },
+                        compactPhone = true
+                    )
+                }
             }
         }
-        compose.onNodeWithTag("home-new-video").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("home-edit-photo").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("home-smart-tools").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("home-projects-card").assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals(1, videos)
-            assertEquals(1, photos)
+            assertEquals(1, smartTools)
+            assertEquals(1, projects)
         }
+    }
+
+    @Test
+    fun projectMetaLineUsesRealProjectData() {
+        val project = Project(
+            id = "meta-1", name = "Meta", durationMs = 10_000L,
+            resolution = "1080p", fps = 30, videoAspectRatio = 9f / 16f
+        )
+        assertEquals("9:16 · 1080p · 30fps", homeProjectMetaLine(project))
+        assertEquals("16:9", homeAspectLabel(null))
+        assertEquals("1:1", homeAspectLabel(1f))
     }
 
     @Test
@@ -126,7 +144,7 @@ class HomeDashboardWiringTest {
         compose.onNodeWithText("Library").assertExists()
         compose.onNodeWithTag("home-recent-project-lib-1").assertExists()
         compose.onNodeWithTag("home-tools-grid").assertDoesNotExist()
-        compose.onNodeWithTag("home-new-video").assertDoesNotExist()
+        compose.onNodeWithTag("home-hero-new-video").assertDoesNotExist()
     }
 
     @Test

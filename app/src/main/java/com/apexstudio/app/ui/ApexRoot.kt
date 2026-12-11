@@ -10,10 +10,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.IosShare
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Tune
@@ -47,6 +47,7 @@ fun ApexRoot() {
     var showExportSettings by remember { mutableStateOf(false) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var packsReturnToSettings by remember { mutableStateOf(false) }
+    var createRequest by remember { mutableStateOf(0) }
 
     Column(
         modifier = Modifier
@@ -99,6 +100,9 @@ fun ApexRoot() {
                             },
                             shortsTemplateRequestId = pendingShortsTemplateId,
                             onShortsTemplateRequestConsumed = { pendingShortsTemplateId = null },
+                            onOpenProjects = { currentTab = "library" },
+                            createRequest = createRequest,
+                            onCreateRequestConsumed = { createRequest = 0 },
                             libraryMode = currentTab == "library"
                         )
                         "edit", "color", "audio" -> EditorScreen(
@@ -148,10 +152,10 @@ fun ApexRoot() {
                 BottomNavItem("library", "Library", Icons.Default.VideoLibrary)
             )
             currentTab == "home" || currentTab == "library" -> listOf(
-                BottomNavItem("home", "Edit", Icons.Default.ContentCut),
-                BottomNavItem("templates", "Templates", Icons.Default.PlayArrow),
+                BottomNavItem("home", "Home", Icons.Default.Home),
+                BottomNavItem("library", "Projects", Icons.Default.Folder),
+                BottomNavItem("create", "Create", Icons.Default.Add, centreAction = true),
                 BottomNavItem("community", "Community", Icons.Default.Groups),
-                BottomNavItem("library", "Library", Icons.Default.VideoLibrary),
                 BottomNavItem("me", "Me", Icons.Default.Person)
             )
             else -> defaultNavItems(currentTab)
@@ -161,9 +165,14 @@ fun ApexRoot() {
                 current = if (showExportSettings) "export" else currentTab,
                 items = navItems,
                 referenceStyle = currentTab == "home" || currentTab == "library" || showExportSettings,
-                lightStyle = currentTab == "home" || currentTab == "library",
+                lightStyle = false,
                 onSelect = { tab ->
                     when (tab) {
+                        "create" -> {
+                            showExportSettings = false
+                            currentTab = "home"
+                            createRequest++
+                        }
                         "templates" -> overlay = Overlay.ShortTemplates
                         "community" -> overlay = Overlay.Community
                         "me", "settings" -> overlay = Overlay.Settings

@@ -16,6 +16,61 @@ import com.apexstudio.app.domain.model.ClipType
 import androidx.media3.common.util.UnstableApi
 
 /**
+ * Gap length in microseconds for a transition sequence, or null when no gap
+ * item may be added. Media3 rejects zero-length gaps (`addGap` builds an item
+ * whose `setDurationUs` requires a positive duration), so the first entry —
+ * which starts at timeline zero — must not get a leading gap at all.
+ */
+internal fun transitionGapUs(durationMs: Long): Long? = when {
+    durationMs <= 0L -> null
+    durationMs > Long.MAX_VALUE / 1_000L -> Long.MAX_VALUE
+    else -> durationMs * 1_000L
+}
+
+/**
+ * `EditedMediaItem.durationUs` for a transition item: the ORIGINAL media
+ * duration, never the clipped presentation duration. CompositionPlayer
+ * refuses items whose duration is unset and derives the presentation
+ * duration by applying the clipping configuration to this value, which also
+ * requires it to cover the clipping end. Saved clip durations can lag a
+ * later trim extension, so the source end floors the value.
+ */
+internal fun transitionItemDurationUs(originalDurationMs: Long, sourceEndMs: Long): Long {
+    val durationMs = maxOf(originalDurationMs, sourceEndMs).coerceAtLeast(1L)
+    return if (durationMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE else durationMs * 1_000L
+}
+
+/**
+ * One padded video sequence per plan entry, shared by preview and export.
+ * [itemsByEntry] holds each entry's items in timeline order — normally one,
+ * but export adjustment-layer splitting can fragment an entry into several
+ * consecutive items, and every fragment must land in its entry's sequence or
+ * the composite loses it. Each sequence spans the full plan duration
+ * (leading gap, items, trailing gap): the compositor only composites while
+ * EVERY registered input has a queued frame, and output timestamps are
+ * driven by the first sequence, so a sequence that simply ends at its
+ * clip's timeline end would starve the composite for the rest of the
+ * project. The compositor settings hide each input outside its own window,
+ * so the padding frames never show.
+ */
+@UnstableApi
+internal fun transitionVideoSequences(
+    plan: ProjectTransitionTimeline.Plan,
+    itemsByEntry: List<List<EditedMediaItem>>
+): List<EditedMediaItemSequence> {
+    require(itemsByEntry.size == plan.entries.size) {
+        "Transition sequences need one item list per plan entry"
+    }
+    return plan.entries.mapIndexed { index, entry ->
+        val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
+        transitionGapUs(entry.timelineStartMs)?.let { builder.addGap(it) }
+        itemsByEntry[index].forEach { builder.addItem(it) }
+        transitionGapUs(plan.durationMs - entry.timelineEndMs)?.let { builder.addGap(it) }
+        builder.build()
+    }
+}
+
+/**
  * Builds the real multi-sequence player preview for a transition-bearing V1 timeline.
  * Each visual input keeps its own effect graph; main-clip audio is rebuilt as one
  * non-overlapping sequence with a hard cut at each transition midpoint.
@@ -33,7 +88,7 @@ internal fun buildProjectTransitionPreviewComposition(
         "Multi-input transition preview currently requires video-only main-track clips"
     }
 
-    val videoSequences = plan.entries.map { entry ->
+    val itemsByEntry = plan.entries.map { entry ->
         val clip = entry.clip
         val mediaItem = MediaItem.Builder()
             .setUri(MediaUriResolver.resolvePlayableUri(context, clip.uri))
@@ -45,26 +100,20 @@ internal fun buildProjectTransitionPreviewComposition(
                     .build()
             )
             .build()
-        val editedItem = EditedMediaItem.Builder(mediaItem)
-            .setEffects(Effects(emptyList(), previewEffectsByClipId[clip.id].orEmpty()))
-            .build()
-        val startMs = entry.timelineStartMs.coerceAtLeast(0L)
-        val gapUs = if (startMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE else startMs * 1_000L
-        EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_VIDEO))
-            .addGap(gapUs)
-            .addItem(editedItem)
-            .build()
+        listOf(
+            EditedMediaItem.Builder(mediaItem)
+                .setDurationUs(transitionItemDurationUs(clip.durationMs, entry.sourceEndMs))
+                .setEffects(Effects(emptyList(), previewEffectsByClipId[clip.id].orEmpty()))
+                .build()
+        )
     }
+    val videoSequences = transitionVideoSequences(plan, itemsByEntry)
 
     val audioSequence = plan.audioSegments.takeIf { it.isNotEmpty() }?.let { segments ->
         val builder = EditedMediaItemSequence.Builder(setOf(C.TRACK_TYPE_AUDIO))
         var cursorMs = 0L
         segments.forEach { segment ->
-            if (segment.timelineStartMs > cursorMs) {
-                val gapMs = segment.timelineStartMs - cursorMs
-                val gapUs = if (gapMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE else gapMs * 1_000L
-                builder.addGap(gapUs)
-            }
+            transitionGapUs(segment.timelineStartMs - cursorMs)?.let { builder.addGap(it) }
             val clip = segment.clip
             val mediaItem = MediaItem.Builder()
                 .setUri(MediaUriResolver.resolvePlayableUri(context, clip.uri))
@@ -79,11 +128,13 @@ internal fun buildProjectTransitionPreviewComposition(
             val audioProcessors = listOfNotNull(ExportEngine.volumeProcessorFor(clip.volume))
             builder.addItem(
                 EditedMediaItem.Builder(mediaItem)
+                    .setDurationUs(transitionItemDurationUs(clip.durationMs, segment.sourceEndMs))
                     .setEffects(Effects(audioProcessors, emptyList()))
                     .build()
             )
             cursorMs = segment.timelineEndMs
         }
+        transitionGapUs(plan.durationMs - cursorMs)?.let { builder.addGap(it) }
         builder.build()
     }
 

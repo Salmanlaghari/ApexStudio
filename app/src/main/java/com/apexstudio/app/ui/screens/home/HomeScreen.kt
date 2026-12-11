@@ -80,6 +80,9 @@ fun HomeScreen(
     onShortsTemplateRequestConsumed: () -> Unit = {},
     onOpenShortsTemplates: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
+    onOpenProjects: () -> Unit = {},
+    createRequest: Int = 0,
+    onCreateRequestConsumed: () -> Unit = {},
     libraryMode: Boolean = false
 ) {
     val context = LocalContext.current
@@ -468,6 +471,9 @@ fun HomeScreen(
             openEditorFor(ClipType.IMAGE)
         },
         onTool = ::openHomeTool,
+        onOpenProjects = onOpenProjects,
+        createRequest = createRequest,
+        onCreateRequestConsumed = onCreateRequestConsumed,
         libraryMode = libraryMode,
         onOpenProject = { onProjectOpen(it.id) },
         onRenameProject = { project ->

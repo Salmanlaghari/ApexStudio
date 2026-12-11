@@ -266,7 +266,7 @@ fun EditorViewModel.applyMegaPreset(preset: MegaPreset): String? {
                 applyTransition(clip.id, next.id, transitionId, preset.transitionDurationMs)
                 applied = true
             } else {
-                notes += "Transition do clips ke darmiyan lagta hai. Pehle video ko Split se 2 hisso mein kaato, phir transition lagega."
+                notes += TRANSITION_NEEDS_SPLIT_MESSAGE
             }
         }
     }

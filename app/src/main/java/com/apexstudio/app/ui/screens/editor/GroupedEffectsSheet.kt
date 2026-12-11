@@ -156,13 +156,14 @@ fun GroupedEffectsSheet(
                         .clickable { group = g }
                         .semantics {
                             selected = isSelected
-                            contentDescription = g.label
+                            contentDescription =
+                                "${g.label}, ${EffectsSheetCatalog.groupCount(g)} effects"
                         }
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                         .testTag("effects-group-${g.name}")
                 ) {
                     Text(
-                        g.label,
+                        "${g.label} · ${EffectsSheetCatalog.groupCount(g)}",
                         color = if (isSelected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
                         fontSize = 13.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal

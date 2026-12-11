@@ -241,13 +241,25 @@ fun FxPanel(
             }
         }
 
-        // Category pills
+        // Category pills: plain-language taxonomy with honest live
+        // counts computed from the real catalog (see
+        // EffectsSheetCatalog.plainCategoryFor). "All" and
+        // "Downloaded" also count the verified downloaded pack.
+        val categoryPills = remember(uniqueDownloadedEffects) {
+            buildList {
+                add("All" to "All · ${FxPreset.values().size + uniqueDownloadedEffects.size}")
+                EffectsSheetCatalog.categoriesWithCounts().forEach { (category, count) ->
+                    add(category.name to "${category.label} · $count")
+                }
+                add("Downloaded" to "Downloaded · ${uniqueDownloadedEffects.size}")
+            }
+        }
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().testTag("fx-category-list")
         ) {
-            items(FxPreset.categories(), key = { it }) { cat ->
-                val selected = cat == activeCategory
+            items(categoryPills, key = { it.first }) { (key, label) ->
+                val selected = key == activeCategory
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
@@ -260,12 +272,12 @@ fun FxPanel(
                             if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
                             RoundedCornerShape(10.dp)
                         )
-                        .selectable(selected = selected, role = Role.Tab) { activeCategory = cat }
-                        .testTag("fx-category-${cat.lowercase().replace(" ", "-")}")
+                        .selectable(selected = selected, role = Role.Tab) { activeCategory = key }
+                        .testTag("fx-category-${key.lowercase().replace("_", "-")}")
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        cat,
+                        label,
                         color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -273,11 +285,27 @@ fun FxPanel(
                 }
             }
         }
+        // One-line plain explanation of the chosen category.
+        EffectCategory.values().firstOrNull { it.name == activeCategory }?.let { category ->
+            Text(
+                category.description,
+                color = ApexPalette.TextTertiary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 6.dp)
+                    .testTag("fx-category-description")
+            )
+        }
         Spacer(Modifier.height(10.dp))
 
         val displayedPresets = remember(activeCategory) {
-            if (activeCategory == "All") FxPreset.values().toList()
-            else FxPreset.values().filter { it.category == activeCategory }
+            when (activeCategory) {
+                "All" -> FxPreset.values().toList()
+                "Downloaded" -> emptyList()
+                else -> EffectCategory.values()
+                    .firstOrNull { it.name == activeCategory }
+                    ?.let { EffectsSheetCatalog.effectsIn(it) }
+                    ?: FxPreset.values().toList()
+            }
         }
         val displayedDownloadedEffects = remember(activeCategory, downloadedEffects) {
             if (activeCategory == "Downloaded" || activeCategory == "All") {

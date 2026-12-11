@@ -116,22 +116,11 @@ fun CommunityScreen(onBack: () -> Unit, onUseDownloaded: (String) -> Unit = {}) 
     var showSignIn by remember { mutableStateOf(false) }
     var justSignedIn by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-    when {
-        showSignIn -> SignInScreen(
-            auth = auth,
-            onBack = { showSignIn = false; pendingAction = null },
-            onSignedIn = { showSignIn = false; justSignedIn = true }
-        )
-        justSignedIn && signedIn != null -> SocialLinksPanel(
-            user = signedIn,
-            onContinue = {
-                justSignedIn = false
-                val action = pendingAction
-                pendingAction = null
-                action?.invoke()
-            }
-        )
-        else -> CommunityContent(
+    // Content stays composed underneath the sign-in/social overlay:
+    // disposing it would cancel its coroutine scope and lose the
+    // pending post-sign-in action (Kilo CRITICAL, PR #440).
+    Box(Modifier.fillMaxSize()) {
+        CommunityContent(
             account = signedIn,
             onBack = onBack,
             onUseDownloaded = onUseDownloaded,
@@ -140,6 +129,35 @@ fun CommunityScreen(onBack: () -> Unit, onUseDownloaded: (String) -> Unit = {}) 
                 else { pendingAction = action; showSignIn = true }
             }
         )
+        if (showSignIn) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground
+            ) {
+                SignInScreen(
+                    auth = auth,
+                    onBack = { showSignIn = false; pendingAction = null },
+                    onSignedIn = { showSignIn = false; justSignedIn = true }
+                )
+            }
+        } else if (justSignedIn && signedIn != null) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+                contentColor = MaterialTheme.colorScheme.onBackground
+            ) {
+                SocialLinksPanel(
+                    user = signedIn,
+                    onContinue = {
+                        justSignedIn = false
+                        val action = pendingAction
+                        pendingAction = null
+                        action?.invoke()
+                    }
+                )
+            }
+        }
     }
 }
 

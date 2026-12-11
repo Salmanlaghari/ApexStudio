@@ -83,6 +83,10 @@ fun HomeScreen(
     onOpenProjects: () -> Unit = {},
     createRequest: Int = 0,
     onCreateRequestConsumed: () -> Unit = {},
+    // Community Use-now with no project: the NEXT newly created
+    // project (and only that one) lands on the downloaded preset.
+    communityCreatePending: Boolean = false,
+    onCommunityCreateSettled: () -> Unit = {},
     libraryMode: Boolean = false
 ) {
     val context = LocalContext.current
@@ -104,6 +108,10 @@ fun HomeScreen(
     // Entry workspace to activate in the editor once the picked media has
     // become a project (a Home tool tile, or Edit Photo). Null = plain edit.
     var pendingEntryWorkspace by remember { mutableStateOf<String?>(null) }
+    // The picker-batch collector below is LaunchedEffect(Unit): read
+    // the latest flag through updated state, not the first capture.
+    val communityCreatePendingNow by androidx.compose.runtime.rememberUpdatedState(communityCreatePending)
+    val onCommunityCreateSettledNow by androidx.compose.runtime.rememberUpdatedState(onCommunityCreateSettled)
     var activeShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsVideo by remember { mutableStateOf<MediaMetadata?>(null) }
@@ -337,6 +345,7 @@ fun HomeScreen(
             val metadataList = batch.media
             if (metadataList.isEmpty()) {
                 pendingEntryWorkspace = null
+                if (communityCreatePendingNow) onCommunityCreateSettledNow()
                 if (activeShortsTemplateId != null) {
                     activeShortsTemplateId = null
                     onShortsTemplateRequestConsumed()
@@ -400,10 +409,16 @@ fun HomeScreen(
                 CrashMarker.mark(context, "HomeScreen: opening project ${newProject.id}")
                 val entryWorkspace = pendingEntryWorkspace
                 pendingEntryWorkspace = null
-                if (entryWorkspace != null) {
-                    onOpenEditorTool(newProject.id, entryWorkspace)
-                } else {
-                    onProjectOpen(newProject.id)
+                when {
+                    entryWorkspace != null -> {
+                        if (communityCreatePendingNow) onCommunityCreateSettledNow()
+                        onOpenEditorTool(newProject.id, entryWorkspace)
+                    }
+                    communityCreatePendingNow -> {
+                        onCommunityCreateSettledNow()
+                        onOpenEditorTool(newProject.id, "community-download")
+                    }
+                    else -> onProjectOpen(newProject.id)
                 }
             }
         }

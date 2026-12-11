@@ -620,12 +620,18 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
     // on the clip as soon as it is in the merged library, so the user
     // sees it working and only taps Apply (Prince, 11 Dec 2026).
     var focusPreviewStarted by remember(state.megaFocusPresetId) { mutableStateOf(false) }
-    LaunchedEffect(mergedPresets, state.megaFocusPresetId) {
+    LaunchedEffect(mergedPresets, state.megaFocusPresetId, selectedClip?.id) {
         val focusId = state.megaFocusPresetId ?: return@LaunchedEffect
         if (focusPreviewStarted) return@LaunchedEffect
         val preset = mergedPresets.firstOrNull { it.id == focusId } ?: return@LaunchedEffect
-        focusPreviewStarted = true
-        vm.previewMegaPreset(preset)
+        val refusal = vm.previewMegaPreset(preset)
+        if (refusal == null) {
+            focusPreviewStarted = true
+        } else {
+            // Honest note (e.g. transition needs a split); retry when
+            // the selected clip changes instead of latching off.
+            fileNote = refusal
+        }
     }
 
     // Tile thumbnail sample: the selected clip's frame at the

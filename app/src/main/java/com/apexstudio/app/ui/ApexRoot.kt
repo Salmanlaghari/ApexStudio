@@ -50,6 +50,7 @@ fun ApexRoot() {
     var packsReturnToSettings by remember { mutableStateOf(false) }
     var createRequest by remember { mutableStateOf(0) }
     var communityPresetId by remember { mutableStateOf<String?>(null) }
+    var communityCreatePending by remember { mutableStateOf(false) }
 
     // System back / gesture returns to the previous screen — same
     // destination as each overlay's on-screen back button. Without
@@ -102,6 +103,7 @@ fun ApexRoot() {
                                 editorEntryWorkspace = "community-download"
                                 currentTab = "edit"
                             } else {
+                                communityCreatePending = true
                                 currentTab = "home"
                                 createRequest++
                             }
@@ -117,11 +119,16 @@ fun ApexRoot() {
                     else -> when (apexContentTab(currentTab, showExportSettings)) {
                         "home", "library" -> HomeScreen(
                             onProjectOpen = { id ->
+                                // Projects-list taps always open plainly;
+                                // a stale community preset never hijacks.
                                 projectId = id
-                                editorEntryWorkspace =
-                                    if (communityPresetId != null) "community-download" else "edit"
+                                editorEntryWorkspace = "edit"
+                                communityPresetId = null
+                                communityCreatePending = false
                                 currentTab = "edit"
                             },
+                            communityCreatePending = communityCreatePending,
+                            onCommunityCreateSettled = { communityCreatePending = false },
                             onOpenEditorTool = { id, entryWorkspace ->
                                 projectId = id
                                 editorEntryWorkspace = entryWorkspace

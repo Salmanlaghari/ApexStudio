@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.effect.CropSourceDimensions
 import com.apexstudio.app.data.effect.VideoCropPreset
 import com.apexstudio.app.data.effect.readCropSourceDimensions
+import com.apexstudio.app.data.megapack.CcPack
 import com.apexstudio.app.data.megapack.MegaCategory
 import com.apexstudio.app.data.megapack.MegaPresetThumbnails
 import com.apexstudio.app.data.megapack.MegaPack
@@ -95,6 +96,7 @@ fun MegaPackPanel(
     onClose: () -> Unit,
     onImport: () -> Unit = {},
     onExport: () -> Unit = {},
+    onExportCcPack: () -> Unit = {},
     // Live-animation preview (round 2): tapping a tile previews the
     // preset looping on the real video WITHOUT applying it; the
     // preview bar (or tapping the same tile again) applies, Cancel
@@ -112,14 +114,19 @@ fun MegaPackPanel(
 ) {
     var query by remember { mutableStateOf("") }
     var category by remember { mutableStateOf<MegaCategory?>(null) }
+    // CC pack plain-language group filter (only inside the CCs grid).
+    var ccGroup by remember { mutableStateOf<String?>(null) }
     var lastResult by remember { mutableStateOf<Pair<String, Pair<String, Boolean>>?>(null) }
 
     val counts = remember(presets) { presets.groupingBy { it.category }.eachCount() }
     val searching = query.isNotBlank()
-    val visible = remember(presets, query, category) {
+    val visible = remember(presets, query, category, ccGroup) {
         val q = query.trim().lowercase(java.util.Locale.ROOT)
         presets.filter { p ->
-            (searching || category == null || p.category == category) && megaPresetMatches(p, q)
+            (searching || category == null || p.category == category) &&
+                (searching || category != MegaCategory.CCS || ccGroup == null ||
+                    CcPack.groupOf(p) == ccGroup) &&
+                megaPresetMatches(p, q)
         }
     }
     // The "All" chip reflects the search: with an active query it shows
@@ -201,6 +208,9 @@ fun MegaPackPanel(
             androidx.compose.material3.TextButton(onClick = onExport) {
                 Text("Export pack", fontSize = 11.sp)
             }
+            androidx.compose.material3.TextButton(onClick = onExportCcPack) {
+                Text("Export CC pack", fontSize = 11.sp)
+            }
         }
 
         if (externalNote != null) {
@@ -209,6 +219,28 @@ fun MegaPackPanel(
         }
 
         if (previewingPreset != null) {
+            // CC intensity: slide to soften the look; the live preview
+            // re-renders at the chosen strength and Apply commits it.
+            var intensity by remember(previewingPreset.id) { mutableStateOf(1f) }
+            // Unscaled original, so repeated slider moves never compound.
+            val basePreset = remember(previewingPreset.id) { previewingPreset }
+            if (basePreset.grade != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Look strength ${(intensity * 100).toInt()}%",
+                        color = ApexPalette.TextTertiary, fontSize = 11.sp
+                    )
+                    androidx.compose.material3.Slider(
+                        value = intensity,
+                        onValueChange = { intensity = it },
+                        onValueChangeFinished = {
+                            onPreview(basePreset.scaledGrade(intensity))
+                        },
+                        valueRange = 0.1f..1f,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -267,6 +299,21 @@ fun MegaPackPanel(
                 MegaChip("All · $allCount", category == null) { category = null }
                 MegaCategory.entries.forEach { cat ->
                     MegaChip("${cat.label} · ${chipCounts[cat] ?: 0}", category == cat) { category = cat }
+                }
+            }
+
+            if (!searching && category == MegaCategory.CCS) {
+                Spacer(Modifier.height(6.dp))
+                val ccPresets = presets.filter { it.category == MegaCategory.CCS }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    MegaChip("All looks · ${ccPresets.size}", ccGroup == null) { ccGroup = null }
+                    CcPack.groupsIn(ccPresets).forEach { group ->
+                        val n = ccPresets.count { CcPack.groupOf(it) == group }
+                        MegaChip("$group · $n", ccGroup == group) { ccGroup = group }
+                    }
                 }
             }
 
@@ -367,6 +414,7 @@ private fun megaPresetMatches(p: MegaPreset, q: String): Boolean =
     q.isEmpty() ||
         p.name.lowercase(java.util.Locale.ROOT).contains(q) ||
         p.description.lowercase(java.util.Locale.ROOT).contains(q) ||
+        CcPack.groupOf(p).lowercase(java.util.Locale.ROOT).contains(q) ||
         p.category.label.lowercase(java.util.Locale.ROOT).contains(q)
 
 @Composable
@@ -579,6 +627,30 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
         }
     }
 
+    val exportCcLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            ioScope.launch {
+                val ccPresets = mergedPresets
+                    .filter { it.category == MegaCategory.CCS }
+                    .map { it.copy(group = CcPack.groupOf(it)) }
+                val ok = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use {
+                            it.write(
+                                com.apexstudio.app.data.megapack.MegaPresetIO.encode(ccPresets)
+                                    .toByteArray(Charsets.UTF_8)
+                            )
+                        } ?: error("no stream")
+                    }.isSuccess
+                }
+                fileNote = if (ok) "Exported CC pack (${ccPresets.size} looks) — share the file anywhere"
+                else "Export failed"
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -593,6 +665,7 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                 onClose = { vm.closeMegaPackPanel() },
                 onImport = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*")) },
                 onExport = { exportLauncher.launch("apex-mega-pack.apexpreset") },
+                onExportCcPack = { exportCcLauncher.launch("apex-cc-pack.apexpreset") },
                 externalNote = fileNote,
                 thumbSample = thumbSample,
                 previewingPreset = state.megaPreview?.preset,

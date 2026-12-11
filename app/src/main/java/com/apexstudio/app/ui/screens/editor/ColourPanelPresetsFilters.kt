@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.filter.LutFilterEngine
+import com.apexstudio.app.data.megapack.CcPack
 import com.apexstudio.app.data.megapack.MegaCategory
 import com.apexstudio.app.data.megapack.MegaPack
 import com.apexstudio.app.data.packs.PackLoader
@@ -122,10 +123,14 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
     }
 
     Spacer(Modifier.height(12.dp))
-    // Mega Pack colour grades (44 CCs).
+    // Mega Pack colour grades: original 44 + Big CC Pack (84),
+    // browsed by plain-language group so 128 looks stay findable.
     val ccs = remember { MegaPack.byCategory(MegaCategory.CCS) }
     ColourSectionTitle("Colour grades (${ccs.size})")
-    ccs.chunked(4).forEach { row ->
+    CcPack.groupsIn(ccs).forEach { group ->
+        val groupCcs = ccs.filter { CcPack.groupOf(it) == group }
+        ColourSectionTitle("$group (${groupCcs.size})")
+        groupCcs.chunked(4).forEach { row ->
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -146,6 +151,7 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
         }
         Spacer(Modifier.height(8.dp))
+        }
     }
 
     // Brightness/adjust pack presets (the old Adjust Pack sheet).

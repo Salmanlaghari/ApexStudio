@@ -195,8 +195,8 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                 TextButton(onClick = { vm.selectAdjustmentLayer(null) }) { Text("Close") }
             }
             Text(
-                text = "Grade panels (Adjust, LUT, Color Studio) now edit this layer until a clip is selected. " +
-                    "Note: adjustment layers are included in whole-project exports (single-clip exports can't include them).",
+                text = "Adjust, Filters and Colour Studio now edit this layer until you select a clip. " +
+                    "Colour layers are included when you export the whole project, but not when you export one clip.",
                 color = Color(0xFF9FB0CC),
                 fontSize = 11.sp
             )

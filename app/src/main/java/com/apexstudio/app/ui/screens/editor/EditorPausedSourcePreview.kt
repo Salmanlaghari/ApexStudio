@@ -76,7 +76,7 @@ internal fun ColumnScope.EditorPausedSourcePreview(clips: List<MediaClip>, clip:
                     Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             }
             if (frame == null && clip != null) CircularProgressIndicator(Modifier.align(Alignment.Center).size(24.dp), color = EditorPalette.NeonCyan)
-            if (clip == null || frame?.isFailure == true) Text("Source frame unavailable", color = EditorPalette.TextSecondary,
+            if (clip == null || frame?.isFailure == true) Text("Couldn't load this frame", color = EditorPalette.TextSecondary,
                 modifier = Modifier.align(Alignment.Center), fontSize = 12.sp)
             Text("Source frame only • live playback paused for export", color = Color.White,
                 modifier = Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = .7f)).padding(6.dp), fontSize = 10.sp)

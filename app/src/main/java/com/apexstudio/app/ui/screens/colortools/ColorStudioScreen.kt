@@ -196,7 +196,7 @@ fun ColorStudioScreen(
                         color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold
                     )
                 }
-                Text("Paused source-frame preview. Apply & preview saves the grade and returns to Edit for live video preview; it affects all current and future main-track videos. Export when finished.",
+                Text("Paused preview. Apply saves this colour look for all videos on the main timeline and returns to Edit so you can watch it play.",
                     color = ApexPalette.TextTertiary, fontSize = 9.sp)
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     if (maxWidth >= 600.dp) {

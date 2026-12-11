@@ -574,9 +574,9 @@ fun ContextualBottomToolbar(
 
     val selectionNotice = when {
         selectionKind == ToolbarSelectionKind.AUDIO && isLegacyAudioClipSelected ->
-            "Fade, Beats, Mute, and Volume are available for project audio tracks only."
+            "Fade, Beats, Mute and Volume work on music and voice tracks, not on this clip."
         selectionKind == ToolbarSelectionKind.VIDEO && isOverlaySelected ->
-            "Speed editing applies to main video clips; use Properties for overlay volume."
+            "Speed works on main timeline videos. For this overlay's volume, open Properties."
         else -> null
     }
 
@@ -693,7 +693,7 @@ fun ContextualBottomToolbar(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (selectionNotice != null) Text(selectionNotice)
-                    Text("Whole-project export supports sequential main-track video. PiP, project stickers, transitions and other unsupported edits stop that route rather than being dropped. Selected-clip export is a different scope; review its limits on the export screen.")
+                    Text("Exporting the whole project includes your main timeline videos, transitions, stickers and colour look. A few edits can't be included yet — if so, export stops and tells you why instead of quietly leaving them out. Exporting one selected clip only exports that clip.")
                 }
             },
             confirmButton = {
@@ -1361,7 +1361,7 @@ fun EditorBottomToolbarSection(
                 }
                 best?.let { (fromId, toId) -> vm.openTransitionPicker(fromId, toId) }
             } else {
-                android.widget.Toast.makeText(context, "Transitions need two main-track clips. Whole-project transition export is not supported yet.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(context, "Add two videos on the main timeline first, then add a transition between them.", android.widget.Toast.LENGTH_LONG).show()
             }
         },
         onToggleLayerVisibility = {

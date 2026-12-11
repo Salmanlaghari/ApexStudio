@@ -104,7 +104,7 @@ fun BackgroundRemovalPanel(
             }
             !clip.isBackgroundRemovalSupported() -> {
                 Text(
-                    text = "Background removal works on main-track video clips only.",
+                    text = "Background removal works on videos on the main timeline only.",
                     color = Color.White.copy(alpha = 0.7f),
                     fontSize = 12.sp
                 )

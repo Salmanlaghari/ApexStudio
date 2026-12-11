@@ -173,7 +173,7 @@ fun TransitionPickerSheet(
                     modifier = Modifier.padding(top = 2.dp)
                 )
                 Text(
-                    "This transition plays across the A/B clip boundary in the timeline and is included in whole-project export.",
+                    "This plays where the two clips meet, and it will be in your exported video.",
                     color = ApexPalette.TextSecondary,
                     fontSize = 10.sp,
                     modifier = Modifier.widthIn(max = 280.dp).padding(top = 4.dp)
@@ -607,7 +607,7 @@ private fun PickerTransitionPreview(
                         Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF1E1B4B), Color(0xFF312E81)))))
                         Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)))))
                     }
-                    Text("No transition · hard cut", color = ApexPalette.TextPrimary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
+                    Text("No transition · straight cut", color = ApexPalette.TextPrimary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
                 }
                 builtinIndex != null -> {
                     val frame = currentFrame
@@ -623,12 +623,12 @@ private fun PickerTransitionPreview(
                         }
                         framesFailed -> {
                             IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
-                            Text("Preview frames unavailable for this boundary", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
+                            Text("Couldn't load these clips — showing a sample instead", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
                         }
                         else -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .65f)), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator(Modifier.size(22.dp), color = ApexPalette.NeonCyan, strokeWidth = 2.dp)
-                                Text("Loading transition preview…", color = ApexPalette.TextPrimary, fontSize = 10.sp)
+                                Text("Loading preview…", color = ApexPalette.TextPrimary, fontSize = 10.sp)
                             }
                         }
                     }
@@ -637,7 +637,7 @@ private fun PickerTransitionPreview(
                     // Pack (glpro_) shaders have no CPU replica; keep the
                     // explicitly labelled illustrative fallback for those.
                     IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
-                    Text("Illustrative fallback · real shader preview unavailable", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
+                    Text("Sample preview — your clips will look different", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
                 }
             }
         }

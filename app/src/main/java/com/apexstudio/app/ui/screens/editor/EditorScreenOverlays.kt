@@ -1966,7 +1966,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     // for this source until the binding changes or the user
                     // retries, and surfaces the notice banner.
                     vm.setPreviewRawFallbackSourceId(waitingForSourceId)
-                    vm.setPreviewOnlyError("Preview effects unavailable — showing original video")
+                    vm.setPreviewOnlyError("Preview is showing the plain video for now. Your effects are saved and will be in the exported video.")
                     (player as? ExoPlayer)?.let { exo ->
                         runCatching {
                             exo.setVideoEffects(emptyList())
@@ -1978,7 +1978,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     tracker.onFallbackApplied(android.os.SystemClock.uptimeMillis())
                 }
                 PreviewStallAction.SHOW_ERROR -> {
-                    vm.setPlayerError("No preview frame appeared. Tap Retry video preview.")
+                    vm.setPlayerError("The preview didn't start. Tap Retry.")
                     break
                 }
                 PreviewStallAction.NONE -> Unit
@@ -2236,7 +2236,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // The stall watchdog's raw-fallback notice rides the same banner
         // channel as transition notices so it is visible in the main editor.
         val displayedPreviewNotice = transitionPreviewNotice
-            ?: if (rawPreviewFallbackActive) "Preview effects unavailable — showing original video." else null
+            ?: if (rawPreviewFallbackActive) "Preview is showing the plain video for now. Your effects are saved and will be in the exported video." else null
 
         VideoPreviewArea(
             selectionFileLabel = null,
@@ -2414,7 +2414,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                             state.project?.clips.orEmpty(), clip, vm.playerPositionFlow.value))
                         player.playWhenReady = state.isPlaying
                     } catch (e: Exception) {
-                        vm.setPlayerError("Error reloading video: ${e.message}")
+                        vm.setPlayerError("The video couldn't be reloaded. Tap Retry.")
                     }
                 }
             },

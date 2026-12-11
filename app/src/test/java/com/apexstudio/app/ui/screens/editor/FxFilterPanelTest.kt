@@ -65,7 +65,9 @@ class FxFilterPanelTest {
             }
         }
 
-        compose.onNodeWithTag("fx-category-animated").performScrollTo().performClick()
+        compose.onNodeWithTag("fx-category-list")
+            .performScrollToNode(hasTestTag("fx-category-animated"))
+        compose.onNodeWithTag("fx-category-animated").performClick()
         compose.onNodeWithTag("fx-category-description").assertIsDisplayed()
         compose.onNodeWithText("Hue Cycle").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("hue_cycle", selectedFx) }

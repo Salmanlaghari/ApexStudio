@@ -4206,7 +4206,11 @@ private fun TimelineTextLane(
                         .then(
                             if (ownerClipId != null && onSetTextOverlayRange != null) {
                                 Modifier.pointerInput(
-                                    textOverlay.id, msToDp, density, timelineEndMs
+                                    // Range in keys: a repeat drag must
+                                    // base itself on the CURRENT range,
+                                    // not the first-launch capture (Kilo).
+                                    textOverlay.id, msToDp, density, timelineEndMs,
+                                    baseStartMs, baseEndMs
                                 ) {
                                     // CapCut segment move: drag the body
                                     // in time, duration preserved, start
@@ -4407,7 +4411,7 @@ private fun TimelineTextLane(
                                         "Drag to change text end time"
                                     }
                                 }
-                                .pointerInput(textOverlay.id, isStart, msToDp, density, timelineEndMs) {
+                                .pointerInput(textOverlay.id, isStart, msToDp, density, timelineEndMs, baseStartMs, baseEndMs) {
                                     // T2b: shared application path for
                                     // finger events and auto-scroll steps.
                                     fun applyTextDrag() {
@@ -5588,7 +5592,8 @@ private fun TimelineStickerLane(
                         .then(
                             if (canSetRangeBody) {
                                 Modifier.pointerInput(
-                                    itemKey, msToDp, density.density, timelineEnd
+                                    itemKey, msToDp, density.density, timelineEnd,
+                                    start, rawEnd
                                 ) {
                                     // CapCut segment move: drag the body
                                     // in time, duration preserved.
@@ -5762,7 +5767,7 @@ private fun TimelineStickerLane(
                                         "Drag to change sticker end time"
                                     }
                                 }
-                                .pointerInput(itemKey, isStart, msToDp, density.density, timelineEnd) {
+                                .pointerInput(itemKey, isStart, msToDp, density.density, timelineEnd, start, rawEnd) {
                                     // T2b: shared application path for
                                     // finger events and auto-scroll steps.
                                     fun applyStickerDrag() {

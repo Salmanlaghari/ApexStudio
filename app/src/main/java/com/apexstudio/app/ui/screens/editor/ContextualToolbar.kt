@@ -81,7 +81,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Stickers", "Filters", "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
     "Challenge", "Next", "Draw", "AI", "AR Face",
-    "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
+    "Chroma Key", "Mask", "Pin & Sway", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
 )
 
@@ -214,6 +214,7 @@ fun ContextualBottomToolbar(
     onSplit: () -> Unit,
     onTrim: () -> Unit,
     onMask: () -> Unit,
+    onPinSway: () -> Unit = {},
     onDuplicate: () -> Unit,
     // T3 (TB-11): Duplicate entries for the text / sticker bars, wired to
     // the existing duplicateTextOverlay / duplicateSticker paths. The
@@ -367,6 +368,15 @@ fun ContextualBottomToolbar(
             // bar. With nothing selected, openMaskPanelTopLevel() targets
             // the first video layer so the tool is never a dead button.
             CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),
+            // Pin & Sway: pin parts of the picture and make them sway
+            // gently. Top-level like Mask so it is findable without a
+            // selection; openPinSwayPanelTopLevel() picks the first
+            // main video clip when nothing eligible is selected.
+            CtxToolItem(
+                "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
+                onClick = onPinSway,
+                contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
+            ),
             // Overlay: system photo/video picker → PiP clip at the
             // playhead (images 5s, videos source length).
             // P4: separate buttons for PNG/JPEG overlays and video
@@ -451,6 +461,15 @@ fun ContextualBottomToolbar(
             add(CtxToolItem("Adjust", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust))
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             add(CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask))
+            // Pin & Sway edits main-track video only in this version;
+            // overlays do not get a button that would open a dead panel.
+            if (!isOverlaySelected) {
+                add(CtxToolItem(
+                    "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
+                    onClick = onPinSway,
+                    contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
+                ))
+            }
             // PR-G: per-clip Background replace (MediaPipe person
             // segmentation) — blur / colour / image behind the person.
             add(CtxToolItem("Background", Icons.Default.Person, tint = ApexPalette.NeonCyan, onClick = onBackground))
@@ -1567,6 +1586,7 @@ fun EditorBottomToolbarSection(
             vm.openTrimPanel()
         },
         onMask = { vm.openMaskPanelTopLevel() },
+        onPinSway = { vm.openPinSwayPanelTopLevel() },
         // T3 (TB-11): Duplicate routing per bar kind — audio tracks use
         // duplicateAudioTrack, multi-select uses the bulk path, anything
         // else duplicates the selected clip.

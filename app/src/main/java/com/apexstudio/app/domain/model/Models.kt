@@ -418,7 +418,12 @@ data class MediaClip(
     // Default = disabled, so older project JSONs without this field
     // deserialise unchanged. The analyzed correction track itself is
     // runtime-only (StabilizationCache) and never serialized.
-    val stabilization: StabilizationSettings = StabilizationSettings()
+    val stabilization: StabilizationSettings = StabilizationSettings(),
+    // Pin & Sway: pins on the picture that pull it gently (deterministic
+    // warp, same GL effect in preview and export). Main-track VIDEO clips
+    // only in this version; empty default keeps older project JSON
+    // deserialising unchanged.
+    val pinSway: PinSwaySettings = PinSwaySettings()
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze

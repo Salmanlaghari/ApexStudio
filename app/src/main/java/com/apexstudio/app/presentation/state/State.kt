@@ -239,6 +239,12 @@ data class EditorState(
     // MaskPanel as the clip mask, bound to the text's mask). Separate
     // flag from maskPanelOpen so both panels can't fight over one.
     val textMaskPanelOpen: Boolean = false,
+    // Pin & Sway bottom sheet (pins on the selected main video clip).
+    // Selected pin + "move over time" are ephemeral editing state; the
+    // pins themselves live on the clip (MediaClip.pinSway).
+    val pinSwayPanelOpen: Boolean = false,
+    val pinSwaySelectedPinId: String? = null,
+    val pinSwayMoveOverTime: Boolean = false,
     // Overlay (PiP) properties panel: opacity / blend / mask shape /
     // border / shadow / flip / volume / track / keyframes for the
     // selected overlay clip. Opened from the clip bar's "Properties"

@@ -1314,6 +1314,81 @@ fun MaskPanelOverlay(
 }
 
 /**
+ * Pin & Sway bottom-sheet overlay. Edits only the selected main-track
+ * video clip (openPinSwayPanelTopLevel guarantees that selection when
+ * one exists); with no such clip the panel explains what to add first
+ * instead of silently retargeting another layer.
+ */
+@Composable
+fun PinSwayPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.pinSwayPanelOpen) return
+    val clip = state.project?.clips
+        ?.firstOrNull { it.id == state.selectedClipId }
+        ?.takeIf { it.isPinSwayTarget() }
+    // One-tap live preview: make sure the playhead is inside the clip,
+    // then play so the sway is visible right away.
+    fun playPreview() {
+        if (clip != null) {
+            val clips = state.project?.clips.orEmpty()
+            val startMs = com.apexstudio.app.domain.model.SpeedCurveMath
+                .timelineStartMsForClip(clips, clip)
+            val endMs = startMs +
+                com.apexstudio.app.domain.model.ClipTimeMapping.mainClipDurationMs(clip)
+            if (vm.livePlayheadMs() !in startMs until endMs.coerceAtLeast(startMs + 1L)) {
+                vm.seekTo(startMs)
+            }
+        }
+        vm.setPlaying(true)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .background(Color.Transparent)
+            .clickable { vm.closePinSwayPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            PinSwayPanel(
+                settings = clip?.pinSway,
+                selectedPinId = state.pinSwaySelectedPinId,
+                moveOverTime = state.pinSwayMoveOverTime,
+                isPlaying = state.isPlaying,
+                onSelectPin = { vm.selectSwayPin(it) },
+                onStyle = { style ->
+                    clip?.id?.let { vm.setSwayPinStyle(it, state.pinSwaySelectedPinId, style) }
+                    if (!state.isPlaying) playPreview()
+                },
+                onAmount = { amount, persist ->
+                    clip?.id?.let { vm.setPinSwayAmount(it, amount, persist) }
+                },
+                onSpeed = { speed, persist ->
+                    clip?.id?.let { vm.setPinSwaySpeed(it, speed, persist) }
+                },
+                onMoveOverTime = { vm.setPinSwayMoveOverTime(it) },
+                onRemovePin = {
+                    val pinId = state.pinSwaySelectedPinId
+                    if (clip != null && pinId != null) vm.removeSwayPin(clip.id, pinId)
+                },
+                onClearPins = { clip?.id?.let { vm.clearSwayPins(it) } },
+                onClearSpots = {
+                    val pinId = state.pinSwaySelectedPinId
+                    if (clip != null && pinId != null) vm.clearSwayPinSpots(clip.id, pinId)
+                },
+                onPreviewToggle = {
+                    if (state.isPlaying) vm.setPlaying(false) else playPreview()
+                },
+                onClose = { vm.closePinSwayPanel() }
+            )
+        }
+    }
+}
+
+/**
  * Mask tool bottom-sheet overlay for the selected TEXT overlay —
  * the same MaskPanel as the clip mask (shape / feather / opacity /
  * invert), bound to the text's mask via [updateTextMask]. Mask
@@ -2362,6 +2437,21 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             onMaskSizeFinished = { sx, sy ->
                 currentSelectedClip?.id?.let { vm.setMaskSize(it, sx, sy, persist = true) }
+            },
+            // Pin & Sway markers/gestures while its sheet is open on the
+            // clip under the playhead (same restriction as mask editing).
+            pinSwaySettings = if (!isTransitionPreview && state.pinSwayPanelOpen &&
+                currentSelectedClip?.id == mainPreviewClip?.id &&
+                currentSelectedClip?.isPinSwayTarget() == true
+            ) currentSelectedClip.pinSway else null,
+            pinSwaySelectedPinId = state.pinSwaySelectedPinId,
+            onPinSwayAddPin = { x, y ->
+                currentSelectedClip?.id?.let { vm.addSwayPin(it, x, y) }
+            },
+            onPinSwaySelectPin = { vm.selectSwayPin(it) },
+            onPinSwayDragStart = { vm.beginPinSwayGesture() },
+            onPinSwayDragPin = { pinId, x, y, persist ->
+                currentSelectedClip?.id?.let { vm.moveSwayPin(it, pinId, x, y, persist) }
             },
             // Only V1 images replace the background preview. Image overlays
             // are rendered independently in PipOverlayCanvas via Coil.

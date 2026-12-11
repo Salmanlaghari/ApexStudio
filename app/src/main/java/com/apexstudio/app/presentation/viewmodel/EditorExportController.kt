@@ -293,6 +293,8 @@ fun EditorViewModel.startExport(
             cropRect = s.cropRect.takeIf { !it.isFullFrame() },
             // Shape mask (Mask tool) on the main clip.
             mask = selected?.mask,
+            // Pin & Sway pins (main-track video only, matching the tool).
+            pinSway = selected?.takeIf { it.isPinSwayTarget() }?.pinSway,
             textOverlays = selected?.textOverlays ?: emptyList(),
             signature = s.project?.signature,
             isProjectColorGradeTarget = selectedColorGradeTarget,

@@ -65,7 +65,7 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
  * category (More) bar returns to primary; a clip bar returns to primary
  * AND clears the selection.
  */
-enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI }
+enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI, ADJUSTMENT, TRANSITION }
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
@@ -95,9 +95,37 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
     }
     // Text / sticker selections are the most specific: a text overlay or
     // sticker sits on top of a clip, and the clip stays selected too, so
-    // these win over the clip's own kind.
-    if (state.selectedTextOverlayId != null) return ToolbarSelectionKind.TEXT
-    if (state.selectedStickerId != null) return ToolbarSelectionKind.STICKER
+    // these win over the clip's own kind. Ids are validated against the
+    // project: a stale id (item deleted elsewhere) must not resurrect
+    // a bar whose actions would all no-op.
+    // Text overlays exist only clip-attached in the model (logical
+    // project text layers are derived from clip overlays), so the
+    // clip scan is the complete existence check.
+    if (state.selectedTextOverlayId != null &&
+        project.clips.any { clip -> clip.textOverlays.any { it.id == state.selectedTextOverlayId } }
+    ) {
+        return ToolbarSelectionKind.TEXT
+    }
+    if (state.selectedStickerId != null &&
+        (project.stickers.any { it.id == state.selectedStickerId } ||
+            project.clips.any { clip -> clip.stickers.any { it.id == state.selectedStickerId } })
+    ) {
+        return ToolbarSelectionKind.STICKER
+    }
+    // Adjustment layer / transition junction are first-class item
+    // selections (universal tap-to-edit), validated like the rest.
+    if (state.selectedAdjustmentLayerId != null &&
+        project.adjustmentLayers.any { it.id == state.selectedAdjustmentLayerId }
+    ) {
+        return ToolbarSelectionKind.ADJUSTMENT
+    }
+    if (state.selectedTransitionFromClipId != null &&
+        state.selectedTransitionToClipId != null &&
+        project.clips.any { it.id == state.selectedTransitionFromClipId } &&
+        project.clips.any { it.id == state.selectedTransitionToClipId }
+    ) {
+        return ToolbarSelectionKind.TRANSITION
+    }
     if (state.selectedAudioTrackId != null &&
         project.audioTracks.any { it.id == state.selectedAudioTrackId }
     ) {
@@ -264,6 +292,45 @@ fun ContextualBottomToolbar(
     hasTextMaskSelected: Boolean = false,
     onDeleteText: () -> Unit,
     onDeleteSticker: () -> Unit,
+    // Universal tap-to-edit wiring: every feature of the tapped item
+    // is reachable from its own bar. Defaults keep standalone callers
+    // compiling; EditorBottomToolbarSection supplies the real routes.
+    // Text bar tab routing (TextPanelTab name: EDIT / STYLES /
+    // ANIMATION / BUBBLES / EFFECTS / PRESETS) — previously Edit Text
+    // and Styles both opened the panel on its default tab.
+    onEditTextTab: (String) -> Unit = { onEditText() },
+    onTextMask: () -> Unit = {},
+    // Photo bar extra tabs (Motion / Canvas / AI Enhance live in the
+    // photo sheet but had no bar entry).
+    onPhotoMotion: () -> Unit = {},
+    onPhotoCanvas: () -> Unit = {},
+    onPhotoAiEnhance: () -> Unit = {},
+    // Sticker cutout cycle (NONE -> Rect -> Oval), same action as the
+    // canvas floating chip, reachable from a timeline tap too.
+    onCycleStickerCutout: () -> Unit = {},
+    stickerCutoutLabel: String = "Cutout",
+    // Audio-track direct actions (previously only inside the mixer
+    // card for that track).
+    onNormalizeAudio: () -> Unit = {},
+    onFitAudioToProject: () -> Unit = {},
+    onRemoveAudioSilence: () -> Unit = {},
+    onAddAudioVolumeKeyframe: () -> Unit = {},
+    // Transition entry on the clip bar is enabled only when the
+    // selected main video clip has a neighbouring main video clip.
+    transitionEnabled: Boolean = false,
+    // Adjustment-layer bar actions.
+    onAdjustmentProperties: () -> Unit = {},
+    onAdjustmentDuplicate: () -> Unit = {},
+    onAdjustmentDelete: () -> Unit = {},
+    onAdjustmentToggleHidden: () -> Unit = {},
+    onAdjustmentToggleLocked: () -> Unit = {},
+    onAdjustmentForward: () -> Unit = {},
+    onAdjustmentBackward: () -> Unit = {},
+    isAdjustmentHidden: Boolean = false,
+    isAdjustmentLocked: Boolean = false,
+    // Transition-junction bar actions.
+    onTransitionEdit: () -> Unit = {},
+    onTransitionDelete: () -> Unit = {},
     // While playing, only the main tool bar shows (clip bar hides).
     isPlaying: Boolean = false,
     // Transition (main bar): opens the V1 junction nearest the
@@ -473,6 +540,23 @@ fun ContextualBottomToolbar(
             // PR-G: per-clip Background replace (MediaPipe person
             // segmentation) — blur / colour / image behind the person.
             add(CtxToolItem("Background", Icons.Default.Person, tint = ApexPalette.NeonCyan, onClick = onBackground))
+            // Universal tap-to-edit: features that used to hide in the
+            // global More bar (unreachable while a clip bar replaced
+            // it) are on the tapped clip's own bar. Main-track video
+            // only where the underlying panel targets that scope
+            // (transition junction, chroma key, BG tools).
+            if (!isOverlaySelected) {
+                add(CtxToolItem(
+                    "Transition", Icons.Default.Transform, tint = ApexPalette.NeonCyan,
+                    onClick = onTransition, enabled = transitionEnabled
+                ))
+                add(CtxToolItem("Chroma Key", Icons.Default.Colorize, tint = ApexPalette.NeonCyan, onClick = onChromaKey))
+                add(CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover))
+                add(CtxToolItem("Color", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace))
+                add(CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPink, onClick = onAi))
+            }
+            add(CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack))
+            add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack))
             add(CtxToolItem("Replace", Icons.Default.Autorenew, tint = ApexPalette.NeonCyan, onClick = onReplace))
             // Round-2 (TB-3): Freeze — main-track video only (the
             // freeze engine splits the main clip at the playhead);
@@ -540,6 +624,14 @@ fun ContextualBottomToolbar(
                     onClick = onToggleTrackSolo
                 ))
             }
+            if (!isLegacyAudioClipSelected) {
+                // Direct per-track actions that previously lived only
+                // inside this track's mixer card.
+                add(CtxToolItem("Normalize", Icons.Default.GraphicEq, onClick = onNormalizeAudio))
+                add(CtxToolItem("Fit to Video", Icons.Default.VideoLibrary, onClick = onFitAudioToProject))
+                add(CtxToolItem("Remove Silence", Icons.Default.VolumeOff, onClick = onRemoveAudioSilence))
+                add(CtxToolItem("Vol Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onAddAudioVolumeKeyframe))
+            }
             // T3 (TB-11): audio bars gain Duplicate (track → duplicateAudioTrack,
             // legacy clip → duplicateClip; routed by the section).
             add(CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate))
@@ -550,17 +642,38 @@ fun ContextualBottomToolbar(
             CtxToolItem("Crop", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCrop),
             CtxToolItem("Split", Icons.Default.ContentCut, ApexPalette.NeonCyan, onSplit, enabled = splitEnabled),
             CtxToolItem("Trim", Icons.Default.Edit, ApexPalette.NeonCyan, onTrim),
-            CtxToolItem("Duplicate", Icons.Default.ContentCopy, ApexPalette.NeonCyan, onDuplicate),
             CtxToolItem("Adjust", Icons.Default.Tune, onClick = onPhotoAdjust),
             CtxToolItem("Filters", Icons.Default.AutoAwesome, onClick = onPhotoFilters),
             CtxToolItem("Rotate", Icons.Default.RotateRight, onClick = onPhotoRotate),
+            // Photo-sheet tabs + clip features that had no bar entry:
+            // Motion / Canvas / AI Enhance tabs, keyframe Animation,
+            // project Effects, Mask and Replace — all wired to the
+            // same panels the video bar uses.
+            CtxToolItem("Motion", Icons.Default.Layers, ApexPalette.NeonCyan, onPhotoMotion),
+            CtxToolItem("Canvas", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCanvas),
+            CtxToolItem("AI Enhance", Icons.Default.AutoFixHigh, ApexPalette.NeonPink, onPhotoAiEnhance),
+            CtxToolItem("Animation", Icons.Default.Layers, ApexPalette.NeonCyan, onAnimation),
+            CtxToolItem("Effects", Icons.Default.AutoAwesome, ApexPalette.NeonCyan, onEffects),
+            CtxToolItem("Mask", Icons.Default.Crop, ApexPalette.NeonCyan, onMask),
+            CtxToolItem("Replace", Icons.Default.Autorenew, ApexPalette.NeonCyan, onReplace),
+            CtxToolItem("Duplicate", Icons.Default.ContentCopy, ApexPalette.NeonCyan, onDuplicate),
             CtxToolItem("Delete", Icons.Default.DeleteOutline, ApexPalette.NeonPink, onDelete)
         )
         // Text overlay selected → text tools (previously TEXT_TXT
         // quick-actions row).
         ToolbarSelectionKind.TEXT -> buildList {
-            add(CtxToolItem("Edit Text", Icons.Default.TextFields, tint = Color(0xFFA855F7), onClick = onEditText))
-            add(CtxToolItem("Styles", Icons.Default.Palette, tint = Color(0xFFA855F7), onClick = onEditText))
+            // Every text feature on the tapped item's bar, routed to
+            // the exact panel tab (words/font/duration, styles,
+            // animation, bubble, effects, presets) plus Mask — banner
+            // and bubble items are text overlays, so they share this
+            // complete bar.
+            add(CtxToolItem("Edit Text", Icons.Default.TextFields, tint = Color(0xFFA855F7), onClick = { onEditTextTab("EDIT") }))
+            add(CtxToolItem("Styles", Icons.Default.Palette, tint = Color(0xFFA855F7), onClick = { onEditTextTab("STYLES") }))
+            add(CtxToolItem("Animation", Icons.Default.Layers, tint = Color(0xFFA855F7), onClick = { onEditTextTab("ANIMATION") }))
+            add(CtxToolItem("Bubble", Icons.Default.ChatBubbleOutline, tint = Color(0xFFA855F7), onClick = { onEditTextTab("BUBBLES") }))
+            add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = Color(0xFFA855F7), onClick = { onEditTextTab("EFFECTS") }))
+            add(CtxToolItem("Presets", Icons.Default.Dashboard, tint = Color(0xFFA855F7), onClick = { onEditTextTab("PRESETS") }))
+            add(CtxToolItem("Mask", Icons.Default.Crop, tint = Color(0xFFA855F7), onClick = onTextMask))
             add(CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleTextKeyframe))
             if (hasTextMaskSelected) {
                 add(CtxToolItem(
@@ -575,13 +688,47 @@ fun ContextualBottomToolbar(
         // Sticker selected → sticker tools (previously STICKER_STK
         // quick-actions row).
         ToolbarSelectionKind.STICKER -> listOf(
+            // Edit opens the sticker panel with this sticker's
+            // properties strip (opacity / range / size / rotation /
+            // animation presets / track); Cutout cycles the shape
+            // mask like the canvas chip. Crop stays on the canvas
+            // floating bar (it needs the on-canvas crop editor).
             CtxToolItem("Edit", Icons.Default.EmojiEmotions, tint = Color(0xFFEC4899), onClick = onStickers),
+            CtxToolItem(stickerCutoutLabel, Icons.Default.ContentCut, tint = Color(0xFFEC4899), onClick = onCycleStickerCutout),
             // Round-2: sticker keyframe add lives here now that the
             // lane's "+" chip is gone.
             CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleStickerKeyframe),
             // T3 (TB-11): sticker bars gain Duplicate (duplicateSticker).
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFEC4899), onClick = onDuplicateSticker),
             CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteSticker)
+        )
+        // Adjustment layer selected → its complete bar (the inspector
+        // sheet is the Properties surface; grade panels retarget to
+        // this layer while it is selected).
+        ToolbarSelectionKind.ADJUSTMENT -> listOf(
+            CtxToolItem("Edit Grade", Icons.Default.Tune, ApexPalette.NeonCyan, onAdjust),
+            CtxToolItem("LUT", Icons.Default.Palette, ApexPalette.NeonCyan, onColorWorkspace),
+            CtxToolItem("Properties", Icons.Default.Edit, ApexPalette.NeonCyan, onAdjustmentProperties),
+            CtxToolItem(
+                if (isAdjustmentHidden) "Show" else "Hide",
+                if (isAdjustmentHidden) Icons.Default.LayersClear else Icons.Default.Layers,
+                ApexPalette.NeonCyan, onAdjustmentToggleHidden
+            ),
+            CtxToolItem(
+                if (isAdjustmentLocked) "Unlock" else "Lock",
+                if (isAdjustmentLocked) Icons.Default.LockOpen else Icons.Default.Lock,
+                ApexPalette.NeonCyan, onAdjustmentToggleLocked
+            ),
+            CtxToolItem("Forward", Icons.Default.KeyboardArrowUp, ApexPalette.NeonCyan, onAdjustmentForward),
+            CtxToolItem("Backward", Icons.Default.KeyboardArrowDown, ApexPalette.NeonCyan, onAdjustmentBackward),
+            CtxToolItem("Duplicate", Icons.Default.ContentCopy, ApexPalette.NeonCyan, onAdjustmentDuplicate),
+            CtxToolItem("Delete", Icons.Default.DeleteOutline, ApexPalette.NeonPink, onAdjustmentDelete)
+        )
+        // Transition junction selected → Edit reopens the picker
+        // (type / duration / apply-to-all), Delete removes it.
+        ToolbarSelectionKind.TRANSITION -> listOf(
+            CtxToolItem("Edit", Icons.Default.Transform, ApexPalette.NeonCyan, onTransitionEdit),
+            CtxToolItem("Delete", Icons.Default.DeleteOutline, ApexPalette.NeonPink, onTransitionDelete)
         )
         // Multi-select mode (MS-5): the bar reduces to the bulk actions.
         ToolbarSelectionKind.MULTI -> listOf(
@@ -679,8 +826,13 @@ fun ContextualBottomToolbar(
             CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete)
         ).map(::routed)
         ToolbarSelectionKind.AUDIO -> listOf(
+            CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled),
+            CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim),
             CtxToolItem("Volume", Icons.Default.VolumeUp, tint = ApexPalette.NeonCyan, onClick = onVolume),
             CtxToolItem("Fade", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onFade),
+            CtxToolItem("Replace", Icons.Default.SwapHoriz, tint = ApexPalette.NeonCyan, onClick = onReplace),
+            CtxToolItem("Audio Mix", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onAudioMix),
+            CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate),
             CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete)
         ).map(::routed)
         else -> clipItems.map(::routed)
@@ -1349,6 +1501,31 @@ fun EditorBottomToolbarSection(
             state.project?.clips.orEmpty(), selectedClip, vm.livePlayheadMs()
         )
     val isLegacyAudioClipSelected = selectedClip?.type == ClipType.AUDIO || selectedClip?.type == ClipType.SFX
+    // Universal tap-to-edit derived targets: adjustment layer, sticker
+    // (project-level or clip-attached), and the transition junction
+    // adjacent to the selected main video clip.
+    val selectedAdjustmentLayer = state.project?.adjustmentLayers
+        ?.firstOrNull { it.id == state.selectedAdjustmentLayerId }
+    val selectedSticker = state.project?.stickers?.firstOrNull { it.id == state.selectedStickerId }
+        ?: state.project?.clips?.firstNotNullOfOrNull { clip ->
+            clip.stickers.firstOrNull { it.id == state.selectedStickerId }
+        }
+    val mainVideoClips = state.project?.clips?.filter {
+        it.trackIndex == 0 && it.type == ClipType.VIDEO
+    } ?: emptyList()
+    val selectedMainVideoIndex = mainVideoClips.indexOfFirst { it.id == state.selectedClipId }
+    // Junction for the clip bar's Transition entry: the selected
+    // clip's outgoing junction, else its incoming one. Null (entry
+    // disabled) when the clip has no main-video neighbour — the
+    // picker/engine only apply transitions between main videos.
+    val selectedClipJunction: Pair<String, String>? = when {
+        selectedMainVideoIndex < 0 -> null
+        selectedMainVideoIndex < mainVideoClips.lastIndex ->
+            mainVideoClips[selectedMainVideoIndex].id to mainVideoClips[selectedMainVideoIndex + 1].id
+        selectedMainVideoIndex > 0 ->
+            mainVideoClips[selectedMainVideoIndex - 1].id to mainVideoClips[selectedMainVideoIndex].id
+        else -> null
+    }
     val selectedOverlayLayer =
         selectedClip?.takeIf { it.type == ClipType.OVERLAY }?.trackIndex
             ?.takeIf { it in 1..9 }
@@ -1362,7 +1539,15 @@ fun EditorBottomToolbarSection(
         isPlaying = state.isPlaying,
         // Transition: nearest V1 junction to the playhead (relocated
         // from the removed timeline tool row).
+        transitionEnabled = selectedClipJunction != null,
         onTransition = {
+            // From a selected clip's bar, Transition edits THAT clip's
+            // junction; from the global More bar it keeps the
+            // nearest-to-playhead behaviour below.
+            val junction = selectedClipJunction
+            if (junction != null) {
+                vm.openTransitionPicker(junction.first, junction.second)
+            } else {
             val v1Clips = state.project?.clips?.filter {
                 (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE) && it.trackIndex == 0
             } ?: emptyList()
@@ -1381,6 +1566,7 @@ fun EditorBottomToolbarSection(
                 best?.let { (fromId, toId) -> vm.openTransitionPicker(fromId, toId) }
             } else {
                 android.widget.Toast.makeText(context, "Add two videos on the main timeline first, then add a transition between them.", android.widget.Toast.LENGTH_LONG).show()
+            }
             }
         },
         onToggleLayerVisibility = {
@@ -1503,6 +1689,8 @@ fun EditorBottomToolbarSection(
                 ToolbarSelectionKind.TEXT -> {}
                 ToolbarSelectionKind.STICKER -> {}
                 ToolbarSelectionKind.MULTI -> {}
+                ToolbarSelectionKind.ADJUSTMENT -> {}
+                ToolbarSelectionKind.TRANSITION -> {}
                 // Photo clip → replace with another still image.
                 ToolbarSelectionKind.PHOTO -> {
                     val clip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
@@ -1523,7 +1711,7 @@ fun EditorBottomToolbarSection(
         },
         onVolume = {
             when {
-                selectedAudioTrack != null -> vm.openAudioMixer()
+                selectedAudioTrack != null -> vm.openClipVolumeSheet()
                 else -> {
                     if (state.selectedClipId == null) ensureMainVideoSelected()
                     vm.openClipVolumeSheet()
@@ -1556,6 +1744,8 @@ fun EditorBottomToolbarSection(
                 // onDeleteSticker (separate params), not this handler.
                 ToolbarSelectionKind.TEXT -> {}
                 ToolbarSelectionKind.STICKER -> {}
+                ToolbarSelectionKind.ADJUSTMENT -> {}
+                ToolbarSelectionKind.TRANSITION -> {}
                 ToolbarSelectionKind.MULTI -> { vm.deleteSelectedClips() }
             }
         },
@@ -1642,7 +1832,59 @@ fun EditorBottomToolbarSection(
                 vm.removeTextOverlay(selectedTextOwnerClip.id, overlayId)
             }
         },
-        onDeleteSticker = { state.selectedStickerId?.let { vm.removeSticker(it) } }
+        onDeleteSticker = { state.selectedStickerId?.let { vm.removeSticker(it) } },
+        // Universal tap-to-edit routes (see ContextualBottomToolbar).
+        onEditTextTab = { tab -> vm.openTextPanel(tab) },
+        onTextMask = { vm.openTextMaskPanel() },
+        onPhotoMotion = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.MOTION) },
+        onPhotoCanvas = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.CANVAS) },
+        onPhotoAiEnhance = { vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.AI_ENHANCE) },
+        onCycleStickerCutout = {
+            val sticker = selectedSticker
+            if (sticker != null) {
+                val next = when (sticker.cutoutShape.uppercase()) {
+                    "NONE" -> "RECT"
+                    "RECT" -> "OVAL"
+                    else -> "NONE"
+                }
+                vm.setStickerCutout(sticker.id, next)
+            }
+        },
+        stickerCutoutLabel = when (selectedSticker?.cutoutShape?.uppercase()) {
+            "RECT" -> "Rect"
+            "OVAL" -> "Oval"
+            else -> "Cutout"
+        },
+        onNormalizeAudio = { selectedAudioTrack?.let { vm.normalizeTrackLoudness(it.id) } },
+        onFitAudioToProject = { selectedAudioTrack?.let { vm.fitMusicToProjectLength(it.id) } },
+        onRemoveAudioSilence = { selectedAudioTrack?.let { vm.removeSilenceFromAudioTrack(it.id) } },
+        onAddAudioVolumeKeyframe = {
+            selectedAudioTrack?.let { vm.addAudioVolumeKeyframe(it.id, vm.livePlayheadMs()) }
+        },
+        onAdjustmentProperties = { vm.openAdjustmentInspector() },
+        onAdjustmentDuplicate = { selectedAdjustmentLayer?.let { vm.duplicateAdjustmentLayer(it.id) } },
+        onAdjustmentDelete = {
+            selectedAdjustmentLayer?.let { vm.deleteAdjustmentLayer(it.id); vm.clearSelection() }
+        },
+        onAdjustmentToggleHidden = { selectedAdjustmentLayer?.let { vm.toggleAdjustmentLayerHidden(it.id) } },
+        onAdjustmentToggleLocked = { selectedAdjustmentLayer?.let { vm.toggleAdjustmentLayerLocked(it.id) } },
+        onAdjustmentForward = { selectedAdjustmentLayer?.let { vm.reorderAdjustmentLayer(it.id, +1) } },
+        onAdjustmentBackward = { selectedAdjustmentLayer?.let { vm.reorderAdjustmentLayer(it.id, -1) } },
+        isAdjustmentHidden = selectedAdjustmentLayer?.id in (state.project?.hiddenAdjustmentLayers ?: emptySet()),
+        isAdjustmentLocked = selectedAdjustmentLayer?.id in (state.project?.lockedAdjustmentLayers ?: emptySet()),
+        onTransitionEdit = {
+            val fromId = state.selectedTransitionFromClipId
+            val toId = state.selectedTransitionToClipId
+            if (fromId != null && toId != null) vm.openTransitionPicker(fromId, toId)
+        },
+        onTransitionDelete = {
+            val fromId = state.selectedTransitionFromClipId
+            val toId = state.selectedTransitionToClipId
+            if (fromId != null && toId != null) {
+                vm.removeTransition(fromId, toId)
+                vm.clearSelection()
+            }
+        }
     )
 }
 

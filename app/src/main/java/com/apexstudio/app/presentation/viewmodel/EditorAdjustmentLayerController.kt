@@ -58,13 +58,10 @@ fun EditorViewModel.addAdjustmentLayer() {
     }
     _state.update { state ->
         val current = state.project ?: return@update state
-        state.copy(
+        state.clearedItemSelection().copy(
             project = current.copy(adjustmentLayers = current.adjustmentLayers + layer),
-            selectedClipId = null,
-            selectedAudioTrackId = null,
-            selectedTextOverlayId = null,
-            selectedStickerId = null,
-            selectedAdjustmentLayerId = layer.id
+            selectedAdjustmentLayerId = layer.id,
+            adjustmentInspectorOpen = true
         ).mirrorForLayer(layer)
     }
     persistProject()
@@ -78,14 +75,36 @@ fun EditorViewModel.selectAdjustmentLayer(id: String?) {
     _state.update { state ->
         val project = state.project ?: return@update state
         val layer = id?.let { layerId -> project.adjustmentLayers.firstOrNull { it.id == layerId } }
-        state.copy(
-            selectedAdjustmentLayerId = layer?.id,
-            selectedClipId = if (layer != null) null else state.selectedClipId,
-            selectedAudioTrackId = if (layer != null) null else state.selectedAudioTrackId,
-            selectedTextOverlayId = if (layer != null) null else state.selectedTextOverlayId,
-            selectedStickerId = if (layer != null) null else state.selectedStickerId
-        ).mirrorForLayer(layer)
+        if (layer == null) {
+            // Deselect: grade editing returns to the project-wide grade.
+            state.copy(
+                selectedAdjustmentLayerId = null,
+                adjustmentInspectorOpen = false
+            ).mirrorForLayer(null)
+        } else {
+            // Tap-to-edit: selecting the layer clears every other item
+            // kind and opens its inspector panel.
+            state.clearedItemSelection().copy(
+                selectedAdjustmentLayerId = layer.id,
+                adjustmentInspectorOpen = true
+            ).mirrorForLayer(layer)
+        }
     }
+}
+
+/** Reopens the inspector for the selected layer (contextual bar "Properties"). */
+fun EditorViewModel.openAdjustmentInspector() = _state.update {
+    if (it.selectedAdjustmentLayerId != null) it.copy(adjustmentInspectorOpen = true) else it
+}
+
+/**
+ * Closes the inspector sheet WITHOUT deselecting: the layer stays
+ * selected, its contextual toolbar remains, and grade panels keep
+ * editing the layer until another item is tapped or the bar's
+ * collapse chevron clears the selection.
+ */
+fun EditorViewModel.closeAdjustmentInspector() = _state.update {
+    it.copy(adjustmentInspectorOpen = false)
 }
 
 /** Applies [transform] to one layer; locked layers (except lock toggles themselves) ignore edits. */
@@ -119,7 +138,8 @@ fun EditorViewModel.deleteAdjustmentLayer(id: String) {
         )
         val base = state.copy(
             project = updated,
-            selectedAdjustmentLayerId = if (state.selectedAdjustmentLayerId == id) null else state.selectedAdjustmentLayerId
+            selectedAdjustmentLayerId = if (state.selectedAdjustmentLayerId == id) null else state.selectedAdjustmentLayerId,
+            adjustmentInspectorOpen = if (state.selectedAdjustmentLayerId == id) false else state.adjustmentInspectorOpen
         )
         if (state.gradeTargetLayerId == id) base.mirrorForLayer(null) else base
     }
@@ -140,9 +160,10 @@ fun EditorViewModel.duplicateAdjustmentLayer(id: String) {
         val index = current.adjustmentLayers.indexOfFirst { it.id == id }
         val layers = current.adjustmentLayers.toMutableList()
         layers.add(if (index >= 0) index + 1 else layers.size, copyLayer)
-        state.copy(
+        state.clearedItemSelection().copy(
             project = current.copy(adjustmentLayers = layers),
-            selectedAdjustmentLayerId = copyLayer.id
+            selectedAdjustmentLayerId = copyLayer.id,
+            adjustmentInspectorOpen = state.adjustmentInspectorOpen
         ).mirrorForLayer(copyLayer)
     }
     persistProject()

@@ -13,34 +13,82 @@ import kotlinx.coroutines.flow.update
  * selection and vice versa, mirroring CapCut's contextual toolbar.
  */
 
-/** Selects an A1 audio track (clears any clip selection). */
-fun EditorViewModel.selectAudioTrack(id: String?) = _state.update { state ->
-    state.copy(
-        selectedAudioTrackId = id,
-        // Single selection: picking a track also clears any text /
-        // sticker selection, otherwise the TEXT/STICKER bar (higher
-        // precedence in resolveToolbarSelection) would keep showing
-        // and the audio actions would stay unreachable.
-        selectedClipId = if (id != null) null else state.selectedClipId,
-        selectedTextOverlayId = if (id != null) null else state.selectedTextOverlayId,
-        selectedStickerId = if (id != null) null else state.selectedStickerId
-    )
-}
-
-/** Clears every selection — the contextual toolbar returns to global tools. */
-fun EditorViewModel.clearSelection() = _state.update {
-    // Clear every selection kind: the merged clip bar's visibility is
-    // derived from these ids, so leaving text/sticker selection behind
-    // would keep the TEXT/STICKER bar visible after a deselect.
-    // The overlay canvas selection and its properties panel close with
-    // the rest (a deselect must not leave a PiP box selected).
-    it.copy(
+/**
+ * Universal tap-to-edit (Prince, 11 Dec 2026): ONE selection across
+ * every item type — main clip, overlay/PiP, text/banner/bubble,
+ * sticker, audio/music, transition junction, adjustment layer.
+ * Selecting any item clears every other kind, so exactly one
+ * contextual toolbar shows and it always belongs to the tapped item.
+ *
+ * Panel open-flags are deliberately NOT cleared here (except the
+ * selection-bound inspector/overlay-props sheets): open panels
+ * retarget to the new selection, and panel arbitration
+ * (keepOnlyEditorPanel) owns which sheet is up. Clearing them on
+ * every tap would close the panel the tap just opened.
+ *
+ * [clearedItemSelection] is the shared "deselect everything else"
+ * transform each select* entry point applies before setting its own
+ * id. It also returns grade editing to the project-wide grade
+ * (mirrors reset, same contract as selectAdjustmentLayer(null)) so
+ * leaving an adjustment layer never leaves the Adjust/LUT panels
+ * secretly editing that layer.
+ */
+internal fun EditorState.clearedItemSelection(): EditorState {
+    val project = project
+    // Only reset the grade mirrors when actually leaving an
+    // adjustment layer: activeFilterId can also carry a template
+    // filter that is not in manualLutOverride, and resetting it on
+    // every tap would clear the preview look.
+    val leavingLayer = gradeTargetLayerId != null && project != null
+    return copy(
         selectedClipId = null,
         selectedAudioTrackId = null,
         selectedTextOverlayId = null,
         selectedStickerId = null,
         selectedOverlayClipId = null,
-        overlayPropsOpen = false
+        overlayPropsOpen = false,
+        selectedAdjustmentLayerId = null,
+        adjustmentInspectorOpen = false,
+        gradeTargetLayerId = null,
+        selectedTransitionFromClipId = null,
+        selectedTransitionToClipId = null,
+        selectedMarkerId = null,
+        // Text-animation preview belongs to one overlay; leaving that
+        // selection ends it (selectTextOverlay re-keeps its own).
+        textAnimPreview = null,
+        // Mega Pack live preview targets one clip; changing the
+        // selection ends it (selectClip re-keeps it for its own clip).
+        megaPreview = null,
+        adjustments = if (leavingLayer) project!!.videoAdjustments else adjustments,
+        activeFilterId = if (leavingLayer) project!!.manualLutOverride?.filterId else activeFilterId,
+        filterIntensity = if (leavingLayer) {
+            project!!.manualLutOverride?.intensity?.coerceIn(0f, 1f) ?: 1f
+        } else {
+            filterIntensity
+        }
+    )
+}
+
+/** Selects an A1 audio track (clears every other item selection). */
+fun EditorViewModel.selectAudioTrack(id: String?) = _state.update { state ->
+    if (id == null) {
+        state.copy(selectedAudioTrackId = null)
+    } else {
+        state.clearedItemSelection().copy(selectedAudioTrackId = id)
+    }
+}
+
+/** Clears every selection — the contextual toolbar returns to global tools. */
+fun EditorViewModel.clearSelection() = _state.update {
+    // Clear EVERY selection kind (clip, audio, text, sticker, overlay
+    // canvas, adjustment layer + inspector, transition junction,
+    // marker) and exit multi-select: the contextual bar's visibility
+    // is derived from these ids, so leaving any behind (the old code
+    // left adjustment + multi-select) kept a bar on screen after a
+    // deselect and made the MULTI bar's collapse chevron a dead tap.
+    it.clearedItemSelection().copy(
+        multiSelectMode = false,
+        selectedClipIds = emptySet()
     )
 }
 

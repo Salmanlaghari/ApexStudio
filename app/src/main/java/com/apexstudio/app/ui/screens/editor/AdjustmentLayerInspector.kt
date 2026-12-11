@@ -41,7 +41,8 @@ import com.apexstudio.app.presentation.viewmodel.deleteAdjustmentLayer
 import com.apexstudio.app.presentation.viewmodel.duplicateAdjustmentLayer
 import com.apexstudio.app.presentation.viewmodel.openAdjustmentsPanel
 import com.apexstudio.app.presentation.viewmodel.reorderAdjustmentLayer
-import com.apexstudio.app.presentation.viewmodel.selectAdjustmentLayer
+import com.apexstudio.app.presentation.viewmodel.closeAdjustmentInspector
+import com.apexstudio.app.presentation.viewmodel.openColorGradingLutPanel
 import com.apexstudio.app.presentation.viewmodel.setAdjustmentLayerRange
 import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerHidden
 import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerLocked
@@ -56,6 +57,10 @@ import com.apexstudio.app.presentation.viewmodel.updateAdjustmentLayer
  */
 @Composable
 fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
+    // Selection and sheet visibility are separate: closing the sheet
+    // keeps the layer selected (contextual bar stays); the bar's
+    // Properties entry reopens this inspector.
+    if (!state.adjustmentInspectorOpen) return
     val layerId = state.selectedAdjustmentLayerId ?: return
     val project = state.project ?: return
     val layer = project.adjustmentLayers.firstOrNull { it.id == layerId } ?: return
@@ -102,7 +107,7 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                 // pushed off-screen by the preceding buttons, trapping the
                 // user in this sheet.
                 IconButton(
-                    onClick = { vm.selectAdjustmentLayer(null) },
+                    onClick = { vm.closeAdjustmentInspector() },
                     modifier = Modifier.size(32.dp)
                 ) {
                     Icon(
@@ -179,6 +184,7 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                     }
                 }) { Text("Apply") }
                 OutlinedButton(onClick = { vm.openAdjustmentsPanel() }) { Text("Edit grade") }
+                OutlinedButton(onClick = { vm.openColorGradingLutPanel() }) { Text("LUT") }
                 OutlinedButton(
                     onClick = { vm.duplicateAdjustmentLayer(layer.id) },
                     enabled = !isLocked
@@ -192,7 +198,7 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                     onClick = { vm.deleteAdjustmentLayer(layer.id) },
                     enabled = !isLocked
                 ) { Text("Delete") }
-                TextButton(onClick = { vm.selectAdjustmentLayer(null) }) { Text("Close") }
+                TextButton(onClick = { vm.closeAdjustmentInspector() }) { Text("Close") }
             }
             Text(
                 text = "Adjust, Filters and Colour Studio now edit this layer until you select a clip. " +

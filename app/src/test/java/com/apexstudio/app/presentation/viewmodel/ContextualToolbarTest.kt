@@ -1,7 +1,10 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.data.picker.MediaMetadata
+import com.apexstudio.app.domain.model.AdjustmentLayerClip
 import com.apexstudio.app.domain.model.AudioTrack
+import com.apexstudio.app.domain.model.StickerOverlay
+import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
@@ -215,6 +218,139 @@ class ContextualToolbarTest {
         vm.clearSelection()
         assertNull(vm.state.value.selectedClipId)
         assertNull(vm.state.value.selectedAudioTrackId)
+    }
+
+    // --- Universal tap-to-edit: every item kind is one selection ---
+
+    @Test
+    fun `adjustment layer selection resolves to ADJUSTMENT`() {
+        val state = stateWith(clips = listOf(videoClip())).let {
+            it.copy(
+                project = it.project!!.copy(
+                    adjustmentLayers = listOf(AdjustmentLayerClip(id = "adj1"))
+                ),
+                selectedAdjustmentLayerId = "adj1"
+            )
+        }
+        assertEquals(ToolbarSelectionKind.ADJUSTMENT, resolveToolbarSelection(state))
+        // Stale layer id must not resurrect the bar.
+        assertEquals(
+            ToolbarSelectionKind.NONE,
+            resolveToolbarSelection(state.copy(selectedAdjustmentLayerId = "missing"))
+        )
+    }
+
+    @Test
+    fun `transition junction selection resolves to TRANSITION`() {
+        val state = stateWith(clips = listOf(videoClip("a"), videoClip("b"))).copy(
+            selectedTransitionFromClipId = "a",
+            selectedTransitionToClipId = "b"
+        )
+        assertEquals(ToolbarSelectionKind.TRANSITION, resolveToolbarSelection(state))
+        assertEquals(
+            ToolbarSelectionKind.NONE,
+            resolveToolbarSelection(state.copy(selectedTransitionToClipId = "missing"))
+        )
+    }
+
+    @Test
+    fun `stale text and sticker ids resolve to NONE`() {
+        val base = stateWith(clips = listOf(videoClip()))
+        assertEquals(
+            ToolbarSelectionKind.NONE,
+            resolveToolbarSelection(base.copy(selectedTextOverlayId = "missing"))
+        )
+        assertEquals(
+            ToolbarSelectionKind.NONE,
+            resolveToolbarSelection(base.copy(selectedStickerId = "missing"))
+        )
+        val withText = stateWith(
+            clips = listOf(videoClip().copy(textOverlays = listOf(TextOverlay(id = "t1"))))
+        ).copy(selectedTextOverlayId = "t1")
+        assertEquals(ToolbarSelectionKind.TEXT, resolveToolbarSelection(withText))
+        val withSticker = stateWith(clips = listOf(videoClip())).let {
+            it.copy(
+                project = it.project!!.copy(stickers = listOf(StickerOverlay(id = "s1"))),
+                selectedStickerId = "s1"
+            )
+        }
+        assertEquals(ToolbarSelectionKind.STICKER, resolveToolbarSelection(withSticker))
+    }
+
+    @Test
+    fun `selecting any item clears every other kind`() {
+        val vm = EditorViewModel()
+        vm._state.update {
+            it.copy(
+                project = Project(
+                    id = "p", name = "p", durationMs = 10_000L,
+                    clips = listOf(videoClip("a"), videoClip("b")),
+                    audioTracks = listOf(audioTrack()),
+                    adjustmentLayers = listOf(AdjustmentLayerClip(id = "adj1"))
+                )
+            )
+        }
+        // Adjustment tap: inspector opens, layer is the selection.
+        vm.selectAdjustmentLayer("adj1")
+        assertEquals("adj1", vm.state.value.selectedAdjustmentLayerId)
+        assertTrue(vm.state.value.adjustmentInspectorOpen)
+        assertEquals("adj1", vm.state.value.gradeTargetLayerId)
+        // Closing the inspector keeps the selection (bar stays).
+        vm.closeAdjustmentInspector()
+        assertEquals("adj1", vm.state.value.selectedAdjustmentLayerId)
+        assertFalse(vm.state.value.adjustmentInspectorOpen)
+        // Text tap clears adjustment + grade target, keeps owner clip.
+        vm.selectClip("a")
+        vm.selectTextOverlay("t1")
+        assertNull(vm.state.value.selectedAdjustmentLayerId)
+        assertNull(vm.state.value.gradeTargetLayerId)
+        assertEquals("a", vm.state.value.selectedClipId)
+        assertEquals("t1", vm.state.value.selectedTextOverlayId)
+        // Audio tap clears text + clip.
+        vm.selectAudioTrack("track1")
+        assertNull(vm.state.value.selectedTextOverlayId)
+        assertNull(vm.state.value.selectedClipId)
+        assertEquals("track1", vm.state.value.selectedAudioTrackId)
+        // Transition tap clears audio and selects the junction.
+        vm.openTransitionPicker("a", "b")
+        assertNull(vm.state.value.selectedAudioTrackId)
+        assertEquals("a", vm.state.value.selectedTransitionFromClipId)
+        assertEquals("b", vm.state.value.selectedTransitionToClipId)
+        assertTrue(vm.state.value.transitionPickerOpen)
+        // Closing the picker keeps the junction selection (bar stays).
+        vm.closeTransitionPicker()
+        assertEquals("a", vm.state.value.selectedTransitionFromClipId)
+        // Clip tap clears the junction.
+        vm.selectClip("b")
+        assertNull(vm.state.value.selectedTransitionFromClipId)
+        assertEquals("b", vm.state.value.selectedClipId)
+    }
+
+    @Test
+    fun `clearSelection clears adjustment transition and multi-select`() {
+        val vm = EditorViewModel()
+        vm._state.update {
+            it.copy(
+                project = Project(
+                    id = "p", name = "p", durationMs = 10_000L,
+                    clips = listOf(videoClip("a"), videoClip("b")),
+                    adjustmentLayers = listOf(AdjustmentLayerClip(id = "adj1"))
+                ),
+                multiSelectMode = true,
+                selectedClipIds = setOf("a", "b")
+            )
+        }
+        vm.selectAdjustmentLayer("adj1")
+        vm.clearSelection()
+        assertNull(vm.state.value.selectedAdjustmentLayerId)
+        assertFalse(vm.state.value.adjustmentInspectorOpen)
+        assertNull(vm.state.value.gradeTargetLayerId)
+        assertFalse(vm.state.value.multiSelectMode)
+        assertTrue(vm.state.value.selectedClipIds.isEmpty())
+        vm.openTransitionPicker("a", "b")
+        vm.clearSelection()
+        assertNull(vm.state.value.selectedTransitionFromClipId)
+        assertNull(vm.state.value.selectedTransitionToClipId)
     }
 
     // --- Per-clip volume ---

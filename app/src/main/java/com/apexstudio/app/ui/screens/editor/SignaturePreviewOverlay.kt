@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,7 +23,10 @@ import com.apexstudio.app.domain.model.SignatureCorner
 @Composable
 internal fun SignaturePreviewOverlay(
     signature: Signature?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Universal tap-to-edit: tapping the signature on the canvas
+    // opens its editing panel, like every other canvas item.
+    onTap: (() -> Unit)? = null
 ) {
     val value = signature ?: return
     if (value.text.isBlank() && value.logoUri == null) return
@@ -42,6 +46,7 @@ internal fun SignaturePreviewOverlay(
             modifier = Modifier
                 .align(alignment)
                 .padding(margin.dp)
+                .then(if (onTap != null) Modifier.clickable { onTap() } else Modifier)
                 .graphicsLayer { this.alpha = alpha },
             verticalAlignment = Alignment.CenterVertically
         ) {

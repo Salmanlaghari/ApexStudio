@@ -28,6 +28,24 @@ data class EditorState(
     /** Selected adjustment layer on the dedicated lane; mutually exclusive with clip selection. */
     val selectedAdjustmentLayerId: String? = null,
     /**
+     * Adjustment inspector sheet visibility, separate from selection:
+     * tapping the lane selects the layer AND opens the inspector;
+     * closing the inspector keeps the layer selected so its contextual
+     * toolbar (Edit grade / LUT / Properties / Duplicate / Delete)
+     * stays reachable, like every other item type.
+     */
+    val adjustmentInspectorOpen: Boolean = false,
+    /**
+     * Selected clip junction (transition item). Set when a transition
+     * badge / the clip bar's Transition entry opens the picker, and
+     * kept after the picker closes so the TRANSITION contextual bar
+     * (Edit / Delete) remains. Mutually exclusive with every other
+     * selection kind; cleared by clearSelection and by selecting any
+     * other item.
+     */
+    val selectedTransitionFromClipId: String? = null,
+    val selectedTransitionToClipId: String? = null,
+    /**
      * Grade-editing target: null = project-wide grade; otherwise the id of the
      * adjustment layer whose LUT/adjustments/Color Studio grade the existing
      * panels edit. Mirrors follow the target (see EditorAdjustmentLayerController).

@@ -42,6 +42,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -301,11 +302,13 @@ private fun EffectsDiscoverySection(state: EditorState, vm: EditorViewModel) {
     }
     // Any effect applied anywhere in this sheet (discovery rows,
     // combos' FX, or the embedded FX panel) becomes most-recent.
+    val currentRecent by rememberUpdatedState(recent)
     LaunchedEffect(state.activeFxId) {
         val fxId = state.activeFxId ?: return@LaunchedEffect
-        if (FxPreset.byId(fxId) != null && recent.firstOrNull() != fxId) {
-            recent = EffectsSheetCatalog.pushRecent(recent, fxId)
-            EffectsDiscoveryStore.saveRecent(context, recent)
+        if (FxPreset.byId(fxId) != null && currentRecent.firstOrNull() != fxId) {
+            val updated = EffectsSheetCatalog.pushRecent(currentRecent, fxId)
+            recent = updated
+            EffectsDiscoveryStore.saveRecent(context, updated)
         }
     }
     fun toggleFavourite(fxId: String) {
@@ -460,11 +463,7 @@ private fun DiscoveryEffectRow(
                             if (isActive) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
                             RoundedCornerShape(12.dp)
                         )
-                        .clickable { onApply(preset.id) }
-                        .semantics {
-                            selected = isActive
-                            contentDescription = "Apply ${preset.label}"
-                        }
+                        .semantics { selected = isActive }
                         .padding(8.dp)
                         .testTag("$tagPrefix-${preset.id}"),
                     verticalArrangement = Arrangement.SpaceBetween
@@ -494,7 +493,15 @@ private fun DiscoveryEffectRow(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .clickable { onApply(preset.id) }
+                            .semantics {
+                                contentDescription = "Apply ${preset.label}"
+                            }
+                            .padding(vertical = 4.dp)
                     )
                 }
             }

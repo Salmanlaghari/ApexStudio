@@ -110,7 +110,18 @@ internal fun containedPreviewStageSize(
     val availableHeight = (maxHeight - verticalInset.coerceAtLeast(0f))
         .coerceAtLeast(minOf(maxHeight, MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP))
         .coerceAtLeast(1f)
-    return fittedPreviewStageSize(availableWidth, availableHeight, aspectRatio)
+    val contained = fittedPreviewStageSize(availableWidth, availableHeight, aspectRatio)
+    // The margin also yields when it would shrink the stage below
+    // the stable minimum height through the aspect ratio (a 320dp
+    // wide landscape pane: insetting the width drops a 16:9 stage
+    // from 180dp to 167dp tall).
+    if (contained != null &&
+        contained.height < MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP &&
+        maxHeight >= MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP
+    ) {
+        return fittedPreviewStageSize(maxWidth, maxHeight, aspectRatio) ?: contained
+    }
+    return contained
 }
 
 /** Pixel-independent size of a source-ratio preview stage fitted inside the available phone viewport. */

@@ -3,7 +3,8 @@ package com.apexstudio.app.data.community
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -30,8 +31,20 @@ class FirestoreCommunityRepository(
 
     private suspend fun uid(): String? {
         auth.currentUser?.let { return it.uid }
-        return runCatching { auth.signInAnonymously().await().user?.uid }.getOrNull()
+        return try {
+            auth.signInAnonymously().await().user?.uid
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
     }
+
+    /** Load failure as a plain-language result — never a fake empty list. */
+    private fun loadError(e: Exception): CommunityLoadResult.Error =
+        CommunityLoadResult.Error(
+            CommunityLoadErrors.messageFor((e as? FirebaseFirestoreException)?.code?.name)
+        )
 
     private fun com.google.firebase.firestore.DocumentSnapshot.toItem(): CommunityItem? {
         val title = getString("title") ?: return null
@@ -51,32 +64,54 @@ class FirestoreCommunityRepository(
         )
     }
 
-    override suspend fun browse(category: CommunityCategory?, query: String): List<CommunityItem> {
-        if (uid() == null) return emptyList()
-        val blocked = blockedAuthorIds()
-        val snapshot = runCatching {
+    override suspend fun browse(category: CommunityCategory?, query: String): CommunityLoadResult {
+        if (uid() == null) return CommunityLoadResult.Error(CommunityLoadErrors.CONNECT_FAILED)
+        // Blocked creators must really be hidden: if that list cannot be
+        // loaded, fail honestly instead of showing blocked authors.
+        val blocked = try {
+            blockedAuthorIdsStrict()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return loadError(e)
+        }
+        val snapshot = try {
+            // Single-field equality only — served by Firestore's automatic
+            // index. Do NOT add orderBy(createdAtMs) here: equality +
+            // orderBy on another field needs a composite index, and
+            // without one Firestore fails the whole query
+            // (FAILED_PRECONDITION). That is exactly why Browse showed
+            // "Nothing here yet" on 11 Dec 2026 while an APPROVED item
+            // existed. Newest-first sorting happens on the device in
+            // CommunityBrowse.filterAndSort.
             db.collection(ITEMS)
                 .whereEqualTo("status", CommunityStatus.APPROVED.name)
-                .orderBy("createdAtMs", Query.Direction.DESCENDING)
-                .limit(100)
+                .limit(200)
                 .get().await()
-        }.getOrNull() ?: return emptyList()
-        val q = query.trim().lowercase()
-        return snapshot.documents.mapNotNull { it.toItem() }
-            .filter { it.authorId !in blocked }
-            .filter { category == null || category == CommunityCategory.TEMPLATES ||
-                it.communityCategory == category }
-            .filter { q.isEmpty() || it.title.lowercase().contains(q) ||
-                it.description.lowercase().contains(q) || it.authorName.lowercase().contains(q) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return loadError(e)
+        }
+        return CommunityLoadResult.Ok(
+            CommunityBrowse.filterAndSort(
+                snapshot.documents.mapNotNull { it.toItem() }, category, query, blocked
+            )
+        )
     }
 
-    override suspend fun myUploads(): List<CommunityItem> {
-        val me = uid() ?: return emptyList()
-        val snapshot = runCatching {
+    override suspend fun myUploads(): CommunityLoadResult {
+        val me = uid() ?: return CommunityLoadResult.Error(CommunityLoadErrors.CONNECT_FAILED)
+        val snapshot = try {
             db.collection(ITEMS).whereEqualTo("authorId", me).limit(100).get().await()
-        }.getOrNull() ?: return emptyList()
-        return snapshot.documents.mapNotNull { it.toItem() }
-            .sortedByDescending { it.createdAtMs }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return loadError(e)
+        }
+        return CommunityLoadResult.Ok(
+            snapshot.documents.mapNotNull { it.toItem() }.sortedByDescending { it.createdAtMs }
+        )
     }
 
     override suspend fun upload(item: CommunityItem): CommunityResult {
@@ -98,7 +133,12 @@ class FirestoreCommunityRepository(
         val me = uid() ?: return CommunityResult.Error(
             "Could not connect. Check your internet and try again.")
         val dayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
-        val recent = myUploads().count { it.createdAtMs > dayAgo }
+        val mine = when (val r = myUploads()) {
+            is CommunityLoadResult.Ok -> r.items
+            is CommunityLoadResult.Error -> return CommunityResult.Error(
+                "Could not check your uploads. Check your internet and try again.")
+        }
+        val recent = mine.count { it.createdAtMs > dayAgo }
         if (recent >= CommunityValidation.MAX_UPLOADS_PER_DAY) {
             return CommunityResult.Error(
                 "Daily upload limit reached (${CommunityValidation.MAX_UPLOADS_PER_DAY}). Try again tomorrow.")
@@ -182,12 +222,19 @@ class FirestoreCommunityRepository(
             )
     }
 
-    override suspend fun blockedAuthorIds(): Set<String> {
-        val me = uid() ?: return emptySet()
-        val snapshot = runCatching {
-            db.collection(BLOCKS).whereEqualTo("userId", me).limit(500).get().await()
-        }.getOrNull() ?: return emptySet()
+    /** Throws on failure so browse() can fail honestly (see above). */
+    private suspend fun blockedAuthorIdsStrict(): Set<String> {
+        val me = uid() ?: throw IllegalStateException("not signed in")
+        val snapshot = db.collection(BLOCKS).whereEqualTo("userId", me).limit(500).get().await()
         return snapshot.documents.mapNotNull { it.getString("blockedAuthorId") }.toSet()
+    }
+
+    override suspend fun blockedAuthorIds(): Set<String> = try {
+        blockedAuthorIdsStrict()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        emptySet()
     }
 
     override suspend fun setAuthorBlocked(authorId: String, blocked: Boolean): CommunityResult {

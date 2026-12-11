@@ -81,8 +81,16 @@ fun CameraKitDeliveryRoute(onBack: () -> Unit) {
             detail = "Google Play could not cancel this request. Check the current installation state before retrying."
         }
     }
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground
+    ) {
+    Column(
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
         Text("Camera Kit Lenses", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(12.dp))
         Text(when (phase) {
@@ -153,6 +161,7 @@ fun CameraKitDeliveryRoute(onBack: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         OutlinedButton(onClick = onBack) { Text("Back") }
+    }
     }
 }
 

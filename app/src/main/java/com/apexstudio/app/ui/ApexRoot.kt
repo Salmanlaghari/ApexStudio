@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +48,20 @@ fun ApexRoot() {
     var showExportSettings by remember { mutableStateOf(false) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var packsReturnToSettings by remember { mutableStateOf(false) }
+
+    // System back / gesture returns to the previous screen — same
+    // destination as each overlay's on-screen back button. Without
+    // this, back on Community/Settings/Packs/Templates/Diagnostics
+    // closed the whole app (no BackHandler existed for overlays).
+    BackHandler(enabled = overlay != null) {
+        overlay = when (overlay) {
+            is Overlay.Packs -> if (packsReturnToSettings) Overlay.Settings else null
+            else -> null
+        }
+    }
+    BackHandler(enabled = overlay == null && currentTab in setOf("lenses", "library")) {
+        currentTab = "home"
+    }
 
     Column(
         modifier = Modifier

@@ -74,22 +74,24 @@ class LocalCommunityRepository(context: Context) : CommunityRepository {
             )
         }
 
-    override suspend fun browse(category: CommunityCategory?, query: String): List<CommunityItem> =
+    override suspend fun browse(category: CommunityCategory?, query: String): CommunityLoadResult =
         withContext(Dispatchers.IO) {
             val store = load()
-            val q = query.trim().lowercase()
-            (starterPicks() + store.myUploads)
-                .filter { it.authorId !in store.blockedAuthorIds }
-                .filter { category == null || category == CommunityCategory.TEMPLATES ||
-                    it.communityCategory == category }
-                .filter { q.isEmpty() || it.title.lowercase().contains(q) ||
-                    it.description.lowercase().contains(q) || it.authorName.lowercase().contains(q) }
-                .sortedWith(compareByDescending<CommunityItem> { !it.isStarterPick }
+            // Starter picks keep their catalogue order after the user's
+            // own uploads; filtering is the shared CommunityBrowse logic.
+            val filtered = CommunityBrowse.filterAndSort(
+                starterPicks() + store.myUploads, category, query, store.blockedAuthorIds
+            )
+            CommunityLoadResult.Ok(
+                filtered.sortedWith(compareByDescending<CommunityItem> { !it.isStarterPick }
                     .thenByDescending { it.createdAtMs })
+            )
         }
 
-    override suspend fun myUploads(): List<CommunityItem> =
-        withContext(Dispatchers.IO) { load().myUploads.sortedByDescending { it.createdAtMs } }
+    override suspend fun myUploads(): CommunityLoadResult =
+        withContext(Dispatchers.IO) {
+            CommunityLoadResult.Ok(load().myUploads.sortedByDescending { it.createdAtMs })
+        }
 
     override suspend fun upload(item: CommunityItem): CommunityResult = withContext(Dispatchers.IO) {
         CommunityValidation.uploadProblem(item.title, item.description, item.authorName, item.payloadJson)

@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -85,6 +87,9 @@ fun ShortsTemplatesScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                // Edge-to-edge: keep the back button/title clear of the status bar.
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(horizontal = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -95,8 +100,18 @@ fun ShortsTemplatesScreen(
                         .padding(top = 8.dp, bottom = 2.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onBack, modifier = Modifier.size(42.dp)) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ApexPalette.TextPrimary)
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(48.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ApexPalette.BgElevated)
+                    ) {
+                        Icon(
+                            Icons.Default.ArrowBack,
+                            contentDescription = "Back",
+                            tint = ApexPalette.TextPrimary,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Shorts templates", color = ApexPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)

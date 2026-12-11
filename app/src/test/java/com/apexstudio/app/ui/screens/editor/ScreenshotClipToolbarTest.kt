@@ -85,7 +85,9 @@ class ScreenshotClipToolbarTest {
             "Speed" to "speed",
             "Volume" to "volume"
         ).forEach { (label, action) ->
-            composeRule.onNodeWithText(label).performScrollTo().performClick()
+            composeRule.onNode(
+                hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
+            ).performScrollTo().performClick()
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
     }
@@ -313,12 +315,16 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithText("Stickers").assertDoesNotExist()
         composeRule.onNodeWithText("More").performClick()
 
+        // Headline tools also sit on the clip bar above, so count
+        // within the More bar itself: each appears exactly once there.
         listOf(
             "Mega Pack", "Colour & CC", "Collections", "Banners",
             "Stickers", "Effects", "Captions",
             "BG Remove", "Project tools", "History"
         ).forEach {
-            composeRule.onAllNodesWithText(it).assertCountEquals(1)
+            composeRule.onAllNodes(
+                hasText(it).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
+            ).assertCountEquals(1)
         }
         listOf("AI", "Subtitles", "Enhance", "Templates").forEach {
             composeRule.onNodeWithText(it).assertDoesNotExist()

@@ -81,7 +81,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     // Headline packs first (Prince, 11 Dec 2026: new features must not
     // hide at the end of a long More scroll — "kuch bhi add nahi hua").
-    "Mega Pack", "Colour & CC", "Collections", "Banners", "Pin & Sway",
+    "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
     "Stickers", "Filters", "Music", "SFX", "HSL", "Edit Pack", "Project tools", "Canvas",
     "Challenge", "Next", "Draw", "AI", "AR Face",
     "Chroma Key", "Mask", "Add Image", "Add Video", "Transition",
@@ -420,6 +420,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
             CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonPurple, onClick = onEffects),
             CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonPurple, onClick = onBanners),
+            CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
             CtxToolItem(
                 "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
                 onClick = onPinSway,
@@ -652,9 +653,9 @@ fun ContextualBottomToolbar(
             CtxToolItem("Canvas", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCanvas),
             CtxToolItem("AI Enhance", Icons.Default.AutoFixHigh, ApexPalette.NeonPink, onPhotoAiEnhance),
             CtxToolItem("Animation", Icons.Default.Layers, ApexPalette.NeonCyan, onAnimation),
-            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onMegaPack),
-            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onColorWorkspace),
-            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onEffects),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
+            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
+            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects),
             CtxToolItem("Mask", Icons.Default.Crop, ApexPalette.NeonCyan, onMask),
             CtxToolItem("Replace", Icons.Default.Autorenew, ApexPalette.NeonCyan, onReplace),
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, ApexPalette.NeonCyan, onDuplicate),
@@ -867,7 +868,7 @@ fun ContextualBottomToolbar(
     // Keep readable shortcuts for shared actions, then append only tools that
     // are not already represented by one of those shortcuts.
     val easyMoreRepeatedLabels = setOf(
-        "Mega Pack", "Colour & CC", "Collections", "Banners", "Pin & Sway",
+        "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
         "Stickers", "Music", "AI", "Subtitles", "BG Remove", "Project tools", "History"
     )
     val easyMoreItems = easyMoreShortcuts + moreItems.filterNot { it.label in easyMoreRepeatedLabels }

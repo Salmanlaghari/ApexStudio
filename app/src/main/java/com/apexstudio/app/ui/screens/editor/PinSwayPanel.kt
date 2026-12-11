@@ -427,6 +427,10 @@ fun PinSwayCanvas(
                         val down = awaitPointerEvent().changes
                             .firstOrNull { it.pressed && !it.previousPressed }
                             ?: continue
+                        // Consume the whole gesture: a tap here drops a
+                        // pin, it must not also trigger tap-to-select /
+                        // quick-controls on the preview underneath.
+                        down.consume()
                         val width = size.width.toFloat().coerceAtLeast(1f)
                         val height = size.height.toFloat().coerceAtLeast(1f)
                         val frames = PinSwayMath.framesAt(
@@ -452,6 +456,7 @@ fun PinSwayCanvas(
                             val change = event.changes.firstOrNull { it.id == down.id }
                                 ?: break
                             lastPosition = change.position
+                            change.consume()
                             if (!change.pressed) {
                                 up = true
                             } else if (candidateId != null) {
@@ -462,7 +467,6 @@ fun PinSwayCanvas(
                                     currentOnDragStart()
                                 }
                                 if (dragging) {
-                                    change.consume()
                                     currentOnDragPin(
                                         candidateId,
                                         (change.position.x / width).coerceIn(0f, 1f),

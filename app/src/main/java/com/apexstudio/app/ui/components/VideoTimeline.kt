@@ -2057,9 +2057,10 @@ fun VideoTimeline(
                                         }
                                         .testTag("timeline-overlay-lane-$layer")
                                 )
-                                Spacer(Modifier.height(TIMELINE_LANE_GAP_DP.dp))
+                                // No Spacer here: the scrollable
+                                // Column's spacedBy already provides
+                                // the lane gap (Kilo review).
                             }
-
 
                             // TEXT lane — only when text exists. No "+ Add
                             // text" placeholder: text is added from the

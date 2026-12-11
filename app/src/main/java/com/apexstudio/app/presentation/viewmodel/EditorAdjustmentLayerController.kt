@@ -160,9 +160,10 @@ fun EditorViewModel.duplicateAdjustmentLayer(id: String) {
         val index = current.adjustmentLayers.indexOfFirst { it.id == id }
         val layers = current.adjustmentLayers.toMutableList()
         layers.add(if (index >= 0) index + 1 else layers.size, copyLayer)
-        state.copy(
+        state.clearedItemSelection().copy(
             project = current.copy(adjustmentLayers = layers),
-            selectedAdjustmentLayerId = copyLayer.id
+            selectedAdjustmentLayerId = copyLayer.id,
+            adjustmentInspectorOpen = state.adjustmentInspectorOpen
         ).mirrorForLayer(copyLayer)
     }
     persistProject()

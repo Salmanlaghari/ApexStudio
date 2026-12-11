@@ -128,6 +128,8 @@ fun EditorViewModel.selectClip(id: String?) = _state.update { state ->
     // Deselecting (id == null) only drops the clip/canvas selection.
     val base = if (id != null) state.clearedItemSelection() else state
     base.copy(
+        // Re-keep a Mega Pack preview targeting this same clip.
+        megaPreview = state.megaPreview?.takeIf { it.clipId == id },
         selectedClipId = id,
         // Single selection: picking an OVERLAY clip on the timeline
         // also selects it on the preview canvas (so the transform box

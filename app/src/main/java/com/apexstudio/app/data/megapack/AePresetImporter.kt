@@ -452,7 +452,6 @@ object AePresetImporter {
         for ((needle, display) in table) {
             if (lower.contains(needle)) {
                 addDistinct(out, display)
-                return
             }
         }
         if (!nonColour) {
@@ -512,6 +511,7 @@ object AePresetImporter {
 
     private fun humanizedName(fileName: String): String {
         val base = baseName(fileName).replace('_', ' ').replace('-', ' ')
+            .filter { it.isLetterOrDigit() || it == ' ' }
         val words = base.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (words.isEmpty()) return "Imported Preset"
         val title = words.joinToString(" ") { w ->

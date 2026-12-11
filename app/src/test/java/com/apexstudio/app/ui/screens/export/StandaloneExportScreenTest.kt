@@ -28,7 +28,7 @@ class StandaloneExportScreenTest {
         }
 
         compose.onNodeWithText("Engine unavailable").assertDoesNotExist()
-        compose.onNodeWithText("Export engine unavailable").assertDoesNotExist()
+        compose.onNodeWithText("Export isn't ready yet").assertDoesNotExist()
     }
 
     @Test fun standaloneExportKeepsTheVerticalSettingsPage() {

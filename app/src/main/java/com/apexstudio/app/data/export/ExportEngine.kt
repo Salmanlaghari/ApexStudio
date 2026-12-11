@@ -331,6 +331,9 @@ class ExportEngine(private val context: Context) {
         val pipOverlays: List<PipOverlayConfig> = emptyList(),
         // Shape mask (Mask tool) on the main clip. Null = no mask.
         val mask: com.apexstudio.app.domain.model.VideoMask? = null,
+        // Pin & Sway pins on the main clip (selected-clip export; the
+        // whole-project path reads them from each clip directly).
+        val pinSway: com.apexstudio.app.domain.model.PinSwaySettings? = null,
         // Timeline music: unmuted extra audio tracks are decoded and mixed over
         // the exported audio after the Transformer pass (see MusicExportMixer),
         // so added music is actually audible in the exported video. Empty = no-op.
@@ -870,6 +873,20 @@ class ExportEngine(private val context: Context) {
                                 }
                                 if (fxEffect != null) add(fxEffect)
                             }
+                            // Pin & Sway warp, before the keyframe transform
+                            // (same order as preview). Pin spots use the
+                            // clip-output clock, mapped exactly like the
+                            // mask clock below.
+                            com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
+                                clip.pinSway
+                            ) { compositionTimeUs ->
+                                (keyframeClock.projectTimeMs(
+                                    com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
+                                        compositionTimeUs, segment.timelineStartMs
+                                    )
+                                ) - segment.timelineStartMs + segment.clipOutputOffsetMs)
+                                    .coerceAtLeast(0L)
+                            }?.let(::add)
                             // Keyframes are in project-global time. This effect runs before
                             // speed changes PTS, so the mapper can apply this clip's source trim,
                             // speed curve, and sequential project placement exactly once.
@@ -1012,29 +1029,39 @@ class ExportEngine(private val context: Context) {
                             }
                             .build()
                     } else {
-                        val videoSequences = plan.entries.mapIndexed { index, entry ->
-                            val startMs = entry.timelineStartMs.coerceAtLeast(0L)
-                            val gapUs = if (startMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE
-                                else startMs * 1_000L
-                            EditedMediaItemSequence.Builder(
-                                setOf(androidx.media3.common.C.TRACK_TYPE_VIDEO)
-                            )
-                                .addGap(gapUs)
-                                .addItem(items[index])
+                        // Group the built items back under their plan entry:
+                        // adjustment-layer splitting can fragment one entry
+                        // into several consecutive items, and every fragment
+                        // must land in that entry's sequence. Freeze-frame
+                        // items are image items whose duration IS their
+                        // presentation span, so they take the fragment's
+                        // timeline duration; video items take the original
+                        // media duration floored at the clipping end.
+                        val itemsByEntry = plan.entries.map { mutableListOf<EditedMediaItem>() }
+                        exportSegments.forEachIndexed { index, segment ->
+                            val entryIndex = plan.entries.indexOfFirst { it === segment.entry }
+                                .takeIf { it >= 0 } ?: plan.entries.indexOf(segment.entry)
+                            require(entryIndex >= 0) { "Export segment entry is not in the plan" }
+                            val durationUs = if (segment.entry.clip.isFreezeFrame) {
+                                transitionItemDurationUs(segment.durationMs, segment.durationMs)
+                            } else {
+                                transitionItemDurationUs(
+                                    segment.entry.clip.durationMs, segment.sourceEndMs
+                                )
+                            }
+                            itemsByEntry[entryIndex] += items[index].buildUpon()
+                                .setDurationUs(durationUs)
                                 .build()
                         }
+                        val videoSequences = transitionVideoSequences(plan, itemsByEntry)
                         val audioSequence = if (plan.audioSegments.isEmpty()) null else {
                             val builder = EditedMediaItemSequence.Builder(
                                 setOf(androidx.media3.common.C.TRACK_TYPE_AUDIO)
                             )
                             var cursorMs = 0L
                             plan.audioSegments.forEach { segment ->
-                                if (segment.timelineStartMs > cursorMs) {
-                                    val gapMs = segment.timelineStartMs - cursorMs
-                                    val gapUs = if (gapMs > Long.MAX_VALUE / 1_000L) Long.MAX_VALUE
-                                        else gapMs * 1_000L
-                                    builder.addGap(gapUs)
-                                }
+                                transitionGapUs(segment.timelineStartMs - cursorMs)
+                                    ?.let { builder.addGap(it) }
                                 val clip = segment.clip
                                 val itemConfig = config.copy(
                                     trimStartMs = segment.sourceStartMs,
@@ -1064,11 +1091,18 @@ class ExportEngine(private val context: Context) {
                                     .build()
                                 builder.addItem(
                                     EditedMediaItem.Builder(mediaItem)
+                                        .setDurationUs(
+                                            transitionItemDurationUs(
+                                                clip.durationMs, segment.sourceEndMs
+                                            )
+                                        )
                                         .setEffects(Effects(audioProcessors, emptyList()))
                                         .build()
                                 )
                                 cursorMs = segment.timelineEndMs
                             }
+                            transitionGapUs(plan.durationMs - cursorMs)
+                                ?.let { builder.addGap(it) }
                             builder.build()
                         }
                         val sequences = videoSequences + listOfNotNull(audioSequence)
@@ -1771,6 +1805,17 @@ class ExportEngine(private val context: Context) {
                         )
                     }
                 }
+
+                // Pin & Sway warp, before the keyframe transform (same
+                // order as preview). Pin spots use the clip-output
+                // clock: project time minus the clip's timeline start,
+                // the same conversion the mask uses above.
+                com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
+                    config.pinSway
+                ) { presentationTimeUs ->
+                    (keyframeClock.projectTimeMs(presentationTimeUs) -
+                        config.keyframeTimelineStartMs).coerceAtLeast(0L)
+                }?.let { videoEffects.add(it) }
 
                 // Keyframes are stored against the project playhead. Evaluate them on the
                 // clipped source clock before SpeedChangeEffect rewrites frame timestamps.

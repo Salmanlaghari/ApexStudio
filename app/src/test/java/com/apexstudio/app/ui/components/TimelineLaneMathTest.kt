@@ -3,6 +3,7 @@ package com.apexstudio.app.ui.components
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** T4 (LN-5/MV-7): lane-row derivation + same-lane collision clamps. */
@@ -125,6 +126,37 @@ class TimelineLaneMathTest {
         assertEquals(
             8_100L,
             clampOverlayTrimEdge(8_050L, isStartEdge = false, 8_000L, 10_000L, emptyList())
+        )
+    }
+
+    // --- CapCut layer stack (11 Dec 2026) -------------------------------
+
+    @Test
+    fun aboveMainStackIsFrontmostOnTop() {
+        // Overlay layers 1+3 and an additional video layer 2 merge into
+        // one z-order above the main strip, highest (frontmost) first.
+        assertEquals(listOf(3, 2, 1), capCutAboveMainStackOrder(listOf(1, 3, 2)))
+        // Duplicates collapse; main (0) and out-of-range never render.
+        assertEquals(listOf(2, 1), capCutAboveMainStackOrder(listOf(1, 2, 2, 0, 10, -1)))
+        assertEquals(emptyList<Int>(), capCutAboveMainStackOrder(emptyList()))
+    }
+
+    @Test
+    fun laneTimeRangeLabelShowsPlacementAndLength() {
+        assertEquals("0:03–0:08 · 5.0s", laneTimeRangeLabel(3_000L, 8_000L))
+        assertEquals("1:05–1:20 · 15s", laneTimeRangeLabel(65_000L, 80_000L))
+        assertEquals("0:00–0:02 · 2.5s", laneTimeRangeLabel(0L, 2_500L))
+    }
+
+    @Test
+    fun textAnimationLabelShowsOnSegment() {
+        assertNull(textLayerAnimationLabel("NONE", "NONE"))
+        assertNull(textLayerAnimationLabel(null, ""))
+        assertEquals("Fade in", textLayerAnimationLabel("FADE_IN", "NONE"))
+        assertEquals("Fade out", textLayerAnimationLabel("NONE", "FADE_OUT"))
+        assertEquals(
+            "Slide up · Fade out",
+            textLayerAnimationLabel("SLIDE_UP", "FADE_OUT")
         )
     }
 }

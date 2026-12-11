@@ -75,12 +75,35 @@ internal fun transitionPreviewBlocker(
     return null
 }
 
+/**
+ * One short, plain sentence for the preview banner. The limitation is real
+ * (the transition does not play in preview in these cases) but the saved
+ * transition is still rendered into the exported video, so say exactly that
+ * and nothing technical.
+ */
 internal fun transitionPreviewBlockerMessage(blocker: TransitionPreviewBlocker): String = when (blocker) {
-    TransitionPreviewBlocker.NON_VIDEO_MAIN_TRACK -> "Main-track images or non-video content prevent the full transition preview."
-    TransitionPreviewBlocker.NON_REPRESENTABLE_SPEED_OR_FILTER -> "A speed curve or filter cannot be represented in the full transition preview."
-    TransitionPreviewBlocker.BEFORE_AFTER_COMPARE -> "Before/after compare mode temporarily disables the full transition preview."
-    TransitionPreviewBlocker.AR_FILTER -> "The active AR filter is not available in the full transition preview."
-    TransitionPreviewBlocker.COVER_TITLE -> "The cover title is not available in the full transition preview."
-    TransitionPreviewBlocker.GLOBAL_OVERLAYS -> "A signature, global sticker, or drawing is not available in the full transition preview."
-    TransitionPreviewBlocker.UNSUPPORTED_TRANSITION_TYPE -> "One saved transition is not supported by the preview shader."
+    TransitionPreviewBlocker.NON_VIDEO_MAIN_TRACK ->
+        "With a photo in the timeline, the transition won't play in preview. It will still be in your exported video."
+    TransitionPreviewBlocker.NON_REPRESENTABLE_SPEED_OR_FILTER ->
+        "With this speed or filter, the transition won't play in preview. It will still be in your exported video."
+    TransitionPreviewBlocker.BEFORE_AFTER_COMPARE ->
+        "Compare is on, so the transition won't play in preview right now."
+    TransitionPreviewBlocker.AR_FILTER ->
+        "With the AR filter on, the transition won't play in preview. It will still be in your exported video."
+    TransitionPreviewBlocker.COVER_TITLE ->
+        "With a cover title on, the transition won't play in preview. It will still be in your exported video."
+    TransitionPreviewBlocker.GLOBAL_OVERLAYS ->
+        "With a signature, sticker or drawing on the video, the transition won't play in preview. It will still be in your exported video."
+    TransitionPreviewBlocker.UNSUPPORTED_TRANSITION_TYPE ->
+        "This transition can't play in preview. It will still be in your exported video."
+}
+
+/**
+ * Banner text to show, or null to stay quiet. Before/after compare is a
+ * deliberate, temporary user action whose effect is already obvious on
+ * screen, so it gets no banner at all.
+ */
+internal fun transitionPreviewNoticeText(blocker: TransitionPreviewBlocker?): String? = when (blocker) {
+    null, TransitionPreviewBlocker.BEFORE_AFTER_COMPARE -> null
+    else -> transitionPreviewBlockerMessage(blocker)
 }

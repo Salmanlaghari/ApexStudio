@@ -77,7 +77,12 @@ fun EditorViewModel.openCaptionsPanel() = _state.update {
 }
 
 fun EditorViewModel.closeTextPanel() = _state.update {
-    it.copy(textPanelOpen = false, textPanelStartsOnCaptions = false, textPanelInitialTab = null)
+    // Leaving the panel ends any un-applied animation preview; the
+    // saved animation was never touched by previewing.
+    it.copy(
+        textPanelOpen = false, textPanelStartsOnCaptions = false,
+        textPanelInitialTab = null, textAnimPreview = null
+    )
 }
 
 /** Consolidated Text sheet behind the bottom toolbar's Text entry. */
@@ -126,7 +131,10 @@ fun EditorViewModel.selectTextOverlay(id: String?) = _state.update {
     // transition, marker, PiP canvas box). The owner clip selection
     // is kept so the clip stays highlighted on the timeline.
     if (id == null) {
-        it.copy(selectedTextOverlayId = null)
+        it.copy(
+            selectedTextOverlayId = null,
+            textAnimPreview = it.textAnimPreview?.takeIf { p -> p.overlayId == id }
+        )
     } else {
         // Resolve the OWNER clip from the overlay id (canvas taps do
         // not pass it): preserving the previous selectedClipId could
@@ -136,7 +144,10 @@ fun EditorViewModel.selectTextOverlay(id: String?) = _state.update {
         }?.id ?: it.selectedClipId
         it.clearedItemSelection().copy(
             selectedClipId = ownerClipId,
-            selectedTextOverlayId = id
+            selectedTextOverlayId = id,
+            // A preview belongs to one overlay; selecting another text
+            // ends it instead of looping a candidate on stale target.
+            textAnimPreview = it.textAnimPreview?.takeIf { p -> p.overlayId == id }
         )
     }
 }
@@ -451,7 +462,9 @@ fun EditorViewModel.removeTextOverlay(clipId: String, overlayId: String) {
                 if (groupId != null) overlay.projectTextLayerId == groupId
                 else owner.id == target.clip.id && overlay.id == overlayId
             })
-        }), selectedTextOverlayId = state.selectedTextOverlayId.takeUnless { it == overlayId })
+        }), selectedTextOverlayId = state.selectedTextOverlayId.takeUnless { it == overlayId },
+            // Deleting the previewed overlay ends its preview too.
+            textAnimPreview = state.textAnimPreview?.takeUnless { it.overlayId == overlayId })
     }
     persistProject(refreshLegacyTextStickerFields = true)
 }

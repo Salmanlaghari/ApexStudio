@@ -401,9 +401,9 @@ internal fun FilterWorkspacePanel(
                 }
 
                 FilterWorkspaceRecoveryAction(recoveryAction, canRestart)
-                state.playerError?.let { Text("Playback error: $it. Apply is blocked until playback recovers.",
+                state.playerError?.let { Text("Preview isn't playing, so Apply is paused for now.",
                     color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                    ?: state.previewOnlyError?.let { Text("$it. Apply still saves the effect for export.",
+                    ?: state.previewOnlyError?.let { Text(it,
                         color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                 Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
@@ -678,8 +678,8 @@ internal fun FilterWorkspacePanel(
 
             // Pinned cancellation and commit actions remain visible while cards scroll.
             FilterWorkspaceRecoveryAction(recoveryAction, canRestart)
-            state.playerError?.let { Text("Playback error: $it. Apply is blocked until playback recovers.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                ?: state.previewOnlyError?.let { Text("$it. Apply still saves the effect for export.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            state.playerError?.let { Text("Preview isn't playing, so Apply is paused for now.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                ?: state.previewOnlyError?.let { Text(it, color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             Row(Modifier.fillMaxWidth().height(42.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { onPreviewClip(originalClip); onDismiss() }, modifier = Modifier.testTag("filter-cancel")) { Text("Cancel", color = foreground) }
                 Button(

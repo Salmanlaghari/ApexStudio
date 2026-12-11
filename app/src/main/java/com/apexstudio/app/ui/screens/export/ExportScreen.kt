@@ -364,8 +364,8 @@ fun ExportScreen(
                             FilterChip(selected = wholeProject, enabled = !export.isExporting, onClick = { setProjectScope(true) }, label = { Text("Whole project") })
                         }
                         Text(
-                            if (wholeProject) "Whole project: main timeline videos, global LUT, color and FX; hard cuts only. Photos, visible PiP, AR and advanced composition are unsupported."
-                            else "Selected clip: ${videoScope.baseClip?.let { com.apexstudio.app.util.TimeFormat.formatMs(videoScope.durationMs) } ?: "No exportable video selected"}. Source and edit limits are checked before export.",
+                            if (wholeProject) "Whole project: all main timeline videos with transitions, colour look and effects. Overlays and AR filters can't be included yet."
+                            else "Selected clip: ${videoScope.baseClip?.let { com.apexstudio.app.util.TimeFormat.formatMs(videoScope.durationMs) } ?: "No video selected"}. Only this clip is exported.",
                             color = ApexPalette.TextSecondary, fontSize = 10.sp, maxLines = 4
                         )
                         (if (wholeProject) projectBlockReason else selectedBlockReason)?.let {
@@ -373,7 +373,7 @@ fun ExportScreen(
                         }
                         export.warning?.let { Text(it, color = ApexPalette.NeonCyan, fontSize = 10.sp, maxLines = 2) }
                         if (wholeProject) {
-                            AudioExportWarning("Project scope retains every clip's trim.")
+                            AudioExportWarning("Every clip keeps its trim.")
                         } else {
                             VideoExportScopeWarning(videoScope)
                         }
@@ -600,7 +600,7 @@ fun ExportScreen(
                     onClick = { wholeProject = true }, label = { Text("Whole project") })
             }
             if (wholeProject) {
-                AudioExportWarning(projectBlockReason ?: "Whole-project export: main videos in timeline order with global LUT filters, color adjustments and FX. Cuts are hard cuts; photos, visible PiP layers, AR and advanced composition are not supported by this route.")
+                AudioExportWarning(projectBlockReason ?: "Exports all main timeline videos in order, with transitions, colour look and effects. Overlays and AR filters can't be included yet.")
             } else {
                 VideoExportScopeWarning(videoScope)
                 AudioExportWarning(selectedBlockReason)
@@ -635,7 +635,7 @@ fun ExportScreen(
             }
 
             // Do not present decorative transition cards as working export actions.
-            Text("Transitions are edited on the timeline. Whole-project export currently supports hard cuts only.",
+            Text("Transitions are added on the timeline and are included when you export the whole project.",
                 color = ApexPalette.TextSecondary, fontSize = 10.sp)
 
             // Pro Phase 1: aspect ratio selector (16:9 / 9:16 / 1:1)
@@ -1074,10 +1074,10 @@ fun ExportScreen(
                     if (export.isExporting)
                         if (export.progress <= 0f) "Cancel • Preparing export…"
                         else "Cancel • Exporting… ${(export.progress * 100).toInt()}%"
-                    else if (!export.isExportEngineReady) "Export engine unavailable"
-                    else if (!wholeProject && videoScope.baseClip == null) "Select a project clip to export"
-                    else if (wholeProject && projectBlockReason != null) "Whole-project export unavailable for these edits"
-                    else if (!wholeProject && selectedBlockReason != null && videoScope.baseClip != null) "Selected-clip export unavailable for these edits"
+                    else if (!export.isExportEngineReady) "Export isn't ready yet"
+                    else if (!wholeProject && videoScope.baseClip == null) "Select a clip to export"
+                    else if (wholeProject && projectBlockReason != null) "Can't export the whole project with these edits yet"
+                    else if (!wholeProject && selectedBlockReason != null && videoScope.baseClip != null) "Can't export this clip with these edits yet"
                     else "Export now",
                     color = Color.White,
                     fontWeight = FontWeight.ExtraBold,
@@ -1110,7 +1110,7 @@ fun ExportScreen(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (export.isExportEngineReady) "Export Audio (AAC)" else "Export engine unavailable",
+                    if (export.isExportEngineReady) "Export Audio (AAC)" else "Export isn't ready yet",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp

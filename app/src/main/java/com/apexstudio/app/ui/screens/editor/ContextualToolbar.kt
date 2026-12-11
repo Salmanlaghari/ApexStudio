@@ -81,7 +81,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Stickers", "Filters", "Music", "SFX", "Color", "HSL", "Project tools", "Canvas",
     "Challenge", "Next", "Draw", "AI", "AR Face",
-    "Chroma Key", "Mask", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
+    "Chroma Key", "Mask", "Pin & Sway", "Add Image", "Add Video", "Transition", "Edit Pack", "Mega Pack",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
 )
 
@@ -242,6 +242,7 @@ fun ContextualBottomToolbar(
     onSplit: () -> Unit,
     onTrim: () -> Unit,
     onMask: () -> Unit,
+    onPinSway: () -> Unit = {},
     onDuplicate: () -> Unit,
     // T3 (TB-11): Duplicate entries for the text / sticker bars, wired to
     // the existing duplicateTextOverlay / duplicateSticker paths. The
@@ -434,6 +435,15 @@ fun ContextualBottomToolbar(
             // bar. With nothing selected, openMaskPanelTopLevel() targets
             // the first video layer so the tool is never a dead button.
             CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),
+            // Pin & Sway: pin parts of the picture and make them sway
+            // gently. Top-level like Mask so it is findable without a
+            // selection; openPinSwayPanelTopLevel() picks the first
+            // main video clip when nothing eligible is selected.
+            CtxToolItem(
+                "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
+                onClick = onPinSway,
+                contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
+            ),
             // Overlay: system photo/video picker → PiP clip at the
             // playhead (images 5s, videos source length).
             // P4: separate buttons for PNG/JPEG overlays and video
@@ -518,6 +528,15 @@ fun ContextualBottomToolbar(
             add(CtxToolItem("Adjust", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust))
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             add(CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask))
+            // Pin & Sway edits main-track video only in this version;
+            // overlays do not get a button that would open a dead panel.
+            if (!isOverlaySelected) {
+                add(CtxToolItem(
+                    "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
+                    onClick = onPinSway,
+                    contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
+                ))
+            }
             // PR-G: per-clip Background replace (MediaPipe person
             // segmentation) — blur / colour / image behind the person.
             add(CtxToolItem("Background", Icons.Default.Person, tint = ApexPalette.NeonCyan, onClick = onBackground))
@@ -721,9 +740,9 @@ fun ContextualBottomToolbar(
 
     val selectionNotice = when {
         selectionKind == ToolbarSelectionKind.AUDIO && isLegacyAudioClipSelected ->
-            "Fade, Beats, Mute, and Volume are available for project audio tracks only."
+            "Fade, Beats, Mute and Volume work on music and voice tracks, not on this clip."
         selectionKind == ToolbarSelectionKind.VIDEO && isOverlaySelected ->
-            "Speed editing applies to main video clips; use Properties for overlay volume."
+            "Speed works on main timeline videos. For this overlay's volume, open Properties."
         else -> null
     }
 
@@ -845,7 +864,7 @@ fun ContextualBottomToolbar(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (selectionNotice != null) Text(selectionNotice)
-                    Text("Whole-project export supports sequential main-track video. PiP, project stickers, transitions and other unsupported edits stop that route rather than being dropped. Selected-clip export is a different scope; review its limits on the export screen.")
+                    Text("Exporting the whole project includes your main timeline videos, transitions, stickers and colour look. A few edits can't be included yet — if so, export stops and tells you why instead of quietly leaving them out. Exporting one selected clip only exports that clip.")
                 }
             },
             confirmButton = {
@@ -1546,7 +1565,7 @@ fun EditorBottomToolbarSection(
                 }
                 best?.let { (fromId, toId) -> vm.openTransitionPicker(fromId, toId) }
             } else {
-                android.widget.Toast.makeText(context, "Transitions need two main-track clips. Whole-project transition export is not supported yet.", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(context, "Add two videos on the main timeline first, then add a transition between them.", android.widget.Toast.LENGTH_LONG).show()
             }
             }
         },
@@ -1757,6 +1776,7 @@ fun EditorBottomToolbarSection(
             vm.openTrimPanel()
         },
         onMask = { vm.openMaskPanelTopLevel() },
+        onPinSway = { vm.openPinSwayPanelTopLevel() },
         // T3 (TB-11): Duplicate routing per bar kind — audio tracks use
         // duplicateAudioTrack, multi-select uses the bulk path, anything
         // else duplicates the selected clip.

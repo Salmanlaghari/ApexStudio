@@ -105,7 +105,7 @@ fun BackgroundRemovalMatteOverlay(
         if (activeProvider == null) {
             if (temporal.errorReportedForClipId != clip.id) {
                 temporal.errorReportedForClipId = clip.id
-                onError("Background removal is unavailable on this device.")
+                onError("Background removal doesn't work on this phone.")
             }
             value = null
             return@produceState
@@ -158,7 +158,7 @@ fun BackgroundRemovalMatteOverlay(
             onFailure = {
                 if (temporal.errorReportedForClipId != clip.id) {
                     temporal.errorReportedForClipId = clip.id
-                    onError("Background removal is unavailable on this device.")
+                    onError("Background removal doesn't work on this phone.")
                 }
                 value = null
             }

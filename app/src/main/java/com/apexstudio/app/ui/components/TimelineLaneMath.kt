@@ -131,3 +131,58 @@ fun clampOverlayTrimEdge(
         if (floor > ceiling) floor else proposedEdgeMs.coerceIn(floor, ceiling)
     }
 }
+
+/**
+ * CapCut layer stack order (Prince, 11 Dec 2026): overlay/video layers
+ * render DIRECTLY ABOVE the main strip with the frontmost layer
+ * (highest trackIndex) topmost, so screen order reads as stacking
+ * order on the video. Input may mix overlay-clip layers and additional
+ * video layers; duplicates collapse, main (0) and out-of-range layers
+ * never produce a row.
+ */
+fun capCutAboveMainStackOrder(trackIndices: List<Int>): List<Int> =
+    trackIndices.filter { it in 1..9 }.distinct().sortedDescending()
+
+/**
+ * Animation badge for a text segment (CapCut shows the animation on
+ * the layer itself): prettified intro name, plus outro when both are
+ * set ("Fade in · Fade out"). Null when neither animation is active,
+ * so a plain text segment stays clean.
+ */
+fun textLayerAnimationLabel(animationType: String?, outroAnimationType: String?): String? {
+    fun pretty(raw: String?): String? {
+        val value = raw?.trim().orEmpty()
+        if (value.isEmpty() || value.equals("NONE", ignoreCase = true)) return null
+        return value.lowercase().replace('_', ' ')
+            .replaceFirstChar { it.uppercase() }
+    }
+    val intro = pretty(animationType)
+    val outro = pretty(outroAnimationType)
+    return when {
+        intro != null && outro != null -> "$intro · $outro"
+        else -> intro ?: outro
+    }
+}
+
+/**
+ * Start/end + duration label shown on a lane segment (Prince,
+ * 11 Dec 2026: "kis part par title hai, length kitni hai — uljhan
+ * hai"). Format "0:03–0:08 · 5.0s" so placement and length read at a
+ * glance; updates live while dragging/trimming because callers pass
+ * the preview range.
+ */
+fun laneTimeRangeLabel(startMs: Long, endMs: Long): String {
+    fun clock(ms: Long): String {
+        val totalSec = (ms.coerceAtLeast(0L)) / 1000L
+        val minutes = totalSec / 60L
+        val seconds = totalSec % 60L
+        return "$minutes:${seconds.toString().padStart(2, '0')}"
+    }
+    val durationSec = (endMs - startMs).coerceAtLeast(0L) / 1000f
+    val duration = if (durationSec >= 10f) {
+        "${durationSec.toInt()}s"
+    } else {
+        String.format(java.util.Locale.US, "%.1fs", durationSec)
+    }
+    return "${clock(startMs)}–${clock(endMs)} · $duration"
+}

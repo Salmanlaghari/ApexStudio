@@ -291,8 +291,9 @@ class VideoTimelineHeaderTest {
         val lowerBounds = lowerNode.fetchSemanticsNode().boundsInRoot
         val upperBounds = upperNode.fetchSemanticsNode().boundsInRoot
         assertTrue(
-            "T4 (LN-5): different tracks render as separate stacked rows: lower=$lowerBounds upper=$upperBounds",
-            lowerBounds.bottom <= upperBounds.top + 1f
+            "CapCut stack: separate rows above the main strip, frontmost " +
+                "(V5) topmost: lower=$lowerBounds upper=$upperBounds",
+            upperBounds.bottom <= lowerBounds.top + 1f
         )
         compose.onNodeWithContentDescription("V2 overlay", useUnmergedTree = true).assertExists()
         compose.onNodeWithContentDescription("V5 overlay", useUnmergedTree = true).assertExists()

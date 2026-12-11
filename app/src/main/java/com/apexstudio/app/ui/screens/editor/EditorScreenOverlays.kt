@@ -40,7 +40,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -604,19 +606,22 @@ fun TextPanelOverlay(
                         vm.setTextOverlayGradient(textClip.id, activeOverlayId, gradient)
                     }
                 },
-                onAnimDurationChange = { dur ->
+                // Animations tab: candidate previews on the canvas,
+                // project untouched until Apply (Mega Pack pattern).
+                animPreview = state.textAnimPreview
+                    ?.takeIf { it.overlayId == activeOverlayId }
+                    ?.candidate,
+                onPreviewAnimation = { candidate ->
                     if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayAnimDuration(textClip.id, activeOverlayId, dur)
+                        vm.previewTextAnimation(textClip.id, activeOverlayId, candidate)
                     }
                 },
-                onOutroChange = { outro ->
+                onApplyAnimPreview = { vm.applyTextAnimPreview() },
+                onCancelAnimPreview = { vm.cancelTextAnimPreview() },
+                onAnimationAssist = {
                     if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayOutro(textClip.id, activeOverlayId, outro)
-                    }
-                },
-                onOutroDurationChange = { dur ->
-                    if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayOutroDuration(textClip.id, activeOverlayId, dur)
+                        val segmentMs = activeRange?.let { it.endMs - it.startMs } ?: 0L
+                        vm.previewTextAnimationAssist(textClip.id, activeOverlayId, segmentMs)
                     }
                 },
                 onDuplicate = { overlayId ->
@@ -718,11 +723,6 @@ fun TextPanelOverlay(
                     val targetOverlayId = ensureStyleTargetOverlayId()
                     if (textClip != null && targetOverlayId != null) {
                         vm.applyTextDesignMotion(textClip.id, targetOverlayId, preset)
-                    }
-                },
-                onAnimationChange = { anim ->
-                    if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayAnimation(textClip.id, activeOverlayId, anim)
                     }
                 },
                 onClose = {
@@ -1308,6 +1308,81 @@ fun MaskPanelOverlay(
                     if (mask == null) vm.clearClipMask(clipId) else vm.setClipMask(clipId, mask)
                 },
                 onClose = { vm.closeMaskPanel() }
+            )
+        }
+    }
+}
+
+/**
+ * Pin & Sway bottom-sheet overlay. Edits only the selected main-track
+ * video clip (openPinSwayPanelTopLevel guarantees that selection when
+ * one exists); with no such clip the panel explains what to add first
+ * instead of silently retargeting another layer.
+ */
+@Composable
+fun PinSwayPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.pinSwayPanelOpen) return
+    val clip = state.project?.clips
+        ?.firstOrNull { it.id == state.selectedClipId }
+        ?.takeIf { it.isPinSwayTarget() }
+    // One-tap live preview: make sure the playhead is inside the clip,
+    // then play so the sway is visible right away.
+    fun playPreview() {
+        if (clip != null) {
+            val clips = state.project?.clips.orEmpty()
+            val startMs = com.apexstudio.app.domain.model.SpeedCurveMath
+                .timelineStartMsForClip(clips, clip)
+            val endMs = startMs +
+                com.apexstudio.app.domain.model.ClipTimeMapping.mainClipDurationMs(clip)
+            if (vm.livePlayheadMs() !in startMs until endMs.coerceAtLeast(startMs + 1L)) {
+                vm.seekTo(startMs)
+            }
+        }
+        vm.setPlaying(true)
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .background(Color.Transparent)
+            .clickable { vm.closePinSwayPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            PinSwayPanel(
+                settings = clip?.pinSway,
+                selectedPinId = state.pinSwaySelectedPinId,
+                moveOverTime = state.pinSwayMoveOverTime,
+                isPlaying = state.isPlaying,
+                onSelectPin = { vm.selectSwayPin(it) },
+                onStyle = { style ->
+                    clip?.id?.let { vm.setSwayPinStyle(it, state.pinSwaySelectedPinId, style) }
+                    if (!state.isPlaying) playPreview()
+                },
+                onAmount = { amount, persist ->
+                    clip?.id?.let { vm.setPinSwayAmount(it, amount, persist) }
+                },
+                onSpeed = { speed, persist ->
+                    clip?.id?.let { vm.setPinSwaySpeed(it, speed, persist) }
+                },
+                onMoveOverTime = { vm.setPinSwayMoveOverTime(it) },
+                onRemovePin = {
+                    val pinId = state.pinSwaySelectedPinId
+                    if (clip != null && pinId != null) vm.removeSwayPin(clip.id, pinId)
+                },
+                onClearPins = { clip?.id?.let { vm.clearSwayPins(it) } },
+                onClearSpots = {
+                    val pinId = state.pinSwaySelectedPinId
+                    if (clip != null && pinId != null) vm.clearSwayPinSpots(clip.id, pinId)
+                },
+                onPreviewToggle = {
+                    if (state.isPlaying) vm.setPlaying(false) else playPreview()
+                },
+                onClose = { vm.closePinSwayPanel() }
             )
         }
     }
@@ -1966,7 +2041,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     // for this source until the binding changes or the user
                     // retries, and surfaces the notice banner.
                     vm.setPreviewRawFallbackSourceId(waitingForSourceId)
-                    vm.setPreviewOnlyError("Preview effects unavailable — showing original video")
+                    vm.setPreviewOnlyError("Preview is showing the plain video for now. Your effects are saved and will be in the exported video.")
                     (player as? ExoPlayer)?.let { exo ->
                         runCatching {
                             exo.setVideoEffects(emptyList())
@@ -1978,7 +2053,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     tracker.onFallbackApplied(android.os.SystemClock.uptimeMillis())
                 }
                 PreviewStallAction.SHOW_ERROR -> {
-                    vm.setPlayerError("No preview frame appeared. Tap Retry video preview.")
+                    vm.setPlayerError("The preview didn't start. Tap Retry.")
                     break
                 }
                 PreviewStallAction.NONE -> Unit
@@ -2236,7 +2311,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // The stall watchdog's raw-fallback notice rides the same banner
         // channel as transition notices so it is visible in the main editor.
         val displayedPreviewNotice = transitionPreviewNotice
-            ?: if (rawPreviewFallbackActive) "Preview effects unavailable — showing original video." else null
+            ?: if (rawPreviewFallbackActive) "Preview is showing the plain video for now. Your effects are saved and will be in the exported video." else null
 
         VideoPreviewArea(
             selectionFileLabel = null,
@@ -2363,6 +2438,21 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             onMaskSizeFinished = { sx, sy ->
                 currentSelectedClip?.id?.let { vm.setMaskSize(it, sx, sy, persist = true) }
             },
+            // Pin & Sway markers/gestures while its sheet is open on the
+            // clip under the playhead (same restriction as mask editing).
+            pinSwaySettings = if (!isTransitionPreview && state.pinSwayPanelOpen &&
+                currentSelectedClip?.id == mainPreviewClip?.id &&
+                currentSelectedClip?.isPinSwayTarget() == true
+            ) currentSelectedClip.pinSway else null,
+            pinSwaySelectedPinId = state.pinSwaySelectedPinId,
+            onPinSwayAddPin = { x, y ->
+                currentSelectedClip?.id?.let { vm.addSwayPin(it, x, y) }
+            },
+            onPinSwaySelectPin = { vm.selectSwayPin(it) },
+            onPinSwayDragStart = { vm.beginPinSwayGesture() },
+            onPinSwayDragPin = { pinId, x, y, persist ->
+                currentSelectedClip?.id?.let { vm.moveSwayPin(it, pinId, x, y, persist) }
+            },
             // Only V1 images replace the background preview. Image overlays
             // are rendered independently in PipOverlayCanvas via Coil.
             photoClip = mainPreviewClip?.takeIf { it.type == ClipType.IMAGE },
@@ -2414,7 +2504,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                             state.project?.clips.orEmpty(), clip, vm.playerPositionFlow.value))
                         player.playWhenReady = state.isPlaying
                     } catch (e: Exception) {
-                        vm.setPlayerError("Error reloading video: ${e.message}")
+                        vm.setPlayerError("The video couldn't be reloaded. Tap Retry.")
                     }
                 }
             },
@@ -2458,6 +2548,26 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             }
         }
 
+        // Text-animation live preview clock: while a candidate is
+        // previewing (Animations tab), tick per frame so the
+        // candidate loops on the actual text even with the video
+        // paused. Idle (no preview) = no ticking, no recomposition.
+        val textAnimPreview = state.textAnimPreview
+        var textAnimPreviewPhaseMs by remember { mutableLongStateOf(0L) }
+        // Keyed on the preview TARGET only: retiming/re-picking a
+        // candidate mid-preview must not restart the loop clock
+        // (slider drags would jump the phase back to 0 every tick).
+        LaunchedEffect(textAnimPreview?.clipId, textAnimPreview?.overlayId) {
+            if (textAnimPreview == null) return@LaunchedEffect
+            var startFrameMs = -1L
+            while (true) {
+                withFrameMillis { frameMs ->
+                    if (startFrameMs < 0L) startFrameMs = frameMs
+                    textAnimPreviewPhaseMs = frameMs - startFrameMs
+                }
+            }
+        }
+
         // Screen-Level Wording & Object Overlays (Positioned relative to Screen, NOT clipped by video view)
         PreviewContentCanvas(
             mediaAspectRatio = previewStageAspectRatio,
@@ -2475,8 +2585,28 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     val style = megaPreview?.takeIf { it.clipId == textOwner?.id }
                         ?.preset?.textStyleId
                         ?.let { com.apexstudio.app.data.text.TextStyleGallery.find(it) }
-                    if (style == null || overlays.isEmpty()) overlays
-                    else overlays.mapIndexed { i, ov -> if (i == 0) style.applyTo(ov) else ov }
+                    val styled = if (style == null || overlays.isEmpty()) overlays
+                        else overlays.mapIndexed { i, ov -> if (i == 0) style.applyTo(ov) else ov }
+                    // Animations-tab live preview: substitute the
+                    // candidate on its target overlay only. The
+                    // copy's window is phase-shifted so the shared
+                    // TextAnimEngine samples intro → hold → outro
+                    // looping at the real playhead (preview = export
+                    // math); the saved overlay is untouched.
+                    val preview = textAnimPreview?.takeIf { it.clipId == textOwner?.id }
+                    if (preview == null) styled
+                    else {
+                        val anchorMs = textOwner?.let { clip ->
+                            com.apexstudio.app.domain.model.ClipTimeMapping.outputAtProjectTime(
+                                state.project?.clips.orEmpty(), clip, state.currentTimeMs)
+                        } ?: state.currentTimeMs
+                        styled.map { ov ->
+                            if (ov.id != preview.overlayId) ov
+                            else com.apexstudio.app.data.text.TextAnimationAssist.previewOverlayAt(
+                                ov, preview.candidate, textAnimPreviewPhaseMs, anchorMs
+                            )
+                        }
+                    }
                 },
                 coverText = if (index == 0) state.coverText else "",
                 coverTextStyle = state.coverTextStyle,

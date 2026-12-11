@@ -45,7 +45,7 @@ internal fun projectTypedAudioExportUnsupportedReason(state: EditorState): Strin
         ?.filterIsInstance<com.apexstudio.app.domain.model.timeline.AudioTrack>()
         ?.firstOrNull { it.clips.size > 1 }
         ?: return null
-    return "Whole-project export cannot currently include multiple clips in audio lane '${lane.id}'; export was stopped rather than silently omitting audio."
+    return "One sound row has several clips, which exporting the whole project can't include yet. Export stopped so no sound is left out."
 }
 
 internal fun buildProjectExportConfig(
@@ -117,11 +117,11 @@ internal fun wholeProjectExportUnsupportedReason(
     return projectVisualScopeUnsupportedReason(state)
     ?: projectTypedAudioExportUnsupportedReason(state)
     ?: if (state.activeFilterId != null && !activeFilterMirrorsViralHdr && filterPreset == null) {
-        "The selected global LUT is unavailable for export. Re-import the custom LUT or choose another filter."
+        "The colour filter you picked couldn't be found. Add it again or choose another filter."
     } else if (state.activeFxId != null && FxPreset.byId(state.activeFxId) == null &&
         com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.value.none { it.id == state.activeFxId }
     ) {
-        "The selected global FX is unavailable for export. Reapply the effect or use selected-clip export."
+        "The effect you picked couldn't be found. Apply it again or choose another effect."
     } else {
         projectCompositionUnsupportedReason(
             projectMainExportClips(state),

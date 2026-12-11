@@ -53,6 +53,9 @@ internal fun EditorState.clearedItemSelection(): EditorState {
         selectedTransitionFromClipId = null,
         selectedTransitionToClipId = null,
         selectedMarkerId = null,
+        // Text-animation preview belongs to one overlay; leaving that
+        // selection ends it (selectTextOverlay re-keeps its own).
+        textAnimPreview = null,
         adjustments = if (leavingLayer) project!!.videoAdjustments else adjustments,
         activeFilterId = if (leavingLayer) project!!.manualLutOverride?.filterId else activeFilterId,
         filterIntensity = if (leavingLayer) {

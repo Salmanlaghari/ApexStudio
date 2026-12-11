@@ -85,8 +85,10 @@ class OverlappingTimelineLayersTest {
         val musicBounds = compose.onNodeWithTag("timeline-audio-track-music", useUnmergedTree = true)
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         compose.onNodeWithTag("timeline-audio-track-music", useUnmergedTree = true).assertIsDisplayed()
-        assertTrue(mainBounds.bottom <= pipBounds.top)
-        assertTrue(pipBounds.bottom <= musicBounds.top)
+        // CapCut layer stack (11 Dec 2026): the PiP overlay row sits
+        // ABOVE the main strip; audio stays below it.
+        assertTrue(pipBounds.bottom <= mainBounds.top)
+        assertTrue(mainBounds.bottom <= musicBounds.top)
     }
 
     @Test fun selectedClipMarkerFollowsTheCurrentMainOrOverlayProjectClip() {

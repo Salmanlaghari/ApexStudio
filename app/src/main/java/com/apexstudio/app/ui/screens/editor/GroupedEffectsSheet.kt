@@ -487,22 +487,28 @@ private fun DiscoveryEffectRow(
                                 .testTag("$tagPrefix-star-${preset.id}")
                         )
                     }
-                    Text(
-                        preset.label,
-                        color = ApexPalette.TextPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                    // The whole lower tile applies the effect; only
+                    // the star row above is separate, so there is
+                    // no dead zone and no nested clickable.
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
                             .clickable { onApply(preset.id) }
                             .semantics {
                                 contentDescription = "Apply ${preset.label}"
-                            }
-                            .padding(vertical = 4.dp)
-                    )
+                            },
+                        contentAlignment = Alignment.BottomStart
+                    ) {
+                        Text(
+                            preset.label,
+                            color = ApexPalette.TextPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

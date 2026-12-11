@@ -40,7 +40,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -604,19 +606,22 @@ fun TextPanelOverlay(
                         vm.setTextOverlayGradient(textClip.id, activeOverlayId, gradient)
                     }
                 },
-                onAnimDurationChange = { dur ->
+                // Animations tab: candidate previews on the canvas,
+                // project untouched until Apply (Mega Pack pattern).
+                animPreview = state.textAnimPreview
+                    ?.takeIf { it.overlayId == activeOverlayId }
+                    ?.candidate,
+                onPreviewAnimation = { candidate ->
                     if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayAnimDuration(textClip.id, activeOverlayId, dur)
+                        vm.previewTextAnimation(textClip.id, activeOverlayId, candidate)
                     }
                 },
-                onOutroChange = { outro ->
+                onApplyAnimPreview = { vm.applyTextAnimPreview() },
+                onCancelAnimPreview = { vm.cancelTextAnimPreview() },
+                onAnimationAssist = {
                     if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayOutro(textClip.id, activeOverlayId, outro)
-                    }
-                },
-                onOutroDurationChange = { dur ->
-                    if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayOutroDuration(textClip.id, activeOverlayId, dur)
+                        val segmentMs = activeRange?.let { it.endMs - it.startMs } ?: 0L
+                        vm.previewTextAnimationAssist(textClip.id, activeOverlayId, segmentMs)
                     }
                 },
                 onDuplicate = { overlayId ->
@@ -718,11 +723,6 @@ fun TextPanelOverlay(
                     val targetOverlayId = ensureStyleTargetOverlayId()
                     if (textClip != null && targetOverlayId != null) {
                         vm.applyTextDesignMotion(textClip.id, targetOverlayId, preset)
-                    }
-                },
-                onAnimationChange = { anim ->
-                    if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayAnimation(textClip.id, activeOverlayId, anim)
                     }
                 },
                 onClose = {
@@ -2548,6 +2548,26 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             }
         }
 
+        // Text-animation live preview clock: while a candidate is
+        // previewing (Animations tab), tick per frame so the
+        // candidate loops on the actual text even with the video
+        // paused. Idle (no preview) = no ticking, no recomposition.
+        val textAnimPreview = state.textAnimPreview
+        var textAnimPreviewPhaseMs by remember { mutableLongStateOf(0L) }
+        // Keyed on the preview TARGET only: retiming/re-picking a
+        // candidate mid-preview must not restart the loop clock
+        // (slider drags would jump the phase back to 0 every tick).
+        LaunchedEffect(textAnimPreview?.clipId, textAnimPreview?.overlayId) {
+            if (textAnimPreview == null) return@LaunchedEffect
+            var startFrameMs = -1L
+            while (true) {
+                withFrameMillis { frameMs ->
+                    if (startFrameMs < 0L) startFrameMs = frameMs
+                    textAnimPreviewPhaseMs = frameMs - startFrameMs
+                }
+            }
+        }
+
         // Screen-Level Wording & Object Overlays (Positioned relative to Screen, NOT clipped by video view)
         PreviewContentCanvas(
             mediaAspectRatio = previewStageAspectRatio,
@@ -2565,8 +2585,28 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     val style = megaPreview?.takeIf { it.clipId == textOwner?.id }
                         ?.preset?.textStyleId
                         ?.let { com.apexstudio.app.data.text.TextStyleGallery.find(it) }
-                    if (style == null || overlays.isEmpty()) overlays
-                    else overlays.mapIndexed { i, ov -> if (i == 0) style.applyTo(ov) else ov }
+                    val styled = if (style == null || overlays.isEmpty()) overlays
+                        else overlays.mapIndexed { i, ov -> if (i == 0) style.applyTo(ov) else ov }
+                    // Animations-tab live preview: substitute the
+                    // candidate on its target overlay only. The
+                    // copy's window is phase-shifted so the shared
+                    // TextAnimEngine samples intro → hold → outro
+                    // looping at the real playhead (preview = export
+                    // math); the saved overlay is untouched.
+                    val preview = textAnimPreview?.takeIf { it.clipId == textOwner?.id }
+                    if (preview == null) styled
+                    else {
+                        val anchorMs = textOwner?.let { clip ->
+                            com.apexstudio.app.domain.model.ClipTimeMapping.outputAtProjectTime(
+                                state.project?.clips.orEmpty(), clip, state.currentTimeMs)
+                        } ?: state.currentTimeMs
+                        styled.map { ov ->
+                            if (ov.id != preview.overlayId) ov
+                            else com.apexstudio.app.data.text.TextAnimationAssist.previewOverlayAt(
+                                ov, preview.candidate, textAnimPreviewPhaseMs, anchorMs
+                            )
+                        }
+                    }
                 },
                 coverText = if (index == 0) state.coverText else "",
                 coverTextStyle = state.coverTextStyle,

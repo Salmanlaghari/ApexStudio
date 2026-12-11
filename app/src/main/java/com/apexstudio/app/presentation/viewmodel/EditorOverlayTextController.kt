@@ -77,7 +77,12 @@ fun EditorViewModel.openCaptionsPanel() = _state.update {
 }
 
 fun EditorViewModel.closeTextPanel() = _state.update {
-    it.copy(textPanelOpen = false, textPanelStartsOnCaptions = false, textPanelInitialTab = null)
+    // Leaving the panel ends any un-applied animation preview; the
+    // saved animation was never touched by previewing.
+    it.copy(
+        textPanelOpen = false, textPanelStartsOnCaptions = false,
+        textPanelInitialTab = null, textAnimPreview = null
+    )
 }
 
 /** Consolidated Text sheet behind the bottom toolbar's Text entry. */
@@ -127,7 +132,10 @@ fun EditorViewModel.selectTextOverlay(id: String?) = _state.update {
     // The clip selection is kept so the owner clip stays highlighted.
     it.copy(
         selectedTextOverlayId = id,
-        selectedStickerId = if (id != null) null else it.selectedStickerId
+        selectedStickerId = if (id != null) null else it.selectedStickerId,
+        // A preview belongs to one overlay; selecting another text
+        // ends it instead of looping a candidate on stale target.
+        textAnimPreview = it.textAnimPreview?.takeIf { p -> p.overlayId == id }
     )
 }
 
@@ -441,7 +449,9 @@ fun EditorViewModel.removeTextOverlay(clipId: String, overlayId: String) {
                 if (groupId != null) overlay.projectTextLayerId == groupId
                 else owner.id == target.clip.id && overlay.id == overlayId
             })
-        }), selectedTextOverlayId = state.selectedTextOverlayId.takeUnless { it == overlayId })
+        }), selectedTextOverlayId = state.selectedTextOverlayId.takeUnless { it == overlayId },
+            // Deleting the previewed overlay ends its preview too.
+            textAnimPreview = state.textAnimPreview?.takeUnless { it.overlayId == overlayId })
     }
     persistProject(refreshLegacyTextStickerFields = true)
 }

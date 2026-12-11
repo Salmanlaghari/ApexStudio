@@ -280,6 +280,16 @@ data class EditorState(
      * hooks read this and fall back to the saved project values.
      */
     val megaPreview: MegaPreviewState? = null,
+    /**
+     * Text Animations-tab live preview: the candidate intro/outro
+     * looping on the actual text over the video WITHOUT mutating
+     * the project (same ephemeral contract as [megaPreview] —
+     * never persisted, never an undo entry). Null = no preview;
+     * the canvas render hook substitutes the candidate only while
+     * this is set, and Apply writes it through the normal text
+     * overlay update path exactly once.
+     */
+    val textAnimPreview: TextAnimPreviewState? = null,
     val adjustPackPanelOpen: Boolean = false,
     val colorScopesPanelOpen: Boolean = false,
     val bgRemoverPanelOpen: Boolean = false,
@@ -528,4 +538,15 @@ data class MegaPreviewState(
     val windowEndMs: Long,
     val returnPlayheadMs: Long,
     val wasPlaying: Boolean
+)
+
+/**
+ * One in-flight text-animation preview: [candidate] is what the
+ * canvas loops on overlay [overlayId] of clip [clipId]; the saved
+ * overlay keeps its own animation until Apply.
+ */
+data class TextAnimPreviewState(
+    val clipId: String,
+    val overlayId: String,
+    val candidate: com.apexstudio.app.data.text.TextAnimationAssist.Candidate
 )

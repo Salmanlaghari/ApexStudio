@@ -411,7 +411,14 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
                     trimStartMs = 0L,
                     trimEndMs = overlayDurationMs,
                     overlayAspect = aspect,
-                    overlayVolume = if (isImage) 0f else 1f
+                    overlayVolume = if (isImage) 0f else 1f,
+                    // New overlays land centred in the frame (CapCut
+                    // behaviour) instead of the legacy bottom-right
+                    // PiP corner, where a tall preview could push the
+                    // box under the transport/timeline chrome and the
+                    // user saw no overlay at all.
+                    pipX = 0.5f,
+                    pipY = 0.5f
                 )
             } else if (created != null) {
                 // Main-track videos start edge-to-edge in the composition frame.
@@ -531,7 +538,12 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
                     it.selectedClipId != null -> it.selectedClipId
                     else -> newClips.firstOrNull()?.id
                 },
-                isPlaying = true,
+                // Overlay adds pause on the overlay's first frame so
+                // it is visible in the preview immediately for
+                // positioning; auto-playing ran the playhead past a
+                // short image overlay's 5s window before the user
+                // could see it. Main-track adds keep auto-playing.
+                isPlaying = !(asOverlay || targetLayer != null),
                 // Phase D: register the freshly added overlay so the
                 // preview layer starts rendering it immediately, and
                 // select it on the PiP canvas so its edit handles show.

@@ -56,6 +56,8 @@ class PremiumPreviewCoordinateTest {
         assertEquals(16f / 9f, previewCompositionAspect("16:9"), 0.0001f)
         assertEquals(9f / 16f, previewCompositionAspect("9:16"), 0.0001f)
         assertEquals(1f, previewCompositionAspect("1:1"), 0.0001f)
+        assertEquals(4f / 5f, previewCompositionAspect("4:5"), 0.0001f)
+        assertEquals(3f / 4f, previewCompositionAspect("3:4"), 0.0001f)
     }
 
     @Test

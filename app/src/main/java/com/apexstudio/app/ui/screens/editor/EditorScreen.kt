@@ -496,13 +496,21 @@ private fun EditorScreenContent(
         com.apexstudio.app.data.text.TextFontRegistry.init(context)
     }
 
+    // One pick = one batch = one add. The generation guard drops a
+    // StateFlow replay if this effect restarts after recomposition;
+    // the old combine(pickedMedia, pickGeneration) delivered every
+    // pick twice (one emission per source update) and created two
+    // identical overlay layers from a single add.
+    var lastHandledPickGeneration by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.flow.combine(
-            mediaPicker.pickedMedia,
-            mediaPicker.pickGeneration
-        ) { meta, gen -> meta to gen }
-            .collect { (metadataList, _) ->
-                if (metadataList.isNotEmpty()) {
+        mediaPicker.pickedMediaBatch.collect { batch ->
+            if (com.apexstudio.app.data.picker.shouldHandlePickedBatch(
+                    batch, lastHandledPickGeneration
+                )
+            ) {
+                lastHandledPickGeneration = batch.generation
+                val metadataList = batch.media
+                run {
                     val s = vm.state.value
                     if (s.signaturePanelOpen) {
                         vm.updateSignature { signature ->
@@ -521,6 +529,7 @@ private fun EditorScreenContent(
                     }
                 }
             }
+        }
     }
 
     LaunchedEffect(previewPlaybackSuspended) {

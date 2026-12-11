@@ -52,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -1946,7 +1945,6 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         projectAspectRatio = projectAspectRatio,
         fallbackAspectRatio = compositionAspectRatio
     )
-    val portraitScale = portraitPreviewScale(sourceVideoAspectRatio ?: projectAspectRatio)
     // STATE_READY only means the decoder is prepared; it does not guarantee a
     // visible frame. Establish a fresh generation baseline for each clip so a
     // previous clip's rendered frame can never make a newly bound PlayerView
@@ -2073,7 +2071,9 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             })
             .background(ApexPalette.BgBase)
             .semantics { contentDescription = "Editor preview stage" },
-        contentAlignment = Alignment.TopCenter
+        // Centred in the allocated pane: a tall 9:16 stage must not
+        // sit flush against (or over) the header row above it.
+        contentAlignment = Alignment.Center
     ) {
         // The compact timeline host's fixed extra slack accommodates an empty add-only V2 row.
         val reservedTimelineChrome = EditorLayoutMetrics.PlaybackBarHeight +
@@ -2083,9 +2083,18 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         } else {
             previewStageHeightBudget(maxHeight.value, reservedTimelineChrome.value).coerceAtLeast(1f)
         }
+        // Contained with margin on every side (24dp horizontal,
+        // 16dp vertical reserved) for every aspect ratio — 9:16,
+        // 16:9, 1:1, 4:5 — so the frame clears the top bar and the
+        // transport controls instead of stretching into them.
         val stageSize = if (isFullscreenPreview) PreviewStageSize(maxWidth.value, maxHeight.value)
-            else fittedPreviewStageSize(maxWidth.value, stageHeightLimit, previewStageAspectRatio)
-                ?: PreviewStageSize(maxWidth.value, stageHeightLimit)
+            else containedPreviewStageSize(
+                maxWidth.value, stageHeightLimit, previewStageAspectRatio,
+                horizontalInset = 24f, verticalInset = 16f
+            ) ?: PreviewStageSize(
+                (maxWidth.value - 24f).coerceAtLeast(1f),
+                (stageHeightLimit - 16f).coerceAtLeast(1f)
+            )
         // A viewport or media-aspect change should recompute, not reuse stale geometry.
         var lastUnlockedStageSize by remember(state.project?.id, maxWidth, previewStageAspectRatio) {
             mutableStateOf<PreviewStageSize?>(null)
@@ -2111,10 +2120,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         PreviewContentCanvas(
             mediaAspectRatio = previewStageAspectRatio,
             isCoverMode = false,
-            modifier = Modifier.fillMaxSize().graphicsLayer {
-                scaleX = portraitScale
-                scaleY = portraitScale
-            },
+            // No enlargement transform: the old 1.05x portrait scale
+            // drew the frame 2.5% past the stage on every side,
+            // unclipped, over the header and transport rows.
+            modifier = Modifier.fillMaxSize(),
             frameModifier = Modifier.background(Color.Black)
         ) {
         // Selecting a V2+ overlay must not make its media/keyframes the

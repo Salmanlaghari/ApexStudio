@@ -71,12 +71,9 @@ class EditorPreviewEffectsTest {
     }
 
     @Test
-    fun `preview frame follows decoded source ratio and gently enlarges portrait media`() {
+    fun `preview frame follows decoded source ratio`() {
         val fallback = 16f / 9f
         assertEquals(9f / 16f, editorPreviewStageAspectRatio(9f / 16f, fallback), 0.0001f)
         assertEquals(fallback, editorPreviewStageAspectRatio(Float.NaN, fallback), 0.0001f)
-        assertEquals(1.05f, portraitPreviewScale(9f / 16f), 0.0001f)
-        assertEquals(1f, portraitPreviewScale(16f / 9f), 0.0001f)
-        assertEquals(1f, portraitPreviewScale(null), 0.0001f)
     }
 }

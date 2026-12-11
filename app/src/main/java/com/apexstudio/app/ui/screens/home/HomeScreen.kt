@@ -239,6 +239,7 @@ fun HomeScreen(
     val mediaPicker = remember { MediaPickerHelper(context) }
     mediaPicker.registerLaunchers(onCancelled = {
         pendingEntryWorkspace = null
+        if (communityCreatePendingNow) onCommunityCreateSettledNow()
         if (activeShortsTemplateId != null) {
             activeShortsTemplateId = null
             onShortsTemplateRequestConsumed()
@@ -345,7 +346,6 @@ fun HomeScreen(
             val metadataList = batch.media
             if (metadataList.isEmpty()) {
                 pendingEntryWorkspace = null
-                if (communityCreatePendingNow) onCommunityCreateSettledNow()
                 if (activeShortsTemplateId != null) {
                     activeShortsTemplateId = null
                     onShortsTemplateRequestConsumed()

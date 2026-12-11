@@ -627,6 +627,7 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
         val refusal = vm.previewMegaPreset(preset)
         if (refusal == null) {
             focusPreviewStarted = true
+            fileNote = null
         } else {
             // Honest note (e.g. transition needs a split); retry when
             // the selected clip changes instead of latching off.

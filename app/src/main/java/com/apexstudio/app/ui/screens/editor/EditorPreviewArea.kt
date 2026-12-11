@@ -805,7 +805,11 @@ internal fun previewContentBounds(
 /** Output-frame aspect selected in export settings; the editor chrome stays 16:9. */
 internal fun previewCompositionAspect(aspectRatio: String): Float = when (aspectRatio) {
     "9:16" -> 9f / 16f
+    "4:5" -> 4f / 5f
+    "3:4" -> 3f / 4f
     "1:1" -> 1f
+    "4:3" -> 4f / 3f
+    "21:9" -> 21f / 9f
     else -> 16f / 9f
 }
 

@@ -115,6 +115,26 @@ internal suspend fun <T> extractMetadataBatch(
     }.awaitAll().mapNotNull { it }
 }
 
+/**
+ * One picker result: the extracted media plus a monotonic generation.
+ * Delivered as a single atomic [kotlinx.coroutines.flow.StateFlow]
+ * value — see the note on `pickedMediaBatch` in [MediaPickerHelper]
+ * for the double-delivery bug this prevents.
+ */
+data class PickedMediaBatch(
+    val media: List<MediaMetadata> = emptyList(),
+    val generation: Long = 0L
+)
+
+/**
+ * True exactly once per pick: a non-empty batch whose generation the
+ * collector has not handled yet. Collectors record the generation
+ * before handling, so a StateFlow replay after recomposition (or any
+ * duplicate delivery of the same batch) adds nothing a second time.
+ */
+internal fun shouldHandlePickedBatch(batch: PickedMediaBatch, lastHandledGeneration: Long): Boolean =
+    batch.media.isNotEmpty() && batch.generation != lastHandledGeneration
+
 class MediaPickerHelper(private val context: Context) {
 
     companion object {
@@ -134,18 +154,18 @@ class MediaPickerHelper(private val context: Context) {
         }
     }
 
-    // Bump a counter on every successful pick so subscribers see a fresh
-    // emission even when the user picks the same file twice in a row
-    // (StateFlow conflates equal values, which would otherwise make
-    // the editor "ignore" a re-pick of the same URI).
-    private val _pickedMedia = MutableStateFlow<List<MediaMetadata>>(emptyList())
-    val pickedMedia: StateFlow<List<MediaMetadata>> = _pickedMedia
-
-    // Monotonic counter incremented on every emit. The composable
-    // collects this together with the metadata so equal payloads still
-    // trigger a refresh.
-    private val _pickGeneration = MutableStateFlow(0L)
-    val pickGeneration: StateFlow<Long> = _pickGeneration
+    // ONE atomic batch per successful pick. The payload and its
+    // generation travel in a single StateFlow value so a collector can
+    // never observe them as two separate updates: the old pair of
+    // flows (pickedMedia + pickGeneration, emitted back to back) fed a
+    // combine() in the editor, which emits on EACH source update — one
+    // pick was delivered twice and added two identical overlay clips
+    // (Prince, 11 Dec 2026: one add, V2 + V3 layers). The generation
+    // still makes a re-pick of the same file a fresh value (StateFlow
+    // conflates equal payloads) and lets collectors drop a replayed
+    // batch after recomposition via [shouldHandlePickedBatch].
+    private val _pickedMediaBatch = MutableStateFlow(PickedMediaBatch())
+    val pickedMediaBatch: StateFlow<PickedMediaBatch> = _pickedMediaBatch
 
     private val _importProgress = MutableStateFlow(MediaImportProgress.IDLE)
     val importProgress: StateFlow<MediaImportProgress> = _importProgress
@@ -157,7 +177,7 @@ class MediaPickerHelper(private val context: Context) {
     // Phase E: dedicated audio launcher. Used when the user taps
     // "+ Add → Audio" on the A1 lane. The contract is AudioOnly so
     // the picker UI hides video / image sources. The result goes
-    // through the same _pickedMedia flow as video clips — the VM's
+    // through the same picked-media batch flow as video clips — the VM's
     // onMediaPicked tags the clip as ClipType.AUDIO because the
     // extractMetadata() helper already detects audio/ MIME.
     lateinit var pickAudioMedia: ActivityResultLauncher<String>
@@ -196,7 +216,7 @@ class MediaPickerHelper(private val context: Context) {
                 launchImport(ownerScope, listOf(uri), SystemClock.elapsedRealtime()) { true }
             }
         }
-        // Phase E: audio-only picker. Reuses the same _pickedMedia flow
+        // Phase E: audio-only picker. Reuses the same picked-media batch flow
         // so the existing collect callback in EditorScreen needs no
         // changes — it just sees a list with ClipType.AUDIO metadata.
         pickAudioMedia = rememberLauncherForActivityResult(
@@ -239,12 +259,12 @@ class MediaPickerHelper(private val context: Context) {
                             ?.let { persistPickedMediaMetadata(context, it) }
                     }
                 )
-                _pickedMedia.emit(
-                    extracted.map {
+                _pickedMediaBatch.value = PickedMediaBatch(
+                    media = extracted.map {
                         it.copy(selectionResultElapsedRealtimeMs = selectionResultElapsedRealtimeMs)
-                    }
+                    },
+                    generation = _pickedMediaBatch.value.generation + 1
                 )
-                _pickGeneration.emit(_pickGeneration.value + 1)
             } finally {
                 _importProgress.value = MediaImportProgress(
                     elapsedMs = SystemClock.elapsedRealtime() - startedAt

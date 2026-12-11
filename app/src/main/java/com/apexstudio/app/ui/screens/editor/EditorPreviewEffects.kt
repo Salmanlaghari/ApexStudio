@@ -89,9 +89,40 @@ internal fun previewStageHeightBudget(availableHeight: Float, reservedHeight: Fl
     return availableHeight.coerceAtLeast(MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP)
 }
 
-/** A restrained enlargement makes portrait footage easier to inspect without changing its frame geometry. */
-internal fun portraitPreviewScale(aspectRatio: Float?): Float =
-    if (aspectRatio != null && aspectRatio.isFinite() && aspectRatio >= 0.1f && aspectRatio < 1f) 1.05f else 1f
+/**
+ * Stage size fitted inside the allocated preview area with breathing
+ * room on every side, so the frame never touches the header above or
+ * the transport/timeline chrome below (Prince, 11 Dec 2026: the 9:16
+ * preview stretched up to the Export row). Insets are total dp
+ * reserved horizontally/vertically; fullscreen passes zero.
+ */
+internal fun containedPreviewStageSize(
+    maxWidth: Float,
+    maxHeight: Float,
+    aspectRatio: Float?,
+    horizontalInset: Float,
+    verticalInset: Float,
+): PreviewStageSize? {
+    val availableWidth = (maxWidth - horizontalInset.coerceAtLeast(0f)).coerceAtLeast(1f)
+    // The margin never eats the stable minimum preview height: on a
+    // short landscape pane the stage keeps its 180dp floor and the
+    // inset yields instead.
+    val availableHeight = (maxHeight - verticalInset.coerceAtLeast(0f))
+        .coerceAtLeast(minOf(maxHeight, MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP))
+        .coerceAtLeast(1f)
+    val contained = fittedPreviewStageSize(availableWidth, availableHeight, aspectRatio)
+    // The margin also yields when it would shrink the stage below
+    // the stable minimum height through the aspect ratio (a 320dp
+    // wide landscape pane: insetting the width drops a 16:9 stage
+    // from 180dp to 167dp tall).
+    if (contained != null &&
+        contained.height < MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP &&
+        maxHeight >= MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP
+    ) {
+        return fittedPreviewStageSize(maxWidth, maxHeight, aspectRatio) ?: contained
+    }
+    return contained
+}
 
 /** Pixel-independent size of a source-ratio preview stage fitted inside the available phone viewport. */
 internal data class PreviewStageSize(val width: Float, val height: Float)

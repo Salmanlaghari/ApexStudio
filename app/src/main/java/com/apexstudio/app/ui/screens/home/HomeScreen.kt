@@ -326,15 +326,23 @@ fun HomeScreen(
         onShortsTemplateRequestConsumed()
     }
 
+    var lastHandledPickGeneration by androidx.compose.runtime.saveable.rememberSaveable {
+        androidx.compose.runtime.mutableLongStateOf(0L)
+    }
     LaunchedEffect(Unit) {
-        mediaPicker.pickedMedia.collect { metadataList ->
+        mediaPicker.pickedMediaBatch.collect { batch ->
+            val metadataList = batch.media
             if (metadataList.isEmpty()) {
                 pendingEntryWorkspace = null
                 if (activeShortsTemplateId != null) {
                     activeShortsTemplateId = null
                     onShortsTemplateRequestConsumed()
                 }
-            } else {
+            } else if (com.apexstudio.app.data.picker.shouldHandlePickedBatch(
+                    batch, lastHandledPickGeneration
+                )
+            ) {
+                lastHandledPickGeneration = batch.generation
                 val requestedTemplateId = activeShortsTemplateId
                 if (requestedTemplateId != null) {
                     activeShortsTemplateId = null

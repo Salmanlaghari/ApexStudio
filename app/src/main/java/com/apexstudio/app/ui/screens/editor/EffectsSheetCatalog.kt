@@ -13,6 +13,25 @@ import com.apexstudio.app.domain.model.BodyEffectMode
  * pin that every entry resolves to a real destination — a tile
  * that opens nothing cannot be added without a test failing.
  */
+/**
+ * Plain-language effect categories: what the effect does to the
+ * picture, in words a first-time user understands. Every built-in
+ * preset belongs to exactly one category (see
+ * [EffectsSheetCatalog.plainCategoryFor]), so the counts shown in
+ * the browser are honest and add up to the real catalog size.
+ */
+enum class EffectCategory(val label: String, val description: String) {
+    COLOUR("Colour", "Change the colours and mood"),
+    BLUR_MOVEMENT("Blur & movement", "Soft focus, shake and motion trails"),
+    GLOW_LIGHT("Glow & light", "Shine, flares and dreamy light"),
+    DISTORTION("Distortion", "Bend, ripple and mirror the picture"),
+    STYLIZE_ART("Art & drawing", "Paint, sketch and poster looks"),
+    GLITCH("Glitch", "Digital breaks and signal errors"),
+    OLD_FILM("Old film", "Grain and old-camera looks"),
+    ANIMATED("Animated colour", "Colours that move on their own"),
+    NATURE_PORTRAIT("Nature & portrait", "Rain, petals and soft portraits")
+}
+
 enum class EffectsGroup(val label: String) {
     VIDEO("Video effects"),
     BODY("Body effects"),
@@ -177,6 +196,65 @@ object EffectsSheetCatalog {
     fun toggleFavourite(current: List<String>, fxId: String): List<String> {
         val clean = sanitizeEffectIds(current, limit = Int.MAX_VALUE)
         return if (fxId in clean) clean - fxId else sanitizeEffectIds(clean + fxId, limit = Int.MAX_VALUE)
+    }
+
+    /**
+     * The one plain category a preset lives in. Deterministic:
+     * explicit look families first (so Creator Pack variants land
+     * with their look, not in a pack silo), then the preset's own
+     * catalog category as fallback.
+     */
+    fun plainCategoryFor(preset: FxPreset): EffectCategory {
+        val id = preset.id
+        return when {
+            id in setOf("rain", "cherry_blossom", "wedding_glow") -> EffectCategory.NATURE_PORTRAIT
+            preset.category == "Animated" || id == "heart_beat" ->
+                EffectCategory.ANIMATED
+            id.contains("ripple") || id.contains("mirror") || id.contains("warp") ||
+                id in setOf(
+                    "chromatic", "prism", "kaleidoscope", "vertigo_dolly",
+                    "crash_impact", "water_ripple"
+                ) -> EffectCategory.DISTORTION
+            id.contains("tone") || id in setOf(
+                "vignette", "bleach_bypass", "technicolor_strip",
+                "cross_process", "solarize", "color_isolation", "invert_fx"
+            ) -> EffectCategory.COLOUR
+            id.contains("halation") || id.contains("prism") || id.contains("glow") ||
+                preset.category == "Light & Optics" || id in setOf(
+                    "edge_glow", "shimmer_star"
+                ) -> EffectCategory.GLOW_LIGHT
+            id.contains("glitch") || id.contains("crt") ||
+                preset.category == "Glitch & Digital" -> EffectCategory.GLITCH
+            id.contains("mosaic") || id.contains("ink") ||
+                preset.category == "Stylize & Art" -> EffectCategory.STYLIZE_ART
+            id.contains("streak") || preset.category == "Blur & Motion" ->
+                EffectCategory.BLUR_MOVEMENT
+            preset.category == "Retro & Film" -> EffectCategory.OLD_FILM
+            preset.category == "Weather" || preset.category == "Seasonal" ||
+                preset.category == "Portrait" -> EffectCategory.NATURE_PORTRAIT
+            else -> EffectCategory.STYLIZE_ART
+        }
+    }
+
+    /** Every effect in [category], in catalog order. */
+    fun effectsIn(category: EffectCategory): List<FxPreset> =
+        videoEffects.filter { plainCategoryFor(it) == category }
+
+    /**
+     * Categories that actually have effects, with true counts
+     * computed from the catalog — never hardcoded numbers.
+     */
+    fun categoriesWithCounts(): List<Pair<EffectCategory, Int>> =
+        EffectCategory.values()
+            .map { it to effectsIn(it).size }
+            .filter { it.second > 0 }
+
+    /** Honest live count for a top-level group chip. */
+    fun groupCount(group: EffectsGroup): Int = when (group) {
+        EffectsGroup.VIDEO -> videoEffects.size + megaEffectCombos.size
+        EffectsGroup.BODY -> bodyEffects.size
+        EffectsGroup.PHOTO -> photoEffects.size
+        EffectsGroup.SMART -> smartEffects.size
     }
 
     /** Swatch colours offered for glow / backdrop / echo tint. */

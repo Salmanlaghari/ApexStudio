@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -10,6 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -35,8 +39,12 @@ fun ScreenWordingObjects(
     currentTimeMs: Long,
     isPlaying: Boolean,
     onSelectTextOverlay: ((String) -> Unit)? = null,
-    onMoveTextOverlay: ((String, Float, Float) -> Unit)? = null,
-    onEditTextOverlay: ((String) -> Unit)? = null,
+    // CapCut-style text-box direct manipulation: effective transform
+    // (x, y, sizeScale, rotationDeg) with persist=false during the
+    // gesture and true on release; inline word edit; delete handle.
+    onTransformTextOverlay: ((String, Float, Float, Float, Float, Boolean) -> Unit)? = null,
+    onTextOverlayTextChange: ((String, String) -> Unit)? = null,
+    onDeleteTextOverlay: ((String) -> Unit)? = null,
     // Sticker canvas editing (feature/sticker-library). All default null
     // so existing callers keep compiling; the editor passes real handlers.
     selectedStickerId: String? = null,
@@ -79,6 +87,12 @@ fun ScreenWordingObjects(
             currentTimeMsByStickerId = stickerTimeMsById
         )
 
+        // Snap guides while a text box is dragged: centre lines +
+        // safe-area frame, the snapped axis highlighted.
+        var snapDragging by remember { mutableStateOf(false) }
+        var snapX by remember { mutableStateOf(false) }
+        var snapY by remember { mutableStateOf(false) }
+
         // 2. Interactive Animated Text Overlays (Screen Positioned). Keep the selected layer
         // on top so its outline and drag target are clear when existing titles overlap.
         val orderedTextOverlays = textOverlays.sortedBy { it.id == selectedTextOverlayId }
@@ -93,15 +107,55 @@ fun ScreenWordingObjects(
                 isPlaying = isPlaying,
                 captionTrackOverlays = textOverlays,
                 onSelect = { onSelectTextOverlay?.invoke(overlay.id) },
-                onPositionChange = { newX, newY ->
-                    val dx = newX - overlay.x
-                    val dy = newY - overlay.y
-                    onMoveTextOverlay?.invoke(overlay.id, dx, dy)
+                onTransform = { x, y, scale, rotation, persist ->
+                    onTransformTextOverlay?.invoke(overlay.id, x, y, scale, rotation, persist)
                 },
-                onEditText = {
-                    onEditTextOverlay?.invoke(overlay.id)
+                onTextChange = onTextOverlayTextChange?.let { handler ->
+                    { text: String -> handler(overlay.id, text) }
+                },
+                onDelete = onDeleteTextOverlay?.let { handler ->
+                    { handler(overlay.id) }
+                },
+                onSnapGuides = { dragging, snappedX, snappedY ->
+                    snapDragging = dragging
+                    snapX = snappedX
+                    snapY = snappedY
                 }
             )
+        }
+
+        if (snapDragging) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val math = com.apexstudio.app.data.text.TextBoxTransformMath
+                val guide = Color.White.copy(alpha = 0.35f)
+                val snapped = Color(0xFF00E5FF)
+                val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+                // Safe-area frame.
+                drawRect(
+                    color = guide,
+                    topLeft = Offset(size.width * math.SAFE_LEFT, size.height * math.SAFE_TOP),
+                    size = androidx.compose.ui.geometry.Size(
+                        size.width * (math.SAFE_RIGHT - math.SAFE_LEFT),
+                        size.height * (math.SAFE_BOTTOM - math.SAFE_TOP)
+                    ),
+                    style = Stroke(width = 1.5f, pathEffect = dash)
+                )
+                // Centre lines; solid cyan when the box is snapped to them.
+                drawLine(
+                    color = if (snapX) snapped else guide,
+                    start = Offset(size.width / 2f, 0f),
+                    end = Offset(size.width / 2f, size.height),
+                    strokeWidth = if (snapX) 2.5f else 1.5f,
+                    pathEffect = if (snapX) null else dash
+                )
+                drawLine(
+                    color = if (snapY) snapped else guide,
+                    start = Offset(0f, size.height / 2f),
+                    end = Offset(size.width, size.height / 2f),
+                    strokeWidth = if (snapY) 2.5f else 1.5f,
+                    pathEffect = if (snapY) null else dash
+                )
+            }
         }
 
         // 2b. Motion tracking pick layer: sits above stickers/text so the tap that

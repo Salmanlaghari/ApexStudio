@@ -2,9 +2,21 @@ package com.apexstudio.app.ui.screens.editor
 
 import android.os.Build
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -24,7 +36,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -38,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.TextAnimEngine
+import com.apexstudio.app.data.text.TextBoxTransformMath
 import com.apexstudio.app.data.text.TextFontRegistry
 import com.apexstudio.app.data.captions.CaptionStyleEngine
 import com.apexstudio.app.data.captions.CaptionWordAnimation
@@ -59,11 +85,22 @@ internal fun textOverlayOutlineStyle(
     )
 
 /**
- * Professional interactive, draggable, resizable, and animated text overlay.
+ * CapCut-style on-canvas text box: tap to select (selection box +
+ * handles), drag to move freely with centre/safe-area snap guides,
+ * pinch or corner handle to resize, top handle (or pinch) to
+ * rotate, tap-when-selected / pencil handle to edit the words
+ * inline, ✕ handle to delete. Banner and bubble overlays are plain
+ * [TextOverlay]s, so they get the same direct manipulation.
  *
- * Animation state comes from [TextAnimEngine] — the same math the
- * export path ([TextOverlayGlEffect]) uses, so the live preview and
- * the baked MP4 match, including intro presets, outros and loops.
+ * The box is centre-anchored on the model (x, y) by measured size —
+ * no fixed offset fudge — and the font size is the export renderer's
+ * 0.07 * frameHeight * sizeScale, so preview and baked MP4 match.
+ * Animation state comes from [TextAnimEngine], the same math the
+ * export path ([TextOverlayGlEffect]) uses.
+ *
+ * Gesture moves update local state + the model with persist=false;
+ * the model is persisted once when the gesture ends. (Persisting on
+ * every move event was the old drag lag.)
  */
 @Composable
 fun AnimatedTextOverlayView(
@@ -74,26 +111,102 @@ fun AnimatedTextOverlayView(
     currentTimeMs: Long,
     isPlaying: Boolean,
     onSelect: () -> Unit,
-    onPositionChange: (newX: Float, newY: Float) -> Unit,
-    onEditText: () -> Unit = {},
+    /** Effective transform at the playhead; persist=false during a gesture, true on release. */
+    onTransform: (x: Float, y: Float, sizeScale: Float, rotationDeg: Float, persist: Boolean) -> Unit =
+        { _, _, _, _, _ -> },
+    /** Inline word edit commit. Null hides the edit handle / tap-to-edit. */
+    onTextChange: ((String) -> Unit)? = null,
+    /** Null hides the delete handle. */
+    onDelete: (() -> Unit)? = null,
+    /** Snap-guide state while dragging: (dragging, snappedX, snappedY). */
+    onSnapGuides: (dragging: Boolean, snappedX: Boolean, snappedY: Boolean) -> Unit =
+        { _, _, _ -> },
     captionTrackOverlays: List<TextOverlay> = listOf(overlay),
     modifier: Modifier = Modifier
 ) {
     // Keep manual text editable, but never stack every generated phrase/word at the playhead.
     if (!TextOverlayKaraoke.isVisibleForEditor(overlay, currentTimeMs)) return
-    var posX by remember(overlay.id) { mutableFloatStateOf(overlay.x) }
-    var posY by remember(overlay.id) { mutableFloatStateOf(overlay.y) }
-    var currentScale by remember(overlay.id, overlay.sizeScale) { mutableFloatStateOf(overlay.sizeScale) }
+    // Effective transform at the playhead (base fields composed with
+    // keyframe interpolation). Local state leads during a gesture so
+    // the box follows the finger with zero model round-trip lag; the
+    // model is written live with persist=false and persisted on release.
+    val kfAtPlayhead = if (overlay.keyframes.keyframes.isNotEmpty()) {
+        overlay.keyframes.interpolateAt(currentTimeMs)
+    } else null
+    val effModelX = overlay.x + (kfAtPlayhead?.translateX ?: 0f)
+    val effModelY = overlay.y + (kfAtPlayhead?.translateY ?: 0f)
+    val effModelScale = overlay.sizeScale * (kfAtPlayhead?.scale ?: 1f)
+    val effModelRotation = overlay.rotationDeg + (kfAtPlayhead?.rotationDeg ?: 0f)
+
+    var posX by remember(overlay.id) { mutableFloatStateOf(effModelX) }
+    var posY by remember(overlay.id) { mutableFloatStateOf(effModelY) }
+    var currentScale by remember(overlay.id) { mutableFloatStateOf(effModelScale) }
+    var rotationDeg by remember(overlay.id) { mutableFloatStateOf(effModelRotation) }
     var textWidthPx by remember(overlay.id) { mutableFloatStateOf(0f) }
+    var boxSizePx by remember(overlay.id) { mutableStateOf(IntSize.Zero) }
+    var gesturing by remember(overlay.id) { mutableStateOf(false) }
+    var editing by remember(overlay.id) { mutableStateOf(false) }
+    var editHadFocus by remember(overlay.id) { mutableStateOf(false) }
+    val editFocusRequester = remember(overlay.id) { FocusRequester() }
+    var editValue by remember(overlay.id) { mutableStateOf(TextFieldValue(overlay.text)) }
 
     val density = LocalDensity.current
     val containerWidthPx = with(density) { containerWidth.toPx() }.coerceAtLeast(1f)
     val containerHeightPx = with(density) { containerHeight.toPx() }.coerceAtLeast(1f)
 
-    LaunchedEffect(overlay.x, overlay.y, overlay.sizeScale) {
-        posX = overlay.x
-        posY = overlay.y
-        currentScale = overlay.sizeScale
+    // Follow the model (playhead scrub through keyframes, panel
+    // sliders, undo) whenever the finger is not driving. During a
+    // gesture local state leads and the model echoes it back, so
+    // syncing then would only fight the finger.
+    LaunchedEffect(effModelX, effModelY, effModelScale, effModelRotation, gesturing, editing) {
+        if (!gesturing && !editing) {
+            posX = effModelX
+            posY = effModelY
+            currentScale = effModelScale
+            rotationDeg = effModelRotation
+        }
+    }
+    // Leaving selection (tap elsewhere, panel, delete of a sibling)
+    // ends inline editing without committing a half-typed word.
+    LaunchedEffect(isSelected) {
+        if (!isSelected) editing = false
+    }
+
+    val latestOnTransform by rememberUpdatedState(onTransform)
+    val latestOnSnapGuides by rememberUpdatedState(onSnapGuides)
+    val latestContainerWidthPx by rememberUpdatedState(containerWidthPx)
+    val latestContainerHeightPx by rememberUpdatedState(containerHeightPx)
+    val snapThresholdPx = with(density) { 8.dp.toPx() }
+
+    fun emitTransform(persist: Boolean) {
+        latestOnTransform(posX, posY, currentScale, rotationDeg, persist)
+    }
+    fun beginGesture() {
+        if (!gesturing) {
+            gesturing = true
+            onSelect()
+        }
+    }
+    fun endGesture() {
+        if (gesturing) {
+            gesturing = false
+            latestOnSnapGuides(false, false, false)
+            emitTransform(persist = true)
+        }
+    }
+    fun startEditing() {
+        if (onTextChange == null) return
+        editValue = TextFieldValue(overlay.text, selection = TextRange(0, overlay.text.length))
+        editHadFocus = false
+        editing = true
+    }
+    fun commitEditing() {
+        if (!editing) return
+        editing = false
+        val newText = editValue.text.trim()
+        // Blank words would leave an invisible, untappable overlay;
+        // keep the previous text instead (delete handle removes it).
+        if (newText.isNotEmpty() && newText != overlay.text) onTextChange?.invoke(newText)
     }
 
     // Shared animation math — identical to what export bakes.
@@ -101,22 +214,18 @@ fun AnimatedTextOverlayView(
     val captionFrame = CaptionStyleEngine.frameForOverlay(overlay, currentTimeMs, captionTrackOverlays)
     val captionStyle = CaptionStyles.find(overlay.captionStyleId)
 
-    // Compute keyframe interpolation if keyframes are defined
-    val kfTransform = if (overlay.keyframes.keyframes.isNotEmpty()) {
-        overlay.keyframes.interpolateAt(currentTimeMs)
-    } else {
-        null
-    }
-
-    // Compute animated attributes
-    val displayAlpha = (overlay.opacity * (kfTransform?.opacity ?: 1f) * anim.alpha * captionFrame.alpha).coerceIn(0f, 1f)
-    val transformScaleX = (kfTransform?.scale ?: 1f) * anim.scaleX
-    val transformScaleY = (kfTransform?.scale ?: 1f) * anim.scaleY
-    val scaleXAnim = currentScale * transformScaleX
-    val scaleYAnim = currentScale * transformScaleY
-    val offsetXPx = (kfTransform?.translateX ?: 0f) * containerWidthPx + anim.transXFrac * containerWidthPx
-    val offsetYPx = (kfTransform?.translateY ?: 0f) * containerHeightPx + anim.transYFrac * containerHeightPx
-    val rotationZAnim = overlay.rotationDeg + (kfTransform?.rotationDeg ?: 0f) + anim.rotZDeg
+    // Keyframe interpolation is folded into the local effective
+    // transform above (posX/posY/currentScale/rotationDeg); only the
+    // intro/outro/loop animation rides on top here, exactly like the
+    // export sprite transform.
+    val displayAlpha = (overlay.opacity * (kfAtPlayhead?.opacity ?: 1f) * anim.alpha * captionFrame.alpha).coerceIn(0f, 1f)
+    val transformScaleX = anim.scaleX
+    val transformScaleY = anim.scaleY
+    val scaleXAnim = anim.scaleX
+    val scaleYAnim = anim.scaleY
+    val offsetXPx = anim.transXFrac * containerWidthPx
+    val offsetYPx = anim.transYFrac * containerHeightPx
+    val rotationZAnim = rotationDeg + anim.rotZDeg
     val cameraDistAnim = 16f * density.density
     val visibleChars = listOfNotNull(anim.charsToShow, captionFrame.visibleChars).minOrNull()
     val displayText = visibleChars?.let { overlay.text.take(it.coerceIn(0, overlay.text.length)) }
@@ -133,8 +242,7 @@ fun AnimatedTextOverlayView(
             else -> 0.dp
         }
     }
-    val offsetXDp = with(density) { offsetXPx.toDp() }
-    val offsetYDp = with(density) { offsetYPx.toDp() }
+    val alignShiftPx = with(density) { alignShiftDp.toPx() }
 
     // Bundled OFL fonts ship real bold/italic faces, so the typeface
     // already carries the weight — don't double up with synthetic
@@ -176,7 +284,13 @@ fun AnimatedTextOverlayView(
         } else null
     }
 
-    val fontSizeSp = (20f * currentScale).coerceIn(10f, 80f)
+    // Export parity: TextSpriteRenderer sets textSize =
+    // frameHeight * 0.07 * sizeScale. The old fixed 20sp preview made
+    // on-screen text a different size from the baked MP4 and capped
+    // pinch-resize at 80sp regardless of frame size.
+    val fontSizeSp = with(density) {
+        (containerHeightPx * 0.07f * TextBoxTransformMath.clampScale(currentScale)).toSp().value
+    }
     val karaokeRange = if (captionStyle != null) captionFrame.highlightRange else TextOverlayKaraoke.validRange(overlay)
 
     fun baselineShiftFor(sizeSp: Float): Float = with(density) {
@@ -228,8 +342,8 @@ fun AnimatedTextOverlayView(
             maxLines = 2
         ).size.width.toFloat()
     }
-    // The outer drag margin (10dp) and text-box padding (12dp) consume 44dp total.
-    val horizontalChromePx = with(density) { 44.dp.toPx() }
+    // The handle ring (16dp) and text-box padding (12dp) consume 56dp total.
+    val horizontalChromePx = with(density) { 56.dp.toPx() }
     val maxPreviewTextWidthPx = minOf(
         containerWidthPx * 0.9f,
         (containerWidthPx - horizontalChromePx).coerceAtLeast(1f)
@@ -262,48 +376,116 @@ fun AnimatedTextOverlayView(
     val blurDp = with(density) { (anim.blurFrac * containerHeightPx).toDp() }
 
     // Mask (Text Reveal template): evaluated at the playhead, applied
-    // to the whole text Box (pill + glyphs) in frame space. The Box's
-    // layout origin on screen = anchor offset + keyframe/anim offset +
-    // align shift - the 48dp/24dp centring fudge, plus the 10dp outer
-    // padding. Computed in px so the wipe edge lands exactly where the
-    // export shader puts it.
+    // to the whole text Box (pill + glyphs) in frame space. The inner
+    // Box's layout origin = anchor + anim offset + align shift, minus
+    // half its measured size (outer box minus the 16dp handle ring).
     val mask = overlay.effectiveMaskAt(currentTimeMs)
-    val innerLeftPx = containerWidthPx * posX -
-        with(density) { 48.dp.toPx() } + offsetXPx +
-        with(density) { alignShiftDp.toPx() } + with(density) { 10.dp.toPx() }
-    val innerTopPx = containerHeightPx * posY -
-        with(density) { 24.dp.toPx() } + offsetYPx + with(density) { 10.dp.toPx() }
+    val ringPx = with(density) { 16.dp.toPx() }
+    val innerLeftPx = containerWidthPx * posX + offsetXPx + alignShiftPx -
+        (boxSizePx.width / 2f - ringPx)
+    val innerTopPx = containerHeightPx * posY + offsetYPx -
+        (boxSizePx.height / 2f - ringPx)
+    val latestRotationZ by rememberUpdatedState(rotationZAnim)
 
     Box(
         modifier = modifier
-            .offset(
-                x = containerWidth * posX - 48.dp + offsetXDp + alignShiftDp,
-                y = containerHeight * posY - 24.dp + offsetYDp
-            )
-            .pointerInput(overlay.id) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    val newX = (posX + dragAmount.x / containerWidthPx).coerceIn(0.05f, 0.95f)
-                    val newY = (posY + dragAmount.y / containerHeightPx).coerceIn(0.05f, 0.95f)
-                    posX = newX
-                    posY = newY
-                    onPositionChange(newX, newY)
+            // Centre-anchor by MEASURED size: the box centre sits
+            // exactly on (posX, posY) whatever the words/font/scale.
+            // (The old fixed -48dp/-24dp offset made the anchor drift
+            // with text length — the box never sat where the model
+            // said, which is why dragging felt illogical.)
+            .layout { measurable, _ ->
+                val placeable = measurable.measure(Constraints())
+                layout(placeable.width, placeable.height) {
+                    val anchorX = containerWidthPx * posX + offsetXPx + alignShiftPx
+                    val anchorY = containerHeightPx * posY + offsetYPx
+                    placeable.place(
+                        (anchorX - placeable.width / 2f).roundToInt(),
+                        (anchorY - placeable.height / 2f).roundToInt()
+                    )
                 }
             }
-            .pointerInput(overlay.id) {
-                detectTapGestures(
-                    onTap = { onSelect() },
-                    onDoubleTap = {
-                        onSelect()
-                        onEditText()
-                    }
-                )
+            .onSizeChanged { boxSizePx = it }
+            // Selection box, handles and words rotate/scale together,
+            // like CapCut. Alpha/3D stay on the inner box so handles
+            // never fade out mid-animation.
+            .graphicsLayer {
+                rotationZ = rotationZAnim
+                scaleX = transformScaleX
+                scaleY = transformScaleY
+                cameraDistance = cameraDistAnim
             }
-            .padding(10.dp) // Keep a generous touch margin while dragging the selected title.
+            .then(
+                if (editing) Modifier else Modifier.pointerInput(overlay.id, isSelected) {
+                    // No onDoubleTap: registering one delays every
+                    // single tap by the double-tap timeout, which made
+                    // selection feel laggy. Tap selects instantly;
+                    // tapping the already-selected box edits inline
+                    // (so a double-tap on unselected text also edits:
+                    // first tap selects, second edits).
+                    detectTapGestures(onTap = {
+                        if (isSelected) startEditing() else onSelect()
+                    })
+                }
+            )
+            .then(
+                if (editing) Modifier else Modifier.pointerInput(overlay.id) {
+                    // One detector for drag-move + pinch-resize +
+                    // pinch-rotate. Re-armed in a loop so each
+                    // completed gesture persists exactly once.
+                    while (true) {
+                        var gestureActive = false
+                        try {
+                            detectTransformGestures { _, pan, zoom, rotation ->
+                                if (pan == Offset.Zero && zoom == 1f && rotation == 0f) {
+                                    return@detectTransformGestures
+                                }
+                                gestureActive = true
+                                beginGesture()
+                                val cw = latestContainerWidthPx
+                                val ch = latestContainerHeightPx
+                                if (pan != Offset.Zero) {
+                                    // Pan arrives in box-local (rotated)
+                                    // axes; rotate it back to canvas axes
+                                    // so the box follows the finger.
+                                    val (dxPx, dyPx) = TextBoxTransformMath.rotateVector(
+                                        pan.x, pan.y, latestRotationZ
+                                    )
+                                    val snapped = TextBoxTransformMath.snapAnchor(
+                                        x = posX + dxPx / cw,
+                                        y = posY + dyPx / ch,
+                                        thresholdX = snapThresholdPx / cw,
+                                        thresholdY = snapThresholdPx / ch
+                                    )
+                                    posX = snapped.x
+                                    posY = snapped.y
+                                    latestOnSnapGuides(true, snapped.snappedX, snapped.snappedY)
+                                }
+                                if (zoom != 1f) {
+                                    currentScale = TextBoxTransformMath.clampScale(
+                                        currentScale * zoom
+                                    )
+                                }
+                                if (rotation != 0f) {
+                                    rotationDeg = TextBoxTransformMath.snapRotationDeg(
+                                        rotationDeg + rotation
+                                    )
+                                }
+                                emitTransform(persist = false)
+                            }
+                        } finally {
+                            if (gestureActive) endGesture()
+                        }
+                    }
+                }
+            )
     ) {
-        // Main Text Box with Border and Background
+        // Main Text Box with Border and Background. The 16dp padding
+        // is the handle ring: selection border + handles (siblings
+        // below) live in it, centred on the border corners.
         Box(
             modifier = Modifier
+                .padding(16.dp)
                 .textMaskClip(
                     mask = mask,
                     innerLeftPx = innerLeftPx,
@@ -317,9 +499,6 @@ fun AnimatedTextOverlayView(
                     alpha = displayAlpha
                     rotationX = anim.rotXDeg
                     rotationY = anim.rotYDeg
-                    rotationZ = rotationZAnim
-                    scaleX = transformScaleX
-                    scaleY = transformScaleY
                     cameraDistance = cameraDistAnim
                     shadowElevation = if (anim.rotXDeg != 0f || anim.rotYDeg != 0f) 8f else 0f
                 }
@@ -362,11 +541,6 @@ fun AnimatedTextOverlayView(
                         )
                     else Modifier
                 )
-                .border(
-                    width = if (isSelected) 1.5.dp else 0.dp,
-                    color = if (isSelected) ApexPalette.NeonCyan else Color.Transparent,
-                    shape = RoundedCornerShape(8.dp * overlay.bgCornerRadiusScale.coerceIn(0f, 3f))
-                )
                 .padding(
                     horizontal = if (bubbleShape != null) bubblePadXDp
                         else 12.dp * overlay.bgPaddingScale.coerceIn(0f, 3f),
@@ -385,6 +559,44 @@ fun AnimatedTextOverlayView(
                     ) else Modifier
                 )
         ) {
+            if (editing) {
+                // Inline word editing on the canvas itself (CapCut):
+                // same font/size/colour/alignment as the rendered
+                // text, keyboard up, Done or tap-away commits.
+                LaunchedEffect(Unit) { editFocusRequester.requestFocus() }
+                BasicTextField(
+                    value = editValue,
+                    onValueChange = { editValue = it },
+                    textStyle = TextStyle(
+                        color = textColor,
+                        fontSize = fittedFontSizeSp.sp,
+                        fontWeight = textFontWeight,
+                        fontStyle = textFontStyle,
+                        fontFamily = fontFam,
+                        letterSpacing = textLetterSpacing,
+                        textAlign = when {
+                            bubbleShape != null ->
+                                androidx.compose.ui.text.style.TextAlign.Center
+                            overlay.textAlign.equals("LEFT", ignoreCase = true) ->
+                                androidx.compose.ui.text.style.TextAlign.Left
+                            overlay.textAlign.equals("RIGHT", ignoreCase = true) ->
+                                androidx.compose.ui.text.style.TextAlign.Right
+                            else -> androidx.compose.ui.text.style.TextAlign.Center
+                        }
+                    ),
+                    cursorBrush = SolidColor(ApexPalette.NeonCyan),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitEditing() }),
+                    maxLines = 4,
+                    modifier = Modifier
+                        .widthIn(min = 90.dp, max = containerWidth * 0.86f)
+                        .focusRequester(editFocusRequester)
+                        .onFocusChanged { state ->
+                            if (state.isFocused) editHadFocus = true
+                            else if (editHadFocus) commitEditing()
+                        }
+                )
+            } else {
             // Glow layer: the same glyphs in the glow colour, blurred,
             // behind the stroke/fill layers (Compose TextStyle supports
             // only one Shadow, so the bloom is a separate layer — the
@@ -453,10 +665,162 @@ fun AnimatedTextOverlayView(
                 overflow = TextOverflow.Clip,
                 onTextLayout = { textWidthPx = it.size.width.toFloat() }
             )
+            }
         }
 
-        // Keep selection to a simple outline. Text editing, size, duplicate and delete actions
-        // live in the editor dock/panel instead of covering the title and video preview.
+        if (isSelected) {
+            // Dashed selection border hugging the pill/bubble (inset
+            // by the 16dp handle ring), rotating with the box.
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val inset = 16.dp.toPx()
+                drawRect(
+                    color = ApexPalette.NeonCyan,
+                    topLeft = Offset(inset, inset),
+                    size = Size(
+                        (size.width - inset * 2).coerceAtLeast(0f),
+                        (size.height - inset * 2).coerceAtLeast(0f)
+                    ),
+                    style = DrawStroke(
+                        width = 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
+                    )
+                )
+            }
+            if (!editing) {
+                // Delete handle (top-start corner of the border).
+                if (onDelete != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .offset(x = 2.dp, y = 2.dp)
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFE53935))
+                            .clickable { onDelete() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Close,
+                            contentDescription = "Delete text",
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                // Edit-words handle (top-end corner).
+                if (onTextChange != null) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-2).dp, y = 2.dp)
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(ApexPalette.NeonCyan)
+                            .clickable { startEditing() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = "Edit text",
+                            tint = Color.Black,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+                // Rotate handle (top-centre of the border): drag
+                // around the box centre; snaps to right angles.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(y = 2.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .pointerInput(overlay.id) {
+                            var startRotation = 0f
+                            var accX = 0f
+                            var accY = 0f
+                            var halfHeightPx = 1f
+                            detectDragGestures(
+                                onDragStart = {
+                                    startRotation = rotationDeg
+                                    accX = 0f
+                                    accY = 0f
+                                    halfHeightPx = (boxSizePx.height / 2f - ringPx)
+                                        .coerceAtLeast(1f)
+                                    beginGesture()
+                                },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    accX += dragAmount.x
+                                    accY += dragAmount.y
+                                    rotationDeg = TextBoxTransformMath.rotateHandleDeg(
+                                        startRotation, accX, accY, halfHeightPx
+                                    )
+                                    emitTransform(persist = false)
+                                },
+                                onDragEnd = { endGesture() },
+                                onDragCancel = { endGesture() }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Refresh,
+                        contentDescription = "Rotate text",
+                        tint = Color.Black,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                // Resize handle (bottom-end corner): drag diagonally;
+                // the corner tracks the finger 1:1.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = (-2).dp, y = (-2).dp)
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(ApexPalette.NeonCyan)
+                        .pointerInput(overlay.id) {
+                            var startScale = 1f
+                            var accX = 0f
+                            var accY = 0f
+                            var startDiagonalPx = 1f
+                            detectDragGestures(
+                                onDragStart = {
+                                    startScale = currentScale
+                                    accX = 0f
+                                    accY = 0f
+                                    startDiagonalPx = TextBoxTransformMath.diagonalPx(
+                                        (boxSizePx.width - ringPx * 2).coerceAtLeast(1f),
+                                        (boxSizePx.height - ringPx * 2).coerceAtLeast(1f)
+                                    )
+                                    beginGesture()
+                                },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    accX += dragAmount.x
+                                    accY += dragAmount.y
+                                    currentScale = TextBoxTransformMath.cornerResizeScale(
+                                        startScale, accX, accY, startDiagonalPx
+                                    )
+                                    emitTransform(persist = false)
+                                },
+                                onDragEnd = { endGesture() },
+                                onDragCancel = { endGesture() }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.OpenInFull,
+                        contentDescription = "Resize text",
+                        tint = Color.Black,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
     }
 }
 

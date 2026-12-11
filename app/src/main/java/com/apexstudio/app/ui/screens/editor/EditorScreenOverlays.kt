@@ -2488,21 +2488,21 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 } ?: state.currentTimeMs,
                 isPlaying = state.isPlaying,
                 onSelectTextOverlay = { id -> vm.selectTextOverlay(id) },
-                onMoveTextOverlay = { id, dx, dy ->
-                    val clipId = textOwner?.id
-                    if (clipId != null) {
-                        // Existing normalized overlay positions are preserved. Gesture
-                        // deltas now use the source/output composition box as their unit.
-                        val ov = textOwner?.textOverlays?.firstOrNull { it.id == id }
-                        vm.moveTextOverlayAtPlayhead(
-                            clipId, id,
-                            (ov?.x ?: 0.5f) + dx, (ov?.y ?: 0.5f) + dy
+                // On-canvas text box: drag/pinch/corner/rotate write the
+                // effective transform live (persist=false) and persist
+                // once on release; words edit inline on the canvas.
+                onTransformTextOverlay = { id, x, y, scale, rotation, persist ->
+                    textOwner?.id?.let { clipId ->
+                        vm.transformTextOverlayAtPlayhead(
+                            clipId, id, x, y, scale, rotation, persist
                         )
                     }
                 },
-                onEditTextOverlay = { id ->
-                    vm.selectTextOverlay(id)
-                    vm.openTextPanel()
+                onTextOverlayTextChange = { id, text ->
+                    textOwner?.id?.let { clipId -> vm.setTextOverlayText(clipId, id, text) }
+                },
+                onDeleteTextOverlay = { id ->
+                    textOwner?.id?.let { clipId -> vm.removeTextOverlay(clipId, id) }
                 },
                 // Sticker canvas editing (feature/sticker-library)
                 selectedStickerId = state.selectedStickerId,

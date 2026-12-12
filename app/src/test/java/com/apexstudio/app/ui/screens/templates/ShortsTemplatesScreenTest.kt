@@ -66,6 +66,11 @@ class ShortsTemplatesScreenTest {
                 compose.waitForIdle()
             }
         }
+        compose.onNodeWithTag(
+            "shorts-template-preview-shorts_travel_adventure",
+            useUnmergedTree = true
+        ).performScrollTo()
+        compose.waitForIdle()
         val previewBounds = compose.onNodeWithTag(
             "shorts-template-preview-shorts_travel_adventure",
             useUnmergedTree = true

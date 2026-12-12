@@ -23,11 +23,15 @@ object TextAnimationAssist {
         val introType: String,
         val outroType: String,
         val introDurationMs: Long,
-        val outroDurationMs: Long
+        val outroDurationMs: Long,
+        val staggerMode: String = "WHOLE",
+        val staggerAmount: Float = 0.6f
     ) {
         fun clamped(): Candidate = copy(
             introDurationMs = introDurationMs.coerceIn(MIN_INTRO_MS, MAX_INTRO_MS),
-            outroDurationMs = outroDurationMs.coerceIn(MIN_OUTRO_MS, MAX_OUTRO_MS)
+            outroDurationMs = outroDurationMs.coerceIn(MIN_OUTRO_MS, MAX_OUTRO_MS),
+            staggerMode = staggerMode.uppercase().takeIf { it in setOf("WHOLE", "WORD", "CHAR") } ?: "WHOLE",
+            staggerAmount = staggerAmount.coerceIn(0f, 1f)
         )
 
         val isLoop: Boolean get() = isLoopIntro(introType)
@@ -54,7 +58,9 @@ object TextAnimationAssist {
         introType = TextAnimEngine.normalizeIntro(overlay.animationType),
         outroType = TextAnimEngine.normalizeOutro(overlay.outroAnimationType),
         introDurationMs = overlay.animationDurationMs,
-        outroDurationMs = overlay.outroAnimationDurationMs
+        outroDurationMs = overlay.outroAnimationDurationMs,
+        staggerMode = overlay.staggerMode,
+        staggerAmount = overlay.staggerAmount
     ).clamped()
 
     /**
@@ -244,6 +250,8 @@ object TextAnimationAssist {
             animationDurationMs = c.introDurationMs,
             outroAnimationType = c.outroType,
             outroAnimationDurationMs = c.outroDurationMs,
+            staggerMode = c.staggerMode,
+            staggerAmount = c.staggerAmount,
             animationWindowStartMs = windowStart,
             animationWindowEndMs = windowStart + cycle - GAP_MS
         )
@@ -256,7 +264,9 @@ object TextAnimationAssist {
             animationType = c.introType,
             animationDurationMs = c.introDurationMs,
             outroAnimationType = c.outroType,
-            outroAnimationDurationMs = c.outroDurationMs
+            outroAnimationDurationMs = c.outroDurationMs,
+            staggerMode = c.staggerMode,
+            staggerAmount = c.staggerAmount
         )
     }
 }

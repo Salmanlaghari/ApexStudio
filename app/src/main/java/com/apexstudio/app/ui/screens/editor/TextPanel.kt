@@ -1389,6 +1389,32 @@ fun TextPanel(
                     TextAnimationAssist.suggest(selected, animSegmentMs)
                 }
                 val animOverBudget = TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs) != animCandidate
+                TextAnimCataloguePanel(
+                    previewText = selected.text,
+                    onPreview = { preset ->
+                        onPreviewAnimation(
+                            TextAnimationAssist.Candidate(
+                                introType = preset.intro,
+                                outroType = preset.outro,
+                                introDurationMs = preset.introMs,
+                                outroDurationMs = preset.outroMs,
+                                staggerMode = preset.stagger.name,
+                                staggerAmount = preset.staggerAmount
+                            )
+                        )
+                    },
+                    onApply = { preset ->
+                        onPreviewAnimation(
+                            TextAnimationAssist.Candidate(
+                                introType = preset.intro, outroType = preset.outro,
+                                introDurationMs = preset.introMs, outroDurationMs = preset.outroMs,
+                                staggerMode = preset.stagger.name, staggerAmount = preset.staggerAmount
+                            )
+                        )
+                        onApplyAnimPreview()
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
                 TextFeatureCard("Text Wave — snake letters") {
                     Text(
                         "Har letter lehar ki tarah upar neeche hoga (sirf English letters; Urdu/emoji par text seedha rahega). Wave band karne ke liye panel ka close button dabao.",

@@ -41,7 +41,10 @@ object TextAnimEngine {
         val rotYDeg: Float = 0f,
         val rotZDeg: Float = 0f,
         val blurFrac: Float = 0f,
-        val charsToShow: Int? = null
+        val charsToShow: Int? = null,
+        // Per-word/char stagger global intro progress 0..1;
+        // null = whole-text classic draw.
+        val staggerProgress: Float? = null
     ) {
         companion object {
             val Identity = State()
@@ -58,7 +61,8 @@ object TextAnimEngine {
             rotYDeg = rotYDeg + outro.rotYDeg,
             rotZDeg = rotZDeg + outro.rotZDeg,
             blurFrac = (blurFrac + outro.blurFrac).coerceAtLeast(0f),
-            charsToShow = outro.charsToShow ?: charsToShow
+            charsToShow = outro.charsToShow ?: charsToShow,
+            staggerProgress = staggerProgress
         )
     }
 
@@ -106,7 +110,12 @@ object TextAnimEngine {
     fun compute(overlay: TextOverlay, timeMs: Long, forExport: Boolean = false): State {
         val intro = computeIntro(overlay, timeMs, forExport)
         val outro = computeOutro(overlay, timeMs)
-        return intro + outro
+        val combined = intro + outro
+        if (overlay.staggerMode.uppercase() == "WHOLE") return combined
+        val dur = overlay.animationDurationMs.coerceAtLeast(200L)
+        val start = overlay.animationWindowStartMs ?: overlay.startMs
+        val p = ((timeMs - start).toFloat() / dur.toFloat()).coerceIn(0f, 1f)
+        return combined.copy(staggerProgress = p)
     }
 
     /**
@@ -117,6 +126,7 @@ object TextAnimEngine {
     fun isAnimated(overlay: TextOverlay): Boolean {
         if (!normalizeIntro(overlay.animationType).equals("NONE", ignoreCase = true)) return true
         if (!normalizeOutro(overlay.outroAnimationType).equals("NONE", ignoreCase = true)) return true
+        if (overlay.staggerMode.uppercase() != "WHOLE") return true
         if (overlay.keyframes.keyframes.isNotEmpty()) return true
         // A keyframed mask (travelling wipe) must re-rasterise per frame
         // too — otherwise the export would bake one static wipe.
@@ -178,7 +188,8 @@ object TextAnimEngine {
             (s.rotYDeg * 10f).toInt(),
             (s.rotZDeg * 10f).toInt(),
             (s.blurFrac * 10000f).toInt(),
-            s.charsToShow ?: -1
+            s.charsToShow ?: -1,
+            ((s.staggerProgress ?: -1f) * 1000f).toInt()
         )
     }
 

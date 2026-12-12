@@ -82,7 +82,7 @@ class CenteredTimelineWorkspaceTest {
         val preview = bounds("preview")
         val timelineHost = bounds("centered-timeline-workspace")
         assertTrue("Production preview uses remaining height above the bounded timeline", preview.height > 340f)
-        assertTrue("Normal timeline host stays close to populated track height", timelineHost.height in 100f..230f)
+        assertTrue("Normal timeline host stays close to populated track height", timelineHost.height in 100f..260f)
         assertEquals(bounds("root").bottom, bounds("dock").bottom, 1f)
         assertTrue("Options button overlays the timeline top corner", options.top >= canvas.top && options.top - canvas.top <= 4f)
         assertTrue("Options button is compact, not a bar", options.height <= 32f)

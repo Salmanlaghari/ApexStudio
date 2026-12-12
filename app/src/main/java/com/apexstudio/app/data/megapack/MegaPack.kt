@@ -680,7 +680,7 @@ object MegaPack {
 
     // ---------- catalogue ----------
 
-    val presets: List<MegaPreset> = shakes + ccs + CcPack.presets + AeCcPack.presets + effects + transitions + texts + frames
+    val presets: List<MegaPreset> = PowerfulEditionAePack.presets + shakes + ccs + CcPack.presets + AeCcPack.presets + effects + transitions + texts + frames
 
     fun byCategory(category: MegaCategory): List<MegaPreset> = presets.filter { it.category == category }
 

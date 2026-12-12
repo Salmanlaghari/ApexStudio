@@ -75,7 +75,7 @@ class MegaPackPreviewTest {
     fun replacingPreviewKeepsOriginalReturnPoint() {
         val vm = vmWithProject()
         val bass = MegaPack.presets.first { it.id == "shk_bass_tremor" }
-        val grade = MegaPack.presets.first { it.grade != null }
+        val grade = MegaPack.presets.first { it.grade != null && !it.hasTransformKeyframes }
         assertNull(vm.previewMegaPreset(bass))
         assertNull(vm.previewMegaPreset(grade))
         assertEquals(4_000L, vm._state.value.megaPreview!!.returnPlayheadMs)
@@ -149,7 +149,7 @@ class MegaPackPreviewTest {
         val transition = MegaPack.presets.first { it.transitionId != null }
         val (start, end) = megaPreviewWindow(transition, 0L, 10_000L)
         assertTrue(start < 10_000L && end > 10_000L)
-        val grade = MegaPack.presets.first { it.grade != null && it.transitionId == null }
+        val grade = MegaPack.presets.first { it.grade != null && it.transitionId == null && !it.hasTransformKeyframes }
         assertEquals(2_000L to 5_000L, megaPreviewWindow(grade, 2_000L, 10_000L))
     }
 

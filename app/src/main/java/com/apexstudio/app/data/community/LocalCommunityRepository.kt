@@ -56,12 +56,19 @@ class LocalCommunityRepository(context: Context) : CommunityRepository {
     }
 
     /** ApexStudio's own starter picks — real shipped presets, honestly labelled. */
-    private fun starterPicks(): List<CommunityItem> =
-        MegaPack.presets.groupBy { it.category }.values.flatMap { it.take(2) }.map { preset ->
+    private fun starterPicks(): List<CommunityItem> {
+        val powerGroup = com.apexstudio.app.data.megapack.PowerfulEditionAePack.GROUP
+        val powerPicks = MegaPack.presets.filter { it.group == powerGroup }
+        val regularPicks = MegaPack.presets
+            .filter { it.group != powerGroup }
+            .groupBy { it.category }
+            .values
+            .flatMap { it.take(2) }
+        return (powerPicks + regularPicks).map { preset ->
             CommunityItem(
                 id = "starter-" + preset.id,
                 title = preset.name,
-                description = preset.description.ifBlank { "ApexStudio starter pick." },
+                description = (if (preset.group == powerGroup) "Powerful Edition AE - " else "") + preset.description.ifBlank { "ApexStudio starter pick." },
                 category = CommunityCategory.of(preset).name,
                 authorId = "apexstudio",
                 authorName = "ApexStudio",
@@ -73,6 +80,7 @@ class LocalCommunityRepository(context: Context) : CommunityRepository {
                 isStarterPick = true
             )
         }
+    }
 
     override suspend fun browse(category: CommunityCategory?, query: String): CommunityLoadResult =
         withContext(Dispatchers.IO) {

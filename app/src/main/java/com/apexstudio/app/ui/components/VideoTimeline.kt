@@ -381,6 +381,8 @@ internal val TIMELINE_AUDIO_LANE_BACKGROUND = Color(0xFF0C2422)
 internal val TIMELINE_SELECTED_TRIM_COLOR = Color(0xFFFFFFFF)
 // Soft neutral end of the selected trim grip gradient.
 internal val TIMELINE_TRIM_GRIP_END_COLOR = Color(0xFFD8D8DE)
+// Soft neutral end of the selected trim grip gradient.
+internal val TIMELINE_TRIM_GRIP_END_COLOR = Color(0xFFD8D8DE)
 
 /** Compact single-row header; all actions remain wired to the existing callbacks. */
 @Composable
@@ -5275,7 +5277,7 @@ private fun TimelineVideoTrack(
                             Box(
                                 modifier = Modifier
                                     .size(width = 6.dp, height = 30.dp)
-                                    .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD8D8DE))), RoundedCornerShape(3.dp))
+                                    .background(Brush.verticalGradient(listOf(TIMELINE_SELECTED_TRIM_COLOR, TIMELINE_TRIM_GRIP_END_COLOR)), RoundedCornerShape(3.dp))
                             )
                         }
                         // Right grip: trim end
@@ -5335,7 +5337,7 @@ private fun TimelineVideoTrack(
                             Box(
                                 modifier = Modifier
                                     .size(width = 6.dp, height = 30.dp)
-                                    .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD8D8DE))), RoundedCornerShape(3.dp))
+                                    .background(Brush.verticalGradient(listOf(TIMELINE_SELECTED_TRIM_COLOR, TIMELINE_TRIM_GRIP_END_COLOR)), RoundedCornerShape(3.dp))
                             )
                         }
                     }

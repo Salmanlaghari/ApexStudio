@@ -10,7 +10,7 @@ class CcPackTest {
     @Test
     fun bigCcPackCounts() {
         // 84 new grades in 12 plain-language groups of 7, on top of
-        // the original 44 CCs = 128 colour grades in total.
+        // the original 44 CCs + SkinTunePack = 163 colour grades in total.
         assertEquals(84, CcPack.presets.size)
         assertEquals(17, CcPack.groups.size)
         for (group in CcPack.groups - setOf(AeCcPack.GROUP, PowerfulEditionAePack.GROUP, HdrReadyPack.GROUP, SpecialEditionPack.GROUP, SkinTunePack.GROUP)) {

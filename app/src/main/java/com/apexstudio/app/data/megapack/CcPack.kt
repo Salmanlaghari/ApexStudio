@@ -18,7 +18,7 @@ object CcPack {
 
     /** Plain-language groups, in display order. */
     val groups: List<String> = listOf(
-        PowerfulEditionAePack.GROUP, HdrReadyPack.GROUP, "AE CC", "Bright & Clean", "Warm & Golden", "Cool & Fresh", "Soft & Dreamy", "Moody & Dark", "Vintage & Film", "Skin & Beauty", "Night & Neon", "Vivid & Pop", "Nature", "Food", "Black & White"
+        PowerfulEditionAePack.GROUP, HdrReadyPack.GROUP, SkinTunePack.GROUP, "AE CC", "Bright & Clean", "Warm & Golden", "Cool & Fresh", "Soft & Dreamy", "Moody & Dark", "Vintage & Film", "Skin & Beauty", "Night & Neon", "Vivid & Pop", "Nature", "Food", "Black & White"
     )
 
     private fun grade(

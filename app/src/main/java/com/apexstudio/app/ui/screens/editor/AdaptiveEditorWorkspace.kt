@@ -50,6 +50,7 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
     compactTimelinePaneHeight: Dp = 160.dp,
     manualTimelinePaneHeight: Dp? = null,
     onManualTimelinePaneHeightChange: (Dp?) -> Unit = {},
+    onManualTimelinePaneHeightFinished: (Dp?) -> Unit = {},
     showVideoPropertiesAction: Boolean = false,
 ) {
     var inspectorOpen by rememberSaveable { mutableStateOf(true) }
@@ -62,23 +63,6 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
             if (fullscreen) {
                 preview()
                 timeline(false)
-            } else if (horizontalProjectMode && !focused) {
-                Column(Modifier.fillMaxWidth().weight(1f).testTag("horizontal-project-workspace")) {
-                    // Preview absorbs leftover height; the timeline pane
-                    // wraps its compact content height (Prince, 11 Dec:
-                    // 16:9 projects showed half a screen of dead space
-                    // below the clip because this pane took weight(1f)).
-                    Column(
-                        Modifier.fillMaxWidth().weight(1f)
-                            .heightIn(min = MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP.dp)
-                            .testTag("horizontal-project-preview-pane"),
-                        content = preview
-                    )
-                    Column(
-                        Modifier.fillMaxWidth().weight(1f, fill = false).testTag("horizontal-project-timeline-pane"),
-                        content = { timeline(false) }
-                    )
-                }
             } else if (focused) {
                 Column(
                     Modifier.fillMaxWidth().wrapContentHeight().testTag("portrait-preview-pane"),
@@ -93,7 +77,7 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                     content = { timeline(false) }
                 )
             } else {
-                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).then(if (horizontalProjectMode) Modifier.testTag("horizontal-project-workspace") else Modifier)) {
                     val availableWorkspaceHeight = maxHeight
                     val effectiveTimelineHeight = manualTimelinePaneHeight?.let {
                         clampTimelinePaneHeight(
@@ -106,6 +90,7 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                     val availableHeightState = rememberUpdatedState(availableWorkspaceHeight)
                     val compactHeightState = rememberUpdatedState(compactTimelinePaneHeight)
                     val onHeightChangeState = rememberUpdatedState(onManualTimelinePaneHeightChange)
+                    val onHeightFinishedState = rememberUpdatedState(onManualTimelinePaneHeightFinished)
                     val density = LocalDensity.current
                     Column(
                         Modifier.fillMaxSize().pointerInput(
@@ -155,28 +140,46 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                                             onHeightChangeState.value(if (isCompact) null else bounded)
                                             change.consume()
                                         }
-                                        if (!change.pressed) break
+                                        if (!change.pressed) {
+                                            if (dragging) {
+                                                val requested = with(density) {
+                                                    (startHeightPx - delta.y).toDp()
+                                                }
+                                                val bounded = clampTimelinePaneHeight(
+                                                    requestedTimelinePaneHeight = requested,
+                                                    availableWorkspaceHeight = availableHeightState.value,
+                                                    compactTimelinePaneHeight = compactHeightState.value,
+                                                )
+                                                val isCompact =
+                                                    bounded.value <= compactHeightState.value.value + 1f
+                                                onHeightFinishedState.value(if (isCompact) null else bounded)
+                                            }
+                                            break
+                                        }
                                     }
                                 }
                             }
                         }
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().weight(1f).testTag("portrait-preview-pane")
+                            Modifier.fillMaxWidth().weight(1f).testTag(if (horizontalProjectMode) "horizontal-project-preview-pane" else "portrait-preview-pane")
                         ) {
                             if (showVideoPropertiesAction) {
                                 VideoPropertiesAction { propertiesDialogOpen = true }
                             }
                             preview()
                         }
-                        TimelineResizeHandle(onReset = { onManualTimelinePaneHeightChange(null) })
+                        TimelineDividerHandle(onReset = {
+                            onManualTimelinePaneHeightChange(null)
+                            onManualTimelinePaneHeightFinished(null)
+                        })
                         Column(
                             Modifier.fillMaxWidth()
                                 .then(
                                     if (effectiveTimelineHeight == null) Modifier.wrapContentHeight()
                                     else Modifier.height(effectiveTimelineHeight)
                                 )
-                                .testTag("portrait-timeline-pane"),
+                                .testTag(if (horizontalProjectMode) "horizontal-project-timeline-pane" else "portrait-timeline-pane"),
                             content = { timeline(effectiveTimelineHeight != null) }
                         )
                     }
@@ -254,7 +257,7 @@ private fun VideoPropertiesDialog(
     }
 }
 
-private val TIMELINE_RESIZE_HANDLE_HEIGHT = 32.dp
+private val TIMELINE_RESIZE_HANDLE_HEIGHT = 36.dp
 private val TIMELINE_PREVIEW_MIN_HEIGHT = 180.dp
 
 internal fun clampTimelinePaneHeight(

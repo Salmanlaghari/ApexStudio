@@ -379,8 +379,7 @@ internal val TIMELINE_CANVAS_BACKGROUND = Color(0xFF101014)
 internal val TIMELINE_TEXT_LANE_BACKGROUND = Color(0xFF2A1608)
 internal val TIMELINE_AUDIO_LANE_BACKGROUND = Color(0xFF0C2422)
 internal val TIMELINE_TEXT_CLIP_COLOR = Color(0xFFB85C1E)
-internal val TIMELINE_EFFECTS_CLIP_COLOR = Color(0xFF6D28D9)
-internal val TIMELINE_FILTER_CLIP_COLOR = Color(0xFFC2188B)
+
 internal val TIMELINE_RULER_DOT_COLOR = Color(0xFF6A6A74)
 internal val TIMELINE_SELECTED_TRIM_COLOR = Color(0xFFFFFFFF)
 // Soft neutral end of the selected trim grip gradient.
@@ -4254,10 +4253,10 @@ private fun TimelineTextLane(
                         .width(ovWidthDp)
                         .height(22.dp)
                         .clip(RoundedCornerShape(7.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF5124A8), Color(0xFF7838D1))))
+                        .background(Brush.horizontalGradient(listOf(TIMELINE_TEXT_CLIP_COLOR, Color(0xFFD97A2B))))
                         .border(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) Color.White else Color(0xFFAE8BFF).copy(alpha = 0.8f),
+                            color = if (isSelected) Color.White else TIMELINE_TEXT_CLIP_COLOR.copy(alpha = 0.8f),
                             shape = RoundedCornerShape(7.dp)
                         )
                         .clickable {

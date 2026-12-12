@@ -72,8 +72,7 @@ class TimelineWorkspaceLayoutTest {
         assertEquals(Color(0xFF101014), TIMELINE_CANVAS_BACKGROUND)
         assertEquals(Color(0xFF2A1608), TIMELINE_TEXT_LANE_BACKGROUND)
         assertEquals(Color(0xFFB85C1E), TIMELINE_TEXT_CLIP_COLOR)
-        assertEquals(Color(0xFF6D28D9), TIMELINE_EFFECTS_CLIP_COLOR)
-        assertEquals(Color(0xFFC2188B), TIMELINE_FILTER_CLIP_COLOR)
+
         assertEquals(Color(0xFF0C2422), TIMELINE_AUDIO_LANE_BACKGROUND)
         assertEquals(Color(0xFFFFFFFF), TIMELINE_SELECTED_TRIM_COLOR)
         assertTrue("dark ruler must not regress to the legacy white surface", TIMELINE_RULER_BACKGROUND != Color.White)

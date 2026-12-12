@@ -82,7 +82,17 @@ object TextFontRegistry {
      * the picker. Populated on [init]; before that, only core fonts.
      */
     val fonts: List<BundledFont>
-        get() = coreFonts + manifestFonts
+        get() = coreFonts + manifestFonts + userFonts
+
+    @Volatile
+    private var userFonts: List<BundledFont> = emptyList()
+
+    /** Re-read imported user fonts (.ttf/.otf) into the catalogue. */
+    fun refreshUserFonts(context: Context) {
+        userFonts = UserFontStore.list(context.applicationContext).map {
+            BundledFont(key = it.key, label = it.label, regularAsset = null, category = "My Fonts")
+        }
+    }
 
     @Volatile
     private var manifestFonts: List<BundledFont> = emptyList()
@@ -97,6 +107,7 @@ object TextFontRegistry {
 
     fun init(context: Context) {
         appContext = context.applicationContext
+        refreshUserFonts(context)
         if (manifestFonts.isEmpty()) {
             manifestFonts = loadManifestFonts(context.applicationContext)
         }
@@ -185,6 +196,29 @@ object TextFontRegistry {
      */
     fun resolve(key: String?, bold: Boolean, italic: Boolean, weight: Int? = null): Typeface {
         val weightedBold = weight?.let { it >= 600 } ?: bold
+        if (key != null && key.startsWith("user:")) {
+            val ctx = appContext
+            val file = ctx?.let { UserFontStore.fileFor(it, key) }
+            if (file != null && file.exists()) {
+                val cacheKey = "userfile:${file.absolutePath}|$weightedBold|$italic"
+                synchronized(lock) { cache[cacheKey]?.let { return it } }
+                val tf = try {
+                    val base = Typeface.createFromFile(file)
+                    val style = when {
+                        weightedBold && italic -> Typeface.BOLD_ITALIC
+                        weightedBold -> Typeface.BOLD
+                        italic -> Typeface.ITALIC
+                        else -> Typeface.NORMAL
+                    }
+                    Typeface.create(base, style)
+                } catch (e: Exception) {
+                    systemTypeface("sans", weightedBold, italic, weight)
+                }
+                synchronized(lock) { if (cache.size < 32) cache[cacheKey] = tf }
+                return tf
+            }
+            return systemTypeface("sans", weightedBold, italic, weight)
+        }
         val entry = find(key)
         if (entry == null || entry.regularAsset == null) {
             return systemTypeface(key ?: "sans", weightedBold, italic, weight)

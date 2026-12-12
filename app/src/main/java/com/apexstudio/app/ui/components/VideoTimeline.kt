@@ -1284,8 +1284,18 @@ fun VideoTimeline(
         additionalVideoLayers.isEmpty()
     val addRowsTotal = listOf(showAddAudioRow, showAddTextRow, showAddOverlayRow)
         .count { it } * (TIMELINE_ADD_ROW_HEIGHT_DP + TIMELINE_LANE_GAP_DP)
+    // Keyframe property sub-lanes for the selected text/clip
+    // (Nova-style labelled rows under the lane).
+    val subLaneKeyframes = textOverlays.firstOrNull { it.id == selectedTextOverlayId }
+        ?.keyframes?.keyframes
+        ?: videoClips.firstOrNull { it.id == selectedClipId }?.keyframes?.keyframes
+        ?: emptyList()
+    val subLaneTitle = if (selectedTextOverlayId != null) "Text keyframes" else "Clip keyframes"
+    val subLaneHeightDp = if (subLaneKeyframes.isEmpty()) 22
+        else 20 + maxOf(4, varyingProperties(subLaneKeyframes).size) * 18
+    val subLaneTotal = subLaneHeightDp + TIMELINE_LANE_GAP_DP
     val supportRowsTotal = adjLaneTotal + overflowOverlayRowsTotal + textLaneTotal + stickerLaneTotal +
-        fxLaneTotal + a0Total + a1Total + a2Total + addRowsTotal
+        fxLaneTotal + a0Total + a1Total + a2Total + addRowsTotal + subLaneTotal
     val timelineTotalDp = fixedHeaderHeight +
         (if (supportRowsTotal > 0) TIMELINE_LANE_GAP_DP else 0) +
         supportRowsTotal
@@ -2119,6 +2129,14 @@ fun VideoTimeline(
                                         .semantics(mergeDescendants = true) { contentDescription = "Text" }
                                 )
                             }
+
+                            KeyframePropertySubLanes(
+                                keyframes = subLaneKeyframes,
+                                msToDp = msToDp,
+                                title = subLaneTitle,
+                                onSeek = onScrub,
+                                modifier = Modifier.fillMaxWidth().height(subLaneHeightDp.dp)
+                            )
 
                             // STICKER lane — only when stickers exist. No
                             // "+ Add sticker" placeholder: stickers are

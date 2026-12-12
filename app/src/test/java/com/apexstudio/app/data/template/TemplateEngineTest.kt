@@ -295,7 +295,7 @@ class TemplateEngineTest {
     }
 
     @Test
-    fun shortMediaStillFillsWholeSlot() {
+    fun shortMediaTrimClampsToSource() {
         val shortMedia = listOf(
             TemplateSlotMedia(
                 uri = "media://short",
@@ -310,7 +310,7 @@ class TemplateEngineTest {
             media = shortMedia,
             blackBackgroundUri = "black://background"
         )
-        assertEquals(4500L, clips[2].trimEndMs)
+        assertEquals(1000L, clips[2].trimEndMs) // clamped to source, never past EOF
         assertEquals(4500L, clips[2].durationMs)
     }
 

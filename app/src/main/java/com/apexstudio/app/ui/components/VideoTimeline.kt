@@ -1254,25 +1254,6 @@ fun VideoTimeline(
     val overflowOverlayRowsTotal =
         overflowOverlayRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
 
-    // Staircase auto-scroll (Prince, 12 Dec 2026): template layers
-    // land one lane per clip; while playing, the timeline scrolls
-    // vertically so the lane the playhead is currently inside stays
-    // visible. Only overflow rows (below the pinned main strip)
-    // need scrolling; pinned rows are always on screen.
-    val staircaseBucketMs = playheadMs / 500L
-    LaunchedEffect(isPlaying, staircaseBucketMs, overflowOverlayRows) {
-        if (!isPlaying || overflowOverlayRows.isEmpty()) return@LaunchedEffect
-        val activeRow = overflowOverlayRows.indexOfFirst { (_, rowClips) ->
-            rowClips.any { clip -> clip.isOverlayActiveAt(playheadMs) }
-        }
-        if (activeRow < 0) return@LaunchedEffect
-        val rowPx = with(density) {
-            (OVERLAY_LAYER_HEIGHT_DP + TIMELINE_LANE_GAP_DP).dp.roundToPx()
-        }
-        val target = (activeRow * rowPx).coerceIn(0, vScrollState.maxValue)
-        if (kotlin.math.abs(vScrollState.value - target) > rowPx / 2) {
-            vScrollState.animateScrollTo(target)
-        }
     }
     val textLaneTotal = if (textOverlays.isNotEmpty()) textLaneHeight + TIMELINE_LANE_GAP_DP else 0
     val stickerLaneTotal =
@@ -1427,6 +1408,26 @@ fun VideoTimeline(
             }
         )
         val compactHeight = maxHeight < 240.dp
+    // Staircase auto-scroll (Prince, 12 Dec 2026): template layers
+    // land one lane per clip; while playing, the timeline scrolls
+    // vertically so the lane the playhead is currently inside stays
+    // visible. Only overflow rows (below the pinned main strip)
+    // need scrolling; pinned rows are always on screen.
+    val staircaseBucketMs = playheadMs / 500L
+    LaunchedEffect(isPlaying, staircaseBucketMs, overflowOverlayRows) {
+        if (!isPlaying || overflowOverlayRows.isEmpty()) return@LaunchedEffect
+        val activeRow = overflowOverlayRows.indexOfFirst { (_, rowClips) ->
+            rowClips.any { clip -> clip.isOverlayActiveAt(playheadMs) }
+        }
+        if (activeRow < 0) return@LaunchedEffect
+        val rowPx = with(density) {
+            (OVERLAY_LAYER_HEIGHT_DP + TIMELINE_LANE_GAP_DP).dp.roundToPx()
+        }
+        val headerPx = if (compactHeight) with(density) { fixedHeaderHeight.dp.roundToPx() } else 0
+        val target = (headerPx + activeRow * rowPx).coerceIn(0, vScrollState.maxValue)
+        if (kotlin.math.abs(vScrollState.value - target) > rowPx / 2) {
+            vScrollState.animateScrollTo(target)
+        }
         Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
         // --- TIMELINE VIEWPORT WITH PINCH-TO-ZOOM GESTURE DETECTOR ---
@@ -5079,7 +5080,7 @@ private fun TimelineVideoTrack(
 
                     if (clip.speedPoints.size >= 2) {
                         Box(
-                            modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 4.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFFFFD166).copy(alpha = 0.95f))
                                 .padding(horizontal = 5.dp, vertical = 2.dp)

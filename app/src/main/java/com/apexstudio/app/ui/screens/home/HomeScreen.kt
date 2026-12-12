@@ -338,14 +338,17 @@ fun HomeScreen(
         scope.launch {
             try {
                 val media = withContext(Dispatchers.IO) {
-                    metadataList.filter { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }.map { meta ->
+                    metadataList.filter { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }.take(template.slots.size).map { meta ->
                         val durable = persistPickedMediaToAppStorage(context, meta.uri, meta.name)
                         TemplateSlotMedia(
                             uri = durable,
                             name = meta.name,
                             durationMs = meta.durationMs,
                             isImage = meta.type == ClipType.IMAGE,
-                            aspect = if (meta.height > 0) meta.width.toFloat() / meta.height.toFloat() else template.aspectRatio
+                            aspect = if (meta.height > 0) {
+                                val raw = meta.width.toFloat() / meta.height.toFloat()
+                                if (meta.rotationDegrees % 180 != 0) 1f / raw else raw
+                            } else template.aspectRatio
                         )
                     }
                 }
@@ -353,7 +356,7 @@ fun HomeScreen(
                 val blackUri = withContext(Dispatchers.IO) {
                     val dir = java.io.File(context.filesDir, "template-backgrounds").apply { mkdirs() }
                     val file = java.io.File(dir, "black.png")
-                    if (!file.exists()) {
+                    if (!file.exists() || file.length() == 0L) {
                         val bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
                         bmp.eraseColor(android.graphics.Color.BLACK)
                         file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
@@ -374,7 +377,7 @@ fun HomeScreen(
                 throw cancelled
             } catch (error: Exception) {
                 shortsApplyError = error.localizedMessage ?: "Template nahi lag saka, dobara try karo."
-                shortsApplyCanRetry = true
+                shortsApplyCanRetry = false
             }
         }
     }

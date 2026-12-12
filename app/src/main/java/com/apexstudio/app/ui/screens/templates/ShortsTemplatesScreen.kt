@@ -117,7 +117,7 @@ fun ShortsTemplatesScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Templates", color = ApexPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("10 editable video starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                        Text("4 timing templates + 10 Shorts starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }

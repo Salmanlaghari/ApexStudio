@@ -246,8 +246,9 @@ object TemplateEngine {
     fun requiredMediaCount(template: SlotTemplate): Int = template.slots.size
 
     fun plainSummary(template: SlotTemplate): String {
-        val seconds = template.totalDurationMs / 1000L
-        return "Needs ${template.slots.size} clips or photos · $seconds seconds · timing applied for you"
+        val seconds = template.totalDurationMs / 1000f
+        val label = if (seconds % 1f == 0f) seconds.toInt().toString() else seconds.toString()
+        return "Needs ${template.slots.size} clips or photos · $label seconds · timing applied for you"
     }
 
     fun buildClips(
@@ -313,11 +314,11 @@ object TemplateEngine {
                 MaskKeyframe(
                     id = template.id + "-slot-" + index + "-mask-0",
                     timeMs = 0,
-                    centerX = -0.6f,
+                    centerX = 0f,
                     centerY = 0.5f,
                     sizeX = 1f,
                     sizeY = 1f,
-                    rotationDeg = 45f,
+                    rotationDeg = 0f,
                     feather = 0.25f,
                     opacity = 1f,
                     invert = false
@@ -325,11 +326,11 @@ object TemplateEngine {
                 MaskKeyframe(
                     id = template.id + "-slot-" + index + "-mask-1",
                     timeMs = slot.revealMs,
-                    centerX = 0.5f,
+                    centerX = 1f,
                     centerY = 0.5f,
-                    sizeX = 1.6f,
-                    sizeY = 1.6f,
-                    rotationDeg = 45f,
+                    sizeX = 0.6f,
+                    sizeY = 1f,
+                    rotationDeg = 0f,
                     feather = 0.25f,
                     opacity = 1f,
                     invert = false
@@ -338,7 +339,7 @@ object TemplateEngine {
 
             val mask = VideoMask(
                 shape = MaskShape.LINEAR,
-                centerX = -0.6f,
+                centerX = 0f,
                 centerY = 0.5f,
                 sizeX = 1f,
                 sizeY = 1f,
@@ -346,7 +347,7 @@ object TemplateEngine {
                 invert = false,
                 opacity = 1f,
                 enabled = true,
-                rotationDeg = 45f,
+                rotationDeg = 0f,
                 maskKeyframes = maskKeyframes
             )
 
@@ -361,7 +362,14 @@ object TemplateEngine {
                 emptyList()
             }
 
-            val keyframes: List<Keyframe> = if (slot.fadeOutAtEndMs > 0L) {
+            // Diagonal entry: tile slides in from top-left while the
+            // wipe reveals it (mask shader ignores rotation, so the
+            // diagonal motion comes from the transform track).
+            val revealKeyframes: List<Keyframe> = listOf(
+                Keyframe(id = template.id + "-slot-" + index + "-in-0", timeMs = 0, translateX = -0.08f, translateY = -0.08f, scale = 1f, rotationDeg = 0f, opacity = 1f),
+                Keyframe(id = template.id + "-slot-" + index + "-in-1", timeMs = slot.revealMs, translateX = 0f, translateY = 0f, scale = 1f, rotationDeg = 0f, opacity = 1f)
+            )
+            val fadeKeyframes: List<Keyframe> = if (slot.fadeOutAtEndMs > 0L) {
                 val fadeStartMs = (slotDurationMs - slot.fadeOutAtEndMs).coerceAtLeast(0L)
                 listOf(
                     Keyframe(
@@ -386,6 +394,7 @@ object TemplateEngine {
             } else {
                 emptyList()
             }
+            val keyframes: List<Keyframe> = (revealKeyframes + fadeKeyframes).sortedBy { it.timeMs }
 
             MediaClip(
                 id = template.id + "-slot-" + index,
@@ -393,7 +402,7 @@ object TemplateEngine {
                 uri = item.uri,
                 durationMs = clipDurationMs,
                 trimStartMs = 0,
-                trimEndMs = slotDurationMs,
+                trimEndMs = if (!item.isImage && item.durationMs in 1 until slotDurationMs) item.durationMs else slotDurationMs,
                 thumbnail = null,
                 trackIndex = minOf(index + 1, 9),
                 type = ClipType.OVERLAY,

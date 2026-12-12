@@ -3,8 +3,13 @@ package com.apexstudio.app.ui.screens.templates
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
@@ -31,7 +36,14 @@ class ShortsTemplatesScreenTest {
             }
         }
 
-        compose.onNodeWithText("10 editable video starters").assertIsDisplayed()
+        compose.onNodeWithText("4 timing templates + 10 Shorts starters").assertIsDisplayed()
+        compose.onNodeWithText("Travel Cinematic").assertIsDisplayed()
+        repeat(6) {
+            if (compose.onAllNodesWithText("Travel Adventure").fetchSemanticsNodes().isEmpty()) {
+                compose.onRoot().performTouchInput { swipeUp() }
+                compose.waitForIdle()
+            }
+        }
         compose.onNodeWithText("Travel Adventure").performScrollTo().performClick()
         compose.onNodeWithText("Sample title: CHASE THE HORIZON").assertIsDisplayed()
         compose.onNodeWithText("Title motion: Rise · subtitle: Fade in").assertIsDisplayed()
@@ -48,6 +60,12 @@ class ShortsTemplatesScreenTest {
             }
         }
 
+        repeat(6) {
+            if (compose.onAllNodesWithTag("shorts-template-preview-shorts_travel_adventure", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
+                compose.onRoot().performTouchInput { swipeUp() }
+                compose.waitForIdle()
+            }
+        }
         val previewBounds = compose.onNodeWithTag(
             "shorts-template-preview-shorts_travel_adventure",
             useUnmergedTree = true

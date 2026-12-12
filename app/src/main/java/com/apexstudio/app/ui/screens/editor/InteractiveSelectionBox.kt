@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.ui.input.pointer.isPressed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -155,7 +154,7 @@ fun InteractiveSelectionBox(
 
                     while (true) {
                         val event = awaitPointerEvent()
-                        val pressed = event.changes.filter { it.isPressed }
+                        val pressed = event.changes.filter { it.pressed }
                         if (pressed.isEmpty()) break
                         pressed.forEach { it.consume() }
                         val cPx = Offset(curCx * contW, curCy * contH)
@@ -248,8 +247,8 @@ fun InteractiveSelectionBox(
             val rotDot = rotated(0f, -hh - stemPx)
             val bottomDot = rotated(0f, hh + stemPx)
             // Stems
-            drawLine(cyan, topCenter, rotDot, strokeWidth = 2.dp.toPx())
-            drawLine(cyan, bottomCenter, bottomDot, strokeWidth = 2.dp.toPx())
+            drawLine(cyan, topCenter, rotDot, strokeWidth = 2f * density.density)
+            drawLine(cyan, bottomCenter, bottomDot, strokeWidth = 2f * density.density)
             // Dashed border
             val path = Path().apply {
                 val tl = rotated(-hw, -hh)
@@ -265,14 +264,14 @@ fun InteractiveSelectionBox(
             drawPath(
                 path = path,
                 color = cyan,
-                style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f))
+                style = Stroke(width = 2f * density.density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f))
             )
             val dots = listOf(
                 rotated(-hw, -hh), rotated(hw, -hh), rotated(hw, hh), rotated(-hw, hh),
                 rotated(-hw, 0f), rotated(hw, 0f), topCenter, bottomCenter, rotDot, bottomDot
             )
-            val outerR = 7.dp.toPx()
-            val innerR = 5.dp.toPx()
+            val outerR = 7f * density.density
+            val innerR = 5f * density.density
             dots.forEach { p ->
                 drawCircle(color = cyan, radius = outerR, center = p)
                 drawCircle(color = Color.White, radius = innerR, center = p)

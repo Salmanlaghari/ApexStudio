@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,10 +26,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -250,13 +251,13 @@ fun InteractiveSelectionBox(
                 color = Color.Black.copy(alpha = 0.18f),
                 start = Offset(topCenter.x, topCenter.y + 0.75f * density.density),
                 end = Offset(rotDot.x, rotDot.y + 0.75f * density.density),
-                strokeWidth = 1.25f * density.density
+                strokeWidth = 2.5f * density.density
             )
             drawLine(
                 color = Color.Black.copy(alpha = 0.18f),
                 start = Offset(bottomCenter.x, bottomCenter.y + 0.75f * density.density),
                 end = Offset(bottomDot.x, bottomDot.y + 0.75f * density.density),
-                strokeWidth = 1.25f * density.density
+                strokeWidth = 2.5f * density.density
             )
             drawLine(stemColor, topCenter, rotDot, strokeWidth = 1f * density.density)
             drawLine(stemColor, bottomCenter, bottomDot, strokeWidth = 1f * density.density)
@@ -276,7 +277,7 @@ fun InteractiveSelectionBox(
             drawPath(
                 path = path,
                 color = Color.Black.copy(alpha = 0.22f),
-                style = Stroke(width = 2.5f * density.density)
+                style = Stroke(width = 3.5f * density.density)
             )
             drawPath(
                 path = path,
@@ -319,6 +320,7 @@ fun InteractiveSelectionBox(
             Box(
                 modifier = Modifier
                     .offset { IntOffset(ox, oy) }
+                    .widthIn(max = 96.dp)
                     .clip(RoundedCornerShape(4.dp))
                     .background(Color.Black.copy(alpha = 0.55f))
                     .border(0.5.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
@@ -331,6 +333,7 @@ fun InteractiveSelectionBox(
                     lineHeight = 12.sp,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelSmall
                 )
             }

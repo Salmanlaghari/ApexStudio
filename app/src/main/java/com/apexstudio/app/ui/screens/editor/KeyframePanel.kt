@@ -75,6 +75,7 @@ import com.apexstudio.app.domain.model.AnimatedTransform
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeTokens
 import com.apexstudio.app.util.TimeFormat
+import androidx.compose.ui.text.style.TextAlign
 
 enum class KeyframePropertyFilter(val label: String) {
     ALL("All"),

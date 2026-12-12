@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -240,16 +239,29 @@ fun InteractiveSelectionBox(
         fun rotated(localX: Float, localY: Float): Offset =
             rotateSelectionPoint(Offset(centerPxState.x + localX, centerPxState.y + localY), centerPxState, rotationDeg)
 
-        val cyan = ApexPalette.NeonCyan
         Canvas(modifier = Modifier.fillMaxSize()) {
             val topCenter = rotated(0f, -hh)
             val bottomCenter = rotated(0f, hh)
             val rotDot = rotated(0f, -hh - stemPx)
             val bottomDot = rotated(0f, hh + stemPx)
-            // Stems
-            drawLine(cyan, topCenter, rotDot, strokeWidth = 2f * density.density)
-            drawLine(cyan, bottomCenter, bottomDot, strokeWidth = 2f * density.density)
-            // Dashed border
+            val stemColor = Color.White.copy(alpha = 0.85f)
+            // Thin stems
+            drawLine(
+                color = Color.Black.copy(alpha = 0.18f),
+                start = Offset(topCenter.x, topCenter.y + 0.75f * density.density),
+                end = Offset(rotDot.x, rotDot.y + 0.75f * density.density),
+                strokeWidth = 1.25f * density.density
+            )
+            drawLine(
+                color = Color.Black.copy(alpha = 0.18f),
+                start = Offset(bottomCenter.x, bottomCenter.y + 0.75f * density.density),
+                end = Offset(bottomDot.x, bottomDot.y + 0.75f * density.density),
+                strokeWidth = 1.25f * density.density
+            )
+            drawLine(stemColor, topCenter, rotDot, strokeWidth = 1f * density.density)
+            drawLine(stemColor, bottomCenter, bottomDot, strokeWidth = 1f * density.density)
+
+            // Thin solid selection border with a subtle shadow underneath
             val path = Path().apply {
                 val tl = rotated(-hw, -hh)
                 val tr = rotated(hw, -hh)
@@ -263,38 +275,62 @@ fun InteractiveSelectionBox(
             }
             drawPath(
                 path = path,
-                color = cyan,
-                style = Stroke(width = 2f * density.density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f))
+                color = Color.Black.copy(alpha = 0.22f),
+                style = Stroke(width = 2.5f * density.density)
             )
+            drawPath(
+                path = path,
+                color = Color.White,
+                style = Stroke(width = 1.5f * density.density)
+            )
+
+            // Compact CapCut-style handles: ~11dp white dots.
+            // Hit testing above remains unchanged (28dp radius via touchPx).
             val dots = listOf(
                 rotated(-hw, -hh), rotated(hw, -hh), rotated(hw, hh), rotated(-hw, hh),
                 rotated(-hw, 0f), rotated(hw, 0f), topCenter, bottomCenter, rotDot, bottomDot
             )
-            val outerR = 7f * density.density
-            val innerR = 5f * density.density
+            val dotRadius = 5.5f * density.density
+            val borderRadius = dotRadius + 0.5f * density.density
+            val shadowOffsetY = 0.75f * density.density
             dots.forEach { p ->
-                drawCircle(color = cyan, radius = outerR, center = p)
-                drawCircle(color = Color.White, radius = innerR, center = p)
+                drawCircle(
+                    color = Color.Black.copy(alpha = 0.22f),
+                    radius = borderRadius,
+                    center = Offset(p.x, p.y + shadowOffsetY)
+                )
+                drawCircle(
+                    color = Color.Black.copy(alpha = 0.18f),
+                    radius = borderRadius,
+                    center = p
+                )
+                drawCircle(
+                    color = Color.White,
+                    radius = dotRadius,
+                    center = p
+                )
             }
         }
 
         if (label != null) {
             val topLeft = rotated(-hw, -hh)
-            val ox = topLeft.x.roundToInt().coerceIn(0, (contWpx - 120f * density.density).toInt().coerceAtLeast(0))
-            val oy = topLeft.y.roundToInt().coerceIn(0, (contHpx - 32f * density.density).toInt().coerceAtLeast(0))
+            val ox = topLeft.x.roundToInt().coerceIn(0, (contWpx - 96f * density.density).toInt().coerceAtLeast(0))
+            val oy = topLeft.y.roundToInt().coerceIn(0, (contHpx - 24f * density.density).toInt().coerceAtLeast(0))
             Box(
                 modifier = Modifier
                     .offset { IntOffset(ox, oy) }
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(ApexPalette.NeonCyan)
-                    .border(1.dp, Color.White, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(4.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = label,
-                    color = Color.Black,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
                     style = MaterialTheme.typography.labelSmall
                 )
             }

@@ -8,14 +8,14 @@ import org.junit.Test
 class TextAnimationCatalogueTest {
 
     @Test
-    fun presetsCountIs144() {
-        assertEquals(144, TextAnimationCatalogue.presets.size)
+    fun presetsCountIs184() {
+        assertEquals(184, TextAnimationCatalogue.presets.size)
     }
 
     @Test
-    fun categoriesAre12() {
-        assertEquals(12, TextAnimationCatalogue.categories.size)
-        assertEquals(12, TextAnimationCatalogue.countsByCategory().size)
+    fun categoriesAre17() {
+        assertEquals(17, TextAnimationCatalogue.categories.size)
+        assertEquals(17, TextAnimationCatalogue.countsByCategory().size)
     }
 
     @Test
@@ -33,11 +33,22 @@ class TextAnimationCatalogueTest {
     }
 
     @Test
-    fun twelvePerCategory() {
+    fun perCategoryCounts() {
         val counts = TextAnimationCatalogue.countsByCategory()
         for (category in TextAnimationCatalogue.categories) {
-            assertEquals(category, 12, counts[category])
-            assertEquals(category, 12, TextAnimationCatalogue.byCategory(category).size)
+            val expected = if (category.startsWith("AE ")) 8 else 12
+            assertEquals(category, expected, counts[category])
+            assertEquals(category, expected, TextAnimationCatalogue.byCategory(category).size)
+        }
+    }
+
+    @Test
+    fun aePresetAnimationIdsAreEngineSupported() {
+        val supportedIntroIds = setOf("POP_SPRING", "DROP_IN", "SLIDE_LEFT", "SLIDE_RIGHT", "SLIDE_UP", "BOUNCE", "ZOOM_IN", "BLUR_IN", "FADE_IN", "PULSE", "TYPEWRITER", "3D_FLIP_X", "3D_ROTATE_Y", "3D_TUMBLE", "3D_SWING", "3D_ISOMETRIC", "3D_DEPTH_WARP", "NONE")
+        val supportedOutroIds = setOf("FADE_OUT", "SLIDE_DOWN", "SHRINK", "SLIDE_UP", "SLIDE_LEFT_OUT", "ZOOM_OUT", "BLUR_OUT", "NONE")
+        for (preset in TextAnimationCatalogue.presets.filter { it.id.startsWith("ae-") }) {
+            assertTrue("AE preset ${preset.id} intro animation ${preset.intro} is not engine supported", preset.intro in supportedIntroIds)
+            assertTrue("AE preset ${preset.id} outro animation ${preset.outro} is not engine supported", preset.outro in supportedOutroIds)
         }
     }
 
@@ -71,8 +82,8 @@ class TextAnimationCatalogueTest {
         assertTrue(TextAnimationCatalogue.search("Pop & Bounce").size == 12)
         assertTrue(TextAnimationCatalogue.search("typewriter").isNotEmpty())
         assertTrue(TextAnimationCatalogue.search("whisper").isNotEmpty())
-        assertEquals(144, TextAnimationCatalogue.search("").size)
-        assertEquals(144, TextAnimationCatalogue.search("   ").size)
+        assertEquals(184, TextAnimationCatalogue.search("").size)
+        assertEquals(184, TextAnimationCatalogue.search("   ").size)
     }
 
     @Test

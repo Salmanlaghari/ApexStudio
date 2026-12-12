@@ -175,7 +175,7 @@ import kotlin.math.roundToLong
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
 internal const val TIMELINE_RULER_HEIGHT_DP = 28 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
-internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 64
+internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76
 /**
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
@@ -195,8 +195,8 @@ internal const val OVERLAY_CLIP_HEIGHT_DP = 36
 internal const val TIMELINE_ADD_TILE_WIDTH_DP = 40
 /** Gap between an add tile and the nearest main-track clip edge. */
 internal const val TIMELINE_ADD_TILE_GAP_DP = 6
-internal const val AUDIO_LANE_ROW_HEIGHT_DP = 38
-internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 32
+internal const val AUDIO_LANE_ROW_HEIGHT_DP = 46
+internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 40
 /** Slim text/sticker/FX lane row heights (round-2 redesign). */
 internal const val TEXT_LANE_ROW_HEIGHT_DP = 30
 internal const val STICKER_LANE_ROW_HEIGHT_DP = 30
@@ -369,16 +369,16 @@ internal fun partitionAudioTracksForTimeline(tracks: List<AudioTrack>): Timeline
         voiceAndSfx = tracks.filter { it.kind == AudioTrack.Kind.SFX },
     )
 
-/** Reference-aligned timeline surfaces: dark canvas, bright timecode, cyan playhead. */
-internal val TIMELINE_RULER_BACKGROUND = Color(0xFF111A2C)
-internal val TIMELINE_RULER_LABEL_COLOR = Color(0xFFD7E6F3)
-internal val TIMELINE_RULER_TICK_COLOR = Color(0xFF64748B)
-internal val TIMELINE_RULER_MAJOR_TICK_COLOR = Color(0xFF9FB3C8)
-internal val TIMELINE_RULER_BASELINE_COLOR = Color(0xFF33445D)
-internal val TIMELINE_CANVAS_BACKGROUND = Color(0xFF0B1220)
-internal val TIMELINE_TEXT_LANE_BACKGROUND = Color(0xFF17152A)
-internal val TIMELINE_AUDIO_LANE_BACKGROUND = Color(0xFF0D1727)
-internal val TIMELINE_SELECTED_TRIM_COLOR = Color(0xFF43E6DC)
+/** Reference-aligned timeline surfaces (Prince 12 Dec 2026 reference level): near-black canvas, bright timecode, white playhead. */
+internal val TIMELINE_RULER_BACKGROUND = Color(0xFF16161C)
+internal val TIMELINE_RULER_LABEL_COLOR = Color(0xFFE8E8EC)
+internal val TIMELINE_RULER_TICK_COLOR = Color(0xFF5A5A64)
+internal val TIMELINE_RULER_MAJOR_TICK_COLOR = Color(0xFF9A9AA4)
+internal val TIMELINE_RULER_BASELINE_COLOR = Color(0xFF2A2A32)
+internal val TIMELINE_CANVAS_BACKGROUND = Color(0xFF101014)
+internal val TIMELINE_TEXT_LANE_BACKGROUND = Color(0xFF1A1626)
+internal val TIMELINE_AUDIO_LANE_BACKGROUND = Color(0xFF0C2422)
+internal val TIMELINE_SELECTED_TRIM_COLOR = Color(0xFFFFFFFF)
 
 /** Compact single-row header; all actions remain wired to the existing callbacks. */
 @Composable
@@ -5273,7 +5273,7 @@ private fun TimelineVideoTrack(
                             Box(
                                 modifier = Modifier
                                     .size(width = 6.dp, height = 30.dp)
-                                    .background(Brush.verticalGradient(listOf(TIMELINE_SELECTED_TRIM_COLOR, EditorPalette.NeonCyan)), RoundedCornerShape(3.dp))
+                                    .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD8D8DE))), RoundedCornerShape(3.dp))
                             )
                         }
                         // Right grip: trim end
@@ -5333,7 +5333,7 @@ private fun TimelineVideoTrack(
                             Box(
                                 modifier = Modifier
                                     .size(width = 6.dp, height = 30.dp)
-                                    .background(Brush.verticalGradient(listOf(TIMELINE_SELECTED_TRIM_COLOR, EditorPalette.NeonCyan)), RoundedCornerShape(3.dp))
+                                    .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFD8D8DE))), RoundedCornerShape(3.dp))
                             )
                         }
                     }
@@ -6733,7 +6733,7 @@ private fun TimelinePlayhead(
                 when {
                     isSnapped -> Color(0xFF00A99D)
                     brightLine -> Color.White
-                    else -> Color(0xFF111827)
+                    else -> Color.White
                 }
             )
     ) {

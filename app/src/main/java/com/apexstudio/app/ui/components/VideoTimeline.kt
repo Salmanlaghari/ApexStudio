@@ -376,8 +376,12 @@ internal val TIMELINE_RULER_TICK_COLOR = Color(0xFF5A5A64)
 internal val TIMELINE_RULER_MAJOR_TICK_COLOR = Color(0xFF9A9AA4)
 internal val TIMELINE_RULER_BASELINE_COLOR = Color(0xFF2A2A32)
 internal val TIMELINE_CANVAS_BACKGROUND = Color(0xFF101014)
-internal val TIMELINE_TEXT_LANE_BACKGROUND = Color(0xFF1A1626)
+internal val TIMELINE_TEXT_LANE_BACKGROUND = Color(0xFF2A1608)
 internal val TIMELINE_AUDIO_LANE_BACKGROUND = Color(0xFF0C2422)
+internal val TIMELINE_TEXT_CLIP_COLOR = Color(0xFFB85C1E)
+internal val TIMELINE_EFFECTS_CLIP_COLOR = Color(0xFF6D28D9)
+internal val TIMELINE_FILTER_CLIP_COLOR = Color(0xFFC2188B)
+internal val TIMELINE_RULER_DOT_COLOR = Color(0xFF6A6A74)
 internal val TIMELINE_SELECTED_TRIM_COLOR = Color(0xFFFFFFFF)
 // Soft neutral end of the selected trim grip gradient.
 internal val TIMELINE_TRIM_GRIP_END_COLOR = Color(0xFFD8D8DE)
@@ -2942,6 +2946,17 @@ private fun TimelineTimeRuler(
                         modifier = Modifier.testTag("timeline-ruler-label-$sec")
                     )
                 }
+                if (stepSec == 1 && sec < totalSec) {
+                    Box(
+                        modifier = Modifier
+                            .offset(x = ((sec * 1000L + 500L) * msToDp).dp)
+                            .padding(top = 6.dp)
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(TIMELINE_RULER_DOT_COLOR)
+                            .testTag("timeline-ruler-dot-$sec")
+                    )
+                }
             }
 
             // RU-3: at frame-level zoom (≥320 dp/s, reachable since the
@@ -4150,7 +4165,7 @@ private fun TimelineTextLane(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF0A1B2D))
+            .background(TIMELINE_TEXT_LANE_BACKGROUND)
             // Overlapping segments occupy separate slim subrows.
     ) {
         textLayers.forEachIndexed { itemIndex, layer ->

@@ -580,7 +580,7 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         item {
             CircularTool(
-                "Auto adjust", Icons.Default.AutoFixHigh,
+                "Balance — apni pasand", Icons.Default.AutoFixHigh,
                 selected = selected == "auto_adjust",
                 testTag = "colour_smart_auto_adjust"
             ) { selected = "auto_adjust" }
@@ -665,8 +665,22 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
                 color = ApexPalette.TextSecondary, fontSize = 10.sp
             )
             Spacer(Modifier.height(6.dp))
+            // Prince 12 Dec: "Auto mat rakho" — user apni pasand
+            // khud chunta hai, koi forced auto nahi.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ColourChip("Halka", strength == 0.4f) {
+                    strength = 0.4f; vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, 0.4f)
+                }
+                ColourChip("Darmiyana", strength == 0.7f) {
+                    strength = 0.7f; vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, 0.7f)
+                }
+                ColourChip("Full", strength == 1f) {
+                    strength = 1f; vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, 1f)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             ColourToolSlider(
-                label = "Auto adjust strength",
+                label = "Strength — apni pasand",
                 valueText = "%.0f%%".format(strength * 100),
                 value = strength,
                 range = 0f..1f,
@@ -1006,7 +1020,7 @@ private fun ColourVideoQualityTab(
         }
         item {
             CircularTool(
-                "Auto adjust", Icons.Default.Face,
+                "Balance — apni pasand", Icons.Default.Face,
                 selected = selected == "auto_adjust",
                 testTag = "colour_vq_auto_adjust"
             ) { selected = "auto_adjust" }
@@ -1062,8 +1076,20 @@ private fun ColourVideoQualityTab(
                 color = ApexPalette.TextSecondary, fontSize = 10.sp
             )
             Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ColourChip("Halka", enhanceStrength == 0.4f) {
+                    enhanceStrength = 0.4f; vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, 0.4f)
+                }
+                ColourChip("Darmiyana", enhanceStrength == 0.7f) {
+                    enhanceStrength = 0.7f; vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, 0.7f)
+                }
+                ColourChip("Full", enhanceStrength == 1f) {
+                    enhanceStrength = 1f; vm.applyColourAutoLive(ColourAutoMode.AUTO_ADJUST, 1f)
+                }
+            }
+            Spacer(Modifier.height(6.dp))
             ColourToolSlider(
-                label = "Auto adjust strength",
+                label = "Strength — apni pasand",
                 valueText = "%.0f%%".format(enhanceStrength * 100),
                 value = enhanceStrength,
                 range = 0f..1f,

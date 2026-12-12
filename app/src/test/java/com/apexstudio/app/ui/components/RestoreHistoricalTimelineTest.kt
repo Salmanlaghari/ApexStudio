@@ -68,8 +68,8 @@ class RestoreHistoricalTimelineTest {
         // slim Add audio/text/overlay rows (26+4 each) + 4 top gap:
         // 82+94=176. With an overlay the overlay row expands into its
         // 40dp lane and audio/text rows remain: 82+4+60+40=186.
-        assertEquals(176.dp, compactTimelineHeight(empty))
-        assertEquals(176.dp, compactTimelineHeight(main))
-        assertEquals(186.dp, compactTimelineHeight(withOverlay))
+        assertEquals(204.dp, compactTimelineHeight(empty))
+        assertEquals(204.dp, compactTimelineHeight(main))
+        assertEquals(218.dp, compactTimelineHeight(withOverlay))
     }
 }

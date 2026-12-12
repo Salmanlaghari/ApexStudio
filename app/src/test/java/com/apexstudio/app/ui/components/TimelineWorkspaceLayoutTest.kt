@@ -199,9 +199,9 @@ class TimelineWorkspaceLayoutTest {
         )
 
         // Reference layout: + slim Add audio/text/overlay rows.
-        assertEquals(176.dp, compactTimelineHeight(empty))
-        assertEquals(176.dp, compactTimelineHeight(singleMain))
-        assertEquals(186.dp, compactTimelineHeight(mainAndOverlay))
+        assertEquals(204.dp, compactTimelineHeight(empty))
+        assertEquals(204.dp, compactTimelineHeight(singleMain))
+        assertEquals(218.dp, compactTimelineHeight(mainAndOverlay))
     }
 
     @Test

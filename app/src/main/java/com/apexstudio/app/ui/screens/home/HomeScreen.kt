@@ -356,7 +356,7 @@ fun HomeScreen(
                 val blackUri = withContext(Dispatchers.IO) {
                     val dir = java.io.File(context.filesDir, "template-backgrounds").apply { mkdirs() }
                     val file = java.io.File(dir, "black.png")
-                    if (!file.exists() || file.length() == 0L) {
+                    run { // regenerate always: cheap, never reuse a truncated file
                         val bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
                         bmp.eraseColor(android.graphics.Color.BLACK)
                         file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }

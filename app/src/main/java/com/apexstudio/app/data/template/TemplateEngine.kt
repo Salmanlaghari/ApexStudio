@@ -331,7 +331,7 @@ object TemplateEngine {
                     sizeX = 0.6f,
                     sizeY = 1f,
                     rotationDeg = 0f,
-                    feather = 0.25f,
+                    feather = 0f,
                     opacity = 1f,
                     invert = false
                 )

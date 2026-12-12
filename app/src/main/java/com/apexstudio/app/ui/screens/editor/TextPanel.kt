@@ -826,10 +826,56 @@ fun TextPanel(
                 // Phase 4: ensure the 36 Google Fonts are registered before
                 // the grouped picker reads them (runs before first read).
                 val fontCtx = LocalContext.current
-                val fontGroups = remember {
+                var fontRefresh by remember { mutableIntStateOf(0) }
+                var fontImportMsg by remember { mutableStateOf<String?>(null) }
+                val fontGroups = remember(fontRefresh) {
                     TextFontRegistry.init(fontCtx)
                     TEXT_FONT_GROUPS
                 }
+                val recentFontKeys = remember(fontRefresh) {
+                    com.apexstudio.app.data.text.UserFontStore.recentKeys(fontCtx)
+                }
+                val fontImportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+                ) { uri ->
+                    if (uri != null) {
+                        val result = com.apexstudio.app.data.text.UserFontStore.importFont(fontCtx, uri)
+                        result.onSuccess { font ->
+                            TextFontRegistry.refreshUserFonts(fontCtx)
+                            com.apexstudio.app.data.text.UserFontStore.recordRecent(fontCtx, font.key)
+                            fontImportMsg = "Font lag gaya: ${font.label}"
+                            fontRefresh++
+                            onFontFamilyChange(font.key)
+                        }.onFailure { e ->
+                            fontImportMsg = e.message ?: "Font nahi laga, .ttf ya .otf file chuno"
+                        }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(ApexThemeTokens.current.primary)
+                            .clickable {
+                                fontImportLauncher.launch(
+                                    arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/octet-stream", "*/*")
+                                )
+                            }
+                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                    ) {
+                        Text("Import font (.ttf / .otf)", color = ApexThemeTokens.current.bgDeep, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (recentFontKeys.isNotEmpty()) {
+                        Text("Recent: " + recentFontKeys.take(3).joinToString(", ") {
+                            TextFontRegistry.find(it)?.label ?: it
+                        }, color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                fontImportMsg?.let { msg ->
+                    Spacer(Modifier.height(4.dp))
+                    Text(msg, color = ApexThemeTokens.current.primary, fontSize = 10.sp)
+                }
+                Spacer(Modifier.height(6.dp))
                 Text(
                     "Font (${fontGroups.sumOf { it.second.size }} styles)",
                     color = ApexThemeTokens.current.textSecondary,
@@ -866,7 +912,7 @@ fun TextPanel(
                                                 if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
                                                 RoundedCornerShape(8.dp)
                                             )
-                                            .clickable { onFontFamilyChange(fontKey) }
+                                            .clickable { com.apexstudio.app.data.text.UserFontStore.recordRecent(fontCtx, fontKey); onFontFamilyChange(fontKey) }
                                             .padding(horizontal = 6.dp, vertical = 7.dp),
                                         contentAlignment = Alignment.Center
                                     ) {

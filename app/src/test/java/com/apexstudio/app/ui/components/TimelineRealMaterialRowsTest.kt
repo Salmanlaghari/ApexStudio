@@ -52,7 +52,7 @@ class TimelineRealMaterialRowsTest {
         assertEquals(listOf(0, 3, 9), index.videoByLayer.keys.toList())
         // V1 image + two distinct populated supporting layers (V4 and clamped V10).
         // + slim Add audio/text rows (overlay layers populated).
-        assertEquals(266.dp, compactTimelineHeight(stateWithClips(*clips.toTypedArray())))
+        assertEquals(278.dp, compactTimelineHeight(stateWithClips(*clips.toTypedArray())))
     }
 
     @Test

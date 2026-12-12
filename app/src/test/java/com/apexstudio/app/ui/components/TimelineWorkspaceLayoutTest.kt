@@ -67,12 +67,12 @@ class TimelineWorkspaceLayoutTest {
 
     @Test
     fun referenceTimelineUsesDarkRulerAndHighContrastLaneTokens() {
-        assertEquals(Color(0xFF111A2C), TIMELINE_RULER_BACKGROUND)
-        assertEquals(Color(0xFFD7E6F3), TIMELINE_RULER_LABEL_COLOR)
-        assertEquals(Color(0xFF0B1220), TIMELINE_CANVAS_BACKGROUND)
-        assertEquals(Color(0xFF17152A), TIMELINE_TEXT_LANE_BACKGROUND)
-        assertEquals(Color(0xFF0D1727), TIMELINE_AUDIO_LANE_BACKGROUND)
-        assertEquals(Color(0xFF43E6DC), TIMELINE_SELECTED_TRIM_COLOR)
+        assertEquals(Color(0xFF16161C), TIMELINE_RULER_BACKGROUND)
+        assertEquals(Color(0xFFE8E8EC), TIMELINE_RULER_LABEL_COLOR)
+        assertEquals(Color(0xFF101014), TIMELINE_CANVAS_BACKGROUND)
+        assertEquals(Color(0xFF1A1626), TIMELINE_TEXT_LANE_BACKGROUND)
+        assertEquals(Color(0xFF0C2422), TIMELINE_AUDIO_LANE_BACKGROUND)
+        assertEquals(Color(0xFFFFFFFF), TIMELINE_SELECTED_TRIM_COLOR)
         assertTrue("dark ruler must not regress to the legacy white surface", TIMELINE_RULER_BACKGROUND != Color.White)
     }
 
@@ -199,9 +199,9 @@ class TimelineWorkspaceLayoutTest {
         )
 
         // Reference layout: + slim Add audio/text/overlay rows.
-        assertEquals(204.dp, compactTimelineHeight(empty))
-        assertEquals(204.dp, compactTimelineHeight(singleMain))
-        assertEquals(218.dp, compactTimelineHeight(mainAndOverlay))
+        assertEquals(216.dp, compactTimelineHeight(empty))
+        assertEquals(216.dp, compactTimelineHeight(singleMain))
+        assertEquals(230.dp, compactTimelineHeight(mainAndOverlay))
     }
 
     @Test

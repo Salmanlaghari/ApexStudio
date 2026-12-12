@@ -43,13 +43,13 @@ class RestoreHistoricalTimelineTest {
         assertEquals(44, OVERLAY_LAYER_HEIGHT_DP)
         assertEquals(36, OVERLAY_FILMSTRIP_HEIGHT_DP)
         assertEquals(36, OVERLAY_CLIP_HEIGHT_DP)
-        assertEquals(38, AUDIO_LANE_ROW_HEIGHT_DP)
-        assertEquals(32, AUDIO_TRACK_ITEM_HEIGHT_DP)
+        assertEquals(46, AUDIO_LANE_ROW_HEIGHT_DP)
+        assertEquals(40, AUDIO_TRACK_ITEM_HEIGHT_DP)
         assertEquals(30, TEXT_LANE_ROW_HEIGHT_DP)
         assertEquals(30, STICKER_LANE_ROW_HEIGHT_DP)
         assertEquals(30, FX_LANE_HEIGHT_DP)
         assertEquals(4, TIMELINE_LANE_GAP_DP)
-        assertEquals(64.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
+        assertEquals(76.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
         assertEquals(0.dp, mainVideoLaneHeight(720f, hasMainVideo = false))
 
         val empty = EditorState()
@@ -68,8 +68,8 @@ class RestoreHistoricalTimelineTest {
         // slim Add audio/text/overlay rows (26+4 each) + 4 top gap:
         // 82+94=176. With an overlay the overlay row expands into its
         // 40dp lane and audio/text rows remain: 82+4+60+40=186.
-        assertEquals(204.dp, compactTimelineHeight(empty))
-        assertEquals(204.dp, compactTimelineHeight(main))
-        assertEquals(218.dp, compactTimelineHeight(withOverlay))
+        assertEquals(216.dp, compactTimelineHeight(empty))
+        assertEquals(216.dp, compactTimelineHeight(main))
+        assertEquals(230.dp, compactTimelineHeight(withOverlay))
     }
 }

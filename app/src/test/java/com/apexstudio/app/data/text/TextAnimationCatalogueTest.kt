@@ -145,7 +145,7 @@ class TextAnimationCatalogueTest {
     fun wordRangesUrduWithSpaces() {
         val text = "محبت ہمیشہ زندہ رہتی ہے"
         val ranges = TextStaggerMath.wordRanges(text)
-        assertEquals(4, ranges.size)
+        assertEquals(5, ranges.size)
         assertEquals(0, ranges[0].first)
         for (range in ranges) {
             val word = text.substring(range.first, range.last + 1)

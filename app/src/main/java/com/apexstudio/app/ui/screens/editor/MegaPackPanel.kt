@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -585,7 +587,29 @@ private fun MegaPresetTile(
             .clickable { onClick() }
             .padding(8.dp)
     ) {
-        MegaTileVisual(preset, thumbSample)
+        Box {
+            MegaTileVisual(preset, thumbSample)
+            if (result?.second == true) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(26.dp)
+                        .background(Color(0xFF22C55E), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = "✓", color = Color.White)
+                }
+            } else if (isPreviewing) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(26.dp)
+                        .border(2.dp, Color(0xFF00E5FF), CircleShape)
+                )
+            }
+        }
         if (isPreviewing) {
             Spacer(Modifier.height(4.dp))
             Text(

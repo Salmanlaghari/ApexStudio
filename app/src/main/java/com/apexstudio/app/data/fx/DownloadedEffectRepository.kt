@@ -229,6 +229,7 @@ object DownloadedEffectRepository {
         "MIRROR" -> a in 1f..24f && b in -6.2832f..6.2832f && c in 0f..1f
         "GLITCH" -> a in 1f..32f && b in 0f..0.05f && c in 0f..1f
         "STREAK" -> a in -6.2832f..6.2832f && b in 0f..2f && c in 0f..2f
+        "PARTICLE" -> a in 1f..24f && b in 0.01f..0.5f && c in 0f..1.5f
         else -> false
     }
 

@@ -8,7 +8,7 @@ package com.apexstudio.app.data.fx
  */
 internal object ModernFxShaders {
     private enum class Family {
-        PRISM, SPLIT_TONE, RIPPLE, MOSAIC, CRT, HALATION, INK, MIRROR, GLITCH, STREAK
+        PRISM, SPLIT_TONE, RIPPLE, MOSAIC, CRT, HALATION, INK, MIRROR, GLITCH, STREAK, PARTICLE
     }
 
     private data class Profile(
@@ -79,7 +79,15 @@ internal object ModernFxShaders {
         Profile(FxPreset.CREATOR_STREAK_RUSH, Family.STREAK, "0.62", "0.48", "0.72", "1.00, 0.28, 0.12"),
         Profile(FxPreset.CREATOR_STREAK_DREAM, Family.STREAK, "1.26", "0.61", "0.80", "0.72, 0.44, 1.00"),
         Profile(FxPreset.CREATOR_STREAK_SOLAR, Family.STREAK, "1.90", "0.74", "0.88", "1.00, 0.74, 0.20"),
-        Profile(FxPreset.CREATOR_STREAK_TWILIGHT, Family.STREAK, "2.54", "0.87", "0.96", "0.28, 0.88, 0.72")
+        Profile(FxPreset.CREATOR_STREAK_TWILIGHT, Family.STREAK, "2.54", "0.87", "0.96", "0.28, 0.88, 0.72"),
+        Profile(FxPreset.PARTICLE_GOLD_DUST, Family.PARTICLE, "10.0", "0.12", "0.85", "1.0, 0.78, 0.35"),
+        Profile(FxPreset.PARTICLE_SNOW, Family.PARTICLE, "12.0", "0.10", "0.90", "0.92, 0.96, 1.0"),
+        Profile(FxPreset.PARTICLE_EMBER, Family.PARTICLE, "9.0", "0.11", "1.0", "1.0, 0.45, 0.15"),
+        Profile(FxPreset.PARTICLE_CONFETTI, Family.PARTICLE, "8.0", "0.16", "0.95", "0.95, 0.55, 0.85"),
+        Profile(FxPreset.PARTICLE_STARS, Family.PARTICLE, "14.0", "0.07", "0.80", "0.85, 0.88, 1.0"),
+        Profile(FxPreset.PARTICLE_BUBBLES, Family.PARTICLE, "7.0", "0.22", "0.55", "0.65, 0.85, 1.0"),
+        Profile(FxPreset.PARTICLE_MAGIC, Family.PARTICLE, "11.0", "0.13", "0.95", "0.75, 0.65, 1.0"),
+        Profile(FxPreset.PARTICLE_FIREFLIES, Family.PARTICLE, "6.0", "0.18", "1.0", "0.65, 1.0, 0.45")
     ).associateBy { it.preset }
 
     fun shaderFor(preset: FxPreset): String? = profiles[preset]?.let(::buildShader)
@@ -242,6 +250,41 @@ internal object ModernFxShaders {
                 float offset = (noise - 0.5) * P_B * gate;
                 vec3 shifted = texture2D(uTexSampler, clamp(uv + vec2(offset, 0.0), 0.001, 0.999)).rgb;
                 vec3 effected = shifted + P_TINT * gate * P_C * 0.32;
+            """
+            Family.PARTICLE -> """
+                vec2 pfxSafeTexel = max(uTexel, vec2(0.00001));
+                float pfxAspect = clamp(pfxSafeTexel.y / max(pfxSafeTexel.x, 0.00001), 0.2, 5.0);
+                float pfxDensity = clamp(P_A, 1.0, 24.0);
+                float pfxSize = clamp(P_B, 0.001, 0.5);
+                float pfxBrightness = clamp(P_C, 0.0, 1.5);
+                vec2 pfxGridUv = vTextureCoord * pfxDensity;
+                vec2 pfxCellId = floor(pfxGridUv);
+                float pfxAccum = 0.0;
+                for (int pfxJ = 0; pfxJ < 3; pfxJ++) {
+                    for (int pfxI = 0; pfxI < 3; pfxI++) {
+                        vec2 pfxCell = pfxCellId + vec2(float(pfxI) - 1.0, float(pfxJ) - 1.0);
+                        vec2 pfxHash1 = vec2(
+                            fract(sin(dot(pfxCell, vec2(127.1, 311.7))) * 43758.5453123),
+                            fract(sin(dot(pfxCell, vec2(269.5, 183.3))) * 43758.5453123));
+                        vec2 pfxHash2 = vec2(
+                            fract(sin(dot(pfxCell, vec2(113.5, 271.9))) * 43758.5453123),
+                            fract(sin(dot(pfxCell, vec2(193.3, 97.7))) * 43758.5453123));
+                        float pfxRiseSpeed = 0.020 + 0.035 * pfxHash2.x;
+                        float pfxPy = fract(pfxHash1.y - PHASE * pfxRiseSpeed);
+                        float pfxSway = sin(PHASE * (0.6 + 1.2 * pfxHash2.y) + pfxHash1.x * 39.0) * 0.08;
+                        vec2 pfxPosInCell = vec2(0.20 + 0.60 * pfxHash1.x + pfxSway, pfxPy);
+                        vec2 pfxParticlePos = pfxCell + pfxPosInCell;
+                        vec2 pfxDelta = pfxGridUv - pfxParticlePos;
+                        pfxDelta.x *= pfxAspect;
+                        float pfxDist = length(pfxDelta);
+                        float pfxCore = 1.0 - smoothstep(0.0, pfxSize, pfxDist);
+                        float pfxHalo = 1.0 - smoothstep(0.0, pfxSize * 2.5, pfxDist);
+                        float pfxFade = smoothstep(0.0, 0.20, pfxPy) * (1.0 - smoothstep(0.80, 1.0, pfxPy));
+                        float pfxTwinkle = 0.65 + 0.35 * sin(PHASE * (1.0 + 2.0 * pfxHash2.y) + pfxHash1.x * 40.0);
+                        pfxAccum += ((pfxCore * 0.80 + pfxHalo * pfxHalo * 0.30) * pfxTwinkle * pfxFade);
+                    }
+                }
+                vec3 effected = clamp(base.rgb + P_TINT * pfxAccum * pfxBrightness, 0.0, 1.0);
             """
             Family.STREAK -> """
                 vec2 uv = vTextureCoord - 0.5;

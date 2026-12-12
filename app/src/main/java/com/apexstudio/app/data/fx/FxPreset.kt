@@ -172,7 +172,15 @@ enum class FxPreset(
     CREATOR_STREAK_RUSH("creator_streak_rush", "Rush Streak", "Creator Pack", true, 1.3f),
     CREATOR_STREAK_DREAM("creator_streak_dream", "Dream Streak", "Creator Pack", true, 0.6f),
     CREATOR_STREAK_SOLAR("creator_streak_solar", "Solar Streak", "Creator Pack", true, 1.1f),
-    CREATOR_STREAK_TWILIGHT("creator_streak_twilight", "Twilight Streak", "Creator Pack", true, 0.9f);
+    CREATOR_STREAK_TWILIGHT("creator_streak_twilight", "Twilight Streak", "Creator Pack", true, 0.9f),
+    PARTICLE_GOLD_DUST("gold_dust", "Gold Dust", "Particles", true, 0.7f),
+    PARTICLE_SNOW("snow_sparkle", "Snow Sparkle", "Particles", true, 0.6f),
+    PARTICLE_EMBER("ember_rise", "Ember Rise", "Particles", true, 0.9f),
+    PARTICLE_CONFETTI("confetti_pop", "Confetti", "Particles", true, 1.0f),
+    PARTICLE_STARS("star_field", "Star Field", "Particles", true, 0.5f),
+    PARTICLE_BUBBLES("bubbles", "Bubbles", "Particles", true, 0.7f),
+    PARTICLE_MAGIC("magic_dust", "Magic Dust", "Particles", true, 0.8f),
+    PARTICLE_FIREFLIES("fireflies", "Fireflies", "Particles", true, 0.6f);
 
     companion object {
         fun byId(id: String?): FxPreset? = values().firstOrNull { it.id == id }
@@ -190,6 +198,7 @@ enum class FxPreset(
             "Blur & Motion",
             "Stylize & Art",
             "Creator Pack",
+            "Particles",
             "Downloaded"
         )
     }

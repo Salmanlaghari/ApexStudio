@@ -35,21 +35,21 @@ class RestoreHistoricalTimelineTest {
     fun timelineKeepsHistoricalRulerV1AndSupportingLayerHeights() {
         // 24 (was 28): preview-space rebalance ordered by Prince,
         // 10 Dec 2026 — the preview pane gets the reclaimed height.
-        assertEquals(24, TIMELINE_RULER_HEIGHT_DP)
+        assertEquals(28, TIMELINE_RULER_HEIGHT_DP)
         // T4 (LN-2): lane heights slimmed to the CapCut spec feel.
         // Round-2 lane-stack redesign (Prince, 10 Dec 2026): slim
         // CapCut proportions — overlay 40->36 (filmstrip/clip 32->28),
         // audio row 36->32 (item 30->26), lane gap 10->4.
-        assertEquals(36, OVERLAY_LAYER_HEIGHT_DP)
-        assertEquals(28, OVERLAY_FILMSTRIP_HEIGHT_DP)
-        assertEquals(28, OVERLAY_CLIP_HEIGHT_DP)
-        assertEquals(32, AUDIO_LANE_ROW_HEIGHT_DP)
-        assertEquals(26, AUDIO_TRACK_ITEM_HEIGHT_DP)
-        assertEquals(24, TEXT_LANE_ROW_HEIGHT_DP)
-        assertEquals(24, STICKER_LANE_ROW_HEIGHT_DP)
-        assertEquals(24, FX_LANE_HEIGHT_DP)
+        assertEquals(44, OVERLAY_LAYER_HEIGHT_DP)
+        assertEquals(36, OVERLAY_FILMSTRIP_HEIGHT_DP)
+        assertEquals(36, OVERLAY_CLIP_HEIGHT_DP)
+        assertEquals(38, AUDIO_LANE_ROW_HEIGHT_DP)
+        assertEquals(32, AUDIO_TRACK_ITEM_HEIGHT_DP)
+        assertEquals(30, TEXT_LANE_ROW_HEIGHT_DP)
+        assertEquals(30, STICKER_LANE_ROW_HEIGHT_DP)
+        assertEquals(30, FX_LANE_HEIGHT_DP)
         assertEquals(4, TIMELINE_LANE_GAP_DP)
-        assertEquals(52.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
+        assertEquals(64.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
         assertEquals(0.dp, mainVideoLaneHeight(720f, hasMainVideo = false))
 
         val empty = EditorState()

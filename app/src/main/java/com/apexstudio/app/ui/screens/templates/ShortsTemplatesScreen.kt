@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.template.ShortsMusicRepository
 import com.apexstudio.app.data.template.ShortsTemplate
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
+import com.apexstudio.app.data.template.TemplateEngine
 import com.apexstudio.app.ui.screens.editor.rememberTextFontFamily
 import com.apexstudio.app.ui.theme.ApexPalette
 import java.util.Locale
@@ -65,7 +66,8 @@ import java.util.Locale
 @Composable
 fun ShortsTemplatesScreen(
     onBack: () -> Unit,
-    onUseTemplate: (String) -> Unit
+    onUseTemplate: (String) -> Unit,
+    onUseSlotTemplate: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -114,8 +116,8 @@ fun ShortsTemplatesScreen(
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Shorts templates", color = ApexPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("10 editable video starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                        Text("Templates", color = ApexPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text("4 timing templates + 10 Shorts starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
@@ -154,6 +156,34 @@ fun ShortsTemplatesScreen(
                 }
             }
 
+            item(key = "slot-templates-header") {
+                Column(modifier = Modifier.padding(top = 4.dp)) {
+                    Text("Timing templates — apni clips lagao", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Template chuno, apni clips/photos do — timing, layers aur animation khud lag jayegi.", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                }
+            }
+            items(TemplateEngine.templates.chunked(2), key = { row -> "slot-row-${row.first().id}" }) { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { template ->
+                        Column(
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                                .background(ApexPalette.BgElevated)
+                                .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp)).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(template.name, color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(TemplateEngine.plainSummary(template), color = ApexPalette.TextSecondary, fontSize = 11.sp, lineHeight = 14.sp)
+                            Button(onClick = { onUseSlotTemplate(template.id) }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Use template", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    if (row.size < 2) Spacer(Modifier.weight(1f))
+                }
+            }
+            item(key = "shorts-header-2") {
+                Text("Shorts templates", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            }
             items(templateRows, key = { row -> "shorts-row-${row.first().id}" }) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     row.forEach { template ->

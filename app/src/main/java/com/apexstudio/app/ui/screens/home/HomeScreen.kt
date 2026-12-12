@@ -57,6 +57,8 @@ import com.apexstudio.app.data.template.ShortsMusicProgress
 import com.apexstudio.app.data.template.ShortsMusicRepository
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
 import com.apexstudio.app.data.template.ShortsTemplateProjectFactory
+import com.apexstudio.app.data.template.TemplateEngine
+import com.apexstudio.app.data.template.TemplateSlotMedia
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
@@ -78,6 +80,8 @@ fun HomeScreen(
     onOpenEditorTool: (projectId: String, entryWorkspace: String) -> Unit = { id, _ -> onProjectOpen(id) },
     shortsTemplateRequestId: String? = null,
     onShortsTemplateRequestConsumed: () -> Unit = {},
+    slotTemplateRequestId: String? = null,
+    onSlotTemplateRequestConsumed: () -> Unit = {},
     onOpenShortsTemplates: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenProjects: () -> Unit = {},
@@ -113,6 +117,7 @@ fun HomeScreen(
     val communityCreatePendingNow by androidx.compose.runtime.rememberUpdatedState(communityCreatePending)
     val onCommunityCreateSettledNow by androidx.compose.runtime.rememberUpdatedState(onCommunityCreateSettled)
     var activeShortsTemplateId by remember { mutableStateOf<String?>(null) }
+    var activeSlotTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsVideo by remember { mutableStateOf<MediaMetadata?>(null) }
     var isApplyingShortsTemplate by remember { mutableStateOf(false) }
@@ -244,6 +249,10 @@ fun HomeScreen(
             activeShortsTemplateId = null
             onShortsTemplateRequestConsumed()
         }
+        if (activeSlotTemplateId != null) {
+            activeSlotTemplateId = null
+            onSlotTemplateRequestConsumed()
+        }
     })
 
     fun applyShortsTemplateToVideo(templateId: String, metadata: MediaMetadata) {
@@ -324,6 +333,69 @@ fun HomeScreen(
         }
     }
 
+    fun applySlotTemplate(templateId: String, metadataList: List<MediaMetadata>) {
+        val template = TemplateEngine.templates.firstOrNull { it.id == templateId } ?: return
+        scope.launch {
+            try {
+                val media = withContext(Dispatchers.IO) {
+                    metadataList.filter { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }.take(template.slots.size).map { meta ->
+                        val durable = persistPickedMediaToAppStorage(context, meta.uri, meta.name)
+                        TemplateSlotMedia(
+                            uri = durable,
+                            name = meta.name,
+                            durationMs = meta.durationMs,
+                            isImage = meta.type == ClipType.IMAGE,
+                            aspect = if (meta.height > 0) {
+                                val raw = meta.width.toFloat() / meta.height.toFloat()
+                                if (meta.rotationDegrees % 180 != 0) 1f / raw else raw
+                            } else template.aspectRatio
+                        )
+                    }
+                }
+                if (media.isEmpty()) return@launch
+                val blackUri = withContext(Dispatchers.IO) {
+                    val dir = java.io.File(context.filesDir, "template-backgrounds").apply { mkdirs() }
+                    val file = java.io.File(dir, "black.png")
+                    run { // regenerate always: cheap, never reuse a truncated file
+                        val bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+                        bmp.eraseColor(android.graphics.Color.BLACK)
+                        file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                        bmp.recycle()
+                    }
+                    android.net.Uri.fromFile(file).toString()
+                }
+                val clips = TemplateEngine.buildClips(template, media, blackUri)
+                val project = repo.createProject(
+                    name = template.name,
+                    clips = clips,
+                    videoAspectRatio = template.aspectRatio
+                ).copy(durationMs = template.totalDurationMs)
+                withContext(Dispatchers.IO) { projectRepo.saveProject(project) }
+                CrashMarker.mark(context, "HomeScreen: opening slot template ${project.id}")
+                onProjectOpen(project.id)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                shortsApplyError = error.localizedMessage ?: "Template nahi lag saka, dobara try karo."
+                shortsApplyCanRetry = false
+            }
+        }
+    }
+
+    LaunchedEffect(slotTemplateRequestId) {
+        val requestedId = slotTemplateRequestId ?: return@LaunchedEffect
+        if (TemplateEngine.templates.none { it.id == requestedId }) {
+            shortsApplyError = "Ye template ab available nahi."
+            shortsApplyCanRetry = false
+        } else {
+            activeSlotTemplateId = requestedId
+            mediaPicker.pickMultipleMedia.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+            )
+        }
+        onSlotTemplateRequestConsumed()
+    }
+
     LaunchedEffect(shortsTemplateRequestId) {
         val requestedId = shortsTemplateRequestId ?: return@LaunchedEffect
         if (ShortsTemplateCatalog.byId(requestedId) == null) {
@@ -350,11 +422,22 @@ fun HomeScreen(
                     activeShortsTemplateId = null
                     onShortsTemplateRequestConsumed()
                 }
+                if (activeSlotTemplateId != null) {
+                    activeSlotTemplateId = null
+                    onSlotTemplateRequestConsumed()
+                }
             } else if (com.apexstudio.app.data.picker.shouldHandlePickedBatch(
                     batch, lastHandledPickGeneration
                 )
             ) {
                 lastHandledPickGeneration = batch.generation
+                val requestedSlotTemplateId = activeSlotTemplateId
+                if (requestedSlotTemplateId != null) {
+                    activeSlotTemplateId = null
+                    onSlotTemplateRequestConsumed()
+                    applySlotTemplate(requestedSlotTemplateId, metadataList)
+                    return@collect
+                }
                 val requestedTemplateId = activeShortsTemplateId
                 if (requestedTemplateId != null) {
                     activeShortsTemplateId = null

@@ -1,0 +1,429 @@
+package com.apexstudio.app.data.template
+
+import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.Keyframe
+import com.apexstudio.app.domain.model.KeyframeTrack
+import com.apexstudio.app.domain.model.MaskKeyframe
+import com.apexstudio.app.domain.model.MaskShape
+import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.SpeedPoint
+import com.apexstudio.app.domain.model.TextOverlay
+import com.apexstudio.app.domain.model.VideoFitMode
+import com.apexstudio.app.domain.model.VideoMask
+
+data class TemplateSlotMedia(
+    val uri: String,
+    val name: String,
+    val durationMs: Long,
+    val isImage: Boolean,
+    val aspect: Float
+)
+
+enum class TemplateTilePosition(
+    val centerX: Float,
+    val centerY: Float,
+    val scale: Float
+) {
+    FULL(centerX = 0.5f, centerY = 0.5f, scale = 0.9f),
+    TOP_LEFT(centerX = 0.25f, centerY = 0.25f, scale = 0.5f),
+    TOP_RIGHT(centerX = 0.75f, centerY = 0.25f, scale = 0.5f),
+    BOTTOM_RIGHT(centerX = 0.75f, centerY = 0.75f, scale = 0.5f),
+    BOTTOM_LEFT(centerX = 0.25f, centerY = 0.75f, scale = 0.5f),
+    LEFT_HALF(centerX = 0.25f, centerY = 0.5f, scale = 0.5f),
+    RIGHT_HALF(centerX = 0.75f, centerY = 0.5f, scale = 0.5f),
+    TOP_HALF(centerX = 0.5f, centerY = 0.25f, scale = 0.5f),
+    BOTTOM_HALF(centerX = 0.5f, centerY = 0.75f, scale = 0.5f),
+    CENTRE(centerX = 0.5f, centerY = 0.5f, scale = 0.6f)
+}
+
+data class TemplateSlot(
+    val startMs: Long,
+    val durationMs: Long,
+    val position: TemplateTilePosition,
+    val revealMs: Long = 500,
+    val speedEase: Boolean = true,
+    val fadeOutAtEndMs: Long = 0
+)
+
+data class TemplateTextSpec(
+    val text: String,
+    val x: Float,
+    val y: Float,
+    val sizeScale: Float,
+    val startMs: Long,
+    val endMs: Long,
+    val letterSpacingEm: Float = 0f
+)
+
+data class SlotTemplate(
+    val id: String,
+    val name: String,
+    val plainDescription: String,
+    val aspectRatio: Float,
+    val beatMs: Long = 500,
+    val slots: List<TemplateSlot>,
+    val texts: List<TemplateTextSpec>,
+    val totalDurationMs: Long,
+    val slotsNeededText: String
+)
+
+object TemplateEngine {
+
+    fun snapToBeat(ms: Long, beatMs: Long = 500): Long {
+        if (ms <= 0L) return 0L
+        if (beatMs <= 0L) return ms
+        return ((ms + beatMs / 2L) / beatMs) * beatMs
+    }
+
+    val templates: List<SlotTemplate> = listOf(
+        SlotTemplate(
+            id = "travel_cinematic",
+            name = "Travel Cinematic",
+            plainDescription = "A big opening clip, then four corner tiles appear one by one, then a big closing clip.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = listOf(
+                TemplateSlot(startMs = 0, durationMs = 2000, position = TemplateTilePosition.FULL),
+                TemplateSlot(
+                    startMs = 2000,
+                    durationMs = 4500,
+                    position = TemplateTilePosition.TOP_LEFT,
+                    fadeOutAtEndMs = 500
+                ),
+                TemplateSlot(
+                    startMs = 2500,
+                    durationMs = 4000,
+                    position = TemplateTilePosition.TOP_RIGHT,
+                    fadeOutAtEndMs = 500
+                ),
+                TemplateSlot(
+                    startMs = 3000,
+                    durationMs = 3500,
+                    position = TemplateTilePosition.BOTTOM_RIGHT,
+                    fadeOutAtEndMs = 500
+                ),
+                TemplateSlot(
+                    startMs = 3500,
+                    durationMs = 3000,
+                    position = TemplateTilePosition.BOTTOM_LEFT,
+                    fadeOutAtEndMs = 500
+                ),
+                TemplateSlot(startMs = 6000, durationMs = 2000, position = TemplateTilePosition.FULL)
+            ),
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "TRAVEL",
+                    x = 0.18f,
+                    y = 0.12f,
+                    sizeScale = 0.55f,
+                    startMs = 2000,
+                    endMs = 6500
+                ),
+                TemplateTextSpec(
+                    text = "CINEMATIC",
+                    x = 0.82f,
+                    y = 0.88f,
+                    sizeScale = 0.55f,
+                    startMs = 2000,
+                    endMs = 6500
+                ),
+                TemplateTextSpec(
+                    text = "MY JOURNEY",
+                    x = 0.5f,
+                    y = 0.5f,
+                    sizeScale = 1.3f,
+                    startMs = 500,
+                    endMs = 2000,
+                    letterSpacingEm = 0.3f
+                )
+            ),
+            totalDurationMs = 8000,
+            slotsNeededText = "Needs 6 clips or photos · 8 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "beat_montage",
+            name = "Beat Montage",
+            plainDescription = "Eight full-screen clips, one after another on the beat.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = listOf(
+                TemplateSlot(startMs = 0, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                TemplateSlot(startMs = 500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                TemplateSlot(startMs = 1000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                TemplateSlot(startMs = 1500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                TemplateSlot(startMs = 2000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                TemplateSlot(startMs = 2500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                TemplateSlot(startMs = 3000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                TemplateSlot(startMs = 3500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150)
+            ),
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "BEAT",
+                    x = 0.5f,
+                    y = 0.5f,
+                    sizeScale = 1.3f,
+                    startMs = 0,
+                    endMs = 1000,
+                    letterSpacingEm = 0.2f
+                )
+            ),
+            totalDurationMs = 4000,
+            slotsNeededText = "Needs 8 clips or photos · 4 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "quadrant_collage",
+            name = "Four Corners",
+            plainDescription = "Four clips in the four corners, appearing one after another.",
+            aspectRatio = 1f,
+            beatMs = 500,
+            slots = listOf(
+                TemplateSlot(
+                    startMs = 0,
+                    durationMs = 5000,
+                    position = TemplateTilePosition.TOP_LEFT,
+                    fadeOutAtEndMs = 500
+                ),
+                TemplateSlot(
+                    startMs = 500,
+                    durationMs = 4500,
+                    position = TemplateTilePosition.TOP_RIGHT,
+                    fadeOutAtEndMs = 500
+                ),
+                TemplateSlot(
+                    startMs = 1000,
+                    durationMs = 4000,
+                    position = TemplateTilePosition.BOTTOM_RIGHT,
+                    fadeOutAtEndMs = 500
+                ),
+                TemplateSlot(
+                    startMs = 1500,
+                    durationMs = 3500,
+                    position = TemplateTilePosition.BOTTOM_LEFT,
+                    fadeOutAtEndMs = 500
+                )
+            ),
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "FOUR MOMENTS",
+                    x = 0.5f,
+                    y = 0.5f,
+                    sizeScale = 1.3f,
+                    startMs = 2000,
+                    endMs = 4500,
+                    letterSpacingEm = 0.15f
+                )
+            ),
+            totalDurationMs = 5000,
+            slotsNeededText = "Needs 4 clips or photos · 5 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "slice_intro",
+            name = "Slice Intro",
+            plainDescription = "A full-screen opening, then two side-by-side clips.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = listOf(
+                TemplateSlot(startMs = 0, durationMs = 1500, position = TemplateTilePosition.FULL),
+                TemplateSlot(startMs = 1500, durationMs = 2000, position = TemplateTilePosition.LEFT_HALF),
+                TemplateSlot(startMs = 2000, durationMs = 1500, position = TemplateTilePosition.RIGHT_HALF)
+            ),
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "WATCH THIS",
+                    x = 0.5f,
+                    y = 0.5f,
+                    sizeScale = 1.3f,
+                    startMs = 300,
+                    endMs = 1500,
+                    letterSpacingEm = 0.2f
+                )
+            ),
+            totalDurationMs = 3500,
+            slotsNeededText = "Needs 3 clips or photos · 4 seconds · timing applied for you"
+        )
+    )
+
+    fun requiredMediaCount(template: SlotTemplate): Int = template.slots.size
+
+    fun plainSummary(template: SlotTemplate): String {
+        val seconds = template.totalDurationMs / 1000f
+        val label = if (seconds % 1f == 0f) seconds.toInt().toString() else seconds.toString()
+        return "Needs ${template.slots.size} clips or photos · $label seconds · timing applied for you"
+    }
+
+    fun buildClips(
+        template: SlotTemplate,
+        media: List<TemplateSlotMedia>,
+        blackBackgroundUri: String
+    ): List<MediaClip> {
+        require(media.isNotEmpty()) { "At least one media item is required" }
+
+        val texts: List<TextOverlay> = template.texts.mapIndexed { index, spec ->
+            TextOverlay(
+                id = template.id + "-text-" + index,
+                text = spec.text,
+                x = spec.x,
+                y = spec.y,
+                sizeScale = spec.sizeScale,
+                colorArgb = 0xFFFFFFFFL,
+                bgArgb = null,
+                shadowColorArgb = 0xFF000000L,
+                fontFamily = "sans",
+                isBold = true,
+                startMs = spec.startMs,
+                endMs = spec.endMs,
+                animationType = "FADE_IN",
+                animationDurationMs = 500,
+                outroAnimationType = "FADE_OUT",
+                outroAnimationDurationMs = 500,
+                letterSpacingEm = spec.letterSpacingEm,
+                projectTextLayerId = template.id + "-text-" + index,
+                rangeEndExclusive = true
+            )
+        }
+
+        val backgroundClip = MediaClip(
+            id = template.id + "-bg",
+            name = "Template background",
+            uri = blackBackgroundUri,
+            durationMs = template.totalDurationMs,
+            trimStartMs = 0,
+            trimEndMs = template.totalDurationMs,
+            thumbnail = null,
+            trackIndex = 0,
+            type = ClipType.IMAGE,
+            timelineOffsetMs = 0,
+            textOverlays = texts,
+            videoFitMode = VideoFitMode.COVER
+        )
+
+        val slotClips: List<MediaClip> = template.slots.mapIndexed { index, slot ->
+            val item = media[index % media.size]
+            val slotDurationMs = snapToBeat(slot.durationMs, template.beatMs).coerceAtLeast(slot.durationMs)
+
+            // If the source is shorter than the slot, trimEndMs is still the full slot
+            // duration (durationMs is raised to at least the slot duration) so the tile
+            // stays in place for the whole slot; the last frame effectively holds.
+            val clipDurationMs = if (item.durationMs > 0L) {
+                maxOf(item.durationMs, slotDurationMs)
+            } else {
+                slotDurationMs
+            }
+
+            val maskKeyframes: List<MaskKeyframe> = listOf(
+                MaskKeyframe(
+                    id = template.id + "-slot-" + index + "-mask-0",
+                    timeMs = 0,
+                    centerX = 0f,
+                    centerY = 0.5f,
+                    sizeX = 1f,
+                    sizeY = 1f,
+                    rotationDeg = 0f,
+                    feather = 0.25f,
+                    opacity = 1f,
+                    invert = false
+                ),
+                MaskKeyframe(
+                    id = template.id + "-slot-" + index + "-mask-1",
+                    timeMs = slot.revealMs,
+                    centerX = 1f,
+                    centerY = 0.5f,
+                    sizeX = 0.6f,
+                    sizeY = 1f,
+                    rotationDeg = 0f,
+                    feather = 0f,
+                    opacity = 1f,
+                    invert = false
+                )
+            )
+
+            val mask = VideoMask(
+                shape = MaskShape.LINEAR,
+                centerX = 0f,
+                centerY = 0.5f,
+                sizeX = 1f,
+                sizeY = 1f,
+                feather = 0.25f,
+                invert = false,
+                opacity = 1f,
+                enabled = true,
+                rotationDeg = 0f,
+                maskKeyframes = maskKeyframes
+            )
+
+            val speedPoints: List<SpeedPoint> = if (slot.speedEase && !item.isImage) {
+                listOf(
+                    SpeedPoint(timeFraction = 0f, speed = 1.6f),
+                    SpeedPoint(timeFraction = 0.25f, speed = 1f),
+                    SpeedPoint(timeFraction = 0.75f, speed = 1f),
+                    SpeedPoint(timeFraction = 1f, speed = 0.7f)
+                )
+            } else {
+                emptyList()
+            }
+
+            // Diagonal entry: tile slides in from top-left while the
+            // wipe reveals it (mask shader ignores rotation, so the
+            // diagonal motion comes from the transform track).
+            val revealKeyframes: List<Keyframe> = listOf(
+                Keyframe(id = template.id + "-slot-" + index + "-in-0", timeMs = 0, translateX = -0.08f, translateY = -0.08f, scale = 1f, rotationDeg = 0f, opacity = 1f),
+                Keyframe(id = template.id + "-slot-" + index + "-in-1", timeMs = slot.revealMs, translateX = 0f, translateY = 0f, scale = 1f, rotationDeg = 0f, opacity = 1f)
+            )
+            val fadeKeyframes: List<Keyframe> = if (slot.fadeOutAtEndMs > 0L) {
+                val fadeStartMs = (slotDurationMs - slot.fadeOutAtEndMs).coerceAtLeast(0L)
+                listOf(
+                    Keyframe(
+                        id = template.id + "-slot-" + index + "-fade-0",
+                        timeMs = fadeStartMs,
+                        translateX = 0f,
+                        translateY = 0f,
+                        scale = 1f,
+                        rotationDeg = 0f,
+                        opacity = 1f
+                    ),
+                    Keyframe(
+                        id = template.id + "-slot-" + index + "-fade-1",
+                        timeMs = slotDurationMs,
+                        translateX = 0f,
+                        translateY = 0f,
+                        scale = 1f,
+                        rotationDeg = 0f,
+                        opacity = 0f
+                    )
+                )
+            } else {
+                emptyList()
+            }
+            val keyframes: List<Keyframe> = (revealKeyframes + fadeKeyframes).sortedBy { it.timeMs }
+
+            MediaClip(
+                id = template.id + "-slot-" + index,
+                name = item.name,
+                uri = item.uri,
+                durationMs = clipDurationMs,
+                trimStartMs = 0,
+                trimEndMs = if (!item.isImage && item.durationMs in 1 until slotDurationMs) item.durationMs else slotDurationMs,
+                thumbnail = null,
+                trackIndex = minOf(index + 1, 9),
+                type = ClipType.OVERLAY,
+                timelineOffsetMs = snapToBeat(slot.startMs, template.beatMs),
+                speedMultiplier = 1f,
+                speedPoints = speedPoints,
+                textOverlays = emptyList(),
+                pipX = slot.position.centerX,
+                pipY = slot.position.centerY,
+                pipScale = slot.position.scale,
+                pipRotationDeg = 0f,
+                pipOpacity = 1f,
+                overlayAspect = item.aspect.coerceIn(minimumValue = 0.2f, maximumValue = 5f),
+                overlayVolume = 0f,
+                mask = mask,
+                keyframes = KeyframeTrack(keyframes = keyframes),
+                clipAnimation = null,
+                videoFitMode = VideoFitMode.FIT
+            )
+        }
+
+        return listOf(backgroundClip) + slotClips
+    }
+}

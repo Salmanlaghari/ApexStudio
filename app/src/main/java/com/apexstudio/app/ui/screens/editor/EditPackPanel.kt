@@ -99,6 +99,7 @@ fun EditPackPanel(
     onOpenTimeActions: () -> Unit = {},
     freezeInProgress: Boolean = false,
     freezeMessage: String? = null,
+    onProTool: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -307,6 +308,8 @@ fun EditPackPanel(
                     modifier = Modifier.padding(16.dp)
                 )
             }
+            Spacer(Modifier.height(12.dp))
+            ProToolsHubPanel(onTool = onProTool, onClose = onClose, modifier = Modifier.fillMaxWidth().height(360.dp))
         }
     }
 }

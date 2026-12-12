@@ -762,7 +762,14 @@ data class TextOverlay(
     val bubbleColorArgb: Long? = null,
     val bubbleOutlineArgb: Long? = null,
     // Tail direction id (TextBubble.Tail): bottom_left etc.
-    val bubbleTail: String = "bottom_left"
+    val bubbleTail: String = "bottom_left",
+    // Text Wave (snake letters): per-character vertical wave, same
+    // math in preview and export. Defaults = off, old JSONs fine.
+    val waveEnabled: Boolean = false,
+    val waveAmplitudePx: Float = 14f,
+    val waveFrequency: Float = 1.2f,
+    val wavePhase: Float = 0f,
+    val waveSpeed: Float = 1f
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs

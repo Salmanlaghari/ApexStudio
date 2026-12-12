@@ -299,6 +299,23 @@ fun AnimatedTextOverlayView(
     }
     fun buildKaraokeText(sizeSp: Float, baselineShift: Float, outlineOnly: Boolean = false) = buildAnnotatedString {
         append(displayText)
+        if (overlay.waveEnabled && displayText.none { it in '\u0600'..'\u06FF' }) {
+            val waveSettings = com.apexstudio.app.data.text.TextWaveSettings(
+                amplitudePx = overlay.waveAmplitudePx,
+                frequency = overlay.waveFrequency,
+                phase = overlay.wavePhase,
+                speed = overlay.waveSpeed
+            )
+            val fontPx = with(density) { sizeSp.sp.toPx() }.coerceAtLeast(1f)
+            val waveScale = containerHeightPx / 1080f
+            for (i in displayText.indices) {
+                val offsetPx = com.apexstudio.app.data.text.textWaveOffsetY(i, currentTimeMs, waveSettings) * waveScale
+                addStyle(
+                    SpanStyle(baselineShift = BaselineShift(-offsetPx / fontPx)),
+                    i, i + 1
+                )
+            }
+        }
         if (karaokeRange != null && karaokeRange.endUtf16Exclusive <= displayText.length) {
             val highlightColor = if (outlineOnly) Color.Unspecified else Color(overlay.highlightColorArgb.toInt())
             val span = when (captionStyle?.wordAnimation) {
@@ -319,7 +336,9 @@ fun AnimatedTextOverlayView(
 
     val baseBounceBaselineShift = baselineShiftFor(fontSizeSp)
     val baseKaraokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
-        captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, baseBounceBaselineShift, fontSizeSp) {
+        captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, baseBounceBaselineShift, fontSizeSp,
+        overlay.waveEnabled, if (overlay.waveEnabled) currentTimeMs else 0L,
+        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
         buildKaraokeText(fontSizeSp, baseBounceBaselineShift)
     }
     val textFontWeight = if (overlay.captionFontWeight != null) FontWeight.Normal
@@ -355,11 +374,15 @@ fun AnimatedTextOverlayView(
     val fittedFontSizeSp = if (overlay.bubbleShape != null) fontSizeSp else fontSizeSp * textFitScale
     val bounceBaselineShift = baselineShiftFor(fittedFontSizeSp)
     val karaokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
-        captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp) {
+        captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp,
+        overlay.waveEnabled, if (overlay.waveEnabled) currentTimeMs else 0L,
+        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift)
     }
     val strokeKaraokeText = remember(displayText, karaokeRange, overlay.strokeColorArgb, overlay.text,
-        captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp) {
+        captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp,
+        overlay.waveEnabled, if (overlay.waveEnabled) currentTimeMs else 0L,
+        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift, outlineOnly = true)
     }
     // Speech/thought bubble: same TextBubble primitives the export

@@ -491,8 +491,41 @@ object TextSpriteRenderer {
                 drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, highlightPaint)
                 canvas.restore()
             } else {
-                strokePaint?.let { canvas.drawText(text, centerX, textTop, it) }
-                canvas.drawText(text, centerX, textTop, paint)
+                val waveOn = overlay.waveEnabled &&
+                    text.none { it in '\u0600'..'\u06FF' } && !text.contains('\n')
+                if (waveOn) {
+                    val waveSettings = TextWaveSettings(
+                        overlay.waveAmplitudePx, overlay.waveFrequency,
+                        overlay.wavePhase, overlay.waveSpeed
+                    )
+                    val waveScale = height.toFloat() / 1080f
+                    val savedAlign = paint.textAlign
+                    val savedStrokeAlign = strokePaint?.textAlign
+                    paint.textAlign = Paint.Align.LEFT
+                    strokePaint?.textAlign = Paint.Align.LEFT
+                    try {
+                        strokePaint?.let { sp ->
+                            var sx = fullTextLeft
+                            for (i in text.indices) {
+                                val ch = text[i].toString()
+                                canvas.drawText(ch, sx, textTop + textWaveOffsetY(i, timeMs, waveSettings) * waveScale, sp)
+                                sx += sp.measureText(ch)
+                            }
+                        }
+                        var x = fullTextLeft
+                        for (i in text.indices) {
+                            val ch = text[i].toString()
+                            canvas.drawText(ch, x, textTop + textWaveOffsetY(i, timeMs, waveSettings) * waveScale, paint)
+                            x += paint.measureText(ch)
+                        }
+                    } finally {
+                        paint.textAlign = savedAlign
+                        strokePaint?.let { it.textAlign = savedStrokeAlign ?: Paint.Align.LEFT }
+                    }
+                } else {
+                    strokePaint?.let { canvas.drawText(text, centerX, textTop, it) }
+                    canvas.drawText(text, centerX, textTop, paint)
+                }
                 if (karaokeRange != null) {
                     val highlightPaint = Paint(paint).apply {
                         shader = null

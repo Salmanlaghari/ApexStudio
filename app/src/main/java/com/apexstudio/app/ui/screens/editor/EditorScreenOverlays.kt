@@ -609,6 +609,14 @@ fun TextPanelOverlay(
                         vm.setTextOverlayGradient(textClip.id, activeOverlayId, gradient)
                     }
                 },
+                onWaveChange = { settings, enabled ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayWave(
+                            textClip.id, activeOverlayId, settings.amplitudePx,
+                            settings.frequency, settings.phase, settings.speed, enabled
+                        )
+                    }
+                },
                 // Animations tab: candidate previews on the canvas,
                 // project untouched until Apply (Mega Pack pattern).
                 animPreview = state.textAnimPreview
@@ -2538,7 +2546,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             )
         }
         if (!state.isPlaying && selectedClip != null && state.project?.clips?.isNotEmpty() == true) {
-            SelectionFrameOverlay(
+            TenDotSelectionBox(
                 label = selectedClip.name,
                 modifier = Modifier.fillMaxSize().padding(14.dp)
             )
@@ -3114,6 +3122,23 @@ fun EditPackPanelOverlay(
                 onOpenTimeActions = onOpenTimeActionsForClip,
                 freezeInProgress = state.freezeFrameInProgress,
                 freezeMessage = state.freezeFrameMessage,
+                onProTool = { tool ->
+                    vm.closeEditPackPanel()
+                    when (tool) {
+                        "keyframes" -> clipId?.let { vm.openKeyframeCurveEditor(it, state.currentTimeMs) }
+                        "speed" -> vm.openSpeedPanel()
+                        "freeze" -> vm.freezeFrameAtPlayhead()
+                        "reverse" -> if (clipId != null) onOpenTimeActions()
+                        "stabilise" -> vm.openGpuFilterPanel()
+                        "tracking" -> vm.openPinSwayPanelTopLevel()
+                        "mask" -> vm.openMaskPanelTopLevel()
+                        "chroma" -> vm.openChromaKeyPanel()
+                        "colour" -> vm.openColourPanel(0)
+                        "effects" -> vm.openFxPanel()
+                        "ducking", "mixer", "beats" -> vm.openAudioMixer()
+                        "fades" -> vm.openAudioFadeSheet()
+                    }
+                },
             )
         }
     }

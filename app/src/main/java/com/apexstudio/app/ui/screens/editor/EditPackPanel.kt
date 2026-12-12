@@ -268,7 +268,7 @@ fun EditPackPanel(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp)
+                .height(230.dp)
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
@@ -310,7 +310,7 @@ fun EditPackPanel(
             }
         }
         Spacer(Modifier.height(12.dp))
-        ProToolsHubPanel(onTool = onProTool, onClose = onClose, modifier = Modifier.fillMaxWidth().height(320.dp))
+        ProToolsHubPanel(onTool = onProTool, onClose = onClose, modifier = Modifier.fillMaxWidth().height(290.dp))
     }
 }
 

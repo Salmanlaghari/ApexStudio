@@ -1391,7 +1391,7 @@ fun TextPanel(
                 val animOverBudget = TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs) != animCandidate
                 TextFeatureCard("Text Wave — snake letters") {
                     Text(
-                        "Har letter lehar ki tarah upar neeche hoga. Wave band karne ke liye panel ka close button dabao.",
+                        "Har letter lehar ki tarah upar neeche hoga (sirf English letters; Urdu/emoji par text seedha rahega). Wave band karne ke liye panel ka close button dabao.",
                         color = ApexThemeTokens.current.textSecondary,
                         fontSize = 10.sp
                     )

@@ -51,11 +51,6 @@ import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private fun containsArabicOrUrdu(text: String): Boolean {
-    return text.any { codepoint ->
-        codepoint.code in 0x0600..0x06FF
-    }
-}
 
 @Composable
 fun WavyText(
@@ -72,7 +67,6 @@ fun WavyText(
 
     if (!com.apexstudio.app.data.text.waveAppliesTo(text)) {
         // Static, exactly like preview/export for non-ASCII text.
-        val wholeOffsetY = 0
         Text(
             text = text,
             color = color,
@@ -82,9 +76,7 @@ fun WavyText(
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Clip,
-            modifier = modifier.offset {
-                IntOffset(0, wholeOffsetY)
-            }
+            modifier = modifier
         )
         return
     }

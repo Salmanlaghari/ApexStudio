@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.domain.model.Keyframe
+import com.apexstudio.app.domain.model.EasingPresets
 import com.apexstudio.app.domain.model.KeyframeCurve
 import com.apexstudio.app.domain.model.KeyframeCurveMath
 import com.apexstudio.app.domain.model.KeyframeParam
@@ -584,6 +585,54 @@ private fun CurveEditorBottomSheet(
                     }
                 }
             }
+            Text(
+                "Graph presets",
+                color = Color(0xFF8E9BB5),
+                fontSize = 11.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                EasingPresets.all.forEach { preset ->
+                    val active = editing.curve == KeyframeCurve.BEZIER &&
+                        kotlin.math.abs(editing.bezierCp1X - preset.cp1X) < 0.001f &&
+                        kotlin.math.abs(editing.bezierCp1Y - preset.cp1Y) < 0.001f &&
+                        kotlin.math.abs(editing.bezierCp2X - preset.cp2X) < 0.001f &&
+                        kotlin.math.abs(editing.bezierCp2Y - preset.cp2Y) < 0.001f
+                    Box(
+                        Modifier
+                            .width(82.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (active) ApexPalette.NeonCyan else ApexPalette.BgBase)
+                            .border(1.dp, if (active) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(8.dp))
+                            .clickable {
+                                publishEdit(
+                                    editing.copy(
+                                        curve = KeyframeCurve.BEZIER,
+                                        bezierCp1X = preset.cp1X,
+                                        bezierCp1Y = preset.cp1Y,
+                                        bezierCp2X = preset.cp2X,
+                                        bezierCp2Y = preset.cp2Y
+                                    )
+                                )
+                            }
+                            .testTag("easing-preset-${preset.id}")
+                            .padding(vertical = 11.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            preset.label,
+                            color = if (active) Color.Black else Color.White,
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.clip(RoundedCornerShape(8.dp)).background(ApexPalette.BgBase)

@@ -1399,6 +1399,48 @@ fun PinSwayPanelOverlay(
     }
 }
 
+/** Slice Reveal bottom-sheet overlay for the selected main video clip. */
+@Composable
+fun SliceRevealPanelOverlay(state: EditorState, vm: EditorViewModel) {
+    if (!state.sliceRevealPanelOpen) return
+    val clip = state.project?.clips
+        ?.firstOrNull { it.id == state.selectedClipId }
+        ?.takeIf { it.isSliceRevealTarget() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.closeSliceRevealPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            if (clip == null) {
+                SliceRevealPanel(
+                    settings = com.apexstudio.app.domain.model.SliceRevealSettings(),
+                    onChange = {},
+                    onClose = { vm.closeSliceRevealPanel() }
+                )
+            } else {
+                SliceRevealPanel(
+                    settings = clip.sliceReveal,
+                    onChange = { settings ->
+                        vm.setSliceReveal(clip.id, settings)
+                        if (settings.enabled && !state.isPlaying) {
+                            val clips = state.project?.clips.orEmpty()
+                            vm.seekTo(
+                                com.apexstudio.app.domain.model.SpeedCurveMath
+                                    .timelineStartMsForClip(clips, clip)
+                            )
+                            vm.setPlaying(true)
+                        }
+                    },
+                    onClose = { vm.closeSliceRevealPanel() }
+                )
+            }
+        }
+    }
+}
+
 /**
  * Mask tool bottom-sheet overlay for the selected TEXT overlay —
  * the same MaskPanel as the clip mask (shape / feather / opacity /
@@ -1486,6 +1528,7 @@ fun OverlayPropertiesPanelOverlay(
                     vm.trimOverlayClip(selectedClip.id, s, e)
                 },
                 onBlend = { vm.setOverlayBlend(selectedClip.id, it) },
+                onBlendStrength = { vm.setOverlayBlendStrength(selectedClip.id, it) },
                 onMaskShape = { shape ->
                     // Undo: one entry per panel session (armed flag).
                     vm.armOverlayUndo()
@@ -2086,7 +2129,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // Top-aligned in the allocated pane (Prince, 11 Dec: frame
         // small with dead space below — move it up and make it
         // bigger, CapCut-style). The stage itself is sized below.
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.Center
     ) {
         // The compact timeline host's fixed extra slack accommodates an empty add-only V2 row.
         val reservedTimelineChrome = EditorLayoutMetrics.PlaybackBarHeight +
@@ -2472,6 +2515,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 currentSelectedClip?.id == mainPreviewClip?.id &&
                 currentSelectedClip?.isPinSwayTarget() == true
             ) currentSelectedClip.pinSway else null,
+            sliceRevealSettings = if (isTransitionPreview) null else mainPreviewClip?.sliceReveal,
+            sliceLocalMs = mainPreviewClip?.let { clip ->
+                (state.playerPositionMs - com.apexstudio.app.domain.model.SpeedCurveMath
+                    .timelineStartMsForClip(state.project?.clips.orEmpty(), clip))
+                    .coerceAtLeast(0L)
+            } ?: 0L,
             pinSwaySelectedPinId = state.pinSwaySelectedPinId,
             onPinSwayAddPin = { x, y ->
                 currentSelectedClip?.id?.let { vm.addSwayPin(it, x, y) }
@@ -2546,10 +2595,60 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             )
         }
         if (!state.isPlaying && selectedClip != null && state.project?.clips?.isNotEmpty() == true) {
-            TenDotSelectionBox(
-                label = selectedClip.name,
-                modifier = Modifier.fillMaxSize().padding(14.dp)
-            )
+            // Functional 10-dot box (Prince 12 Dec: box centre par tha
+            // lekin ungli se move/set nahi hota tha). Drag inside =
+            // move, corner/edge dots = size, upar wala dot = ghumao.
+            // Overlay clips write pip layout; main clips write the
+            // keyframe transform at the playhead.
+            val boxClip = selectedClip
+            if (boxClip.type == ClipType.OVERLAY) {
+                InteractiveSelectionBox(
+                    centerX = boxClip.pipX,
+                    centerY = boxClip.pipY,
+                    widthFraction = boxClip.pipScale,
+                    aspect = boxClip.overlayAspect.coerceIn(0.2f, 5f),
+                    rotationDeg = boxClip.pipRotationDeg,
+                    label = boxClip.name,
+                    onTransform = { x, y, scale, rotation ->
+                        vm.setOverlayLayout(boxClip.id, x, y, scale, rotation)
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                val transform = boxClip.keyframes.interpolateAt(state.playerPositionMs)
+                InteractiveSelectionBox(
+                    centerX = 0.5f + transform.translateX * 0.5f,
+                    centerY = 0.5f + transform.translateY * 0.5f,
+                    widthFraction = (transform.scale * 0.92f).coerceIn(0.1f, 1.5f),
+                    aspect = previewStageAspectRatio.coerceIn(0.2f, 5f),
+                    rotationDeg = transform.rotationDeg,
+                    label = boxClip.name,
+                    onTransform = { x, y, scale, rotation ->
+                        val playhead = vm.livePlayheadMs()
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.TRANSLATE_X,
+                            ((x - 0.5f) * 2f).coerceIn(-1f, 1f)
+                        )
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.TRANSLATE_Y,
+                            ((y - 0.5f) * 2f).coerceIn(-1f, 1f)
+                        )
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.SCALE,
+                            (scale / 0.92f).coerceIn(0.1f, 4f)
+                        )
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.ROTATION,
+                            rotation
+                        )
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
         }
 
@@ -3131,6 +3230,7 @@ fun EditPackPanelOverlay(
                         "reverse" -> if (clipId != null) onOpenTimeActions()
                         "stabilise" -> vm.openGpuFilterPanel()
                         "tracking" -> vm.openPinSwayPanelTopLevel()
+                        "slice" -> vm.openSliceRevealPanelTopLevel()
                         "mask" -> vm.openMaskPanelTopLevel()
                         "chroma" -> vm.openChromaKeyPanel()
                         "colour" -> vm.openColourPanel(0)

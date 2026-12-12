@@ -174,8 +174,8 @@ import kotlin.math.roundToLong
 
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
-internal const val TIMELINE_RULER_HEIGHT_DP = 24 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
-internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 52
+internal const val TIMELINE_RULER_HEIGHT_DP = 28 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
+internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 64
 /**
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
@@ -186,21 +186,21 @@ internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 52
  */
 internal const val TIMELINE_LANE_GAP_DP = 4
 /** Slim "+ Add audio/text/overlay" row height (reference layout). */
-internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 26
+internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
 /** One row per overlay trackIndex, 36dp tall (4dp pad + 28dp filmstrip + 4dp pad). */
-internal const val OVERLAY_LAYER_HEIGHT_DP = 36
-internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 28
-internal const val OVERLAY_CLIP_HEIGHT_DP = 28
+internal const val OVERLAY_LAYER_HEIGHT_DP = 44
+internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 36
+internal const val OVERLAY_CLIP_HEIGHT_DP = 36
 /** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */
 internal const val TIMELINE_ADD_TILE_WIDTH_DP = 40
 /** Gap between an add tile and the nearest main-track clip edge. */
 internal const val TIMELINE_ADD_TILE_GAP_DP = 6
-internal const val AUDIO_LANE_ROW_HEIGHT_DP = 32
-internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 26
+internal const val AUDIO_LANE_ROW_HEIGHT_DP = 38
+internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 32
 /** Slim text/sticker/FX lane row heights (round-2 redesign). */
-internal const val TEXT_LANE_ROW_HEIGHT_DP = 24
-internal const val STICKER_LANE_ROW_HEIGHT_DP = 24
-internal const val FX_LANE_HEIGHT_DP = 24
+internal const val TEXT_LANE_ROW_HEIGHT_DP = 30
+internal const val STICKER_LANE_ROW_HEIGHT_DP = 30
+internal const val FX_LANE_HEIGHT_DP = 30
 private const val SOURCE_WAVEFORM_SPACING_DP = 10
 private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 6 // 6 (was 10): preview-space rebalance, Prince 10 Dec 2026
 private const val SOURCE_WAVEFORM_HEIGHT_DP = 36

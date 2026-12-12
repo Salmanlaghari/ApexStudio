@@ -153,7 +153,9 @@ fun EditorViewModel.duplicateAdjustmentLayer(id: String) {
     val copyLayer = source.copy(
         id = java.util.UUID.randomUUID().toString(),
         name = source.name + " copy",
-        timelineOffsetMs = source.endMs
+        // Same spot as the original (stacked), so the copy is visible
+        // immediately instead of landing after the layer ends.
+        timelineOffsetMs = source.timelineOffsetMs
     )
     _state.update { state ->
         val current = state.project ?: return@update state

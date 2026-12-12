@@ -47,6 +47,7 @@ import com.apexstudio.app.presentation.viewmodel.setAdjustmentLayerRange
 import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerHidden
 import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerLocked
 import com.apexstudio.app.presentation.viewmodel.updateAdjustmentLayer
+import com.apexstudio.app.presentation.viewmodel.seekTo
 
 /**
  * Bottom-sheet inspector for the selected adjustment layer: name, numeric
@@ -68,8 +69,14 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
     val isLocked = layer.id in project.lockedAdjustmentLayers
 
     var nameText by remember(layer.id) { mutableStateOf(layer.name) }
-    var offsetText by remember(layer.id, layer.timelineOffsetMs) { mutableStateOf(layer.timelineOffsetMs.toString()) }
-    var durationText by remember(layer.id, layer.durationMs) { mutableStateOf(layer.durationMs.toString()) }
+    // Plain seconds (Prince 12 Dec: raw ms fields samajh nahi aate).
+    var offsetText by remember(layer.id, layer.timelineOffsetMs) {
+        mutableStateOf("%.1f".format(layer.timelineOffsetMs / 1000f))
+    }
+    var durationText by remember(layer.id, layer.durationMs) {
+        mutableStateOf("%.1f".format(layer.durationMs / 1000f))
+    }
+    var appliedNote by remember(layer.id) { mutableStateOf<String?>(null) }
 
     // Non-modal sheet: only the sheet itself consumes touches, so the
     // timeline and preview stay usable while a layer is selected.
@@ -129,16 +136,16 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = offsetText,
-                    onValueChange = { offsetText = it.filter { c -> c.isDigit() } },
-                    label = { Text("Start (ms)") },
+                    onValueChange = { offsetText = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = { Text("Start (seconds)") },
                     singleLine = true,
                     enabled = !isLocked,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedTextField(
                     value = durationText,
-                    onValueChange = { durationText = it.filter { c -> c.isDigit() } },
-                    label = { Text("Duration (ms)") },
+                    onValueChange = { durationText = it.filter { c -> c.isDigit() || c == '.' } },
+                    label = { Text("Duration (seconds)") },
                     singleLine = true,
                     enabled = !isLocked,
                     modifier = Modifier.weight(1f)
@@ -177,12 +184,26 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                     if (nameText.isNotBlank() && nameText != layer.name) {
                         vm.updateAdjustmentLayer(layer.id) { it.copy(name = nameText) }
                     }
-                    val newOffset = offsetText.toLongOrNull() ?: layer.timelineOffsetMs
-                    val newDuration = durationText.toLongOrNull() ?: layer.durationMs
+                    val newOffset = offsetText.toFloatOrNull()
+                        ?.let { (it * 1000).toLong() } ?: layer.timelineOffsetMs
+                    val newDuration = durationText.toFloatOrNull()
+                        ?.let { (it * 1000).toLong() } ?: layer.durationMs
                     if (newOffset != layer.timelineOffsetMs || newDuration != layer.durationMs) {
                         vm.setAdjustmentLayerRange(layer.id, newOffset, newDuration)
                     }
-                }) { Text("Apply") }
+                    // Apply must visibly take effect (Prince 12 Dec:
+                    // "Apply not working"): enable the layer, unhide
+                    // it, and move the playhead inside its range so
+                    // the grade shows on the preview right away.
+                    if (!layer.enabled) {
+                        vm.updateAdjustmentLayer(layer.id) { it.copy(enabled = true) }
+                    }
+                    if (isHidden) vm.toggleAdjustmentLayerHidden(layer.id)
+                    vm.seekTo(newOffset.coerceAtLeast(0L))
+                    appliedNote = "Lag gaya — layer ${formatMs(newOffset)} se " +
+                        "${formatMs(newOffset + newDuration.coerceAtLeast(100L))} tak chalega. " +
+                        "Rang badalne ke liye Edit grade dabao."
+                }) { Text("Apply — lagao") }
                 OutlinedButton(onClick = { vm.openAdjustmentsPanel() }) { Text("Edit grade") }
                 OutlinedButton(onClick = { vm.openColorGradingLutPanel() }) { Text("LUT") }
                 OutlinedButton(
@@ -199,6 +220,9 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                     enabled = !isLocked
                 ) { Text("Delete") }
                 TextButton(onClick = { vm.closeAdjustmentInspector() }) { Text("Close") }
+            }
+            appliedNote?.let { note ->
+                Text(text = note, color = Color(0xFF7CF2C8), fontSize = 11.sp)
             }
             Text(
                 text = "Adjust, Filters and Colour Studio now edit this layer until you select a clip. " +

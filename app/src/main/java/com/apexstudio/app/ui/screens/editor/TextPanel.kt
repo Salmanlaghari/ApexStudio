@@ -1255,9 +1255,9 @@ fun TextPanel(
                         modifier = Modifier.width(44.dp)
                     )
                     Slider(
-                        value = selected.letterSpacingEm.coerceIn(-0.1f, 0.5f),
+                        value = selected.letterSpacingEm.coerceIn(-0.2f, 0.5f),
                         onValueChange = onLetterSpacingChange,
-                        valueRange = -0.1f..0.5f,
+                        valueRange = -0.2f..0.5f,
                         modifier = Modifier.weight(1f),
                         colors = SliderDefaults.colors(
                             thumbColor = ApexThemeTokens.current.primary,

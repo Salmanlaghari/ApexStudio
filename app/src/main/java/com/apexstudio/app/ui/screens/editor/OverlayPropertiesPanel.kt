@@ -78,6 +78,7 @@ fun OverlayPropertiesPanel(
     onLayout: (x: Float, y: Float, scale: Float, rotationDeg: Float) -> Unit,
     onTrim: (startMs: Long, endMs: Long) -> Unit,
     onBlend: (OverlayBlend) -> Unit,
+    onBlendStrength: (Float) -> Unit = {},
     onMaskShape: (OverlayMaskShape) -> Unit,
     onBorder: (widthFraction: Float, colorArgb: Int) -> Unit,
     onShadow: (Float) -> Unit,
@@ -200,35 +201,42 @@ fun OverlayPropertiesPanel(
                     onValueChange = onOpacity
                 )
 
-                // Blend mode
-                PanelSectionLabel("Blend mode", topPadding = 0.dp)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    OverlayBlend.entries.forEach { blend ->
-                        // Keep these four frequently-used choices inside the
-                        // compact card's hit-test viewport. A clipped chip can
-                        // be visible in semantics while its center is outside
-                        // the horizontal scroll viewport, dropping taps.
-                        androidx.compose.foundation.layout.Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (clip.overlayBlend == blend) ApexPalette.NeonCyan else ApexPalette.TextPrimary.copy(alpha = 0.08f))
-                                .clickable { onBlend(blend) }
-                                .padding(horizontal = 2.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = blend.label,
-                                color = if (clip.overlayBlend == blend) Color.Black else ApexPalette.TextPrimary,
-                                fontSize = 10.sp,
-                                fontWeight = if (clip.overlayBlend == blend) FontWeight.Bold else FontWeight.Normal
-                            )
+                // Splice / blend mode (CapCut-style names, plain words).
+                PanelSectionLabel("Splice — blend with video below", topPadding = 0.dp)
+                OverlayBlend.entries.chunked(5).forEach { rowBlends ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        rowBlends.forEach { blend ->
+                            androidx.compose.foundation.layout.Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(if (clip.overlayBlend == blend) ApexPalette.NeonCyan else ApexPalette.TextPrimary.copy(alpha = 0.08f))
+                                    .clickable { onBlend(blend) }
+                                    .padding(horizontal = 2.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = blend.label,
+                                    color = if (clip.overlayBlend == blend) Color.Black else ApexPalette.TextPrimary,
+                                    fontSize = 10.sp,
+                                    fontWeight = if (clip.overlayBlend == blend) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                        repeat(5 - rowBlends.size) {
+                            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f))
                         }
                     }
                 }
+                PanelSliderRow(
+                    label = "Blend strength",
+                    valueLabel = "${(clip.overlayBlendStrength.coerceIn(0f, 1f) * 100).toInt()}%",
+                    value = clip.overlayBlendStrength.coerceIn(0f, 1f),
+                    onValueChange = onBlendStrength
+                )
             }
 
             // Card 2: Mask + Border + Shadow.
@@ -338,7 +346,7 @@ fun OverlayPropertiesPanel(
         }
 
         // Track picker (OVL1..OVL9).
-        PanelSectionLabel("Track")
+        PanelSectionLabel("Layer order — bara number = sab se upar (front)")
         Row(
             modifier = Modifier
                 .fillMaxWidth()

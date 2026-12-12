@@ -310,7 +310,7 @@ internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, FX, TRANSMISSION, TRANSITION,
     TEXT, TEXT_HUB, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
     SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
-    TEXT_MASK, PIN_SWAY, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
+    TEXT_MASK, PIN_SWAY, SLICE_REVEAL, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
     COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
     HISTORY_DRAFTS, MARKER_DIALOG, MARKER_LIST,
     AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
@@ -343,6 +343,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (chromaKeyPanelOpen) add(EditorPanelKey.CHROMA_KEY)
     if (maskPanelOpen) add(EditorPanelKey.MASK)
     if (pinSwayPanelOpen) add(EditorPanelKey.PIN_SWAY)
+    if (sliceRevealPanelOpen) add(EditorPanelKey.SLICE_REVEAL)
     if (textMaskPanelOpen) add(EditorPanelKey.TEXT_MASK)
     if (overlayPropsOpen) add(EditorPanelKey.OVERLAY_PROPERTIES)
     if (helpDialogOpen) add(EditorPanelKey.HELP)
@@ -403,6 +404,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             chromaKeyPanelOpen = active == EditorPanelKey.CHROMA_KEY && state.chromaKeyPanelOpen,
             maskPanelOpen = active == EditorPanelKey.MASK && state.maskPanelOpen,
             pinSwayPanelOpen = active == EditorPanelKey.PIN_SWAY && state.pinSwayPanelOpen,
+            sliceRevealPanelOpen = active == EditorPanelKey.SLICE_REVEAL && state.sliceRevealPanelOpen,
             textMaskPanelOpen = active == EditorPanelKey.TEXT_MASK && state.textMaskPanelOpen,
             overlayPropsOpen = active == EditorPanelKey.OVERLAY_PROPERTIES && state.overlayPropsOpen,
             helpDialogOpen = active == EditorPanelKey.HELP && state.helpDialogOpen,

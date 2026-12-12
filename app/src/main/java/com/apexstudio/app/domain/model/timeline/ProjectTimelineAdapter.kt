@@ -1555,6 +1555,10 @@ private fun com.apexstudio.app.domain.model.OverlayBlend.toTypedBlend(): BlendMo
     com.apexstudio.app.domain.model.OverlayBlend.MULTIPLY -> BlendMode.MULTIPLY
     com.apexstudio.app.domain.model.OverlayBlend.OVERLAY -> BlendMode.OVERLAY
     com.apexstudio.app.domain.model.OverlayBlend.SOFT_LIGHT -> BlendMode.SOFT_LIGHT
+    com.apexstudio.app.domain.model.OverlayBlend.DODGE -> BlendMode.DODGE
+    com.apexstudio.app.domain.model.OverlayBlend.DARKEN -> BlendMode.DARKEN
+    com.apexstudio.app.domain.model.OverlayBlend.LIGHTEN -> BlendMode.LIGHTEN
+    com.apexstudio.app.domain.model.OverlayBlend.HARD_LIGHT -> BlendMode.HARD_LIGHT
 }
 private fun BlendMode.toLegacyBlend(): com.apexstudio.app.domain.model.OverlayBlend = when (this) {
     BlendMode.NORMAL -> com.apexstudio.app.domain.model.OverlayBlend.NORMAL
@@ -1562,4 +1566,8 @@ private fun BlendMode.toLegacyBlend(): com.apexstudio.app.domain.model.OverlayBl
     BlendMode.MULTIPLY -> com.apexstudio.app.domain.model.OverlayBlend.MULTIPLY
     BlendMode.OVERLAY -> com.apexstudio.app.domain.model.OverlayBlend.OVERLAY
     BlendMode.SOFT_LIGHT -> com.apexstudio.app.domain.model.OverlayBlend.SOFT_LIGHT
+    BlendMode.DODGE -> com.apexstudio.app.domain.model.OverlayBlend.DODGE
+    BlendMode.DARKEN -> com.apexstudio.app.domain.model.OverlayBlend.DARKEN
+    BlendMode.LIGHTEN -> com.apexstudio.app.domain.model.OverlayBlend.LIGHTEN
+    BlendMode.HARD_LIGHT -> com.apexstudio.app.domain.model.OverlayBlend.HARD_LIGHT
 }

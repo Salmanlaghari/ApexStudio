@@ -87,7 +87,7 @@ class ScreenshotEditorCompositionTest {
         assertTrue("The ruler stays directly above the video track", ruler.bottom <= track.top && track.top - ruler.bottom < 12f)
         compose.onNodeWithTag("timeline-identity-rail", useUnmergedTree = true).assertDoesNotExist()
         assertEquals("The ruler and V1 track use the same full-width time origin", ruler.left, track.left, 1f)
-        assertEquals("V1 filmstrip uses the compact visual height", 52f, track.height, 1f)
+        assertEquals("V1 filmstrip uses the compact visual height", 64f, track.height, 1f)
     }
 
     @Test fun mainToolbarMediaFlowRemainsAvailableAfterRemovingTimelineAddAction() {

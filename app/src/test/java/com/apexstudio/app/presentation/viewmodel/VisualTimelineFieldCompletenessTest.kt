@@ -188,5 +188,9 @@ class VisualTimelineFieldCompletenessTest {
         OverlayBlend.MULTIPLY -> BlendMode.MULTIPLY
         OverlayBlend.OVERLAY -> BlendMode.OVERLAY
         OverlayBlend.SOFT_LIGHT -> BlendMode.SOFT_LIGHT
+        OverlayBlend.DODGE -> BlendMode.DODGE
+        OverlayBlend.DARKEN -> BlendMode.DARKEN
+        OverlayBlend.LIGHTEN -> BlendMode.LIGHTEN
+        OverlayBlend.HARD_LIGHT -> BlendMode.HARD_LIGHT
     }
 }

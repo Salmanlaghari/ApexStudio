@@ -334,6 +334,7 @@ class ExportEngine(private val context: Context) {
         // Pin & Sway pins on the main clip (selected-clip export; the
         // whole-project path reads them from each clip directly).
         val pinSway: com.apexstudio.app.domain.model.PinSwaySettings? = null,
+        val sliceReveal: com.apexstudio.app.domain.model.SliceRevealSettings? = null,
         // Timeline music: unmuted extra audio tracks are decoded and mixed over
         // the exported audio after the Transformer pass (see MusicExportMixer),
         // so added music is actually audible in the exported video. Empty = no-op.
@@ -397,6 +398,7 @@ class ExportEngine(private val context: Context) {
         // would freeze the animation at its first value).
         val aspect: Float = 16f / 9f,
         val blendMode: Int = 0,
+        val blendStrength: Float = 1f,
         val borderWidth: Float = 0f,
         val borderColor: Int = 0xFFFFFFFF.toInt(),
         val shadow: Float = 0f,
@@ -935,6 +937,17 @@ class ExportEngine(private val context: Context) {
                                     }
                                 }
                             )?.let(::add)
+                            // Slice Reveal intro on this clip (clip-output clock).
+                            com.apexstudio.app.data.effect.SliceRevealGlEffect.fromSettings(
+                                clip.sliceReveal
+                            ) { compositionTimeUs ->
+                                (keyframeClock.projectTimeMs(
+                                    com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
+                                        compositionTimeUs, segment.timelineStartMs
+                                    )
+                                ) - segment.timelineStartMs + segment.clipOutputOffsetMs)
+                                    .coerceAtLeast(0L)
+                            }?.let(::add)
                             speedPair?.second?.let(::add)
                             // Grade footage pixels before clip-attached titles and stickers so
                             // overlay colors remain authored; project signatures/drawings are
@@ -1637,6 +1650,7 @@ class ExportEngine(private val context: Context) {
                             mask = pip.mask,
                             aspect = pip.aspect,
                             blendMode = pip.blendMode,
+                            blendStrength = pip.blendStrength,
                             borderWidth = pip.borderWidth,
                             borderColor = pip.borderColor,
                             shadow = pip.shadow,
@@ -1713,6 +1727,12 @@ class ExportEngine(private val context: Context) {
                     }
                 )
                     ?.let { videoEffects.add(it) }
+                com.apexstudio.app.data.effect.SliceRevealGlEffect.fromSettings(
+                    config.sliceReveal
+                ) { presentationTimeUs ->
+                    (keyframeClock.projectTimeMs(presentationTimeUs) -
+                        config.keyframeTimelineStartMs).coerceAtLeast(0L)
+                }?.let { videoEffects.add(it) }
 
                 // 2. Color Filter (3D LUT) & Video Adjustments
                 if (config.filterPreset != null && (config.filterIntensity > 0f ||

@@ -145,6 +145,8 @@ fun VideoPreviewArea(
     // is a GL effect on the player (same one export uses); this canvas
     // only draws markers and takes gestures. Null = not editing pins.
     pinSwaySettings: com.apexstudio.app.domain.model.PinSwaySettings? = null,
+    sliceRevealSettings: com.apexstudio.app.domain.model.SliceRevealSettings? = null,
+    sliceLocalMs: Long = 0L,
     pinSwaySelectedPinId: String? = null,
     onPinSwayAddPin: (x: Float, y: Float) -> Unit = { _, _ -> },
     onPinSwaySelectPin: (String?) -> Unit = {},
@@ -593,6 +595,13 @@ fun VideoPreviewArea(
                 // Pin & Sway markers ride the same content bounds as the
                 // mask, so a tap lands in the same frame-normalised
                 // space the GL warp samples.
+                if (sliceRevealSettings != null) {
+                    SliceRevealPreviewOverlay(
+                        settings = sliceRevealSettings,
+                        localMs = sliceLocalMs,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 if (pinSwaySettings != null) {
                     PinSwayCanvas(
                         settings = pinSwaySettings,

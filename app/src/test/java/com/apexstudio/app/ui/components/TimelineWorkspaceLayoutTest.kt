@@ -175,13 +175,13 @@ class TimelineWorkspaceLayoutTest {
 
     @Test
     fun mainVideoLaneStaysFixedAt52DpRegardlessOfViewportAndSupportingRows() {
-        assertEquals(52.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
-        assertEquals(52.dp, mainVideoLaneHeight(720f, hasMainVideo = true, supportingLanesHeightDp = 720f))
-        assertEquals(52.dp, mainVideoLaneHeight(720f, hasMainVideo = true, hasWaveformStrip = true))
-        assertEquals(52.dp, mainVideoLaneHeight(400f, hasMainVideo = true, hasWaveformStrip = true))
-        assertEquals(52.dp, mainVideoLaneHeight(300f, hasMainVideo = true, hasWaveformStrip = true))
-        assertEquals(52.dp, mainVideoLaneHeight(400f, hasMainVideo = true, supportingLanesHeightDp = 70f, hasWaveformStrip = true))
-        assertEquals(52.dp, mainVideoLaneHeight(200f, hasMainVideo = true))
+        assertEquals(64.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
+        assertEquals(64.dp, mainVideoLaneHeight(720f, hasMainVideo = true, supportingLanesHeightDp = 720f))
+        assertEquals(64.dp, mainVideoLaneHeight(720f, hasMainVideo = true, hasWaveformStrip = true))
+        assertEquals(64.dp, mainVideoLaneHeight(400f, hasMainVideo = true, hasWaveformStrip = true))
+        assertEquals(64.dp, mainVideoLaneHeight(300f, hasMainVideo = true, hasWaveformStrip = true))
+        assertEquals(64.dp, mainVideoLaneHeight(400f, hasMainVideo = true, supportingLanesHeightDp = 70f, hasWaveformStrip = true))
+        assertEquals(64.dp, mainVideoLaneHeight(200f, hasMainVideo = true))
         assertEquals(0.dp, mainVideoLaneHeight(720f, hasMainVideo = false))
     }
 
@@ -199,9 +199,9 @@ class TimelineWorkspaceLayoutTest {
         )
 
         // Reference layout: + slim Add audio/text/overlay rows.
-        assertEquals(176.dp, compactTimelineHeight(empty))
-        assertEquals(176.dp, compactTimelineHeight(singleMain))
-        assertEquals(186.dp, compactTimelineHeight(mainAndOverlay))
+        assertEquals(204.dp, compactTimelineHeight(empty))
+        assertEquals(204.dp, compactTimelineHeight(singleMain))
+        assertEquals(218.dp, compactTimelineHeight(mainAndOverlay))
     }
 
     @Test
@@ -315,7 +315,7 @@ class TimelineWorkspaceLayoutTest {
         // T4: the waveform strip itself is KEPT under V1 (wave feature);
         // only its floating identity chip was removed (LN-4).
         composeRule.onNodeWithText("V1 · Audio", useUnmergedTree = true).assertDoesNotExist()
-        assertEquals("V1 remains the fixed-height 52dp filmstrip lane", 52f, main.height, 1f)
+        assertEquals("V1 remains the fixed-height 64dp filmstrip lane", 64f, main.height, 1f)
         assertEquals("The separate source-audio lane is a readable 36dp waveform", 36f, waveform.height, 1f)
         assertTrue("The compact timeline leaves unused viewport space below its lanes", root.bottom - waveform.bottom > 150f)
     }
@@ -334,7 +334,7 @@ class TimelineWorkspaceLayoutTest {
         val main = composeRule.onNodeWithContentDescription("Main video track").fetchSemanticsNode().boundsInRoot
         composeRule.onNodeWithContentDescription("Source audio waveform").assertExists()
         composeRule.onNodeWithContentDescription("V2 overlay").assertExists()
-        assertEquals("V1 retains its fixed 52dp filmstrip height beside its supporting row", 52f, main.height, 1f)
+        assertEquals("V1 retains its fixed 64dp filmstrip height beside its supporting row", 64f, main.height, 1f)
         val overlay = composeRule.onNodeWithContentDescription("V2 overlay").fetchSemanticsNode().boundsInRoot
         assertEquals("Grouped overlays retain the touchable 42dp clip-chip height", OVERLAY_CLIP_HEIGHT_DP.toFloat(), overlay.height, 1f)
         composeRule.onNodeWithTag("timeline-overlay-clip-overlay", useUnmergedTree = true).assertExists()
@@ -436,7 +436,7 @@ class TimelineWorkspaceLayoutTest {
         // is clipped by the viewport, so its reported horizontal center is
         // not a scrolling position. The clip tag is the actual content item.
         assertEquals(clipBefore.center.x - 30f, clipAfter.center.x, 3f)
-        assertEquals("V1 semantics stay bounded to the fixed 52dp filmstrip row", 52f, railAfter.height, 1f)
+        assertEquals("V1 semantics stay bounded to the fixed 64dp filmstrip row", 64f, railAfter.height, 1f)
         assertTrue(
             "Accessible V1 row should contain its actual clip: row=$railAfter clip=$clipAfter",
             clipAfter.center.y in railAfter.top..railAfter.bottom,
@@ -596,7 +596,7 @@ class TimelineWorkspaceLayoutTest {
             .fetchSemanticsNode().boundsInRoot
         val main = composeRule.onNodeWithContentDescription("Main video track")
             .fetchSemanticsNode().boundsInRoot
-        assertEquals("Ruler uses the compact 24dp height", 24f, ruler.height, 1f) // 24dp since the 10 Dec 2026 preview rebalance
+        assertEquals("Ruler uses the compact 28dp height", 28f, ruler.height, 1f) // 24dp since the 10 Dec 2026 preview rebalance
         assertEquals("Ruler and V1 share the same 00:00 origin", ruler.left, main.left, 0.5f)
     }
 

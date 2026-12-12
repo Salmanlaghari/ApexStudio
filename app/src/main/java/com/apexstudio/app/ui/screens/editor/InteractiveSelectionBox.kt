@@ -280,8 +280,8 @@ fun InteractiveSelectionBox(
 
         if (label != null) {
             val topLeft = rotated(-hw, -hh)
-            val ox = topLeft.x.roundToInt().coerceAtLeast(0)
-            val oy = topLeft.y.roundToInt().coerceAtLeast(0)
+            val ox = topLeft.x.roundToInt().coerceIn(0, (contWpx - 120f * density.density).toInt().coerceAtLeast(0))
+            val oy = topLeft.y.roundToInt().coerceIn(0, (contHpx - 32f * density.density).toInt().coerceAtLeast(0))
             Box(
                 modifier = Modifier
                     .offset { IntOffset(ox, oy) }

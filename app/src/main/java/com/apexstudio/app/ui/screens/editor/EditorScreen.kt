@@ -254,7 +254,11 @@ private fun EditorScreenContent(
     var manualTimelinePaneHeightDp by rememberSaveable(projectId) { mutableStateOf<Float?>(null) }
     var layoutPrefsSeeded by rememberSaveable(projectId) { mutableStateOf(false) }
     LaunchedEffect(editorLayoutPrefs.timelinePaneHeightDp, layoutPrefsSeeded) {
-        if (!layoutPrefsSeeded && editorLayoutPrefs.timelinePaneHeightDp != null) {
+        // Seed once from DataStore, but never overwrite a drag the
+        // user already made before the first emission arrived.
+        if (!layoutPrefsSeeded && manualTimelinePaneHeightDp == null &&
+            editorLayoutPrefs.timelinePaneHeightDp != null
+        ) {
             manualTimelinePaneHeightDp = editorLayoutPrefs.timelinePaneHeightDp
             layoutPrefsSeeded = true
         }
@@ -2170,7 +2174,10 @@ private fun EditorScreenContent(
             fullscreen = state.isFullscreenPreview,
             compactTimelinePaneHeight = compactTimelinePaneHeight,
             manualTimelinePaneHeight = manualTimelinePaneHeight,
-            onManualTimelinePaneHeightChange = { manualTimelinePaneHeightDp = it?.value },
+            onManualTimelinePaneHeightChange = {
+                layoutPrefsSeeded = true
+                manualTimelinePaneHeightDp = it?.value
+            },
             onManualTimelinePaneHeightFinished = { height ->
                 scope.launch {
                     SettingsPreferences.setTimelinePaneHeightDp(context, height?.value)

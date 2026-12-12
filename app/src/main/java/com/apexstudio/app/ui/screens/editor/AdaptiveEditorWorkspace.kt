@@ -267,10 +267,15 @@ internal fun clampTimelinePaneHeight(
     minimumPreviewHeight: Dp = TIMELINE_PREVIEW_MIN_HEIGHT,
     resizeHandleHeight: Dp = TIMELINE_RESIZE_HANDLE_HEIGHT,
 ): Dp {
-    val maximumTimelineHeight =
-        (availableWorkspaceHeight - minimumPreviewHeight - resizeHandleHeight).coerceAtLeast(0.dp)
-    val minimumTimelineHeight = compactTimelinePaneHeight.coerceAtLeast(0.dp).coerceAtMost(maximumTimelineHeight)
-    return requestedTimelinePaneHeight.coerceIn(minimumTimelineHeight, maximumTimelineHeight)
+    // Single clamp implementation (EditorLayoutControl) so the
+    // unit-tested math is the production math.
+    return clampTimelinePaneHeightDp(
+        requestedDp = requestedTimelinePaneHeight.value,
+        availableDp = availableWorkspaceHeight.value,
+        compactDp = compactTimelinePaneHeight.value,
+        minPreviewDp = minimumPreviewHeight.value,
+        handleDp = resizeHandleHeight.value
+    ).dp
 }
 
 @Composable

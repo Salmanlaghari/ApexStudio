@@ -2809,83 +2809,6 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             )
         }
 
-        // Move & size box: MANUAL only (Prince, 12 Dec 2026 — box auto
-        // nahi banna chahiye, user choice). Rendered LAST in the stage
-        // so no wording/sticker/player layer can eat its touches, and
-        // it works playing or paused, main/photo/overlay alike.
-        val transformBoxClip = resolveEditorSelectionClip(
-            state.project?.clips.orEmpty(), state.selectedClipId
-        )
-        if (showTransformBox && transformBoxClip != null && state.project?.clips?.isNotEmpty() == true) {
-          PreviewContentCanvas(
-            mediaAspectRatio = previewStageAspectRatio,
-            isCoverMode = false,
-            modifier = Modifier.fillMaxSize()
-          ) {
-            // Functional 10-dot box (Prince 12 Dec: box centre par tha
-            // lekin ungli se move/set nahi hota tha). Drag inside =
-            // move, corner/edge dots = size, upar wala dot = ghumao.
-            // Overlay clips write pip layout; main clips write the
-            // keyframe transform at the playhead.
-            val boxClip = transformBoxClip
-            if (boxClip.type == ClipType.OVERLAY) {
-                InteractiveSelectionBox(
-                    centerX = boxClip.pipX,
-                    centerY = boxClip.pipY,
-                    widthFraction = boxClip.pipScale,
-                    aspect = boxClip.overlayAspect.coerceIn(0.2f, 5f),
-                    rotationDeg = boxClip.pipRotationDeg,
-                    label = boxClip.name,
-                    onTransform = { x, y, scale, rotation ->
-                        vm.setOverlayLayout(boxClip.id, x, y, scale, rotation)
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                val transform = boxClip.keyframes.interpolateAt(state.playerPositionMs)
-                InteractiveSelectionBox(
-                    centerX = 0.5f + transform.translateX * 0.5f,
-                    centerY = 0.5f + transform.translateY * 0.5f,
-                    widthFraction = (transform.scale * 0.92f).coerceIn(0.1f, 1.5f),
-                    aspect = previewStageAspectRatio.coerceIn(0.2f, 5f),
-                    rotationDeg = transform.rotationDeg,
-                    label = boxClip.name,
-                    onTransform = { x, y, scale, rotation ->
-                        val playhead = vm.livePlayheadMs()
-                        vm.upsertFrameKeyframeParam(
-                            boxClip.id, playhead,
-                            com.apexstudio.app.domain.model.KeyframeParam.TRANSLATE_X,
-                            ((x - 0.5f) * 2f).coerceIn(-1f, 1f)
-                        )
-                        vm.upsertFrameKeyframeParam(
-                            boxClip.id, playhead,
-                            com.apexstudio.app.domain.model.KeyframeParam.TRANSLATE_Y,
-                            ((y - 0.5f) * 2f).coerceIn(-1f, 1f)
-                        )
-                        vm.upsertFrameKeyframeParam(
-                            boxClip.id, playhead,
-                            com.apexstudio.app.domain.model.KeyframeParam.SCALE,
-                            (scale / 0.92f).coerceIn(0.1f, 4f)
-                        )
-                        vm.upsertFrameKeyframeParam(
-                            boxClip.id, playhead,
-                            com.apexstudio.app.domain.model.KeyframeParam.ROTATION,
-                            rotation
-                        )
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-          }
-        }
-
-        if (!isFullscreenPreview && !isTransitionPreview) {
-            TransformBoxToggle(
-                enabled = showTransformBox,
-                onToggle = onToggleTransformBox,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp)
-            )
-        }
         val activeTrayStickers = stickers.filter {
             it.isActiveAt(stickerTimeMsById[it.id] ?: state.currentTimeMs)
         }
@@ -2921,6 +2844,90 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 )
             }
         }
+        }
+        // Move & size box: MANUAL only (Prince, 12 Dec 2026 — box auto
+        // nahi banna chahiye, user choice). Rendered LAST in the stage
+        // so no wording/sticker/player layer can eat its touches, and
+        // it works playing or paused, main/photo/overlay alike.
+        val transformBoxClip = resolveEditorSelectionClip(
+            state.project?.clips.orEmpty(), state.selectedClipId
+        )
+        if (showTransformBox && transformBoxClip != null &&
+            transformBoxClip.type in setOf(ClipType.VIDEO, ClipType.IMAGE, ClipType.OVERLAY) &&
+            state.project?.clips?.isNotEmpty() == true
+        ) {
+          PreviewContentCanvas(
+            mediaAspectRatio = previewStageAspectRatio,
+            isCoverMode = false,
+            modifier = Modifier.fillMaxSize()
+          ) {
+            // Functional 10-dot box (Prince 12 Dec: box centre par tha
+            // lekin ungli se move/set nahi hota tha). Drag inside =
+            // move, corner/edge dots = size, upar wala dot = ghumao.
+            // Overlay clips write pip layout; main clips write the
+            // keyframe transform at the playhead.
+            val boxClip = transformBoxClip
+            if (boxClip.type == ClipType.OVERLAY) {
+                InteractiveSelectionBox(
+                    centerX = boxClip.pipX,
+                    centerY = boxClip.pipY,
+                    widthFraction = boxClip.pipScale,
+                    aspect = boxClip.overlayAspect.coerceIn(0.2f, 5f),
+                    rotationDeg = boxClip.pipRotationDeg,
+                    label = boxClip.name,
+                    onTransform = { x, y, scale, rotation ->
+                        vm.setOverlayLayout(boxClip.id, x, y, scale, rotation)
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                val transform = boxClip.keyframes.interpolateAt(state.playerPositionMs)
+                InteractiveSelectionBox(
+                    centerX = 0.5f + transform.translateX * 0.5f,
+                    centerY = 0.5f + transform.translateY * 0.5f,
+                    widthFraction = (transform.scale * 0.92f).coerceIn(0.1f, 1.5f),
+                    aspect = previewStageAspectRatio.coerceIn(0.2f, 5f),
+                    rotationDeg = transform.rotationDeg,
+                    label = boxClip.name,
+                    onTransform = { x, y, scale, rotation ->
+                        // Grabbing the box pauses playback so every drag
+                        // event writes the SAME frame's keyframe instead
+                        // of smearing keyframes across advancing time.
+                        if (state.isPlaying) vm.setPlaying(false)
+                        val playhead = vm.livePlayheadMs()
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.TRANSLATE_X,
+                            ((x - 0.5f) * 2f).coerceIn(-1f, 1f)
+                        )
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.TRANSLATE_Y,
+                            ((y - 0.5f) * 2f).coerceIn(-1f, 1f)
+                        )
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.SCALE,
+                            (scale / 0.92f).coerceIn(0.1f, 4f)
+                        )
+                        vm.upsertFrameKeyframeParam(
+                            boxClip.id, playhead,
+                            com.apexstudio.app.domain.model.KeyframeParam.ROTATION,
+                            rotation
+                        )
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+          }
+        }
+
+        if (!isFullscreenPreview && !isTransitionPreview) {
+            TransformBoxToggle(
+                enabled = showTransformBox,
+                onToggle = onToggleTransformBox,
+                modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp)
+            )
         }
         }
     }

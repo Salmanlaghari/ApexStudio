@@ -38,8 +38,9 @@ internal fun clampTimelinePaneHeightDp(
     minPreviewDp: Float = 180f,
     handleDp: Float = 36f
 ): Float {
-    val maxAllowed = (availableDp - minPreviewDp - handleDp).coerceAtLeast(compactDp)
-    return requestedDp.coerceIn(compactDp, maxAllowed)
+    val maxAllowed = (availableDp - minPreviewDp - handleDp).coerceAtLeast(0f)
+    val minAllowed = compactDp.coerceAtLeast(0f).coerceAtMost(maxAllowed)
+    return requestedDp.coerceIn(minAllowed, maxAllowed)
 }
 
 internal fun pinchScaleFactor(previousSpanPx: Float, currentSpanPx: Float): Float {

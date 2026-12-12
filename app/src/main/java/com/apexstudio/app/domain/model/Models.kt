@@ -774,7 +774,12 @@ data class TextOverlay(
     val waveAmplitudePx: Float = 14f,
     val waveFrequency: Float = 1.2f,
     val wavePhase: Float = 0f,
-    val waveSpeed: Float = 1f
+    val waveSpeed: Float = 1f,
+    // Per-word / per-character stagger reveal (Nova-style text
+    // logic): WHOLE = classic, WORD/CHAR = units fade+rise in
+    // sequence during the intro. Old JSONs default to WHOLE.
+    val staggerMode: String = "WHOLE",
+    val staggerAmount: Float = 0.6f
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs

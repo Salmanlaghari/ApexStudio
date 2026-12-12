@@ -490,6 +490,37 @@ object TextSpriteRenderer {
                 highlightStrokePaint?.let { drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, it) }
                 drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, highlightPaint)
                 canvas.restore()
+            } else if (state.staggerProgress != null && state.staggerProgress < 1f) {
+                // Per-word / per-character stagger: each unit fades
+                // and rises in sequence. drawTextRun keeps the full
+                // string as shaping context (Urdu RTL safe), same
+                // math the Compose preview uses via SpanStyle alpha.
+                val ranges = if (overlay.staggerMode.uppercase() == "CHAR") {
+                    text.indices.map { it..it }
+                } else {
+                    TextStaggerMath.wordRanges(text)
+                }
+                val basePaint = Paint(paint).apply { textAlign = Paint.Align.LEFT }
+                val baseStroke = strokePaint?.let { Paint(it).apply { textAlign = Paint.Align.LEFT } }
+                ranges.forEachIndexed { idx, range ->
+                    val up = TextStaggerMath.unitProgress(
+                        state.staggerProgress, idx, ranges.size, overlay.staggerAmount
+                    )
+                    if (up <= 0.01f) return@forEachIndexed
+                    val x = fullTextLeft + paint.getRunAdvance(
+                        text, 0, text.length, 0, text.length, false, range.first
+                    )
+                    val y = textTop + (1f - up) * height * 0.03f
+                    val unitPaint = Paint(basePaint).apply {
+                        color = withAlpha(overlay.colorArgb, visualAlpha * up)
+                        if (shader != null) alpha = (255 * up).toInt().coerceIn(0, 255)
+                    }
+                    baseStroke?.let { sp ->
+                        val unitStroke = Paint(sp).apply { alpha = (255 * visualAlpha * up).toInt().coerceIn(0, 255) }
+                        canvas.drawTextRun(text, range.first, range.last + 1, 0, text.length, x, y, false, unitStroke)
+                    }
+                    canvas.drawTextRun(text, range.first, range.last + 1, 0, text.length, x, y, false, unitPaint)
+                }
             } else {
                 val waveOn = overlay.waveEnabled && waveAppliesTo(text)
                 if (waveOn) {

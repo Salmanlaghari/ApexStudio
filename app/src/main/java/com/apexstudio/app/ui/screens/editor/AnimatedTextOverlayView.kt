@@ -319,7 +319,7 @@ fun AnimatedTextOverlayView(
         val staggerP = anim.staggerProgress
         if (staggerP != null && staggerP < 1f && overlay.bubbleShape == null) {
             val ranges = if (overlay.staggerMode.uppercase() == "CHAR") {
-                displayText.indices.map { it..it }
+                com.apexstudio.app.data.text.TextStaggerMath.charRanges(displayText)
             } else {
                 com.apexstudio.app.data.text.TextStaggerMath.wordRanges(displayText)
             }
@@ -358,7 +358,7 @@ fun AnimatedTextOverlayView(
     val baseBounceBaselineShift = baselineShiftFor(fontSizeSp)
     val baseKaraokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, baseBounceBaselineShift, fontSizeSp,
-        overlay.waveEnabled, if (overlay.waveEnabled || overlay.staggerMode.uppercase() != "WHOLE") currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
+        overlay.waveEnabled, if (overlay.waveEnabled || (anim.staggerProgress != null && anim.staggerProgress < 1f)) currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
         overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
         buildKaraokeText(fontSizeSp, baseBounceBaselineShift)
     }
@@ -396,13 +396,13 @@ fun AnimatedTextOverlayView(
     val bounceBaselineShift = baselineShiftFor(fittedFontSizeSp)
     val karaokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp,
-        overlay.waveEnabled, if (overlay.waveEnabled || overlay.staggerMode.uppercase() != "WHOLE") currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
+        overlay.waveEnabled, if (overlay.waveEnabled || (anim.staggerProgress != null && anim.staggerProgress < 1f)) currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
         overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift)
     }
     val strokeKaraokeText = remember(displayText, karaokeRange, overlay.strokeColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp,
-        overlay.waveEnabled, if (overlay.waveEnabled || overlay.staggerMode.uppercase() != "WHOLE") currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
+        overlay.waveEnabled, if (overlay.waveEnabled || (anim.staggerProgress != null && anim.staggerProgress < 1f)) currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
         overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift, outlineOnly = true)
     }

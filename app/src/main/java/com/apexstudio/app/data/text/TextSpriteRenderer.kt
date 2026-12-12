@@ -490,13 +490,14 @@ object TextSpriteRenderer {
                 highlightStrokePaint?.let { drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, it) }
                 drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, highlightPaint)
                 canvas.restore()
-            } else if (state.staggerProgress != null && state.staggerProgress < 1f) {
+            } else if (state.staggerProgress != null && state.staggerProgress < 1f &&
+                karaokeRange == null && !(overlay.waveEnabled && waveAppliesTo(text))) {
                 // Per-word / per-character stagger: each unit fades
                 // and rises in sequence. drawTextRun keeps the full
                 // string as shaping context (Urdu RTL safe), same
                 // math the Compose preview uses via SpanStyle alpha.
                 val ranges = if (overlay.staggerMode.uppercase() == "CHAR") {
-                    text.indices.map { it..it }
+                    TextStaggerMath.charRanges(text)
                 } else {
                     TextStaggerMath.wordRanges(text)
                 }

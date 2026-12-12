@@ -188,7 +188,8 @@ object TextAnimEngine {
             (s.rotYDeg * 10f).toInt(),
             (s.rotZDeg * 10f).toInt(),
             (s.blurFrac * 10000f).toInt(),
-            s.charsToShow ?: -1
+            s.charsToShow ?: -1,
+            ((s.staggerProgress ?: -1f) * 1000f).toInt()
         )
     }
 

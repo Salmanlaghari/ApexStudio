@@ -29,7 +29,9 @@ object TextAnimationAssist {
     ) {
         fun clamped(): Candidate = copy(
             introDurationMs = introDurationMs.coerceIn(MIN_INTRO_MS, MAX_INTRO_MS),
-            outroDurationMs = outroDurationMs.coerceIn(MIN_OUTRO_MS, MAX_OUTRO_MS)
+            outroDurationMs = outroDurationMs.coerceIn(MIN_OUTRO_MS, MAX_OUTRO_MS),
+            staggerMode = staggerMode.uppercase().takeIf { it in setOf("WHOLE", "WORD", "CHAR") } ?: "WHOLE",
+            staggerAmount = staggerAmount.coerceIn(0f, 1f)
         )
 
         val isLoop: Boolean get() = isLoopIntro(introType)

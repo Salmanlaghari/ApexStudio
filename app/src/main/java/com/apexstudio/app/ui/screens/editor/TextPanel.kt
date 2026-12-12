@@ -1403,7 +1403,16 @@ fun TextPanel(
                             )
                         )
                     },
-                    onApply = { onApplyAnimPreview() }
+                    onApply = { preset ->
+                        onPreviewAnimation(
+                            TextAnimationAssist.Candidate(
+                                introType = preset.intro, outroType = preset.outro,
+                                introDurationMs = preset.introMs, outroDurationMs = preset.outroMs,
+                                staggerMode = preset.stagger.name, staggerAmount = preset.staggerAmount
+                            )
+                        )
+                        onApplyAnimPreview()
+                    }
                 )
                 Spacer(Modifier.height(10.dp))
                 TextFeatureCard("Text Wave — snake letters") {

@@ -305,6 +305,20 @@ object TextStaggerMath {
         return result
     }
 
+    /** Grapheme-cluster ranges (emoji/combining safe) for CHAR stagger. */
+    fun charRanges(text: String): List<IntRange> {
+        val it = java.text.BreakIterator.getCharacterInstance()
+        it.setText(text)
+        val out = mutableListOf<IntRange>()
+        var start = it.first()
+        var end = it.next()
+        while (end != java.text.BreakIterator.DONE) {
+            if (end > start) out.add(start..end - 1)
+            start = end; end = it.next()
+        }
+        return out
+    }
+
     fun visibleUnits(globalP: Float, count: Int, amount: Float): Int {
         if (count <= 0) return 0
         var visible = 0

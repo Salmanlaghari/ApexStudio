@@ -384,7 +384,7 @@ fun ContextualBottomToolbar(
     // Move & size box toggle (Prince, 12 Dec 2026): lives in the
     // bottom options next to Text, never auto-shown on the preview.
     showTransformBox: Boolean = false,
-    onToggleTransformBox: () -> Unit = {}
+    onToggleTransformBox: () -> Unit
 ) {
     var showOverlayChoices by remember { mutableStateOf(false) }
     var showToolbarNotes by remember { mutableStateOf(false) }
@@ -1128,7 +1128,8 @@ private fun ToolbarBarRow(
         val targetWidth = when {
             fitVisibleCount != null -> ((maxWidth - leadingWidth).coerceAtLeast(0.dp) /
                 fitVisibleCount.coerceAtLeast(1).toFloat()).coerceAtMost(itemWidth)
-            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(itemWidth)
+            // 9 items must fit 320dp ("Move & size" added 12 Dec 2026) - allow shrinking below default item width
+            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(30.dp)
             else -> itemWidth
         }
         Row(
@@ -1510,7 +1511,7 @@ fun EditorBottomToolbarSection(
     referenceActiveTool: String? = null,
     onReferenceTrim: () -> Unit = { vm.openTrimPanel() },
     showTransformBox: Boolean = false,
-    onToggleTransformBox: () -> Unit = {}
+    onToggleTransformBox: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val toolbarKind = resolveToolbarSelection(state)

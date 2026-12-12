@@ -321,6 +321,7 @@ class PhaseZeroToolbarTest {
         }
 
         ContextualBottomToolbar(
+            onToggleTransformBox = {},
             selectionKind = selectionKind,
             onMedia = { count("media") },
             onDeviceAudio = { count("device-audio") },

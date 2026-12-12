@@ -2376,11 +2376,7 @@ private fun EditorScreenContent(
                 // (Prince, 12 Dec 2026); not auto-shown on preview.
                 showTransformBox = editorLayoutPrefs.showTransformBox,
                 onToggleTransformBox = {
-                    scope.launch {
-                        SettingsPreferences.setShowTransformBox(
-                            context, !editorLayoutPrefs.showTransformBox
-                        )
-                    }
+                    scope.launch { SettingsPreferences.toggleShowTransformBox(context) }
                 }
             )
             if (localAudioImporting) {

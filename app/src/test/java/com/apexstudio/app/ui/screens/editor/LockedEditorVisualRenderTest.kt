@@ -231,6 +231,7 @@ private fun LockedEditorVisualFixture(geometry: VisualGeometry) {
                 .onGloballyPositioned { geometry.primaryDock = it.toRectPx() }
         ) {
             ContextualBottomToolbar(
+                onToggleTransformBox = {},
                 selectionKind = ToolbarSelectionKind.NONE,
                 onText = {}, onEffects = {}, onStickers = {}, onArFace = {}, onLenses = {},
                 onFilters = {}, onAddOverlayImage = {}, onAddOverlayVideo = {},

@@ -185,6 +185,12 @@ object SettingsPreferences {
         }
     }
 
+    suspend fun toggleShowTransformBox(context: Context) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[showTransformBoxKey] = !(preferences[showTransformBoxKey] ?: false)
+        }
+    }
+
     suspend fun setDefaultExportResolution(context: Context, resolution: String) {
         val normalized = normalizeVideoSettings(
             VideoSettingsPrefs(defaultExportResolution = resolution)

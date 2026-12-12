@@ -457,6 +457,22 @@ fun TimelineTrackArea(
                 .fillMaxWidth()
                 .testTag("timeline-video-canvas")
         )
+        // Premium timeline chrome: timecode, snap toggle, zoom.
+        TimelineChromeBar(
+            timecode = formatTimelineChromeTimecode(state.currentTimeMs),
+            durationLabel = formatTimelineChromeTimecode(state.durationMs),
+            zoomPercent = (state.timelineZoom * 100).roundToInt(),
+            magneticSnapOn = state.magneticSnapping,
+            onToggleSnap = onToggleMagneticSnapping,
+            onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
+            onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 2.dp)
+        )
+        if (state.magneticSnapping) {
+            PremiumSnapGuide(
+                modifier = Modifier.align(Alignment.Center).width(10.dp).fillMaxHeight()
+            )
+        }
         if (showLayerControls) {
             TimelineOptionsMenuButton(
                 state = state,
@@ -605,4 +621,13 @@ private fun TimelinePrecisionButton(
             modifier = Modifier.size(19.dp)
         )
     }
+}
+
+
+internal fun formatTimelineChromeTimecode(ms: Long): String {
+    val totalSeconds = (ms.coerceAtLeast(0L) / 1000L)
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    val frames = ((ms.coerceAtLeast(0L) % 1000L) * 30 / 1000)
+    return String.format(java.util.Locale.US, "%02d:%02d:%02d", minutes, seconds, frames)
 }

@@ -33,7 +33,7 @@ import com.apexstudio.app.data.picker.MediaMetadata
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
-private val MEDIA_LIBRARY_CATEGORIES = listOf("All", "Videos", "Photos", "Audio")
+private val MEDIA_LIBRARY_CATEGORIES = listOf("All media", "Videos", "Images", "Audio")
 
 internal enum class MediaLibraryBrowseSource { VIDEO, PHOTOS, OVERLAY, AUDIO }
 
@@ -45,7 +45,7 @@ internal fun filterMediaLibraryItems(
 ): List<MediaMetadata> = items.filter { item ->
     val categoryMatches = when (category) {
         "Videos" -> item.type == ClipType.VIDEO || item.type == ClipType.OVERLAY
-        "Photos" -> item.type == ClipType.IMAGE
+        "Images", "Photos" -> item.type == ClipType.IMAGE
         "Audio" -> item.type == ClipType.AUDIO || item.type == ClipType.SFX
         else -> true
     }
@@ -95,8 +95,9 @@ fun MediaLibrarySheet(
     onBrowseOverlay: () -> Unit = onOpenSystemPicker,
     onBrowseAudio: () -> Unit = onOpenSystemPicker
 ) {
-    var selectedCategory by remember { mutableStateOf("All") }
+    var selectedCategory by remember { mutableStateOf("All media") }
     var searchQuery by remember { mutableStateOf("") }
+    var showGuidance by remember { mutableStateOf(true) }
     val filteredItems = remember(libraryItems, selectedCategory, searchQuery) {
         filterMediaLibraryItems(libraryItems, selectedCategory, searchQuery)
     }
@@ -110,7 +111,7 @@ fun MediaLibrarySheet(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 300.dp)
+            .heightIn(max = 560.dp)
             .defaultMinSize(minHeight = 250.dp)
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)
@@ -122,7 +123,17 @@ fun MediaLibrarySheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Media Library", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text("Your media", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ApexPalette.GradientPrimary)
+                    .clickable { onClose() }
+                    .padding(horizontal = 16.dp, vertical = 7.dp)
+            ) {
+                Text("Done", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
             Box(
                 modifier = Modifier
                     .size(30.dp)
@@ -133,13 +144,25 @@ fun MediaLibrarySheet(
             ) {
                 Icon(Icons.Default.Close, contentDescription = "Close", tint = ApexPalette.TextSecondary, modifier = Modifier.size(16.dp))
             }
+            }
         }
 
-        Spacer(Modifier.height(5.dp))
+        if (showGuidance) {
+            Spacer(Modifier.height(8.dp))
+            SettingsGuidanceCard(
+                title = "Tip: set quality before you export",
+                message = "1080p and 30-60 fps keep exports fast. Raise them only when you really need it.",
+                onDismiss = { showGuidance = false },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        MediaImportDashedCard(onClick = onOpenSystemPicker, modifier = Modifier.fillMaxWidth().height(96.dp))
+        Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search media...", color = ApexPalette.TextTertiary, fontSize = 12.sp) },
+            placeholder = { Text("Find footage...", color = ApexPalette.TextTertiary, fontSize = 12.sp) },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(18.dp)) },
             modifier = Modifier.fillMaxWidth().height(48.dp),
             shape = RoundedCornerShape(10.dp),

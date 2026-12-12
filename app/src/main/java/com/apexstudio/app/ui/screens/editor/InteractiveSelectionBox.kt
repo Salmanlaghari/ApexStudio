@@ -82,6 +82,7 @@ fun InteractiveSelectionBox(
     val currentContainerSize by rememberUpdatedState(containerSize)
 
     val density = LocalDensity.current
+    val neonCyan = ApexPalette.NeonCyan
     val touchRadiusPx = with(density) { 28.dp.toPx() }
     val currentTouchRadiusPx by rememberUpdatedState(touchRadiusPx)
     val stemDistancePx = with(density) { 36.dp.toPx() }
@@ -206,7 +207,7 @@ fun InteractiveSelectionBox(
                 val stemPx = 36f * currentDensity.density
                 val strokeW = 2f * currentDensity.density
                 val dotR = 7f * currentDensity.density
-                val neon = ApexPalette.NeonCyan
+                val neon = neonCyan
 
                 val unrotatedDots = listOf(
                     Offset(centerPx.x - boxW / 2f, centerPx.y - boxH / 2f),

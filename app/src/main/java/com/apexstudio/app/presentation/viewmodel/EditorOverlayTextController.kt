@@ -123,6 +123,17 @@ fun EditorViewModel.clearTextBubble(clipId: String, overlayId: String) =
         it.copy(bubbleShape = null, bubbleColorArgb = null, bubbleOutlineArgb = null)
     }
 
+fun EditorViewModel.setTextOverlayWave(
+    clipId: String, overlayId: String,
+    amplitudePx: Float, frequency: Float, phase: Float, speed: Float,
+    enabled: Boolean
+) = updateTextOverlay(clipId, overlayId) {
+    it.copy(
+        waveEnabled = enabled, waveAmplitudePx = amplitudePx,
+        waveFrequency = frequency, wavePhase = phase, waveSpeed = speed
+    )
+}
+
 /** Re-apply a saved text look (style + animation + bubble) to a text item. */
 fun EditorViewModel.applySavedTextPreset(
     clipId: String,

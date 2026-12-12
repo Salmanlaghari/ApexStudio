@@ -242,7 +242,8 @@ fun TextPanel(
     playheadMs: Long = 0L,
     clipEnds: List<Pair<String, Long>> = emptyList(),
     onRangeChange: ((Long, Long) -> Unit)? = null,
-    enableAnimationPreview: Boolean = true
+    enableAnimationPreview: Boolean = true,
+    onWaveChange: (com.apexstudio.app.data.text.TextWaveSettings, Boolean) -> Unit = { _, _ -> }
 ) {
     val selected = overlays.firstOrNull { it.id == selectedId }
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
@@ -1388,6 +1389,31 @@ fun TextPanel(
                     TextAnimationAssist.suggest(selected, animSegmentMs)
                 }
                 val animOverBudget = TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs) != animCandidate
+                TextFeatureCard("Text Wave — snake letters") {
+                    Text(
+                        "Har letter lehar ki tarah upar neeche hoga (sirf English letters; Urdu/emoji par text seedha rahega). Wave band karne ke liye panel ka close button dabao.",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 10.sp
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextWavePanel(
+                        initial = com.apexstudio.app.data.text.TextWaveSettings(
+                            selected.waveAmplitudePx, selected.waveFrequency,
+                            selected.wavePhase, selected.waveSpeed
+                        ),
+                        previewText = selected.text,
+                        onChange = { onWaveChange(it, true) },
+                        onClose = {
+                            onWaveChange(
+                                com.apexstudio.app.data.text.TextWaveSettings(
+                                    selected.waveAmplitudePx, selected.waveFrequency,
+                                    selected.wavePhase, selected.waveSpeed
+                                ), false
+                            )
+                        }
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
                 TextFeatureCard("Animation Assist") {
                     Text(
                         "Fixed-rule suggestion for this text — not AI. " +

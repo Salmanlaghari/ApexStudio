@@ -299,7 +299,7 @@ fun AnimatedTextOverlayView(
     }
     fun buildKaraokeText(sizeSp: Float, baselineShift: Float, outlineOnly: Boolean = false) = buildAnnotatedString {
         append(displayText)
-        if (overlay.waveEnabled && displayText.none { it in '\u0600'..'\u06FF' }) {
+        if (overlay.waveEnabled && overlay.bubbleShape == null && com.apexstudio.app.data.text.waveAppliesTo(displayText)) {
             val waveSettings = com.apexstudio.app.data.text.TextWaveSettings(
                 amplitudePx = overlay.waveAmplitudePx,
                 frequency = overlay.waveFrequency,

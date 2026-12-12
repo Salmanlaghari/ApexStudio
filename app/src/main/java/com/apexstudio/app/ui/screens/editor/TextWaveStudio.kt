@@ -70,12 +70,9 @@ fun WavyText(
         return
     }
 
-    if (containsArabicOrUrdu(text)) {
-        val wholeOffsetY = textWaveOffsetY(
-            index = 0,
-            timeMs = timeMs,
-            settings = settings
-        ).roundToInt()
+    if (!com.apexstudio.app.data.text.waveAppliesTo(text)) {
+        // Static, exactly like preview/export for non-ASCII text.
+        val wholeOffsetY = 0
         Text(
             text = text,
             color = color,

@@ -491,8 +491,7 @@ object TextSpriteRenderer {
                 drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, highlightPaint)
                 canvas.restore()
             } else {
-                val waveOn = overlay.waveEnabled &&
-                    text.none { it in '\u0600'..'\u06FF' } && !text.contains('\n')
+                val waveOn = overlay.waveEnabled && waveAppliesTo(text)
                 if (waveOn) {
                     val waveSettings = TextWaveSettings(
                         overlay.waveAmplitudePx, overlay.waveFrequency,

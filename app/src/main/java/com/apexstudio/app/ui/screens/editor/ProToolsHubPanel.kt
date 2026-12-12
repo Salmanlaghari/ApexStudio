@@ -145,12 +145,6 @@ val PRO_TOOL_ITEMS: List<ProToolItem> = listOf(
         group = "Sound"
     ),
     ProToolItem(
-        id = "beats",
-        title = "Beat markers",
-        subtitle = "Cut on the beat",
-        group = "Sound"
-    ),
-    ProToolItem(
         id = "mixer",
         title = "Audio mixer",
         subtitle = "Levels for every track",

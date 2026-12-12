@@ -21,12 +21,22 @@ fun textWaveOffsetY(
     timeMs: Long,
     settings: TextWaveSettings
 ): Float {
-    val amplitude = settings.amplitudePx.coerceIn(0f, 60f)
-    val frequency = settings.frequency.coerceIn(0f, 4f)
+    val amplitude = settings.amplitudePx.takeIf { it.isFinite() }?.coerceIn(0f, 60f) ?: 0f
+    val frequency = settings.frequency.takeIf { it.isFinite() }?.coerceIn(0f, 4f) ?: 0f
     val timeSeconds = timeMs / 1000f
     val angle =
         2.0 * PI * (frequency.toDouble() * index.toDouble() / 8.0) +
-            settings.phase.toDouble() +
-            timeSeconds.toDouble() * settings.speed.toDouble() * 2.0 * PI * 0.5
+            (settings.phase.takeIf { it.isFinite() }?.coerceIn(-6.3f, 6.3f) ?: 0f).toDouble() +
+            timeSeconds.toDouble() *
+            (settings.speed.takeIf { it.isFinite() }?.coerceIn(0f, 4f) ?: 0f).toDouble() * 2.0 * PI * 0.5
     return (amplitude.toDouble() * sin(angle)).toFloat()
 }
+
+/**
+ * Per-character wave only for plain ASCII single-line text.
+ * Anything else (Urdu/Arabic/Hebrew shaping, emoji surrogate
+ * pairs, combining marks, newlines) renders static in BOTH
+ * preview and export, so the two never disagree.
+ */
+fun waveAppliesTo(text: String): Boolean =
+    text.isNotEmpty() && text.all { it.code in 0x20..0x7E }

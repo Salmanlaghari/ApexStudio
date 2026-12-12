@@ -154,18 +154,18 @@ class TemplateEngineTest {
             val mask = clip.mask
             assertNotNull(mask)
             assertEquals(com.apexstudio.app.domain.model.MaskShape.LINEAR, mask?.shape)
-            assertEquals(45f, mask?.rotationDeg)
+            assertEquals(0f, mask?.rotationDeg)
             assertEquals(2, mask?.maskKeyframes?.size)
 
             val first = mask?.maskKeyframes?.get(0)
             val last = mask?.maskKeyframes?.get(1)
             assertEquals(0L, first?.timeMs)
-            assertEquals(-0.6f, first?.centerX)
-            assertEquals(45f, first?.rotationDeg)
+            assertEquals(0f, first?.centerX)
+            assertEquals(0f, first?.rotationDeg)
             assertEquals(500L, last?.timeMs)
-            assertEquals(0.5f, last?.centerX)
-            assertEquals(45f, last?.rotationDeg)
-            assertEquals(1.6f, last?.sizeX)
+            assertEquals(1f, last?.centerX)
+            assertEquals(0f, last?.rotationDeg)
+            assertEquals(0.6f, last?.sizeX)
         }
     }
 
@@ -183,14 +183,14 @@ class TemplateEngineTest {
         assertEquals(0f, hero.speedPoints[0].timeFraction)
         assertEquals(0.7f, hero.speedPoints[3].speed)
         assertEquals(1f, hero.speedPoints[3].timeFraction)
-        assertTrue(hero.keyframes.keyframes.isEmpty())
+        assertEquals(2, hero.keyframes.keyframes.size) // diagonal slide-in
 
         val quadrant = clips[2]
-        assertEquals(2, quadrant.keyframes.keyframes.size)
-        assertEquals(4000L, quadrant.keyframes.keyframes[0].timeMs)
-        assertEquals(1f, quadrant.keyframes.keyframes[0].opacity)
-        assertEquals(4500L, quadrant.keyframes.keyframes[1].timeMs)
-        assertEquals(0f, quadrant.keyframes.keyframes[1].opacity)
+        assertEquals(4, quadrant.keyframes.keyframes.size) // slide-in + fade-out
+        assertEquals(4000L, quadrant.keyframes.keyframes[2].timeMs)
+        assertEquals(1f, quadrant.keyframes.keyframes[2].opacity)
+        assertEquals(4500L, quadrant.keyframes.keyframes[3].timeMs)
+        assertEquals(0f, quadrant.keyframes.keyframes[3].opacity)
     }
 
     @Test

@@ -254,9 +254,9 @@ internal object ModernFxShaders {
             Family.PARTICLE -> """
                 vec2 pfxSafeTexel = max(uTexel, vec2(0.00001));
                 float pfxAspect = clamp(pfxSafeTexel.y / max(pfxSafeTexel.x, 0.00001), 0.2, 5.0);
-                float pfxDensity = max(P_A, 1.0);
-                float pfxSize = max(P_B, 0.001);
-                float pfxBrightness = max(P_C, 0.0);
+                float pfxDensity = clamp(P_A, 1.0, 24.0);
+                float pfxSize = clamp(P_B, 0.001, 0.5);
+                float pfxBrightness = clamp(P_C, 0.0, 1.5);
                 vec2 pfxGridUv = vTextureCoord * pfxDensity;
                 vec2 pfxCellId = floor(pfxGridUv);
                 float pfxAccum = 0.0;

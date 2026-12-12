@@ -2,6 +2,7 @@ package com.apexstudio.app.ui.screens.settings
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
@@ -28,6 +29,15 @@ data class LocalCreatorProfile(
  * biases the preview-resolution policy, and the rest drive the
  * frame-step buttons, the Ultra Smooth HDR default look, and autosave.
  */
+/** Editor layout choices the user set by hand (Prince, 12 Dec 2026):
+ * timeline pane height from the draggable divider (null = compact
+ * default) and whether the Move & size selection box is shown.
+ * The box is MANUAL only — default off, never auto-appears. */
+data class EditorLayoutPrefs(
+    val timelinePaneHeightDp: Float? = null,
+    val showTransformBox: Boolean = false
+)
+
 data class VideoSettingsPrefs(
     val defaultExportResolution: String = "1080P",
     val defaultExportFps: Int = 60,
@@ -52,6 +62,8 @@ object SettingsPreferences {
     private val showFrameStepButtonsKey = booleanPreferencesKey("video_show_frame_step_buttons")
     private val autosaveEnabledKey = booleanPreferencesKey("video_autosave_enabled")
     private val autosaveIntervalSecKey = intPreferencesKey("video_autosave_interval_sec")
+    private val timelinePaneHeightKey = floatPreferencesKey("editor_timeline_pane_height_dp")
+    private val showTransformBoxKey = booleanPreferencesKey("editor_show_transform_box")
 
     fun localCreatorProfile(context: Context): Flow<LocalCreatorProfile> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
@@ -145,6 +157,33 @@ object SettingsPreferences {
                 )
             )
         }
+
+    fun editorLayout(context: Context): Flow<EditorLayoutPrefs> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences ->
+            EditorLayoutPrefs(
+                timelinePaneHeightDp = preferences[timelinePaneHeightKey]
+                    ?.takeIf { it.isFinite() && it in 80f..1200f },
+                showTransformBox = preferences[showTransformBoxKey] ?: false
+            )
+        }
+
+    suspend fun setTimelinePaneHeightDp(context: Context, heightDp: Float?) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            if (heightDp == null || !heightDp.isFinite()) {
+                preferences.remove(timelinePaneHeightKey)
+            } else {
+                preferences[timelinePaneHeightKey] = heightDp.coerceIn(80f, 1200f)
+            }
+        }
+    }
+
+    suspend fun setShowTransformBox(context: Context, show: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[showTransformBoxKey] = show
+        }
+    }
 
     suspend fun setDefaultExportResolution(context: Context, resolution: String) {
         val normalized = normalizeVideoSettings(

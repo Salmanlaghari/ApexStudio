@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -96,6 +98,7 @@ fun PhotoEditPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(max = 520.dp)
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
@@ -170,6 +173,11 @@ fun PhotoEditPanel(
             }
         }
 
+        Column(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+        ) {
         when (tab) {
             PhotoEditTab.CROP -> PhotoCropTab(
                 settings = settings,
@@ -210,7 +218,27 @@ fun PhotoEditPanel(
                 onCancel = onCancelPhotoAi
             )
         }
+        }
         Spacer(Modifier.height(8.dp))
+        // Sticky Done/Apply bar: always visible above the bottom nav,
+        // never pushed off-screen by tall tab content.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(ApexPalette.NeonCyan)
+                .clickable { onClose() }
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                "Done — lag gaya",
+                color = Color.Black,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(4.dp))
     }
 }
 

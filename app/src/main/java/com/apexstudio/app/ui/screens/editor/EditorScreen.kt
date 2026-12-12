@@ -203,6 +203,12 @@ private fun EditorScreenContent(
     val videoSettingsPrefs by videoSettingsFlow.collectAsStateWithLifecycle(
         initialValue = VideoSettingsPrefs()
     )
+    // Editor layout choices (Prince, 12 Dec 2026): divider height +
+    // Move & size box toggle, persisted per user, box default OFF.
+    val editorLayoutFlow = remember(context) { SettingsPreferences.editorLayout(context) }
+    val editorLayoutPrefs by editorLayoutFlow.collectAsStateWithLifecycle(
+        initialValue = com.apexstudio.app.ui.screens.settings.EditorLayoutPrefs()
+    )
     CrashMarker.mark(context, "EditorScreen: composable start")
     val mediaPicker = remember { MediaPickerHelper(context) }
     val mediaImportProgress by mediaPicker.importProgress.collectAsStateWithLifecycle()
@@ -246,6 +252,17 @@ private fun EditorScreenContent(
     // this retains its remembered scroll position, selection and media bindings.
     var isTimelineFocusMode by remember(projectId) { mutableStateOf(false) }
     var manualTimelinePaneHeightDp by rememberSaveable(projectId) { mutableStateOf<Float?>(null) }
+    var layoutPrefsSeeded by rememberSaveable(projectId) { mutableStateOf(false) }
+    LaunchedEffect(editorLayoutPrefs.timelinePaneHeightDp, layoutPrefsSeeded) {
+        // Seed once from DataStore, but never overwrite a drag the
+        // user already made before the first emission arrived.
+        if (!layoutPrefsSeeded && manualTimelinePaneHeightDp == null &&
+            editorLayoutPrefs.timelinePaneHeightDp != null
+        ) {
+            manualTimelinePaneHeightDp = editorLayoutPrefs.timelinePaneHeightDp
+            layoutPrefsSeeded = true
+        }
+    }
     val manualTimelinePaneHeight = manualTimelinePaneHeightDp?.dp
     // The fixed timeline-host slack accommodates the empty grouped V2 add row.
     val compactTimelinePaneHeight = EditorLayoutMetrics.PlaybackBarHeight +
@@ -2157,7 +2174,15 @@ private fun EditorScreenContent(
             fullscreen = state.isFullscreenPreview,
             compactTimelinePaneHeight = compactTimelinePaneHeight,
             manualTimelinePaneHeight = manualTimelinePaneHeight,
-            onManualTimelinePaneHeightChange = { manualTimelinePaneHeightDp = it?.value },
+            onManualTimelinePaneHeightChange = {
+                layoutPrefsSeeded = true
+                manualTimelinePaneHeightDp = it?.value
+            },
+            onManualTimelinePaneHeightFinished = { height ->
+                scope.launch {
+                    SettingsPreferences.setTimelinePaneHeightDp(context, height?.value)
+                }
+            },
             showVideoPropertiesAction = showWideWindowPropertiesAction,
             preview = {
         CompositionLocalProvider(LocalEditorPreviewEffects provides currentEffects) {
@@ -2183,6 +2208,10 @@ private fun EditorScreenContent(
             mediaImportProgress = mediaImportProgress,
             onCancelMediaImport = mediaPicker::cancelImport,
             fitAvailableHeight = true,
+            showTransformBox = editorLayoutPrefs.showTransformBox,
+            onToggleTransformBox = { show ->
+                scope.launch { SettingsPreferences.setShowTransformBox(context, show) }
+            },
             lockPreviewGeometry = workspaceTarget != null && !state.isFullscreenPreview,
             drawingEnabled = isDrawingMode,
             drawingTool = drawingTool,

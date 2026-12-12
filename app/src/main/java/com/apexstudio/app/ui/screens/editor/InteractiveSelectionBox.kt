@@ -3,35 +3,34 @@ package com.apexstudio.app.ui.screens.editor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -39,23 +38,63 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-private enum class SelectionMode { NONE, MOVE, SCALE, ROTATE }
+internal enum class SelectionHitMode { NONE, MOVE, SCALE, ROTATE }
 
-private fun rotatePoint(point: Offset, center: Offset, deg: Float): Offset {
-    val rad = Math.toRadians(deg.toDouble())
-    val c = cos(rad).toFloat()
-    val s = sin(rad).toFloat()
+internal fun normalizeSelectionDeg(deg: Float): Float {
+    if (!deg.isFinite()) return 0f
+    var r = (deg % 360f + 540f) % 360f - 180f
+    if (r == -180f) r = -180f
+    return r
+}
+
+internal fun rotateSelectionPoint(point: Offset, center: Offset, deg: Float): Offset {
+    val rad = (deg.toDouble() * PI / 180.0).toFloat()
+    val c = cos(rad.toDouble()).toFloat()
+    val s = sin(rad.toDouble()).toFloat()
     val dx = point.x - center.x
     val dy = point.y - center.y
     return Offset(center.x + dx * c - dy * s, center.y + dx * s + dy * c)
 }
 
-private fun normalizeDeg(deg: Float): Float {
-    var d = deg % 360f
-    if (d > 180f) d -= 360f
-    if (d < -180f) d += 360f
-    return d
+internal fun selectionBoxHitMode(
+    point: Offset,
+    center: Offset,
+    boxWidthPx: Float,
+    boxHeightPx: Float,
+    rotationDeg: Float,
+    stemOffsetPx: Float,
+    touchRadiusPx: Float
+): SelectionHitMode {
+    if (boxWidthPx <= 0f || boxHeightPx <= 0f || touchRadiusPx <= 0f) return SelectionHitMode.NONE
+    val unrotated = rotateSelectionPoint(point, center, -rotationDeg)
+    val hw = boxWidthPx / 2f
+    val hh = boxHeightPx / 2f
+    fun distSqTo(x: Float, y: Float): Float {
+        val dx = unrotated.x - (center.x + x)
+        val dy = unrotated.y - (center.y + y)
+        return dx * dx + dy * dy
+    }
+    val r2 = touchRadiusPx * touchRadiusPx
+    // Rotation dot first (28dp radius supplied by caller)
+    val rotX = 0f
+    val rotY = -hh - stemOffsetPx
+    if (distSqTo(rotX, rotY) <= r2) return SelectionHitMode.ROTATE
+    val scaleDots = listOf(
+        -hw to -hh, hw to -hh, -hw to hh, hw to hh,
+        -hw to 0f, hw to 0f, 0f to -hh, 0f to hh,
+        0f to hh + stemOffsetPx
+    )
+    for ((x, y) in scaleDots) {
+        if (distSqTo(x, y) <= r2) return SelectionHitMode.SCALE
+    }
+    val dx = abs(unrotated.x - center.x)
+    val dy = abs(unrotated.y - center.y)
+    if (dx <= hw && dy <= hh) return SelectionHitMode.MOVE
+    return SelectionHitMode.NONE
 }
+
+private fun angleDeg(center: Offset, point: Offset): Float =
+    (atan2(point.y - center.y, point.x - center.x) * 180f / PI.toFloat())
 
 @Composable
 fun InteractiveSelectionBox(
@@ -68,230 +107,194 @@ fun InteractiveSelectionBox(
     onTransform: (centerX: Float, centerY: Float, widthFraction: Float, rotationDeg: Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var containerSize by remember { mutableStateOf(IntSize.Zero) }
-    var pointerPosition by remember { mutableStateOf(Offset.Zero) }
-    var previousPointerPosition by remember { mutableStateOf(Offset.Zero) }
-    var mode by remember { mutableStateOf(SelectionMode.NONE) }
-
-    val currentCenterX by rememberUpdatedState(centerX)
-    val currentCenterY by rememberUpdatedState(centerY)
-    val currentWidthFraction by rememberUpdatedState(widthFraction)
-    val currentAspect by rememberUpdatedState(aspect)
-    val currentRotationDeg by rememberUpdatedState(rotationDeg)
-    val currentOnTransform by rememberUpdatedState(onTransform)
-    val currentContainerSize by rememberUpdatedState(containerSize)
-
+    val centerXState by rememberUpdatedState(centerX)
+    val centerYState by rememberUpdatedState(centerY)
+    val widthFractionState by rememberUpdatedState(widthFraction)
+    val aspectState by rememberUpdatedState(aspect)
+    val rotationState by rememberUpdatedState(rotationDeg)
+    val onTransformState by rememberUpdatedState(onTransform)
     val density = LocalDensity.current
-    val neonCyan = ApexPalette.NeonCyan
-    val touchRadiusPx = with(density) { 28.dp.toPx() }
-    val currentTouchRadiusPx by rememberUpdatedState(touchRadiusPx)
-    val stemDistancePx = with(density) { 36.dp.toPx() }
-    val currentStemDistancePx by rememberUpdatedState(stemDistancePx)
-    val currentDensity by rememberUpdatedState(density)
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .onSizeChanged { containerSize = it }
             .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { offset ->
-                        pointerPosition = offset
-                        previousPointerPosition = offset
-                        val size = currentContainerSize
-                        if (size.width <= 0 || size.height <= 0) {
-                            mode = SelectionMode.NONE
-                        } else {
-                            val cx = currentCenterX * size.width
-                            val cy = currentCenterY * size.height
-                            val center = Offset(cx, cy)
-                            val boxW = currentWidthFraction * size.width
-                            val safeAspect = if (currentAspect <= 0f) 1f else currentAspect
-                            val boxH = boxW / safeAspect
-                            val stem = currentStemDistancePx
-                            val rot = currentRotationDeg
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val contW = size.width.toFloat().coerceAtLeast(1f)
+                    val contH = size.height.toFloat().coerceAtLeast(1f)
+                    val stemPx = 36.dp.toPx()
+                    val touchPx = 28.dp.toPx()
+                    val centerPx = Offset(centerXState * contW, centerYState * contH)
+                    val boxW = contW * widthFractionState
+                    val boxH = if (aspectState > 0f) boxW / aspectState else boxW
+                    val mode = selectionBoxHitMode(
+                        point = down.position,
+                        center = centerPx,
+                        boxWidthPx = boxW,
+                        boxHeightPx = boxH,
+                        rotationDeg = rotationState,
+                        stemOffsetPx = stemPx,
+                        touchRadiusPx = touchPx
+                    )
+                    if (mode == SelectionHitMode.NONE) {
+                        return@awaitEachGesture
+                    }
+                    down.consume()
+                    var curCx = centerXState
+                    var curCy = centerYState
+                    var curWf = widthFractionState
+                    var curRot = rotationState
+                    var prevPos = down.position
+                    var prevCentroid = down.position
+                    var prevSpan = 0f
+                    var prevAngle = 0f
+                    var wasPinching = false
+                    var lastSinglePos: Offset = down.position
 
-                            val unrotated = rotatePoint(offset, center, -rot)
-
-                            val topCenter = Offset(cx, cy - boxH / 2f)
-                            val bottomCenter = Offset(cx, cy + boxH / 2f)
-                            val rotationDot = Offset(cx, cy - boxH / 2f - stem)
-                            val bottomDot = Offset(cx, cy + boxH / 2f + stem)
-                            val cornerDots = listOf(
-                                Offset(cx - boxW / 2f, cy - boxH / 2f),
-                                Offset(cx + boxW / 2f, cy - boxH / 2f),
-                                Offset(cx - boxW / 2f, cy + boxH / 2f),
-                                Offset(cx + boxW / 2f, cy + boxH / 2f)
-                            )
-                            val edgeDots = listOf(
-                                Offset(cx - boxW / 2f, cy),
-                                Offset(cx + boxW / 2f, cy),
-                                topCenter,
-                                bottomCenter
-                            )
-                            val scaleDots = cornerDots + edgeDots + bottomDot
-
-                            fun dist(a: Offset, b: Offset): Float {
-                                val dx = a.x - b.x
-                                val dy = a.y - b.y
-                                return sqrt(dx * dx + dy * dy)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.isEmpty()) break
+                        pressed.forEach { it.consume() }
+                        val cPx = Offset(curCx * contW, curCy * contH)
+                        if (pressed.size >= 2) {
+                            wasPinching = true
+                            val a = pressed[0].position
+                            val b = pressed[1].position
+                            val centroid = Offset((a.x + b.x) / 2f, (a.y + b.y) / 2f)
+                            val dx = b.x - a.x
+                            val dy = b.y - a.y
+                            val span = sqrt(dx * dx + dy * dy)
+                            val ang = atan2(dy, dx)
+                            if (prevSpan > 0f) {
+                                val scale = pinchScaleFactor(prevSpan, span)
+                                curWf = (curWf * scale).coerceIn(0.1f, 1.5f)
+                                val cdx = centroid.x - prevCentroid.x
+                                val cdy = centroid.y - prevCentroid.y
+                                curCx = (curCx + cdx / contW).coerceIn(0f, 1f)
+                                curCy = (curCy + cdy / contH).coerceIn(0f, 1f)
+                                var rotDelta = (ang - prevAngle) * 180f / PI.toFloat()
+                                rotDelta = normalizeSelectionDeg(rotDelta)
+                                curRot = normalizeSelectionDeg(curRot + rotDelta)
+                                onTransformState(curCx, curCy, curWf, curRot)
                             }
-
-                            mode = when {
-                                dist(unrotated, rotationDot) <= currentTouchRadiusPx -> SelectionMode.ROTATE
-                                scaleDots.any { dist(unrotated, it) <= currentTouchRadiusPx } -> SelectionMode.SCALE
-                                abs(unrotated.x - cx) <= boxW / 2f && abs(unrotated.y - cy) <= boxH / 2f -> SelectionMode.MOVE
-                                else -> SelectionMode.NONE
-                            }
-                        }
-                    },
-                    onDragEnd = { mode = SelectionMode.NONE },
-                    onDragCancel = { mode = SelectionMode.NONE },
-                    onDrag = { change, dragAmount ->
-                        val size = currentContainerSize
-                        val prevPos = pointerPosition
-                        val newPos = prevPos + dragAmount
-                        pointerPosition = newPos
-                        previousPointerPosition = prevPos
-
-                        if (mode == SelectionMode.NONE || size.width <= 0 || size.height <= 0) {
-                            // Consume the drag but perform no transformation.
-                            change.consume()
+                            prevSpan = span
+                            prevAngle = ang
+                            prevCentroid = centroid
+                            lastSinglePos = centroid
                         } else {
-                            change.consume()
-                            when (mode) {
-                                SelectionMode.MOVE -> {
-                                    val newCx = (currentCenterX + dragAmount.x / size.width.toFloat()).coerceIn(0f, 1f)
-                                    val newCy = (currentCenterY + dragAmount.y / size.height.toFloat()).coerceIn(0f, 1f)
-                                    currentOnTransform(newCx, newCy, currentWidthFraction, currentRotationDeg)
-                                }
-                                SelectionMode.SCALE -> {
-                                    val centerPx = Offset(currentCenterX * size.width, currentCenterY * size.height)
-                                    val prevDx = prevPos.x - centerPx.x
-                                    val prevDy = prevPos.y - centerPx.y
-                                    val prevDist = sqrt(prevDx * prevDx + prevDy * prevDy)
-                                    val newDx = newPos.x - centerPx.x
-                                    val newDy = newPos.y - centerPx.y
-                                    val newDist = sqrt(newDx * newDx + newDy * newDy)
-                                    if (prevDist > 1f && newDist > 0f) {
-                                        val factor = newDist / prevDist
-                                        val newWidth = (currentWidthFraction * factor).coerceIn(0.1f, 1.5f)
-                                        currentOnTransform(currentCenterX, currentCenterY, newWidth, currentRotationDeg)
-                                    } else {
-                                        currentOnTransform(currentCenterX, currentCenterY, currentWidthFraction, currentRotationDeg)
+                            val pos = pressed[0].position
+                            if (wasPinching) {
+                                wasPinching = false
+                                prevSpan = 0f
+                                prevPos = pos
+                                lastSinglePos = pos
+                                prevCentroid = pos
+                            } else {
+                                when (mode) {
+                                    SelectionHitMode.MOVE -> {
+                                        val dx = pos.x - prevPos.x
+                                        val dy = pos.y - prevPos.y
+                                        curCx = (curCx + dx / contW).coerceIn(0f, 1f)
+                                        curCy = (curCy + dy / contH).coerceIn(0f, 1f)
+                                        onTransformState(curCx, curCy, curWf, curRot)
                                     }
+                                    SelectionHitMode.SCALE -> {
+                                        val prevDx = prevPos.x - cPx.x
+                                        val prevDy = prevPos.y - cPx.y
+                                        val prevDist = sqrt(prevDx * prevDx + prevDy * prevDy)
+                                        val curDx = pos.x - cPx.x
+                                        val curDy = pos.y - cPx.y
+                                        val curDist = sqrt(curDx * curDx + curDy * curDy)
+                                        if (prevDist > 1f && curDist > 0f) {
+                                            curWf = (curWf * (curDist / prevDist)).coerceIn(0.1f, 1.5f)
+                                            onTransformState(curCx, curCy, curWf, curRot)
+                                        }
+                                    }
+                                    SelectionHitMode.ROTATE -> {
+                                        val ang = normalizeSelectionDeg(angleDeg(cPx, pos) + 90f)
+                                        curRot = ang
+                                        onTransformState(curCx, curCy, curWf, curRot)
+                                    }
+                                    SelectionHitMode.NONE -> Unit
                                 }
-                                SelectionMode.ROTATE -> {
-                                    val centerPx = Offset(currentCenterX * size.width, currentCenterY * size.height)
-                                    val angleRad = atan2((newPos.y - centerPx.y).toDouble(), (newPos.x - centerPx.x).toDouble())
-                                    val angleDeg = Math.toDegrees(angleRad).toFloat() + 90f
-                                    val newRot = normalizeDeg(angleDeg)
-                                    currentOnTransform(currentCenterX, currentCenterY, currentWidthFraction, newRot)
-                                }
-                                SelectionMode.NONE -> Unit
+                                prevPos = pos
+                                lastSinglePos = pos
+                                prevCentroid = pos
                             }
                         }
                     }
-                )
+                }
             }
     ) {
+        val contWpx = with(density) { maxWidth.toPx() }
+        val contHpx = with(density) { maxHeight.toPx() }
+        val centerPxState = Offset(centerX * contWpx, centerY * contHpx)
+        val boxWpx = contWpx * widthFraction
+        val boxHpx = if (aspect > 0f) boxWpx / aspect else boxWpx
+        val stemPx = with(density) { 36.dp.toPx() }
+        val hw = boxWpx / 2f
+        val hh = boxHpx / 2f
+
+        fun rotated(localX: Float, localY: Float): Offset =
+            rotateSelectionPoint(Offset(centerPxState.x + localX, centerPxState.y + localY), centerPxState, rotationDeg)
+
+        val cyan = ApexPalette.NeonCyan
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val containerW = size.width
-            val containerH = size.height
-            if (containerW > 0f && containerH > 0f) {
-                val centerPx = Offset(currentCenterX * containerW, currentCenterY * containerH)
-                val boxW = currentWidthFraction * containerW
-                val safeAspect = if (currentAspect <= 0f) 1f else currentAspect
-                val boxH = boxW / safeAspect
-                val rot = currentRotationDeg
-                val stemPx = 36f * currentDensity.density
-                val strokeW = 2f * currentDensity.density
-                val dotR = 7f * currentDensity.density
-                val neon = neonCyan
-
-                val unrotatedDots = listOf(
-                    Offset(centerPx.x - boxW / 2f, centerPx.y - boxH / 2f),
-                    Offset(centerPx.x + boxW / 2f, centerPx.y - boxH / 2f),
-                    Offset(centerPx.x - boxW / 2f, centerPx.y + boxH / 2f),
-                    Offset(centerPx.x + boxW / 2f, centerPx.y + boxH / 2f),
-                    Offset(centerPx.x - boxW / 2f, centerPx.y),
-                    Offset(centerPx.x + boxW / 2f, centerPx.y),
-                    Offset(centerPx.x, centerPx.y - boxH / 2f),
-                    Offset(centerPx.x, centerPx.y + boxH / 2f),
-                    Offset(centerPx.x, centerPx.y - boxH / 2f - stemPx),
-                    Offset(centerPx.x, centerPx.y + boxH / 2f + stemPx)
-                )
-                val rotatedDots = unrotatedDots.map { rotatePoint(it, centerPx, rot) }
-                val topCenterRot = rotatedDots[6]
-                val rotationDotRot = rotatedDots[8]
-                val bottomCenterRot = rotatedDots[7]
-                val bottomDotRot = rotatedDots[9]
-
-                // Stems
-                drawLine(
-                    color = neon,
-                    start = topCenterRot,
-                    end = rotationDotRot,
-                    strokeWidth = strokeW
-                )
-                drawLine(
-                    color = neon,
-                    start = bottomCenterRot,
-                    end = bottomDotRot,
-                    strokeWidth = strokeW
-                )
-
-                // Dashed border
-                withTransform({
-                    rotate(rot, centerPx)
-                }) {
-                    drawRect(
-                        color = neon,
-                        topLeft = Offset(centerPx.x - boxW / 2f, centerPx.y - boxH / 2f),
-                        size = Size(boxW, boxH),
-                        style = Stroke(
-                            width = strokeW,
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
-                        )
-                    )
-                }
-
-                // 10 dots: white fill with neon ring
-                rotatedDots.forEach { dot ->
-                    drawCircle(color = Color.White, radius = dotR, center = dot)
-                    drawCircle(
-                        color = neon,
-                        radius = dotR,
-                        center = dot,
-                        style = Stroke(width = strokeW)
-                    )
-                }
+            val topCenter = rotated(0f, -hh)
+            val bottomCenter = rotated(0f, hh)
+            val rotDot = rotated(0f, -hh - stemPx)
+            val bottomDot = rotated(0f, hh + stemPx)
+            // Stems
+            drawLine(cyan, topCenter, rotDot, strokeWidth = 2f * density.density)
+            drawLine(cyan, bottomCenter, bottomDot, strokeWidth = 2f * density.density)
+            // Dashed border
+            val path = Path().apply {
+                val tl = rotated(-hw, -hh)
+                val tr = rotated(hw, -hh)
+                val br = rotated(hw, hh)
+                val bl = rotated(-hw, hh)
+                moveTo(tl.x, tl.y)
+                lineTo(tr.x, tr.y)
+                lineTo(br.x, br.y)
+                lineTo(bl.x, bl.y)
+                close()
+            }
+            drawPath(
+                path = path,
+                color = cyan,
+                style = Stroke(width = 2f * density.density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f))
+            )
+            val dots = listOf(
+                rotated(-hw, -hh), rotated(hw, -hh), rotated(hw, hh), rotated(-hw, hh),
+                rotated(-hw, 0f), rotated(hw, 0f), topCenter, bottomCenter, rotDot, bottomDot
+            )
+            val outerR = 7f * density.density
+            val innerR = 5f * density.density
+            dots.forEach { p ->
+                drawCircle(color = cyan, radius = outerR, center = p)
+                drawCircle(color = Color.White, radius = innerR, center = p)
             }
         }
 
-        if (label != null && containerSize.width > 0 && containerSize.height > 0) {
-            val centerPx = Offset(centerX * containerSize.width, centerY * containerSize.height)
-            val boxW = widthFraction * containerSize.width
-            val safeAspect = if (aspect <= 0f) 1f else aspect
-            val boxH = boxW / safeAspect
-            val topLeftUnrotated = Offset(centerPx.x - boxW / 2f, centerPx.y - boxH / 2f)
-            val topLeft = rotatePoint(topLeftUnrotated, centerPx, rotationDeg)
+        if (label != null) {
+            val topLeft = rotated(-hw, -hh)
+            val ox = topLeft.x.roundToInt().coerceIn(0, (contWpx - 120f * density.density).toInt().coerceAtLeast(0))
+            val oy = topLeft.y.roundToInt().coerceIn(0, (contHpx - 32f * density.density).toInt().coerceAtLeast(0))
             Box(
                 modifier = Modifier
-                    .offset {
-                        IntOffset(
-                            x = topLeft.x.roundToInt(),
-                            y = topLeft.y.roundToInt()
-                        )
-                    }
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(ApexPalette.BgElevated, RoundedCornerShape(8.dp))
-                    .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(8.dp))
+                    .offset { IntOffset(ox, oy) }
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(ApexPalette.NeonCyan)
+                    .border(1.dp, Color.White, RoundedCornerShape(6.dp))
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
                 Text(
                     text = label,
-                    color = ApexPalette.TextPrimary,
+                    color = Color.Black,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.labelSmall
                 )
             }

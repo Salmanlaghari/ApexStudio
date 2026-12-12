@@ -73,7 +73,7 @@ class AdaptiveEditorWorkspaceTest {
         val handle = compose.onNodeWithTag("timeline-resize-handle").fetchSemanticsNode().boundsInRoot.height
         assertTrue(preview > 0f)
         assertEquals(160f, timeline, 1f)
-        assertEquals(32f, handle, 1f)
+        assertEquals(28f, handle, 1f)
         assertTrue("Normal portrait preview should be larger than the row-bounded timeline", preview > timeline)
         assertTrue("portrait panes and resize grip should fill the available editor height",
             kotlin.math.abs(preview + timeline + handle - workspace) < 2f)

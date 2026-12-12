@@ -156,7 +156,7 @@ class HorizontalEditorProjectLayoutTest {
         compose.onNodeWithTag("timeline-ruler", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithContentDescription("Main video track").assertIsDisplayed()
         compose.onNodeWithContentDescription("Source audio waveform").assertIsDisplayed()
-        compose.onNodeWithTag("timeline-resize-handle").assertDoesNotExist()
+        compose.onNodeWithTag("timeline-resize-handle").assertIsDisplayed()
 
         val preview = compose.onNodeWithTag("editor-preview-frame").fetchSemanticsNode().boundsInRoot
         val playback = compose.onNodeWithTag("editor-playback-controls").fetchSemanticsNode().boundsInRoot

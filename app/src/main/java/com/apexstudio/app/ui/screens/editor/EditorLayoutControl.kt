@@ -55,7 +55,7 @@ fun TimelineDividerHandle(onReset: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(36.dp)
+            .height(28.dp)
             .testTag("timeline-resize-handle")
             .semantics { contentDescription = "Resize timeline. Drag up or down; tap to reset." }
             .clickable { onReset() },

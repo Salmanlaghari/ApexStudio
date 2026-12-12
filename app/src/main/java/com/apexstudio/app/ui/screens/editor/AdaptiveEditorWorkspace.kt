@@ -162,7 +162,7 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                         }
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().weight(1f).testTag(if (horizontalProjectMode) "horizontal-project-preview-pane" else "portrait-preview-pane")
+                            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (horizontalProjectMode) MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP.dp else 0.dp).testTag(if (horizontalProjectMode) "horizontal-project-preview-pane" else "portrait-preview-pane")
                         ) {
                             if (showVideoPropertiesAction) {
                                 VideoPropertiesAction { propertiesDialogOpen = true }
@@ -257,7 +257,7 @@ private fun VideoPropertiesDialog(
     }
 }
 
-private val TIMELINE_RESIZE_HANDLE_HEIGHT = 36.dp
+private val TIMELINE_RESIZE_HANDLE_HEIGHT = 28.dp
 private val TIMELINE_PREVIEW_MIN_HEIGHT = 180.dp
 
 internal fun clampTimelinePaneHeight(

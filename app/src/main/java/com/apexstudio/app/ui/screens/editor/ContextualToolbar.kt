@@ -69,7 +69,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Overlay", "FX", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Colour", "Mega Pack", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -380,7 +380,11 @@ fun ContextualBottomToolbar(
     onReferenceTrim: () -> Unit = onTrim,
     referenceToolMode: Boolean = false,
     referenceActiveTool: String? = null,
-    horizontalProjectLayout: Boolean = false
+    horizontalProjectLayout: Boolean = false,
+    // Move & size box toggle (Prince, 12 Dec 2026): lives in the
+    // bottom options next to Text, never auto-shown on the preview.
+    showTransformBox: Boolean = false,
+    onToggleTransformBox: () -> Unit
 ) {
     var showOverlayChoices by remember { mutableStateOf(false) }
     var showToolbarNotes by remember { mutableStateOf(false) }
@@ -394,6 +398,12 @@ fun ContextualBottomToolbar(
         CtxToolItem("Media", Icons.Outlined.VideoLibrary, tint = ApexPalette.TextPrimary, onClick = onMedia),
         CtxToolItem("Audio", Icons.Outlined.MusicNote, tint = ApexPalette.TextPrimary, onClick = onDeviceAudio),
         CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.TextPrimary, onClick = onText),
+        CtxToolItem(
+            "Move & size", Icons.Default.OpenWith,
+            tint = if (showTransformBox) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
+            onClick = onToggleTransformBox,
+            contentDescription = if (showTransformBox) "Move and size on. Tap to turn off." else "Move and size off. Tap to turn on."
+        ),
         CtxToolItem(
             "Overlay", Icons.Outlined.Collections, tint = ApexPalette.TextPrimary,
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
@@ -1118,7 +1128,8 @@ private fun ToolbarBarRow(
         val targetWidth = when {
             fitVisibleCount != null -> ((maxWidth - leadingWidth).coerceAtLeast(0.dp) /
                 fitVisibleCount.coerceAtLeast(1).toFloat()).coerceAtMost(itemWidth)
-            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(itemWidth)
+            // 9 items must fit 320dp ("Move & size" added 12 Dec 2026) - allow shrinking below default item width
+            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(30.dp)
             else -> itemWidth
         }
         Row(
@@ -1498,7 +1509,9 @@ fun EditorBottomToolbarSection(
     onOverlay: (() -> Unit)? = null,
     referenceToolMode: Boolean = false,
     referenceActiveTool: String? = null,
-    onReferenceTrim: () -> Unit = { vm.openTrimPanel() }
+    onReferenceTrim: () -> Unit = { vm.openTrimPanel() },
+    showTransformBox: Boolean = false,
+    onToggleTransformBox: () -> Unit
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val toolbarKind = resolveToolbarSelection(state)
@@ -1588,6 +1601,8 @@ fun EditorBottomToolbarSection(
         selectedClip?.takeIf { it.type == ClipType.OVERLAY }?.trackIndex
             ?.takeIf { it in 1..9 }
     ContextualBottomToolbar(
+        showTransformBox = showTransformBox,
+        onToggleTransformBox = onToggleTransformBox,
         selectionKind = toolbarKind,
         splitEnabled = splitEnabled,
         freezeEnabled = freezeEnabled,

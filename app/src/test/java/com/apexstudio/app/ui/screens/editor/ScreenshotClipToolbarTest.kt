@@ -362,6 +362,7 @@ class ScreenshotClipToolbarTest {
         }
 
         ContextualBottomToolbar(
+            onToggleTransformBox = {},
             selectionKind = selectionKind,
             isOverlaySelected = isOverlaySelected,
             isLegacyAudioClipSelected = isLegacyAudioClipSelected,

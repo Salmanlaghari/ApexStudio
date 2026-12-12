@@ -46,7 +46,7 @@ class ScreenshotEditorCompositionTest {
             val state by vm.state.collectAsState()
             Column(Modifier.requiredSize(375.dp, 830.dp)) {
                 EditorTransportSection(state, vm, seekPlayerAndState = {}, onOpenAddMediaMenu = {})
-                EditorBottomToolbarSection(state, vm, picker)
+                EditorBottomToolbarSection(state, vm, picker, onToggleTransformBox = {})
             }
         }
         compose.onNodeWithContentDescription("Add keyframe").assertIsDisplayed().performClick()
@@ -96,7 +96,7 @@ class ScreenshotEditorCompositionTest {
         val picker = com.apexstudio.app.data.picker.MediaPickerHelper(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         compose.setContent {
             val state by vm.state.collectAsState()
-            EditorBottomToolbarSection(state, vm, picker, onMedia = { mediaRequested++ })
+            EditorBottomToolbarSection(state, vm, picker, onMedia = { mediaRequested++ }, onToggleTransformBox = {})
         }
         // T3: the clip bar owns the slot while a clip is selected; the
         // Media route is one back-step away on the primary bar.
@@ -110,7 +110,7 @@ class ScreenshotEditorCompositionTest {
         val picker = com.apexstudio.app.data.picker.MediaPickerHelper(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         compose.setContent {
             val state by vm.state.collectAsState()
-            EditorBottomToolbarSection(state, vm, picker)
+            EditorBottomToolbarSection(state, vm, picker, onToggleTransformBox = {})
         }
 
         // T3: More sits on the primary bar — back out of the clip bar first.

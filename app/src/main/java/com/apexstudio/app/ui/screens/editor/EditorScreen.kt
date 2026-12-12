@@ -2209,9 +2209,6 @@ private fun EditorScreenContent(
             onCancelMediaImport = mediaPicker::cancelImport,
             fitAvailableHeight = true,
             showTransformBox = editorLayoutPrefs.showTransformBox,
-            onToggleTransformBox = { show ->
-                scope.launch { SettingsPreferences.setShowTransformBox(context, show) }
-            },
             lockPreviewGeometry = workspaceTarget != null && !state.isFullscreenPreview,
             drawingEnabled = isDrawingMode,
             drawingTool = drawingTool,
@@ -2374,7 +2371,13 @@ private fun EditorScreenContent(
                     activateLocalEditorPanel(EditorPanelKey.CROP)
                 },
                 onDeviceAudio = importPhoneMusic,
-                onSignature = { vm.openSignaturePanel() }
+                onSignature = { vm.openSignaturePanel() },
+                // Move & size toggle in bottom options next to Text
+                // (Prince, 12 Dec 2026); not auto-shown on preview.
+                showTransformBox = editorLayoutPrefs.showTransformBox,
+                onToggleTransformBox = {
+                    scope.launch { SettingsPreferences.toggleShowTransformBox(context) }
+                }
             )
             if (localAudioImporting) {
                 androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

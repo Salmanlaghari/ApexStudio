@@ -1253,8 +1253,6 @@ fun VideoTimeline(
         pinnedOverlayRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
     val overflowOverlayRowsTotal =
         overflowOverlayRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
-
-    }
     val textLaneTotal = if (textOverlays.isNotEmpty()) textLaneHeight + TIMELINE_LANE_GAP_DP else 0
     val stickerLaneTotal =
         if (timelineStickerLayers.isNotEmpty()) stickerLaneHeight + TIMELINE_LANE_GAP_DP else 0
@@ -1428,6 +1426,7 @@ fun VideoTimeline(
         if (kotlin.math.abs(vScrollState.value - target) > rowPx / 2) {
             vScrollState.animateScrollTo(target)
         }
+    }
         Column(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxWidth().weight(1f)) {
         // --- TIMELINE VIEWPORT WITH PINCH-TO-ZOOM GESTURE DETECTOR ---

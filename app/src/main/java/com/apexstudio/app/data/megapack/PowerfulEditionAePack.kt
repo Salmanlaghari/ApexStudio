@@ -13,6 +13,8 @@ object PowerfulEditionAePack {
             description = "Zor wala punch zoom, halki shake, aur glossy chamak — video foran powerful lagta hai.",
             group = GROUP,
             durationMs = 1200,
+            fxId = "bloom",
+            fxIntensity = 0.7f,
             keyframes = listOf(
                 MegaKeyframe(timeMs = 0, translateX = 0.0000f, translateY = 0.0000f, scale = 1f, rotationDeg = 0f, opacity = 1f, curve = "LINEAR"),
                 MegaKeyframe(timeMs = 150, translateX = 0.0200f, translateY = -0.0120f, scale = 1.08f, rotationDeg = -1.5f, opacity = 1f, curve = "LINEAR"),
@@ -36,6 +38,8 @@ object PowerfulEditionAePack {
             description = "Aasta aasta zoom aur garam warm rang — soft scene ko bhi film jaisa bana deta hai.",
             group = GROUP,
             durationMs = 2400,
+            fxId = "halation",
+            fxIntensity = 0.7f,
             keyframes = listOf(
                 MegaKeyframe(timeMs = 0, translateX = 0.0000f, translateY = 0.0000f, scale = 1f, rotationDeg = 0f, opacity = 1f, curve = "LINEAR"),
                 MegaKeyframe(timeMs = 600, translateX = -0.0120f, translateY = 0.0060f, scale = 1.05f, rotationDeg = 0f, opacity = 1f, curve = "LINEAR"),
@@ -57,6 +61,8 @@ object PowerfulEditionAePack {
             description = "Ghoom kar settle hone wala spin, saath mein thanda cold grade — entry scene powerful ho jati hai.",
             group = GROUP,
             durationMs = 1800,
+            fxId = "chromatic",
+            fxIntensity = 0.7f,
             keyframes = listOf(
                 MegaKeyframe(timeMs = 0, translateX = 0.0000f, translateY = 0.0000f, scale = 1f, rotationDeg = -18f, opacity = 1f, curve = "LINEAR"),
                 MegaKeyframe(timeMs = 300, translateX = 0.0320f, translateY = -0.0200f, scale = 1.10f, rotationDeg = -9f, opacity = 1f, curve = "LINEAR"),
@@ -80,6 +86,8 @@ object PowerfulEditionAePack {
             description = "Uchhal kar settle hone wala bounce, bright vibrant rangon ke saath — fun aur energetic feel.",
             group = GROUP,
             durationMs = 1600,
+            fxId = "sparkle",
+            fxIntensity = 0.7f,
             keyframes = listOf(
                 MegaKeyframe(timeMs = 0, translateX = 0.0000f, translateY = -0.1200f, scale = 0.92f, rotationDeg = -3f, opacity = 1f, curve = "LINEAR"),
                 MegaKeyframe(timeMs = 200, translateX = 0.0000f, translateY = 0.0480f, scale = 1.06f, rotationDeg = 2f, opacity = 1f, curve = "LINEAR"),
@@ -105,6 +113,8 @@ object PowerfulEditionAePack {
             description = "Side mein aasta drift aur dark moody grade — slow cinematic scene ke liye best.",
             group = GROUP,
             durationMs = 2200,
+            fxId = "glow_diffuse",
+            fxIntensity = 0.7f,
             keyframes = listOf(
                 MegaKeyframe(timeMs = 0, translateX = -0.0800f, translateY = 0.0000f, scale = 1.12f, rotationDeg = 0f, opacity = 1f, curve = "LINEAR"),
                 MegaKeyframe(timeMs = 550, translateX = -0.0520f, translateY = -0.0080f, scale = 1.09f, rotationDeg = 0f, opacity = 1f, curve = "LINEAR"),
@@ -126,6 +136,8 @@ object PowerfulEditionAePack {
             description = "Beat par pulse hota zoom aur neon jaisi tez rangat — music edit mein full power feel.",
             group = GROUP,
             durationMs = 1000,
+            fxId = "edge_glow",
+            fxIntensity = 0.7f,
             keyframes = listOf(
                 MegaKeyframe(timeMs = 0, translateX = 0.0000f, translateY = 0.0000f, scale = 1f, rotationDeg = 0f, opacity = 1f, curve = "LINEAR"),
                 MegaKeyframe(timeMs = 160, translateX = 0.0000f, translateY = 0.0000f, scale = 1.12f, rotationDeg = 0f, opacity = 1f, curve = "LINEAR"),
@@ -167,7 +179,7 @@ object PowerfulEditionAePack {
             id = "powerae-whip-settle-shake",
             name = "Whip Settle Shake",
             category = MegaCategory.SHAKES,
-            description = "Tez whipmmar ke baad aasta settle — transition wali jagah par bohat clean lagta hai.",
+            description = "Tez whip maar ke baad aasta settle — transition wali jagah par bohat clean lagta hai.",
             group = GROUP,
             durationMs = 1100,
             keyframes = listOf(

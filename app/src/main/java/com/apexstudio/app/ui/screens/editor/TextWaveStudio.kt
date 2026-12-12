@@ -28,7 +28,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameMillis
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,17 +200,22 @@ fun TextWavePanel(
         mutableStateOf(initial)
     }
 
-    var timeMs by remember {
-        mutableLongStateOf(0L)
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            timeMs = withFrameMillis { frameTimeMs ->
-                frameTimeMs
-            }
-        }
-    }
+    // Infinite transition (not a withFrameMillis loop) so the
+    // panel preview animates without blocking Compose idling.
+    val waveTransition = androidx.compose.animation.core.rememberInfiniteTransition(label = "text_wave")
+    val waveTimeFloat by waveTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 4000f,
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(
+                durationMillis = 4000,
+                easing = androidx.compose.animation.core.LinearEasing
+            ),
+            repeatMode = androidx.compose.animation.core.RepeatMode.Restart
+        ),
+        label = "text_wave_time"
+    )
+    val timeMs = waveTimeFloat.toLong()
 
     fun updateSettings(updated: TextWaveSettings) {
         settings = updated

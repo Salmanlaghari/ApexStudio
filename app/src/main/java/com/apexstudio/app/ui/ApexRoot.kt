@@ -47,6 +47,7 @@ fun ApexRoot() {
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var showExportSettings by remember { mutableStateOf(false) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
+    var pendingSlotTemplateId by remember { mutableStateOf<String?>(null) }
     var packsReturnToSettings by remember { mutableStateOf(false) }
     var createRequest by remember { mutableStateOf(0) }
     var communityPresetId by remember { mutableStateOf<String?>(null) }
@@ -114,6 +115,10 @@ fun ApexRoot() {
                         onUseTemplate = { templateId ->
                             pendingShortsTemplateId = templateId
                             overlay = null
+                        },
+                        onUseSlotTemplate = { templateId ->
+                            pendingSlotTemplateId = templateId
+                            overlay = null
                         }
                     )
                     else -> when (apexContentTab(currentTab, showExportSettings)) {
@@ -141,6 +146,8 @@ fun ApexRoot() {
                             },
                             shortsTemplateRequestId = pendingShortsTemplateId,
                             onShortsTemplateRequestConsumed = { pendingShortsTemplateId = null },
+                            slotTemplateRequestId = pendingSlotTemplateId,
+                            onSlotTemplateRequestConsumed = { pendingSlotTemplateId = null },
                             onOpenProjects = { currentTab = "library" },
                             createRequest = createRequest,
                             onCreateRequestConsumed = { createRequest = 0 },

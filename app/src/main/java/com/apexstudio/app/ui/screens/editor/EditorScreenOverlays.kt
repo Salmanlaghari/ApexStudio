@@ -1926,8 +1926,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     mediaImportProgress: MediaImportProgress = MediaImportProgress.IDLE,
     onCancelMediaImport: (() -> Unit)? = null,
     lockPreviewGeometry: Boolean = false,
-    showTransformBox: Boolean = false,
-    onToggleTransformBox: (Boolean) -> Unit = {}
+    showTransformBox: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2922,13 +2921,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
           }
         }
 
-        if (!isFullscreenPreview && !isTransitionPreview) {
-            TransformBoxToggle(
-                enabled = showTransformBox,
-                onToggle = onToggleTransformBox,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 8.dp)
-            )
-        }
+        // Move & size toggle moved to bottom options next to Text
+        // (Prince, 12 Dec 2026) - never auto-shown on the preview.
         }
     }
 }

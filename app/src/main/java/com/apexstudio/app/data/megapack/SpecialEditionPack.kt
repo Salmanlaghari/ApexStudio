@@ -26,7 +26,7 @@ object SpecialEditionPack {
             "special-mono-luxe", "Special Mono Luxe", MegaCategory.CCS,
             "High contrast monochrome grade with deep blacks and film feel, one-tap ready.",
             group = GROUP, durationMs = 900L, keyframes = emptyList(),
-            grade = MegaGrade(brightness = 0.0f, contrast = 0.35f, saturation = -0.3f, highlights = 0.2f, shadows = -0.15f, warmth = 0.0f, tint = 0.0f, clarity = 0.3f, sharpness = 0.25f, vignette = 0.35f, vibrance = -0.3f, blacks = -0.2f)
+            grade = MegaGrade(brightness = 0.0f, contrast = 0.35f, saturation = -1.0f, highlights = 0.2f, shadows = -0.15f, warmth = 0.0f, tint = 0.0f, clarity = 0.3f, sharpness = 0.25f, vignette = 0.35f, vibrance = -1.0f, blacks = -0.2f)
         ),
         MegaPreset(
             "special-sunset", "Special Sunset", MegaCategory.CCS,

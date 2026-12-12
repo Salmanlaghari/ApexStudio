@@ -597,10 +597,10 @@ private fun CurveEditorBottomSheet(
             ) {
                 EasingPresets.all.forEach { preset ->
                     val active = editing.curve == KeyframeCurve.BEZIER &&
-                        kotlin.math.abs(editing.bezierCp1X - preset.cp1X) < 0.001f &&
-                        kotlin.math.abs(editing.bezierCp1Y - preset.cp1Y) < 0.001f &&
-                        kotlin.math.abs(editing.bezierCp2X - preset.cp2X) < 0.001f &&
-                        kotlin.math.abs(editing.bezierCp2Y - preset.cp2Y) < 0.001f
+                        kotlin.math.abs((editing.bezierCp1X ?: Float.NaN) - preset.cp1X) < 0.001f &&
+                        kotlin.math.abs((editing.bezierCp1Y ?: Float.NaN) - preset.cp1Y) < 0.001f &&
+                        kotlin.math.abs((editing.bezierCp2X ?: Float.NaN) - preset.cp2X) < 0.001f &&
+                        kotlin.math.abs((editing.bezierCp2Y ?: Float.NaN) - preset.cp2Y) < 0.001f
                     Box(
                         Modifier
                             .width(82.dp)

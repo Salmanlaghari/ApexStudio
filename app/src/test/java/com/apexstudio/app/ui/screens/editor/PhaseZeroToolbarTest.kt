@@ -118,7 +118,7 @@ class PhaseZeroToolbarTest {
         var projectTools = 0
         composeRule.setContent {
             val state by vm.state.collectAsState()
-            EditorBottomToolbarSection(state, vm, picker, onProjectVideoTools = { projectTools++ })
+            EditorBottomToolbarSection(state, vm, picker, onProjectVideoTools = { projectTools++ }, onToggleTransformBox = {})
         }
         composeRule.onNodeWithText("Adjust").performScrollTo().performClick()
         composeRule.runOnIdle { assertEquals(0, projectTools); assertEquals(true, vm.state.value.adjustmentsPanelOpen) }
@@ -164,6 +164,7 @@ class PhaseZeroToolbarTest {
                 vm = vm,
                 mediaPicker = picker,
                 horizontalProjectLayout = true,
+                onToggleTransformBox = {},
             )
         }
 
@@ -262,7 +263,7 @@ class PhaseZeroToolbarTest {
         )
         composeRule.setContent {
             val state by vm.state.collectAsState()
-            EditorBottomToolbarSection(state, vm, picker)
+            EditorBottomToolbarSection(state, vm, picker, onToggleTransformBox = {})
         }
         composeRule.onNodeWithText("Freeze").performScrollTo().performClick()
         // No Android context is attached to this VM, so the real freeze
@@ -297,7 +298,7 @@ class PhaseZeroToolbarTest {
         )
         composeRule.setContent {
             val state by vm.state.collectAsState()
-            EditorBottomToolbarSection(state, vm, picker)
+            EditorBottomToolbarSection(state, vm, picker, onToggleTransformBox = {})
         }
         composeRule.onNodeWithText("Freeze").performScrollTo()
             .assertIsNotEnabled().performClick()

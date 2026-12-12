@@ -162,19 +162,23 @@ fun ShortsTemplatesScreen(
                     Text("Template chuno, apni clips/photos do — timing, layers aur animation khud lag jayegi.", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                 }
             }
-            items(TemplateEngine.templates, key = { "slot-${it.id}" }) { template ->
-                Column(
-                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(ApexPalette.BgElevated)
-                        .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp)).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(template.name, color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text(template.plainDescription, color = ApexPalette.TextSecondary, fontSize = 12.sp, lineHeight = 16.sp)
-                    Text(TemplateEngine.plainSummary(template), color = ApexPalette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Button(onClick = { onUseSlotTemplate(template.id) }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Use template — clips chuno")
+            items(TemplateEngine.templates.chunked(2), key = { row -> "slot-row-${row.first().id}" }) { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    row.forEach { template ->
+                        Column(
+                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                                .background(ApexPalette.BgElevated)
+                                .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp)).padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(template.name, color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(TemplateEngine.plainSummary(template), color = ApexPalette.TextSecondary, fontSize = 11.sp, lineHeight = 14.sp)
+                            Button(onClick = { onUseSlotTemplate(template.id) }, modifier = Modifier.fillMaxWidth()) {
+                                Text("Use template", fontSize = 12.sp)
+                            }
+                        }
                     }
+                    if (row.size < 2) Spacer(Modifier.weight(1f))
                 }
             }
             item(key = "shorts-header-2") {

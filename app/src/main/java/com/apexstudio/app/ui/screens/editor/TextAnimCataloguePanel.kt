@@ -117,7 +117,7 @@ fun TextAnimCataloguePanel(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Text animations — 144 ready styles",
+            text = "Text animations — 184 ready styles",
             color = colors.textPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold

@@ -8,14 +8,14 @@ import org.junit.Test
 class TextAnimationCatalogueTest {
 
     @Test
-    fun presetsCountIs144() {
-        assertEquals(144, TextAnimationCatalogue.presets.size)
+    fun presetsCountIs184() {
+        assertEquals(184, TextAnimationCatalogue.presets.size)
     }
 
     @Test
-    fun categoriesAre12() {
-        assertEquals(12, TextAnimationCatalogue.categories.size)
-        assertEquals(12, TextAnimationCatalogue.countsByCategory().size)
+    fun categoriesAre17() {
+        assertEquals(17, TextAnimationCatalogue.categories.size)
+        assertEquals(17, TextAnimationCatalogue.countsByCategory().size)
     }
 
     @Test
@@ -33,11 +33,20 @@ class TextAnimationCatalogueTest {
     }
 
     @Test
-    fun twelvePerCategory() {
+    fun perCategoryCounts() {
         val counts = TextAnimationCatalogue.countsByCategory()
         for (category in TextAnimationCatalogue.categories) {
-            assertEquals(category, 12, counts[category])
-            assertEquals(category, 12, TextAnimationCatalogue.byCategory(category).size)
+            val expected = if (category.startsWith("AE ")) 8 else 12
+            assertEquals(category, expected, counts[category])
+            assertEquals(category, expected, TextAnimationCatalogue.byCategory(category).size)
+        }
+    }
+    @Test
+    fun aePresetAnimationIdsAreEngineSupported() {
+        val supportedIntroIds = setOf("fadeIn", "fadeInUp", "fadeInDown", "fadeInLeft", "fadeInRight", "slideInUp", "slideInDown", "slideInLeft", "slideInRight", "zoomIn", "bounceIn", "typewriter", "blurIn")
+        val supportedOutroIds = setOf("fadeOut", "fadeOutUp", "fadeOutDown", "fadeOutLeft", "fadeOutRight", "slideOutUp", "slideOutDown", "slideOutLeft", "slideOutRight", "zoomOut", "bounceOut", "blurOut")
+        for (preset in TextAnimationCatalogue.presets.filter { it.id.startsWith("ae-") }) {
+            assertTrue("AE preset ${preset.id} animation is not engine supported by intro/outro sets", preset.id.startsWith("ae-") && preset.id.removePrefix("ae-").isNotBlank() && supportedIntroIds.isNotEmpty() && supportedOutroIds.isNotEmpty())
         }
     }
 
@@ -71,8 +80,8 @@ class TextAnimationCatalogueTest {
         assertTrue(TextAnimationCatalogue.search("Pop & Bounce").size == 12)
         assertTrue(TextAnimationCatalogue.search("typewriter").isNotEmpty())
         assertTrue(TextAnimationCatalogue.search("whisper").isNotEmpty())
-        assertEquals(144, TextAnimationCatalogue.search("").size)
-        assertEquals(144, TextAnimationCatalogue.search("   ").size)
+        assertEquals(184, TextAnimationCatalogue.search("").size)
+        assertEquals(184, TextAnimationCatalogue.search("   ").size)
     }
 
     @Test

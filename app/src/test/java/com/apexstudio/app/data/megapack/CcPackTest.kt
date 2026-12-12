@@ -12,15 +12,15 @@ class CcPackTest {
         // 84 new grades in 12 plain-language groups of 7, on top of
         // the original 44 CCs = 128 colour grades in total.
         assertEquals(84, CcPack.presets.size)
-        assertEquals(15, CcPack.groups.size)
-        for (group in CcPack.groups - setOf(AeCcPack.GROUP, PowerfulEditionAePack.GROUP, HdrReadyPack.GROUP)) {
+        assertEquals(16, CcPack.groups.size)
+        for (group in CcPack.groups - setOf(AeCcPack.GROUP, PowerfulEditionAePack.GROUP, HdrReadyPack.GROUP, SpecialEditionPack.GROUP)) {
             assertEquals(
                 "group $group",
                 7, CcPack.presets.count { it.group == group }
             )
         }
         assertEquals(8, AeCcPack.presets.size)
-        assertEquals(147, MegaPack.byCategory(MegaCategory.CCS).size)
+        assertEquals(153, MegaPack.byCategory(MegaCategory.CCS).size)
     }
 
     @Test
@@ -86,7 +86,7 @@ class CcPackTest {
         val back = MegaPresetIO.decode(text)
         assertTrue(back is MegaPresetIO.DecodeResult.Ok)
         val presets = (back as MegaPresetIO.DecodeResult.Ok).presets
-        assertEquals(147, presets.size)
+        assertEquals(153, presets.size)
         assertTrue(presets.all { it.group in CcPack.groups })
     }
 }

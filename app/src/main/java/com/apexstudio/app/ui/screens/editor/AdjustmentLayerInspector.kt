@@ -47,6 +47,7 @@ import com.apexstudio.app.presentation.viewmodel.setAdjustmentLayerRange
 import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerHidden
 import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentLayerLocked
 import com.apexstudio.app.presentation.viewmodel.updateAdjustmentLayer
+import com.apexstudio.app.presentation.viewmodel.seekTo
 
 /**
  * Bottom-sheet inspector for the selected adjustment layer: name, numeric

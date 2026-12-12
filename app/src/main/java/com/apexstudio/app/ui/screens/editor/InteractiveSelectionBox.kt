@@ -203,9 +203,9 @@ fun InteractiveSelectionBox(
                 val safeAspect = if (currentAspect <= 0f) 1f else currentAspect
                 val boxH = boxW / safeAspect
                 val rot = currentRotationDeg
-                val stemPx = with(currentDensity) { 36.dp.toPx() }
-                val strokeW = with(currentDensity) { 2.dp.toPx() }
-                val dotR = with(currentDensity) { 7.dp.toPx() }
+                val stemPx = 36f * currentDensity.density
+                val strokeW = 2f * currentDensity.density
+                val dotR = 7f * currentDensity.density
                 val neon = ApexPalette.NeonCyan
 
                 val unrotatedDots = listOf(

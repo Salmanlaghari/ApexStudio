@@ -10,12 +10,12 @@ class SliceRevealMathTest {
         enabled: Boolean = true,
         columns: Int = 9,
         durationMs: Long = 1200,
-        mode: SliceRevealMode = SliceRevealMode.DROP
+        mode: SliceDirection = SliceDirection.DROP
     ): SliceRevealSettings = SliceRevealSettings(
         enabled = enabled,
         columns = columns,
         durationMs = durationMs,
-        mode = mode
+        direction = mode
     )
 
     private fun reveal(
@@ -25,7 +25,7 @@ class SliceRevealMathTest {
     ): Float = SliceRevealMath.columnReveal(
         settings = settings,
         columnIndex = columnIndex,
-        elapsedMs = elapsedMs
+        localMs = elapsedMs
     )
 
     @Test
@@ -56,7 +56,7 @@ class SliceRevealMathTest {
 
     @Test
     fun columnReveal_dropStaircaseFirstGreaterThanLast() {
-        val s = settings(columns = 9, durationMs = 1200, mode = SliceRevealMode.DROP)
+        val s = settings(columns = 9, durationMs = 1200, mode = SliceDirection.DROP)
         val first = reveal(s, 0, 600)
         val last = reveal(s, 8, 600)
         assertTrue(first > last)
@@ -66,7 +66,7 @@ class SliceRevealMathTest {
 
     @Test
     fun columnReveal_standAllColumnsEqualAtSameTime() {
-        val s = settings(columns = 9, durationMs = 1200, mode = SliceRevealMode.STAND)
+        val s = settings(columns = 9, durationMs = 1200, mode = SliceDirection.STAND)
         val expected = reveal(s, 0, 600)
         for (i in 0 until s.columns) {
             assertEquals(expected, reveal(s, i, 600), 0.0001f)

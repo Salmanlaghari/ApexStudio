@@ -41,12 +41,14 @@ class TextAnimationCatalogueTest {
             assertEquals(category, expected, TextAnimationCatalogue.byCategory(category).size)
         }
     }
+
     @Test
     fun aePresetAnimationIdsAreEngineSupported() {
-        val supportedIntroIds = setOf("fadeIn", "fadeInUp", "fadeInDown", "fadeInLeft", "fadeInRight", "slideInUp", "slideInDown", "slideInLeft", "slideInRight", "zoomIn", "bounceIn", "typewriter", "blurIn")
-        val supportedOutroIds = setOf("fadeOut", "fadeOutUp", "fadeOutDown", "fadeOutLeft", "fadeOutRight", "slideOutUp", "slideOutDown", "slideOutLeft", "slideOutRight", "zoomOut", "bounceOut", "blurOut")
+        val supportedIntroIds = setOf("POP_SPRING", "DROP_IN", "SLIDE_LEFT", "SLIDE_RIGHT", "SLIDE_UP", "BOUNCE", "ZOOM_IN", "BLUR_IN", "FADE_IN", "PULSE", "TYPEWRITER", "3D_FLIP_X", "3D_ROTATE_Y", "3D_TUMBLE", "3D_SWING", "3D_ISOMETRIC", "3D_DEPTH_WARP", "NONE")
+        val supportedOutroIds = setOf("FADE_OUT", "SLIDE_DOWN", "SHRINK", "SLIDE_UP", "SLIDE_LEFT_OUT", "ZOOM_OUT", "BLUR_OUT", "NONE")
         for (preset in TextAnimationCatalogue.presets.filter { it.id.startsWith("ae-") }) {
-            assertTrue("AE preset ${preset.id} animation is not engine supported by intro/outro sets", preset.id.startsWith("ae-") && preset.id.removePrefix("ae-").isNotBlank() && supportedIntroIds.isNotEmpty() && supportedOutroIds.isNotEmpty())
+            assertTrue("AE preset ${preset.id} intro animation ${preset.intro} is not engine supported", preset.intro in supportedIntroIds)
+            assertTrue("AE preset ${preset.id} outro animation ${preset.outro} is not engine supported", preset.outro in supportedOutroIds)
         }
     }
 

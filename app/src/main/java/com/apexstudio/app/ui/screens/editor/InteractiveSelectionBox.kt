@@ -240,8 +240,8 @@ fun InteractiveSelectionBox(
         fun rotated(localX: Float, localY: Float): Offset =
             rotateSelectionPoint(Offset(centerPxState.x + localX, centerPxState.y + localY), centerPxState, rotationDeg)
 
+        val cyan = ApexPalette.NeonCyan
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val cyan = ApexPalette.NeonCyan
             val topCenter = rotated(0f, -hh)
             val bottomCenter = rotated(0f, hh)
             val rotDot = rotated(0f, -hh - stemPx)

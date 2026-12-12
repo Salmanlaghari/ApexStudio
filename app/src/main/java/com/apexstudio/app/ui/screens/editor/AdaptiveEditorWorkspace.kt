@@ -176,7 +176,10 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                         Column(
                             Modifier.fillMaxWidth()
                                 .then(
-                                    if (effectiveTimelineHeight == null) Modifier.wrapContentHeight()
+                                    // Bounded by remaining height so a tall
+                                    // timeline can never squeeze the preview
+                                    // pane to zero (narrow 16:9 regression).
+                                    if (effectiveTimelineHeight == null) Modifier.weight(1f, fill = false)
                                     else Modifier.height(effectiveTimelineHeight)
                                 )
                                 .testTag(if (horizontalProjectMode) "horizontal-project-timeline-pane" else "portrait-timeline-pane"),

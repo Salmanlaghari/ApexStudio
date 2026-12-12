@@ -383,6 +383,10 @@ private fun OverlayBlend.toComposeBlendMode(): BlendMode = when (this) {
     OverlayBlend.MULTIPLY -> BlendMode.Multiply
     OverlayBlend.OVERLAY -> BlendMode.Overlay
     OverlayBlend.SOFT_LIGHT -> BlendMode.Softlight
+    OverlayBlend.DODGE -> BlendMode.ColorDodge
+    OverlayBlend.DARKEN -> BlendMode.Darken
+    OverlayBlend.LIGHTEN -> BlendMode.Lighten
+    OverlayBlend.HARD_LIGHT -> BlendMode.Hardlight
 }
 
 @Composable
@@ -648,6 +652,7 @@ private fun PipOverlayItem(
                     drawIntoCanvas { canvas ->
                         val paint = Paint().apply {
                             blendMode = clip.overlayBlend.toComposeBlendMode()
+                            alpha = clip.overlayBlendStrength.coerceIn(0f, 1f)
                         }
                         canvas.saveLayer(
                             Rect(Offset.Zero, size), paint

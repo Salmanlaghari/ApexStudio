@@ -261,6 +261,7 @@ data class EditorState(
     // Selected pin + "move over time" are ephemeral editing state; the
     // pins themselves live on the clip (MediaClip.pinSway).
     val pinSwayPanelOpen: Boolean = false,
+    val sliceRevealPanelOpen: Boolean = false,
     val pinSwaySelectedPinId: String? = null,
     val pinSwayMoveOverTime: Boolean = false,
     // Overlay (PiP) properties panel: opacity / blend / mask shape /

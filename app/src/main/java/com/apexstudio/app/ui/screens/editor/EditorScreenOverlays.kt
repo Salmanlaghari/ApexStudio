@@ -1399,6 +1399,48 @@ fun PinSwayPanelOverlay(
     }
 }
 
+/** Slice Reveal bottom-sheet overlay for the selected main video clip. */
+@Composable
+fun SliceRevealPanelOverlay(state: EditorState, vm: EditorViewModel) {
+    if (!state.sliceRevealPanelOpen) return
+    val clip = state.project?.clips
+        ?.firstOrNull { it.id == state.selectedClipId }
+        ?.takeIf { it.isSliceRevealTarget() }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .clickable { vm.closeSliceRevealPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            if (clip == null) {
+                SliceRevealPanel(
+                    settings = com.apexstudio.app.domain.model.SliceRevealSettings(),
+                    onChange = {},
+                    onClose = { vm.closeSliceRevealPanel() }
+                )
+            } else {
+                SliceRevealPanel(
+                    settings = clip.sliceReveal,
+                    onChange = { settings ->
+                        vm.setSliceReveal(clip.id, settings)
+                        if (settings.enabled && !state.isPlaying) {
+                            val clips = state.project?.clips.orEmpty()
+                            vm.seekTo(
+                                com.apexstudio.app.domain.model.SpeedCurveMath
+                                    .timelineStartMsForClip(clips, clip)
+                            )
+                            vm.setPlaying(true)
+                        }
+                    },
+                    onClose = { vm.closeSliceRevealPanel() }
+                )
+            }
+        }
+    }
+}
+
 /**
  * Mask tool bottom-sheet overlay for the selected TEXT overlay —
  * the same MaskPanel as the clip mask (shape / feather / opacity /
@@ -1486,6 +1528,7 @@ fun OverlayPropertiesPanelOverlay(
                     vm.trimOverlayClip(selectedClip.id, s, e)
                 },
                 onBlend = { vm.setOverlayBlend(selectedClip.id, it) },
+                onBlendStrength = { vm.setOverlayBlendStrength(selectedClip.id, it) },
                 onMaskShape = { shape ->
                     // Undo: one entry per panel session (armed flag).
                     vm.armOverlayUndo()
@@ -2472,6 +2515,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 currentSelectedClip?.id == mainPreviewClip?.id &&
                 currentSelectedClip?.isPinSwayTarget() == true
             ) currentSelectedClip.pinSway else null,
+            sliceRevealSettings = if (isTransitionPreview) null else mainPreviewClip?.sliceReveal,
+            sliceLocalMs = mainPreviewClip?.let { clip ->
+                (state.playerPositionMs - com.apexstudio.app.domain.model.SpeedCurveMath
+                    .timelineStartMsForClip(state.project?.clips.orEmpty(), clip))
+                    .coerceAtLeast(0L)
+            } ?: 0L,
             pinSwaySelectedPinId = state.pinSwaySelectedPinId,
             onPinSwayAddPin = { x, y ->
                 currentSelectedClip?.id?.let { vm.addSwayPin(it, x, y) }
@@ -3131,6 +3180,7 @@ fun EditPackPanelOverlay(
                         "reverse" -> if (clipId != null) onOpenTimeActions()
                         "stabilise" -> vm.openGpuFilterPanel()
                         "tracking" -> vm.openPinSwayPanelTopLevel()
+                        "slice" -> vm.openSliceRevealPanelTopLevel()
                         "mask" -> vm.openMaskPanelTopLevel()
                         "chroma" -> vm.openChromaKeyPanel()
                         "colour" -> vm.openColourPanel(0)

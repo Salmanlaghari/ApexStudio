@@ -430,7 +430,12 @@ data class MediaClip(
     // warp, same GL effect in preview and export). Main-track VIDEO clips
     // only in this version; empty default keeps older project JSON
     // deserialising unchanged.
-    val pinSway: PinSwaySettings = PinSwaySettings()
+    val pinSway: PinSwaySettings = PinSwaySettings(),
+    // Slice Reveal intro: clip reveals in vertical columns against a
+    // solid background (preview overlay + export GL, same maths).
+    val sliceReveal: SliceRevealSettings = SliceRevealSettings(),
+    // Splice/blend strength for overlay clips, 0..1 (1 = full blend).
+    val overlayBlendStrength: Float = 1f
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze
@@ -857,7 +862,11 @@ enum class OverlayBlend {
     SCREEN,
     MULTIPLY,
     OVERLAY,
-    SOFT_LIGHT;
+    SOFT_LIGHT,
+    DODGE,
+    DARKEN,
+    LIGHTEN,
+    HARD_LIGHT;
 
     val label: String get() = when (this) {
         NORMAL -> "Normal"
@@ -865,6 +874,10 @@ enum class OverlayBlend {
         MULTIPLY -> "Multiply"
         OVERLAY -> "Overlay"
         SOFT_LIGHT -> "Soft Light"
+        DODGE -> "Dodge"
+        DARKEN -> "Darken"
+        LIGHTEN -> "Lighten"
+        HARD_LIGHT -> "Hard"
     }
 
     /** ID consumed by the export shader's uPipBlend (do NOT use ordinal). */
@@ -874,6 +887,10 @@ enum class OverlayBlend {
         MULTIPLY -> 2
         OVERLAY -> 3
         SOFT_LIGHT -> 4
+        DODGE -> 5
+        DARKEN -> 6
+        LIGHTEN -> 7
+        HARD_LIGHT -> 8
     }
 }
 

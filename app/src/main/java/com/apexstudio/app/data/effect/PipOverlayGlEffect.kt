@@ -66,6 +66,7 @@ class PipOverlayGlEffect(
     // behaviour for callers that do not pass them.
     private val aspect: Float = 16f / 9f,
     private val blendMode: Int = 0,
+    private val blendStrength: Float = 1f,
     private val borderWidth: Float = 0f,
     private val borderColor: Int = 0xFFFFFFFF.toInt(),
     private val shadow: Float = 0f,
@@ -102,6 +103,7 @@ class PipOverlayGlEffect(
             mask = mask,
             aspect = croppedOverlayAspect(aspect, videoCrop),
             blendMode = blendMode,
+            blendStrength = blendStrength,
             borderWidth = borderWidth,
             borderColor = borderColor,
             shadow = shadow,
@@ -135,6 +137,7 @@ class PipOverlayGlEffect(
         private val mask: com.apexstudio.app.domain.model.VideoMask?,
         private val aspect: Float,
         private val blendMode: Int,
+        private val blendStrength: Float,
         private val borderWidth: Float,
         private val borderColor: Int,
         private val shadow: Float,
@@ -647,6 +650,7 @@ class PipOverlayGlEffect(
                     glProgram.setFloatsUniform("uPipEnabled", floatArrayOf(1f))
                     // Properties-panel uniforms (static per effect).
                     glProgram.setFloatsUniform("uPipBlend", floatArrayOf(blendMode.toFloat()))
+                    glProgram.setFloatsUniform("uPipBlendStrength", floatArrayOf(blendStrength.coerceIn(0f, 1f)))
                     glProgram.setFloatsUniform("uPipBorderWidth", floatArrayOf(borderWidth.coerceIn(0f, 0.05f)))
                     glProgram.setFloatsUniform(
                         "uPipBorderColor",
@@ -883,7 +887,8 @@ class PipOverlayGlEffect(
             uniform float uPipAngle; // radians, clockwise-positive
             uniform float uPipOpacity;
             uniform float uPipEnabled;
-            uniform float uPipBlend;       // 0 normal, 1 screen, 2 multiply, 3 overlay, 4 soft light
+            uniform float uPipBlend;
+            uniform float uPipBlendStrength;       // 0 normal, 1 screen, 2 multiply, 3 overlay, 4 soft light
             uniform float uPipBorderWidth; // fraction of box width, 0 = no border
             uniform vec3 uPipBorderColor;
             uniform float uPipShadow;      // 0..1 drop-shadow strength
@@ -1056,9 +1061,18 @@ class PipOverlayGlEffect(
                             blended = pip.rgb * video.rgb;
                         } else if (uPipBlend < 3.5) {
                             blended = blendOverlay(video.rgb, pip.rgb);
-                        } else {
+                        } else if (uPipBlend < 4.5) {
                             blended = blendSoftLight(video.rgb, pip.rgb);
+                        } else if (uPipBlend < 5.5) {
+                            blended = clamp(video.rgb / max(1.0 - pip.rgb, vec3(0.001)), 0.0, 1.0);
+                        } else if (uPipBlend < 6.5) {
+                            blended = min(video.rgb, pip.rgb);
+                        } else if (uPipBlend < 7.5) {
+                            blended = max(video.rgb, pip.rgb);
+                        } else {
+                            blended = blendOverlay(pip.rgb, video.rgb);
                         }
+                        blended = mix(pip.rgb, blended, uPipBlendStrength);
                         vec3 outRgb = blended * a + video.rgb * (1.0 - a);
                         outColor = vec4(outRgb, video.a);
                     }

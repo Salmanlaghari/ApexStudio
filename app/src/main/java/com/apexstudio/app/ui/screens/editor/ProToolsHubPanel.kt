@@ -109,6 +109,12 @@ val PRO_TOOL_ITEMS: List<ProToolItem> = listOf(
         group = "Motion"
     ),
     ProToolItem(
+        id = "slice",
+        title = "Slice Reveal",
+        subtitle = "Video columns mein khulta hai — ready intro",
+        group = "Motion"
+    ),
+    ProToolItem(
         id = "mask",
         title = "Mask shapes",
         subtitle = "Circle, rectangle and feather edges",
@@ -160,6 +166,7 @@ private fun proToolIcon(id: String): ImageVector {
         "reverse" -> Icons.Filled.Replay
         "stabilise" -> Icons.Filled.Videocam
         "tracking" -> Icons.Filled.PushPin
+        "slice" -> Icons.Filled.Layers
         "mask" -> Icons.Filled.CropSquare
         "chroma" -> Icons.Filled.AutoAwesome
         "colour" -> Icons.Filled.Palette

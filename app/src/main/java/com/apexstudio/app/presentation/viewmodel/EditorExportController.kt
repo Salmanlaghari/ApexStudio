@@ -83,6 +83,7 @@ internal fun buildPipOverlayExportConfigs(
             mask = overlay.mask,
             aspect = overlay.overlayAspect,
             blendMode = overlay.overlayBlend.glId,
+            blendStrength = overlay.overlayBlendStrength.coerceIn(0f, 1f),
             borderWidth = overlay.overlayBorderWidth,
             borderColor = overlay.overlayBorderColor,
             shadow = overlay.overlayShadow,
@@ -298,6 +299,7 @@ fun EditorViewModel.startExport(
             mask = selected?.mask,
             // Pin & Sway pins (main-track video only, matching the tool).
             pinSway = selected?.takeIf { it.isPinSwayTarget() }?.pinSway,
+        sliceReveal = selected?.sliceReveal,
             textOverlays = selected?.textOverlays ?: emptyList(),
             signature = s.project?.signature,
             isProjectColorGradeTarget = selectedColorGradeTarget,

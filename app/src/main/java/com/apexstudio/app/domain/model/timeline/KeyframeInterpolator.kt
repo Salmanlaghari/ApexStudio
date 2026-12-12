@@ -37,7 +37,11 @@ enum class BlendMode {
     MULTIPLY,
     SCREEN,
     OVERLAY,
-    SOFT_LIGHT
+    SOFT_LIGHT,
+    DODGE,
+    DARKEN,
+    LIGHTEN,
+    HARD_LIGHT
 }
 
 object FloatType : Type<Float> {

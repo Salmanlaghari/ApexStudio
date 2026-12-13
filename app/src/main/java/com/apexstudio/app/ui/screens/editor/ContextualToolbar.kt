@@ -191,6 +191,7 @@ private val DiamondOutlineIcon: ImageVector by lazy {
 @Composable
 fun ContextualBottomToolbar(
     selectionKind: ToolbarSelectionKind,
+    editorLayout: String = "APEX_PRO",
     // Global tools
     onText: () -> Unit,
     onDraw: () -> Unit = {},
@@ -838,7 +839,7 @@ fun ContextualBottomToolbar(
     val clipPageItems = clipItems
         .filterNot { it.label == "Device Music" && audioPickerInVisibleDock }
         .map(::routed)
-    val layoutOrderedSecondary = orderToolsForLayout(secondaryItems, state.editorLayout)
+    val layoutOrderedSecondary = orderToolsForLayout(secondaryItems, editorLayout)
     val moreItems = layoutOrderedSecondary.filterNot {
         it.label == "Device Music" && audioPickerInVisibleDock
     }.map(::routed)
@@ -1678,6 +1679,7 @@ fun EditorBottomToolbarSection(
         onDraw = onDraw,
         onEffects = onEffectsWorkspace,
         onStickers = { vm.openStickerPanel() },
+        editorLayout = state.editorLayout,
         onNovaLayers = { vm.openNovaLayers() },
         onStockLibrary = { vm.openStockLibrary() },
         onUpscaleSheet = { vm.openUpscaleSheet() },

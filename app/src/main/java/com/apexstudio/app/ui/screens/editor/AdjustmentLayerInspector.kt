@@ -173,11 +173,11 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                 OutlinedButton(
                     onClick = { vm.reorderAdjustmentLayer(layer.id, +1) },
                     enabled = !isLocked
-                ) { Text("Bring forward") }
+                ) { Text("↑ Upar lao") }
                 OutlinedButton(
                     onClick = { vm.reorderAdjustmentLayer(layer.id, -1) },
                     enabled = !isLocked
-                ) { Text("Send backward") }
+                ) { Text("↓ Neeche karo") }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
@@ -204,7 +204,7 @@ fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
                         "${formatMs(newOffset + newDuration.coerceAtLeast(100L))} tak chalega. " +
                         "Rang badalne ke liye Edit grade dabao."
                 }) { Text("Apply — lagao") }
-                OutlinedButton(onClick = { vm.openAdjustmentsPanel() }) { Text("Edit grade") }
+                OutlinedButton(onClick = { vm.openAdjustmentsPanel() }) { Text("Customize — Edit grade") }
                 OutlinedButton(onClick = { vm.openColorGradingLutPanel() }) { Text("LUT") }
                 OutlinedButton(
                     onClick = { vm.duplicateAdjustmentLayer(layer.id) },

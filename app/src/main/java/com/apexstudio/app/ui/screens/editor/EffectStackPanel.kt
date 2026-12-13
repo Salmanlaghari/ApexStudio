@@ -3,6 +3,9 @@ package com.apexstudio.app.ui.screens.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,7 +83,8 @@ internal fun EffectStackPanel(
 
     Column(modifier.fillMaxSize().testTag("effect-stack-panel")) {
         Text(
-            "Effects apply top to bottom. Use the arrows to change the order — " +
+            "Layers uper se neeche apply hoti hain. ☰ ko daba kar drag karo uper/neeche, " +
+                "ya arrows use karo. Layer par tap = Customize. " +
                 "the preview updates right away, and the export will match it.",
             fontSize = 11.sp, lineHeight = 14.sp, color = EditorPalette.TextSecondary
         )
@@ -140,6 +144,7 @@ internal fun EffectStackPanel(
                         clip = originalClip,
                         canMoveUp = index > 0,
                         canMoveDown = index < draft.lastIndex,
+                        count = draft.size,
                         onToggle = { on -> onDraftChange(EffectStack.withEnabled(draft, index, on)) },
                         onIntensity = { value ->
                             onDraftChange(EffectStack.withIntensity(draft, index, value))
@@ -198,21 +203,32 @@ private fun EffectStackRow(
     clip: MediaClip,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
+    count: Int,
     onToggle: (Boolean) -> Unit,
     onIntensity: (Float) -> Unit,
     onMove: (Int) -> Unit,
     onRemove: () -> Unit
 ) {
     val label = WorkspaceEffectPresets.label(effect.id)
+    var customizeOpen by remember(effect.id, index) { mutableStateOf(false) }
+    val rowHeightPx = with(LocalDensity.current) { 72.dp.toPx() }
     Column(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(EditorPalette.BgSurface)
             .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
+            .clickable { customizeOpen = !customizeOpen }
             .padding(horizontal = 8.dp, vertical = 4.dp)
             .testTag("effect-stack-row-$index")
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "☰", fontSize = 18.sp, color = EditorPalette.NeonCyan,
+                modifier = Modifier.padding(horizontal = 4.dp)
+                    .layerDragHandle(index, count, rowHeightPx, onMove)
+                    .testTag("effect-stack-drag-$index")
+                    .semantics { contentDescription = "Drag $label up or down to reorder" }
+            )
             Box(
                 Modifier.size(20.dp).clip(CircleShape).background(EditorPalette.BgElevated),
                 contentAlignment = Alignment.Center
@@ -280,6 +296,54 @@ private fun EffectStackRow(
                     tint = EditorPalette.NeonPink
                 )
             }
+        }
+        if (customizeOpen) {
+            Text(
+                "Customize — $label (layer ${index + 1} of $count)",
+                fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                color = EditorPalette.NeonCyan,
+                modifier = Modifier.padding(top = 4.dp).testTag("effect-stack-customize-$index")
+            )
+            IntensityChipsRow(effect.intensity, onIntensity)
+            Text(
+                "Uper wali layer pehle apply hoti hai. ☰ drag ya ↑↓ se order badlo — preview aur export dono mein yahi order chalega.",
+                fontSize = 10.sp, color = EditorPalette.TextSecondary
+            )
+        }
+    }
+}
+
+/** Long-press drag handle: drag up/down swaps this layer with its neighbour. */
+private fun Modifier.layerDragHandle(
+    index: Int, count: Int, rowHeightPx: Float, onMove: (Int) -> Unit
+): Modifier = pointerInput(index, count) {
+    var accumulated = 0f
+    detectDragGesturesAfterLongPress(
+        onDragStart = { accumulated = 0f },
+        onDragEnd = { accumulated = 0f },
+        onDragCancel = { accumulated = 0f },
+        onDrag = { change, dragAmount ->
+            change.consume()
+            accumulated += dragAmount.y
+            if (accumulated >= rowHeightPx && index < count - 1) {
+                onMove(index + 1); accumulated = 0f
+            } else if (accumulated <= -rowHeightPx && index > 0) {
+                onMove(index - 1); accumulated = 0f
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun IntensityChipsRow(selectedIntensity: Float, onIntensity: (Float) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf("Halka" to 0.4f, "Darmiyana" to 0.7f, "Full" to 1.0f).forEach { (label, value) ->
+            FilterChip(
+                selected = kotlin.math.abs(selectedIntensity - value) < 0.01f,
+                onClick = { onIntensity(value) },
+                label = { Text(label, fontSize = 11.sp) }
+            )
         }
     }
 }

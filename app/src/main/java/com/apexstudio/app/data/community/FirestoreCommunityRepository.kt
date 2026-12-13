@@ -123,8 +123,11 @@ class FirestoreCommunityRepository(
         // Official Lakha HDR Look (Prince 13 Dec): original preset,
         // APPROVED, download -> apply works even before the Firestore
         // seed document lands; deduped by title once it does.
-        val withOfficial = if (live.any { it.title == OfficialCommunitySeeds.LAKHA_HDR_TITLE }) live
-            else listOf(OfficialCommunitySeeds.lakhaHdrLook(), OfficialCommunitySeeds.beautyGlow()) + OfficialCommunitySeeds.arLenses() + live
+        val official = listOf(
+            OfficialCommunitySeeds.lakhaVividHdr(), OfficialCommunitySeeds.lakhaHdrLook(),
+            OfficialCommunitySeeds.beautyGlow()
+        ) + OfficialCommunitySeeds.arLenses()
+        val withOfficial = official.filter { seed -> live.none { it.title == seed.title } } + live
         return CommunityLoadResult.Ok(
             CommunityBrowse.filterAndSort(withOfficial, category, query, blocked)
         )

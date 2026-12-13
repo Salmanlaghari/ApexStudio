@@ -39,6 +39,7 @@ import com.apexstudio.app.data.filter.GpuColorProfile
 import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.filter.GpuColorProfileThumbnailGenerator
 import com.apexstudio.app.data.filter.GpuFilterConfig
+import com.apexstudio.app.data.filter.LakhaVividHdr
 import com.apexstudio.app.data.filter.OneTapLooks
 import com.apexstudio.app.data.filter.StylisticEffectType
 import com.apexstudio.app.domain.model.MediaClip
@@ -288,6 +289,13 @@ fun GpuVideoFilterPanel(
             fontWeight = FontWeight.Bold
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) {
+                OneTapLookCard(
+                    profile = OneTapLooks.LAKHA_VIVID_HDR,
+                    selected = config.activeProfileId == LakhaVividHdr.ID,
+                    onClick = { onApplyOneTapLook(LakhaVividHdr.ID) }
+                )
+            }
             Box(Modifier.weight(1f)) {
                 OneTapLookCard(
                     profile = OneTapLooks.VIVID_HDR_POP,

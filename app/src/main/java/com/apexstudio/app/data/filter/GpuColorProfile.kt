@@ -110,12 +110,15 @@ object OneTapLooks {
         )
     )
 
-    val ALL: List<GpuColorProfile> = listOf(VIVID_HDR_POP, VIRAL_HDR)
+    val LAKHA_VIVID_HDR: GpuColorProfile = LakhaVividHdr.PROFILE
+    val ALL: List<GpuColorProfile> = listOf(LAKHA_VIVID_HDR, VIVID_HDR_POP, VIRAL_HDR)
 
-    fun isOneTapId(id: String?): Boolean = id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID
+    fun isOneTapId(id: String?): Boolean = id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID || id == LakhaVividHdr.ID
 
     fun isValidRenderConfig(config: GpuFilterConfig): Boolean =
-        isOneTapId(config.activeProfileId) &&
+        if (config.activeProfileId == LakhaVividHdr.ID) LakhaVividHdr.isValidConfig(config) &&
+            config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
+        else isOneTapId(config.activeProfileId) &&
             config.filterPresetId == (if (config.activeProfileId == VIVID_HDR_POP_ID) "ff_vivid_hdr_pop" else "hdr_punch") &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f &&
             config.filterIntensity.isFinite() && config.filterIntensity in 0f..1f &&

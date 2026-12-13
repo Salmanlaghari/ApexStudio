@@ -555,6 +555,8 @@ fun TimelineChromeBar(
     zoomPercent: Int,
     magneticSnapOn: Boolean,
     onToggleSnap: () -> Unit,
+    keyframeSubLanesOpen: Boolean = false,
+    onToggleKeyframeSubLanes: () -> Unit = {},
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     modifier: Modifier = Modifier
@@ -609,6 +611,19 @@ fun TimelineChromeBar(
                 fontSize = 12.sp,
                 fontWeight = if (magneticSnapOn) FontWeight.SemiBold else FontWeight.Medium
             )
+        }
+
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(if (keyframeSubLanesOpen) neonCyan.copy(alpha = 0.25f) else bgElevated.copy(alpha = 0.7f))
+                .border(1.dp, if (keyframeSubLanesOpen) neonCyan else borderGlass, RoundedCornerShape(999.dp))
+                .clickable { onToggleKeyframeSubLanes() }
+                .testTag("keyframe-sublanes-toggle")
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        ) {
+            Text("◆ Keyframes", color = if (keyframeSubLanesOpen) neonCyan else textSecondary,
+                fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
 
         IconButton(

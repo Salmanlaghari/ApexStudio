@@ -232,6 +232,7 @@ fun TimelineTrackArea(
     // Persistent full-clip backfill cursor, source identity -> next output ms to scan.
     val backfillCursor = remember { HashMap<TimelineThumbnailSourceKey, Long>() }
     var previousFrameIntervalMs by remember { mutableStateOf(frameIntervalMs) }
+    var keyframeSubLanesOpen by remember { mutableStateOf(false) }
     // FULL-LENGTH FILMSTRIP EXTRACTION LOOP. Every pass recomputes the
     // visible window, launches the keys the window needs FIRST, then the
     // rest of each clip (leading/trailing remainder) so the whole video
@@ -386,6 +387,8 @@ fun TimelineTrackArea(
         com.apexstudio.app.ui.components.VideoTimeline(
             state = state,
             compactTimeline = compactTimeline,
+            keyframeSubLanesOpen = keyframeSubLanesOpen,
+            onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
             onMarkerTap = onMarkerTap,
             onRulerLongPress = onRulerLongPress,
             onScrub = onScrub,
@@ -463,6 +466,8 @@ fun TimelineTrackArea(
             zoomPercent = (state.timelineZoom * 100).roundToInt(),
             magneticSnapOn = state.magneticSnapping,
             onToggleSnap = onToggleMagneticSnapping,
+            keyframeSubLanesOpen = keyframeSubLanesOpen,
+            onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
             onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
             onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
             modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 2.dp)

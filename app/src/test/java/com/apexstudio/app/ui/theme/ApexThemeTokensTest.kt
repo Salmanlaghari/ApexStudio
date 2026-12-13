@@ -28,7 +28,7 @@ class ApexThemeTokensTest {
 
     @Test
     fun completePalettesAreDistinctAndRetainStableStoredValues() {
-        assertEquals(listOf("neon", "violet", "ember"), ApexThemeOption.entries.map { it.storedValue })
+        assertEquals(listOf("neon", "light", "violet", "ember"), ApexThemeOption.entries.map { it.storedValue })
         assertEquals(ApexThemeOption.default, ApexThemeOption.fromStoredValue(null))
         assertEquals(ApexThemeOption.default, ApexThemeOption.fromStoredValue("future-value"))
 

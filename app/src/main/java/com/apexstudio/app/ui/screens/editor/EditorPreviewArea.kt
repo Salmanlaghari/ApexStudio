@@ -372,6 +372,12 @@ fun VideoPreviewArea(
         androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
     }
     val composeTransform = composeTransformForPreview(photoClip != null, animatedTransform)
+    // Canvas pinch zoom (Prince, 13 Dec): two fingers zoom/pan the
+    // preview itself (editing view only, export untouched), indicator
+    // shows 1/2 · 1x · 2x, double-tap resets.
+    var canvasZoom by remember { mutableFloatStateOf(1f) }
+    var canvasPanX by remember { mutableFloatStateOf(0f) }
+    var canvasPanY by remember { mutableFloatStateOf(0f) }
 
     Box(
         modifier = modifier
@@ -383,15 +389,39 @@ fun VideoPreviewArea(
             // Deliberately no decorative keyline: keep the preview edge-to-edge.
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onTap = { onTapVideo() }
+                    onTap = { onTapVideo() },
+                    onDoubleTap = { canvasZoom = 1f; canvasPanX = 0f; canvasPanY = 0f }
                 )
+            }
+            .pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    if (zoom != 1f) {
+                        canvasZoom = (canvasZoom * zoom).coerceIn(0.5f, 4f)
+                    }
+                    if (canvasZoom > 1f) {
+                        canvasPanX += pan.x; canvasPanY += pan.y
+                    }
+                }
             },
         contentAlignment = Alignment.Center
     ) {
+        if (canvasZoom != 1f) {
+            Text(
+                text = if (canvasZoom < 0.75f) "1/2" else "%.1fx".format(canvasZoom),
+                color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+                    .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            )
+        }
         // Video Clip Layer with Keyframe Animations (Scale, Rotation, Opacity, Position)
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = canvasZoom; scaleY = canvasZoom
+                    translationX = canvasPanX; translationY = canvasPanY
+                }
                 .pointerInput(onPinchZoom) {
                     // Two-finger pinch only: single taps fall through
                     // to the outer tap handler (show controls).

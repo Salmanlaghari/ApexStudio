@@ -16,6 +16,7 @@
    "id": "face_fun",
    "name": "Face & Fun",
    "filters": [
+    "ff_vivid_hdr_pop",
     "ff_beauty_glow",
     "ff_hdr_pop",
     "ff_golden_sunset",
@@ -186,6 +187,12 @@
   }
  ],
  "filters": [
+  {
+   "id": "ff_vivid_hdr_pop",
+   "name": "Vivid HDR Pop",
+   "category": "Face & Fun",
+   "asset": "luts/ff_vivid_hdr_pop.cube"
+  },
   {
    "id": "ff_beauty_glow",
    "name": "Beauty Glow",

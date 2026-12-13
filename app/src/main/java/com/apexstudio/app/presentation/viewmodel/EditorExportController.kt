@@ -190,8 +190,8 @@ fun EditorViewModel.startExport(
 
     val selectedGpuFilterConfig = selected?.gpuFilterConfig
         ?: com.apexstudio.app.data.filter.GpuFilterConfig()
-    val usesViralHdrPipeline = selectedGpuFilterConfig.activeProfileId ==
-        com.apexstudio.app.data.filter.OneTapLooks.VIRAL_HDR_ID
+    val usesViralHdrPipeline =
+        com.apexstudio.app.data.filter.OneTapLooks.isOneTapId(selectedGpuFilterConfig.activeProfileId)
     val filterPreset = if (!usesViralHdrPipeline && s.activeFilterId != null && context != null) {
         try {
             val lutEngine = com.apexstudio.app.data.filter.LutFilterEngine(context)

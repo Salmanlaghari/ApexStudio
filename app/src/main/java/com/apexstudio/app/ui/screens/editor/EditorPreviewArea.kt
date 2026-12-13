@@ -212,8 +212,8 @@ fun VideoPreviewArea(
     val matteFrameSource = remember {
         com.apexstudio.app.data.segmentation.MattePreviewFrameSource()
     }
-    val usesViralHdrPipeline = gpuFilterConfig.activeProfileId ==
-        com.apexstudio.app.data.filter.OneTapLooks.VIRAL_HDR_ID
+    val usesViralHdrPipeline =
+        com.apexstudio.app.data.filter.OneTapLooks.isOneTapId(gpuFilterConfig.activeProfileId)
     val gpuFilterStageKey = gpuFilterConfigPreviewKey(gpuFilterConfig)
     val liveGpuFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(gpuFilterConfig.filterIntensity)

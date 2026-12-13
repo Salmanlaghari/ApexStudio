@@ -287,6 +287,11 @@ fun GpuVideoFilterPanel(
             fontWeight = FontWeight.Bold
         )
         OneTapLookCard(
+            profile = OneTapLooks.VIVID_HDR_POP,
+            selected = config.activeProfileId == OneTapLooks.VIVID_HDR_POP_ID,
+            onClick = { onApplyOneTapLook(OneTapLooks.VIVID_HDR_POP_ID) }
+        )
+        OneTapLookCard(
             profile = OneTapLooks.VIRAL_HDR,
             selected = config.activeProfileId == OneTapLooks.VIRAL_HDR_ID,
             onClick = { onApplyOneTapLook(OneTapLooks.VIRAL_HDR_ID) }
@@ -931,7 +936,7 @@ fun GpuVideoFilterPanel(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 // The featured look's slider scales its full recipe; ordinary LUTs keep LUT-only intensity.
                 val viralHdrProfile = GpuColorProfiles.findById(config.activeProfileId)
-                    ?.takeIf { it.id == OneTapLooks.VIRAL_HDR_ID }
+                    ?.takeIf { OneTapLooks.isOneTapId(it.id) }
                 if (config.filterPresetId != null) {
                     Column(
                         modifier = Modifier
@@ -966,6 +971,23 @@ fun GpuVideoFilterPanel(
                                 .fillMaxWidth()
                                 .height(26.dp)
                         )
+                        // Prince 13 Dec: strength apni pasand — Halka/Darmiyana/Full.
+                        if (viralHdrProfile != null) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf("Halka" to 0.4f, "Darmiyana" to 0.7f, "Full" to 1f).forEach { (label, value) ->
+                                    val chipSelected = kotlin.math.abs(config.profileIntensity - value) < 0.01f
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(RoundedCornerShape(50))
+                                            .background(if (chipSelected) ApexPalette.NeonCyan else ApexPalette.BgElevated)
+                                            .clickable { onConfigChange(viralHdrProfile.applyWithIntensity(value)) }
+                                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(label, color = if (chipSelected) Color.Black else ApexPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 

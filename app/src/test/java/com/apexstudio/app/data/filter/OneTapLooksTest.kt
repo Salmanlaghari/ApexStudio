@@ -5,6 +5,7 @@ import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -91,5 +92,23 @@ class OneTapLooksTest {
         assertEquals(config, restored)
         assertEquals("viral_hdr", restored.activeProfileId)
         assertEquals(0.5f, restored.profileIntensity, 0f)
+    }
+
+    @Test
+    fun `Vivid HDR Pop recipe is valid at Halka Darmiyana Full strengths`() {
+        for (strength in listOf(0.4f, 0.7f, 1f)) {
+            val config = OneTapLooks.VIVID_HDR_POP.applyWithIntensity(strength)
+            assertTrue(OneTapLooks.isValidRenderConfig(config))
+            assertEquals("vivid_hdr_pop", config.activeProfileId)
+            assertEquals("ff_vivid_hdr_pop", config.filterPresetId)
+        }
+        val full = OneTapLooks.VIVID_HDR_POP.applyWithIntensity(1f)
+        assertEquals(0.55f, full.sharpness, 0f)
+        assertEquals(0.5f, full.clarity, 0f)
+        assertEquals(5400f, full.temperature, 0f)
+        assertTrue(OneTapLooks.isOneTapId(OneTapLooks.VIVID_HDR_POP_ID))
+        assertFalse(OneTapLooks.isOneTapId("ff_vivid_hdr_pop"))
+        assertFalse(OneTapLooks.isValidRenderConfig(full.copy(filterPresetId = "hdr_punch")))
+        assertFalse(OneTapLooks.isValidRenderConfig(full.copy(temperature = 5600f)))
     }
 }

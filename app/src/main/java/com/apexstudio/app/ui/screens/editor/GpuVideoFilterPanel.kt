@@ -286,16 +286,22 @@ fun GpuVideoFilterPanel(
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
-        OneTapLookCard(
-            profile = OneTapLooks.VIVID_HDR_POP,
-            selected = config.activeProfileId == OneTapLooks.VIVID_HDR_POP_ID,
-            onClick = { onApplyOneTapLook(OneTapLooks.VIVID_HDR_POP_ID) }
-        )
-        OneTapLookCard(
-            profile = OneTapLooks.VIRAL_HDR,
-            selected = config.activeProfileId == OneTapLooks.VIRAL_HDR_ID,
-            onClick = { onApplyOneTapLook(OneTapLooks.VIRAL_HDR_ID) }
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f)) {
+                OneTapLookCard(
+                    profile = OneTapLooks.VIVID_HDR_POP,
+                    selected = config.activeProfileId == OneTapLooks.VIVID_HDR_POP_ID,
+                    onClick = { onApplyOneTapLook(OneTapLooks.VIVID_HDR_POP_ID) }
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                OneTapLookCard(
+                    profile = OneTapLooks.VIRAL_HDR,
+                    selected = config.activeProfileId == OneTapLooks.VIRAL_HDR_ID,
+                    onClick = { onApplyOneTapLook(OneTapLooks.VIRAL_HDR_ID) }
+                )
+            }
+        }
 
         // Filter Animation (Wave 4 D): deterministic templates that
         // generate real filter-intensity keyframes on this clip.
@@ -1214,7 +1220,7 @@ private fun OneTapLookCard(
                 .background(Brush.linearGradient(gradient)),
             contentAlignment = Alignment.Center
         ) {
-            Text("SDR", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (profile.id == OneTapLooks.VIVID_HDR_POP_ID) "HDR" else "SDR", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(profile.name, color = ApexPalette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)

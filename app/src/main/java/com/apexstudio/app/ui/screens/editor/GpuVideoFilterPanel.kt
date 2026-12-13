@@ -972,15 +972,16 @@ fun GpuVideoFilterPanel(
                                 .height(26.dp)
                         )
                         // Prince 13 Dec: strength apni pasand — Halka/Darmiyana/Full.
-                        if (viralHdrProfile != null) {
+                        run {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 listOf("Halka" to 0.4f, "Darmiyana" to 0.7f, "Full" to 1f).forEach { (label, value) ->
-                                    val chipSelected = kotlin.math.abs(config.profileIntensity - value) < 0.01f
+                                    val currentStrength = if (viralHdrProfile != null) config.profileIntensity else config.filterIntensity
+                                    val chipSelected = kotlin.math.abs(currentStrength - value) < 0.01f
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(50))
                                             .background(if (chipSelected) ApexPalette.NeonCyan else ApexPalette.BgElevated)
-                                            .clickable { onConfigChange(viralHdrProfile.applyWithIntensity(value)) }
+                                            .clickable { onConfigChange(viralHdrProfile?.applyWithIntensity(value) ?: config.copy(filterIntensity = value)) }
                                             .padding(horizontal = 14.dp, vertical = 6.dp)
                                     ) {
                                         Text(label, color = if (chipSelected) Color.Black else ApexPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold)

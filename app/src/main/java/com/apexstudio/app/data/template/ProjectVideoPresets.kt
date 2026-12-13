@@ -141,6 +141,17 @@ object ProjectVideoPresets {
                 0f, 0f, 0f, 1f, 0f,
             ),
         ),
+        // Colorize: maps luminance to warm skin/sepia tones so
+        // black-and-white footage gains colour (deterministic,
+        // preview = export). Honest tint, not recovered colour.
+        ProjectVideoEffect(
+            id = "colorize-warm", label = "Colorize · Warm", matrixValues = listOf(
+                0.42f, 0.55f, 0.18f, 0f, 12f,
+                0.30f, 0.48f, 0.14f, 0f, 4f,
+                0.18f, 0.30f, 0.34f, 0f, -6f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        ),
         ProjectVideoEffect(
             id = "mono", label = "Monochrome", matrixValues = listOf(
                 0.299f, 0.587f, 0.114f, 0f, 0f,

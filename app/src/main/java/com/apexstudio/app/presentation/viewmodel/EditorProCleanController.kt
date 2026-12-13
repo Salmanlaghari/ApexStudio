@@ -49,6 +49,9 @@ fun EditorViewModel.applyProCleanRecipe(
             )
         }
     }
+    val appliedNow = state.value.project?.clips?.firstOrNull { it.id == current.id }
+        ?.projectVideoEffectId == recipe.effectId
+    if (!appliedNow) return "Look apply nahi hua — clip dobara select karke try karo."
     return if (current.type == ClipType.VIDEO && current.trackIndex == 0) {
         updateExport { it.copy(hdVideoEnabled = true) }
         "Applied ${recipe.label}. Export has HD Video on — low-res sources are " +

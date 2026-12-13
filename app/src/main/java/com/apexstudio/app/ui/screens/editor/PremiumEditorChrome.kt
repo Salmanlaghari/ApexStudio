@@ -552,8 +552,6 @@ fun PremiumSnapGuide(
 
 @Composable
 fun TimelineChromeBar(
-    timecode: String,
-    durationLabel: String,
     zoomPercent: Int,
     magneticSnapOn: Boolean,
     onToggleSnap: () -> Unit,
@@ -580,32 +578,8 @@ fun TimelineChromeBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(bgElevated)
-                .border(1.dp, borderGlass, RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = timecode,
-                color = neonCyan,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                fontFamily = FontFamily.Monospace,
-                maxLines = 1
-            )
-        }
-
-        Text(
-            text = durationLabel,
-            color = textSecondary,
-            fontSize = 11.sp,
-            fontFamily = FontFamily.Monospace,
-            maxLines = 1
-        )
-
+        // No timecode here: the preview time above is the single
+        // clock (Prince, 13 Dec — duplicate times removed).
         Spacer(modifier = Modifier.weight(1f))
 
         Row(

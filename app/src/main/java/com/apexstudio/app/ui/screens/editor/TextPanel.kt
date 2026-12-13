@@ -829,9 +829,25 @@ fun TextPanel(
                 val fontCtx = LocalContext.current
                 var fontRefresh by remember { mutableIntStateOf(0) }
                 var fontImportMsg by remember { mutableStateOf<String?>(null) }
-                val fontGroups = remember(fontRefresh) {
+                var fontQuery by remember { mutableStateOf("") }
+                var favouriteFonts by remember {
+                    mutableStateOf(
+                        fontCtx.getSharedPreferences("font_favourites", android.content.Context.MODE_PRIVATE)
+                            .getStringSet("keys", emptySet())?.toSet() ?: emptySet()
+                    )
+                }
+                val fontGroups = remember(fontRefresh, fontQuery, favouriteFonts) {
                     TextFontRegistry.init(fontCtx)
-                    TEXT_FONT_GROUPS
+                    val q = fontQuery.trim().lowercase()
+                    val filtered = TEXT_FONT_GROUPS.map { (cat, options) ->
+                        cat to options.filter { (key, label) ->
+                            q.isEmpty() || label.lowercase().contains(q) || key.lowercase().contains(q)
+                        }
+                    }.filter { it.second.isNotEmpty() }
+                    val favs = TEXT_FONT_GROUPS.flatMap { it.second }
+                        .filter { it.first in favouriteFonts }
+                        .filter { q.isEmpty() || it.second.lowercase().contains(q) }
+                    if (favs.isNotEmpty()) listOf("★ Favourites" to favs) + filtered else filtered
                 }
                 val recentFontKeys = remember(fontRefresh) {
                     com.apexstudio.app.data.text.UserFontStore.recentKeys(fontCtx)
@@ -877,8 +893,16 @@ fun TextPanel(
                     Text(msg, color = ApexThemeTokens.current.primary, fontSize = 10.sp)
                 }
                 Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = fontQuery,
+                    onValueChange = { fontQuery = it },
+                    singleLine = true,
+                    placeholder = { Text("Font dhoondo — Montserrat, Poppins…", color = ApexThemeTokens.current.textTertiary) },
+                    modifier = Modifier.fillMaxWidth().testTag("font-search-field")
+                )
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    "Font (${fontGroups.sumOf { it.second.size }} styles)",
+                    "Font (${fontGroups.sumOf { it.second.size }} styles) — ★ dabao favourite ke liye",
                     color = ApexThemeTokens.current.textSecondary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
@@ -930,11 +954,17 @@ fun TextPanel(
                                                 overflow = TextOverflow.Ellipsis
                                             )
                                             Text(
-                                                fontLabel,
+                                                (if (fontKey in favouriteFonts) "★ " else "☆ ") + fontLabel,
                                                 color = ApexThemeTokens.current.textTertiary,
                                                 fontSize = 8.sp,
                                                 maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.clickable {
+                                                    favouriteFonts = if (fontKey in favouriteFonts)
+                                                        favouriteFonts - fontKey else favouriteFonts + fontKey
+                                                    fontCtx.getSharedPreferences("font_favourites", android.content.Context.MODE_PRIVATE)
+                                                        .edit().putStringSet("keys", favouriteFonts).apply()
+                                                }
                                             )
                                         }
                                     }

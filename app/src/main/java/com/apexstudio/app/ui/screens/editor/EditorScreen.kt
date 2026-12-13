@@ -2653,6 +2653,12 @@ private fun EditorScreenContent(
     }
     if (activeEditorPanel == EditorPanelKey.SPEED) SpeedPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
+    NovaLayersOverlay(state = state, vm = vm)
+    StockLibraryOverlay(state = state, vm = vm)
+    UpscaleSheetOverlay(state = state, vm = vm)
+    AeScriptsOverlay(state = state, vm = vm)
+    NovaToolsOverlay(state = state, vm = vm)
+    LayoutPickerOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
     if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)

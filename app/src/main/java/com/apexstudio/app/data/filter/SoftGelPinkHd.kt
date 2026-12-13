@@ -29,8 +29,8 @@ object SoftGelPinkHd {
             temperature = 5200f,
             tint = -6f,
             exposure = 0.04f,
-            brightness = 0.08f
-            vignette = 0.22f,,
+            brightness = 0.08f,
+            vignette = 0.22f,
             activeProfileId = ID,
             stylisticEffect = StylisticEffectType.NONE
         )

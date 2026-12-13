@@ -560,6 +560,7 @@ fun TimelineChromeBar(
     onToggleKeyframeSubLanes: () -> Unit = {},
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
+    onZoomReset: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val neonCyan = ApexPalette.NeonCyan
@@ -640,13 +641,13 @@ fun TimelineChromeBar(
         }
 
         Text(
-            text = "$zoomPercent%",
+            text = "$zoomPercent% ⟲",
             color = textPrimary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(40.dp),
+            modifier = Modifier.width(52.dp).clickable { onZoomReset() }.testTag("timeline-zoom-reset"),
             maxLines = 1
         )
 

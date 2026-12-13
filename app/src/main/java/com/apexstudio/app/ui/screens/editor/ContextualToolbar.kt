@@ -195,6 +195,11 @@ fun ContextualBottomToolbar(
     onDraw: () -> Unit = {},
     onEffects: () -> Unit,
     onStickers: () -> Unit,
+    onNovaLayers: () -> Unit = {},
+    onStockLibrary: () -> Unit = {},
+    onUpscaleSheet: () -> Unit = {},
+    onAeScripts: () -> Unit = {},
+    onNovaTools: () -> Unit = {},
     // Global tools: AR Face opens the native AR face-filter card carousel
     // (tap a card → effect applies, no camera preview opens); Lenses opens
     // the Snap Camera Kit live-camera lens browser; Filters opens
@@ -440,6 +445,11 @@ fun ContextualBottomToolbar(
                 contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
             ),
             CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, onClick = onStickers),
+            CtxToolItem("Layers", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onNovaLayers),
+            CtxToolItem("Free Stock", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onStockLibrary),
+            CtxToolItem("Upscale", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onUpscaleSheet),
+            CtxToolItem("AE Scripts", Icons.Default.Code, tint = ApexPalette.NeonCyan, onClick = onAeScripts),
+            CtxToolItem("Colorize/Depth", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
             CtxToolItem("Filters", Icons.Outlined.FilterNone, onClick = onFilters),
             CtxToolItem("Music", Icons.Default.MusicNote, onClick = onMusic),
             CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonPurple, onClick = onSfxLibrary),
@@ -1662,6 +1672,11 @@ fun EditorBottomToolbarSection(
         onDraw = onDraw,
         onEffects = onEffectsWorkspace,
         onStickers = { vm.openStickerPanel() },
+        onNovaLayers = { vm.openNovaLayers() },
+        onStockLibrary = { vm.openStockLibrary() },
+        onUpscaleSheet = { vm.openUpscaleSheet() },
+        onAeScripts = { vm.openAeScripts() },
+        onNovaTools = { vm.openNovaTools() },
         onArFace = { vm.openArFilterPanel() },
         onLenses = {}, // Legacy API only: the editor no longer exposes Camera Kit.
         onFilters = onQuickFilters,

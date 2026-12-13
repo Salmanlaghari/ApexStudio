@@ -2753,6 +2753,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         }
 
         when {
+            mediaImportProgress.message.isNotBlank() -> PreviewProcessingOverlay(
+                title = "Video nahi mili",
+                status = mediaImportProgress.message,
+                progress = null,
+                onCancel = onCancelMediaImport,
+            )
             mediaImportProgress.running -> PreviewProcessingOverlay(
                 title = "Preparing your media",
                 status = mediaImportProgress.text + if (mediaImportProgress.elapsedMs >= 1_000L) {

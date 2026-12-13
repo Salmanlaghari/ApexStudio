@@ -124,7 +124,7 @@ class MaskPanelTest {
     }
 
     @Test
-    fun openingPreservesCustomMaskAndManualControlsStayCollapsedUntilRequested() {
+    fun openingPreservesCustomMaskAndTabsStayVisible() {
         val custom = VideoMask(
             shape = MaskShape.TRIANGLE, centerX = 0.27f, centerY = 0.63f,
             sizeX = 0.44f, sizeY = 0.35f, feather = 0.41f, invert = true,
@@ -133,8 +133,11 @@ class MaskPanelTest {
         var updateCount = 0
         compose.setContent { MaterialTheme { MaskPanel(mask = custom, onUpdate = { updateCount++ }, onClose = {}) } }
 
-        compose.onNodeWithText("Fine-tune").assertExists()
-        compose.onNodeWithText("Feather").assertDoesNotExist()
+        // CapCut-style tabs are always visible (Prince 13 Dec easy Mask).
+        compose.onNodeWithText("Position").assertExists()
+        compose.onNodeWithText("Size").assertExists()
+        compose.onNodeWithText("Round corner").assertExists()
+        compose.onNodeWithText("Length").assertExists()
         compose.runOnIdle {
             assertEquals(0, updateCount)
             assertEquals(0.27f, custom.centerX, 0.0001f)
@@ -142,11 +145,11 @@ class MaskPanelTest {
             assertEquals(1, custom.maskKeyframes.size)
         }
 
-        compose.onNodeWithText("Fine-tune").activateControl()
-        compose.onNodeWithText("Feather").assertExists()
+        compose.onNodeWithText("Feather").activateControl()
         compose.onNodeWithText("Opacity").assertExists()
+        compose.onNodeWithText("Rotate").activateControl()
         compose.onNodeWithText("Rotation").assertExists()
-        compose.runOnIdle { assertEquals("opening and expanding fine-tune do not mutate", 0, updateCount) }
+        compose.runOnIdle { assertEquals("opening and switching tabs do not mutate", 0, updateCount) }
     }
 
     private fun SemanticsNodeInteraction.activateControl() {

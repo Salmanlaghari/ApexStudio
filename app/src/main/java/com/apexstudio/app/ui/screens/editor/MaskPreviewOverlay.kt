@@ -80,13 +80,13 @@ fun Modifier.videoMaskFeatheredClip(mask: VideoMask): Modifier = this.then(
                         .coerceAtLeast(0f)
                     val path = Path().apply {
                         if (!mask.invert) {
-                            if (mask.shape == MaskShape.RECTANGLE) addRect(shapeRect)
+                            if (mask.shape == MaskShape.RECTANGLE) addRoundRect(roundRectOf(shapeRect, mask.cornerRadius))
                             else addOval(shapeRect)
                         } else {
                             // Even-odd full-rect + shape => everything BUT
                             // the shape, with the same soft edge.
                             addRect(bounds)
-                            if (mask.shape == MaskShape.RECTANGLE) addRect(shapeRect)
+                            if (mask.shape == MaskShape.RECTANGLE) addRoundRect(roundRectOf(shapeRect, mask.cornerRadius))
                             else addOval(shapeRect)
                             fillType = PathFillType.EvenOdd
                         }
@@ -354,8 +354,11 @@ private fun MaskPreviewOverlayResolved(
 
         fun shapePath(expandPx: Float = 0f): Path = Path().apply {
             when (mask.shape) {
-                MaskShape.RECTANGLE -> addRect(
-                    Rect(cx - hw - expandPx, cy - hh - expandPx, cx + hw + expandPx, cy + hh + expandPx)
+                MaskShape.RECTANGLE -> addRoundRect(
+                    roundRectOf(
+                        Rect(cx - hw - expandPx, cy - hh - expandPx, cx + hw + expandPx, cy + hh + expandPx),
+                        mask.cornerRadius
+                    )
                 )
                 MaskShape.ELLIPSE -> addOval(
                     Rect(cx - hw - expandPx, cy - hh - expandPx, cx + hw + expandPx, cy + hh + expandPx)
@@ -457,4 +460,11 @@ private fun MaskPreviewOverlayResolved(
             drawCircle(Color.Black, radius = 9.dp.toPx(), center = hp, style = Stroke(width = 2.dp.toPx()))
         }
     }
+}
+
+
+/** Rounded rect matching the export shader's sdRoundBox corner. */
+private fun roundRectOf(rect: Rect, cornerRadius: Float): androidx.compose.ui.geometry.RoundRect {
+    val r = (cornerRadius.coerceIn(0f, 1f) * minOf(rect.width, rect.height) / 2f).coerceAtLeast(0f)
+    return androidx.compose.ui.geometry.RoundRect(rect, androidx.compose.ui.geometry.CornerRadius(r, r))
 }

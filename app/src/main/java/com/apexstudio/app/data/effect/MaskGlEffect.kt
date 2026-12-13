@@ -113,6 +113,7 @@ class MaskGlEffect private constructor(
             uniform vec2 uCenter;    // top-left origin, 0..1
             uniform vec2 uSize;      // full width/height, 0..1
             uniform float uFeather;  // 0..1
+            uniform float uCorner;   // 0..1 of shorter half extent (rectangle)
             uniform float uInvert;   // 0 or 1
             uniform float uOpacity;  // 0..1
             uniform float uAspect;   // frame width / height
@@ -128,6 +129,12 @@ class MaskGlEffect private constructor(
             float sdBox(vec2 q, vec2 h) {
                 vec2 d = abs(q) - h;
                 return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+            }
+
+            float sdRoundBox(vec2 q, vec2 h, float r) {
+                float rr = clamp(r, 0.0, min(h.x, h.y));
+                vec2 d = abs(q) - (h - vec2(rr));
+                return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - rr;
             }
 
             float sdOval(vec2 q, vec2 h) {
@@ -175,7 +182,7 @@ class MaskGlEffect private constructor(
                 vec2 q = rot((p - uCenter) * vec2(uAspect, 1.0));
                 vec2 half_ = uSize * 0.5 * vec2(uAspect, 1.0);
 
-                if (uShape < 0.5) return applyMask(sdBox(q, half_));
+                if (uShape < 0.5) return applyMask(sdRoundBox(q, half_, uCorner * min(half_.x, half_.y)));
                 if (uShape < 1.5 || (uShape > 2.5 && uShape < 3.5)) {
                     // ellipse and circle share the SDF; circle must be
                     // square, so collapse the extent to its short side.
@@ -287,6 +294,7 @@ class MaskGlEffect private constructor(
             glProgram.setFloatsUniform("uCenter", floatArrayOf(mask.centerX, mask.centerY))
             glProgram.setFloatsUniform("uSize", floatArrayOf(mask.sizeX, mask.sizeY))
             glProgram.setFloatUniform("uFeather", mask.feather.coerceIn(0f, 1f))
+            glProgram.setFloatUniform("uCorner", mask.cornerRadius.coerceIn(0f, 1f))
             glProgram.setFloatUniform("uInvert", if (mask.invert) 1f else 0f)
             glProgram.setFloatUniform("uOpacity", mask.opacity.coerceIn(0f, 1f))
             glProgram.setFloatUniform("uShape", shapeId)

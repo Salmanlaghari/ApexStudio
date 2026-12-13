@@ -1000,7 +1000,11 @@ data class VideoMask(
     // hand-drawn region for MaskShape.DRAW, in draw order. Under 3 points
     // is not an area - both consumers treat it as "no region" until the
     // user has closed a shape. Empty for every other mode.
-    val drawPoints: List<MaskPoint> = emptyList()
+    val drawPoints: List<MaskPoint> = emptyList(),
+    // Round corner (CapCut-style card look): 0..1 of the shorter half
+    // extent. Rectangle mask only; preview path and export shader use
+    // the same rounded-box geometry.
+    val cornerRadius: Float = 0f
 ) {
     fun withCenter(x: Float, y: Float) = copy(
         centerX = x.coerceIn(0f, 1f),

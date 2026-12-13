@@ -16,6 +16,9 @@
    "id": "face_fun",
    "name": "Face & Fun",
    "filters": [
+    "ff_soft_gel_pink_hd",
+    "ff_hdr_smooth_scan",
+    "ff_lakha_vivid_hdr",
     "ff_vivid_hdr_pop",
     "ff_beauty_glow",
     "ff_hdr_pop",
@@ -247,6 +250,24 @@
   }
  ],
  "filters": [
+  {
+   "id": "ff_soft_gel_pink_hd",
+   "name": "Soft Gel Pink HD",
+   "category": "Face & Fun",
+   "asset": "luts/ff_soft_gel_pink_hd.cube"
+  },
+  {
+   "id": "ff_hdr_smooth_scan",
+   "name": "HDR Smooth Scan",
+   "category": "Face & Fun",
+   "asset": "luts/ff_hdr_smooth_scan.cube"
+  },
+  {
+   "id": "ff_lakha_vivid_hdr",
+   "name": "Lakha Vivid HDR",
+   "category": "Face & Fun",
+   "asset": "luts/ff_lakha_vivid_hdr.cube"
+  },
   {
    "id": "ff_vivid_hdr_pop",
    "name": "Vivid HDR Pop",

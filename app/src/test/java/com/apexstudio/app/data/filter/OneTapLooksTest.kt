@@ -111,4 +111,30 @@ class OneTapLooksTest {
         assertFalse(OneTapLooks.isValidRenderConfig(full.copy(filterPresetId = "hdr_punch")))
         assertFalse(OneTapLooks.isValidRenderConfig(full.copy(temperature = 5600f)))
     }
+
+    @Test
+    fun `Lakha Vivid HDR is new stronger look valid at all strengths old untouched`() {
+        for (strength in listOf(0.4f, 0.7f, 1f)) {
+            val config = OneTapLooks.LAKHA_VIVID_HDR.applyWithIntensity(strength)
+            assertTrue(OneTapLooks.isValidRenderConfig(config))
+            assertEquals("lakha_vivid_hdr", config.activeProfileId)
+        }
+        val full = OneTapLooks.LAKHA_VIVID_HDR.applyWithIntensity(1f)
+        assertTrue(full.saturation > OneTapLooks.VIVID_HDR_POP.config.saturation)
+        assertTrue(full.contrast > OneTapLooks.VIVID_HDR_POP.config.contrast)
+        assertEquals("Lakha Vivid HDR", OneTapLooks.LAKHA_VIVID_HDR.name)
+        // Purana wala waisa hi
+        assertEquals(1.55f, OneTapLooks.VIVID_HDR_POP.config.saturation, 0f)
+    }
+
+    @Test
+    fun `Soft Gel Pink HD and HDR Smooth Scan valid all strengths`() {
+        for (profile in listOf(OneTapLooks.SOFT_GEL_PINK_HD, OneTapLooks.HDR_SMOOTH_SCAN)) {
+            for (strength in listOf(0.4f, 0.7f, 1f)) {
+                assertTrue(profile.name, OneTapLooks.isValidRenderConfig(profile.applyWithIntensity(strength)))
+            }
+            assertFalse(OneTapLooks.isValidRenderConfig(profile.applyWithIntensity(1f).copy(gamma = Float.NaN)))
+            assertFalse(OneTapLooks.isValidRenderConfig(profile.applyWithIntensity(1f).copy(filterIntensity = 2f)))
+        }
+    }
 }

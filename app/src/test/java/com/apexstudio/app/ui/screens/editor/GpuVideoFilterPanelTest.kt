@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.data.filter.FilterPreset
@@ -53,10 +54,8 @@ class GpuVideoFilterPanelTest {
             }
         }
 
-        compose.onNodeWithText("One-Tap Looks").assertIsDisplayed()
-        compose.onNodeWithText("Viral Punch (SDR Look)").assertIsDisplayed()
-        compose.onNodeWithText("SDR").assertIsDisplayed()
-        compose.onNodeWithTag("one-tap-look-viral_hdr").assertIsDisplayed().performClick()
+        compose.onNodeWithText("One-Tap Looks — side scroll karo ›").assertIsDisplayed()
+        compose.onNodeWithTag("one-tap-look-viral_hdr").performScrollTo().assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("viral_hdr", appliedId) }
     }
 

@@ -470,6 +470,7 @@ fun TimelineTrackArea(
             onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
             onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
             onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
+            onZoomReset = { onSetZoom(1.0f) },
             modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 2.dp)
         )
         if (state.magneticSnapping) {

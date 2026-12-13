@@ -103,8 +103,8 @@ class OneTapLooksTest {
             assertEquals("ff_vivid_hdr_pop", config.filterPresetId)
         }
         val full = OneTapLooks.VIVID_HDR_POP.applyWithIntensity(1f)
-        assertEquals(0.55f, full.sharpness, 0f)
-        assertEquals(0.5f, full.clarity, 0f)
+        assertEquals(0.8f, full.sharpness, 0f)
+        assertEquals(0.75f, full.clarity, 0f)
         assertEquals(5400f, full.temperature, 0f)
         assertTrue(OneTapLooks.isOneTapId(OneTapLooks.VIVID_HDR_POP_ID))
         assertFalse(OneTapLooks.isOneTapId("ff_vivid_hdr_pop"))

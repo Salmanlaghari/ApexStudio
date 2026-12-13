@@ -92,14 +92,17 @@ object OneTapLooks {
         gradientColors = listOf(0xFF00C2FF, 0xFFFF6A00),
         config = GpuFilterConfig(
             filterPresetId = "ff_vivid_hdr_pop",
-            filterIntensity = 0.9f,
-            saturation = 1.25f,
-            vibrance = 0.3f,
-            contrast = 1.18f,
-            clarity = 0.5f,
-            sharpness = 0.55f,
-            highlights = 0.85f,
-            shadows = 0.06f,
+            // Full-strength default matches the reference-video look
+            // (glowing cyan, orange-red lips, warm skin, hard sharpness);
+            // Halka/Darmiyana scale this down via applyWithIntensity.
+            filterIntensity = 1.0f,
+            saturation = 1.55f,
+            vibrance = 0.55f,
+            contrast = 1.32f,
+            clarity = 0.75f,
+            sharpness = 0.8f,
+            highlights = 0.8f,
+            shadows = 0.04f,
             temperature = 5400f,
             tint = 8f,
             exposure = 0.06f,

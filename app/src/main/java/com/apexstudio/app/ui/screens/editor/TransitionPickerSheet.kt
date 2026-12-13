@@ -559,10 +559,13 @@ private fun PickerTransitionPreview(
         mutableStateOf<com.apexstudio.app.data.export.TransitionStillPreview?>(null)
     }
     var framesFailed by remember { mutableStateOf(false) }
-    LaunchedEffect(sample, builtinIndex) {
+    // Keyed ONLY by sample: switching transition type must not reload or
+    // release the still preview while its last frame is on screen
+    // (recycled-bitmap crash / black preview, 13 Dec 2026).
+    LaunchedEffect(sample) {
         stillPreview = null
         framesFailed = false
-        if (builtinIndex != null && sample != null) {
+        if (sample != null) {
             val loaded = com.apexstudio.app.data.export.loadTransitionStillPreview(
                 context.applicationContext, sample
             )
@@ -589,10 +592,11 @@ private fun PickerTransitionPreview(
     LaunchedEffect(stillPreview, builtinIndex, progress) {
         val preview = stillPreview
         val index = builtinIndex
-        currentFrame = if (preview != null && index != null) {
-            withContext(Dispatchers.Default) { preview.frameAt(index, progress) }
-        } else {
-            null
+        if (preview != null && index != null) {
+            val rendered = withContext(Dispatchers.Default) { preview.frameAt(index, progress) }
+            // Keep the last good frame until a valid new one exists —
+            // never clear to black on a type switch.
+            if (!rendered.isRecycled) currentFrame = rendered
         }
     }
     Column(modifier) {
@@ -610,7 +614,7 @@ private fun PickerTransitionPreview(
                     Text("No transition · straight cut", color = ApexPalette.TextPrimary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
                 }
                 builtinIndex != null -> {
-                    val frame = currentFrame
+                    val frame = currentFrame?.takeIf { !it.isRecycled }
                     when {
                         frame != null -> {
                             androidx.compose.foundation.Image(

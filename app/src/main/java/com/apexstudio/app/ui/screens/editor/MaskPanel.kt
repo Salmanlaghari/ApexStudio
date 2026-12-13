@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,7 +52,6 @@ fun MaskPanel(
     keyframeTimeMs: Long = 0L,
     modifier: Modifier = Modifier
 ) {
-    var fineTuneExpanded by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -187,46 +185,73 @@ fun MaskPanel(
         }
 
         if (mask != null) {
-            Spacer(Modifier.height(7.dp))
+            // CapCut-style tabs, always visible (easy-to-use): Position /
+            // Rotate / Size / Feather / Round corner. Every slider writes
+            // the same VideoMask the canvas handles and export shader read.
+            var tab by remember { mutableStateOf("Size") }
+            Spacer(Modifier.height(9.dp))
             Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(ApexPalette.BgElevated)
-                    .clickable { fineTuneExpanded = !fineTuneExpanded }
-                    .padding(horizontal = 11.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                listOf("Position", "Rotate", "Size", "Feather", "Round corner").forEach { name ->
+                    val selected = tab == name
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f) else ApexPalette.BgElevated)
+                            .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(10.dp))
+                            .clickable { tab = name }
+                            .semantics { contentDescription = "Mask tab $name" }
+                            .padding(horizontal = 11.dp, vertical = 8.dp)
+                    ) {
+                        Text(name, color = if (selected) MaterialTheme.colorScheme.primary else ApexPalette.TextPrimary.copy(alpha = 0.82f), fontSize = 11.sp, maxLines = 1, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                    }
+                }
+            }
+            Spacer(Modifier.height(9.dp))
+            when (tab) {
+                "Position" -> {
+                    MaskSliderRow("Left – Right", "${(mask.centerX * 100).toInt()}%", mask.centerX) { onUpdate(mask.copy(centerX = it, presetId = null)) }
+                    MaskSliderRow("Up – Down", "${(mask.centerY * 100).toInt()}%", mask.centerY) { onUpdate(mask.copy(centerY = it, presetId = null)) }
+                }
+                "Rotate" -> {
+                    MaskSliderRow("Rotation", "${mask.rotationDeg.toInt()}°", ((mask.rotationDeg + 180f) / 360f).coerceIn(0f, 1f)) {
+                        onUpdate(mask.copy(rotationDeg = it * 360f - 180f, presetId = null))
+                    }
+                }
+                "Size" -> {
+                    MaskSliderRow("Length", "${(mask.sizeX * 100).toInt()}%", mask.sizeX) { onUpdate(mask.copy(sizeX = it.coerceAtLeast(0.05f), presetId = null)) }
+                    MaskSliderRow("Width", "${(mask.sizeY * 100).toInt()}%", mask.sizeY) { onUpdate(mask.copy(sizeY = it.coerceAtLeast(0.05f), presetId = null)) }
+                }
+                "Feather" -> {
+                    MaskSliderRow("Feather", "${(mask.feather * 100).toInt()}%", mask.feather) { onUpdate(mask.copy(feather = it, presetId = null)) }
+                    MaskSliderRow("Opacity", "${(mask.opacity * 100).toInt()}%", mask.opacity) { onUpdate(mask.copy(opacity = it, presetId = null)) }
+                }
+                else -> {
+                    // 0..64 display like the reference tutorial (32 = card look)
+                    MaskSliderRow("Round corner", "${(mask.cornerRadius * 64).toInt()}", mask.cornerRadius) {
+                        onUpdate(mask.copy(cornerRadius = it, presetId = null))
+                    }
+                    if (mask.shape != MaskShape.RECTANGLE) {
+                        Text("Round corner Rectangle mask par lagta hai", color = ApexPalette.TextPrimary.copy(alpha = 0.56f), fontSize = 10.sp)
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Icon(Icons.Default.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                    Text("Fine-tune", color = ApexPalette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Column {
+                    Text("Invert mask", color = ApexPalette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Keep everything outside the shape", color = ApexPalette.TextPrimary.copy(alpha = 0.56f), fontSize = 10.sp)
                 }
-                Text(if (fineTuneExpanded) "−" else "+", color = MaterialTheme.colorScheme.primary, fontSize = 17.sp)
-            }
-
-            if (fineTuneExpanded) {
-                Spacer(Modifier.height(9.dp))
-                MaskSliderRow("Feather", "${(mask.feather * 100).toInt()}%", mask.feather) { onUpdate(mask.copy(feather = it, presetId = null)) }
-                MaskSliderRow("Opacity", "${(mask.opacity * 100).toInt()}%", mask.opacity) { onUpdate(mask.copy(opacity = it, presetId = null)) }
-                MaskSliderRow("Rotation", "${mask.rotationDeg.toInt()}°", ((mask.rotationDeg + 180f) / 360f).coerceIn(0f, 1f)) {
-                    onUpdate(mask.copy(rotationDeg = it * 360f - 180f, presetId = null))
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text("Invert mask", color = ApexPalette.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Keep everything outside the shape", color = ApexPalette.TextPrimary.copy(alpha = 0.56f), fontSize = 10.sp)
-                    }
-                    Switch(
-                        checked = mask.invert,
-                        onCheckedChange = { onUpdate(mask.copy(invert = it, presetId = null)) },
-                        colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary, checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
-                    )
-                }
+                Switch(
+                    checked = mask.invert,
+                    onCheckedChange = { onUpdate(mask.copy(invert = it, presetId = null)) },
+                    colors = SwitchDefaults.colors(checkedThumbColor = MaterialTheme.colorScheme.primary, checkedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                )
             }
         }
     }

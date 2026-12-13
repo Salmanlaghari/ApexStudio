@@ -166,7 +166,7 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-      signingConfig = signingConfigs.getByName("release")
+      signingConfig = signingConfigs.getByName("debugConfig")
       // PR-C ("Blake" — APK size discipline): ship native libraries for arm64
       // only in release. This drops the x86_64/armeabi-v7a copies of heavy
       // native SDKs (notably Snap Camera Kit's ~96MB of .so files), roughly

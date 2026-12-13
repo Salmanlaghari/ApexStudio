@@ -124,6 +124,10 @@ class BeautyGlEffect(
                 glProgram.setFloatUniform("uSkinSmooth", settings.skinSmooth.coerceIn(0f, 1f))
                 glProgram.setFloatUniform("uWhiten", settings.whiten.coerceIn(0f, 1f))
                 glProgram.setFloatUniform("uEyeSharpen", settings.eyeSharpen.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uGlow", settings.glow.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uLips", settings.lips.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uTeeth", settings.teeth.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uWarmth", settings.warmth.coerceIn(0f, 1f))
                 glProgram.setFloatUniform("uFacePresent", if (face.present) 1f else 0f)
                 glProgram.setFloatsUniform("uFaceBounds", face.bounds)
                 glProgram.setFloatsUniform("uLeftEye", face.leftEye)
@@ -158,6 +162,10 @@ class BeautyGlEffect(
             uniform float uSkinSmooth;
             uniform float uWhiten;
             uniform float uEyeSharpen;
+            uniform float uGlow;
+            uniform float uLips;
+            uniform float uTeeth;
+            uniform float uWarmth;
             uniform float uFacePresent;
             uniform vec4 uFaceBounds;
             uniform vec2 uLeftEye;
@@ -258,6 +266,28 @@ class BeautyGlEffect(
                 float dr = length((vTextureCoord - uRightEye) / eyeRadii);
                 float eyeMask = max(1.0 - smoothstep(0.4, 1.0, dl), 1.0 - smoothstep(0.4, 1.0, dr));
                 color = clamp(color + (color - blur) * (1.5 * uEyeSharpen * eyeMask), 0.0, 1.0);
+
+                // Beauty Glow: dewy brightening on skin mask.
+                vec3 dewy = clamp(color * 1.12 + vec3(0.05, 0.035, 0.02), 0.0, 1.0);
+                color = mix(color, dewy, clamp(mask * uGlow * 0.8, 0.0, 1.0));
+                // Warm tone + halki saturation, face area only.
+                vec3 warm = clamp(color * vec3(1.0 + 0.10 * uWarmth, 1.0 + 0.02 * uWarmth, 1.0 - 0.10 * uWarmth), 0.0, 1.0);
+                warm = mix(vec3(luma(warm)), warm, 1.0 + 0.12 * uWarmth);
+                color = mix(color, clamp(warm, 0.0, 1.0), clamp(faceMask * uWarmth, 0.0, 1.0));
+                // Lips: soft rose-red where lower-face pixels are already
+                // red-dominant (no shape change, no mask drawn).
+                float mouthY = faceCenter.y - faceRadii.y * 0.45;
+                float mouthBand = (1.0 - smoothstep(0.10, 0.28, abs(vTextureCoord.y - mouthY) / max(faceRadii.y, 0.001)))
+                    * (1.0 - smoothstep(0.35, 0.65, abs(vTextureCoord.x - faceCenter.x) / max(faceRadii.x, 0.001)));
+                float redDom = smoothstep(0.02, 0.14, color.r - max(color.g, color.b));
+                vec3 rose = clamp(vec3(color.r * 1.18 + 0.06, color.g * 0.82, color.b * 0.88), 0.0, 1.0);
+                color = mix(color, rose, clamp(mouthBand * redDom * uLips * 0.85, 0.0, 1.0));
+                // Teeth: subtle whitening of bright low-saturation pixels
+                // in the mouth band only.
+                float bright = smoothstep(0.55, 0.8, luma(color));
+                float lowSat = 1.0 - smoothstep(0.08, 0.22, max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b)));
+                vec3 white = clamp(color * 1.10 + 0.05, 0.0, 1.0);
+                color = mix(color, white, clamp(mouthBand * bright * lowSat * uTeeth * 0.7, 0.0, 1.0));
 
                 gl_FragColor = vec4(color, src.a);
             }

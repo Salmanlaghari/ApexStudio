@@ -76,16 +76,16 @@ class PreviewResolutionPolicyTest {
     }
 
     @Test
-    fun `fps passes through when not scrubbing and caps at 30 while scrubbing`() {
+    fun `fps passes through when not scrubbing and caps at 60 while scrubbing`() {
         assertEquals(60f, PreviewResolutionPolicy.resolve(inputs()).maxFrameRate)
-        assertEquals(30f, PreviewResolutionPolicy.resolve(inputs(scrubbing = true)).maxFrameRate)
+        assertEquals(60f, PreviewResolutionPolicy.resolve(inputs(scrubbing = true)).maxFrameRate)
         assertEquals(24f, PreviewResolutionPolicy.resolve(inputs(scrubbing = true, fps = 24f)).maxFrameRate)
     }
 
     @Test
     fun `unknown fps is uncapped unless scrubbing`() {
         assertNull(PreviewResolutionPolicy.resolve(inputs(fps = null)).maxFrameRate)
-        assertEquals(30f, PreviewResolutionPolicy.resolve(inputs(fps = null, scrubbing = true)).maxFrameRate)
+        assertEquals(60f, PreviewResolutionPolicy.resolve(inputs(fps = null, scrubbing = true)).maxFrameRate)
     }
 
     @Test

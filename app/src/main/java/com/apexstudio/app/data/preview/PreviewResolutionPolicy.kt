@@ -39,16 +39,16 @@ data class PreviewVideoSize(
  * - 540p when 2+ video tracks are composited or any GL effect /
  *   transition is active.
  * - 360p while the device reports thermal THROTTLING.
- * - Frame rate is capped at the source rate, and at 30fps while
- *   scrubbing (a 60fps preview serves no editing purpose and doubles
- *   GL load).
+ * - Frame rate is capped at the source rate, and at 60fps while
+ *   scrubbing so timeline editing stays smooth at 60fps (Prince,
+ *   13 Dec 2026); thermal throttling still drops resolution.
  *
  * Size math never upscales and forces even dimensions (encoders and
  * several GL texture paths require them).
  */
 object PreviewResolutionPolicy {
 
-    const val SCRUB_MAX_FPS = 30f
+    const val SCRUB_MAX_FPS = 60f
 
     fun baseTier(inputs: PreviewPolicyInputs): PreviewTier = when {
         inputs.isThermalThrottling -> PreviewTier.TIER_360

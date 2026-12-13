@@ -39,10 +39,17 @@ internal class TransitionStillPreview private constructor(
     fun frameAt(typeIndex: Int, progress: Float): Bitmap {
         val step = (progress.coerceIn(0f, 1f) * (STEPS - 1)).roundToInt()
         val key = typeIndex * 1024 + step
-        cache[key]?.let { return it }
+        cache[key]?.let { cached ->
+            if (!cached.isRecycled) return cached
+            cache.remove(key) // never hand a recycled bitmap to the UI
+        }
         // Keep only the active type's frames so browsing types stays bounded.
+        // Eviction drops references ONLY — never recycle(): an evicted bitmap
+        // may be the exact frame Compose is still drawing (device crash
+        // 13 Dec 2026: "Canvas: trying to use a recycled bitmap" / black
+        // preview). GC reclaims the pixels once the UI lets go.
         val stale = cache.keys.filter { it / 1024 != typeIndex }
-        stale.forEach { cache.remove(it)?.recycle() }
+        stale.forEach { cache.remove(it) }
         if ((typeIndex == 2 || typeIndex == 14) && blurType != typeIndex) {
             val radius = ((if (typeIndex == 2) 0.024f else 0.012f) * width).roundToInt()
             aBlur = TransitionCompositeMath.boxBlur(aPixels, width, height, radius)
@@ -61,9 +68,13 @@ internal class TransitionStillPreview private constructor(
         return bitmap
     }
 
-    /** Recycles every cached frame. The preview must not be used afterwards. */
+    /**
+     * Drops every cached frame reference. Deliberately does NOT recycle:
+     * the picker may still be drawing the last handed-out frame, and
+     * recycling it crashes Compose / blacks the preview. The preview must
+     * not be used afterwards.
+     */
     fun release() {
-        cache.values.forEach { it.recycle() }
         cache.clear()
     }
 

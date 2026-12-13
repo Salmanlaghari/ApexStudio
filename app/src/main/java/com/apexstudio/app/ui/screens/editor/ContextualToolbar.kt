@@ -82,7 +82,8 @@ internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     // Headline packs first (Prince, 11 Dec 2026: new features must not
     // hide at the end of a long More scroll — "kuch bhi add nahi hua").
     "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
-    "Stickers", "Filters", "Music", "SFX", "HSL", "Edit Pack", "Project tools", "Canvas",
+    "Stickers", "Layers", "Free Stock", "Upscale", "AE Scripts", "Colorize/Depth", "Layout", "Settings",
+    "Filters", "Music", "SFX", "HSL", "Edit Pack", "Project tools", "Canvas",
     "Challenge", "Next", "Draw", "AI", "AR Face",
     "Chroma Key", "Mask", "Add Image", "Add Video", "Transition",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
@@ -143,7 +144,7 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
     }
 }
 
-private data class CtxToolItem(
+internal data class CtxToolItem(
     val label: String,
     val icon: ImageVector? = null,
     val tint: Color = Color(0xFF8C9AAF),
@@ -190,11 +191,19 @@ private val DiamondOutlineIcon: ImageVector by lazy {
 @Composable
 fun ContextualBottomToolbar(
     selectionKind: ToolbarSelectionKind,
+    editorLayout: String = "APEX_PRO",
     // Global tools
     onText: () -> Unit,
     onDraw: () -> Unit = {},
     onEffects: () -> Unit,
     onStickers: () -> Unit,
+    onNovaLayers: () -> Unit = {},
+    onStockLibrary: () -> Unit = {},
+    onUpscaleSheet: () -> Unit = {},
+    onAeScripts: () -> Unit = {},
+    onNovaTools: () -> Unit = {},
+    onLayoutPicker: () -> Unit = {},
+    onAdvancedSettings: () -> Unit = {},
     // Global tools: AR Face opens the native AR face-filter card carousel
     // (tap a card → effect applies, no camera preview opens); Lenses opens
     // the Snap Camera Kit live-camera lens browser; Filters opens
@@ -440,6 +449,13 @@ fun ContextualBottomToolbar(
                 contentDescription = "Pin and Sway. Pin parts of the picture and make them sway gently."
             ),
             CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, onClick = onStickers),
+            CtxToolItem("Layers", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onNovaLayers),
+            CtxToolItem("Free Stock", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onStockLibrary),
+            CtxToolItem("Upscale", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onUpscaleSheet),
+            CtxToolItem("AE Scripts", Icons.Default.Code, tint = ApexPalette.NeonCyan, onClick = onAeScripts),
+            CtxToolItem("Colorize/Depth", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
+            CtxToolItem("Layout", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onLayoutPicker),
+            CtxToolItem("Settings", Icons.Default.Settings, tint = ApexPalette.NeonCyan, onClick = onAdvancedSettings),
             CtxToolItem("Filters", Icons.Outlined.FilterNone, onClick = onFilters),
             CtxToolItem("Music", Icons.Default.MusicNote, onClick = onMusic),
             CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonPurple, onClick = onSfxLibrary),
@@ -823,7 +839,8 @@ fun ContextualBottomToolbar(
     val clipPageItems = clipItems
         .filterNot { it.label == "Device Music" && audioPickerInVisibleDock }
         .map(::routed)
-    val moreItems = secondaryItems.filterNot {
+    val layoutOrderedSecondary = orderToolsForLayout(secondaryItems, editorLayout)
+    val moreItems = layoutOrderedSecondary.filterNot {
         it.label == "Device Music" && audioPickerInVisibleDock
     }.map(::routed)
     val horizontalEditItems = listOf(
@@ -1662,6 +1679,14 @@ fun EditorBottomToolbarSection(
         onDraw = onDraw,
         onEffects = onEffectsWorkspace,
         onStickers = { vm.openStickerPanel() },
+        editorLayout = state.editorLayout,
+        onNovaLayers = { vm.openNovaLayers() },
+        onStockLibrary = { vm.openStockLibrary() },
+        onUpscaleSheet = { vm.openUpscaleSheet() },
+        onAeScripts = { vm.openAeScripts() },
+        onNovaTools = { vm.openNovaTools() },
+        onLayoutPicker = { vm.openLayoutPicker() },
+        onAdvancedSettings = { vm.openAdvancedSettings() },
         onArFace = { vm.openArFilterPanel() },
         onLenses = {}, // Legacy API only: the editor no longer exposes Camera Kit.
         onFilters = onQuickFilters,

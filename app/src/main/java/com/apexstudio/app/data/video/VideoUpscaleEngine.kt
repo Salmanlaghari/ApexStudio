@@ -66,7 +66,7 @@ object VideoUpscaleEngine {
         return false
     }
 
-    data class SourceInfo(val width: Int, val height: Int, val durationMs: Long, val rotation: Int, val frameRate: Int, val durationUs: Long = durationMs * 1000L) {
+    data class SourceInfo(val width: Int, val height: Int, val durationMs: Long, val rotation: Int, val frameRate: Int, val durationUs: Long = durationMs * 1000L, val sourceDurationMs: Long = durationMs) {
         val outputWidth: Int get() = (if (rotation == 90 || rotation == 270) height else width) * SCALE
         val outputHeight: Int get() = (if (rotation == 90 || rotation == 270) width else height) * SCALE
     }
@@ -91,8 +91,11 @@ object VideoUpscaleEngine {
             "AI Video Upscale supports source frames up to 640×360 only (portrait up to 360×640)."
         }
         require(durationMs in 1..MAX_DURATION_MS) { "AI Video Upscale supports videos up to 5 minutes." }
-        require(frameRate in 1..MAX_FPS) { "AI Video Upscale supports up to 30 frames per second." }
-        require((durationMs * frameRate + 999L) / 1000L <= MAX_FRAMES) { "Video exceeds the 9,000-frame processing limit." }
+        // Faster sources are processed at 30 fps (frames dropped),
+        // never rejected for frame rate alone.
+        require(frameRate in 1..240) { "Unsupported frame rate." }
+        val outFps = EnhanceRangeMath.outputFps(frameRate, MAX_FPS)
+        require((durationMs * outFps + 999L) / 1000L <= MAX_FRAMES) { "Video exceeds the 9,000-frame processing limit." }
         require(rotation in setOf(0, 90, 180, 270)) { "Unsupported video rotation metadata." }
         val info = SourceInfo(width, height, durationMs, rotation, frameRate)
         require(maxOf(info.outputWidth, info.outputHeight) <= MAX_OUTPUT_WIDTH &&
@@ -134,6 +137,8 @@ object VideoUpscaleEngine {
         sourceUri: String,
         outputFile: File,
         onProgress: (Float) -> Unit = {},
+        rangeStartMs: Long = 0L,
+        rangeEndMs: Long = Long.MAX_VALUE,
         allowPublish: () -> Boolean
     ): File = withContext(dispatcher) {
         val startedAtMs = android.os.SystemClock.elapsedRealtime()
@@ -142,7 +147,16 @@ object VideoUpscaleEngine {
         require(LocalMediaSourcePolicy.accepts(source.scheme, source.authority)) {
             "AI Video Upscale only accepts local project media, not a network URL."
         }
-        val (mime, format, info) = probe(app, sourceUri)
+        val (mime, format, probedInfo) = probe(app, sourceUri, rangeStartMs, rangeEndMs)
+        // Effective kept range: timeline trim, capped at 5 minutes.
+        val range = EnhanceRangeMath.effectiveRange(
+            probedInfo.sourceDurationMs, rangeStartMs,
+            if (rangeEndMs == Long.MAX_VALUE) probedInfo.sourceDurationMs else rangeEndMs,
+            MAX_DURATION_MS
+        )
+        val rangeStartUs = range.startMs * 1000L
+        val rangeDurationUs = range.durationMs * 1000L
+        val info = probedInfo.copy(durationMs = range.durationMs, durationUs = rangeDurationUs)
         outputFile.parentFile?.mkdirs()
         require(!outputFile.exists()) { "Refusing to overwrite an existing processed video." }
         val outputEstimateBytes = (info.outputWidth.toLong() * info.outputHeight * info.frameRate * 0.12 * info.durationMs / 1000.0 / 8.0).toLong() + 32L * 1024L * 1024L
@@ -171,6 +185,9 @@ object VideoUpscaleEngine {
             }
             check(videoTrack >= 0) { "No video track in the selected media." }
             ext.selectTrack(videoTrack)
+            if (rangeStartUs > 0L) {
+                ext.seekTo(rangeStartUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            }
 
             val imageQueue = LinkedBlockingQueue<Image>(2)
             pendingImages = imageQueue
@@ -202,7 +219,7 @@ object VideoUpscaleEngine {
 
             val outW = info.outputWidth
             val outH = info.outputHeight
-            val fps = info.frameRate
+            val fps = EnhanceRangeMath.outputFps(info.frameRate, MAX_FPS)
             val bitrate = (outW.toLong() * outH * fps * 12L / 100L).coerceIn(1_500_000L, 18_000_000L).toInt()
             val encFormat = MediaFormat.createVideoFormat(MIME_AVC, outW, outH).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar)
@@ -227,6 +244,9 @@ object VideoUpscaleEngine {
                     audioExt.selectTrack(i); audioFormat = f; break
                 }
             }
+            if (audioFormat != null && rangeStartUs > 0L) {
+                audioExt.seekTo(rangeStartUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+            }
 
             var videoOut = -1
             var audioOut = -1
@@ -246,8 +266,14 @@ object VideoUpscaleEngine {
             fun copyAudioUntil(timeUs: Long) {
                 if (!muxStarted || audioFormat == null || audioEos) return
                 while (true) {
-                    val pts = try { audioExt.sampleTime } catch (_: Exception) { -1L }
-                    if (pts < 0L || pts >= info.durationUs) { audioEos = true; return }
+                    val rawPts = try { audioExt.sampleTime } catch (_: Exception) { -1L }
+                    if (rawPts < 0L) { audioEos = true; return }
+                    if (rawPts < rangeStartUs) {
+                        if (!audioExt.advance()) { audioEos = true }
+                        continue
+                    }
+                    val pts = rawPts - rangeStartUs
+                    if (pts >= info.durationUs) { audioEos = true; return }
                     if (pts > timeUs) return
                     audioBuffer.clear()
                     val size = audioExt.readSampleData(audioBuffer, 0)
@@ -261,9 +287,9 @@ object VideoUpscaleEngine {
                     // track duration metadata can include encoder padding/edit-list trimming that
                     // a passthrough mux does not preserve.
                     val packetDurationUs = when {
-                        nextPts > pts -> maxOf(nextPts - pts, nominalAudioPacketDurationUs ?: 0L)
+                        nextPts > rawPts -> maxOf(nextPts - rawPts, nominalAudioPacketDurationUs ?: 0L)
                         else -> nominalAudioPacketDurationUs
-                            ?: audioTrackDurationUs?.takeIf { it > pts }?.minus(pts)
+                            ?: audioTrackDurationUs?.takeIf { it > rawPts }?.minus(rawPts)
                     }
                     if (packetDurationUs == null || !audioPacketEndsWithinVideo(pts, packetDurationUs, info.durationUs)) {
                         audioEos = true
@@ -320,6 +346,7 @@ object VideoUpscaleEngine {
             var outputEos = false
             val decInfo = MediaCodec.BufferInfo()
             var frames = 0L
+            var nextKeepPtsUs = rangeStartUs
             var lastProgressAtMs = 0L
             while (!outputEos) {
                 coroutineContext.ensureActive()
@@ -328,9 +355,11 @@ object VideoUpscaleEngine {
                     val inputIx = dec.dequeueInputBuffer(CODEC_TIMEOUT_US)
                     if (inputIx >= 0) {
                         val input = dec.getInputBuffer(inputIx) ?: error("Decoder input buffer unavailable.")
-                        val n = ext.readSampleData(input, 0)
+                        val samplePts = ext.sampleTime
+                        val n = if (samplePts >= rangeStartUs + rangeDurationUs) -1
+                            else ext.readSampleData(input, 0)
                         if (n < 0) { dec.queueInputBuffer(inputIx, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); inputEos = true }
-                        else { dec.queueInputBuffer(inputIx, 0, n, ext.sampleTime, 0); ext.advance() }
+                        else { dec.queueInputBuffer(inputIx, 0, n, samplePts, 0); ext.advance() }
                     }
                 }
                 val outIx = dec.dequeueOutputBuffer(decInfo, CODEC_TIMEOUT_US)
@@ -343,7 +372,16 @@ object VideoUpscaleEngine {
                             else awaitImage(imageQueue, startedAtMs)
                         if (image == null) {
                             if (eos) outputEos = true else error("Video decoder did not produce a frame.")
+                        } else if (decInfo.presentationTimeUs < rangeStartUs ||
+                            decInfo.presentationTimeUs >= rangeStartUs + rangeDurationUs ||
+                            !EnhanceRangeMath.shouldKeepFrame(decInfo.presentationTimeUs, nextKeepPtsUs)
+                        ) {
+                            // Before/after the kept range, or dropped
+                            // by the 30 fps cap: skip without encoding.
+                            image.close()
+                            if (eos) outputEos = true
                         } else {
+                            nextKeepPtsUs = EnhanceRangeMath.nextKeepPtsUs(decInfo.presentationTimeUs, fps)
                             try {
                                 val frame = imageToBitmap(image, yuvParamsFor(format))
                                 try {
@@ -354,7 +392,7 @@ object VideoUpscaleEngine {
                                         }
                                         try {
                                             require(upscaled.width == outW && upscaled.height == outH) { "ESPCN returned unexpected output dimensions." }
-                                            feedEncoder(PhotoVideoEncoder.argbToNv12(upscaled, outW, outH), decInfo.presentationTimeUs)
+                                            feedEncoder(PhotoVideoEncoder.argbToNv12(upscaled, outW, outH), decInfo.presentationTimeUs - rangeStartUs)
                                         } finally { upscaled.recycle() }
                                     } finally { if (oriented !== frame) oriented.recycle() }
                                 } finally { frame.recycle() }
@@ -365,7 +403,7 @@ object VideoUpscaleEngine {
                             val now = android.os.SystemClock.elapsedRealtime()
                             if (now - lastProgressAtMs >= 250L) {
                                 lastProgressAtMs = now
-                                onProgress((decInfo.presentationTimeUs.toDouble() / (info.durationMs * 1000.0)).toFloat().coerceIn(0f, .99f))
+                                onProgress(((decInfo.presentationTimeUs - rangeStartUs).toDouble() / (info.durationMs * 1000.0)).toFloat().coerceIn(0f, .99f))
                             }
                             if (eos) outputEos = true
                         }
@@ -417,7 +455,7 @@ object VideoUpscaleEngine {
         }
     }
 
-    private fun probe(context: Context, uri: String): Triple<String, MediaFormat, SourceInfo> {
+    private fun probe(context: Context, uri: String, rangeStartMs: Long = 0L, rangeEndMs: Long = Long.MAX_VALUE): Triple<String, MediaFormat, SourceInfo> {
         val extractor = MediaExtractor()
         val retriever = MediaMetadataRetriever()
         try {
@@ -463,7 +501,12 @@ object VideoUpscaleEngine {
                 (f.containsKey(MediaFormat.KEY_COLOR_TRANSFER) && f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) in
                     setOf(MediaFormat.COLOR_TRANSFER_ST2084, MediaFormat.COLOR_TRANSFER_HLG))
             require(!hasHdr) { "HDR and 10-bit video are not supported; use SDR 8-bit source media." }
-            val info = validateSource(width, height, durationMs, rotation, fps).copy(durationUs = durationUs)
+            val range = EnhanceRangeMath.effectiveRange(
+                durationMs, rangeStartMs,
+                if (rangeEndMs == Long.MAX_VALUE) durationMs else rangeEndMs, MAX_DURATION_MS
+            )
+            val info = validateSource(width, height, range.durationMs, rotation, fps)
+                .copy(durationUs = range.durationMs * 1000L, sourceDurationMs = durationMs)
             return Triple(mime!!, f, info)
         } finally { extractor.release(); retriever.release() }
     }

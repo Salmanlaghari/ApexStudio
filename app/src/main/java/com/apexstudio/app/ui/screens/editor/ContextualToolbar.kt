@@ -147,7 +147,7 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
 internal data class CtxToolItem(
     val label: String,
     val icon: ImageVector? = null,
-    val tint: Color = ApexPalette.NeonCyan,
+    val tint: Color = Color(0xFF00E5FF),
     val onClick: () -> Unit,
     val contentDescription: String? = null,
     /** Conditionally-invalid items render dimmed and non-clickable (TB-14). */

@@ -693,6 +693,7 @@ fun VideoTimeline(
     // (tiny composable). Everything else uses a 10Hz-sampled snapshot so
     // playback ticks don't recompose tracks/clips/thumbnails every frame.
     var uiPlayheadMs by remember { mutableStateOf(playheadMs.coerceIn(0L, safeDurationMs)) }
+    var keyframeSubLanesOpen by remember { mutableStateOf(false) }
     // The duration MUST be a key: this collector captures safeDurationMs
     // from the composition that started it. Without the key it kept the
     // FIRST composition's duration (empty project -> ~1000ms) forever and
@@ -1296,8 +1297,8 @@ fun VideoTimeline(
         ?: videoClips.firstOrNull { it.id == selectedClipId }?.keyframes?.keyframes
         ?: emptyList()
     val subLaneTitle = if (selectedTextOverlayId != null) "Text keyframes" else "Clip keyframes"
-    val subLaneHeightDp = if (subLaneKeyframes.isEmpty()) 22
-        else 20 + maxOf(4, varyingProperties(subLaneKeyframes).size) * 18
+    val subLaneHeightDp = if (!keyframeSubLanesOpen || subLaneKeyframes.isEmpty()) 26
+        else 26 + maxOf(4, varyingProperties(subLaneKeyframes).size) * 18
     val subLaneTotal = subLaneHeightDp + TIMELINE_LANE_GAP_DP
     val supportRowsTotal = adjLaneTotal + overflowOverlayRowsTotal + textLaneTotal + stickerLaneTotal +
         fxLaneTotal + a0Total + a1Total + a2Total + addRowsTotal + subLaneTotal
@@ -2140,6 +2141,8 @@ fun VideoTimeline(
                                 msToDp = msToDp,
                                 title = subLaneTitle,
                                 onSeek = onScrub,
+                                expanded = keyframeSubLanesOpen,
+                                onToggle = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
                                 modifier = Modifier.fillMaxWidth().height(subLaneHeightDp.dp)
                             )
 

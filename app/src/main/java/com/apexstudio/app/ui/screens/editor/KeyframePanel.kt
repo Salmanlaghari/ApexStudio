@@ -460,7 +460,7 @@ private fun CurveEditorBottomSheet(
         modifier = Modifier.testTag("curve-editor-bottom-sheet")
     ) {
         Column(
-            Modifier.fillMaxWidth()
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -475,7 +475,7 @@ private fun CurveEditorBottomSheet(
             ) {
                 Canvas(
                     Modifier.fillMaxSize().testTag("curve-editor-graph")
-                        .pointerInput(keyframe.id, editing.curve) {
+                        .pointerInput(keyframe.id) {
                             detectDragGestures(
                                 onDragStart = { touch ->
                                     // Prince fix: handle kahin se bhi pakro —

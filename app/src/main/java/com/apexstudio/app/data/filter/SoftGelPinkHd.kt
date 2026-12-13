@@ -62,6 +62,10 @@ object SoftGelPinkHd {
         if (config.tint !in -16f..16f) return false
         if (config.exposure !in -0.05f..0.12f) return false
         if (config.brightness !in -0.1f..0.1f) return false
+        if (config.filterIntensity !in 0f..1f) return false
+        if (!listOf(config.gamma, config.lightness, config.whites, config.blacks, config.hue, config.vignette, config.grain, config.denoise, config.stylisticIntensity, config.effectParam).all { it.isFinite() }) return false
+        if (config.gamma != 1f || config.lightness != 0f || config.whites != 0f || config.blacks != 0f || config.hue != 0f || config.vignette != 0f || config.grain != 0f || config.denoise != 0f) return false
+        if (config.stylisticEffect != StylisticEffectType.NONE) return false
         return true
     }
 }

@@ -54,7 +54,13 @@ object HdrSmoothScan {
             config.shadows in SHADOWS_RANGE &&
             config.temperature in TEMPERATURE_RANGE &&
             config.tint in TINT_RANGE &&
-            config.exposure in EXPOSURE_RANGE
+            config.exposure in EXPOSURE_RANGE &&
+            config.brightness.isFinite() && config.brightness in -0.1f..0.1f &&
+            listOf(config.gamma, config.lightness, config.whites, config.blacks, config.hue, config.vignette, config.grain, config.denoise, config.stylisticIntensity, config.effectParam).all { it.isFinite() } &&
+            config.gamma == 1f && config.lightness == 0f && config.whites == 0f &&
+            config.blacks == 0f && config.hue == 0f && config.vignette == 0f &&
+            config.grain == 0f && config.denoise == 0f &&
+            config.stylisticEffect == StylisticEffectType.NONE
     }
 
     fun reducedConfig(config: GpuFilterConfig): GpuFilterConfig {

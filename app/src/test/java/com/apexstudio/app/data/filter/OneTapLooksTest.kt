@@ -126,4 +126,15 @@ class OneTapLooksTest {
         // Purana wala waisa hi
         assertEquals(1.55f, OneTapLooks.VIVID_HDR_POP.config.saturation, 0f)
     }
+
+    @Test
+    fun `Soft Gel Pink HD and HDR Smooth Scan valid all strengths`() {
+        for (profile in listOf(OneTapLooks.SOFT_GEL_PINK_HD, OneTapLooks.HDR_SMOOTH_SCAN)) {
+            for (strength in listOf(0.4f, 0.7f, 1f)) {
+                assertTrue(profile.name, OneTapLooks.isValidRenderConfig(profile.applyWithIntensity(strength)))
+            }
+            assertFalse(OneTapLooks.isValidRenderConfig(profile.applyWithIntensity(1f).copy(gamma = Float.NaN)))
+            assertFalse(OneTapLooks.isValidRenderConfig(profile.applyWithIntensity(1f).copy(filterIntensity = 2f)))
+        }
+    }
 }

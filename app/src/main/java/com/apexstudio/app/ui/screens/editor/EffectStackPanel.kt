@@ -137,7 +137,7 @@ internal fun EffectStackPanel(
                 Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                itemsIndexed(draft, key = { index, effect -> "$index-${effect.id}-${effect.startMs}" }) { index, effect ->
+                itemsIndexed(draft, key = { _, effect -> "${effect.id}-${effect.startMs}" }) { index, effect ->
                     EffectStackRow(
                         index = index,
                         effect = effect,
@@ -316,7 +316,7 @@ private fun EffectStackRow(
 /** Long-press drag handle: drag up/down swaps this layer with its neighbour. */
 private fun Modifier.layerDragHandle(
     index: Int, count: Int, rowHeightPx: Float, onMove: (Int) -> Unit
-): Modifier = pointerInput(index, count) {
+): Modifier = pointerInput(count) {
     var accumulated = 0f
     detectDragGesturesAfterLongPress(
         onDragStart = { accumulated = 0f },
@@ -325,10 +325,12 @@ private fun Modifier.layerDragHandle(
         onDrag = { change, dragAmount ->
             change.consume()
             accumulated += dragAmount.y
-            if (accumulated >= rowHeightPx && index < count - 1) {
-                onMove(index + 1); accumulated = 0f
-            } else if (accumulated <= -rowHeightPx && index > 0) {
-                onMove(index - 1); accumulated = 0f
+            if (accumulated >= rowHeightPx) {
+                if (index < count - 1) onMove(index + 1)
+                accumulated = 0f
+            } else if (accumulated <= -rowHeightPx) {
+                if (index > 0) onMove(index - 1)
+                accumulated = 0f
             }
         }
     )

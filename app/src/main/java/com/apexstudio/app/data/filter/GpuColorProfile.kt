@@ -113,7 +113,7 @@ object OneTapLooks {
 
     fun isValidRenderConfig(config: GpuFilterConfig): Boolean =
         isOneTapId(config.activeProfileId) &&
-            config.filterPresetId == if (config.activeProfileId == VIVID_HDR_POP_ID) "ff_vivid_hdr_pop" else "hdr_punch" &&
+            config.filterPresetId == (if (config.activeProfileId == VIVID_HDR_POP_ID) "ff_vivid_hdr_pop" else "hdr_punch") &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f &&
             config.filterIntensity.isFinite() && config.filterIntensity in 0f..1f &&
             config.contrast.isFinite() && config.contrast in 0.1f..2.5f &&

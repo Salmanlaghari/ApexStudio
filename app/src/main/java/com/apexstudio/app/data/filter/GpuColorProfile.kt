@@ -112,12 +112,15 @@ object OneTapLooks {
 
     val LAKHA_VIVID_HDR: GpuColorProfile = LakhaVividHdr.PROFILE
     val SOFT_GEL_PINK_HD: GpuColorProfile = SoftGelPinkHd.PROFILE
-    val ALL: List<GpuColorProfile> = listOf(LAKHA_VIVID_HDR, SOFT_GEL_PINK_HD, VIVID_HDR_POP, VIRAL_HDR)
+    val HDR_SMOOTH_SCAN: GpuColorProfile = HdrSmoothScan.PROFILE
+    val ALL: List<GpuColorProfile> = listOf(LAKHA_VIVID_HDR, HDR_SMOOTH_SCAN, SOFT_GEL_PINK_HD, VIVID_HDR_POP, VIRAL_HDR)
 
-    fun isOneTapId(id: String?): Boolean = id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID || id == LakhaVividHdr.ID || id == SoftGelPinkHd.ID
+    fun isOneTapId(id: String?): Boolean = id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID || id == LakhaVividHdr.ID || id == SoftGelPinkHd.ID || id == HdrSmoothScan.ID
 
     fun isValidRenderConfig(config: GpuFilterConfig): Boolean =
-        if (config.activeProfileId == SoftGelPinkHd.ID) SoftGelPinkHd.isValidConfig(config) &&
+        if (config.activeProfileId == HdrSmoothScan.ID) HdrSmoothScan.isValidConfig(config) &&
+            config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
+        else if (config.activeProfileId == SoftGelPinkHd.ID) SoftGelPinkHd.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
         else if (config.activeProfileId == LakhaVividHdr.ID) LakhaVividHdr.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f

@@ -11,6 +11,7 @@ object OfficialCommunitySeeds {
     const val LAKHA_HDR_TITLE = "Lakha HDR Look"
     const val LAKHA_VIVID_TITLE = "Lakha Vivid HDR"
     const val SOFT_GEL_PINK_TITLE = "Soft Gel Pink HD"
+    const val HDR_SMOOTH_SCAN_TITLE = "HDR Smooth Scan"
 
     private const val PAYLOAD =
         """{"format":"apexpreset","version":1,"presets":[{"id":"cc_lakha_hdr_look","name":"Lakha HDR Look","category":"CCS","description":"Tez HDR look: glowing cyan sky/shirt, orange-red lips, warm skin, sharp detail. Original ApexStudio preset.","group":"HDR Pop","durationMs":900,"keyframes":[],"grade":{"brightness":0.03,"contrast":0.38,"saturation":0.72,"highlights":0.06,"shadows":-0.14,"warmth":0.34,"tint":-0.06,"clarity":0.55,"sharpness":0.65,"vignette":0.08,"vibrance":0.5,"blacks":-0.08},"fxId":null,"fxIntensity":0.85,"filterAnimationId":null,"transitionId":null,"transitionDurationMs":500,"textStyleId":null,"framePresetId":null,"isUserImported":false}]}"""
@@ -20,6 +21,9 @@ object OfficialCommunitySeeds {
 
     private const val PINK_PAYLOAD =
         """{"format":"apexpreset","version":1,"presets":[{"id":"cc_soft_gel_pink_hd","name":"Soft Gel Pink HD","category":"CCS","description":"Soft gel pink face, ultra soft cake HD, dewy glow, pinky lips, warm-pink tone, kapron ke rang tez halki chamak, baal black silky. Customize sliders se set karo.","group":"Skin & Beauty","durationMs":900,"keyframes":[],"grade":{"brightness":0.04,"contrast":0.08,"saturation":0.35,"highlights":0.1,"shadows":0.2,"warmth":0.12,"tint":-0.06,"clarity":0.35,"sharpness":0.55,"vignette":0.05,"vibrance":0.35,"blacks":-0.05},"fxId":null,"fxIntensity":0.9,"filterAnimationId":null,"transitionId":null,"transitionDurationMs":500,"textStyleId":null,"framePresetId":null,"isUserImported":false}]}"""
+
+    private const val SCAN_PAYLOAD =
+        """{"format":"apexpreset","version":1,"presets":[{"id":"cc_hdr_smooth_scan","name":"HDR Smooth Scan","category":"CCS","description":"Teal-orange HDR smooth: turquoise cyan kurta shine, skin smooth warm glow, lips pink-red, teeth white, hair black teal, background copper/teal. Before/After wipe se scan reveal dekho, Customize sliders se set karo.","group":"HDR Pop","durationMs":900,"keyframes":[],"grade":{"brightness":0.08,"contrast":0.35,"saturation":0.65,"highlights":0.3,"shadows":0.18,"warmth":0.28,"tint":-0.14,"clarity":0.45,"sharpness":0.5,"vignette":0.22,"vibrance":0.55,"blacks":-0.2},"fxId":null,"fxIntensity":0.92,"filterAnimationId":null,"transitionId":null,"transitionDurationMs":500,"textStyleId":null,"framePresetId":null,"isUserImported":false}]}"""
 
     /** AR lens cards (Prince 17:20): tap -> Camera Kit live lens.
      *  Payload is a valid preset so download->editor also works;
@@ -111,6 +115,23 @@ object OfficialCommunitySeeds {
         payloadJson = PINK_PAYLOAD,
         likeCount = 0, downloadCount = 0,
         createdAtMs = 1797154800000L,
+        status = CommunityStatus.APPROVED.name,
+        isStarterPick = true
+    )
+
+    fun hdrSmoothScan(): CommunityItem = CommunityItem(
+        id = "official-hdr-smooth-scan",
+        title = HDR_SMOOTH_SCAN_TITLE,
+        description = "Teal-orange HDR Smooth Scan: turquoise cyan kurta shiny, " +
+            "skin smooth warm glow, lips pink-red, teeth white, hair black teal, " +
+            "background copper/teal leaves. Before/After wipe se scan reveal, " +
+            "Customize sliders se apni pasand set karo.",
+        category = CommunityCategory.COLOUR.name,
+        authorId = "apexstudio-official",
+        authorName = "ApexStudio",
+        payloadJson = SCAN_PAYLOAD,
+        likeCount = 0, downloadCount = 0,
+        createdAtMs = 1797158400000L,
         status = CommunityStatus.APPROVED.name,
         isStarterPick = true
     )

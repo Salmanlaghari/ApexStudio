@@ -41,6 +41,7 @@ import com.apexstudio.app.data.filter.GpuColorProfileThumbnailGenerator
 import com.apexstudio.app.data.filter.GpuFilterConfig
 import com.apexstudio.app.data.filter.LakhaVividHdr
 import com.apexstudio.app.data.filter.SoftGelPinkHd
+import com.apexstudio.app.data.filter.HdrSmoothScan
 import com.apexstudio.app.data.filter.OneTapLooks
 import com.apexstudio.app.data.filter.StylisticEffectType
 import com.apexstudio.app.domain.model.MediaClip
@@ -295,6 +296,13 @@ fun GpuVideoFilterPanel(
                     profile = OneTapLooks.LAKHA_VIVID_HDR,
                     selected = config.activeProfileId == LakhaVividHdr.ID,
                     onClick = { onApplyOneTapLook(LakhaVividHdr.ID) }
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                OneTapLookCard(
+                    profile = OneTapLooks.HDR_SMOOTH_SCAN,
+                    selected = config.activeProfileId == HdrSmoothScan.ID,
+                    onClick = { onApplyOneTapLook(HdrSmoothScan.ID) }
                 )
             }
             Box(Modifier.weight(1f)) {

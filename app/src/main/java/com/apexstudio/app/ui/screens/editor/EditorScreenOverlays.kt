@@ -599,6 +599,11 @@ fun TextPanelOverlay(
                         vm.setTextOverlayAlign(textClip.id, activeOverlayId, align)
                     }
                 },
+                onLineHeightChange = { scale ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayLineHeight(textClip.id, activeOverlayId, scale)
+                    }
+                },
                 onLetterSpacingChange = { spacing ->
                     if (textClip != null && activeOverlayId != null) {
                         vm.setTextOverlayLetterSpacing(textClip.id, activeOverlayId, spacing)

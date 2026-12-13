@@ -61,10 +61,16 @@ fun EditorViewModel.cancelTextAnimPreview() {
  */
 fun EditorViewModel.applyTextAnimPreview() {
     val preview = _state.value.textAnimPreview ?: return
-    _state.update { it.copy(textAnimPreview = null) }
     updateTextOverlay(preview.clipId, preview.overlayId) { overlay ->
         TextAnimationAssist.appliedTo(overlay, preview.candidate)
     }
+    // Keep looping the just-applied animation on the canvas: the
+    // saved intro is timed at the overlay start, so without this
+    // replay Apply looked like nothing happened whenever the
+    // playhead was past the intro. The panel shows a Done state
+    // (preview == saved) and Cancel/close ends the replay; the
+    // applied animation itself stays either way.
+    previewTextAnimation(preview.clipId, preview.overlayId, preview.candidate)
 }
 
 /**

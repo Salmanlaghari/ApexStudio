@@ -165,6 +165,7 @@ fun TextPanel(
     onShadowChange: (Long?) -> Unit = {},
     onAlignChange: (String) -> Unit = {},
     onLetterSpacingChange: (Float) -> Unit = {},
+    onLineHeightChange: (Float) -> Unit = {},
     onGradientChange: (Pair<Long, Long>?) -> Unit = {},
     // Animations tab live preview (Mega Pack pattern): tapping an
     // animation / moving a duration slider previews the candidate
@@ -1320,6 +1321,38 @@ fun TextPanel(
                     )
                 }
 
+                // Line height slider (multi-line titles)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Lines",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.width(44.dp)
+                    )
+                    Slider(
+                        value = selected.lineHeightScale.coerceIn(0.7f, 2f),
+                        onValueChange = onLineHeightChange,
+                        valueRange = 0.7f..2f,
+                        modifier = Modifier.weight(1f),
+                        colors = SliderDefaults.colors(
+                            thumbColor = ApexThemeTokens.current.primary,
+                            activeTrackColor = ApexThemeTokens.current.primary,
+                            inactiveTrackColor = ApexThemeTokens.current.bgElevated
+                        )
+                    )
+                    Text(
+                        String.format("%.2f", selected.lineHeightScale),
+                        color = ApexThemeTokens.current.primary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 6.dp).width(34.dp)
+                    )
+                }
+
                 Spacer(Modifier.height(8.dp))
 
                 // Gradient fill presets
@@ -1675,6 +1708,10 @@ fun TextPanel(
                         }
 
                     if (animPreview != null) {
+                        // Preview == saved means Apply already happened
+                        // and this is the confirmation replay loop.
+                        val animAlreadyApplied =
+                            animPreview == TextAnimationAssist.candidateOf(selected)
                         Spacer(Modifier.height(8.dp))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1686,12 +1723,16 @@ fun TextPanel(
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(ApexThemeTokens.current.primary)
-                                    .clickable { onApplyAnimPreview() }
+                                    .clickable {
+                                        if (animAlreadyApplied) onCancelAnimPreview()
+                                        else onApplyAnimPreview()
+                                    }
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    "Apply animation",
+                                    if (animAlreadyApplied) "Animation applied — Done"
+                                    else "Apply animation",
                                     color = ApexThemeTokens.current.bgDeep,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
@@ -1714,7 +1755,10 @@ fun TextPanel(
                             }
                         }
                         Text(
-                            "Previewing on your video — your project is unchanged until you tap Apply.",
+                            if (animAlreadyApplied)
+                                "Playing on your video so you can see it. It is already applied."
+                            else
+                                "Previewing on your video — your project is unchanged until you tap Apply.",
                             color = ApexThemeTokens.current.textSecondary,
                             fontSize = 10.sp,
                             modifier = Modifier.padding(top = 4.dp)

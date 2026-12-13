@@ -449,6 +449,10 @@ fun EditorViewModel.setTextOverlayLetterSpacing(clipId: String, overlayId: Strin
     updateTextOverlay(clipId, overlayId) { it.copy(letterSpacingEm = spacingEm.coerceIn(-0.1f, 0.5f)) }
 
 
+fun EditorViewModel.setTextOverlayLineHeight(clipId: String, overlayId: String, scale: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(lineHeightScale = scale.coerceIn(0.7f, 2f)) }
+
+
 fun EditorViewModel.setTextOverlayGradient(clipId: String, overlayId: String, gradient: Pair<Long, Long>?) =
     updateTextOverlay(clipId, overlayId) {
         it.copy(gradientStartArgb = gradient?.first, gradientEndArgb = gradient?.second)
@@ -547,9 +551,29 @@ fun EditorViewModel.applyTextDesignMotion(
     val target = clip.textOverlays.firstOrNull { it.id == overlayId } ?: return@synchronized
     val canonical = com.apexstudio.app.data.text.TextDesignMotionPack.presets.firstOrNull { it.id == preset.id }
         ?.takeIf { it == preset } ?: return@synchronized
-    if (canonical.applyTo(target) == target) return@synchronized
-    pushUndo()
-    updateTextOverlay(clipId, overlayId) { canonical.applyTo(it) }
+    if (canonical.applyTo(target) != target) {
+        pushUndo()
+        updateTextOverlay(clipId, overlayId) { canonical.applyTo(it) }
+    }
+    // Replay the motion on the canvas immediately. The intro is
+    // timed at the overlay's start, so applying while the playhead
+    // sits past it showed a static title and looked like the
+    // animation never applied. The preview loop uses the same
+    // engine math as export; closing the panel/selection clears it.
+    // (Also runs when re-tapping the already-applied sample, so the
+    // user can always see the motion again.)
+    previewTextAnimation(
+        clipId,
+        overlayId,
+        com.apexstudio.app.data.text.TextAnimationAssist.Candidate(
+            introType = canonical.animationType,
+            outroType = target.outroAnimationType,
+            introDurationMs = canonical.animationDurationMs,
+            outroDurationMs = target.outroAnimationDurationMs,
+            staggerMode = target.staggerMode,
+            staggerAmount = target.staggerAmount
+        )
+    )
 }
 
 fun EditorViewModel.removeTextOverlay(clipId: String, overlayId: String) {

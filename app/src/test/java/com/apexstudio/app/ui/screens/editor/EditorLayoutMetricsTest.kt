@@ -9,7 +9,7 @@ class EditorLayoutMetricsTest {
     fun brandedChromeUsesComfortableHeaderAndTransportDimensions() {
         assertEquals(52.dp, EditorLayoutMetrics.TopBarHeight)
         assertEquals(10.dp, EditorLayoutMetrics.TopBarHorizontalPadding)
-        assertEquals(46.dp, EditorLayoutMetrics.PlaybackBarHeight)
+        assertEquals(52.dp, EditorLayoutMetrics.PlaybackBarHeight)
         assertEquals(48.dp, EditorLayoutMetrics.TimelineActionHeight)
         assertEquals(44.dp, EditorLayoutMetrics.TimelineLayerControlsHeight)
         assertEquals(24.dp, EditorLayoutMetrics.TimelineExtraVideoLayerHeight) // 24dp since the 10 Dec 2026 preview rebalance

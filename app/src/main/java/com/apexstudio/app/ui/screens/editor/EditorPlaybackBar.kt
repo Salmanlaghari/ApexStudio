@@ -145,7 +145,7 @@ fun PlaybackControlBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(34.dp)
+                .height(44.dp)
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -223,7 +223,7 @@ private fun TransportIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(width = buttonWidth, height = 34.dp)
+            .size(width = buttonWidth, height = 44.dp)
             .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
             .semantics { contentDescription = description }
             .padding(2.dp)
@@ -292,7 +292,7 @@ private fun FrameStepButton(
     }
     Box(
         modifier = Modifier
-            .size(width = buttonWidth, height = 34.dp)
+            .size(width = buttonWidth, height = 44.dp)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -329,7 +329,7 @@ private fun KeyframeDiamondAddButton(
 ) {
     val color = if (!enabled) EditorPalette.TextMuted else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan else EditorPalette.TextSecondary
     Box(
-        Modifier.size(width = buttonWidth, height = 34.dp)
+        Modifier.size(width = buttonWidth, height = 44.dp)
             .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
             .testTag("playback-keyframe-button")
             .semantics {

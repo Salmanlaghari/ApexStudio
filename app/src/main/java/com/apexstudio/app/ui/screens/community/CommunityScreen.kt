@@ -60,6 +60,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -185,6 +186,7 @@ private fun CommunityContent(
     var selected by remember { mutableStateOf<CommunityItem?>(null) }
     var downloaded by remember { mutableStateOf<Pair<String, String>?>(null) } // presetId to title
     var showRules by remember { mutableStateOf(false) }
+    var showArLens by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(category, query, refreshKey, account?.uid) {
@@ -462,8 +464,13 @@ private fun CommunityContent(
             onBlock = {
                 requireSignIn { act { repo.setAuthorBlocked(item.authorId, true) } }
                 selected = null
-            }
+            },
+            onOpenLens = { selected = null; showArLens = true }
         )
+    }
+
+    if (showArLens) {
+        com.apexstudio.app.camerakit.CameraKitDeliveryRoute(onBack = { showArLens = false })
     }
 
     downloaded?.let { (presetId, title) ->
@@ -602,6 +609,7 @@ private fun brushFor(category: CommunityCategory): Brush = when (category) {
     CommunityCategory.TRANSITIONS -> Brush.horizontalGradient(listOf(Color(0xFF2E7D32), Color(0xFF66BB6A)))
     CommunityCategory.FRAMES -> Brush.horizontalGradient(listOf(Color(0xFF00838F), Color(0xFF26C6DA)))
     CommunityCategory.TEMPLATES -> Brush.horizontalGradient(listOf(Color(0xFF4527A0), Color(0xFF7E57C2)))
+    CommunityCategory.AR_LENS -> Brush.horizontalGradient(listOf(Color(0xFF00B8D4), Color(0xFF00E5FF)))
 }
 
 @Composable
@@ -612,7 +620,8 @@ private fun CommunityDetailDialog(
     onDownload: () -> Unit,
     onLike: () -> Unit,
     onReport: (com.apexstudio.app.data.community.ReportReason) -> Unit,
-    onBlock: () -> Unit
+    onBlock: () -> Unit,
+    onOpenLens: () -> Unit = {}
 ) {
     var showReport by remember { mutableStateOf(false) }
     AlertDialog(
@@ -630,6 +639,16 @@ private fun CommunityDetailDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (item.description.isNotBlank()) Text(item.description)
+                if (item.communityCategory == CommunityCategory.AR_LENS) {
+                    Button(onClick = onOpenLens, modifier = Modifier.fillMaxWidth().testTag("open-ar-lens")) {
+                        Text("Camera par lens kholo — live")
+                    }
+                    Text(
+                        "Lens Snap Camera Kit se chalta hai (token secret se, code mein nahi). " +
+                            "Record karke video editor mein lagao; import ki hui video par Download wala look lagega.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 if (!item.isStarterPick && item.likeCount > 0) {
                     Text("${item.likeCount} favourites", style = MaterialTheme.typography.bodySmall)
                 }

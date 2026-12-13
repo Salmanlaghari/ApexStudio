@@ -39,7 +39,7 @@ class EditorVideoPresetsTest {
     @Test
     fun `catalogs are fixed and title factories create fresh literal overlays`() {
         assertEquals(3, ProjectVideoPresets.textTemplates.size)
-        assertEquals(6, ProjectVideoPresets.effects.size)
+        assertEquals(7, ProjectVideoPresets.effects.size) // + Colorize warm
         assertEquals(3, ProjectVideoPresets.textMotions.size)
         assertEquals(2, ProjectVideoPresets.videoTemplates.size)
         assertEquals(4, ProjectVideoPresets.videoEnhancements.size)

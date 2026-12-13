@@ -58,7 +58,7 @@ enum class ApexThemeOption(
             bgBase = Color(0xFFFFFFFF),
             bgSurface = Color(0xFFF8FAFC),
             bgElevated = Color(0xFFE2E8F0),
-            primary = Color(0xFF0284C7),
+            primary = Color(0xFF075985),
             primaryGlow = Color(0xFF38BDF8),
             secondary = Color(0xFF7C3AED),
             onSecondary = Color(0xFFFFFFFF),

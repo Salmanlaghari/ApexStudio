@@ -8,7 +8,7 @@ object SoftGelPinkHd {
         id = ID,
         name = "Soft Gel Pink HD",
         category = "Skin & Beauty",
-        description = "Soft gel pink face, ultra soft cake HD, dewy glow skin, pinky lips, warm-pink tone, eyes halki sharp, teeth subtle white, clothes colours tez halki chamak, hair black silky tez, background halka blur (grade approximation).",
+        description = "Website settings: blur bg 6, lips pink 50%, eyes outline 23%, blush 43%, warm tint 0.32, glow 0.18, brightness 1.08, contrast 1.12, saturation 1.28, sepia 0.10, vignette 0.22, hair black. Soft gel pink face, ultra soft cake HD, dewy glow skin, pinky lips, warm-pink tone, eyes halki sharp, teeth subtle white, clothes colours tez halki chamak, hair black silky tez, background halka blur (grade approximation).",
         iconEmoji = "🌸",
         gradientColors = listOf(
             0xFFFBCFE8L,
@@ -19,17 +19,18 @@ object SoftGelPinkHd {
         config = GpuFilterConfig(
             filterPresetId = FILTER_PRESET_ID,
             filterIntensity = 0.9f,
-            saturation = 1.35f,
+            saturation = 1.28f,
             vibrance = 0.35f,
-            contrast = 1.08f,
+            contrast = 1.12f,
             clarity = 0.35f,
             sharpness = 0.55f,
             highlights = 0.9f,
             shadows = 0.20f,
-            temperature = 4800f,
+            temperature = 5200f,
             tint = -6f,
             exposure = 0.04f,
-            brightness = 0.03f,
+            brightness = 0.08f
+            vignette = 0.22f,,
             activeProfileId = ID,
             stylisticEffect = StylisticEffectType.NONE
         )
@@ -64,7 +65,7 @@ object SoftGelPinkHd {
         if (config.brightness !in -0.1f..0.1f) return false
         if (config.filterIntensity !in 0f..1f) return false
         if (!listOf(config.gamma, config.lightness, config.whites, config.blacks, config.hue, config.vignette, config.grain, config.denoise, config.stylisticIntensity, config.effectParam).all { it.isFinite() }) return false
-        if (config.gamma != 1f || config.lightness != 0f || config.whites != 0f || config.blacks != 0f || config.hue != 0f || config.vignette != 0f || config.grain != 0f || config.denoise != 0f) return false
+        if (config.gamma != 1f || config.lightness != 0f || config.whites != 0f || config.blacks != 0f || config.hue != 0f || config.vignette !in 0f..0.3f || config.grain != 0f || config.denoise != 0f) return false
         if (config.stylisticEffect != StylisticEffectType.NONE) return false
         return true
     }

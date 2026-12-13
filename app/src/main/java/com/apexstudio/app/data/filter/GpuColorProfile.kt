@@ -57,6 +57,7 @@ data class GpuColorProfile(
 /** Featured one-tap recipe, stored independently from the existing profile grid. */
 object OneTapLooks {
     const val VIRAL_HDR_ID = "viral_hdr"
+    const val VIVID_HDR_POP_ID = "vivid_hdr_pop"
 
     val VIRAL_HDR = GpuColorProfile(
         id = VIRAL_HDR_ID,
@@ -79,11 +80,40 @@ object OneTapLooks {
         )
     )
 
-    val ALL: List<GpuColorProfile> = listOf(VIRAL_HDR)
+    // Vivid HDR Pop — original daylight-pop look (Prince reference, 13 Dec 2026):
+    // saturated cyan sky/shirt, warm orange-red lips/skin, high contrast,
+    // crisp detail. SDR look, not true HDR video.
+    val VIVID_HDR_POP = GpuColorProfile(
+        id = VIVID_HDR_POP_ID,
+        name = "Vivid HDR Pop",
+        category = "Face & Fun",
+        description = "Vivid daylight pop: saturated cyan sky, warm skin and lips, high contrast, crisp detail. SDR look — does not create HDR video.",
+        iconEmoji = "V",
+        gradientColors = listOf(0xFF00C2FF, 0xFFFF6A00),
+        config = GpuFilterConfig(
+            filterPresetId = "ff_vivid_hdr_pop",
+            filterIntensity = 0.9f,
+            saturation = 1.25f,
+            vibrance = 0.3f,
+            contrast = 1.18f,
+            clarity = 0.5f,
+            sharpness = 0.55f,
+            highlights = 0.85f,
+            shadows = 0.06f,
+            temperature = 5400f,
+            tint = 8f,
+            exposure = 0.06f,
+            activeProfileId = VIVID_HDR_POP_ID
+        )
+    )
+
+    val ALL: List<GpuColorProfile> = listOf(VIVID_HDR_POP, VIRAL_HDR)
+
+    fun isOneTapId(id: String?): Boolean = id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID
 
     fun isValidRenderConfig(config: GpuFilterConfig): Boolean =
-        config.activeProfileId == VIRAL_HDR_ID &&
-            config.filterPresetId == "hdr_punch" &&
+        isOneTapId(config.activeProfileId) &&
+            config.filterPresetId == (if (config.activeProfileId == VIVID_HDR_POP_ID) "ff_vivid_hdr_pop" else "hdr_punch") &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f &&
             config.filterIntensity.isFinite() && config.filterIntensity in 0f..1f &&
             config.contrast.isFinite() && config.contrast in 0.1f..2.5f &&
@@ -94,8 +124,11 @@ object OneTapLooks {
             config.highlights.isFinite() && config.highlights in 0f..1f &&
             config.shadows.isFinite() && config.shadows in 0f..1f &&
             config.stylisticEffect == StylisticEffectType.NONE &&
-            config.brightness == 0f && config.temperature == 5000f && config.tint == 0f &&
-            config.exposure == 0f && config.gamma == 1f && config.lightness == 0f &&
+            config.brightness == 0f &&
+            config.temperature.isFinite() && config.temperature in 5000f..5400f &&
+            config.tint.isFinite() && config.tint in 0f..8f &&
+            config.exposure.isFinite() && config.exposure in 0f..0.06f &&
+            config.gamma == 1f && config.lightness == 0f &&
             config.whites == 0f && config.blacks == 0f && config.hue == 0f &&
             config.vignette == 0f && config.grain == 0f && config.denoise == 0f
 }

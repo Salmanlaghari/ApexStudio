@@ -16,7 +16,7 @@ internal fun addViralHdrEffects(
     config: GpuFilterConfig,
     effects: MutableList<Effect>
 ) {
-    if (config.activeProfileId != OneTapLooks.VIRAL_HDR_ID) return
+    if (!OneTapLooks.isOneTapId(config.activeProfileId)) return
     require(OneTapLooks.isValidRenderConfig(config)) {
         "Viral Punch SDR-look settings are invalid or contain unsupported edits."
     }

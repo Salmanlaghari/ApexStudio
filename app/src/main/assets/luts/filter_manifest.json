@@ -16,6 +16,7 @@
    "id": "face_fun",
    "name": "Face & Fun",
    "filters": [
+    "ff_vivid_hdr_pop",
     "ff_beauty_glow",
     "ff_hdr_pop",
     "ff_golden_sunset",
@@ -30,6 +31,66 @@
     "ff_teal_cinema",
     "ff_fresh_day",
     "ff_mono_chic"
+   ]
+  },
+  {
+   "id": "hdr_pop_filters",
+   "name": "HDR Pop Filters",
+   "filters": [
+    "hdrpop_azure_rush",
+    "hdrpop_coastal_skyline",
+    "hdrpop_glacier_lagoon",
+    "hdrpop_pacific_breeze",
+    "hdrpop_turquoise_tide",
+    "hdrpop_polar_sky",
+    "hdrpop_reef_lagoon",
+    "hdrpop_skyline_mint",
+    "hdrpop_crystal_coast",
+    "hdrpop_honey_skin",
+    "hdrpop_peach_silk",
+    "hdrpop_rosy_cheek",
+    "hdrpop_amber_porcelain",
+    "hdrpop_velvet_tan",
+    "hdrpop_coral_skin",
+    "hdrpop_satin_warmth",
+    "hdrpop_bronze_skin",
+    "hdrpop_creamy_portrait",
+    "hdrpop_sunlit_meadow",
+    "hdrpop_golden_field",
+    "hdrpop_sunrise_terrace",
+    "hdrpop_amber_daylight",
+    "hdrpop_harvest_light",
+    "hdrpop_sunny_promenade",
+    "hdrpop_lemon_light",
+    "hdrpop_orchard_sun",
+    "hdrpop_daybreak_gold",
+    "hdrpop_neon_arcade",
+    "hdrpop_violet_voltage",
+    "hdrpop_laser_night",
+    "hdrpop_cyber_bloom",
+    "hdrpop_vapor_magenta",
+    "hdrpop_neon_pulse",
+    "hdrpop_club_illusion",
+    "hdrpop_ultraviolet_pop",
+    "hdrpop_synthwave_sky",
+    "hdrpop_crystal_detail",
+    "hdrpop_crisp_clarity",
+    "hdrpop_clean_horizon",
+    "hdrpop_sharp_daylight",
+    "hdrpop_pure_definition",
+    "hdrpop_natural_punch",
+    "hdrpop_bright_structure",
+    "hdrpop_fresh_clarity",
+    "hdrpop_polished_reality",
+    "hdrpop_ember_sunset",
+    "hdrpop_coral_dusk",
+    "hdrpop_saffron_horizon",
+    "hdrpop_twilight_ember",
+    "hdrpop_boulevard_dusk",
+    "hdrpop_ruby_twilight",
+    "hdrpop_peach_horizon",
+    "hdrpop_solar_flare_dusk",
+    "hdrpop_velvet_sundown"
    ]
   },
   {
@@ -186,6 +247,12 @@
   }
  ],
  "filters": [
+  {
+   "id": "ff_vivid_hdr_pop",
+   "name": "Vivid HDR Pop",
+   "category": "Face & Fun",
+   "asset": "luts/ff_vivid_hdr_pop.cube"
+  },
   {
    "id": "ff_beauty_glow",
    "name": "Beauty Glow",
@@ -929,6 +996,330 @@
    "name": "SDR Highlight Punch",
    "category": "Dramatic & SDR Punch",
    "asset": "luts/hdr_punch.cube"
+  },
+  {
+   "id": "hdrpop_azure_rush",
+   "name": "Azure Rush",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_azure_rush.cube"
+  },
+  {
+   "id": "hdrpop_coastal_skyline",
+   "name": "Coastal Skyline",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_coastal_skyline.cube"
+  },
+  {
+   "id": "hdrpop_glacier_lagoon",
+   "name": "Glacier Lagoon",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_glacier_lagoon.cube"
+  },
+  {
+   "id": "hdrpop_pacific_breeze",
+   "name": "Pacific Breeze",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_pacific_breeze.cube"
+  },
+  {
+   "id": "hdrpop_turquoise_tide",
+   "name": "Turquoise Tide",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_turquoise_tide.cube"
+  },
+  {
+   "id": "hdrpop_polar_sky",
+   "name": "Polar Sky",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_polar_sky.cube"
+  },
+  {
+   "id": "hdrpop_reef_lagoon",
+   "name": "Reef Lagoon",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_reef_lagoon.cube"
+  },
+  {
+   "id": "hdrpop_skyline_mint",
+   "name": "Skyline Mint",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_skyline_mint.cube"
+  },
+  {
+   "id": "hdrpop_crystal_coast",
+   "name": "Crystal Coast",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_crystal_coast.cube"
+  },
+  {
+   "id": "hdrpop_honey_skin",
+   "name": "Honey Skin",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_honey_skin.cube"
+  },
+  {
+   "id": "hdrpop_peach_silk",
+   "name": "Peach Silk",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_peach_silk.cube"
+  },
+  {
+   "id": "hdrpop_rosy_cheek",
+   "name": "Rosy Cheek",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_rosy_cheek.cube"
+  },
+  {
+   "id": "hdrpop_amber_porcelain",
+   "name": "Amber Porcelain",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_amber_porcelain.cube"
+  },
+  {
+   "id": "hdrpop_velvet_tan",
+   "name": "Velvet Tan",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_velvet_tan.cube"
+  },
+  {
+   "id": "hdrpop_coral_skin",
+   "name": "Coral Skin",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_coral_skin.cube"
+  },
+  {
+   "id": "hdrpop_satin_warmth",
+   "name": "Satin Warmth",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_satin_warmth.cube"
+  },
+  {
+   "id": "hdrpop_bronze_skin",
+   "name": "Bronze Skin",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_bronze_skin.cube"
+  },
+  {
+   "id": "hdrpop_creamy_portrait",
+   "name": "Creamy Portrait",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_creamy_portrait.cube"
+  },
+  {
+   "id": "hdrpop_sunlit_meadow",
+   "name": "Sunlit Meadow",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_sunlit_meadow.cube"
+  },
+  {
+   "id": "hdrpop_golden_field",
+   "name": "Golden Field",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_golden_field.cube"
+  },
+  {
+   "id": "hdrpop_sunrise_terrace",
+   "name": "Sunrise Terrace",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_sunrise_terrace.cube"
+  },
+  {
+   "id": "hdrpop_amber_daylight",
+   "name": "Amber Daylight",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_amber_daylight.cube"
+  },
+  {
+   "id": "hdrpop_harvest_light",
+   "name": "Harvest Light",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_harvest_light.cube"
+  },
+  {
+   "id": "hdrpop_sunny_promenade",
+   "name": "Sunny Promenade",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_sunny_promenade.cube"
+  },
+  {
+   "id": "hdrpop_lemon_light",
+   "name": "Lemon Light",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_lemon_light.cube"
+  },
+  {
+   "id": "hdrpop_orchard_sun",
+   "name": "Orchard Sun",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_orchard_sun.cube"
+  },
+  {
+   "id": "hdrpop_daybreak_gold",
+   "name": "Daybreak Gold",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_daybreak_gold.cube"
+  },
+  {
+   "id": "hdrpop_neon_arcade",
+   "name": "Neon Arcade",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_neon_arcade.cube"
+  },
+  {
+   "id": "hdrpop_violet_voltage",
+   "name": "Violet Voltage",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_violet_voltage.cube"
+  },
+  {
+   "id": "hdrpop_laser_night",
+   "name": "Laser Night",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_laser_night.cube"
+  },
+  {
+   "id": "hdrpop_cyber_bloom",
+   "name": "Cyber Bloom",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_cyber_bloom.cube"
+  },
+  {
+   "id": "hdrpop_vapor_magenta",
+   "name": "Vapor Magenta",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_vapor_magenta.cube"
+  },
+  {
+   "id": "hdrpop_neon_pulse",
+   "name": "Neon Pulse",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_neon_pulse.cube"
+  },
+  {
+   "id": "hdrpop_club_illusion",
+   "name": "Club Illusion",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_club_illusion.cube"
+  },
+  {
+   "id": "hdrpop_ultraviolet_pop",
+   "name": "Ultraviolet Pop",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_ultraviolet_pop.cube"
+  },
+  {
+   "id": "hdrpop_synthwave_sky",
+   "name": "Synthwave Sky",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_synthwave_sky.cube"
+  },
+  {
+   "id": "hdrpop_crystal_detail",
+   "name": "Crystal Detail",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_crystal_detail.cube"
+  },
+  {
+   "id": "hdrpop_crisp_clarity",
+   "name": "Crisp Clarity",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_crisp_clarity.cube"
+  },
+  {
+   "id": "hdrpop_clean_horizon",
+   "name": "Clean Horizon",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_clean_horizon.cube"
+  },
+  {
+   "id": "hdrpop_sharp_daylight",
+   "name": "Sharp Daylight",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_sharp_daylight.cube"
+  },
+  {
+   "id": "hdrpop_pure_definition",
+   "name": "Pure Definition",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_pure_definition.cube"
+  },
+  {
+   "id": "hdrpop_natural_punch",
+   "name": "Natural Punch",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_natural_punch.cube"
+  },
+  {
+   "id": "hdrpop_bright_structure",
+   "name": "Bright Structure",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_bright_structure.cube"
+  },
+  {
+   "id": "hdrpop_fresh_clarity",
+   "name": "Fresh Clarity",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_fresh_clarity.cube"
+  },
+  {
+   "id": "hdrpop_polished_reality",
+   "name": "Polished Reality",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_polished_reality.cube"
+  },
+  {
+   "id": "hdrpop_ember_sunset",
+   "name": "Ember Sunset",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_ember_sunset.cube"
+  },
+  {
+   "id": "hdrpop_coral_dusk",
+   "name": "Coral Dusk",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_coral_dusk.cube"
+  },
+  {
+   "id": "hdrpop_saffron_horizon",
+   "name": "Saffron Horizon",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_saffron_horizon.cube"
+  },
+  {
+   "id": "hdrpop_twilight_ember",
+   "name": "Twilight Ember",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_twilight_ember.cube"
+  },
+  {
+   "id": "hdrpop_boulevard_dusk",
+   "name": "Boulevard Dusk",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_boulevard_dusk.cube"
+  },
+  {
+   "id": "hdrpop_ruby_twilight",
+   "name": "Ruby Twilight",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_ruby_twilight.cube"
+  },
+  {
+   "id": "hdrpop_peach_horizon",
+   "name": "Peach Horizon",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_peach_horizon.cube"
+  },
+  {
+   "id": "hdrpop_solar_flare_dusk",
+   "name": "Solar Flare Dusk",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_solar_flare_dusk.cube"
+  },
+  {
+   "id": "hdrpop_velvet_sundown",
+   "name": "Velvet Sundown",
+   "category": "HDR Pop Filters",
+   "asset": "luts/hdrpop_velvet_sundown.cube"
   }
  ]
 }

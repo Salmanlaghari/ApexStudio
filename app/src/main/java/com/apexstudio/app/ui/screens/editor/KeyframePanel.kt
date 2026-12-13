@@ -404,7 +404,7 @@ fun KeyframePanel(
                             drawPath(path, theme.primary, style = Stroke(width = 2.5f))
                             drawCircle(theme.textPrimary, 4f, Offset(0f, h)); drawCircle(theme.primary, 4f, Offset(w, 0f))
                         }
-                        Text("Tap to edit curve", color = ApexPalette.TextSecondary, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart))
+                        Text("Curve badlo — tap karo", color = ApexPalette.TextSecondary, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart))
                     }
                 }
             }
@@ -446,11 +446,12 @@ private fun CurveEditorBottomSheet(
         onPreview(updated)
     })
     val graphPaddingPx = with(LocalDensity.current) { 14.dp.toPx() }
-    val handleRadiusPx = with(LocalDensity.current) { 8.dp.toPx() }
+    val handleRadiusPx = with(LocalDensity.current) { 12.dp.toPx() }
     val hitRadiusPx = with(LocalDensity.current) { 26.dp.toPx() }
     val curves = KeyframeCurve.values().toList()
 
     ModalBottomSheet(
+        sheetGesturesEnabled = false,
         onDismissRequest = {
             if (editing != original) onCancel(original)
             onDismiss()
@@ -460,13 +461,13 @@ private fun CurveEditorBottomSheet(
         modifier = Modifier.testTag("curve-editor-bottom-sheet")
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            Modifier.fillMaxWidth()
                 .padding(horizontal = 16.dp).padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("Curve editor", color = ApexPalette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Curve — speed graph", color = ApexPalette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(
-                "This curve is stored on the selected end keyframe and shapes the segment from the previous keyframe into it.",
+                "Gol handle ko drag karo — speed tez/dheemi hogi. Preview live badlega, Done dabane par is keyframe segment par lag jayega.",
                 color = ApexPalette.TextSecondary, fontSize = 12.sp
             )
             Box(
@@ -478,26 +479,30 @@ private fun CurveEditorBottomSheet(
                         .pointerInput(keyframe.id, editing.curve) {
                             detectDragGestures(
                                 onDragStart = { touch ->
+                                    // Prince fix: handle kahin se bhi pakro —
+                                    // qareeb wala handle chalega, curve khud
+                                    // BEZIER ho jayegi (pehle linear par drag
+                                    // bilkul kaam nahi karta tha).
+                                    val viewport = CurveGraphViewport(
+                                        size.width.toFloat(), size.height.toFloat(), graphPaddingPx, graphPaddingPx
+                                    )
+                                    val controls = latestEditing.bezierControls()
+                                    val first = viewport.point(controls.cp1X, controls.cp1Y)
+                                    val second = viewport.point(controls.cp2X, controls.cp2Y)
+                                    activeHandle =
+                                        if ((touch - first).getDistance() <= (touch - second).getDistance()) 1 else 2
                                     if (latestEditing.curve != KeyframeCurve.BEZIER) {
-                                        activeHandle = 0
-                                    } else {
-                                        val viewport = CurveGraphViewport(
-                                            size.width.toFloat(), size.height.toFloat(), graphPaddingPx, graphPaddingPx
+                                        publishEdit(
+                                            latestEditing.copy(
+                                                curve = KeyframeCurve.BEZIER,
+                                                bezierCp1X = controls.cp1X, bezierCp1Y = controls.cp1Y,
+                                                bezierCp2X = controls.cp2X, bezierCp2Y = controls.cp2Y
+                                            )
                                         )
-                                        val controls = latestEditing.bezierControls()
-                                        val first = viewport.point(controls.cp1X, controls.cp1Y)
-                                        val second = viewport.point(controls.cp2X, controls.cp2Y)
-                                        val firstDistance = (touch - first).getDistance()
-                                        val secondDistance = (touch - second).getDistance()
-                                        activeHandle = when {
-                                            minOf(firstDistance, secondDistance) > hitRadiusPx -> 0
-                                            firstDistance <= secondDistance -> 1
-                                            else -> 2
-                                        }
                                     }
                                 },
                                 onDrag = { change, _ ->
-                                    if (activeHandle != 0 && latestEditing.curve == KeyframeCurve.BEZIER) {
+                                    if (activeHandle != 0) {
                                         change.consume()
                                         val viewport = CurveGraphViewport(
                                             size.width.toFloat(), size.height.toFloat(), graphPaddingPx, graphPaddingPx
@@ -506,6 +511,7 @@ private fun CurveEditorBottomSheet(
                                         val controls = latestEditing.bezierControls()
                                         val updated = if (activeHandle == 1) {
                                             latestEditing.copy(
+                                                curve = KeyframeCurve.BEZIER,
                                                 bezierCp1X = position.x.coerceIn(0f, 1f),
                                                 bezierCp1Y = position.y.coerceIn(BEZIER_Y_MIN, BEZIER_Y_MAX),
                                                 bezierCp2X = controls.cp2X,
@@ -513,6 +519,7 @@ private fun CurveEditorBottomSheet(
                                             )
                                         } else {
                                             latestEditing.copy(
+                                                curve = KeyframeCurve.BEZIER,
                                                 bezierCp1X = controls.cp1X,
                                                 bezierCp1Y = controls.cp1Y,
                                                 bezierCp2X = position.x.coerceIn(0f, 1f),
@@ -549,7 +556,7 @@ private fun CurveEditorBottomSheet(
                     }
                     drawPath(path, theme.primary, style = Stroke(width = 3f))
 
-                    if (editing.curve == KeyframeCurve.BEZIER) {
+                    run {
                         val controls = editing.bezierControls()
                         val cp1 = viewport.point(controls.cp1X, controls.cp1Y)
                         val cp2 = viewport.point(controls.cp2X, controls.cp2Y)
@@ -563,7 +570,7 @@ private fun CurveEditorBottomSheet(
                 }
             }
             Text(
-                "Bezier handles: x 0–1 · y −0.35–1.35. Drag either handle to update the preview live.",
+                "Dono gol handle drag karo (kahin se bhi pakro, qareeb wala chalega). Upar = tez, neeche = dheema.",
                 color = ApexPalette.TextTertiary, fontSize = 10.sp
             )
             Row(

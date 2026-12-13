@@ -59,10 +59,13 @@ fun EditorViewModel.applyExistingVideoUpscale(
             _videoUpscaleUi.value = VideoUpscaleUiState(message = "This video cannot be opened. Choose another video.")
             return
         }
-        VideoUpscaleEngine.sourceDurationBlockReason(expectedClip.durationMs)?.let { reason ->
-            _videoUpscaleUi.value = VideoUpscaleUiState(message = reason)
-            return
-        }
+        // No dead end for long sources: only the kept trim range is
+        // enhanced (capped at the first 5 minutes of it), and faster
+        // than 30 fps sources are processed at 30 fps.
+        val enhanceRange = com.apexstudio.app.data.video.EnhanceRangeMath.effectiveRange(
+            expectedClip.durationMs, expectedClip.trimStartMs, expectedClip.trimEndMs,
+            VideoUpscaleEngine.MAX_DURATION_MS
+        )
         videoUpscaleJob?.cancel()
         val outputDir = context.getExternalFilesDir("video_upscale") ?: File(context.filesDir, "video_upscale")
         val output = File(outputDir, "espcn_${UUID.randomUUID()}.mp4")
@@ -81,6 +84,8 @@ fun EditorViewModel.applyExistingVideoUpscale(
                             it.copy(progress01 = progress.coerceIn(0f, 1f), message = "Enhancing video…")
                         }
                     },
+                    rangeStartMs = enhanceRange.startMs,
+                    rangeEndMs = enhanceRange.endMs,
                     allowPublish = {
                         synchronized(this@applyExistingVideoUpscale) {
                             val latest = _state.value
@@ -102,7 +107,14 @@ fun EditorViewModel.applyExistingVideoUpscale(
                             return@synchronized
                         }
                         pushUndo()
-                        updateClip(expectedClip.id) { clip -> clip.copy(uri = rendered!!.toURI().toString()) }
+                        updateClip(expectedClip.id) { clip ->
+                            clip.copy(
+                                uri = rendered!!.toURI().toString(),
+                                durationMs = enhanceRange.durationMs,
+                                trimStartMs = 0L,
+                                trimEndMs = enhanceRange.durationMs
+                            )
+                        }
                         committed = true
                         _videoUpscaleUi.value = VideoUpscaleUiState(
                             progress01 = 1f,
@@ -148,10 +160,9 @@ internal fun videoUpscaleFailureMessage(failure: Throwable): String {
     val reason = failure.message.orEmpty().lowercase()
     return when {
         "audio" in reason || "aac" in reason -> "Choose a silent video or one with AAC audio."
-        "duration" in reason || "5 minutes" in reason -> "Choose a video that is 5 minutes or shorter."
-        "frame rate" in reason || "frames per second" in reason || "fps" in reason ->
-            "This video is too fast. Choose a video at 30 fps or less."
-        "frame" in reason -> "Choose a video up to 5 minutes long at 30 fps or less."
+        "duration" in reason || "5 minutes" in reason ->
+            "Only the kept part (up to 5 minutes) is enhanced — trim the clip and try again."
+        "frame" in reason -> "Couldn't enhance this video. Try again or choose another video."
         "640" in reason || "dimension" in reason || "resolution" in reason ->
             "This video's size isn't supported. Choose up to 640×360 (portrait 360×640)."
         "space" in reason || "storage" in reason -> "Free up storage space, then try again."

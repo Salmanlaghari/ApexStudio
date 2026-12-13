@@ -7,7 +7,7 @@ object LakhaVividHdrPack {
         name = "Lakha Vivid HDR",
         category = MegaCategory.CCS,
         description = "Glowing vivid cyan sky, orange-red lip pop, warm skin and very strong saturation, contrast, clarity and sharpness for daylight selfie HDR.",
-        group = "HDR Pop",
+        group = "Vivid & Pop",
         durationMs = 900L,
         keyframes = emptyList(),
         grade = MegaGrade(

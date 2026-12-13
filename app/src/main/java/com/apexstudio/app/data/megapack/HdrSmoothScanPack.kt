@@ -2,7 +2,7 @@ package com.apexstudio.app.data.megapack
 
 object HdrSmoothScanPack {
     const val ID = "cc_hdr_smooth_scan"
-    const val GROUP = "HDR Pop"
+    const val GROUP = "Vivid & Pop"
 
     val preset = MegaPreset(
         id = ID,

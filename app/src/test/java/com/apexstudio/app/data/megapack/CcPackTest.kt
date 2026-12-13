@@ -20,7 +20,7 @@ class CcPackTest {
             )
         }
         assertEquals(8, AeCcPack.presets.size)
-        assertEquals(163, MegaPack.byCategory(MegaCategory.CCS).size)
+        assertEquals(166, MegaPack.byCategory(MegaCategory.CCS).size)
     }
 
     @Test
@@ -86,7 +86,7 @@ class CcPackTest {
         val back = MegaPresetIO.decode(text)
         assertTrue(back is MegaPresetIO.DecodeResult.Ok)
         val presets = (back as MegaPresetIO.DecodeResult.Ok).presets
-        assertEquals(163, presets.size)
+        assertEquals(166, presets.size)
         assertTrue(presets.all { it.group in CcPack.groups })
     }
 }

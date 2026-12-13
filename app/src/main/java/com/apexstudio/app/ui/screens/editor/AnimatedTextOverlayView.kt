@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.TextAnimEngine
+import com.apexstudio.app.data.text.TextEditorVisibility
 import com.apexstudio.app.data.text.TextBoxTransformMath
 import com.apexstudio.app.data.text.TextFontRegistry
 import com.apexstudio.app.data.captions.CaptionStyleEngine
@@ -140,6 +141,13 @@ fun AnimatedTextOverlayView(
 
     var posX by remember(overlay.id) { mutableFloatStateOf(effModelX) }
     var posY by remember(overlay.id) { mutableFloatStateOf(effModelY) }
+    // RAW (unsnapped) anchor + rotation. Pan/rotation deltas must
+    // accumulate here, never on the snapped value: adding a small
+    // finger delta to a centre-snapped 0.5 and re-snapping threw the
+    // travel away every event, so text stuck at centre forever.
+    var rawPosX by remember(overlay.id) { mutableFloatStateOf(effModelX) }
+    var rawPosY by remember(overlay.id) { mutableFloatStateOf(effModelY) }
+    var rawRotationDeg by remember(overlay.id) { mutableFloatStateOf(effModelRotation) }
     var currentScale by remember(overlay.id) { mutableFloatStateOf(effModelScale) }
     var rotationDeg by remember(overlay.id) { mutableFloatStateOf(effModelRotation) }
     var textWidthPx by remember(overlay.id) { mutableFloatStateOf(0f) }
@@ -162,8 +170,11 @@ fun AnimatedTextOverlayView(
         if (!gesturing && !editing) {
             posX = effModelX
             posY = effModelY
+            rawPosX = effModelX
+            rawPosY = effModelY
             currentScale = effModelScale
             rotationDeg = effModelRotation
+            rawRotationDeg = effModelRotation
         }
     }
     // Leaving selection (tap elsewhere, panel, delete of a sibling)
@@ -218,7 +229,16 @@ fun AnimatedTextOverlayView(
     // transform above (posX/posY/currentScale/rotationDeg); only the
     // intro/outro/loop animation rides on top here, exactly like the
     // export sprite transform.
-    val displayAlpha = (overlay.opacity * (kfAtPlayhead?.opacity ?: 1f) * anim.alpha * captionFrame.alpha).coerceIn(0f, 1f)
+    val inWindow = TextEditorVisibility.isInWindow(overlay, currentTimeMs)
+    // Editor affordance only (export uses the raw engine alpha):
+    // selected/editing text never disappears under the user's
+    // fingers, even at an intro/outro edge or outside its window.
+    val displayAlpha = TextEditorVisibility.editorAlphaFloor(
+        animAlpha = (overlay.opacity * (kfAtPlayhead?.opacity ?: 1f) * anim.alpha * captionFrame.alpha).coerceIn(0f, 1f),
+        isSelected = isSelected,
+        isEditing = editing,
+        inWindow = inWindow
+    )
     val transformScaleX = anim.scaleX
     val transformScaleY = anim.scaleY
     val scaleXAnim = anim.scaleX
@@ -368,6 +388,7 @@ fun AnimatedTextOverlayView(
     val textLetterSpacing = overlay.letterSpacingEm.coerceIn(-0.2f, 1f).sp
     val measurementStyle = TextStyle(
         fontSize = fontSizeSp.sp,
+        lineHeight = (fontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
         fontWeight = textFontWeight,
         fontStyle = textFontStyle,
         fontFamily = fontFam,
@@ -417,7 +438,8 @@ fun AnimatedTextOverlayView(
         textOverlayOutlineStyle(it, containerHeightPx, overlay.strokeWidthScale)
             .copy(letterSpacing = textLetterSpacing)
     }
-    val blurDp = with(density) { (anim.blurFrac * containerHeightPx).toDp() }
+    val editorBlurFrac = TextEditorVisibility.editorBlurFrac(anim.blurFrac, isSelected, editing)
+    val blurDp = with(density) { (editorBlurFrac * containerHeightPx).toDp() }
 
     // Mask (Text Reveal template): evaluated at the playhead, applied
     // to the whole text Box (pill + glyphs) in frame space. The inner
@@ -430,6 +452,15 @@ fun AnimatedTextOverlayView(
     val innerTopPx = containerHeightPx * posY + offsetYPx -
         (boxSizePx.height / 2f - ringPx)
     val latestRotationZ by rememberUpdatedState(rotationZAnim)
+
+    // Outside its time window an unselected title is not on the
+    // video at all (previously NONE/PULSE titles showed at every
+    // playhead position). Selected/editing stays as a ghost so it
+    // can always be grabbed and fixed. All hooks above already ran,
+    // so this return cannot change hook order.
+    if (!TextEditorVisibility.shouldRenderInEditor(overlay, currentTimeMs, isSelected, editing)) {
+        return
+    }
 
     Box(
         modifier = modifier
@@ -495,9 +526,14 @@ fun AnimatedTextOverlayView(
                                     val (dxPx, dyPx) = TextBoxTransformMath.rotateVector(
                                         pan.x, pan.y, latestRotationZ
                                     )
+                                    val (accX, accY) = TextEditorVisibility.accumulateRawAnchor(
+                                        rawPosX, rawPosY, dxPx / cw, dyPx / ch
+                                    )
+                                    rawPosX = accX
+                                    rawPosY = accY
                                     val snapped = TextBoxTransformMath.snapAnchor(
-                                        x = posX + dxPx / cw,
-                                        y = posY + dyPx / ch,
+                                        x = rawPosX,
+                                        y = rawPosY,
                                         thresholdX = snapThresholdPx / cw,
                                         thresholdY = snapThresholdPx / ch
                                     )
@@ -511,8 +547,11 @@ fun AnimatedTextOverlayView(
                                     )
                                 }
                                 if (rotation != 0f) {
+                                    // Same escape rule as the anchor:
+                                    // accumulate raw, snap for display.
+                                    rawRotationDeg += rotation
                                     rotationDeg = TextBoxTransformMath.snapRotationDeg(
-                                        rotationDeg + rotation
+                                        rawRotationDeg
                                     )
                                 }
                                 emitTransform(persist = false)
@@ -547,7 +586,7 @@ fun AnimatedTextOverlayView(
                     shadowElevation = if (anim.rotXDeg != 0f || anim.rotYDeg != 0f) 8f else 0f
                 }
                 .then(
-                    if (anim.blurFrac > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    if (editorBlurFrac > 0f && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         Modifier.blur(blurDp)
                     } else Modifier
                 )
@@ -614,6 +653,7 @@ fun AnimatedTextOverlayView(
                     textStyle = TextStyle(
                         color = textColor,
                         fontSize = fittedFontSizeSp.sp,
+                        lineHeight = (fittedFontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
                         fontWeight = textFontWeight,
                         fontStyle = textFontStyle,
                         fontFamily = fontFam,
@@ -687,6 +727,7 @@ fun AnimatedTextOverlayView(
                 style = TextStyle(
                     brush = gradientBrush,
                     shadow = shadow,
+                    lineHeight = (fittedFontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
                     letterSpacing = textLetterSpacing,
                     // Bubble words centre inside the shape; plain text
                     // keeps the overlay's own alignment (same mapping

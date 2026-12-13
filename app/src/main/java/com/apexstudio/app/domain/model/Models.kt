@@ -779,7 +779,11 @@ data class TextOverlay(
     // logic): WHOLE = classic, WORD/CHAR = units fade+rise in
     // sequence during the intro. Old JSONs default to WHOLE.
     val staggerMode: String = "WHOLE",
-    val staggerAmount: Float = 0.6f
+    val staggerAmount: Float = 0.6f,
+    // Line-height multiplier over the renderer's 1.12 line height
+    // for multi-line titles. Default reproduces legacy rendering;
+    // older project JSONs deserialise as 1f.
+    val lineHeightScale: Float = 1f
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs

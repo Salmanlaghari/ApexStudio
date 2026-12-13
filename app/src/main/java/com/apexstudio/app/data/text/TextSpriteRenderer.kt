@@ -318,16 +318,26 @@ object TextSpriteRenderer {
 
         // Auto-fit long captions: start at the requested size and
         // shrink until the string fits the safe width.
+        // Multi-line titles: draw each line (Canvas.drawText does
+        // not break on \n, so multi-line text used to bake as one
+        // broken line while the preview showed two).
+        val lines = text.split("\n")
         val maxW = width * MAX_TEXT_WIDTH_FRACTION
-        if (paint.measureText(text) > maxW) {
-            paint.textSize *= maxW / paint.measureText(text)
+        val widestLine = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
+        if (widestLine > maxW) {
+            paint.textSize *= maxW / widestLine
         }
 
         // Vertical centering: align the text block's middle (between
         // ascent and descent) to the requested centre point.
         val metrics = paint.fontMetrics
-        val textTop = centerY - (metrics.descent - metrics.ascent) / 2f - metrics.ascent
-        val textWidth = paint.measureText(text)
+        val lineHeightPx = (metrics.descent - metrics.ascent) * 1.12f *
+            overlay.lineHeightScale.coerceIn(0.7f, 2f)
+        val blockHeightPx = (metrics.descent - metrics.ascent) +
+            lineHeightPx * (lines.size - 1).coerceAtLeast(0)
+        val textTop = centerY - blockHeightPx / 2f - metrics.ascent
+        val textWidth = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
+        val blockBottom = textTop + metrics.descent + lineHeightPx * (lines.size - 1).coerceAtLeast(0)
 
         // Gradient fill spans the text block vertically.
         val gradStart = overlay.gradientStartArgb
@@ -335,7 +345,7 @@ object TextSpriteRenderer {
         if (gradStart != null && gradEnd != null) {
             paint.shader = LinearGradient(
                 0f, textTop + metrics.ascent,
-                0f, textTop + metrics.descent,
+                0f, blockBottom,
                 withAlpha(gradStart, visualAlpha),
                 withAlpha(gradEnd, visualAlpha),
                 Shader.TileMode.CLAMP
@@ -397,7 +407,7 @@ object TextSpriteRenderer {
                         textLeft - pillPadX,
                         textTop + metrics.ascent - pillPadY,
                         textRight + pillPadX,
-                        textTop + metrics.descent + pillPadY
+                        blockBottom + pillPadY
                     ),
                     pillRadius,
                     pillRadius,
@@ -425,7 +435,9 @@ object TextSpriteRenderer {
                         withAlpha(glowColor, visualAlpha)
                     )
                 }
-                canvas.drawText(text, centerX, textTop, glowPaint)
+                lines.forEachIndexed { i, line ->
+                    canvas.drawText(line, centerX, textTop + lineHeightPx * i, glowPaint)
+                }
             }
 
             val karaokeRange = (if (CaptionStyles.find(overlay.captionStyleId) != null) {
@@ -454,7 +466,13 @@ object TextSpriteRenderer {
             val endAdvance = karaokeRange?.let {
                 paint.getRunAdvance(text, 0, text.length, 0, text.length, false, it.endUtf16Exclusive)
             }
-            if (karaokeRange != null && wordLocalMotion) {
+            if (lines.size > 1) {
+                lines.forEachIndexed { i, line ->
+                    val y = textTop + lineHeightPx * i
+                    strokePaint?.let { canvas.drawText(line, centerX, y, it) }
+                    canvas.drawText(line, centerX, y, paint)
+                }
+            } else if (karaokeRange != null && wordLocalMotion) {
                 // Keep the full source as shaping context for every piece. The cloned
                 // paints preserve the line's shader and shadow while its word moves.
                 fun drawRun(start: Int, end: Int, x: Float, runPaint: Paint) {
@@ -579,7 +597,7 @@ object TextSpriteRenderer {
                         textLeft - pillPadX,
                         textTop + metrics.ascent - pillPadY,
                         textRight + pillPadX,
-                        textTop + metrics.descent + pillPadY
+                        blockBottom + pillPadY
                     ),
                     pillRadius,
                     pillRadius,
@@ -645,7 +663,7 @@ object TextSpriteRenderer {
             lines = TextBubble.wrapLines(text, maxLineWidth) { paint.measureText(it) }
         }
         val metrics = paint.fontMetrics
-        val lineHeight = (metrics.descent - metrics.ascent) * 1.12f
+        val lineHeight = (metrics.descent - metrics.ascent) * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)
         val blockWidth = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
         val blockHeight = lineHeight * lines.size
         val padX = height * 0.028f

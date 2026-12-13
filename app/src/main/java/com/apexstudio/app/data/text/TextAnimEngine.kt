@@ -108,11 +108,28 @@ object TextAnimEngine {
      *   analogues that preserve the timing and feel.
      */
     fun compute(overlay: TextOverlay, timeMs: Long, forExport: Boolean = false): State {
-        val intro = computeIntro(overlay, timeMs, forExport)
-        val outro = computeOutro(overlay, timeMs)
+        // Fit intro+outro inside the visible window: on a short text
+        // segment, unfitted durations overlap and their alphas
+        // multiply, so the text never becomes fully visible in the
+        // middle ("animation lagane se text hide ho jata hai").
+        // Preview and export share this, so both stay identical.
+        val windowStart = overlay.animationWindowStartMs ?: overlay.startMs
+        val windowEnd = overlay.animationWindowEndMs ?: overlay.endMs
+        val windowMs = if (windowEnd == Long.MAX_VALUE) Long.MAX_VALUE
+            else (windowEnd - windowStart).coerceAtLeast(0L)
+        val introType = normalizeIntro(overlay.animationType)
+        val (fittedIntroMs, fittedOutroMs) = TextEditorVisibility.fittedDurations(
+            windowMs = windowMs,
+            introMs = overlay.animationDurationMs,
+            outroMs = overlay.outroAnimationDurationMs,
+            hasIntro = introType != "NONE" && introType != "PULSE" && introType != "BOUNCE",
+            hasOutro = normalizeOutro(overlay.outroAnimationType) != "NONE"
+        )
+        val intro = computeIntro(overlay, timeMs, forExport, fittedIntroMs)
+        val outro = computeOutro(overlay, timeMs, fittedOutroMs)
         val combined = intro + outro
         if (overlay.staggerMode.uppercase() == "WHOLE") return combined
-        val dur = overlay.animationDurationMs.coerceAtLeast(200L)
+        val dur = fittedIntroMs.coerceAtLeast(50L)
         val start = overlay.animationWindowStartMs ?: overlay.startMs
         val p = ((timeMs - start).toFloat() / dur.toFloat()).coerceIn(0f, 1f)
         return combined.copy(staggerProgress = p)
@@ -244,10 +261,16 @@ object TextAnimEngine {
 
     fun normalizeOutro(type: String): String = type.uppercase()
 
-    private fun computeIntro(overlay: TextOverlay, timeMs: Long, forExport: Boolean): State {
+    private fun computeIntro(overlay: TextOverlay, timeMs: Long, forExport: Boolean, fittedDurationMs: Long): State {
         val type = normalizeIntro(overlay.animationType)
         if (type == "NONE") return State.Identity
-        val dur = overlay.animationDurationMs.coerceAtLeast(200L)
+        // Loop intros keep their period (duration = speed); fitted
+        // duration only shrinks non-loop entrances on short windows.
+        val dur = if (type == "PULSE" || type == "BOUNCE") {
+            overlay.animationDurationMs.coerceAtLeast(200L)
+        } else {
+            fittedDurationMs.coerceAtLeast(50L)
+        }
         val animationStartMs = overlay.animationWindowStartMs ?: overlay.startMs
         val elapsed = (timeMs - animationStartMs).coerceAtLeast(0L)
         val p = (elapsed.toFloat() / dur.toFloat()).coerceIn(0f, 1f)
@@ -412,12 +435,12 @@ object TextAnimEngine {
     // Outro — timed at the END of the overlay's window.
     // ------------------------------------------------------------------
 
-    private fun computeOutro(overlay: TextOverlay, timeMs: Long): State {
+    private fun computeOutro(overlay: TextOverlay, timeMs: Long, fittedDurationMs: Long): State {
         val type = normalizeOutro(overlay.outroAnimationType)
         if (type == "NONE") return State.Identity
         val animationEndMs = overlay.animationWindowEndMs ?: overlay.endMs
         if (animationEndMs == Long.MAX_VALUE) return State.Identity
-        val dur = overlay.outroAnimationDurationMs.coerceAtLeast(150L)
+        val dur = fittedDurationMs.coerceAtLeast(50L)
         val outroStart = animationEndMs - dur
         if (timeMs < outroStart) return State.Identity
         val q = ((timeMs - outroStart).toFloat() / dur.toFloat()).coerceIn(0f, 1f)

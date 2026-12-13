@@ -451,7 +451,6 @@ private fun CurveEditorBottomSheet(
     val curves = KeyframeCurve.values().toList()
 
     ModalBottomSheet(
-        sheetGesturesEnabled = false,
         onDismissRequest = {
             if (editing != original) onCancel(original)
             onDismiss()

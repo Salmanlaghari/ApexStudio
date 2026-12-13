@@ -38,6 +38,9 @@ fun EditorViewModel.applyCleanHdRecipe(
         pushUndo()
         updateClip(current.id) { it.copy(projectVideoEffectId = recipe.effectId) }
     }
+    val appliedNow = state.value.project?.clips?.firstOrNull { it.id == current.id }
+        ?.projectVideoEffectId == recipe.effectId
+    if (!appliedNow) return "Look apply nahi hua — clip dobara select karke try karo."
     return if (recipe.hdUpscale && current.type == ClipType.VIDEO && current.trackIndex == 0) {
         updateExport { it.copy(hdVideoEnabled = true) }
         "Applied. Export has HD Video on — low-res sources are upscaled, larger ones get the colour look."

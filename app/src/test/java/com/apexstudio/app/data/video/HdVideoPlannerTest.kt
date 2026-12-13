@@ -54,10 +54,10 @@ class HdVideoPlannerTest {
         assertTrue(over.note.contains("5 minutes"))
     }
 
-    @Test fun highFrameRateGetsColourOnly() {
+    @Test fun highFrameRateUpscalesProcessedAt30Fps() {
         val plan = HdVideoPlanner.planFor(probe(frameRate = 60))
-        assertEquals(HdVideoMode.COLOR_ONLY, plan.mode)
-        assertTrue(plan.note.contains("60 fps"))
+        assertEquals(HdVideoMode.UPSCALE_AND_COLOR, plan.mode)
+        assertTrue(plan.note.contains("30 fps"))
     }
 
     @Test fun unknownFrameRateStaysEligibleForTheEnginesOwnValidation() {

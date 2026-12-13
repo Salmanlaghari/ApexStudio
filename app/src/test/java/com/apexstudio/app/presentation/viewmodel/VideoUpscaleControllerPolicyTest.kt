@@ -22,8 +22,9 @@ class VideoUpscaleControllerPolicyTest {
         assertInvalid { VideoUpscaleEngine.validateSource(642, 360, 1_000) }
         assertInvalid { VideoUpscaleEngine.validateSource(640, 362, 1_000) }
         assertInvalid { VideoUpscaleEngine.validateSource(640, 360, VideoUpscaleEngine.MAX_DURATION_MS + 1L) }
-        assertInvalid { VideoUpscaleEngine.validateSource(640, 360, 1_000, frameRate = 31) }
-        assertInvalid { VideoUpscaleEngine.validateSource(640, 360, VideoUpscaleEngine.MAX_DURATION_MS, frameRate = 31) }
+        // Faster than 30 fps is processed at 30 fps, not rejected.
+        VideoUpscaleEngine.validateSource(640, 360, 1_000, frameRate = 60)
+        VideoUpscaleEngine.validateSource(640, 360, VideoUpscaleEngine.MAX_DURATION_MS, frameRate = 60)
         assertInvalid { VideoUpscaleEngine.validateSource(641, 361, 1_000) }
     }
 
@@ -39,8 +40,7 @@ class VideoUpscaleControllerPolicyTest {
 
     @Test fun engineFailuresAreMappedToShortActionableMessages() {
         assertTrue(videoUpscaleFailureMessage(IllegalArgumentException("AAC audio only")).contains("silent video or one with AAC"))
-        assertTrue(videoUpscaleFailureMessage(IllegalArgumentException("up to 30 frames per second")).contains("30 fps or less"))
-        assertTrue(videoUpscaleFailureMessage(IllegalArgumentException("Video exceeds the 9,000-frame processing limit")).contains("up to 5 minutes"))
+        assertTrue(videoUpscaleFailureMessage(IllegalArgumentException("Video exceeds the 9,000-frame processing limit")).contains("Try again"))
         assertTrue(videoUpscaleFailureMessage(IllegalStateException("native codec failure")).contains("Try another video"))
     }
 

@@ -67,9 +67,8 @@ object HdVideoPlanner {
                 else "This video is longer than the AI upscale limit of 5 minutes."
             )
         }
-        if (probe.frameRate > VideoUpscaleEngine.MAX_FPS) {
-            return colorOnly("This video is ${probe.frameRate} fps, above the AI upscale limit of 30 fps.")
-        }
+        // Faster than 30 fps is processed at 30 fps (frame drop),
+        // not rejected.
         if (probe.audioTrackCount > 1) {
             return colorOnly("This video has more than one audio track, which AI upscale can't carry.")
         }
@@ -83,7 +82,8 @@ object HdVideoPlanner {
         val outHeight = displayHeight * VideoUpscaleEngine.SCALE
         return HdVideoPlan(
             mode = HdVideoMode.UPSCALE_AND_COLOR,
-            note = "AI-upscaled ×3 to ${outWidth}×${outHeight} with colour enhance, on-device.",
+            note = "AI-upscaled ×3 to ${outWidth}×${outHeight} with colour enhance, on-device." +
+                if (probe.frameRate > VideoUpscaleEngine.MAX_FPS) " Processed at 30 fps." else "",
             outputWidth = outWidth,
             outputHeight = outHeight
         )

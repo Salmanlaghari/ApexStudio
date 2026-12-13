@@ -2,6 +2,8 @@ package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,6 +61,10 @@ fun ProjectVideoPresetsOverlay(
     } }
     var cleanHdFeedback by remember { mutableStateOf<String?>(null) }
     var proCleanFeedback by remember { mutableStateOf<String?>(null) }
+    val liveState by vm.state.collectAsState()
+    val appliedEffectId = cleanHdTarget?.let { t ->
+        liveState.project?.clips?.firstOrNull { it.id == t.clip.id }?.projectVideoEffectId
+    }
     val templateBlockReason = target?.clip?.let(::projectVideoTemplateBlockReason)
     val videoEligible = target?.clip?.let { it.type == ClipType.VIDEO && it.trackIndex == 0 && it.uri.isNotBlank() &&
         it.durationMs > 0L && it.trimStartMs >= 0L && it.trimEndMs > it.trimStartMs && it.trimEndMs <= it.durationMs } == true
@@ -115,7 +121,8 @@ fun ProjectVideoPresetsOverlay(
         proCleanFeedback = proCleanFeedback,
         cleanHdEligible = cleanHdTarget != null,
         cleanHdTargetName = cleanHdTarget?.clip?.name,
-        cleanHdFeedback = cleanHdFeedback
+        cleanHdFeedback = cleanHdFeedback,
+        appliedEffectId = appliedEffectId
     )
 }
 
@@ -143,10 +150,11 @@ internal fun ProjectVideoPresetsPanel(
     proCleanFeedback: String? = null,
     cleanHdEligible: Boolean = false,
     cleanHdTargetName: String? = null,
-    cleanHdFeedback: String? = null
+    cleanHdFeedback: String? = null,
+    appliedEffectId: String? = null
 ) {
     ModalBottomSheet(onDismissRequest = onClose,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
         containerColor = ApexPalette.BgSurface) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -210,12 +218,18 @@ internal fun ProjectVideoPresetsPanel(
                 else "Select a video clip (main track or overlay) to use Pro Clean.",
                 style = MaterialTheme.typography.bodySmall
             )
-            com.apexstudio.app.data.template.ProCleanRecipes.recipes.forEach { recipe ->
-                OutlinedButton(onClick = { onProClean(recipe.id) }, enabled = cleanHdEligible,
-                    modifier = Modifier.fillMaxWidth().testTag("pro_clean_${recipe.id}")) {
-                    Column {
-                        Text(recipe.label)
-                        Text(recipe.description, style = MaterialTheme.typography.bodySmall)
+            // Horizontal rail (Prince, 13 Dec): video preview stays
+            // visible above; tap a card and the look shows live.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(com.apexstudio.app.data.template.ProCleanRecipes.recipes) { recipe ->
+                    val applied = appliedEffectId == recipe.effectId
+                    OutlinedButton(onClick = { onProClean(recipe.id) }, enabled = cleanHdEligible,
+                        modifier = Modifier.width(150.dp).testTag("pro_clean_${recipe.id}")) {
+                        Column {
+                            Text(if (applied) "✓ ${recipe.label}" else recipe.label)
+                            Text(if (applied) "Applied — video par dikh raha hai" else recipe.description,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
                     }
                 }
             }
@@ -231,10 +245,17 @@ internal fun ProjectVideoPresetsPanel(
                 else "Select a video clip (main track or overlay) to use Clean HD.",
                 style = MaterialTheme.typography.bodySmall
             )
-            com.apexstudio.app.data.template.CleanHdRecipes.recipes.forEach { recipe ->
-                OutlinedButton(onClick = { onCleanHd(recipe.id) }, enabled = cleanHdEligible,
-                    modifier = Modifier.fillMaxWidth().testTag("clean_hd_${recipe.id}")) {
-                    Text(recipe.label)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(com.apexstudio.app.data.template.CleanHdRecipes.recipes) { recipe ->
+                    val applied = appliedEffectId == recipe.effectId
+                    OutlinedButton(onClick = { onCleanHd(recipe.id) }, enabled = cleanHdEligible,
+                        modifier = Modifier.width(150.dp).testTag("clean_hd_${recipe.id}")) {
+                        Column {
+                            Text(if (applied) "✓ ${recipe.label}" else recipe.label)
+                            Text(if (applied) "Applied — video par dikh raha hai" else recipe.description,
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
             if (cleanHdEligible) {

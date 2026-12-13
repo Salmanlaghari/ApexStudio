@@ -74,7 +74,9 @@ data class MediaImportProgress(
     val running: Boolean = false,
     val completed: Int = 0,
     val total: Int = 0,
-    val elapsedMs: Long = 0L
+    val elapsedMs: Long = 0L,
+    /** Plain failure note (e.g. cloud video unavailable); empty = none. */
+    val message: String = ""
 ) {
     val text: String
         get() = if (running) "Importing media ($completed of $total)…" else ""
@@ -259,6 +261,15 @@ class MediaPickerHelper(private val context: Context) {
                             ?.let { persistPickedMediaMetadata(context, it) }
                     }
                 )
+                if (extracted.isEmpty()) {
+                    // e.g. Google Photos cloud item "unavailable":
+                    // say so plainly instead of silently doing nothing.
+                    _importProgress.value = MediaImportProgress(
+                        message = "That video could not be opened — it may still be in the cloud. " +
+                            "Download it in Google Photos first, then pick it again."
+                    )
+                    return@launch
+                }
                 _pickedMediaBatch.value = PickedMediaBatch(
                     media = extracted.map {
                         it.copy(selectionResultElapsedRealtimeMs = selectionResultElapsedRealtimeMs)
@@ -266,9 +277,12 @@ class MediaPickerHelper(private val context: Context) {
                     generation = _pickedMediaBatch.value.generation + 1
                 )
             } finally {
-                _importProgress.value = MediaImportProgress(
-                    elapsedMs = SystemClock.elapsedRealtime() - startedAt
-                )
+                // Never leave a stuck "importing" state behind.
+                if (_importProgress.value.running) {
+                    _importProgress.value = MediaImportProgress(
+                        elapsedMs = SystemClock.elapsedRealtime() - startedAt
+                    )
+                }
             }
         }
     }

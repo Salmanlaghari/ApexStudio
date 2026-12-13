@@ -457,10 +457,9 @@ fun TimelineTrackArea(
                 .fillMaxWidth()
                 .testTag("timeline-video-canvas")
         )
-        // Premium timeline chrome: timecode, snap toggle, zoom.
+        // Premium timeline chrome: snap toggle + zoom only. The
+        // single clock lives under the preview (Prince, 13 Dec).
         TimelineChromeBar(
-            timecode = formatTimelineChromeTimecode(state.currentTimeMs),
-            durationLabel = formatTimelineChromeTimecode(state.durationMs),
             zoomPercent = (state.timelineZoom * 100).roundToInt(),
             magneticSnapOn = state.magneticSnapping,
             onToggleSnap = onToggleMagneticSnapping,
@@ -624,10 +623,3 @@ private fun TimelinePrecisionButton(
 }
 
 
-internal fun formatTimelineChromeTimecode(ms: Long): String {
-    val totalSeconds = (ms.coerceAtLeast(0L) / 1000L)
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    val frames = ((ms.coerceAtLeast(0L) % 1000L) * 30 / 1000)
-    return String.format(java.util.Locale.US, "%02d:%02d:%02d", minutes, seconds, frames)
-}

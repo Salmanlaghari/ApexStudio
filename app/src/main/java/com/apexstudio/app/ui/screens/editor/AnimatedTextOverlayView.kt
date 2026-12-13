@@ -229,15 +229,13 @@ fun AnimatedTextOverlayView(
     // transform above (posX/posY/currentScale/rotationDeg); only the
     // intro/outro/loop animation rides on top here, exactly like the
     // export sprite transform.
-    val inWindow = TextEditorVisibility.isInWindow(overlay, currentTimeMs)
     // Editor affordance only (export uses the raw engine alpha):
     // selected/editing text never disappears under the user's
     // fingers, even at an intro/outro edge or outside its window.
     val displayAlpha = TextEditorVisibility.editorAlphaFloor(
         animAlpha = (overlay.opacity * (kfAtPlayhead?.opacity ?: 1f) * anim.alpha * captionFrame.alpha).coerceIn(0f, 1f),
         isSelected = isSelected,
-        isEditing = editing,
-        inWindow = inWindow
+        isEditing = editing
     )
     val transformScaleX = anim.scaleX
     val transformScaleY = anim.scaleY
@@ -311,7 +309,8 @@ fun AnimatedTextOverlayView(
     val fontSizeSp = with(density) {
         (containerHeightPx * 0.07f * TextBoxTransformMath.clampScale(currentScale)).toSp().value
     }
-    val karaokeRange = if (captionStyle != null) captionFrame.highlightRange else TextOverlayKaraoke.validRange(overlay)
+    val karaokeRange = if (displayText.contains('\n')) null
+        else if (captionStyle != null) captionFrame.highlightRange else TextOverlayKaraoke.validRange(overlay)
 
     fun baselineShiftFor(sizeSp: Float): Float = with(density) {
         if (captionFrame.verticalOffsetFraction == 0f) 0f
@@ -319,7 +318,7 @@ fun AnimatedTextOverlayView(
     }
     fun buildKaraokeText(sizeSp: Float, baselineShift: Float, outlineOnly: Boolean = false) = buildAnnotatedString {
         append(displayText)
-        if (overlay.waveEnabled && overlay.bubbleShape == null && com.apexstudio.app.data.text.waveAppliesTo(displayText)) {
+        if (overlay.waveEnabled && overlay.bubbleShape == null && !displayText.contains('\n') && com.apexstudio.app.data.text.waveAppliesTo(displayText)) {
             val waveSettings = com.apexstudio.app.data.text.TextWaveSettings(
                 amplitudePx = overlay.waveAmplitudePx,
                 frequency = overlay.waveFrequency,
@@ -337,7 +336,7 @@ fun AnimatedTextOverlayView(
             }
         }
         val staggerP = anim.staggerProgress
-        if (staggerP != null && staggerP < 1f && overlay.bubbleShape == null) {
+        if (staggerP != null && staggerP < 1f && overlay.bubbleShape == null && !displayText.contains('\n')) {
             val ranges = if (overlay.staggerMode.uppercase() == "CHAR") {
                 com.apexstudio.app.data.text.TextStaggerMath.charRanges(displayText)
             } else {

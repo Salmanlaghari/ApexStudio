@@ -23,8 +23,7 @@ object TextEditorVisibility {
     fun editorAlphaFloor(
         animAlpha: Float,
         isSelected: Boolean,
-        isEditing: Boolean,
-        inWindow: Boolean
+        isEditing: Boolean
     ): Float {
         val coerced = animAlpha.coerceIn(0f, 1f)
         return when {
@@ -89,6 +88,18 @@ object TextEditorVisibility {
         } else {
             if (hasIntro) fittedIntro = fittedIntro.coerceAtLeast(200L)
             if (hasOutro) fittedOutro = fittedOutro.coerceAtLeast(150L)
+            // Floors must not push the pair back over the limit:
+            // trim the outro first, then the intro (50ms absolute
+            // floor), so intro+outro always fits the window.
+            if (fittedIntro + fittedOutro > limit) {
+                val excess = fittedIntro + fittedOutro - limit
+                val outroCut = minOf(excess, (fittedOutro - 50L).coerceAtLeast(0L))
+                fittedOutro -= outroCut
+                val remaining = excess - outroCut
+                if (remaining > 0L) {
+                    fittedIntro = (fittedIntro - remaining).coerceAtLeast(50L)
+                }
+            }
         }
 
         return fittedIntro to fittedOutro

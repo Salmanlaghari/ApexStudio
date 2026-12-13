@@ -129,7 +129,7 @@ object TextAnimEngine {
         val outro = computeOutro(overlay, timeMs, fittedOutroMs)
         val combined = intro + outro
         if (overlay.staggerMode.uppercase() == "WHOLE") return combined
-        val dur = fittedIntroMs.coerceAtLeast(50L)
+        val dur = if (fittedIntroMs > 0L) fittedIntroMs else overlay.animationDurationMs.coerceAtLeast(200L)
         val start = overlay.animationWindowStartMs ?: overlay.startMs
         val p = ((timeMs - start).toFloat() / dur.toFloat()).coerceIn(0f, 1f)
         return combined.copy(staggerProgress = p)

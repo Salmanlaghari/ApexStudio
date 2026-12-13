@@ -85,18 +85,17 @@ class TextEditorVisibilityTest {
         val alpha = TextEditorVisibility.editorAlphaFloor(
             animAlpha = 0f,
             isSelected = true,
-            isEditing = false,
-            inWindow = false
+            isEditing = false
         )
         assertEquals(0.45f, alpha, 0.0001f)
         assertEquals(
             0.45f,
-            TextEditorVisibility.editorAlphaFloor(0.1f, true, false, false),
+            TextEditorVisibility.editorAlphaFloor(0.1f, true, false),
             0.0001f
         )
         assertEquals(
             0.8f,
-            TextEditorVisibility.editorAlphaFloor(0.8f, true, false, false),
+            TextEditorVisibility.editorAlphaFloor(0.8f, true, false),
             0.0001f
         )
     }
@@ -105,7 +104,7 @@ class TextEditorVisibilityTest {
     fun `selected in window with low anim alpha is floored`() {
         assertEquals(
             0.45f,
-            TextEditorVisibility.editorAlphaFloor(0f, true, false, true),
+            TextEditorVisibility.editorAlphaFloor(0f, true, false),
             0.0001f
         )
     }
@@ -114,17 +113,17 @@ class TextEditorVisibilityTest {
     fun `editing alpha floor is 0_9`() {
         assertEquals(
             0.9f,
-            TextEditorVisibility.editorAlphaFloor(0f, false, true, false),
+            TextEditorVisibility.editorAlphaFloor(0f, false, true),
             0.0001f
         )
         assertEquals(
             0.9f,
-            TextEditorVisibility.editorAlphaFloor(0.2f, true, true, true),
+            TextEditorVisibility.editorAlphaFloor(0.2f, true, true),
             0.0001f
         )
         assertEquals(
             1f,
-            TextEditorVisibility.editorAlphaFloor(1f, true, true, true),
+            TextEditorVisibility.editorAlphaFloor(1f, true, true),
             0.0001f
         )
     }
@@ -133,17 +132,17 @@ class TextEditorVisibilityTest {
     fun `unselected in window alpha coerced unchanged`() {
         assertEquals(
             0.3f,
-            TextEditorVisibility.editorAlphaFloor(0.3f, false, false, true),
+            TextEditorVisibility.editorAlphaFloor(0.3f, false, false),
             0.0001f
         )
         assertEquals(
             0f,
-            TextEditorVisibility.editorAlphaFloor(-0.5f, false, false, true),
+            TextEditorVisibility.editorAlphaFloor(-0.5f, false, false),
             0.0001f
         )
         assertEquals(
             1f,
-            TextEditorVisibility.editorAlphaFloor(1.5f, false, false, true),
+            TextEditorVisibility.editorAlphaFloor(1.5f, false, false),
             0.0001f
         )
     }

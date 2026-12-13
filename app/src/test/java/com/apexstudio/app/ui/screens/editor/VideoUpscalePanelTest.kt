@@ -33,20 +33,21 @@ class VideoUpscalePanelTest {
         compose.setContent { MaterialTheme { VideoUpscalePanel(true, VideoUpscaleUiState(),
             onApply = {}, onCancel = {}, onClose = {}, sourceDurationMs = 179_466L) } }
         compose.mainClock.advanceTimeBy(1000)
-        compose.onNodeWithTag("video_upscale_duration_blocker").assertDoesNotExist()
-        compose.onNodeWithText("5 minutes (up to 9,000 frames)", substring = true).assertExists()
-        compose.onNodeWithText("a timeline trim does not shorten the source", substring = true).assertExists()
+        compose.onNodeWithText("Only the part you kept on the timeline is enhanced", substring = true).assertExists()
         compose.onNodeWithTag("apply_project_video_upscale").assertIsEnabled()
         compose.onNodeWithTag("cancel_project_video_upscale").assertDoesNotExist()
     }
 
-    @Test fun sourcePastFiveMinutesRemainsBlocked() {
+    @Test fun sourcePastFiveMinutesEnhancesKeptPart() {
+        // Prince 13 Dec: long source is not a dead end — kept trim
+        // range (first 5 minutes of it) enhances instead.
         compose.setContent { MaterialTheme { VideoUpscalePanel(true, VideoUpscaleUiState(),
-            onApply = { error("Over-limit source must not start") }, onCancel = {}, onClose = {}, sourceDurationMs = 300_001L) } }
+            onApply = {}, onCancel = {}, onClose = {}, sourceDurationMs = 336_488L,
+            trimStartMs = 0L, trimEndMs = 336_488L) } }
         compose.mainClock.advanceTimeBy(1000)
-        compose.onNodeWithTag("video_upscale_duration_blocker").assertIsDisplayed()
-        compose.onNodeWithText("05:00 or shorter", substring = true).assertExists()
-        compose.onNodeWithTag("apply_project_video_upscale").assertIsNotEnabled()
+        compose.onNodeWithTag("video_upscale_plan_note").assertIsDisplayed()
+        compose.onNodeWithText("first 5 minutes of the kept part", substring = true).assertExists()
+        compose.onNodeWithTag("apply_project_video_upscale").assertIsEnabled()
     }
 
     @Test fun imageOrStaleTargetCannotStartProcessing() {

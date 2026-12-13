@@ -50,6 +50,27 @@ enum class ApexThemeOption(
             border = Color(0xFF1E293B)
         )
     ),
+    LIGHT(
+        storedValue = "light",
+        displayName = "Light",
+        palette = ApexThemePalette(
+            bgDeep = Color(0xFFF1F5F9),
+            bgBase = Color(0xFFFFFFFF),
+            bgSurface = Color(0xFFF8FAFC),
+            bgElevated = Color(0xFFE2E8F0),
+            primary = Color(0xFF0284C7),
+            primaryGlow = Color(0xFF38BDF8),
+            secondary = Color(0xFF7C3AED),
+            onSecondary = Color(0xFFFFFFFF),
+            secondaryGlow = Color(0xFF8B5CF6),
+            textPrimary = Color(0xFF0F172A),
+            textSecondary = Color(0xFF475569),
+            textTertiary = Color(0xFF64748B),
+            textMuted = Color(0xFF94A3B8),
+            divider = Color(0xFFE2E8F0),
+            border = Color(0xFFCBD5E1)
+        )
+    ),
     VIOLET(
         storedValue = "violet",
         displayName = "Violet Night",

@@ -404,6 +404,7 @@ private fun EditorScreenContent(
                 showVideoUpscale = true
                 activateLocalEditorPanel(EditorPanelKey.VIDEO_UPSCALE)
             }
+            "stock" -> vm.openStockLibrary()
             "voiceover" -> vm.openTtsPanel()
             "music" -> vm.openMusicLibraryPanel()
             "beauty" -> {

@@ -51,7 +51,7 @@ fun aePresetKeyframes(preset: AeScriptPreset): List<Keyframe> = when (preset) {
  * One-tap AE expression preset on the selected clip (or main clip at
  * playhead). Real keyframes — preview and export sample the same track.
  */
-fun EditorViewModel.applyAeScriptPreset(preset: AeScriptPreset) {
+fun EditorViewModel.applyAeScriptPreset(preset: AeScriptPreset, strength: Float = 1f, speed: Float = 1f) {
     val project = _state.value.project ?: return
     val target = project.clips.firstOrNull { it.id == _state.value.selectedClipId }
         ?: project.clips.firstOrNull { it.type == ClipType.VIDEO && it.trackIndex == 0 } ?: return
@@ -69,12 +69,20 @@ fun EditorViewModel.applyAeScriptPreset(preset: AeScriptPreset) {
     }
     val fitToClip = context?.getSharedPreferences("advanced_settings", android.content.Context.MODE_PRIVATE)
         ?.getBoolean("fit_presets", true) ?: true
-    val keys = aePresetKeyframes(preset)
+    val s = strength.coerceIn(0.1f, 2f)
+    val keys = aePresetKeyframes(preset).map { k ->
+        k.copy(
+            translateX = k.translateX * s,
+            translateY = k.translateY * s,
+            scale = 1f + (k.scale - 1f) * s,
+            rotationDeg = k.rotationDeg * s
+        )
+    }
     val stretched = if (fitToClip && keys.isNotEmpty()) {
         val span = keys.maxOf { it.timeMs }.coerceAtLeast(1L)
         val targetSpan = target.effectiveDurationMs().coerceIn(500L, 10_000L)
-        keys.map { it.copy(timeMs = it.timeMs * targetSpan / span) }
-    } else keys
+        keys.map { it.copy(timeMs = (it.timeMs * targetSpan / span / speed.coerceIn(0.25f, 3f)).toLong()) }
+    } else keys.map { it.copy(timeMs = (it.timeMs / speed.coerceIn(0.25f, 3f)).toLong()) }
     updateClip(target.id) { it.copy(keyframes = KeyframeTrack(stretched)) }
     _state.update { it.copy(aeScriptsOpen = false, selectedClipId = target.id) }
     persistProject()

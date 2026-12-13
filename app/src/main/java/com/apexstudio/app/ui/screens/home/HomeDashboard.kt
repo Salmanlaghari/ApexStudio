@@ -116,7 +116,8 @@ internal val HOME_EDITOR_ENTRY_WORKSPACES: Set<String> = setOf(
     "voiceover",
     "beauty",
     "text-styles",
-    "photo-edit"
+    "photo-edit",
+    "stock"
 )
 
 /**
@@ -124,6 +125,7 @@ internal val HOME_EDITOR_ENTRY_WORKSPACES: Set<String> = setOf(
  * deterministic tools only — there is no generative-AI entry on Home.
  */
 internal val HOME_TOOLS: List<HomeTool> = listOf(
+    HomeTool("free-stock", "Free Stock / Store", HomeToolAction.EDITOR_TOOL, "stock"),
     HomeTool("templates", "Templates", HomeToolAction.TEMPLATES),
     HomeTool("mega-pack", "Mega Pack", HomeToolAction.EDITOR_TOOL, "mega-pack"),
     HomeTool("clean-hd", "Clean HD", HomeToolAction.EDITOR_TOOL, "clean-hd"),
@@ -139,6 +141,7 @@ internal val HOME_TOOLS: List<HomeTool> = listOf(
 )
 
 private fun homeToolIcon(toolId: String): ImageVector = when (toolId) {
+    "free-stock" -> Icons.Default.Collections
     "templates" -> Icons.Default.PlayArrow
     "mega-pack" -> Icons.Default.Collections
     "clean-hd" -> Icons.Default.Tune
@@ -175,11 +178,11 @@ private fun homeToolColors(toolId: String): Pair<Color, Color> = when (toolId) {
  * the single obvious way to start.
  */
 @Composable
-internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean) {
+internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, onFreeStock: () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (compactPhone) 196.dp else 232.dp)
+            .height(if (compactPhone) 252.dp else 288.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(
                 Brush.linearGradient(
@@ -250,6 +253,21 @@ internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(7.dp))
                 Text("New video", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(Color(0xFF0E3A45))
+                    .border(1.dp, Color(0xFF5FD3F3), RoundedCornerShape(50))
+                    .clickable(role = Role.Button, onClick = onFreeStock)
+                    .testTag("home-free-stock-store")
+                    .padding(horizontal = 18.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Default.Collections, contentDescription = null, tint = Color(0xFF5FD3F3), modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(7.dp))
+                Text("Free Stock / Store", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

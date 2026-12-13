@@ -1,0 +1,33 @@
+package com.apexstudio.app.data.community
+
+/**
+ * Official ApexStudio Community seeds (Prince, 13 Dec 2026).
+ * Lakha HDR Look is an original preset inspired by the tez HDR
+ * look Prince showed — no downloaded/paid/pirated file. Payload is
+ * the same .apexpreset format Community download applies, so
+ * download -> Use now -> Customize works end to end.
+ */
+object OfficialCommunitySeeds {
+    const val LAKHA_HDR_TITLE = "Lakha HDR Look"
+
+    private const val PAYLOAD =
+        """{"format":"apexpreset","version":1,"presets":[{"id":"cc_lakha_hdr_look","name":"Lakha HDR Look","category":"CCS","description":"Tez HDR look: glowing cyan sky/shirt, orange-red lips, warm skin, sharp detail. Original ApexStudio preset.","group":"HDR Pop","durationMs":900,"keyframes":[],"grade":{"brightness":0.03,"contrast":0.38,"saturation":0.72,"highlights":0.06,"shadows":-0.14,"warmth":0.34,"tint":-0.06,"clarity":0.55,"sharpness":0.65,"vignette":0.08,"vibrance":0.5,"blacks":-0.08},"fxId":null,"fxIntensity":0.85,"filterAnimationId":null,"transitionId":null,"transitionDurationMs":500,"textStyleId":null,"framePresetId":null,"isUserImported":false}]}"""
+
+    fun lakhaHdrLook(): CommunityItem = CommunityItem(
+        id = "official-lakha-hdr-look",
+        title = LAKHA_HDR_TITLE,
+        description = "Tez HDR look ek tap mein: glowing cyan aasmaan/kapray, " +
+            "orange-red hont, garam skin, sharp chehra. Download karke " +
+            "Customize se Halka/Darmiyana/Full apni pasand set karo. " +
+            "Original ApexStudio preset.",
+        category = CommunityCategory.COLOUR.name,
+        authorId = "apexstudio-official",
+        authorName = "ApexStudio",
+        payloadJson = PAYLOAD,
+        likeCount = 0,
+        downloadCount = 0,
+        createdAtMs = 1797147600000L,
+        status = CommunityStatus.APPROVED.name,
+        isStarterPick = true
+    )
+}

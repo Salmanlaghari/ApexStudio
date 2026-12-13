@@ -127,7 +127,7 @@ fun PlaybackControlBar(
             // Round-2 (RU-4): the current/total readout is the
             // primary numeric time display — 8-9sp was illegible at
             // arm's length. (Update-rate source is PH-5, deferred.)
-            fontSize = if (compact) 10.sp else 11.sp,
+            fontSize = 9.sp,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -145,7 +145,7 @@ fun PlaybackControlBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .height(34.dp)
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = 6.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -223,7 +223,7 @@ private fun TransportIconButton(
 ) {
     Box(
         modifier = Modifier
-            .size(width = buttonWidth, height = 44.dp)
+            .size(width = buttonWidth, height = 34.dp)
             .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
             .semantics { contentDescription = description }
             .padding(2.dp)
@@ -241,7 +241,7 @@ private fun TransportIconButton(
                 prominent -> EditorPalette.TextPrimary
                 else -> EditorPalette.TextSecondary
             },
-            modifier = Modifier.size(if (prominent) 25.dp else 23.dp)
+            modifier = Modifier.size(if (prominent) 21.dp else 19.dp)
         )
     }
 }
@@ -292,7 +292,7 @@ private fun FrameStepButton(
     }
     Box(
         modifier = Modifier
-            .size(width = buttonWidth, height = 44.dp)
+            .size(width = buttonWidth, height = 34.dp)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -329,7 +329,7 @@ private fun KeyframeDiamondAddButton(
 ) {
     val color = if (!enabled) EditorPalette.TextMuted else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan else EditorPalette.TextSecondary
     Box(
-        Modifier.size(width = buttonWidth, height = 44.dp)
+        Modifier.size(width = buttonWidth, height = 34.dp)
             .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
             .testTag("playback-keyframe-button")
             .semantics {

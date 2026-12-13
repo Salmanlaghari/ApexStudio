@@ -56,6 +56,8 @@ fun AeScriptsOverlay(state: EditorState, vm: EditorViewModel) {
     var review by remember { mutableStateOf<AeImportReview?>(null) }
     var matched by remember { mutableStateOf<AeScriptPreset?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
+    var aeStrength by remember { mutableFloatStateOf(1f) }
+    var aeSpeed by remember { mutableFloatStateOf(1f) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         runCatching {
@@ -78,8 +80,19 @@ fun AeScriptsOverlay(state: EditorState, vm: EditorViewModel) {
             Text("AE Scripts — expression presets", style = MaterialTheme.typography.titleLarge)
             Text("Ek tap mein selected layer par lag jata hai. Apni .jsx/.js file bhi la sakte ho — code kabhi execute nahi hota, sirf pehchane hue patterns convert hote hain.",
                 style = MaterialTheme.typography.bodySmall)
+            Text("Customize — Strength ${(aeStrength * 100).toInt()}% (Halka 40 · Darmiyana 70 · Full 100)")
+            Slider(aeStrength, { aeStrength = it }, valueRange = 0.1f..2f,
+                modifier = Modifier.testTag("ae_strength_slider"))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { aeStrength = 0.4f }) { Text("Halka") }
+                OutlinedButton(onClick = { aeStrength = 0.7f }) { Text("Darmiyana") }
+                OutlinedButton(onClick = { aeStrength = 1f }) { Text("Full") }
+            }
+            Text("Speed / duration ${(aeSpeed * 100).toInt()}%")
+            Slider(aeSpeed, { aeSpeed = it }, valueRange = 0.25f..3f,
+                modifier = Modifier.testTag("ae_speed_slider"))
             AeScriptPreset.entries.forEach { preset ->
-                OutlinedButton(onClick = { vm.applyAeScriptPreset(preset) },
+                OutlinedButton(onClick = { vm.applyAeScriptPreset(preset, aeStrength, aeSpeed) },
                     modifier = Modifier.fillMaxWidth().testTag("ae_script_${preset.name}")) {
                     Column {
                         Text(preset.label)
@@ -96,7 +109,7 @@ fun AeScriptsOverlay(state: EditorState, vm: EditorViewModel) {
                 Text("Approximately: ${r.approximately.joinToString().ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
                 Text("Left out: ${r.leftOut.joinToString().ifBlank { "—" }}", style = MaterialTheme.typography.bodySmall)
                 matched?.let { preset ->
-                    Button(onClick = { vm.applyAeScriptPreset(preset) }, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = { vm.applyAeScriptPreset(preset, aeStrength, aeSpeed) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Match mila: ${preset.label} lagao")
                     }
                 } ?: Text("Is file se koi ready preset match nahi hua — upar se preset chuno.",

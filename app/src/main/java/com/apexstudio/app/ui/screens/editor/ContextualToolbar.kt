@@ -147,7 +147,7 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
 internal data class CtxToolItem(
     val label: String,
     val icon: ImageVector? = null,
-    val tint: Color = Color(0xFF8C9AAF),
+    val tint: Color = ApexPalette.NeonCyan,
     val onClick: () -> Unit,
     val contentDescription: String? = null,
     /** Conditionally-invalid items render dimmed and non-clickable (TB-14). */
@@ -404,9 +404,9 @@ fun ContextualBottomToolbar(
     }
     val hasSelection = selectionKind != ToolbarSelectionKind.NONE
     val mainItems: List<CtxToolItem> = listOf(
-        CtxToolItem("Media", Icons.Outlined.VideoLibrary, tint = ApexPalette.TextPrimary, onClick = onMedia),
-        CtxToolItem("Audio", Icons.Outlined.MusicNote, tint = ApexPalette.TextPrimary, onClick = onDeviceAudio),
-        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.TextPrimary, onClick = onText),
+        CtxToolItem("Media", Icons.Outlined.VideoLibrary, tint = ApexPalette.NeonCyan, onClick = onMedia),
+        CtxToolItem("Audio", Icons.Outlined.MusicNote, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio),
+        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
         CtxToolItem(
             "Move & size", Icons.Default.OpenWith,
             tint = if (showTransformBox) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
@@ -414,34 +414,34 @@ fun ContextualBottomToolbar(
             contentDescription = if (showTransformBox) "Move and size on. Tap to turn off." else "Move and size off. Tap to turn on."
         ),
         CtxToolItem(
-            "Overlay", Icons.Outlined.Collections, tint = ApexPalette.TextPrimary,
+            "Overlay", Icons.Outlined.Collections, tint = ApexPalette.NeonCyan,
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
         ),
-        CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.TextPrimary, onClick = onEffects),
-        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.TextPrimary, onClick = onColorWorkspace),
-        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.TextPrimary, onClick = onMegaPack),
+        CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
+        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem(
             "More", Icons.Outlined.MoreHoriz,
-            tint = ApexPalette.TextPrimary,
+            tint = ApexPalette.NeonCyan,
             onClick = { showMoreTools = !showMoreTools }
         )
     )
     val referenceItems: List<CtxToolItem> = listOf(
-        CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonPurple, onClick = onReferenceTrim),
-        CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonPurple, onClick = onFilters),
-        CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.TextSecondary, onClick = onEffects),
-        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.TextSecondary, onClick = onText),
-        CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.TextSecondary, onClick = onDraw)
+        CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onReferenceTrim),
+        CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
+        CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
+        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
+        CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw)
     )
 
     // Supported tools formerly shown in the main scrolling row. Keep each wired
     // to its existing route; nothing is represented by a placeholder action.
     val secondaryItems: List<CtxToolItem> = listOf(
             // Headline features first — one glance, no long scroll.
-            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
-            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
-            CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonPurple, onClick = onEffects),
-            CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonPurple, onClick = onBanners),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
+            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+            CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onEffects),
+            CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
             CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
             CtxToolItem(
                 "Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan,
@@ -458,7 +458,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Settings", Icons.Default.Settings, tint = ApexPalette.NeonCyan, onClick = onAdvancedSettings),
             CtxToolItem("Filters", Icons.Outlined.FilterNone, onClick = onFilters),
             CtxToolItem("Music", Icons.Default.MusicNote, onClick = onMusic),
-            CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonPurple, onClick = onSfxLibrary),
+            CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary),
             CtxToolItem(
                 "HSL",
                 Icons.Default.Tune,
@@ -471,8 +471,8 @@ fun ContextualBottomToolbar(
             CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
             CtxToolItem("Challenge", Icons.Default.LocalFireDepartment, onClick = onChallenge),
             CtxToolItem("Next", Icons.Default.Share, onClick = onNext),
-            CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonPink, onClick = onDraw),
-            CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPink, onClick = onAi),
+            CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
+            CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onAi),
             CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, onClick = onArFace),
             CtxToolItem("Chroma Key", Icons.Default.Colorize, onClick = onChromaKey),
             CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),
@@ -481,7 +481,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Transition", Icons.Default.Transform, onClick = onTransition),
             CtxToolItem("Scopes", Icons.Default.Insights, onClick = onScopes),
             CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, onClick = onBgRemover),
-            CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonPink, onClick = onAutoClip),
+            CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
             CtxToolItem("Device Music", Icons.Default.LibraryMusic, onClick = onDeviceAudio),
             CtxToolItem("Audio Mix", Icons.Default.GraphicEq, onClick = onAudioMix),
             CtxToolItem("Voiceover", Icons.Default.Mic, onClick = onRecord),
@@ -586,9 +586,9 @@ fun ContextualBottomToolbar(
             add(CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters))
             // Headline packs on the tapped clip's own bar, up front —
             // Prince could not find them at the end of the More scroll.
-            add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack))
-            add(CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace))
-            add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects))
+            add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack))
+            add(CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace))
+            add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             if (isOverlaySelected) {
                 // Per-layer tool grid (Nova-style, plain language): each
                 // entry opens the overlay properties panel section that
@@ -629,7 +629,7 @@ fun ContextualBottomToolbar(
                 ))
                 add(CtxToolItem("Chroma Key", Icons.Default.Colorize, tint = ApexPalette.NeonCyan, onClick = onChromaKey))
                 add(CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover))
-                add(CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPink, onClick = onAi))
+                add(CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onAi))
             }
             add(CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack))
             add(CtxToolItem("Replace", Icons.Default.Autorenew, tint = ApexPalette.NeonCyan, onClick = onReplace))
@@ -643,7 +643,7 @@ fun ContextualBottomToolbar(
                 ))
             }
             add(CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate))
-            add(CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete))
+            add(CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonCyan, onClick = onDelete))
             // Overlay selected: the properties panel (opacity / blend /
             // mask / border / shadow / flip / volume / track /
             // keyframes) is the overlay's main editing surface — plus
@@ -673,7 +673,7 @@ fun ContextualBottomToolbar(
             }
             add(CtxToolItem("Audio Mix", Icons.Default.LibraryMusic, onClick = onAudioMix))
             add(CtxToolItem("Royalty Music", Icons.Default.MusicNote, onClick = onRoyaltyMusic))
-            add(CtxToolItem("Sound FX", Icons.Default.GraphicEq, tint = ApexPalette.NeonPurple, onClick = onSfxLibrary))
+            add(CtxToolItem("Sound FX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary))
             add(CtxToolItem("Device Music", Icons.Default.LibraryMusic, onClick = onDeviceAudio))
             add(CtxToolItem("Record", Icons.Default.Mic, onClick = onRecord))
             if (!isLegacyAudioClipSelected) {
@@ -719,9 +719,9 @@ fun ContextualBottomToolbar(
             CtxToolItem("Canvas", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCanvas),
             CtxToolItem("AI Enhance", Icons.Default.AutoFixHigh, ApexPalette.NeonPink, onPhotoAiEnhance),
             CtxToolItem("Animation", Icons.Default.Layers, ApexPalette.NeonCyan, onAnimation),
-            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
-            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
-            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
+            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
             CtxToolItem("Mask", Icons.Default.Crop, ApexPalette.NeonCyan, onMask),
             CtxToolItem("Replace", Icons.Default.Autorenew, ApexPalette.NeonCyan, onReplace),
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, ApexPalette.NeonCyan, onDuplicate),
@@ -753,7 +753,7 @@ fun ContextualBottomToolbar(
             }
             // T3 (TB-11): text bars gain Duplicate (duplicateTextOverlay).
             add(CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFA855F7), onClick = onDuplicateText))
-            add(CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteText))
+            add(CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonCyan, onClick = onDeleteText))
         }
         // Sticker selected → sticker tools (previously STICKER_STK
         // quick-actions row).
@@ -771,7 +771,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onToggleStickerKeyframe),
             // T3 (TB-11): sticker bars gain Duplicate (duplicateSticker).
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = Color(0xFFEC4899), onClick = onDuplicateSticker),
-            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDeleteSticker)
+            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonCyan, onClick = onDeleteSticker)
         )
         // Adjustment layer selected → its complete bar (the inspector
         // sheet is the Properties surface; grade panels retarget to
@@ -804,7 +804,7 @@ fun ContextualBottomToolbar(
         // Multi-select mode (MS-5): the bar reduces to the bulk actions.
         ToolbarSelectionKind.MULTI -> listOf(
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate),
-            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete)
+            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonCyan, onClick = onDelete)
         )
         ToolbarSelectionKind.NONE -> emptyList()
     }
@@ -860,10 +860,10 @@ fun ContextualBottomToolbar(
     val easyPrimaryItems = listOf(
         CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onTrim),
         CtxToolItem("Split", Icons.Default.CallSplit, tint = ApexPalette.NeonCyan, onClick = onSplit),
-        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.TextPrimary, onClick = onText),
-        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
-        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
-        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = ApexPalette.TextPrimary, onClick = { showMoreTools = !showMoreTools })
+        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
+        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
+        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = ApexPalette.NeonCyan, onClick = { showMoreTools = !showMoreTools })
     ).map(::routed)
     val easyClipItems = when (selectionKind) {
         ToolbarSelectionKind.VIDEO -> listOfNotNull(
@@ -879,9 +879,9 @@ fun ContextualBottomToolbar(
                 tint = ApexPalette.NeonCyan,
                 onClick = if (isOverlaySelected) onOverlayProps else onVolume
             ),
-            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
-            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
-            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonPurple, onClick = onEffects),
+            CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
+            CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+            CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
             CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
             CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation),
             if (isOverlaySelected) {
@@ -900,7 +900,7 @@ fun ContextualBottomToolbar(
                 null
             },
             CtxToolItem("Replace", Icons.Default.Autorenew, tint = ApexPalette.NeonCyan, onClick = onReplace),
-            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete)
+            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonCyan, onClick = onDelete)
         ).map(::routed)
         ToolbarSelectionKind.AUDIO -> listOf(
             CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled),
@@ -910,27 +910,27 @@ fun ContextualBottomToolbar(
             CtxToolItem("Replace", Icons.Default.SwapHoriz, tint = ApexPalette.NeonCyan, onClick = onReplace),
             CtxToolItem("Audio Mix", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onAudioMix),
             CtxToolItem("Duplicate", Icons.Default.ContentCopy, tint = ApexPalette.NeonCyan, onClick = onDuplicate),
-            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonPink, onClick = onDelete)
+            CtxToolItem("Delete", Icons.Default.DeleteOutline, tint = ApexPalette.NeonCyan, onClick = onDelete)
         ).map(::routed)
         else -> clipItems.map(::routed)
     }
     val easyMoreShortcuts = listOf(
-        CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonPurple, onClick = onMegaPack),
-        CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonPurple, onClick = onColorWorkspace),
-        CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonPurple, onClick = onEffects),
-        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonPurple, onClick = onBanners),
+        CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
+        CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+        CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onEffects),
+        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
         CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
         CtxToolItem(
             "Effects", Icons.Outlined.AutoAwesome,
-            tint = ApexPalette.NeonPurple, onClick = onEffects
+            tint = ApexPalette.NeonCyan, onClick = onEffects
         ),
         CtxToolItem(
             "Stickers", Icons.Outlined.SentimentSatisfiedAlt,
             tint = ApexPalette.NeonCyan, onClick = onStickers
         ),
-        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.TextPrimary, onClick = onMusic),
+        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
         CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
-        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonPink, onClick = onBgRemover),
+        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
         CtxToolItem("Project tools", Icons.Default.Collections, onClick = onProjectVideoTools),
         CtxToolItem("History", Icons.Default.History, onClick = onHistory)
     ).map(::routed)
@@ -986,7 +986,7 @@ fun ContextualBottomToolbar(
                             },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.TextSecondary)
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.NeonCyan)
                         }
                     }
                 )
@@ -1010,7 +1010,7 @@ fun ContextualBottomToolbar(
                             },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.TextSecondary)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.NeonCyan)
                         }
                     }
                 )
@@ -1072,7 +1072,7 @@ fun ContextualBottomToolbar(
                             },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.TextSecondary, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.NeonCyan, modifier = Modifier.size(22.dp))
                         }
                         Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
                     }
@@ -1091,7 +1091,7 @@ fun ContextualBottomToolbar(
                             },
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.TextSecondary, modifier = Modifier.size(22.dp))
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.NeonCyan, modifier = Modifier.size(22.dp))
                         }
                         Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
                     }

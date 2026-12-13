@@ -570,17 +570,15 @@ fun TimelineChromeBar(
 
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(bgSurface.copy(alpha = 0.92f))
-            .border(1.dp, borderGlass, RoundedCornerShape(14.dp))
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .border(1.dp, borderGlass, RoundedCornerShape(999.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // No timecode here: the preview time above is the single
-        // clock (Prince, 13 Dec — duplicate times removed).
-        Spacer(modifier = Modifier.weight(1f))
+        // Compact floating pill (Prince, 13 Dec): no full-width bar,
+        // timeline lanes get the space. Single clock is under preview.
 
         Row(
             modifier = Modifier
@@ -595,9 +593,9 @@ fun TimelineChromeBar(
                     shape = RoundedCornerShape(999.dp)
                 )
                 .clickable { onToggleSnap() }
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.CenterFocusStrong,
@@ -615,7 +613,7 @@ fun TimelineChromeBar(
 
         IconButton(
             onClick = onZoomOut,
-            modifier = Modifier.size(34.dp)
+            modifier = Modifier.size(28.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.ZoomOut,
@@ -632,13 +630,13 @@ fun TimelineChromeBar(
             fontWeight = FontWeight.SemiBold,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(52.dp),
+            modifier = Modifier.width(40.dp),
             maxLines = 1
         )
 
         IconButton(
             onClick = onZoomIn,
-            modifier = Modifier.size(34.dp)
+            modifier = Modifier.size(28.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.ZoomIn,

@@ -5,14 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,7 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 internal fun clampTimelinePaneHeightDp(
@@ -50,7 +45,7 @@ fun TimelineDividerHandle(onReset: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(28.dp)
+            .height(14.dp)
             .testTag("timeline-resize-handle")
             .semantics { contentDescription = "Resize timeline. Drag up or down; tap to reset." }
             .clickable { onReset() },
@@ -62,20 +57,13 @@ fun TimelineDividerHandle(onReset: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Box(
                 modifier = Modifier
-                    .size(width = 56.dp, height = 6.dp)
+                    .size(width = 48.dp, height = 4.dp)
                     .clip(CircleShape)
                     .background(
                         brush = Brush.horizontalGradient(
                             colors = listOf(ApexPalette.NeonCyan, Color(0xFF9B5CFF))
                         )
                     )
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Timeline — upar/neeche kheenchon",
-                color = Color(0xFF9E9EA7),
-                fontSize = 10.sp,
-                style = MaterialTheme.typography.labelSmall
             )
         }
     }

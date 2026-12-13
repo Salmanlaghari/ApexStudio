@@ -72,6 +72,7 @@ fun GpuVideoFilterPanel(
     onReset: () -> Unit,
     onClose: () -> Unit,
     onApplyOneTapLook: (String) -> Unit = {},
+    onImportCubeLut: (String, java.io.InputStream) -> Boolean = { _, _ -> false },
     filterAnimationId: String? = null,
     onFilterAnimationSelected: (String?) -> Unit = {},
     onRefreshLutThumbnails: () -> Unit = {},
@@ -300,6 +301,72 @@ fun GpuVideoFilterPanel(
                     selected = config.activeProfileId == OneTapLooks.VIRAL_HDR_ID,
                     onClick = { onApplyOneTapLook(OneTapLooks.VIRAL_HDR_ID) }
                 )
+            }
+        }
+
+        // Prince 13 Dec: filter/effect direct apply nahi — lagte hi
+        // Customize card saamne: strength Halka/Darmiyana/Full,
+        // saturation/contrast/warmth/sharpness/clarity, live preview.
+        val appliedProfile = GpuColorProfiles.findById(config.activeProfileId)
+        if (appliedProfile != null || config.filterPresetId != null ||
+            config.stylisticEffect != StylisticEffectType.NONE
+        ) {
+            AppliedCustomizeCard(
+                title = appliedProfile?.name ?: config.filterPresetId
+                    ?: config.stylisticEffect.title,
+                config = config,
+                onConfigChange = onConfigChange,
+                onStrength = { strength ->
+                    onConfigChange(
+                        appliedProfile?.applyWithIntensity(strength)
+                            ?: config.copy(filterIntensity = strength)
+                    )
+                },
+                onRemove = { onConfigChange(GpuFilterConfig()) },
+                onDone = onClose
+            )
+        }
+
+        // .cube LUT file import (Prince 13 Dec): user kahin se bhi
+        // LUT file la kar add kar sakta hai; lagte hi Customize card.
+        run {
+            var lutStatus by remember { mutableStateOf<String?>(null) }
+            val lutPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+                androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+            ) { uri ->
+                if (uri != null) {
+                    val name = uri.lastPathSegment?.substringAfterLast('/') ?: "custom.cube"
+                    val ok = runCatching {
+                        packContext.contentResolver.openInputStream(uri)?.use { stream ->
+                            onImportCubeLut(name, stream)
+                        } ?: false
+                    }.getOrDefault(false)
+                    lutStatus = if (ok) "LUT lag gaya — upar Customize se apni pasand set karo"
+                    else "LUT file nahi chali — sahi .cube file chuno"
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ApexPalette.BgElevated)
+                        .border(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                        .clickable { lutPicker.launch(arrayOf("*/*")) }
+                        .testTag("import_cube_lut")
+                        .padding(vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "＋ .cube LUT file import karo",
+                        color = ApexPalette.NeonCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                lutStatus?.let {
+                    Text(it, color = ApexPalette.TextSecondary, fontSize = 11.sp)
+                }
             }
         }
 

@@ -197,7 +197,10 @@ internal fun ApexHomeContent(
             item {
                 HomeHeroBanner(
                     onCreateVideo = onCreateVideo,
-                    compactPhone = compactPhone
+                    compactPhone = compactPhone,
+                    onFreeStock = {
+                        onTool(HOME_TOOLS.first { it.id == "free-stock" })
+                    }
                 )
             }
             item {

@@ -68,7 +68,9 @@ fun KeyframePropertySubLanes(
     msToDp: Float,
     title: String,
     onSeek: (Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    expanded: Boolean = false,
+    onToggle: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -76,46 +78,33 @@ fun KeyframePropertySubLanes(
             .background(SublaneBg)
             .padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
-        if (keyframes.isEmpty()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(22.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    color = SublaneAccent,
-                    fontSize = 11.sp
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "No keyframes yet — add one at the playhead",
-                    color = SublaneLabel,
-                    fontSize = 10.sp
-                )
-            }
-            return@Column
-        }
-
+        // Prince 13 Dec: sub-lanes default BAND — sirf 'Keyframes'
+        // button dabane par khulti hain, band karna bhi wahi button.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(18.dp),
+                .height(22.dp)
+                .clickable { onToggle() }
+                .testTag("keyframe-sublanes-toggle"),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = title,
+                text = if (expanded) "◆ Keyframes ▾" else "◆ Keyframes ▸",
                 color = SublaneAccent,
                 fontSize = 11.sp
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "${keyframes.size} keyframe${if (keyframes.size == 1) "" else "s"}",
+                text = when {
+                    keyframes.isEmpty() -> "No keyframes yet — add one at the playhead"
+                    expanded -> "$title · ${keyframes.size} — Position/Scale/Rotation/Opacity"
+                    else -> "${keyframes.size} keyframe${if (keyframes.size == 1) "" else "s"} — tap to open"
+                },
                 color = SublaneLabel,
                 fontSize = 10.sp
             )
         }
+        if (!expanded || keyframes.isEmpty()) return@Column
 
         val varying = varyingProperties(keyframes).toSet()
         val visible = sublaneProperties.filter { it.alwaysShow || it.label in varying }

@@ -25,7 +25,8 @@ enum class CommunityCategory(val label: String, val mega: MegaCategory?) {
     TEXT("Text", MegaCategory.TEXTS),
     SHAKES("Shakes", MegaCategory.SHAKES),
     TRANSITIONS("Transitions", MegaCategory.TRANSITIONS),
-    FRAMES("Frames", MegaCategory.FRAMES);
+    FRAMES("Frames", MegaCategory.FRAMES),
+    AR_LENS("AR Lens", null);
 
     companion object {
         fun of(preset: MegaPreset): CommunityCategory = when (preset.category) {

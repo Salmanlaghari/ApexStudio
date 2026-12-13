@@ -7,7 +7,7 @@ internal object EditorLayoutMetrics {
     val TopBarHeight = 52.dp
     val TopBarHorizontalPadding = 10.dp
     /** 24dp timecode space above a comfortable 44dp transport-control row. */
-    val PlaybackBarHeight = 68.dp
+    val PlaybackBarHeight = 52.dp
     val TimelineActionHeight = 48.dp
     /** The compact layer controls remain 44dp tall and comfortably tappable. */
     val TimelineLayerControlsHeight = 44.dp

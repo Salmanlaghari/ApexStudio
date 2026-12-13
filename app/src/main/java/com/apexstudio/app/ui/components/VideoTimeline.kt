@@ -659,6 +659,8 @@ fun VideoTimeline(
     /** Hoisted vertical scroll state (same ownership as [scrollState]). */
     vScrollState: ScrollState = rememberScrollState(),
     compactTimeline: Boolean = false,
+    keyframeSubLanesOpen: Boolean = false,
+    onToggleKeyframeSubLanes: () -> Unit = {},
     // Reference layout: slim add rows + left-of-track Mute/Cover.
     onAddText: () -> Unit = {},
     onToggleMuteClip: () -> Unit = {},
@@ -1296,9 +1298,11 @@ fun VideoTimeline(
         ?: videoClips.firstOrNull { it.id == selectedClipId }?.keyframes?.keyframes
         ?: emptyList()
     val subLaneTitle = if (selectedTextOverlayId != null) "Text keyframes" else "Clip keyframes"
-    val subLaneHeightDp = if (subLaneKeyframes.isEmpty()) 22
-        else 20 + maxOf(4, varyingProperties(subLaneKeyframes).size) * 18
-    val subLaneTotal = subLaneHeightDp + TIMELINE_LANE_GAP_DP
+    // Prince 16:58: diamond sirf clip par; sub-lanes neeche
+    // automatically BILKUL nahi — sirf user ◆ chip se khole to aayein.
+    val subLaneHeightDp = if (!keyframeSubLanesOpen || subLaneKeyframes.isEmpty()) 0
+        else 26 + maxOf(4, varyingProperties(subLaneKeyframes).size) * 18
+    val subLaneTotal = if (subLaneHeightDp == 0) 0 else subLaneHeightDp + TIMELINE_LANE_GAP_DP
     val supportRowsTotal = adjLaneTotal + overflowOverlayRowsTotal + textLaneTotal + stickerLaneTotal +
         fxLaneTotal + a0Total + a1Total + a2Total + addRowsTotal + subLaneTotal
     val timelineTotalDp = fixedHeaderHeight +
@@ -2135,11 +2139,13 @@ fun VideoTimeline(
                                 )
                             }
 
-                            KeyframePropertySubLanes(
+                            if (keyframeSubLanesOpen) KeyframePropertySubLanes(
                                 keyframes = subLaneKeyframes,
                                 msToDp = msToDp,
                                 title = subLaneTitle,
                                 onSeek = onScrub,
+                                expanded = keyframeSubLanesOpen,
+                                onToggle = onToggleKeyframeSubLanes,
                                 modifier = Modifier.fillMaxWidth().height(subLaneHeightDp.dp)
                             )
 
@@ -2628,6 +2634,8 @@ fun VideoTimeline(
     onToggleSnapToBeat: () -> Unit = {},
     onAutoCutSelected: () -> Unit = {},
     compactTimeline: Boolean = false,
+    keyframeSubLanesOpen: Boolean = false,
+    onToggleKeyframeSubLanes: () -> Unit = {},
     onAddText: () -> Unit = {},
     onToggleMuteClip: () -> Unit = {},
     onOpenCover: () -> Unit = {},
@@ -2762,6 +2770,8 @@ fun VideoTimeline(
         scrollState = scrollState,
         vScrollState = vScrollState,
         compactTimeline = compactTimeline,
+        keyframeSubLanesOpen = keyframeSubLanesOpen,
+        onToggleKeyframeSubLanes = onToggleKeyframeSubLanes,
         onAddText = onAddText,
         onToggleMuteClip = onToggleMuteClip,
         isClipMuted = state.project?.originalVideoMuted ?: false,

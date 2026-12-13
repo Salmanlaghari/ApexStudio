@@ -119,10 +119,14 @@ class FirestoreCommunityRepository(
         } catch (e: Exception) {
             return loadError(e)
         }
+        val live = snapshot.documents.mapNotNull { it.toItem() }
+        // Official Lakha HDR Look (Prince 13 Dec): original preset,
+        // APPROVED, download -> apply works even before the Firestore
+        // seed document lands; deduped by title once it does.
+        val withOfficial = if (live.any { it.title == OfficialCommunitySeeds.LAKHA_HDR_TITLE }) live
+            else listOf(OfficialCommunitySeeds.lakhaHdrLook()) + OfficialCommunitySeeds.arLenses() + live
         return CommunityLoadResult.Ok(
-            CommunityBrowse.filterAndSort(
-                snapshot.documents.mapNotNull { it.toItem() }, category, query, blocked
-            )
+            CommunityBrowse.filterAndSort(withOfficial, category, query, blocked)
         )
     }
 

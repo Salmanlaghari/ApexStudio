@@ -260,7 +260,7 @@ private fun VideoPropertiesDialog(
     }
 }
 
-private val TIMELINE_RESIZE_HANDLE_HEIGHT = 28.dp
+private val TIMELINE_RESIZE_HANDLE_HEIGHT = 14.dp
 private val TIMELINE_PREVIEW_MIN_HEIGHT = 180.dp
 
 internal fun clampTimelinePaneHeight(

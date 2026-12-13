@@ -127,7 +127,7 @@ fun PlaybackControlBar(
             // Round-2 (RU-4): the current/total readout is the
             // primary numeric time display — 8-9sp was illegible at
             // arm's length. (Update-rate source is PH-5, deferred.)
-            fontSize = if (compact) 10.sp else 11.sp,
+            fontSize = 9.sp,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -241,7 +241,7 @@ private fun TransportIconButton(
                 prominent -> EditorPalette.TextPrimary
                 else -> EditorPalette.TextSecondary
             },
-            modifier = Modifier.size(if (prominent) 25.dp else 23.dp)
+            modifier = Modifier.size(if (prominent) 21.dp else 19.dp)
         )
     }
 }

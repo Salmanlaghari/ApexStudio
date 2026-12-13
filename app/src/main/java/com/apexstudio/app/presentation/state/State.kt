@@ -217,6 +217,7 @@ data class EditorState(
     val photoEditPanelOpen: Boolean = false,
     val photoEditTab: PhotoEditTab = PhotoEditTab.CROP,
     val stickerPanelOpen: Boolean = false,
+    val novaLayersOpen: Boolean = false,
     val voiceRecorderOpen: Boolean = false,
     // TTS voiceover panel (Wave 2): stock device voices only. The text
     // being typed lives in the panel composable, not here.

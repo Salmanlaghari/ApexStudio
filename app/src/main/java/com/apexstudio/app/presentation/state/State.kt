@@ -15,7 +15,7 @@ enum class ProjectSaveStatus {
  * ticks render (RU-3); the previous 3.7 cap (~200 dp/s) left them dead code.
  */
 const val TIMELINE_MIN_ZOOM: Float = 0.01f
-const val TIMELINE_MAX_ZOOM: Float = 6.0f // Prince: 1000% galti se na jaye, max 600%
+const val TIMELINE_MAX_ZOOM: Float = 6.0f // Cap at 600% so zoom cannot run away to 1000%
 
 data class EditorState(
     val project: Project? = null,

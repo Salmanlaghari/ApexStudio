@@ -30,7 +30,7 @@ fun EditorViewModel.addDownloadedMediaClip(name: String, filePath: String, isVid
             durationMs = durationMs, trimStartMs = 0L, trimEndMs = durationMs,
             trackIndex = layer, type = ClipType.OVERLAY,
             timelineOffsetMs = playhead,
-            pipX = 0.82f, pipY = 0.18f, pipScale = 0.28f // PIP default chhota corner mein, poori screen nahi, overlayVolume = if (isVideo) 1f else 0f
+            pipX = 0.82f, pipY = 0.18f, pipScale = 0.28f, overlayVolume = if (isVideo) 1f else 0f
         )
     }
     _state.update { st ->

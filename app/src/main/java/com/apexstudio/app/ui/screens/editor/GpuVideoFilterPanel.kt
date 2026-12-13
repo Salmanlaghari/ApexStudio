@@ -286,41 +286,41 @@ fun GpuVideoFilterPanel(
 
         // Featured One-Tap Looks group stays at the top of the filter workspace.
         Text(
-            "One-Tap Looks",
+            "One-Tap Looks — side scroll karo ›",
             color = ApexPalette.TextPrimary,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.width(112.dp)) {
+            Box(Modifier.width(150.dp)) {
                 OneTapLookCard(
                     profile = OneTapLooks.LAKHA_VIVID_HDR,
                     selected = config.activeProfileId == LakhaVividHdr.ID,
                     onClick = { onApplyOneTapLook(LakhaVividHdr.ID) }
                 )
             }
-            Box(Modifier.width(112.dp)) {
+            Box(Modifier.width(150.dp)) {
                 OneTapLookCard(
                     profile = OneTapLooks.HDR_SMOOTH_SCAN,
                     selected = config.activeProfileId == HdrSmoothScan.ID,
                     onClick = { onApplyOneTapLook(HdrSmoothScan.ID) }
                 )
             }
-            Box(Modifier.width(112.dp)) {
+            Box(Modifier.width(150.dp)) {
                 OneTapLookCard(
                     profile = OneTapLooks.SOFT_GEL_PINK_HD,
                     selected = config.activeProfileId == SoftGelPinkHd.ID,
                     onClick = { onApplyOneTapLook(SoftGelPinkHd.ID) }
                 )
             }
-            Box(Modifier.width(112.dp)) {
+            Box(Modifier.width(150.dp)) {
                 OneTapLookCard(
                     profile = OneTapLooks.VIVID_HDR_POP,
                     selected = config.activeProfileId == OneTapLooks.VIVID_HDR_POP_ID,
                     onClick = { onApplyOneTapLook(OneTapLooks.VIVID_HDR_POP_ID) }
                 )
             }
-            Box(Modifier.width(112.dp)) {
+            Box(Modifier.width(150.dp)) {
                 OneTapLookCard(
                     profile = OneTapLooks.VIRAL_HDR,
                     selected = config.activeProfileId == OneTapLooks.VIRAL_HDR_ID,

@@ -37,6 +37,8 @@ import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -647,7 +649,7 @@ fun TimelineChromeBar(
             fontWeight = FontWeight.SemiBold,
             fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(52.dp).clickable { onZoomReset() }.testTag("timeline-zoom-reset"),
+            modifier = Modifier.width(52.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { onZoomReset() }.semantics { contentDescription = "Reset timeline zoom to 100 percent" }.testTag("timeline-zoom-reset"),
             maxLines = 1
         )
 

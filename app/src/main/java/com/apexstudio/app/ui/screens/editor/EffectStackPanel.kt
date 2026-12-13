@@ -137,7 +137,7 @@ internal fun EffectStackPanel(
                 Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                itemsIndexed(draft, key = { _, effect -> "${effect.id}-${effect.startMs}" }) { index, effect ->
+                itemsIndexed(draft, key = { index, effect -> "${effect.id}-${effect.startMs}-" + draft.take(index).count { it.id == effect.id && it.startMs == effect.startMs } }) { index, effect ->
                     EffectStackRow(
                         index = index,
                         effect = effect,
@@ -211,6 +211,8 @@ private fun EffectStackRow(
 ) {
     val label = WorkspaceEffectPresets.label(effect.id)
     var customizeOpen by remember(effect.id, index) { mutableStateOf(false) }
+    val currentIndex by androidx.compose.runtime.rememberUpdatedState(index)
+    val currentOnMove by androidx.compose.runtime.rememberUpdatedState(onMove)
     val rowHeightPx = with(LocalDensity.current) { 72.dp.toPx() }
     Column(
         Modifier.fillMaxWidth()
@@ -225,7 +227,7 @@ private fun EffectStackRow(
             Text(
                 "☰", fontSize = 18.sp, color = EditorPalette.NeonCyan,
                 modifier = Modifier.padding(horizontal = 4.dp)
-                    .layerDragHandle(index, count, rowHeightPx, onMove)
+                    .layerDragHandle({ currentIndex }, count, rowHeightPx, { currentOnMove(it) })
                     .testTag("effect-stack-drag-$index")
                     .semantics { contentDescription = "Drag $label up or down to reorder" }
             )
@@ -315,7 +317,7 @@ private fun EffectStackRow(
 
 /** Long-press drag handle: drag up/down swaps this layer with its neighbour. */
 private fun Modifier.layerDragHandle(
-    index: Int, count: Int, rowHeightPx: Float, onMove: (Int) -> Unit
+    index: () -> Int, count: Int, rowHeightPx: Float, onMove: (Int) -> Unit
 ): Modifier = pointerInput(count) {
     var accumulated = 0f
     detectDragGesturesAfterLongPress(
@@ -325,11 +327,12 @@ private fun Modifier.layerDragHandle(
         onDrag = { change, dragAmount ->
             change.consume()
             accumulated += dragAmount.y
+            val i = index()
             if (accumulated >= rowHeightPx) {
-                if (index < count - 1) onMove(index + 1)
+                if (i < count - 1) onMove(i + 1)
                 accumulated = 0f
             } else if (accumulated <= -rowHeightPx) {
-                if (index > 0) onMove(index - 1)
+                if (i > 0) onMove(i - 1)
                 accumulated = 0f
             }
         }

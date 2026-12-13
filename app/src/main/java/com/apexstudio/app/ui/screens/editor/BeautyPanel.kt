@@ -246,3 +246,5 @@ private fun BeautySlider(
         )
     }
 }
+
+// Beauty Glow CI retrigger (VFR plugin-resolution flake)

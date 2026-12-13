@@ -124,7 +124,7 @@ class FirestoreCommunityRepository(
         // APPROVED, download -> apply works even before the Firestore
         // seed document lands; deduped by title once it does.
         val official = listOf(
-            OfficialCommunitySeeds.lakhaVividHdr(), OfficialCommunitySeeds.lakhaHdrLook(),
+            OfficialCommunitySeeds.softGelPinkHd(), OfficialCommunitySeeds.lakhaVividHdr(), OfficialCommunitySeeds.lakhaHdrLook(),
             OfficialCommunitySeeds.beautyGlow()
         ) + OfficialCommunitySeeds.arLenses()
         val withOfficial = official.filter { seed -> live.none { it.title == seed.title } } + live

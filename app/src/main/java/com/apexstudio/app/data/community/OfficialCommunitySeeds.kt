@@ -36,6 +36,22 @@ object OfficialCommunitySeeds {
         )
     }
 
+    /** Beauty Glow community preset (Prince settings): warm soft grade;
+     *  full beauty sliders live in editor Beauty panel. */
+    fun beautyGlow(): CommunityItem = CommunityItem(
+        id = "official-beauty-glow",
+        title = "Beauty Glow",
+        description = "Skin smoothing high natural, dewy glow, soft rose lips, subtle teeth whitening, warm tone. Editor mein Beauty panel se sliders apni marzi se set karo. Face/eye shape zero change.",
+        category = CommunityCategory.EFFECTS.name,
+        authorId = "apexstudio-official",
+        authorName = "ApexStudio",
+        payloadJson = PAYLOAD,
+        likeCount = 0, downloadCount = 0,
+        createdAtMs = 1797147600000L,
+        status = CommunityStatus.APPROVED.name,
+        isStarterPick = true
+    )
+
     fun lakhaHdrLook(): CommunityItem = CommunityItem(
         id = "official-lakha-hdr-look",
         title = LAKHA_HDR_TITLE,

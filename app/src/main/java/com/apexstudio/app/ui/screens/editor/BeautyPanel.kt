@@ -125,6 +125,55 @@ fun BeautyPanel(
             onValueChange = { onBeautyChange(beauty.copy(whiten = it)) },
             onReset = { onBeautyChange(beauty.copy(whiten = 0f)) }
         )
+        // Beauty Glow one-tap (Prince settings): smoothing high natural,
+        // glow medium-high dewy, lips soft rose medium, teeth subtle,
+        // warmth halki, face/eye shape zero change.
+        Text(
+            "✨ Beauty Glow — ek tap",
+            color = ApexPalette.NeonCyan,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.clip(CircleShape).clickable {
+                onBeautyChange(
+                    BeautySettings(
+                        skinSmooth = 0.8f, whiten = 0.45f, eyeSharpen = 0f,
+                        glow = 0.65f, lips = 0.5f, teeth = 0.35f, warmth = 0.4f
+                    )
+                )
+            }.testTag("beauty_glow_preset")
+        )
+        BeautySlider(
+            title = "Glow (dewy brightening)",
+            value = beauty.glow,
+            accentColor = ApexPalette.NeonAmber,
+            testTag = "beauty_glow",
+            onValueChange = { onBeautyChange(beauty.copy(glow = it)) },
+            onReset = { onBeautyChange(beauty.copy(glow = 0f)) }
+        )
+        BeautySlider(
+            title = "Lips (soft rose-red)",
+            value = beauty.lips,
+            accentColor = ApexPalette.NeonPink,
+            testTag = "beauty_lips",
+            onValueChange = { onBeautyChange(beauty.copy(lips = it)) },
+            onReset = { onBeautyChange(beauty.copy(lips = 0f)) }
+        )
+        BeautySlider(
+            title = "Teeth whitening (subtle)",
+            value = beauty.teeth,
+            accentColor = ApexPalette.NeonCyan,
+            testTag = "beauty_teeth",
+            onValueChange = { onBeautyChange(beauty.copy(teeth = it)) },
+            onReset = { onBeautyChange(beauty.copy(teeth = 0f)) }
+        )
+        BeautySlider(
+            title = "Warmth (warm tone)",
+            value = beauty.warmth,
+            accentColor = ApexPalette.NeonAmber,
+            testTag = "beauty_warmth",
+            onValueChange = { onBeautyChange(beauty.copy(warmth = it)) },
+            onReset = { onBeautyChange(beauty.copy(warmth = 0f)) }
+        )
         BeautySlider(
             title = "Eye Sharpening",
             value = beauty.eyeSharpen,
@@ -197,3 +246,6 @@ private fun BeautySlider(
         )
     }
 }
+
+// Beauty Glow CI retrigger (VFR plugin-resolution flake)
+// retrigger 2

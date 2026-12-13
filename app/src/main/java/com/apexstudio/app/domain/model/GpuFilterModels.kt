@@ -45,7 +45,13 @@ enum class StylisticEffectType(
 data class BeautySettings(
     val skinSmooth: Float = 0f,
     val whiten: Float = 0f,
-    val eyeSharpen: Float = 0f
+    val eyeSharpen: Float = 0f,
+    // Beauty Glow (Prince 13 Dec): dewy glow, soft rose lips, subtle
+    // teeth whitening, warm tone. Zero face/eye shape change.
+    val glow: Float = 0f,
+    val lips: Float = 0f,
+    val teeth: Float = 0f,
+    val warmth: Float = 0f
 ) {
     // Epsilon comparison (unlike the exact comparisons used by the rest of
     // GpuFilterConfig): beauty values pass through slider/coercion math, and
@@ -54,7 +60,9 @@ data class BeautySettings(
     val isDefault: Boolean
         get() = abs(skinSmooth) < BEAUTY_EPSILON &&
             abs(whiten) < BEAUTY_EPSILON &&
-            abs(eyeSharpen) < BEAUTY_EPSILON
+            abs(eyeSharpen) < BEAUTY_EPSILON &&
+            abs(glow) < BEAUTY_EPSILON && abs(lips) < BEAUTY_EPSILON &&
+            abs(teeth) < BEAUTY_EPSILON && abs(warmth) < BEAUTY_EPSILON
 }
 
 private const val BEAUTY_EPSILON = 1e-6f

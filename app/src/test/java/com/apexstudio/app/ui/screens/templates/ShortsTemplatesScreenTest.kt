@@ -59,7 +59,7 @@ class ShortsTemplatesScreenTest {
             }
         }
 
-        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("shorts-template-preview-shorts_travel_adventure"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Travel Adventure"))
         compose.waitForIdle()
         val previewBounds = compose.onNodeWithTag(
             "shorts-template-preview-shorts_travel_adventure",

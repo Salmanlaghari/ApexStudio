@@ -93,7 +93,7 @@ class GpuVideoFilterPanelTest {
                     )
                 }
             }
-            compose.onNodeWithText(preset.name).assertIsDisplayed().performClick()
+            compose.onNodeWithText(preset.name).performScrollTo().assertIsDisplayed().performClick()
             compose.runOnIdle { assertEquals(preset.id, selectedPresetId) }
         } finally {
             FilterManifest.replaceDownloadedPresets(emptyList())

@@ -1,24 +1,6 @@
 {
  "categories": [
   {
-   "id": "lakha_pack",
-   "name": "Lakha Pack",
-   "filters": [
-    "ff_lakha_master",
-    "ff_lakha_hd_sharp",
-    "ff_lakha_golden_tan",
-    "ff_lakha_sky_blue",
-    "ff_lakha_coral_glow",
-    "ff_lakha_cinematic",
-    "ff_lakha_moody",
-    "ff_lakha_indoor_soft",
-    "ff_lakha_vintage",
-    "ff_lakha_bw_noir",
-    "ff_lakha_natural",
-    "ff_lakha_vivid"
-   ]
-  },
-  {
    "id": "creator_essentials",
    "name": "Creator Essentials",
    "filters": [
@@ -54,6 +36,24 @@
     "ff_teal_cinema",
     "ff_fresh_day",
     "ff_mono_chic"
+   ]
+  },
+  {
+   "id": "lakha_pack",
+   "name": "Lakha Pack",
+   "filters": [
+    "ff_lakha_master",
+    "ff_lakha_hd_sharp",
+    "ff_lakha_golden_tan",
+    "ff_lakha_sky_blue",
+    "ff_lakha_coral_glow",
+    "ff_lakha_cinematic",
+    "ff_lakha_moody",
+    "ff_lakha_indoor_soft",
+    "ff_lakha_vintage",
+    "ff_lakha_bw_noir",
+    "ff_lakha_natural",
+    "ff_lakha_vivid"
    ]
   },
   {

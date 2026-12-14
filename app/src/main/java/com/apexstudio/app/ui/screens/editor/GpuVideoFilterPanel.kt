@@ -403,6 +403,8 @@ fun GpuVideoFilterPanel(
             }
         }
 
+        ManualFilterMakerCard(config = config, onConfigChange = onConfigChange)
+
         // Filter Animation (Wave 4 D): deterministic templates that
         // generate real filter-intensity keyframes on this clip.
         Column(

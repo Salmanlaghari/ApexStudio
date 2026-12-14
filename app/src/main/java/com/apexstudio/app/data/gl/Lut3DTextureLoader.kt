@@ -64,9 +64,9 @@ object Lut3DTextureLoader {
 
                 val tokens = line.split("\\s+".toRegex())
                 if (tokens.size >= 3) {
-                    val r = tokens[0].toFloatOrNull()?.takeIf { it.isFinite() } ?: 0.5f
-                    val g = tokens[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: 0.5f
-                    val b = tokens[2].toFloatOrNull()?.takeIf { it.isFinite() } ?: 0.5f
+                    val r = tokens[0].toFloatOrNull()?.let { if (it.isFinite()) it else 0.5f }
+                    val g = tokens[1].toFloatOrNull()?.let { if (it.isFinite()) it else 0.5f }
+                    val b = tokens[2].toFloatOrNull()?.let { if (it.isFinite()) it else 0.5f }
                     if (r != null && g != null && b != null) {
                         floatValues.add(r)
                         floatValues.add(g)

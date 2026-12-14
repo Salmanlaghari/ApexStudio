@@ -53,7 +53,8 @@
     "ff_rose_glow",
     "ff_teal_cinema",
     "ff_fresh_day",
-    "ff_mono_chic"
+    "ff_mono_chic",
+    "ff_lakha_creamy_hd"
    ]
   },
   {
@@ -347,6 +348,12 @@
    "name": "Lakha Sunlit",
    "category": "Face & Fun",
    "asset": "luts/ff_lakha_sunlit.cube"
+  },
+  {
+   "id": "ff_lakha_creamy_hd",
+   "name": "Lakha Creamy HD",
+   "category": "Face & Fun",
+   "asset": "luts/ff_lakha_creamy_hd.cube"
   },
   {
    "id": "ff_soft_gel_pink_hd",

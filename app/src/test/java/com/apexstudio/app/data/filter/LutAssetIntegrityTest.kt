@@ -71,7 +71,7 @@ class LutAssetIntegrityTest {
             "ff_lakha_sky_blue", "ff_lakha_coral_glow", "ff_lakha_cinematic",
             "ff_lakha_moody", "ff_lakha_indoor_soft", "ff_lakha_vintage",
             "ff_lakha_bw_noir", "ff_lakha_natural", "ff_lakha_vivid",
-            "ff_lakha_sunlit"
+            "ff_lakha_sunlit", "ff_lakha_creamy_hd"
         )
         for (id in pack) {
             val lut = context.assets.open("luts/$id.cube").use { input ->

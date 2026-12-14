@@ -2122,7 +2122,6 @@ fun VideoTimeline(
                                     onToggleTextMaskKeyframeAtPlayhead = onToggleTextMaskKeyframeAtPlayhead,
                                     onSetTextOverlayRange = onSetTextOverlayRange,
                                     onReorderTextOverlay = onReorderTextOverlay,
-        onDragSelectTextOverlay = onDragSelectTextOverlay,
                                     onDragSelectTextOverlay = onDragSelectTextOverlay,
                                     snapEdges = allSnapEdges,
                                     markersMs = markersSnapMs,
@@ -2765,6 +2764,8 @@ fun VideoTimeline(
         onToggleTextMaskKeyframeAtPlayhead = onToggleTextMaskKeyframeAtPlayhead,
         onMoveTextMaskKeyframe = onMoveTextMaskKeyframe,
         onSetTextOverlayRange = onSetTextOverlayRange,
+        onReorderTextOverlay = onReorderTextOverlay,
+        onDragSelectTextOverlay = onDragSelectTextOverlay,
         onSetStickerRange = onSetStickerRange,
         onSetClipStickerRange = onSetClipStickerRange,
         selectedAudioTrackId = state.selectedAudioTrackId,
@@ -4386,6 +4387,7 @@ private fun TimelineTextLane(
                                             bodyDragAccumPx = 0f
                                             bodyDragAccumYPx = 0f
                                             bodyDragOffsetYPx = 0f
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
                                             previewStartMs = baseStartMs
                                             previewEndMs = baseEndMs
                                         }

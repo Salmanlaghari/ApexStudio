@@ -98,6 +98,7 @@ private var lastTextReorderUndoMs = 0L
 fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direction: Int) {
     // Direction 0 = drag-end commit: ek hi save, undo nahi.
     if (direction == 0) {
+        lastTextReorderUndoMs = 0L
         persistProject(refreshLegacyTextStickerFields = true)
         return
     }

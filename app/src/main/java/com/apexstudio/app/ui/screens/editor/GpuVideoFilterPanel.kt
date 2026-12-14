@@ -1662,7 +1662,7 @@ private fun LaghariPackSection(
     onConfigChange: (GpuFilterConfig) -> Unit,
     onApplyOneTapLook: (String) -> Unit
 ) {
-    val packPresets = panelManifest.filters.filter { it.category == "Laghari Pack" }
+    val packPresets = panelManifest.filters.filter { it.category == "Laghari Pack" && it.id != LakhaCreamyHd.FILTER_PRESET_ID }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("laghari_pack_section")) {
         Text("Laghari Pack — 14 filters", color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
         Text("Tap karo, live preview dikhega. Customize sliders upar milenge.", color = ApexPalette.TextSecondary, fontSize = 11.sp)

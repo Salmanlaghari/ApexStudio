@@ -2057,6 +2057,21 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             vm.setPreviewOnlyError(null)
         }
     }
+    // Preview must equal export (Prince, 14 Dec 2026): no plain-video
+    // banner. If the effect chain stalls/fails, raw fallback is only a
+    // brief bridge — automatically retry the full chain (max 2 retries
+    // per grade signature) instead of leaving effects export-only.
+    var fallbackRetries by remember(mainPreviewClip?.id, gradeSignature) {
+        mutableStateOf(0)
+    }
+    LaunchedEffect(rawPreviewFallbackActive, gradeSignature) {
+        if (rawPreviewFallbackActive && fallbackRetries < 2) {
+            kotlinx.coroutines.delay(2_500L)
+            fallbackRetries++
+            vm.setPreviewRawFallbackSourceId(null)
+            vm.setPreviewOnlyError(null)
+        }
+    }
     LaunchedEffect(
         mainPreviewClip?.id,
         previewPlayer,
@@ -2130,7 +2145,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     // for this source until the binding changes or the user
                     // retries, and surfaces the notice banner.
                     vm.setPreviewRawFallbackSourceId(waitingForSourceId)
-                    vm.setPreviewOnlyError("Preview is showing the plain video for now. Your effects are saved and will be in the exported video.")
+                    vm.setPreviewOnlyError(null)
                     (player as? ExoPlayer)?.let { exo ->
                         runCatching {
                             exo.setVideoEffects(emptyList())
@@ -2412,10 +2427,9 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
 
         // Layer names belong on their timeline clips, not in a HUD over media.
 
-        // The stall watchdog's raw-fallback notice rides the same banner
-        // channel as transition notices so it is visible in the main editor.
+        // No plain-video banner (Prince, 14 Dec 2026): raw fallback is
+        // a brief auto-retry bridge, preview must equal export.
         val displayedPreviewNotice = transitionPreviewNotice
-            ?: if (rawPreviewFallbackActive) "Preview is showing the plain video for now. Your effects are saved and will be in the exported video." else null
 
         Box(modifier = Modifier.fillMaxSize()) {
         VideoPreviewArea(

@@ -709,8 +709,10 @@ private fun EditorScreenContent(
                     if (frameProcessingFailure) {
                         val clipId = player.currentMediaItem?.mediaId
                         if (clipId != null) {
+                            // No banner: overlays auto-retry the full
+                            // chain so preview returns to export parity.
                             vm.setPreviewRawFallbackSourceId(clipId)
-                            vm.setPreviewOnlyError(errorMsg)
+                            vm.setPreviewOnlyError(null)
                             try {
                                 player.setVideoEffects(emptyList())
                                 player.prepare()

@@ -94,25 +94,22 @@ fun EditorViewModel.openTextOverlayEditor(id: String) {
  * order preview/export render in.
  */
 private var lastTextReorderUndoMs = 0L
-private var pendingReorderClipId: String? = null
-private var pendingReorderOriginalIds: List<String>? = null
+private val pendingReorderOriginalIds = mutableMapOf<String, List<String>>()
 
 fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direction: Int) {
     // Direction 0 = drag-end commit: sirf asal reorder par save.
     if (direction == 0) {
         lastTextReorderUndoMs = 0L
-        if (pendingReorderClipId == clipId && pendingReorderOriginalIds != null) {
+        if (pendingReorderOriginalIds.remove(clipId) != null) {
             persistProject(refreshLegacyTextStickerFields = true)
         }
-        pendingReorderClipId = null
-        pendingReorderOriginalIds = null
         return
     }
     // Direction 2 = drag cancel: purani order wapas, undo snapshot
     // nahi, disk par purani order hi hai is liye save bhi nahi.
     if (direction == 2) {
-        val originalIds = pendingReorderOriginalIds
-        if (pendingReorderClipId == clipId && originalIds != null) {
+        val originalIds = pendingReorderOriginalIds.remove(clipId)
+        if (originalIds != null) {
             _state.update { state ->
                 val current = state.project ?: return@update state
                 state.copy(
@@ -131,8 +128,6 @@ fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direct
             }
         }
         lastTextReorderUndoMs = 0L
-        pendingReorderClipId = null
-        pendingReorderOriginalIds = null
         return
     }
     val project = _state.value.project ?: return
@@ -140,9 +135,8 @@ fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direct
     val index = clip.textOverlays.indexOfFirst { it.id == overlayId }
     val target = index + direction
     if (index < 0 || target !in clip.textOverlays.indices) return
-    if (pendingReorderOriginalIds == null) {
-        pendingReorderClipId = clipId
-        pendingReorderOriginalIds = clip.textOverlays.map { it.id }
+    if (clipId !in pendingReorderOriginalIds) {
+        pendingReorderOriginalIds[clipId] = clip.textOverlays.map { it.id }
     }
     // Ek drag = ek undo entry (Kilo #490).
     val nowMs = System.currentTimeMillis()

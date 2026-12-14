@@ -38,6 +38,17 @@ class DenoiseRenderersFactory(
     private val processorProvider: () -> DenoiseAudioProcessor?,
 ) : DefaultRenderersFactory(context) {
 
+    init {
+        // Prince, 14 Dec 2026: tapping a Laghari Pack filter re-prepares
+        // the paused preview and the hardware decoder failed to init
+        // (MediaCodecVideoRenderer error, 640x368 @ 59.97fps,
+        // format_supported=YES) — a transient codec-instance/surface
+        // failure, not an unsupported format. Decoder fallback makes
+        // Media3 try the next decoder (e.g. software) instead of
+        // failing playback outright.
+        setEnableDecoderFallback(true)
+    }
+
     override fun buildAudioSink(
         context: Context,
         enableFloatOutput: Boolean,

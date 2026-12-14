@@ -116,6 +116,42 @@ class EditorReviewPlaybackRegressionTest {
         assertEquals(PreviewStallAction.FALLBACK_TO_RAW, tracker.evaluate(6_000L, effectsActive = true))
     }
 
+    @Test fun decoderAndFrameFailuresFallBackToRawPreviewOnce() {
+        // Prince, 14 Dec 2026: Laghari Pack filter tap -> paused
+        // re-prepare -> MediaCodec decoder-init failure
+        // (640x368 @ 59.97fps, format_supported=YES) showed a raw
+        // "Video Load Error" dump. Decoder failures must get the
+        // same raw fallback as frame-processing failures, once.
+        val recoverable = listOf(
+            androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED,
+        )
+        recoverable.forEach { code ->
+            assertEquals(
+                PreviewErrorAction.RAW_FALLBACK,
+                previewErrorAction(code, alreadyRawFallback = false)
+            )
+            // Raw source already failed: plain error, no re-prepare loop.
+            assertEquals(
+                PreviewErrorAction.SHOW_PLAIN_ERROR,
+                previewErrorAction(code, alreadyRawFallback = true)
+            )
+            val message = previewPlainErrorMessage(code)
+            assertFalse(message.contains("MediaCodec"))
+            assertFalse(message.contains("format="))
+        }
+        assertEquals(
+            PreviewErrorAction.SHOW_PLAIN_ERROR,
+            previewErrorAction(
+                androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+                alreadyRawFallback = false
+            )
+        )
+    }
+
     @Test fun itemBindingResetsOldCurveRateEvenWhenNextConstantMultiplierMatches() {
         val recorder = RecordingPlayer()
         val next = second.copy(speedMultiplier = 1f)

@@ -1867,6 +1867,54 @@ internal fun shouldWatchForPreviewFrameStall(
 
 internal enum class PreviewStallAction { NONE, FALLBACK_TO_RAW, SHOW_ERROR }
 
+internal enum class PreviewErrorAction { RAW_FALLBACK, SHOW_PLAIN_ERROR }
+
+/**
+ * What the main preview does when ExoPlayer reports an error.
+ *
+ * Frame-processing failures (the GL grade/effect chain) and decoder
+ * failures (MediaCodec init/decode/query — Prince, 14 Dec 2026:
+ * "MediaCodecVideoRenderer error … 640x368 @ 59.97fps,
+ * format_supported=YES" on tapping a Laghari Pack filter, which
+ * stop/re-prepares the paused preview) are both recoverable by
+ * stripping the effect graph and re-preparing the raw source; the
+ * overlay auto-retry then restores the full chain. Only when the raw
+ * source itself already failed ([alreadyRawFallback]) — or for any
+ * other error — do we surface an error, and always in plain language,
+ * never the raw MediaCodec/format dump.
+ */
+internal fun previewErrorAction(
+    errorCode: Int,
+    alreadyRawFallback: Boolean,
+): PreviewErrorAction {
+    val recoverableByRawFallback = errorCode ==
+        androidx.media3.common.PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED ||
+        errorCode ==
+        androidx.media3.common.PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED ||
+        errorCode ==
+        androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+        errorCode ==
+        androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED ||
+        errorCode ==
+        androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED
+    return if (recoverableByRawFallback && !alreadyRawFallback) {
+        PreviewErrorAction.RAW_FALLBACK
+    } else {
+        PreviewErrorAction.SHOW_PLAIN_ERROR
+    }
+}
+
+/** Plain-language preview error; technical detail goes to Logcat only. */
+internal fun previewPlainErrorMessage(errorCode: Int): String =
+    if (previewErrorAction(errorCode, alreadyRawFallback = false) ==
+        PreviewErrorAction.RAW_FALLBACK
+    ) {
+        "This video couldn't be shown in preview on this phone. " +
+            "Tap Retry — your edits are saved and will be in the exported video."
+    } else {
+        "The video couldn't be played in preview. Tap Retry."
+    }
+
 /**
  * Pure two-stage stall policy for the main preview. Stage one strips the
  * preview effect graph (raw fallback): a broken GL/effect chain is the most

@@ -305,6 +305,13 @@ fun VideoPreviewArea(
                     // frame while paused (looks/shakes appeared dead).
                     val retainedPositionMs = player.currentPosition.coerceAtLeast(0L)
                     player.stop()
+                    // Let MediaCodec release the old decoder instance
+                    // before the re-prepare below creates a new one.
+                    // Immediate stop->prepare on rapid filter taps
+                    // failed decoder init on Prince's phone
+                    // (640x368 @ 59.97fps, format_supported=YES,
+                    // 14 Dec 2026).
+                    kotlinx.coroutines.delay(120L)
                     player.seekTo(retainedPositionMs)
                     player.setVideoEffects(previewEffects)
                     val renderedFrame = kotlinx.coroutines.CompletableDeferred<Unit>()
@@ -341,8 +348,19 @@ fun VideoPreviewArea(
             } else player.setVideoEffects(emptyList())
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
+        } catch (error: androidx.media3.common.PlaybackException) {
+            // The main player's onPlayerError owns recovery (raw
+            // fallback + auto-retry of the full chain). Surfacing it
+            // here too put the raw MediaCodec/format dump on screen
+            // as "Video Load Error" over the recovering preview
+            // (Prince, 14 Dec 2026, Laghari Pack filter tap).
+            android.util.Log.w(
+                "EditorPreviewArea",
+                "Preview reinstall playback error handled by player listener: " +
+                    error.errorCodeName
+            )
         } catch (error: Exception) {
-            onEffectPreviewFailure(error.message ?: "This device cannot preview this video effect.")
+            onEffectPreviewFailure("This device cannot preview this video effect.")
         }
     }
     var photoAspectRatio by remember(photoClip?.id) { mutableStateOf<Float?>(null) }

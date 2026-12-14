@@ -54,7 +54,32 @@ internal object WorkspaceFilterThumbnailGenerator {
             val g = Color.green(pixel) / 255f
             val b = Color.blue(pixel) / 255f
             val luma = 0.299f * r + 0.587f * g + 0.114f * b
-            val graded = addition?.let { params ->
+            val graded = if (id == "filter_lakha_4k_hdr") {
+                val x = index % width
+                val y = index / width
+                fun rgbAt(px: Int, py: Int): FloatArray {
+                    val neighbor = input[py.coerceIn(0, height - 1) * width + px.coerceIn(0, width - 1)]
+                    return floatArrayOf(Color.red(neighbor) / 255f, Color.green(neighbor) / 255f, Color.blue(neighbor) / 255f)
+                }
+                val left = rgbAt(x - 1, y)
+                val right = rgbAt(x + 1, y)
+                val up = rgbAt(x, y - 1)
+                val down = rgbAt(x, y + 1)
+                val blur = FloatArray(3) { channel -> (left[channel] + right[channel] + up[channel] + down[channel]) * 0.25f }
+                val params = addition ?: error("Lakha HDR parameters are not registered")
+                val detail = FloatArray(3) { channel -> floatArrayOf(r, g, b)[channel] - blur[channel] }
+                val hdr = FloatArray(3) { channel -> (floatArrayOf(r, g, b)[channel] + detail[channel] * (params.gainR * 1.4f + params.gainG * 0.6f)).coerceIn(0f, 1f) }
+                val hdrLuma = luma(hdr)
+                val lift = (1f - smoothstep(0f, 0.55f, hdrLuma)) * params.gainB * 0.22f
+                val recovered = smoothstep(0.65f, 1f, hdrLuma) * params.gainB * 0.08f
+                val curved = FloatArray(3) { channel ->
+                    val lifted = (hdr[channel] + lift - recovered).coerceIn(0f, 1f)
+                    lifted * lifted * (3f - 2f * lifted)
+                }
+                val skyBoost = if (b > r * 1.05f && b > g * 0.92f) 1f + params.offsetR * 0.85f else 1.15f
+                val curvedLuma = luma(curved)
+                FloatArray(3) { channel -> curvedLuma + (curved[channel] - curvedLuma) * skyBoost }
+            } else addition?.let { params ->
                 var pr = luma + (r - luma) * params.saturation
                 var pg = luma + (g - luma) * params.saturation
                 var pb = luma + (b - luma) * params.saturation

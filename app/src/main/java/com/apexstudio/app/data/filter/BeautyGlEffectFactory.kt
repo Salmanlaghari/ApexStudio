@@ -10,16 +10,28 @@ import com.apexstudio.app.domain.model.BeautySettings
  * non-default [BeautySettings] is rendered identically everywhere
  * (parity by construction).
  *
- * Returns null — contributing no effect node and zero cost — when the
- * settings are default or when no face geometry is available (detection
- * has not run yet, or no face was found on the representative frame).
+ * Returns null — contributing no effect node and zero cost — only when
+ * the settings are default. When face detection has not run yet or found
+ * no face, a centred fallback ellipse is used instead of dropping the
+ * effect entirely: the shader's skin-chroma mask still gates the work to
+ * skin-coloured pixels, so the user's sliders visibly apply in preview
+ * and export rather than silently doing nothing (Prince, 14 Dec 2026:
+ * "Nahin apply ho rahe videos per").
  */
 @UnstableApi
 object BeautyGlEffectFactory {
 
+    /** Centred face ellipse used until/unless real geometry is detected. */
+    val FALLBACK_FACE = BeautyFaceUniforms(
+        present = true,
+        bounds = floatArrayOf(0.22f, 0.28f, 0.78f, 0.88f),
+        leftEye = floatArrayOf(0.40f, 0.64f),
+        rightEye = floatArrayOf(0.60f, 0.64f)
+    )
+
     fun create(settings: BeautySettings, face: BeautyFaceUniforms?): GlEffect? {
         if (settings.isDefault) return null
-        if (face == null || !face.present) return null
-        return BeautyGlEffect(settings, face)
+        val geometry = face?.takeIf { it.present } ?: FALLBACK_FACE
+        return BeautyGlEffect(settings, geometry)
     }
 }

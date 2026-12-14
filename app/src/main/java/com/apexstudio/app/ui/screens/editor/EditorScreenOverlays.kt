@@ -2035,6 +2035,28 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     val previewRawFallbackSourceId by vm.previewRawFallbackSourceId.collectAsStateWithLifecycle()
     val rawPreviewFallbackActive = previewRawFallbackSourceId != null &&
         previewRawFallbackSourceId == mainPreviewClip?.id
+    // Raw fallback must not stick forever: once the user changes the
+    // filter/beauty/adjustments, retry the full effect chain. Previously
+    // the flag only cleared via Retry, so every later filter tap showed
+    // the plain video and looked like filters never apply (Prince,
+    // 14 Dec 2026).
+    val gradeSignature = listOf(
+        mainPreviewClip?.gpuFilterConfig,
+        state.activeFilterId,
+        state.adjustments,
+        state.activeFxId,
+    )
+    var lastGradeSignature by remember(mainPreviewClip?.id) {
+        mutableStateOf<List<Any?>?>(null)
+    }
+    LaunchedEffect(gradeSignature, rawPreviewFallbackActive) {
+        val previous = lastGradeSignature
+        lastGradeSignature = gradeSignature
+        if (rawPreviewFallbackActive && previous != null && previous != gradeSignature) {
+            vm.setPreviewRawFallbackSourceId(null)
+            vm.setPreviewOnlyError(null)
+        }
+    }
     LaunchedEffect(
         mainPreviewClip?.id,
         previewPlayer,

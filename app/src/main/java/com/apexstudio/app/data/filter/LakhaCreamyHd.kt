@@ -68,7 +68,7 @@ object LakhaCreamyHd {
             config.sharpness in 0f..1f &&
             config.highlights in 0.5f..1f &&
             config.shadows in 0f..0.4f &&
-            config.temperature in 5100f..5700f &&
+            config.temperature in 5000f..5700f &&
             config.tint in 0f..16f &&
             config.exposure in 0f..0.15f &&
             config.brightness == 0f &&

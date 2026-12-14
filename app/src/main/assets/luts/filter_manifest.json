@@ -4,6 +4,7 @@
    "id": "laghari_pack",
    "name": "Laghari Pack",
    "filters": [
+    "ff_lakha_creamy_hd",
     "ff_lakha_master",
     "ff_lakha_hd_sharp",
     "ff_lakha_golden_tan",
@@ -53,8 +54,7 @@
     "ff_rose_glow",
     "ff_teal_cinema",
     "ff_fresh_day",
-    "ff_mono_chic",
-    "ff_lakha_creamy_hd"
+    "ff_mono_chic"
    ]
   },
   {
@@ -352,7 +352,7 @@
   {
    "id": "ff_lakha_creamy_hd",
    "name": "Lakha Creamy HD",
-   "category": "Face & Fun",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_creamy_hd.cube"
   },
   {

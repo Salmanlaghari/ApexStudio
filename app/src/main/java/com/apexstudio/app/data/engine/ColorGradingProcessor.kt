@@ -3,6 +3,7 @@ package com.apexstudio.app.data.engine
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import com.apexstudio.app.data.adjust.SelectiveHslMath
+import com.apexstudio.app.domain.model.HslAreaMask
 import com.apexstudio.app.domain.model.SelectiveHslAdjustments
 import kotlin.math.*
 
@@ -27,7 +28,8 @@ object ColorGradingProcessor {
         val sharpness: Float = 0f,     // 0..1
         val fade: Float = 0f,          // 0..1
         val hueShift: Float = 0f,      // -180..180 degrees, matching the GPU control
-        val selectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments()
+        val selectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments(),
+        val hslArea: HslAreaMask = HslAreaMask()
     )
 
     fun process(source: Bitmap, params: ColorParams): Bitmap {
@@ -112,9 +114,12 @@ object ColorGradingProcessor {
             b = b * (1f - params.fade) + params.fade * 0.2f
 
             SelectiveHslMath.apply(r, g, b, params.selectiveHsl, hslOutput)
-            r = hslOutput[0]
-            g = hslOutput[1]
-            b = hslOutput[2]
+            // Manual area: only inside changes, outside stays same.
+            // centerY is GL space (0 = bottom); CPU rows run top-down.
+            val areaMask = hslAreaMask(params.hslArea, (i % w + 0.5f) / w, 1f - (i / w + 0.5f) / h)
+            r += (hslOutput[0] - r) * areaMask
+            g += (hslOutput[1] - g) * areaMask
+            b += (hslOutput[2] - b) * areaMask
 
             val ir = (r.coerceIn(0f, 1f) * 255f).toInt()
             val ig = (g.coerceIn(0f, 1f) * 255f).toInt()
@@ -124,5 +129,19 @@ object ColorGradingProcessor {
 
         output.setPixels(pixels, 0, w, 0, 0, w, h)
         return output
+    }
+
+    /** Mirrors hslAreaMask() in AdjustmentsGlEffect's shader. */
+    internal fun hslAreaMask(area: HslAreaMask, uvX: Float, uvY: Float): Float {
+        val a = area.sanitized()
+        if (!a.enabled) return 1f
+        val dx = (uvX - a.centerX) / max(a.width * 0.5f, 0.001f)
+        val dy = (uvY - a.centerY) / max(a.height * 0.5f, 0.001f)
+        val dist = if (a.shape == 0) sqrt(dx * dx + dy * dy) else max(abs(dx), abs(dy))
+        val f = max(a.feather, 0.001f)
+        val t = ((dist - (1f - f)) / (2f * f)).coerceIn(0f, 1f)
+        val smooth = t * t * (3f - 2f * t)
+        val m = 1f - smooth
+        return if (a.invert) 1f - m else m
     }
 }

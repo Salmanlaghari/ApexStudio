@@ -285,6 +285,7 @@ internal fun HslAreaControls(
                                 else ApexPalette.BgElevated
                             )
                             .clickable { onUpdate(area.copy(shape = shape)) }
+                            .heightIn(min = 48.dp)
                             .padding(horizontal = 10.dp, vertical = 8.dp)
                             .testTag("hsl_area_shape_$shape")
                     )
@@ -298,6 +299,7 @@ internal fun HslAreaControls(
                         .clip(RoundedCornerShape(7.dp))
                         .background(ApexPalette.BgElevated)
                         .clickable { onUpdate(area.copy(invert = !area.invert)) }
+                        .heightIn(min = 48.dp)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                         .testTag("hsl_area_invert")
                 )

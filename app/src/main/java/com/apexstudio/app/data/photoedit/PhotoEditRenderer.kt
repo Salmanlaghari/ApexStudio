@@ -317,7 +317,8 @@ object PhotoEditRenderer {
         src: Bitmap,
         settings: PhotoEditSettings,
         lutTexture: LutTexture?,
-        projectSelectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments()
+        projectSelectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments(),
+        projectHslArea: com.apexstudio.app.domain.model.HslAreaMask = com.apexstudio.app.domain.model.HslAreaMask()
     ): Bitmap {
         var cur = src
         // Advance the pipeline, recycling the previous stage's bitmap
@@ -396,7 +397,7 @@ object PhotoEditRenderer {
             advance(
                 ColorGradingProcessor.process(
                     cur,
-                    ColorGradingProcessor.ColorParams(selectiveHsl = projectSelectiveHsl)
+                    ColorGradingProcessor.ColorParams(selectiveHsl = projectSelectiveHsl, hslArea = projectHslArea)
                 )
             )
         }

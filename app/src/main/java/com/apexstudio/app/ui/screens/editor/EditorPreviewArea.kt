@@ -455,6 +455,7 @@ fun VideoPreviewArea(
                     modifier = Modifier.fillMaxSize(),
                     isCoverMode = isCoverMode,
                     projectSelectiveHsl = adjustments.selectiveHsl,
+                    projectHslArea = adjustments.hslArea,
                     onImageAspectRatioChange = { photoAspectRatio = it }
                 )
             } else if (previewPlayer != null) {
@@ -680,6 +681,36 @@ fun VideoPreviewArea(
                         clipId = drawingClipId,
                         modifier = Modifier.fillMaxSize()
                     )
+                    // Selected HSL area outline so the user sees
+                    // exactly where colour will change.
+                    if (adjustments.hslArea.enabled) {
+                        val area = adjustments.hslArea.sanitized()
+                        Canvas(Modifier.fillMaxSize()) {
+                            val w = area.width * size.width
+                            val h = area.height * size.height
+                            val left = area.centerX * size.width - w / 2f
+                            // centerY is GL space (0 = bottom).
+                            val top = (1f - area.centerY) * size.height - h / 2f
+                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                                width = 2.dp.toPx()
+                            )
+                            if (area.shape == 0) {
+                                drawOval(
+                                    color = Color.Cyan,
+                                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                                    size = androidx.compose.ui.geometry.Size(w, h),
+                                    style = stroke
+                                )
+                            } else {
+                                drawRect(
+                                    color = Color.Cyan,
+                                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                                    size = androidx.compose.ui.geometry.Size(w, h),
+                                    style = stroke
+                                )
+                            }
+                        }
+                    }
                     if (drawingEnabled) {
                         VideoDrawingCanvas(
                             layer = layerToEdit,

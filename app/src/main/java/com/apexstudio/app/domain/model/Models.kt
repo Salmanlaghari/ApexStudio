@@ -2052,7 +2052,9 @@ data class HslBandAdjustment(
  * Manually selected area for selective HSL (Prince, 14 Dec 2026):
  * colour changes apply ONLY inside the area the user selects, the
  * rest of the video stays exactly as it was. Coordinates are
- * normalised 0..1 (centre + size), shape 0 = ellipse, 1 = rectangle,
+ * normalised 0..1 (centre + size; centerY in GL space, 0 = bottom,
+ * 1 = top, matching the shader's vTextureCoord), shape 0 = ellipse,
+ * 1 = rectangle,
  * feather softens the edge, invert flips inside/outside.
  */
 @Serializable
@@ -2066,14 +2068,18 @@ data class HslAreaMask(
     val shape: Int = 0,
     val invert: Boolean = false
 ) {
-    fun sanitized(): HslAreaMask = copy(
-        centerX = centerX.coerceIn(0f, 1f),
-        centerY = centerY.coerceIn(0f, 1f),
-        width = width.coerceIn(0.05f, 1f),
-        height = height.coerceIn(0.05f, 1f),
-        feather = feather.coerceIn(0f, 0.5f),
-        shape = shape.coerceIn(0, 1)
-    )
+    fun sanitized(): HslAreaMask {
+        fun finite(v: Float, fallback: Float, range: ClosedFloatingPointRange<Float>) =
+            (if (v.isFinite()) v else fallback).coerceIn(range)
+        return copy(
+            centerX = finite(centerX, 0.5f, 0f..1f),
+            centerY = finite(centerY, 0.5f, 0f..1f),
+            width = finite(width, 0.5f, 0.05f..1f),
+            height = finite(height, 0.5f, 0.05f..1f),
+            feather = finite(feather, 0.12f, 0f..0.5f),
+            shape = shape.coerceIn(0, 1)
+        )
+    }
 }
 
 /** Per-colour HSL offsets; all values default to a neutral, legacy-safe grade. */

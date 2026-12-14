@@ -110,17 +110,23 @@ object OneTapLooks {
         )
     )
 
+    val LAKHA_SUNLIT: GpuColorProfile = LakhaSunlit.PROFILE
+    val LAKHA_FIELDS_HDR: GpuColorProfile = LakhaFieldsHdr.PROFILE
     val LAKHA_VIVID_HDR: GpuColorProfile = LakhaVividHdr.PROFILE
     val SOFT_GEL_PINK_HD: GpuColorProfile = SoftGelPinkHd.PROFILE
     val HDR_SMOOTH_SCAN: GpuColorProfile = HdrSmoothScan.PROFILE
-    val ALL: List<GpuColorProfile> = listOf(LAKHA_VIVID_HDR, HDR_SMOOTH_SCAN, SOFT_GEL_PINK_HD, VIVID_HDR_POP, VIRAL_HDR)
+    val ALL: List<GpuColorProfile> = listOf(LAKHA_SUNLIT, LAKHA_FIELDS_HDR, LAKHA_VIVID_HDR, HDR_SMOOTH_SCAN, SOFT_GEL_PINK_HD, VIVID_HDR_POP, VIRAL_HDR)
 
-    fun isOneTapId(id: String?): Boolean = id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID || id == LakhaVividHdr.ID || id == SoftGelPinkHd.ID || id == HdrSmoothScan.ID
+    fun isOneTapId(id: String?): Boolean = id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID || id == LakhaSunlit.ID || id == LakhaFieldsHdr.ID || id == LakhaVividHdr.ID || id == SoftGelPinkHd.ID || id == HdrSmoothScan.ID
 
     fun isValidRenderConfig(config: GpuFilterConfig): Boolean =
         if (config.activeProfileId == HdrSmoothScan.ID) HdrSmoothScan.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
         else if (config.activeProfileId == SoftGelPinkHd.ID) SoftGelPinkHd.isValidConfig(config) &&
+            config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
+        else if (config.activeProfileId == LakhaSunlit.ID) LakhaSunlit.isValidConfig(config) &&
+            config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
+        else if (config.activeProfileId == LakhaFieldsHdr.ID) LakhaFieldsHdr.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
         else if (config.activeProfileId == LakhaVividHdr.ID) LakhaVividHdr.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
@@ -333,7 +339,7 @@ object GpuColorProfiles {
         id = "profile_retro_vhs",
         name = "Retro VHS",
         category = "Vintage",
-        description = "80s magnetic videotape nostalgia with saturated hues and subtle crosshatch texture",
+        description = "Retro VHS analog tape with saturated hues and subtle crosshatch texture",
         iconEmoji = "📼",
         gradientColors = listOf(0xFFAB47BC, 0xFFFF7043),
         config = GpuFilterConfig(
@@ -451,7 +457,7 @@ object GpuColorProfiles {
             highlights = 0.8f,
             stylisticEffect = StylisticEffectType.EMBOSS,
             stylisticIntensity = 0.12f,
-            effectParam = 0.4f,
+            effectParam = 0.5f,
             activeProfileId = "profile_bleach_bypass"
         )
     )

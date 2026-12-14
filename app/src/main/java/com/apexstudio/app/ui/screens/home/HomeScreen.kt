@@ -68,6 +68,7 @@ import com.apexstudio.app.ui.screens.settings.SettingsPreferences
 import com.apexstudio.app.util.TimeFormat
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -334,9 +335,15 @@ fun HomeScreen(
     }
 
     fun applySlotTemplate(templateId: String, metadataList: List<MediaMetadata>) {
-        val template = TemplateEngine.templates.firstOrNull { it.id == templateId } ?: return
+        val baseTemplate = TemplateEngine.templates.firstOrNull { it.id == templateId } ?: return
         scope.launch {
             try {
+                val videoPrefs = SettingsPreferences.videoSettings(context).first()
+                val template = TemplateEngine.withSlideshowSettings(
+                    baseTemplate,
+                    videoPrefs.slideshowPhotoSec * 1000L,
+                    videoPrefs.slideshowZoom
+                )
                 val media = withContext(Dispatchers.IO) {
                     metadataList.filter { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }.take(template.slots.size).map { meta ->
                         val durable = persistPickedMediaToAppStorage(context, meta.uri, meta.name)

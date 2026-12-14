@@ -42,7 +42,8 @@ data class TemplateSlot(
     val position: TemplateTilePosition,
     val revealMs: Long = 500,
     val speedEase: Boolean = true,
-    val fadeOutAtEndMs: Long = 0
+    val fadeOutAtEndMs: Long = 0,
+    val zoomTo: Float = 1f
 )
 
 data class TemplateTextSpec(
@@ -52,7 +53,8 @@ data class TemplateTextSpec(
     val sizeScale: Float,
     val startMs: Long,
     val endMs: Long,
-    val letterSpacingEm: Float = 0f
+    val letterSpacingEm: Float = 0f,
+    val colorArgb: Long = 0xFFFFFFFFL
 )
 
 data class SlotTemplate(
@@ -240,6 +242,160 @@ object TemplateEngine {
             ),
             totalDurationMs = 3500,
             slotsNeededText = "Needs 3 clips or photos · 4 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "slideshow_classic",
+            name = "Slideshow — Classic",
+            plainDescription = "Six full-screen photos or clips in a row, each slowly zooming in.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = List(6) { index ->
+                TemplateSlot(
+                    startMs = index * 2000L,
+                    durationMs = 2000,
+                    position = TemplateTilePosition.FULL,
+                    revealMs = 400,
+                    fadeOutAtEndMs = 300,
+                    zoomTo = 1.15f
+                )
+            },
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "MY SLIDESHOW",
+                    x = 0.5f,
+                    y = 0.5f,
+                    sizeScale = 1.3f,
+                    startMs = 0,
+                    endMs = 2000,
+                    letterSpacingEm = 0.2f
+                )
+            ),
+            totalDurationMs = 12000,
+            slotsNeededText = "Needs 6 clips or photos · 12 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "slideshow_beat",
+            name = "Slideshow — Beat",
+            plainDescription = "Eight full-screen photos or clips, one every second, with a gentle zoom.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = List(8) { index ->
+                TemplateSlot(
+                    startMs = index * 1000L,
+                    durationMs = 1000,
+                    position = TemplateTilePosition.FULL,
+                    revealMs = 200,
+                    zoomTo = 1.08f
+                )
+            },
+            texts = emptyList(),
+            totalDurationMs = 8000,
+            slotsNeededText = "Needs 8 clips or photos · 8 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "slideshow_story",
+            name = "Slideshow — Story",
+            plainDescription = "Five full-screen photos or clips, each shown for three seconds with a slow zoom.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = List(5) { index ->
+                TemplateSlot(
+                    startMs = index * 3000L,
+                    durationMs = 3000,
+                    position = TemplateTilePosition.FULL,
+                    revealMs = 500,
+                    fadeOutAtEndMs = 500,
+                    zoomTo = 1.18f
+                )
+            },
+            texts = emptyList(),
+            totalDurationMs = 15000,
+            slotsNeededText = "Needs 5 clips or photos · 15 seconds · timing applied for you"
+        ),
+        SlotTemplate(
+            id = "lakhas_not_end_of_year",
+            name = "Lakhas — Not End of Year",
+            plainDescription = "Two full-screen clips with end-of-year words appearing one by one. All text can be edited in the editor.",
+            aspectRatio = 9f / 16f,
+            beatMs = 500,
+            slots = listOf(
+                TemplateSlot(
+                    startMs = 0,
+                    durationMs = 9000,
+                    position = TemplateTilePosition.FULL,
+                    revealMs = 600,
+                    fadeOutAtEndMs = 500,
+                    zoomTo = 1.12f
+                ),
+                TemplateSlot(
+                    startMs = 9000,
+                    durationMs = 9000,
+                    position = TemplateTilePosition.FULL,
+                    revealMs = 600,
+                    zoomTo = 1.12f
+                )
+            ),
+            texts = listOf(
+                TemplateTextSpec(
+                    text = "NOT THE END OF THE YEAR",
+                    x = 0.5f,
+                    y = 0.08f,
+                    sizeScale = 0.7f,
+                    startMs = 0,
+                    endMs = 18000
+                ),
+                TemplateTextSpec(
+                    text = "THE END",
+                    x = 0.5f,
+                    y = 0.5f,
+                    sizeScale = 1.6f,
+                    startMs = 2000,
+                    endMs = 7000
+                ),
+                TemplateTextSpec(
+                    text = "365/365",
+                    x = 0.18f,
+                    y = 0.30f,
+                    sizeScale = 0.6f,
+                    startMs = 9000,
+                    endMs = 18000
+                ),
+                TemplateTextSpec(
+                    text = "WELCOME",
+                    x = 0.18f,
+                    y = 0.38f,
+                    sizeScale = 0.6f,
+                    startMs = 9500,
+                    endMs = 18000
+                ),
+                TemplateTextSpec(
+                    text = "2026 → 2027",
+                    x = 0.18f,
+                    y = 0.46f,
+                    sizeScale = 0.8f,
+                    startMs = 10000,
+                    endMs = 18000,
+                    colorArgb = 0xFFFFC94DL
+                ),
+                TemplateTextSpec(
+                    text = "A NEW BEGINNING",
+                    x = 0.18f,
+                    y = 0.54f,
+                    sizeScale = 0.55f,
+                    startMs = 10500,
+                    endMs = 18000
+                ),
+                TemplateTextSpec(
+                    text = "The end of\nhope\ndreams\npain\nlove\ntrust\nhappiness\nefforts\nexpectations\npatience\ninnocence\nfriendship\nloyalty\nfake smile\nwaiting\nregrets\nmy past\nmy old self",
+                    x = 0.82f,
+                    y = 0.45f,
+                    sizeScale = 0.38f,
+                    startMs = 3000,
+                    endMs = 18000
+                )
+            ),
+            totalDurationMs = 18000,
+            slotsNeededText = "Needs 2 clips or photos · 18 seconds · timing applied for you"
         )
     )
 
@@ -249,6 +405,25 @@ object TemplateEngine {
         val seconds = template.totalDurationMs / 1000f
         val label = if (seconds % 1f == 0f) seconds.toInt().toString() else seconds.toString()
         return "Needs ${template.slots.size} clips or photos · $label seconds · timing applied for you"
+    }
+
+    fun withSlideshowSettings(template: SlotTemplate, photoMs: Long, zoom: Boolean): SlotTemplate {
+        if (!template.id.startsWith("slideshow_")) return template
+        val effectivePhotoMs = photoMs.coerceIn(1000L, 6000L)
+        val total = template.slots.size * effectivePhotoMs
+        return template.copy(
+            slots = template.slots.mapIndexed { index, slot ->
+                slot.copy(
+                    startMs = index * effectivePhotoMs,
+                    durationMs = effectivePhotoMs,
+                    zoomTo = if (zoom) slot.zoomTo else 1f
+                )
+            },
+            texts = template.texts.map { spec ->
+                spec.copy(endMs = spec.endMs.coerceAtMost(total))
+            },
+            totalDurationMs = total
+        )
     }
 
     fun buildClips(
@@ -265,7 +440,7 @@ object TemplateEngine {
                 x = spec.x,
                 y = spec.y,
                 sizeScale = spec.sizeScale,
-                colorArgb = 0xFFFFFFFFL,
+                colorArgb = spec.colorArgb,
                 bgArgb = null,
                 shadowColorArgb = 0xFF000000L,
                 fontFamily = "sans",
@@ -365,19 +540,27 @@ object TemplateEngine {
             // Diagonal entry: tile slides in from top-left while the
             // wipe reveals it (mask shader ignores rotation, so the
             // diagonal motion comes from the transform track).
+            // Reveal keyframes always start at scale 1f; when the slot
+            // zooms, an end keyframe at slotDurationMs carries zoomTo.
+            val hasZoom = slot.zoomTo != 1f
             val revealKeyframes: List<Keyframe> = listOf(
                 Keyframe(id = template.id + "-slot-" + index + "-in-0", timeMs = 0, translateX = -0.08f, translateY = -0.08f, scale = 1f, rotationDeg = 0f, opacity = 1f),
                 Keyframe(id = template.id + "-slot-" + index + "-in-1", timeMs = slot.revealMs, translateX = 0f, translateY = 0f, scale = 1f, rotationDeg = 0f, opacity = 1f)
             )
             val fadeKeyframes: List<Keyframe> = if (slot.fadeOutAtEndMs > 0L) {
                 val fadeStartMs = (slotDurationMs - slot.fadeOutAtEndMs).coerceAtLeast(0L)
+                val fadeStartScale = if (hasZoom && slotDurationMs > 0L) {
+                    1f + (slot.zoomTo - 1f) * (fadeStartMs.toFloat() / slotDurationMs.toFloat())
+                } else {
+                    1f
+                }
                 listOf(
                     Keyframe(
                         id = template.id + "-slot-" + index + "-fade-0",
                         timeMs = fadeStartMs,
                         translateX = 0f,
                         translateY = 0f,
-                        scale = 1f,
+                        scale = fadeStartScale,
                         rotationDeg = 0f,
                         opacity = 1f
                     ),
@@ -386,15 +569,44 @@ object TemplateEngine {
                         timeMs = slotDurationMs,
                         translateX = 0f,
                         translateY = 0f,
-                        scale = 1f,
+                        // Merged with the zoom end: no duplicate time at slotDurationMs.
+                        scale = slot.zoomTo,
                         rotationDeg = 0f,
                         opacity = 0f
+                    )
+                )
+            } else if (hasZoom) {
+                listOf(
+                    Keyframe(
+                        id = template.id + "-slot-" + index + "-zoom-1",
+                        timeMs = slotDurationMs,
+                        translateX = 0f,
+                        translateY = 0f,
+                        scale = slot.zoomTo,
+                        rotationDeg = 0f,
+                        opacity = 1f
                     )
                 )
             } else {
                 emptyList()
             }
-            val keyframes: List<Keyframe> = (revealKeyframes + fadeKeyframes).sortedBy { it.timeMs }
+            val combinedKeyframes: List<Keyframe> = (revealKeyframes + fadeKeyframes).sortedBy { it.timeMs }
+            val keyframes: List<Keyframe> = if (hasZoom) {
+                // Merge any duplicate times (e.g. reveal ending exactly at the
+                // slot end): the later keyframe wins, so no duplicate times remain.
+                val merged = mutableListOf<Keyframe>()
+                for (keyframe in combinedKeyframes) {
+                    val existingIndex = merged.indexOfFirst { it.timeMs == keyframe.timeMs }
+                    if (existingIndex >= 0) {
+                        merged[existingIndex] = keyframe
+                    } else {
+                        merged.add(keyframe)
+                    }
+                }
+                merged.sortedBy { it.timeMs }
+            } else {
+                combinedKeyframes
+            }
 
             MediaClip(
                 id = template.id + "-slot-" + index,

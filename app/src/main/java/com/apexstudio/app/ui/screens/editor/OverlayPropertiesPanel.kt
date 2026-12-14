@@ -44,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.filter.HdrSmoothScan
 import com.apexstudio.app.domain.model.MaskShape
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.OverlayBlend
@@ -63,6 +64,10 @@ import java.util.Locale
  * - Track picker (OVL1..OVL9) moves the overlay between overlay tracks.
  * - Keyframes: add one at the playhead (captures the current
  *   position/scale/rotation/opacity), tap one to seek to it, delete one.
+ * - HDR Overlay: one-tap HDR Smooth Grade (OVERLAY blend) and
+ *   Before/After Scan (NORMAL blend + animated LINEAR scan mask).
+ *   Both ride the existing gpuFilterConfig / overlayBlend / opacity /
+ *   mask paths, so preview and export already render them.
  *
  * Every control is live. Mask shape reuses the existing [VideoMask]
  * system (same numbers the export shader consumes): Rect = full-size
@@ -89,6 +94,8 @@ fun OverlayPropertiesPanel(
     onShadow: (Float) -> Unit,
     onFlip: (flipH: Boolean, flipV: Boolean) -> Unit,
     onPhotoEdit: () -> Unit = {},
+    onHdrGradeOverlay: () -> Unit = {},
+    onBeforeAfterScan: () -> Unit = {},
     onManualCutout: (String, ManualCutoutSettings) -> Unit = { _, _ -> },
     onReplacePhoto: (String) -> Unit = {},
     onRotate: (Float) -> Unit = {},
@@ -184,6 +191,36 @@ fun OverlayPropertiesPanel(
                 .testTag("overlay-properties-panel-content"),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // HDR Overlay — one-tap grade presets, right after the
+            // header/clip name. The grade lands on this overlay layer;
+            // Blend / Opacity / Blend strength below (and in the next
+            // card) remain the live controls for it.
+            PropsCard {
+                PanelSectionLabel("HDR Overlay", topPadding = 0.dp)
+                Text(
+                    text = "Grade overlay layer par lagta hai — neeche Blend aur Opacity se control karo.",
+                    color = ApexPalette.TextPrimary.copy(alpha = 0.6f),
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    PanelChip(
+                        label = "HDR Smooth Grade",
+                        selected = clip.gpuFilterConfig.activeProfileId == HdrSmoothScan.ID &&
+                            clip.overlayBlend == OverlayBlend.OVERLAY,
+                        onClick = onHdrGradeOverlay
+                    )
+                    PanelChip(
+                        label = "Before / After Scan",
+                        selected = clip.mask?.presetId == "before_after_scan",
+                        onClick = onBeforeAfterScan
+                    )
+                }
+            }
+
             // Transform and source trim.
             PropsCard {
                 PanelSectionLabel("Transform & trim", topPadding = 0.dp)

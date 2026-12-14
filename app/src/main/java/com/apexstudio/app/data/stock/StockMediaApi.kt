@@ -55,7 +55,7 @@ object StockMediaApi {
             downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/7/78/Frosty_Raftsundet_landscape_with_Trolltindan_in_morning%2C_2012_October.JPG",
             isVideo = false,
             creator = "Ximonic (Simo Räsänen)",
-            license = "CC BY-SA 3.0",
+            license = "CC BY-SA 4.0",
             source = "Wikimedia Commons"
         ),
         StockItem(
@@ -150,6 +150,54 @@ object StockMediaApi {
         )
     )
 
+    /**
+     * Wikimedia Commons serves a JPG poster-frame for a video file at:
+     *   upload.wikimedia.org/wikipedia/commons/a/ab/File.webm
+     *     -> thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/File.webm/400px-File.webm.jpg
+     * The raw .webm/.mp4/.ogv URL itself is NOT a displayable thumbnail,
+     * which is why video tiles rendered blank. Non-Wikimedia URLs cannot
+     * be rewritten this way, so they are returned unchanged.
+     */
+    fun deriveVideoThumbUrl(url: String): String {
+        val clean = url.trim().substringBefore('?').substringBefore('#')
+        if (clean.isBlank()) return url
+
+        val parsed = try {
+            URL(clean)
+        } catch (_: Exception) {
+            return url
+        }
+        val host = parsed.host.lowercase()
+        val path = parsed.path.orEmpty()
+        if (host != "upload.wikimedia.org" && host != "thumb.wikimedia.org") return url
+
+        val marker = "/wikipedia/commons/"
+        val markerIndex = path.indexOf(marker)
+        if (markerIndex < 0) return url
+
+        // Already a thumb URL: just strip the query/fragment.
+        if (host == "thumb.wikimedia.org") return clean
+
+        val rest = path.substring(markerIndex + marker.length).trim('/')
+        val segments = rest.split('/').filter { it.isNotBlank() }
+        // Expected shape: <hash1>/<hash2>/<filename>
+        if (segments.size < 2) return url
+        val fileName = segments.last()
+        val lowerName = fileName.lowercase()
+        if (!lowerName.endsWith(".webm") &&
+            !lowerName.endsWith(".mp4") &&
+            !lowerName.endsWith(".ogv")
+        ) {
+            return url
+        }
+        return "https://thumb.wikimedia.org/wikipedia/commons/thumb/$rest/400px-$fileName.jpg"
+    }
+
+    private fun isVideoFileUrl(url: String): Boolean {
+        val lower = url.trim().substringBefore('?').substringBefore('#').lowercase()
+        return lower.endsWith(".webm") || lower.endsWith(".mp4") || lower.endsWith(".ogv")
+    }
+
     fun imageSearchUrl(query: String, page: Int = 1): String {
         val effectiveQuery = query.ifBlank { "nature" }
         val encoded = URLEncoder.encode(effectiveQuery, "UTF-8")
@@ -222,7 +270,16 @@ object StockMediaApi {
                 continue
             }
 
-            val thumbUrl = info.optString("thumburl").trim().ifBlank { url }
+            // Never use the video file itself as the thumbnail: AsyncImage
+            // cannot render .webm/.mp4/.ogv as a poster frame. Prefer a
+            // real thumburl; otherwise derive Wikimedia's thumb URL.
+            val apiThumb = info.optString("thumburl").trim()
+            val derived = deriveVideoThumbUrl(url)
+            val thumbUrl = when {
+                apiThumb.isNotBlank() && !isVideoFileUrl(apiThumb) -> apiThumb
+                !isVideoFileUrl(derived) -> derived
+                else -> ""
+            }
             val id = page.optString("pageid").trim()
                 .ifBlank { key }
             val title = page.optString("title").trim().ifBlank { "Untitled" }

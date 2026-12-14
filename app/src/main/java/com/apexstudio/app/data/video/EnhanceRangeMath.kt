@@ -1,5 +1,23 @@
 package com.apexstudio.app.data.video
 
+enum class EnhanceRangeMode { TRIM, FULL }
+
+/**
+ * User choices for enhancement. Every field changes real processing:
+ * [rangeMode] picks the kept trim vs the full source, [fpsCap] caps the
+ * output/kept frame rate, [output4k] widens the ESPCN process box (and the
+ * output/bitrate caps) toward 4K instead of HD.
+ */
+data class EnhanceOptions(
+    val rangeMode: EnhanceRangeMode = EnhanceRangeMode.TRIM,
+    val fpsCap: Int = 30,
+    val output4k: Boolean = false
+) {
+    fun normalized(): EnhanceOptions = copy(
+        fpsCap = if (fpsCap == 60) 60 else 30
+    )
+}
+
 object EnhanceRangeMath {
 
     data class Range(val startMs: Long, val endMs: Long) {
@@ -36,6 +54,36 @@ object EnhanceRangeMath {
         }
 
         return Range(startMs, endMs)
+    }
+
+    /** FULL ignores the trim (0..source, capped at [maxMs]); TRIM is [effectiveRange]. */
+    fun chosenRange(
+        sourceDurationMs: Long,
+        trimStartMs: Long,
+        trimEndMs: Long,
+        options: EnhanceOptions = EnhanceOptions(),
+        maxMs: Long = 300_000L
+    ): Range {
+        if (sourceDurationMs <= 0L) return Range(0L, 0L)
+        return if (options.normalized().rangeMode == EnhanceRangeMode.FULL) {
+            val endMs = if (maxMs > 0L) minOf(sourceDurationMs, maxMs) else sourceDurationMs
+            Range(0L, endMs.coerceAtLeast(1L).coerceAtMost(sourceDurationMs))
+        } else {
+            effectiveRange(sourceDurationMs, trimStartMs, trimEndMs, maxMs)
+        }
+    }
+
+    /**
+     * Estimated seconds remaining from elapsed time and fractional progress.
+     * Null when progress is 0 (or done) or no time has elapsed yet — there is
+     * not enough signal for an honest ETA.
+     */
+    fun etaSeconds(elapsedMs: Long, progress01: Float): Long? {
+        if (elapsedMs <= 0L || progress01 <= 0f || progress01 >= 1f) return null
+        val totalMs = elapsedMs.toDouble() / progress01.toDouble()
+        val remainingMs = totalMs - elapsedMs.toDouble()
+        if (remainingMs <= 0.0) return 0L
+        return (remainingMs / 1000.0).let { kotlin.math.ceil(it).toLong() }
     }
 
     fun outputFps(sourceFps: Int, maxFps: Int = 30): Int {
@@ -103,6 +151,56 @@ object EnhanceRangeMath {
         } else {
             sentences.joinToString(" ")
         }
+    }
+
+    /** Plan note for an explicit [EnhanceOptions] choice: range, fps cap, and HD/4K output. */
+    fun plainPlanNote(
+        sourceDurationMs: Long,
+        trimStartMs: Long,
+        trimEndMs: Long,
+        sourceFps: Int,
+        options: EnhanceOptions
+    ): String {
+        if (sourceDurationMs <= 0L) return "Ready to enhance."
+        val opts = options.normalized()
+        val range = chosenRange(sourceDurationMs, trimStartMs, trimEndMs, opts)
+        val sentences = mutableListOf<String>()
+
+        if (opts.rangeMode == EnhanceRangeMode.FULL) {
+            sentences.add(
+                "The full video will be enhanced " +
+                    "(${formatDurationMs(range.startMs)} to ${formatDurationMs(range.endMs)})."
+            )
+        } else if (range.startMs > 0L || range.endMs < sourceDurationMs) {
+            sentences.add(
+                "Only the kept part will be enhanced " +
+                    "(${formatDurationMs(range.startMs)} to ${formatDurationMs(range.endMs)})."
+            )
+        }
+
+        if (range.durationMs >= 300_000L && (opts.rangeMode == EnhanceRangeMode.FULL ||
+                trimEndMs - trimStartMs > 300_000L || sourceDurationMs > 300_000L)) {
+            // Capped by chosenRange at 5 minutes when the chosen span was longer.
+            val chosenSpan = if (opts.rangeMode == EnhanceRangeMode.FULL) sourceDurationMs
+                else (trimEndMs - trimStartMs).coerceAtLeast(0L)
+            if (chosenSpan > 300_000L) {
+                sentences.add(
+                    "Only the first 5 minutes will be enhanced " +
+                        "(${formatDurationMs(range.startMs)} to ${formatDurationMs(range.endMs)})."
+                )
+            }
+        }
+
+        sentences.add(
+            if (sourceFps > opts.fpsCap) "It will be processed at ${opts.fpsCap} fps."
+            else "It will be processed at up to ${opts.fpsCap} fps."
+        )
+        sentences.add(
+            if (opts.output4k) "Output will be 4K."
+            else "Output will be HD."
+        )
+
+        return sentences.joinToString(" ")
     }
 
     private fun formatDurationMs(durationMs: Long): String {

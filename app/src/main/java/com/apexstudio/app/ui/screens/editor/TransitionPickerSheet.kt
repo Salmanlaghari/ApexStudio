@@ -536,6 +536,25 @@ fun TransitionPickerSheet(
     }
 }
 
+/** Centre/corners (+ quarter points) sample: true iff every sampled pixel is (near-)black or transparent. */
+private fun isAllBlackPreviewFrame(bitmap: android.graphics.Bitmap): Boolean {
+    if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return true
+    val w = bitmap.width
+    val h = bitmap.height
+    val xs = intArrayOf(w / 2, 0, w - 1, 0, w - 1, w / 4, (3 * w) / 4, w / 4, (3 * w) / 4)
+    val ys = intArrayOf(h / 2, 0, 0, h - 1, h - 1, h / 4, h / 4, (3 * h) / 4, (3 * h) / 4)
+    for (i in xs.indices) {
+        val p = runCatching { bitmap.getPixel(xs[i].coerceIn(0, w - 1), ys[i].coerceIn(0, h - 1)) }
+            .getOrElse { return true }
+        val a = (p ushr 24) and 0xFF
+        val r = (p shr 16) and 0xFF
+        val g = (p shr 8) and 0xFF
+        val b = p and 0xFF
+        if (a != 0 && (r > 16 || g > 16 || b > 16)) return false
+    }
+    return true
+}
+
 @Composable
 private fun PickerTransitionPreview(
     fromClip: MediaClip?,
@@ -562,6 +581,9 @@ private fun PickerTransitionPreview(
     // Keyed ONLY by sample: switching transition type must not reload or
     // release the still preview while its last frame is on screen
     // (recycled-bitmap crash / black preview, 13 Dec 2026).
+    // NOTE: currentFrame is deliberately NOT cleared here — the loading
+    // state keeps drawing the last good (non-black) frame until a valid
+    // replacement exists, instead of flashing/blacking out.
     LaunchedEffect(sample) {
         stillPreview = null
         framesFailed = false
@@ -569,6 +591,9 @@ private fun PickerTransitionPreview(
             val loaded = com.apexstudio.app.data.export.loadTransitionStillPreview(
                 context.applicationContext, sample
             )
+            // loadTransitionStillPreview now refuses all-black source frames,
+            // so a non-null preview can still only be trusted after the
+            // per-frame black check below; a null load is a labelled failure.
             if (loaded != null) stillPreview = loaded else framesFailed = true
         }
     }
@@ -595,8 +620,23 @@ private fun PickerTransitionPreview(
         if (preview != null && index != null) {
             val rendered = withContext(Dispatchers.Default) { preview.frameAt(index, progress) }
             // Keep the last good frame until a valid new one exists —
-            // never clear to black on a type switch.
-            if (!rendered.isRecycled) currentFrame = rendered
+            // never clear to black on a type switch, and never install an
+            // all-black frame. Sole exception: fade/dip-to-black (type 5)
+            // at its midpoint, where black is the transition's actual
+            // output (alpha is still opaque) rather than a decode failure.
+            val intentionalBlack = index == 5 && progress in 0.35f..0.65f
+            if (!rendered.isRecycled && (intentionalBlack || !isAllBlackPreviewFrame(rendered))) {
+                currentFrame = rendered
+            } else if (!intentionalBlack) {
+                // An all-black render means the decoded sources were bad;
+                // treat exactly like a load failure (labelled sample), and
+                // keep the previous good frame on screen if there is one.
+                if (currentFrame == null || currentFrame?.isRecycled == true ||
+                    isAllBlackPreviewFrame(currentFrame!!)
+                ) {
+                    framesFailed = true
+                }
+            }
         }
     }
     Column(modifier) {
@@ -614,7 +654,10 @@ private fun PickerTransitionPreview(
                     Text("No transition · straight cut", color = ApexPalette.TextPrimary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
                 }
                 builtinIndex != null -> {
-                    val frame = currentFrame?.takeIf { !it.isRecycled }
+                    val intentionalBlack = builtinIndex == 5 && progress in 0.35f..0.65f
+                    val frame = currentFrame?.takeIf {
+                        !it.isRecycled && (intentionalBlack || !isAllBlackPreviewFrame(it))
+                    }
                     when {
                         frame != null -> {
                             androidx.compose.foundation.Image(
@@ -625,11 +668,19 @@ private fun PickerTransitionPreview(
                             )
                             TransitionPreviewLabels(progress)
                         }
-                        framesFailed -> {
+                        // All-black currentFrame (or a failed load) -> labelled
+                        // illustrative fallback, NEVER a black box.
+                        framesFailed || (currentFrame != null && !intentionalBlack &&
+                            (currentFrame!!.isRecycled || isAllBlackPreviewFrame(currentFrame!!))) -> {
                             IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
                             Text("Couldn't load these clips — showing a sample instead", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
                         }
                         else -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .65f)), contentAlignment = Alignment.Center) {
+                            // Only reached with no frame ever loaded (currentFrame
+                            // == null and not failed): the translucent scrim over
+                            // the panel bg + spinner, with no bitmap drawn.
+                            // Once a good frame exists it is kept above instead
+                            // of falling through to this loading state.
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 CircularProgressIndicator(Modifier.size(22.dp), color = ApexPalette.NeonCyan, strokeWidth = 2.dp)
                                 Text("Loading preview…", color = ApexPalette.TextPrimary, fontSize = 10.sp)

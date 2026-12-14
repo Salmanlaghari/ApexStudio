@@ -31,6 +31,28 @@ class AeScriptPresetsTest {
     }
 
     @Test
+    fun `preset count is 18 including six new presets with expected labels`() {
+        assertEquals(18, AeScriptPreset.entries.size)
+        assertEquals("Ken Burns", AeScriptPreset.KEN_BURNS.label)
+        assertEquals("Slideshow Zoom", AeScriptPreset.SLIDESHOW_ZOOM.label)
+        assertEquals("Title Reveal", AeScriptPreset.TITLE_REVEAL.label)
+        assertEquals("Glitch Shake", AeScriptPreset.GLITCH_SHAKE.label)
+        assertEquals("Heartbeat Zoom", AeScriptPreset.HEARTBEAT_ZOOM.label)
+        assertEquals("Slow Push", AeScriptPreset.SLOW_PUSH.label)
+        listOf(
+            AeScriptPreset.KEN_BURNS,
+            AeScriptPreset.SLIDESHOW_ZOOM,
+            AeScriptPreset.TITLE_REVEAL,
+            AeScriptPreset.GLITCH_SHAKE,
+            AeScriptPreset.HEARTBEAT_ZOOM,
+            AeScriptPreset.SLOW_PUSH
+        ).forEach { preset ->
+            assertTrue("${preset.name} description blank", preset.description.isNotBlank())
+            assertTrue("${preset.name} expression blank", preset.expression.isNotBlank())
+        }
+    }
+
+    @Test
     fun `wiggle preset has expected values`() {
         assertEquals("Wiggle", AeScriptPreset.WIGGLE.label)
         assertEquals("Natural shake", AeScriptPreset.WIGGLE.description)
@@ -129,10 +151,30 @@ class AeScriptPresetsTest {
     }
 
     @Test
+    fun `presetFor maps kenBurns and slideshow to KEN_BURNS`() {
+        assertEquals(
+            AeScriptPreset.KEN_BURNS,
+            AeScriptParser.presetFor("kenBurns effect with Math.sin(time)")
+        )
+        assertEquals(
+            AeScriptPreset.KEN_BURNS,
+            AeScriptParser.presetFor("slideshow zoom")
+        )
+        assertEquals(
+            AeScriptPreset.KEN_BURNS,
+            AeScriptParser.presetFor("KENBURNS")
+        )
+    }
+
+    @Test
     fun `presetFor maps Math sin to FLOAT`() {
         assertEquals(
             AeScriptPreset.FLOAT,
             AeScriptParser.presetFor("Math.sin(time * 2) * 20")
+        )
+        assertEquals(
+            AeScriptPreset.FLOAT,
+            AeScriptParser.presetFor("Math.sin(time)")
         )
     }
 

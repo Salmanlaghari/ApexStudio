@@ -1,6 +1,8 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.apexstudio.app.data.video.EnhanceOptions
+import com.apexstudio.app.data.video.EnhanceRangeMath
 import com.apexstudio.app.data.video.VideoUpscaleEngine
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
@@ -20,7 +22,9 @@ data class VideoUpscaleUiState(
     val processing: Boolean = false,
     val progress01: Float = 0f,
     val message: String = "",
-    val outputUri: String? = null
+    val outputUri: String? = null,
+    /** Estimated seconds remaining, or null until progress gives an honest ETA. */
+    val etaSec: Long? = null
 )
 
 /** Full-snapshot commit rule: selection, project, and every clip field must still match. */
@@ -36,13 +40,16 @@ internal fun videoUpscaleCanCommit(
 /**
  * Start offline learned x3 upscaling of the exact selected V1 VIDEO snapshot. The processed
  * file replaces that clip's media URI, so preview and export consume the same rendered pixels.
- * Trim values are intentionally left untouched; the engine renders the whole source and preserves
- * its timestamp duration, original audio and source frame presentation timestamps.
+ * Trim values are intentions left untouched; the engine renders the chosen range
+ * ([options]: kept trim part or full video, capped at 5 minutes) at the chosen
+ * fps cap and HD/4K output box, preserving original audio and timestamps.
  */
 fun EditorViewModel.applyExistingVideoUpscale(
     projectId: String,
-    expectedClip: MediaClip
+    expectedClip: MediaClip,
+    options: EnhanceOptions = EnhanceOptions()
 ) {
+    val opts = options.normalized()
     val context = context?.applicationContext ?: run {
             _videoUpscaleUi.value = VideoUpscaleUiState(message = "The editor is not ready. Try again.")
         return
@@ -59,12 +66,12 @@ fun EditorViewModel.applyExistingVideoUpscale(
             _videoUpscaleUi.value = VideoUpscaleUiState(message = "This video cannot be opened. Choose another video.")
             return
         }
-        // No dead end for long sources: only the kept trim range is
-        // enhanced (capped at the first 5 minutes of it), and faster
-        // than 30 fps sources are processed at 30 fps.
-        val enhanceRange = com.apexstudio.app.data.video.EnhanceRangeMath.effectiveRange(
+        // No dead end for long sources: the chosen range (kept trim part, or
+        // the full video when FULL is picked) is enhanced, capped at the
+        // first 5 minutes of that range.
+        val enhanceRange = EnhanceRangeMath.chosenRange(
             expectedClip.durationMs, expectedClip.trimStartMs, expectedClip.trimEndMs,
-            VideoUpscaleEngine.MAX_DURATION_MS
+            opts, VideoUpscaleEngine.MAX_DURATION_MS
         )
         videoUpscaleJob?.cancel()
         val outputDir = context.getExternalFilesDir("video_upscale") ?: File(context.filesDir, "video_upscale")
@@ -73,6 +80,7 @@ fun EditorViewModel.applyExistingVideoUpscale(
         request = viewModelScope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             var rendered: File? = null
             var committed = false
+            val startedAtMs = android.os.SystemClock.elapsedRealtime()
             publishVideoUpscale(request) { VideoUpscaleUiState(processing = true, message = "Preparing your video…") }
             try {
                 rendered = VideoUpscaleEngine.process(
@@ -80,8 +88,15 @@ fun EditorViewModel.applyExistingVideoUpscale(
                     sourceUri = expectedClip.uri,
                     outputFile = output,
                     onProgress = { progress ->
+                        val clamped = progress.coerceIn(0f, 1f)
+                        val elapsedMs = android.os.SystemClock.elapsedRealtime() - startedAtMs
+                        val etaSec = EnhanceRangeMath.etaSeconds(elapsedMs, clamped)
                         publishVideoUpscale(request) {
-                            it.copy(progress01 = progress.coerceIn(0f, 1f), message = "Enhancing video…")
+                            it.copy(
+                                progress01 = clamped,
+                                etaSec = etaSec,
+                                message = videoUpscaleProgressMessage(clamped, etaSec)
+                            )
                         }
                     },
                     rangeStartMs = enhanceRange.startMs,
@@ -94,7 +109,8 @@ fun EditorViewModel.applyExistingVideoUpscale(
                             videoUpscaleJob === request && request.isActive &&
                                 videoUpscaleCanCommit(projectId, expectedClip, projectNow?.id, latest.selectedClipId, clipNow)
                         }
-                    }
+                    },
+                    options = opts
                 )
                 withContext(Dispatchers.Main.immediate) {
                     synchronized(this@applyExistingVideoUpscale) {
@@ -119,7 +135,8 @@ fun EditorViewModel.applyExistingVideoUpscale(
                         _videoUpscaleUi.value = VideoUpscaleUiState(
                             progress01 = 1f,
                             message = "Enhanced video ready.",
-                            outputUri = rendered!!.toURI().toString()
+                            outputUri = rendered!!.toURI().toString(),
+                            etaSec = null
                         )
                     }
                 }
@@ -164,6 +181,21 @@ fun EditorViewModel.applyExistingVideoUpscale(
         _videoUpscaleUi.value = VideoUpscaleUiState(processing = true, message = "Starting enhancement…")
         request.start()
     }
+}
+
+/** "Enhancing video… 42%" plus " • about 1m 05s left" when an ETA is available. */
+internal fun videoUpscaleProgressMessage(progress01: Float, etaSec: Long?): String {
+    val percent = (progress01.coerceIn(0f, 1f) * 100f).toInt()
+    val base = "Enhancing video… $percent%"
+    if (etaSec == null) return base
+    val etaText = if (etaSec >= 60L) {
+        val minutes = etaSec / 60L
+        val seconds = etaSec % 60L
+        if (seconds == 0L) "about ${minutes}m left" else "about ${minutes}m ${seconds}s left"
+    } else {
+        "about ${etaSec}s left"
+    }
+    return "$base • $etaText"
 }
 
 /** Cancel the active request; incomplete/stale output files are removed before returning. */

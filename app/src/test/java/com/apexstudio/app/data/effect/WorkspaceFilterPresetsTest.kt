@@ -11,17 +11,31 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkspaceFilterPresetsTest {
-    @Test fun `catalog preserves twelve looks and adds one hundred one distinct supported recipes`() {
+    @Test fun `catalog preserves twelve looks and adds one hundred eleven distinct supported recipes`() {
         val original = listOf("soft_warm", "cool", "faded", "amber", "rose", "mint", "teal_orange",
             "crisp", "matte", "bw_contrast", "sepia", "lavender").map { "filter_$it" }.toSet()
-        assertEquals(101, WorkspaceFilterPresetAdditions.entries.size)
-        assertEquals(101, WorkspaceFilterPresetAdditions.entries.map { it.parameters }.distinct().size)
-        assertEquals(113, WorkspaceFilterPresets.all.size)
-        assertEquals(113, WorkspaceFilterPresets.all.map { it.id }.distinct().size)
+        assertEquals(111, WorkspaceFilterPresetAdditions.entries.size)
+        assertEquals(111, WorkspaceFilterPresetAdditions.entries.map { it.parameters }.distinct().size)
+        assertEquals(123, WorkspaceFilterPresets.all.size)
+        assertEquals(123, WorkspaceFilterPresets.all.map { it.id }.distinct().size)
         assertEquals(original, WorkspaceFilterPresets.all.map { it.id }.filter { it !in WorkspaceFilterPresetAdditions.ids }.toSet())
         assertTrue(WorkspaceFilterPresets.all.all {
             it.id in WorkspaceEffectPresets.all && it.id in WorkspaceEffectPresets.filterIds && it.description.isNotBlank()
         })
+    }
+
+    @Test fun `AE look recipes are present in AE Look group`() {
+        val aeIds = listOf(
+            "filter_ae_cinematic_teal", "filter_ae_blockbuster", "filter_ae_music_video",
+            "filter_ae_glow_portrait", "filter_ae_neon_title", "filter_ae_film_noir",
+            "filter_ae_golden_title", "filter_ae_cold_open", "filter_ae_vivid_pop", "filter_ae_soft_matte"
+        )
+        aeIds.forEach { id ->
+            val preset = WorkspaceFilterPresetAdditions.entries.firstOrNull { it.preset.id == id }
+            assertTrue("Missing $id", preset != null)
+            assertEquals("AE Look", preset!!.group)
+        }
+        assertEquals(10, WorkspaceFilterPresetAdditions.entries.count { it.group == "AE Look" })
     }
 
     @Test fun `old four argument effects retain neutral customization while custom controls validate`() {

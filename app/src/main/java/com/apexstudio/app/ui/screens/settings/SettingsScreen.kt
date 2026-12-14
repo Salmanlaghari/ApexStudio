@@ -319,6 +319,34 @@ fun SettingsScreen(
                         }
                     }
                 )
+                Spacer(Modifier.height(14.dp))
+
+                VideoChoiceRow(
+                    title = "Slideshow photo time",
+                    subtitle = "How long each photo stays on screen in slideshow templates.",
+                    options = listOf("1s", "2s", "3s", "5s"),
+                    selected = "${videoPrefs.slideshowPhotoSec}s",
+                    testTagPrefix = "settings-slideshow-photo-time",
+                    onSelect = { choice ->
+                        scope.launch {
+                            SettingsPreferences.setSlideshowPhotoSec(
+                                context,
+                                choice.removeSuffix("s").toInt()
+                            )
+                        }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoToggleRow(
+                    title = "Slideshow zoom",
+                    subtitle = "Slowly zoom in on each photo in slideshow templates.",
+                    checked = videoPrefs.slideshowZoom,
+                    testTag = "settings-slideshow-zoom",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setSlideshowZoom(context, enabled) }
+                    }
+                )
             }
         }
 
@@ -445,7 +473,7 @@ private fun ThemeDialog(
                         ) {
                             Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(option.palette.primary))
                             Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(option.palette.secondary))
-                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(option.palette.bgElevated))
+                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(option.palette.bgElevated))
                         }
                         Spacer(Modifier.width(12.dp))
                         Text(
@@ -471,7 +499,7 @@ private fun EmailFallbackDialog(
         onDismissRequest = onDismiss,
         title = { Text("No email app available") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("We couldn't open an email composer. You can still contact us about: ${topic.title.lowercase()}.")
                 Text(SUPPORT_EMAIL, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                 Text("Subject: ${topic.subject}", style = MaterialTheme.typography.bodySmall)

@@ -91,7 +91,7 @@ class WorkspaceEffectGlEffectTest {
 
     @Test
     fun originalKindsStayStableAndAllAddedLooksAndVfxHaveShaderBranches() {
-        assertEquals(101, WorkspaceFilterPresetAdditions.entries.size)
+        assertEquals(111, WorkspaceFilterPresetAdditions.entries.size)
         assertTrue(WorkspaceEffectPresets.all.size >= 101)
         assertTrue(WorkspaceFilterPresetAdditions.entries.filter { it.preset.id != "filter_lakha_4k_hdr" }.all { entry ->
             entry.preset.id in WorkspaceEffectPresets.all && entry.preset.id in WorkspaceEffectPresets.filterIds &&

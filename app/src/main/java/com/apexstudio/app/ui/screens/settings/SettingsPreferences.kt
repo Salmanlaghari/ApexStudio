@@ -46,7 +46,9 @@ data class VideoSettingsPrefs(
     val ultraHdrDefault: Boolean = false,
     val showFrameStepButtons: Boolean = true,
     val autosaveEnabled: Boolean = true,
-    val autosaveIntervalSec: Int = 30
+    val autosaveIntervalSec: Int = 30,
+    val slideshowPhotoSec: Int = 2,
+    val slideshowZoom: Boolean = true
 )
 
 /** Small persistent settings independent of the project store. */
@@ -62,6 +64,8 @@ object SettingsPreferences {
     private val showFrameStepButtonsKey = booleanPreferencesKey("video_show_frame_step_buttons")
     private val autosaveEnabledKey = booleanPreferencesKey("video_autosave_enabled")
     private val autosaveIntervalSecKey = intPreferencesKey("video_autosave_interval_sec")
+    private val slideshowPhotoSecKey = intPreferencesKey("video_slideshow_photo_sec")
+    private val slideshowZoomKey = booleanPreferencesKey("video_slideshow_zoom")
     private val timelinePaneHeightKey = floatPreferencesKey("editor_timeline_pane_height_dp")
     private val showTransformBoxKey = booleanPreferencesKey("editor_show_transform_box")
 
@@ -153,7 +157,11 @@ object SettingsPreferences {
                     autosaveEnabled = preferences[autosaveEnabledKey]
                         ?: defaults.autosaveEnabled,
                     autosaveIntervalSec = preferences[autosaveIntervalSecKey]
-                        ?: defaults.autosaveIntervalSec
+                        ?: defaults.autosaveIntervalSec,
+                    slideshowPhotoSec = preferences[slideshowPhotoSecKey]
+                        ?: defaults.slideshowPhotoSec,
+                    slideshowZoom = preferences[slideshowZoomKey]
+                        ?: defaults.slideshowZoom
                 )
             )
         }
@@ -245,6 +253,21 @@ object SettingsPreferences {
         }
     }
 
+    suspend fun setSlideshowPhotoSec(context: Context, sec: Int) {
+        val normalized = normalizeVideoSettings(
+            VideoSettingsPrefs(slideshowPhotoSec = sec)
+        ).slideshowPhotoSec
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[slideshowPhotoSecKey] = normalized
+        }
+    }
+
+    suspend fun setSlideshowZoom(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[slideshowZoomKey] = enabled
+        }
+    }
+
     /**
      * Clamp stored/legacy values to the choices the Settings UI offers,
      * so a stale or hand-edited value can never seed an export or an
@@ -259,13 +282,16 @@ object SettingsPreferences {
             previewQuality = prefs.previewQuality
                 .takeIf { it in VIDEO_PREVIEW_QUALITIES } ?: "Auto",
             autosaveIntervalSec = prefs.autosaveIntervalSec
-                .takeIf { it in VIDEO_AUTOSAVE_INTERVALS_SEC } ?: 30
+                .takeIf { it in VIDEO_AUTOSAVE_INTERVALS_SEC } ?: 30,
+            slideshowPhotoSec = prefs.slideshowPhotoSec
+                .takeIf { it in VIDEO_SLIDESHOW_PHOTO_SEC } ?: 2
         )
 
     private val VIDEO_EXPORT_RESOLUTIONS = setOf("720P", "1080P", "1440P", "4K")
     private val VIDEO_EXPORT_FPS = setOf(24, 30, 60)
     private val VIDEO_PREVIEW_QUALITIES = setOf("Auto", "High", "Balanced")
     private val VIDEO_AUTOSAVE_INTERVALS_SEC = setOf(15, 30, 60)
+    private val VIDEO_SLIDESHOW_PHOTO_SEC = setOf(1, 2, 3, 5)
 
     private val LOCAL_AVATAR_IDS = setOf("violet", "cyan", "amber")
 }

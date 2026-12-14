@@ -529,6 +529,27 @@ fun HomeScreen(
             HomeToolAction.IMPORT_PROJECT -> showImportChooser = true
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
+                if (entryWorkspace == "stock") {
+                    // Prince bug fix: Free Stock must open the library
+                    // directly — no Gallery / project pick first. Start a
+                    // fresh empty project and land in the stock library;
+                    // downloaded items import straight into the editor.
+                    val stockProject = repo.createProject(
+                        name = "Free Stock",
+                        clips = emptyList(),
+                        videoAspectRatio = 9f / 16f
+                    )
+                    scope.launch {
+                        try {
+                            projectRepo.saveProject(stockProject)
+                            onOpenEditorTool(stockProject.id, "stock")
+                        } catch (error: CorruptProjectStoreException) {
+                            projectStoreError = error.message
+                                ?: "Saved projects could not be updated; existing data was preserved."
+                        }
+                    }
+                    return
+                }
                 pendingEntryWorkspace = entryWorkspace
                 openEditorFor(ClipType.VIDEO)
             }

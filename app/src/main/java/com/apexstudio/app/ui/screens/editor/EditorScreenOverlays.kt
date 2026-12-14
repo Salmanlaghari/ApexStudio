@@ -1550,6 +1550,11 @@ fun OverlayPropertiesPanelOverlay(
                 onPhotoEdit = {
                     vm.openPhotoEditPanel(com.apexstudio.app.presentation.state.PhotoEditTab.CROP)
                 },
+                onManualCutout = { uri, settings ->
+                    vm.applyManualCutout(selectedClip.id, uri, settings)
+                },
+                onReplacePhoto = { uri -> vm.replaceOverlayPhoto(selectedClip.id, uri) },
+                onRotate = { deg -> vm.setOverlayRotation(selectedClip.id, deg) },
                 onVolume = { vm.setOverlayVolume(selectedClip.id, it) },
                 onTrack = { layer -> vm.moveClipToVideoLayer(selectedClip.id, layer) },
                 onAddKeyframe = {

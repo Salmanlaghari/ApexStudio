@@ -332,3 +332,34 @@ object MediaClipPipScale {
     const val MIN: Float = 0.05f
     const val MAX: Float = 0.9f
 }
+
+// ---- Manual background replace (brush cutout) ----
+
+/** Confirm: uri becomes baked cutout PNG; settings keep original+strokes. */
+fun EditorViewModel.applyManualCutout(
+    clipId: String,
+    cutoutUri: String,
+    settings: com.apexstudio.app.domain.model.ManualCutoutSettings
+) {
+    if (cutoutUri.isBlank()) return
+    pushUndo()
+    updateClip(clipId) { clip ->
+        clip.copy(
+            uri = cutoutUri,
+            manualCutout = com.apexstudio.app.domain.model.ManualCutoutMath.sanitized(settings)
+        )
+    }
+}
+
+/** Replace overlay photo; clears previous cutout (new photo, fresh start). */
+fun EditorViewModel.replaceOverlayPhoto(clipId: String, newUri: String) {
+    if (newUri.isBlank()) return
+    pushUndo()
+    updateClip(clipId) { it.copy(uri = newUri, manualCutout = null) }
+}
+
+fun EditorViewModel.setOverlayRotation(clipId: String, rotationDeg: Float) {
+    updateOverlayProperties(clipId) {
+        it.copy(pipRotationDeg = rotationDeg.finiteOr(it.pipRotationDeg.finiteOr(0f)) % 360f)
+    }
+}

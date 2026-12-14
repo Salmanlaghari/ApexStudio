@@ -435,7 +435,11 @@ data class MediaClip(
     // solid background (preview overlay + export GL, same maths).
     val sliceReveal: SliceRevealSettings = SliceRevealSettings(),
     // Splice/blend strength for overlay clips, 0..1 (1 = full blend).
-    val overlayBlendStrength: Float = 1f
+    val overlayBlendStrength: Float = 1f,
+    // Manual background replace (Picsart-style brush cutout) for photo
+    // overlays. Null = untouched. When set, uri is the baked cutout PNG
+    // and manualCutout.originalUri + strokes allow re-editing.
+    val manualCutout: ManualCutoutSettings? = null
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze

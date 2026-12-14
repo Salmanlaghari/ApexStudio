@@ -67,8 +67,24 @@ object VideoUpscaleEngine {
     }
 
     data class SourceInfo(val width: Int, val height: Int, val durationMs: Long, val rotation: Int, val frameRate: Int, val durationUs: Long = durationMs * 1000L, val sourceDurationMs: Long = durationMs) {
-        val outputWidth: Int get() = (if (rotation == 90 || rotation == 270) height else width) * SCALE
-        val outputHeight: Int get() = (if (rotation == 90 || rotation == 270) width else height) * SCALE
+        // Oriented source dims, then fit inside the ESPCN box (640x360
+        // landscape / 360x640 portrait) so big phone videos (1080x1920)
+        // enhance instead of being rejected.
+        val orientedWidth: Int get() = if (rotation == 90 || rotation == 270) height else width
+        val orientedHeight: Int get() = if (rotation == 90 || rotation == 270) width else height
+        val processWidth: Int get() = fitEven(orientedWidth, orientedHeight).first
+        val processHeight: Int get() = fitEven(orientedWidth, orientedHeight).second
+        val outputWidth: Int get() = processWidth * SCALE
+        val outputHeight: Int get() = processHeight * SCALE
+        companion object {
+            fun fitEven(w: Int, h: Int): Pair<Int, Int> {
+                val boxW = if (w >= h) MAX_INPUT_WIDTH else MAX_INPUT_HEIGHT
+                val boxH = if (w >= h) MAX_INPUT_HEIGHT else MAX_INPUT_WIDTH
+                val scale = minOf(1f, boxW.toFloat() / w, boxH.toFloat() / h)
+                fun even(v: Float) = (v.toInt() / 2 * 2).coerceAtLeast(2)
+                return even(w * scale) to even(h * scale)
+            }
+        }
     }
 
     fun sourceDurationBlockReason(durationMs: Long): String? {
@@ -85,10 +101,8 @@ object VideoUpscaleEngine {
     /** Validates practical device bounds before allocating a model session or large frame buffers. */
     fun validateSource(width: Int, height: Int, durationMs: Long, rotation: Int = 0, frameRate: Int = 30): SourceInfo {
         require(width >= 2 && height >= 2 && width % 2 == 0 && height % 2 == 0) { "Video must have even dimensions of at least 2×2." }
-        val landscapeOrSmallFrame = width <= MAX_INPUT_WIDTH && height <= MAX_INPUT_HEIGHT
-        val portraitOrSmallFrame = width <= MAX_INPUT_HEIGHT && height <= MAX_INPUT_WIDTH
-        require(landscapeOrSmallFrame || portraitOrSmallFrame) {
-            "AI Video Upscale supports source frames up to 640×360 only (portrait up to 360×640)."
+        require(width <= 3840 && height <= 3840) {
+            "This video is too large to enhance on this phone (max 3840px side)."
         }
         require(durationMs in 1..MAX_DURATION_MS) { "AI Video Upscale supports videos up to 5 minutes." }
         // Faster sources are processed at 30 fps (frames dropped),
@@ -386,15 +400,17 @@ object VideoUpscaleEngine {
                                 val frame = imageToBitmap(image, yuvParamsFor(format))
                                 try {
                                     val oriented = rotate(frame, info.rotation)
+                                    val fitted = if (oriented.width == info.processWidth && oriented.height == info.processHeight) oriented
+                                        else android.graphics.Bitmap.createScaledBitmap(oriented, info.processWidth, info.processHeight, true)
                                     try {
                                         val upscaled = GlobalModerationEnforcement.withExistingProjectVideoUpscaling {
-                                            adapter.upscaleExistingProjectVideoFrame(oriented, modelSession!!)
+                                            adapter.upscaleExistingProjectVideoFrame(fitted, modelSession!!)
                                         }
                                         try {
                                             require(upscaled.width == outW && upscaled.height == outH) { "ESPCN returned unexpected output dimensions." }
                                             feedEncoder(PhotoVideoEncoder.argbToNv12(upscaled, outW, outH), decInfo.presentationTimeUs - rangeStartUs)
                                         } finally { upscaled.recycle() }
-                                    } finally { if (oriented !== frame) oriented.recycle() }
+                                    } finally { if (fitted !== oriented) fitted.recycle(); if (oriented !== frame) oriented.recycle() }
                                 } finally { frame.recycle() }
                             } finally { image.close() }
                             drainEncoder(false)

@@ -23,13 +23,137 @@ data class StockItem(
 
 object StockMediaApi {
 
-    private const val USER_AGENT = "ApexStudio/1.0"
+    private const val USER_AGENT = "ApexStudio/1.0 (Android; https://github.com/Salmanlaghari/ApexStudio)"
     private const val TIMEOUT_MS = 15_000
+    private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
+
+    val FALLBACK_ITEMS: List<StockItem> = listOf(
+        StockItem(
+            id = "fallback-1",
+            title = "Autumn landscape, Hinnøya",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Autumn_landscape_near_Gullesfjordbotn%2C_Hinn%C3%B8ya%2C_2010_September.jpg/500px-Autumn_landscape_near_Gullesfjordbotn%2C_Hinn%C3%B8ya%2C_2010_September.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/23/Autumn_landscape_near_Gullesfjordbotn%2C_Hinn%C3%B8ya%2C_2010_September.jpg",
+            isVideo = false,
+            creator = "Ximonic (Simo Räsänen)",
+            license = "CC BY-SA 3.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-2",
+            title = "Azerbajiani landscape - Another version",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Azerbajiani_landscape_-_Another_version.jpg/500px-Azerbajiani_landscape_-_Another_version.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/e/e9/Azerbajiani_landscape_-_Another_version.jpg",
+            isVideo = false,
+            creator = "Original: Matthew Hadley (nickname diff_sky) derivative work",
+            license = "CC BY 1.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-3",
+            title = "Frosty Raftsundet landscape",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frosty_Raftsundet_landscape_with_Trolltindan_in_morning%2C_2012_October.JPG/500px-Frosty_Raftsundet_landscape_with_Trolltindan_in_morning%2C_2012_October.JPG",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/7/78/Frosty_Raftsundet_landscape_with_Trolltindan_in_morning%2C_2012_October.JPG",
+            isVideo = false,
+            creator = "Ximonic (Simo Räsänen)",
+            license = "CC BY-SA 3.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-4",
+            title = "Large cloud over Mexican landscape",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Large_cloud_over_Mexican_landscape.jpg/500px-Large_cloud_over_Mexican_landscape.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/f/fb/Large_cloud_over_Mexican_landscape.jpg",
+            isVideo = false,
+            creator = "Tomascastelazo",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-5",
+            title = "Nature landscape image",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Nature_landscape_image.jpg/500px-Nature_landscape_image.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/e/e0/Nature_landscape_image.jpg",
+            isVideo = false,
+            creator = "Varunarivazhagan",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-6",
+            title = "Landscape of Wildlife and Nature Reserve of Bawean Island",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Landscape_of_Wildlife_and_Nature_Reserve_of_Bawean_Island.jpg/500px-Landscape_of_Wildlife_and_Nature_Reserve_of_Bawean_Island.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/f/fe/Landscape_of_Wildlife_and_Nature_Reserve_of_Bawean_Island.jpg",
+            isVideo = false,
+            creator = "Raafi Nur Ali",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-7",
+            title = "Landscape at Jahra Nature Reserve",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Landscape_at_Jahra_Nature_Reserve.jpg/500px-Landscape_at_Jahra_Nature_Reserve.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/4/40/Landscape_at_Jahra_Nature_Reserve.jpg",
+            isVideo = false,
+            creator = "Hiavihere",
+            license = "CC0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-8",
+            title = "Nature Landscape (248036051)",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Nature_Landscape_%28248036051%29.jpeg/500px-Nature_Landscape_%28248036051%29.jpeg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/7/7c/Nature_Landscape_%28248036051%29.jpeg",
+            isVideo = false,
+            creator = "Semen Perez",
+            license = "CC0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-9",
+            title = "Risang Waterfall, Khagrachari",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Risang_Waterfall_%28Terang_Toikalai%29_%2C_Khagrachari_%2C_Chittagong.webm/330px-Risang_Waterfall_%28Terang_Toikalai%29_%2C_Khagrachari_%2C_Chittagong.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/3/3d/Risang_Waterfall_%28Terang_Toikalai%29_%2C_Khagrachari_%2C_Chittagong.webm",
+            isVideo = true,
+            creator = "Tanvir Rahat",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-10",
+            title = "Waves at Hikkaduwa beach, Sri Lanka",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Waves_at_Hikkaduwa_beach%2C_Sri_Lanka.webm/500px-Waves_at_Hikkaduwa_beach%2C_Sri_Lanka.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/1/16/Waves_at_Hikkaduwa_beach%2C_Sri_Lanka.webm",
+            isVideo = true,
+            creator = "Jan Kranendonk (https://www.jankranendonk.nl)",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-11",
+            title = "Cow Island, Upper Missouri River",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Cow_Island_area_of_the_Upper_Missouri_River_Breaks_National_Monument_%2852294177378%29.webm/500px-Cow_Island_area_of_the_Upper_Missouri_River_Breaks_National_Monument_%2852294177378%29.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/21/Cow_Island_area_of_the_Upper_Missouri_River_Breaks_National_Monument_%2852294177378%29.webm",
+            isVideo = true,
+            creator = "Forest Service - Northern Region",
+            license = "Public domain",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-12",
+            title = "Sunset Sky Minggir",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Sunset_Sky_Minggir.webm/500px-Sunset_Sky_Minggir.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/5/59/Sunset_Sky_Minggir.webm",
+            isVideo = true,
+            creator = "Yuliana Nurlaili dan Fandy Aprianto Rohman",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        )
+    )
 
     fun imageSearchUrl(query: String, page: Int = 1): String {
         val effectiveQuery = query.ifBlank { "nature" }
         val encoded = URLEncoder.encode(effectiveQuery, "UTF-8")
-        return "https://api.openverse.org/v1/images/?q=$encoded&page=$page&page_size=24&license_type=all&filter_dead=false"
+        return "https://api.openverse.org/v1/images/?q=$encoded&page=$page&page_size=20&license=cc0,pdm,by,by-sa&filter_dead=false"
     }
 
     fun videoSearchUrl(query: String): String {
@@ -153,7 +277,7 @@ object StockMediaApi {
         return withContext(Dispatchers.IO) {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = TIMEOUT_MS
-                readTimeout = TIMEOUT_MS
+                readTimeout = DOWNLOAD_READ_TIMEOUT_MS
                 requestMethod = "GET"
                 setRequestProperty("User-Agent", USER_AGENT)
             }
@@ -192,27 +316,55 @@ object StockMediaApi {
 
     private suspend fun fetchText(urlString: String): String {
         return withContext(Dispatchers.IO) {
-            val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-                connectTimeout = TIMEOUT_MS
-                readTimeout = TIMEOUT_MS
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", USER_AGENT)
-                setRequestProperty("Accept", "application/json")
-            }
-            try {
-                val code = connection.responseCode
-                if (code != HttpURLConnection.HTTP_OK) {
-                    val errorBody = try {
-                        connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
-                    } catch (e: Exception) {
-                        ""
+            var lastError: IOException? = null
+            for (attempt in 0..1) {
+                try {
+                    return@withContext fetchTextOnce(urlString, if (attempt == 0) TIMEOUT_MS else 6_000)
+                } catch (e: IOException) {
+                    lastError = e
+                    if (attempt == 0 && isRetryable(e)) {
+                        try {
+                            Thread.sleep(800L)
+                        } catch (_: InterruptedException) {
+                            Thread.currentThread().interrupt()
+                            throw e
+                        }
+                    } else {
+                        throw e
                     }
-                    throw IOException("Request failed: HTTP $code for $urlString${if (errorBody.isNotBlank()) ": $errorBody" else ""}")
                 }
-                connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            } finally {
-                connection.disconnect()
             }
+            throw lastError ?: IOException("Request failed for $urlString")
+        }
+    }
+
+    private fun isRetryable(e: IOException): Boolean {
+        val code = Regex("HTTP (\\d{3})").find(e.message.orEmpty())?.groupValues?.getOrNull(1)?.toIntOrNull()
+            ?: return true
+        return code == 429 || code >= 500
+    }
+
+    private fun fetchTextOnce(urlString: String, timeoutMs: Int = TIMEOUT_MS): String {
+        val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", USER_AGENT)
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val code = connection.responseCode
+            if (code != HttpURLConnection.HTTP_OK) {
+                val errorBody = try {
+                    connection.errorStream?.bufferedReader()?.use { it.readText() } ?: ""
+                } catch (e: Exception) {
+                    ""
+                }
+                throw IOException("Request failed: HTTP $code for $urlString${if (errorBody.isNotBlank()) ": $errorBody" else ""}")
+            }
+            return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            connection.disconnect()
         }
     }
 }

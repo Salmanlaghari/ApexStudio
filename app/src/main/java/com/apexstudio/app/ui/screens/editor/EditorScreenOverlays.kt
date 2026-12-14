@@ -2151,13 +2151,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         } else {
             previewStageHeightBudget(maxHeight.value, reservedTimelineChrome.value).coerceAtLeast(1f)
         }
-        // Near full-bleed width (4dp total horizontal inset) so a
-        // 16:9 frame is as large as the phone allows; aspect-fit
-        // containment still applies on every ratio.
+        // Full-bleed width (Prince 14 Dec); dead gap removed by hug pane
+        // in AdaptiveEditorWorkspace. Aspect-fit containment still
+        // applies on every ratio.
         val stageSize = if (isFullscreenPreview) PreviewStageSize(maxWidth.value, maxHeight.value)
             else containedPreviewStageSize(
                 maxWidth.value, stageHeightLimit, previewStageAspectRatio,
-                horizontalInset = 4f, verticalInset = 4f
+                horizontalInset = 0f, verticalInset = 0f
             ) ?: PreviewStageSize(
                 (maxWidth.value - 4f).coerceAtLeast(1f),
                 (stageHeightLimit - 4f).coerceAtLeast(1f)
@@ -2961,6 +2961,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     isFullscreenPreview: Boolean = false,
     horizontalProjectLayout: Boolean = false,
     timelinePaneResized: Boolean = false,
+    fillTimelineViewport: Boolean = false,
     onScrubActiveChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -3019,13 +3020,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     // property strip that would shift the preview or timeline.
     val compactPhoneTimeline = !compactLandscape &&
         !isTimelineFocusMode && !timelinePaneResized
-    val compactTimelineHostHeight = if (isTimelineFocusMode || timelinePaneResized) null else {
+    val compactTimelineHostHeight = if (isTimelineFocusMode || fillTimelineViewport) null else {
         // Keep the empty grouped V2 add row within the existing host slack; reserve a new row only once populated.
         compactTimelineHeight(state, compactWaveform = compactPhoneTimeline) +
             (if (compactLandscape) EditorLayoutMetrics.TimelineLayerControlsHeight else EditorLayoutMetrics.TimelineHostExtraHeight) + 2.dp
     }
     CenteredTimelineWorkspace(
-        layoutWeight = if (timelinePaneResized) 1f else timelineTrackLayoutWeight(isTimelineFocusMode),
+        layoutWeight = if (fillTimelineViewport) 1f else timelineTrackLayoutWeight(isTimelineFocusMode),
         compactHeight = compactTimelineHostHeight
     ) {
         if (compactLandscape && !horizontalProjectLayout) {

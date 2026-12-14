@@ -24,9 +24,15 @@ import org.robolectric.annotation.Config
 class AdaptiveEditorWorkspaceTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun render(landscape: Boolean, fullscreen: Boolean = false, focused: Boolean = false) {
+    private fun render(
+        landscape: Boolean,
+        fullscreen: Boolean = false,
+        focused: Boolean = false,
+        previewAspectRatio: Float? = null,
+        workspaceHeight: Dp = 400.dp,
+    ) {
         compose.setContent {
-            Column(Modifier.requiredSize(if (landscape) 840.dp else 375.dp, 400.dp)) {
+            Column(Modifier.requiredSize(if (landscape) 840.dp else 375.dp, workspaceHeight)) {
                 AdaptiveEditorWorkspace(landscape, focused = focused, fullscreen = fullscreen,
                     preview = { Box(Modifier.fillMaxWidth().height(180.dp).testTag("preview-content")) },
                     timeline = { fillTimelinePane ->
@@ -34,7 +40,8 @@ class AdaptiveEditorWorkspaceTest {
                         else Box(Modifier.fillMaxWidth().height(160.dp).testTag("timeline-content"))
                     },
                     inspector = { Text("Real properties") },
-                    compactTimelinePaneHeight = 160.dp)
+                    compactTimelinePaneHeight = 160.dp,
+                    previewAspectRatio = previewAspectRatio)
             }
         }
     }
@@ -144,6 +151,52 @@ class AdaptiveEditorWorkspaceTest {
         assertEquals(160.dp, clampTimelinePaneHeight(160.dp, 500.dp, 160.dp, 180.dp, 32.dp))
         assertEquals(288.dp, clampTimelinePaneHeight(288.dp, 500.dp, 160.dp, 180.dp, 32.dp))
         assertEquals(0.dp, clampTimelinePaneHeight(120.dp, 190.dp, 160.dp, 180.dp, 32.dp))
+    }
+
+    @Test fun hugPreviewPaneHeight169HugsWidth() {
+        val h = hugPreviewPaneHeightDp(412f, 800f, 16f / 9f, 160f, 14f)
+        assertNotNull(h)
+        assertEquals(412f * 9f / 16f, h!!, 0.01f)
+    }
+
+    @Test fun hugPreviewPaneHeight916ReturnsNullWhenHeightBound() {
+        val h = hugPreviewPaneHeightDp(375f, 600f, 9f / 16f, 160f, 14f)
+        assertNull(h)
+    }
+
+    @Test fun hugPreviewPaneHeight11IsWidth() {
+        val h = hugPreviewPaneHeightDp(400f, 800f, 1f, 160f, 14f)
+        assertNotNull(h)
+        assertEquals(400f, h!!, 0.01f)
+    }
+
+    @Test fun hugPreviewPaneHeightInvalidAspectReturnsNull() {
+        assertNull(hugPreviewPaneHeightDp(412f, 800f, null, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(412f, 800f, 0f, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(412f, 800f, -1f, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(412f, 800f, Float.NaN, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(412f, 800f, Float.POSITIVE_INFINITY, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(412f, 800f, 0.05f, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(412f, 800f, 20f, 160f, 14f))
+    }
+
+    @Test fun hugPreviewPaneHeightTinyWorkspaceReturnsNull() {
+        assertNull(hugPreviewPaneHeightDp(375f, 160f, 16f / 9f, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(375f, 174f, 16f / 9f, 160f, 14f))
+        assertNull(hugPreviewPaneHeightDp(375f, 100f, 16f / 9f, 160f, 14f))
+    }
+
+    @Test fun portraitHugModePreviewHugs16x9AndTimelineFillsRest() {
+        render(false, previewAspectRatio = 16f / 9f, workspaceHeight = 600.dp)
+        val workspace = compose.onNodeWithTag("adaptive-editor-workspace").fetchSemanticsNode().boundsInRoot.height
+        val preview = paneHeight("portrait-preview-pane")
+        val timeline = paneHeight("portrait-timeline-pane")
+        val handle = paneHeight("timeline-resize-handle")
+        assertEquals(375f * 9f / 16f, preview, 2f)
+        assertEquals(600f - 14f - 375f * 9f / 16f, timeline, 2f)
+        assertEquals(14f, handle, 1f)
+        assertTrue("preview+timeline+handle should fill workspace",
+            kotlin.math.abs(preview + timeline + handle - workspace) < 2f)
     }
 
     @Test fun focusedPortraitExpandsTimelineWithoutCollapsingPreview() {

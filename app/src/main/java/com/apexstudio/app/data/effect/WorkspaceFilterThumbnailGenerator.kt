@@ -72,13 +72,28 @@ internal object WorkspaceFilterThumbnailGenerator {
                 val hdrLuma = luma(hdr)
                 val lift = (1f - smoothstep(0f, 0.55f, hdrLuma)) * params.gainB * 0.22f
                 val recovered = smoothstep(0.65f, 1f, hdrLuma) * params.gainB * 0.08f
-                val curved = FloatArray(3) { channel ->
+                val curve = FloatArray(3) { channel ->
                     val lifted = (hdr[channel] + lift - recovered).coerceIn(0f, 1f)
                     lifted * lifted * (3f - 2f * lifted)
                 }
-                val skyBoost = if (b > r * 1.05f && b > g * 0.92f) 1f + params.offsetR * 0.85f else 1.15f
-                val curvedLuma = luma(curved)
-                FloatArray(3) { channel -> curvedLuma + (curved[channel] - curvedLuma) * skyBoost }
+                val curveMix = 0.28f + params.gainG * 0.18f
+                val blended = FloatArray(3) { channel -> hdr[channel] + (curve[channel] - hdr[channel]) * curveMix }
+                val maxChannel = maxOf(blended[0], blended[1], blended[2])
+                val minChannel = minOf(blended[0], blended[1], blended[2])
+                val chroma = maxChannel - minChannel
+                var hue = 0f
+                if (chroma > 0.00001f) {
+                    hue = when {
+                        maxChannel == blended[0] -> (blended[1] - blended[2]) / chroma +
+                            if (blended[1] < blended[2]) 6f else 0f
+                        maxChannel == blended[1] -> (blended[2] - blended[0]) / chroma + 2f
+                        else -> (blended[0] - blended[1]) / chroma + 4f
+                    } / 6f
+                }
+                val skyMask = smoothstep(0.20f, 0.30f, hue) * (1f - smoothstep(0.70f, 0.80f, hue))
+                val saturation = 1.15f + skyMask * (params.offsetR * 0.85f - 0.15f)
+                val blendedLuma = luma(blended)
+                FloatArray(3) { channel -> blendedLuma + (blended[channel] - blendedLuma) * saturation }
             } else addition?.let { params ->
                 var pr = luma + (r - luma) * params.saturation
                 var pg = luma + (g - luma) * params.saturation

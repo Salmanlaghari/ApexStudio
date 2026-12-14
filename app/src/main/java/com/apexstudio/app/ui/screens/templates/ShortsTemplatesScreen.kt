@@ -117,7 +117,7 @@ fun ShortsTemplatesScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Templates", color = ApexPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("4 timing templates + 10 Shorts starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                        Text("${TemplateEngine.templates.size} timing templates + 10 Shorts starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
@@ -158,7 +158,7 @@ fun ShortsTemplatesScreen(
 
             item(key = "slot-templates-header") {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
-                    Text("Timing templates — apni clips lagao", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Timing templates — Slideshow + Lakhas — apni clips lagao", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("Template chuno, apni clips/photos do — timing, layers aur animation khud lag jayegi.", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                 }
             }

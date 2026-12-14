@@ -73,6 +73,42 @@ enum class AeScriptPreset(
         "Zoom Pop",
         "Pop-in scale animation",
         "const k = easeOut(time, inPoint, inPoint + 0.5, 0, 100);\n[k, k]"
+    ),
+    KEN_BURNS(
+        "Ken Burns",
+        "Slow pan and zoom across the frame",
+        "const p = linear(time, inPoint, outPoint, 0, 1);\n" +
+            "const s = 100 + easeOut(p, 0, 1, 0, 25);\n" +
+            "[position[0] + linear(p, 0, 1, -40, 40), position[1] - linear(p, 0, 1, 20, -20)];\n[s, s]"
+    ),
+    SLIDESHOW_ZOOM(
+        "Slideshow Zoom",
+        "Steady zoom for slideshow photos",
+        "const p = linear(time, inPoint, outPoint, 0, 1);\n" +
+            "const s = 100 + easeOut(p, 0, 1, 0, 18);\n[s, s]"
+    ),
+    TITLE_REVEAL(
+        "Title Reveal",
+        "Scale and fade reveal for titles",
+        "const k = easeOut(time, inPoint, inPoint + 0.6, 80, 100);\n" +
+            "const o = linear(time, inPoint, inPoint + 0.6, 0, 100);\n[k, k]"
+    ),
+    GLITCH_SHAKE(
+        "Glitch Shake",
+        "Short jittery shake bursts",
+        "const g = time * 24;\n" +
+            "[position[0] + Math.sin(g * 3.1) * 12 * Math.sin(g), position[1] + Math.cos(g * 2.3) * 10 * Math.cos(g * 0.7)]"
+    ),
+    HEARTBEAT_ZOOM(
+        "Heartbeat Zoom",
+        "Double-pulse zoom rhythm",
+        "const s = 100 + (Math.pow(Math.max(0, Math.sin(time * 7)), 3) * 7) + (Math.pow(Math.max(0, Math.sin(time * 7 - 0.9)), 3) * 5);\n[s, s]"
+    ),
+    SLOW_PUSH(
+        "Slow Push",
+        "Very slow push-in over the clip",
+        "const p = linear(time, inPoint, outPoint, 0, 1);\n" +
+            "const s = 100 + p * 12;\n[s + p * 4, s]"
     )
 }
 
@@ -159,6 +195,7 @@ object AeScriptParser {
             contains("wiggle(") -> AeScriptPreset.WIGGLE
             contains("loopOut(") -> AeScriptPreset.LOOP_OUT
             contains("sourceText") -> AeScriptPreset.TYPEWRITER
+            contains("kenBurns") || contains("slideshow") -> AeScriptPreset.KEN_BURNS
             contains("Math.sin") -> AeScriptPreset.FLOAT
             contains("rotation") && contains("time") -> AeScriptPreset.SPIN
             else -> null

@@ -74,5 +74,16 @@ internal object WorkspaceEffectPresetExpansion {
         Recipe("tangerine", "Tangerine", "Color", "Bright tangerine warmth with clean whites", 0xFFEA9855, 1.16f, 1.02f, .85f, .025f, .008f, -.006f, 1.04f, 1.22f, .94f),
         Recipe("cherry_soda", "Cherry Soda", "Color", "Playful cherry red and cool violet balance", 0xFFD35B76, 1.16f, .90f, 1.04f, .022f, .001f, .021f, 1.06f, 1.29f, .97f),
         Recipe("mint_pop", "Mint Pop", "Color", "Mint green highlights with crisp cool color", 0xFF64C5A5, .88f, 1.14f, 1.02f, .012f, .033f, .030f, 1.09f, 1.20f, .94f),
+
+        Recipe("ae_cinematic_teal", "AE Cinematic Teal", "AE Look", "Teal shadows with warm skin highlights and filmic contrast", 0xFF3E7A86, .86f, 1.06f, 1.12f, -.020f, .010f, .030f, 1.18f, .82f, 1.14f),
+        Recipe("ae_blockbuster", "AE Blockbuster", "AE Look", "Bold contrast with punchy warm highlights and deep shadows", 0xFFD98A4A, 1.09f, 1.02f, .94f, .010f, .000f, -.015f, 1.24f, 1.08f, 1.06f),
+        Recipe("ae_music_video", "AE Music Video", "AE Look", "Vivid magenta-cyan split with energetic saturation", 0xFFC95BD9, 1.08f, .94f, 1.14f, .015f, -.005f, .040f, 1.18f, 1.32f, .93f),
+        Recipe("ae_glow_portrait", "AE Glow Portrait", "AE Look", "Soft lifted glow with warm portrait-friendly color", 0xFFF2C3A0, 1.10f, 1.04f, .96f, .065f, .050f, .040f, .82f, .84f, .90f),
+        Recipe("ae_neon_title", "AE Neon Title", "AE Look", "Electric cyan neon with crushed blacks and bright edges", 0xFF2EE6D6, .82f, 1.02f, 1.20f, -.028f, .018f, .052f, 1.32f, 1.24f, 1.02f),
+        Recipe("ae_film_noir", "AE Film Noir", "AE Look", "Near-monochrome charcoal with hard contrast and faint warmth", 0xFF6B6F76, .98f, .99f, 1.02f, -.032f, -.030f, -.028f, 1.38f, .22f, 1.10f),
+        Recipe("ae_golden_title", "AE Golden Title", "AE Look", "Rich golden highlights with deep warm shadows for titles", 0xFFFFC94D, 1.18f, 1.07f, .80f, .020f, .008f, -.028f, 1.22f, 1.05f, 1.00f),
+        Recipe("ae_cold_open", "AE Cold Open", "AE Look", "Cold blue opening look with restrained color and strong contrast", 0xFF7FA8C9, .84f, .96f, 1.16f, -.018f, -.002f, .036f, 1.26f, .66f, 1.16f),
+        Recipe("ae_vivid_pop", "AE Vivid Pop", "AE Look", "Highly vivid pop color with bright lifted highlights", 0xFFFF5A7A, 1.10f, .98f, .96f, .006f, .002f, .008f, 1.14f, 1.42f, .90f),
+        Recipe("ae_soft_matte", "AE Soft Matte", "AE Look", "Soft matte finish with faded blacks and gentle saturation", 0xFFC9B8A6, 1.02f, 1.01f, .99f, .075f, .072f, .069f, .78f, .74f, 1.03f),
     )
 }

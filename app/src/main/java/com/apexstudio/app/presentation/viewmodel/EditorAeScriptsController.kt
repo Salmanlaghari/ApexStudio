@@ -45,6 +45,52 @@ fun aePresetKeyframes(preset: AeScriptPreset): List<Keyframe> = when (preset) {
     AeScriptPreset.ZOOM_POP -> listOf(
         key(0, scale = 0.3f, opacity = 0f), key(350, scale = 1.15f, opacity = 1f), key(550, scale = 1f)
     )
+    AeScriptPreset.KEN_BURNS -> listOf(
+        key(0, x = -0.035f, y = 0.018f, scale = 1.02f),
+        key(700, x = -0.01f, y = 0.005f, scale = 1.10f),
+        key(1400, x = 0.012f, y = -0.008f, scale = 1.18f),
+        key(2000, x = 0.035f, y = -0.018f, scale = 1.25f)
+    )
+    AeScriptPreset.SLIDESHOW_ZOOM -> listOf(
+        key(0, scale = 1f),
+        key(1000, scale = 1.09f),
+        key(2000, scale = 1.18f)
+    )
+    AeScriptPreset.TITLE_REVEAL -> listOf(
+        key(0, scale = 0.80f, opacity = 0f),
+        key(350, scale = 1.12f, opacity = 1f),
+        key(600, scale = 1f, opacity = 1f),
+        key(2000, scale = 1f, opacity = 1f)
+    )
+    AeScriptPreset.GLITCH_SHAKE -> listOf(
+        key(0, x = 0f, y = 0f, rotation = 0f),
+        key(90, x = 0.028f, y = -0.014f, rotation = 1.4f),
+        key(180, x = -0.024f, y = 0.018f, rotation = -1.2f),
+        key(270, x = 0.032f, y = 0.010f, rotation = 0.9f, scale = 1.03f),
+        key(360, x = -0.018f, y = -0.020f, rotation = -0.8f),
+        key(450, x = 0.014f, y = 0.012f, rotation = 0.5f, scale = 1.01f),
+        key(540, x = 0f, y = 0f, rotation = 0f, scale = 1f),
+        key(900, x = 0.020f, y = -0.010f, rotation = 1f),
+        key(990, x = -0.022f, y = 0.014f, rotation = -1f),
+        key(1080, x = 0f, y = 0f, rotation = 0f)
+    )
+    AeScriptPreset.HEARTBEAT_ZOOM -> listOf(
+        key(0, scale = 1f),
+        key(180, scale = 1.07f),
+        key(360, scale = 1f),
+        key(520, scale = 1.12f),
+        key(750, scale = 1f),
+        key(1180, scale = 1.07f),
+        key(1360, scale = 1f),
+        key(1520, scale = 1.12f),
+        key(1750, scale = 1f),
+        key(2000, scale = 1f)
+    )
+    AeScriptPreset.SLOW_PUSH -> listOf(
+        key(0, x = 0f, y = 0f, scale = 1f),
+        key(1000, x = 0.008f, y = -0.004f, scale = 1.06f),
+        key(2000, x = 0.015f, y = -0.008f, scale = 1.12f)
+    )
 }
 
 /**

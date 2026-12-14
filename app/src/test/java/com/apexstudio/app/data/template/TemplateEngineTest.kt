@@ -4,6 +4,7 @@ import com.apexstudio.app.domain.model.ClipType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -76,8 +77,8 @@ class TemplateEngineTest {
     }
 
     @Test
-    fun allFourTemplatesExistWithExpectedShapes() {
-        assertEquals(4, TemplateEngine.templates.size)
+    fun allEightTemplatesExistWithExpectedShapes() {
+        assertEquals(8, TemplateEngine.templates.size)
 
         assertEquals(8, beat.slots.size)
         assertEquals(4000L, beat.totalDurationMs)
@@ -99,6 +100,192 @@ class TemplateEngineTest {
         assertEquals(TemplateTilePosition.FULL, slice.slots[0].position)
         assertEquals(TemplateTilePosition.LEFT_HALF, slice.slots[1].position)
         assertEquals(TemplateTilePosition.RIGHT_HALF, slice.slots[2].position)
+    }
+
+    @Test
+    fun slideshowClassicHasSixZoomingFullSlots() {
+        val template = TemplateEngine.templates.first { it.id == "slideshow_classic" }
+        assertEquals("Slideshow — Classic", template.name)
+        assertEquals(9f / 16f, template.aspectRatio)
+        assertEquals(12000L, template.totalDurationMs)
+        assertEquals(6, template.slots.size)
+        template.slots.forEachIndexed { index, slot ->
+            assertEquals(TemplateTilePosition.FULL, slot.position)
+            assertEquals(index * 2000L, slot.startMs)
+            assertEquals(2000L, slot.durationMs)
+            assertEquals(400L, slot.revealMs)
+            assertEquals(300L, slot.fadeOutAtEndMs)
+            assertEquals(1.15f, slot.zoomTo)
+        }
+        val text = template.texts.single()
+        assertEquals("MY SLIDESHOW", text.text)
+        assertEquals(0.5f, text.x)
+        assertEquals(0.5f, text.y)
+        assertEquals(0L, text.startMs)
+        assertEquals(2000L, text.endMs)
+    }
+
+    @Test
+    fun slideshowBeatAndStoryHaveExpectedShapes() {
+        val beatShow = TemplateEngine.templates.first { it.id == "slideshow_beat" }
+        assertEquals("Slideshow — Beat", beatShow.name)
+        assertEquals(9f / 16f, beatShow.aspectRatio)
+        assertEquals(8000L, beatShow.totalDurationMs)
+        assertEquals(8, beatShow.slots.size)
+        beatShow.slots.forEachIndexed { index, slot ->
+            assertEquals(TemplateTilePosition.FULL, slot.position)
+            assertEquals(index * 1000L, slot.startMs)
+            assertEquals(1000L, slot.durationMs)
+            assertEquals(200L, slot.revealMs)
+            assertEquals(1.08f, slot.zoomTo)
+        }
+
+        val story = TemplateEngine.templates.first { it.id == "slideshow_story" }
+        assertEquals("Slideshow — Story", story.name)
+        assertEquals(9f / 16f, story.aspectRatio)
+        assertEquals(15000L, story.totalDurationMs)
+        assertEquals(5, story.slots.size)
+        story.slots.forEachIndexed { index, slot ->
+            assertEquals(TemplateTilePosition.FULL, slot.position)
+            assertEquals(index * 3000L, slot.startMs)
+            assertEquals(3000L, slot.durationMs)
+            assertEquals(500L, slot.revealMs)
+            assertEquals(500L, slot.fadeOutAtEndMs)
+            assertEquals(1.18f, slot.zoomTo)
+        }
+    }
+
+    @Test
+    fun lakhasTemplateHasTwoLongZoomingSlotsAndExpectedTexts() {
+        val template = TemplateEngine.templates.first { it.id == "lakhas_not_end_of_year" }
+        assertEquals("Lakhas — Not End of Year", template.name)
+        assertEquals(9f / 16f, template.aspectRatio)
+        assertEquals(18000L, template.totalDurationMs)
+        assertEquals(2, template.slots.size)
+
+        val first = template.slots[0]
+        assertEquals(TemplateTilePosition.FULL, first.position)
+        assertEquals(0L, first.startMs)
+        assertEquals(9000L, first.durationMs)
+        assertEquals(600L, first.revealMs)
+        assertEquals(500L, first.fadeOutAtEndMs)
+        assertEquals(1.12f, first.zoomTo)
+
+        val second = template.slots[1]
+        assertEquals(9000L, second.startMs)
+        assertEquals(9000L, second.durationMs)
+        assertEquals(600L, second.revealMs)
+        assertEquals(1.12f, second.zoomTo)
+
+        val byText = template.texts.associateBy { it.text }
+        val heading = template.texts.first { it.text == "NOT THE END OF THE YEAR" }
+        assertEquals(0.5f, heading.x)
+        assertEquals(0.08f, heading.y)
+        assertEquals(0.7f, heading.sizeScale)
+        assertEquals(0L, heading.startMs)
+        assertEquals(18000L, heading.endMs)
+
+        val theEnd = template.texts.first { it.text == "THE END" }
+        assertEquals(0.5f, theEnd.x)
+        assertEquals(0.5f, theEnd.y)
+        assertEquals(1.6f, theEnd.sizeScale)
+        assertEquals(2000L, theEnd.startMs)
+        assertEquals(7000L, theEnd.endMs)
+
+        assertTrue(byText.containsKey("365/365"))
+        assertTrue(byText.containsKey("WELCOME"))
+        assertTrue(byText.containsKey("A NEW BEGINNING"))
+
+        val gold = template.texts.first { it.text == "2026 → 2027" }
+        assertEquals(0.18f, gold.x)
+        assertEquals(0.46f, gold.y)
+        assertEquals(0.8f, gold.sizeScale)
+        assertEquals(10000L, gold.startMs)
+        assertEquals(18000L, gold.endMs)
+        assertEquals(0xFFFFC94DL, gold.colorArgb)
+
+        val list = template.texts.first { it.text.startsWith("The end of\n") }
+        assertEquals(0.82f, list.x)
+        assertEquals(0.45f, list.y)
+        assertEquals(0.38f, list.sizeScale)
+        assertEquals(3000L, list.startMs)
+        assertEquals(18000L, list.endMs)
+        assertEquals(
+            "The end of\nhope\ndreams\npain\nlove\ntrust\nhappiness\nefforts\nexpectations\npatience\ninnocence\nfriendship\nloyalty\nfake smile\nwaiting\nregrets\nmy past\nmy old self",
+            list.text
+        )
+    }
+
+    @Test
+    fun withSlideshowSettingsAppliesPhotoTimeAndZoomToggle() {
+        val classic = TemplateEngine.templates.first { it.id == "slideshow_classic" }
+        val adjusted = TemplateEngine.withSlideshowSettings(classic, photoMs = 3000, zoom = true)
+        assertEquals(18000L, adjusted.totalDurationMs)
+        adjusted.slots.forEachIndexed { index, slot ->
+            assertEquals(index * 3000L, slot.startMs)
+            assertEquals(3000L, slot.durationMs)
+            assertEquals(1.15f, slot.zoomTo)
+        }
+        assertEquals(2000L, adjusted.texts.single().endMs)
+
+        val noZoom = TemplateEngine.withSlideshowSettings(classic, photoMs = 1000, zoom = false)
+        assertEquals(6000L, noZoom.totalDurationMs)
+        assertTrue(noZoom.slots.all { it.zoomTo == 1f })
+        assertTrue(noZoom.slots.all { it.durationMs == 1000L })
+
+        // Coerced into 1000..6000 and text ends clamped to the new total.
+        val clamped = TemplateEngine.withSlideshowSettings(classic, photoMs = 60000, zoom = true)
+        assertEquals(36000L, clamped.totalDurationMs)
+        assertTrue(clamped.slots.all { it.durationMs == 6000L })
+        val tiny = TemplateEngine.withSlideshowSettings(classic, photoMs = 10, zoom = true)
+        assertEquals(6000L, tiny.totalDurationMs)
+        assertTrue(tiny.slots.all { it.durationMs == 1000L })
+    }
+
+    @Test
+    fun withSlideshowSettingsLeavesNonSlideshowUnchanged() {
+        val adjusted = TemplateEngine.withSlideshowSettings(travel, photoMs = 3000, zoom = false)
+        assertSame(travel, adjusted)
+        val lakhas = TemplateEngine.templates.first { it.id == "lakhas_not_end_of_year" }
+        assertSame(lakhas, TemplateEngine.withSlideshowSettings(lakhas, photoMs = 3000, zoom = true))
+    }
+
+    @Test
+    fun slideshowZoomEndsAtSlotDurationMergedWithFadeOut() {
+        val classic = TemplateEngine.templates.first { it.id == "slideshow_classic" }
+        val clips = TemplateEngine.buildClips(classic, fakeMedia, "black://background")
+        val firstClip = clips[1]
+        val keyframes = firstClip.keyframes.keyframes
+        // Reveal (0, 400) + fade start + merged fade/zoom end: no duplicate times.
+        assertEquals(4, keyframes.size)
+        assertEquals(keyframes.map { it.timeMs }.distinct(), keyframes.map { it.timeMs })
+        assertEquals(1f, keyframes[0].scale)
+        assertEquals(400L, keyframes[1].timeMs)
+        assertEquals(1f, keyframes[1].scale)
+        val end = keyframes.last()
+        assertEquals(2000L, end.timeMs)
+        assertEquals(1.15f, end.scale)
+        assertEquals(0f, end.opacity)
+    }
+
+    @Test
+    fun slideshowBeatZoomHasEndKeyframeWithoutFadeOut() {
+        val beatShow = TemplateEngine.templates.first { it.id == "slideshow_beat" }
+        val clips = TemplateEngine.buildClips(beatShow, fakeMedia, "black://background")
+        val keyframes = clips[1].keyframes.keyframes
+        assertEquals(listOf(0L, 200L, 1000L), keyframes.map { it.timeMs })
+        assertEquals(1.08f, keyframes.last().scale)
+        assertEquals(1f, keyframes.last().opacity)
+    }
+
+    @Test
+    fun lakhasGoldTextColorFlowsToOverlay() {
+        val template = TemplateEngine.templates.first { it.id == "lakhas_not_end_of_year" }
+        val clips = TemplateEngine.buildClips(template, fakeMedia, "black://background")
+        val gold = clips[0].textOverlays.first { it.text == "2026 → 2027" }
+        assertEquals(0xFFFFC94DL, gold.colorArgb)
+        val heading = clips[0].textOverlays.first { it.text == "NOT THE END OF THE YEAR" }
+        assertEquals(0xFFFFFFFFL, heading.colorArgb)
     }
 
     @Test

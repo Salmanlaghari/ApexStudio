@@ -1534,6 +1534,8 @@ fun OverlayPropertiesPanelOverlay(
                     vm.trimOverlayClip(selectedClip.id, s, e)
                 },
                 onBlend = { vm.setOverlayBlend(selectedClip.id, it) },
+                onHdrGradeOverlay = { vm.applyHdrSmoothGradeOverlay(selectedClip.id) },
+                onBeforeAfterScan = { vm.applyBeforeAfterScanOverlay(selectedClip.id) },
                 onBlendStrength = { vm.setOverlayBlendStrength(selectedClip.id, it) },
                 onMaskShape = { shape ->
                     // Undo: one entry per panel session (armed flag).

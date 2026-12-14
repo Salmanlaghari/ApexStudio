@@ -594,7 +594,10 @@ fun ContextualBottomToolbar(
             // Prince could not find them at the end of the More scroll.
             add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack))
             add(CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace))
-            add(CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"))
+            // Overlay par HSL Area dead end hai (main-track only).
+            if (!isOverlaySelected) {
+                add(CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"))
+            }
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             if (isOverlaySelected) {
                 // Per-layer tool grid (Nova-style, plain language): each
@@ -889,7 +892,9 @@ fun ContextualBottomToolbar(
             ),
             CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
             CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
-            CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"),
+            if (!isOverlaySelected) {
+                CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega")
+            } else null,
             CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
             CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
             CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation),

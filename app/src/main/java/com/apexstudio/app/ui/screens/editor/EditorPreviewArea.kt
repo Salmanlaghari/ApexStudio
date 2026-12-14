@@ -381,7 +381,7 @@ fun VideoPreviewArea(
     // so debounce a same-position seek to redraw the current frame
     // with the new Glow/Lips/Teeth/Warmth values — no stop/prepare,
     // no decoder re-init (Prince, 14 Dec 2026).
-    LaunchedEffect(gpuFilterConfig.beauty, isPlaying, exoPlayer, photoClip?.id) {
+    LaunchedEffect(gpuFilterConfig.beauty, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
         val player = exoPlayer ?: return@LaunchedEffect
         if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
         if (gpuFilterConfig.beauty.isDefault) return@LaunchedEffect

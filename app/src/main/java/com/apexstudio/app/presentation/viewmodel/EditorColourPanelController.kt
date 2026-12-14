@@ -61,7 +61,7 @@ fun EditorViewModel.openHslAreaPanel() {
 }
 
 fun EditorViewModel.setColourPanelTab(tab: Int) {
-    _state.update { it.copy(colourPanelTab = tab.coerceIn(0, 3)) }
+    _state.update { it.copy(colourPanelTab = tab.coerceIn(0, 3), colourHslAreaRequested = false) }
     if (tab == COLOUR_TAB_FILTERS) ensureFilterThumbnails()
 }
 

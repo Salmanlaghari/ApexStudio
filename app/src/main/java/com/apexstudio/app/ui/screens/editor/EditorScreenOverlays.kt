@@ -3262,6 +3262,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onReorderTextOverlay = { ownerId, overlayId, direction ->
             vm.reorderTextOverlay(ownerId, overlayId, direction)
         },
+        onDragSelectTextOverlay = { ownerId, overlayId ->
+            vm.selectClip(ownerId)
+            vm.selectTextOverlay(overlayId)
+        },
         onSetTextOverlayRange = { ownerId, overlayId, start, end ->
             vm.updateTextOverlayProjectRange(overlayId, start, end, ownerClipId = ownerId)
         },

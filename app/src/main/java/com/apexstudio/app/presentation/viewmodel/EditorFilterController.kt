@@ -39,7 +39,8 @@ internal fun resolveGpuFilterTargetClip(
             it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
     } ?: clips.firstOrNull {
         it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
-    } ?: clips.firstOrNull()
+    } // No VIDEO clip = no target; photo/adjustment par beauty
+      // likhna swallowed edit tha (Kilo #490).
 
 // Real-Time GPUImage Video Filtering Studio
 fun EditorViewModel.openGpuFilterPanel() {

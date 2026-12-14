@@ -93,13 +93,24 @@ fun EditorViewModel.openTextOverlayEditor(id: String) {
  * Stacking order is the owner clip's textOverlays list order, same
  * order preview/export render in.
  */
+private var lastTextReorderUndoMs = 0L
+
 fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direction: Int) {
+    // Direction 0 = drag-end commit: ek hi save, undo nahi.
+    if (direction == 0) {
+        persistProject(refreshLegacyTextStickerFields = true)
+        return
+    }
     val project = _state.value.project ?: return
     val clip = project.clips.firstOrNull { it.id == clipId } ?: return
     val index = clip.textOverlays.indexOfFirst { it.id == overlayId }
     val target = index + direction
     if (index < 0 || target !in clip.textOverlays.indices) return
-    pushUndo()
+    // Ek drag = ek undo entry (Kilo #490): 1s ke andar ke swaps
+    // intermediate hain, save drag-end commit par hota hai.
+    val nowMs = System.currentTimeMillis()
+    if (nowMs - lastTextReorderUndoMs > 1_000L) pushUndo()
+    lastTextReorderUndoMs = nowMs
     _state.update { state ->
         val current = state.project ?: return@update state
         state.copy(
@@ -115,7 +126,6 @@ fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direct
             )
         )
     }
-    persistProject(refreshLegacyTextStickerFields = true)
 }
 
 fun EditorViewModel.closeTextPanel() = _state.update {

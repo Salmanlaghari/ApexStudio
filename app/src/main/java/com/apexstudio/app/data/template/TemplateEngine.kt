@@ -422,7 +422,7 @@ object TemplateEngine {
     /** Slideshow adapts to however many photos the user picked (1..20). */
     fun withSlideshowOptions(template: SlotTemplate, options: SlideshowOptions, mediaCount: Int): SlotTemplate {
         if (!template.id.startsWith("slideshow_")) return template
-        val effectivePhotoMs = options.photoMs.coerceIn(500L, 6000L)
+        val effectivePhotoMs = options.photoMs.coerceIn(1000L, 6000L)
         val count = mediaCount.coerceIn(1, 20)
         val total = count * effectivePhotoMs
         val baseZoom = template.slots.firstOrNull()?.zoomTo?.takeIf { it != 1f } ?: 1.15f

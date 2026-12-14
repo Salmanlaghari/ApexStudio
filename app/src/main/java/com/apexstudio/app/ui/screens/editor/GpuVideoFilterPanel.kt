@@ -383,7 +383,7 @@ fun GpuVideoFilterPanel(
                         } ?: false
                     }.getOrDefault(false)
                     lutStatus = if (ok) "LUT lag gaya — upar Customize se apni pasand set karo"
-                    else "LUT file nahi chali — sahi .cube file chuno"
+                    else "LUT file nahi chali — sahi .cube ya .zip pack chuno"
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -399,7 +399,7 @@ fun GpuVideoFilterPanel(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "＋ .cube LUT file import karo",
+                        "＋ .cube / .zip LUT pack import karo",
                         color = ApexPalette.NeonCyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
@@ -479,6 +479,19 @@ fun GpuVideoFilterPanel(
                 .background(ApexPalette.BgElevated)
         ) {
             Tab(
+                selected = selectedTab == 4,
+                onClick = { onTabSelected(4) },
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text("Laghari Pack", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
+                },
+                selectedContentColor = ApexPalette.NeonCyan,
+                unselectedContentColor = ApexPalette.TextSecondary
+            )
+            Tab(
                 selected = selectedTab == 0,
                 onClick = { onTabSelected(0) },
                 text = {
@@ -529,6 +542,17 @@ fun GpuVideoFilterPanel(
                 },
                 selectedContentColor = ApexPalette.NeonCyan,
                 unselectedContentColor = ApexPalette.TextSecondary
+            )
+        }
+
+        // Laghari Pack tab is FIRST in spirit: its own section, not buried.
+        if (selectedTab == 4) {
+            LaghariPackSection(
+                panelManifest = panelManifest,
+                config = config,
+                lutThumbnails = lutThumbnails,
+                onConfigChange = onConfigChange,
+                onApplyOneTapLook = onApplyOneTapLook
             )
         }
 
@@ -1624,6 +1648,69 @@ private fun DownloadableFilterPackRow(
                     Text("Retry", color = ApexPalette.NeonCyan, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             is com.apexstudio.app.data.packs.download.PackManager.PackState.ComingSoon -> { /* not listed */ }
+        }
+    }
+}
+
+/** Laghari Pack: Prince ke 13 filters apni alag section mein (13th = Lakha Sunlit one-tap). */
+@Composable
+private fun LaghariPackSection(
+    panelManifest: FilterManifest,
+    config: GpuFilterConfig,
+    lutThumbnails: Map<String?, ImageBitmap>,
+    onConfigChange: (GpuFilterConfig) -> Unit,
+    onApplyOneTapLook: (String) -> Unit
+) {
+    val packPresets = panelManifest.filters.filter { it.category == "Laghari Pack" }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("laghari_pack_section")) {
+        Text("Laghari Pack — 13 filters", color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Tap karo, live preview dikhega. Customize sliders upar milenge.", color = ApexPalette.TextSecondary, fontSize = 11.sp)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxWidth().height(300.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            item(key = "laghari-sunlit") {
+                val selected = config.activeProfileId == LakhaSunlit.ID
+                Column(
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.25f) else ApexPalette.BgElevated)
+                        .border(1.5.dp, if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
+                        .clickable { onApplyOneTapLook(LakhaSunlit.ID) }
+                        .testTag("laghari_pack_sunlit")
+                        .padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text("Lakha Sunlit", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+            items(packPresets, key = { it.id }) { preset ->
+                val selected = config.filterPresetId == preset.id
+                val thumb = lutThumbnails[preset.id]
+                Column(
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.25f) else ApexPalette.BgElevated)
+                        .border(1.5.dp, if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
+                        .clickable { onConfigChange(config.copy(filterPresetId = preset.id, activeProfileId = null, profileIntensity = 1f)) }
+                        .testTag("laghari_pack_${preset.id}")
+                        .padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (thumb != null) {
+                        Image(bitmap = thumb, contentDescription = preset.name, modifier = Modifier.size(42.dp).clip(RoundedCornerShape(6.dp)), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                    } else {
+                        Icon(Icons.Default.MovieFilter, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(preset.name, color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                }
+            }
+        }
+        if (packPresets.isEmpty()) {
+            Text("Laghari Pack filters load nahi hue — panel band karke dobara kholo.", color = ApexPalette.TextSecondary, fontSize = 11.sp)
         }
     }
 }

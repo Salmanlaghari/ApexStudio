@@ -4835,7 +4835,7 @@ private fun TimelineVideoTrack(
     }
     val junctionBadgeWidthsDp = remember(videoClips, transitions) {
         videoClips.zipWithNext().map { (fromClip, toClip) ->
-            if (transitions.any { it.fromClipId == fromClip.id && it.toClipId == toClip.id }) 38f else 26f
+            48f
         }
     }
     val junctionBadgeLayouts = remember(junctionTimesMs, junctionBadgeWidthsDp, msToDp) {
@@ -5467,9 +5467,9 @@ private fun TimelineVideoTrack(
                         TimelineTransitionBadgeLayout(compact = false, verticalLane = 1)
                     }
                     val normalBadgeWidthDp = junctionBadgeWidthsDp.getOrElse(index) {
-                        if (junctionTransition != null) 38f else 26f
+                        48f
                     }
-                    val badgeWidthDp = (if (badgeLayout.compact) 24f else normalBadgeWidthDp).dp
+                    val badgeWidthDp = (if (badgeLayout.compact) 36f else normalBadgeWidthDp).dp
                     val badgeVerticalOffset = when (badgeLayout.verticalLane) {
                         0 -> (-18).dp
                         2 -> 18.dp
@@ -5477,8 +5477,10 @@ private fun TimelineVideoTrack(
                     }
                     TimelineTransitionJunctionBadge(
                         transition = junctionTransition,
-                        enabled = clip.type == com.apexstudio.app.domain.model.ClipType.VIDEO &&
-                            nextClip.type == com.apexstudio.app.domain.model.ClipType.VIDEO,
+                        enabled = (clip.type == com.apexstudio.app.domain.model.ClipType.VIDEO ||
+                            clip.type == com.apexstudio.app.domain.model.ClipType.IMAGE) &&
+                            (nextClip.type == com.apexstudio.app.domain.model.ClipType.VIDEO ||
+                            nextClip.type == com.apexstudio.app.domain.model.ClipType.IMAGE),
                         compact = badgeLayout.compact,
                         onClick = { onOpenTransition(clip.id, nextClip.id) },
                         modifier = Modifier
@@ -7048,8 +7050,8 @@ private fun TimelineTransitionJunctionBadge(
     Box(
         modifier = modifier
             .size(
-                width = if (compact) 24.dp else if (hasTransition) 38.dp else 26.dp,
-                height = if (compact) 16.dp else if (hasTransition) 30.dp else 26.dp
+                width = if (compact) 36.dp else 48.dp,
+                height = if (compact) 28.dp else 40.dp
             )
             .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
             .clip(RoundedCornerShape(6.dp))
@@ -7071,7 +7073,7 @@ private fun TimelineTransitionJunctionBadge(
                 imageVector = if (hasTransition) transDef?.icon ?: Icons.Default.Transform else Icons.Default.Transform,
                 contentDescription = if (hasTransition) transDef?.name ?: "Transition" else "Add Transition",
                 tint = if (hasTransition) Color(0xFF007F76) else Color(0xFF0F172A),
-                modifier = Modifier.size(11.dp)
+                modifier = Modifier.size(18.dp)
             )
         } else if (hasTransition) {
             Column(
@@ -7082,12 +7084,12 @@ private fun TimelineTransitionJunctionBadge(
                     imageVector = transDef?.icon ?: Icons.Default.Transform,
                     contentDescription = transDef?.name ?: "Transition",
                     tint = Color(0xFF007F76),
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(18.dp)
                 )
                 Text(
                     text = transDef?.badgeText?.take(4) ?: "TRN",
                     color = Color(0xFF374151),
-                    fontSize = 7.sp,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
@@ -7097,16 +7099,10 @@ private fun TimelineTransitionJunctionBadge(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = Icons.Default.Transform,
-                    contentDescription = "Add Transition",
-                    tint = Color(0xFF0F172A),
-                    modifier = Modifier.size(12.dp)
-                )
                 Text(
                     "+",
                     color = Color(0xFF0F172A),
-                    fontSize = 9.sp,
+                    fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
             }

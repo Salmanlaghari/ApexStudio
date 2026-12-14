@@ -11,6 +11,15 @@ import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.VideoMask
 
+enum class SlideshowTransition { FADE, SLIDE, NONE }
+
+data class SlideshowOptions(
+    val photoMs: Long = 2000L,
+    val zoom: Boolean = true,
+    val transition: SlideshowTransition = SlideshowTransition.FADE,
+    val addMusic: Boolean = false
+)
+
 data class TemplateSlotMedia(
     val uri: String,
     val name: String,
@@ -407,16 +416,29 @@ object TemplateEngine {
         return "Needs ${template.slots.size} clips or photos · $label seconds · timing applied for you"
     }
 
-    fun withSlideshowSettings(template: SlotTemplate, photoMs: Long, zoom: Boolean): SlotTemplate {
+    fun withSlideshowSettings(template: SlotTemplate, photoMs: Long, zoom: Boolean): SlotTemplate =
+        withSlideshowOptions(template, SlideshowOptions(photoMs = photoMs, zoom = zoom), template.slots.size)
+
+    /** Slideshow adapts to however many photos the user picked (1..20). */
+    fun withSlideshowOptions(template: SlotTemplate, options: SlideshowOptions, mediaCount: Int): SlotTemplate {
         if (!template.id.startsWith("slideshow_")) return template
-        val effectivePhotoMs = photoMs.coerceIn(1000L, 6000L)
-        val total = template.slots.size * effectivePhotoMs
+        val effectivePhotoMs = options.photoMs.coerceIn(1000L, 6000L)
+        val count = mediaCount.coerceIn(1, 20)
+        val total = count * effectivePhotoMs
+        val baseZoom = template.slots.firstOrNull()?.zoomTo?.takeIf { it != 1f } ?: 1.15f
         return template.copy(
-            slots = template.slots.mapIndexed { index, slot ->
-                slot.copy(
+            slots = List(count) { index ->
+                TemplateSlot(
                     startMs = index * effectivePhotoMs,
                     durationMs = effectivePhotoMs,
-                    zoomTo = if (zoom) slot.zoomTo else 1f
+                    position = TemplateTilePosition.FULL,
+                    revealMs = when (options.transition) {
+                        SlideshowTransition.FADE -> 400L
+                        SlideshowTransition.SLIDE -> 350L
+                        SlideshowTransition.NONE -> 0L
+                    },
+                    fadeOutAtEndMs = if (options.transition == SlideshowTransition.FADE) 300L else 0L,
+                    zoomTo = if (options.zoom) baseZoom else 1f
                 )
             },
             texts = template.texts.map { spec ->
@@ -624,7 +646,7 @@ object TemplateEngine {
                 textOverlays = emptyList(),
                 pipX = slot.position.centerX,
                 pipY = slot.position.centerY,
-                pipScale = slot.position.scale,
+                pipScale = if (template.id.startsWith("slideshow_")) 1f else slot.position.scale,
                 pipRotationDeg = 0f,
                 pipOpacity = 1f,
                 overlayAspect = item.aspect.coerceIn(minimumValue = 0.2f, maximumValue = 5f),
@@ -632,7 +654,7 @@ object TemplateEngine {
                 mask = mask,
                 keyframes = KeyframeTrack(keyframes = keyframes),
                 clipAnimation = null,
-                videoFitMode = VideoFitMode.FIT
+                videoFitMode = if (template.id.startsWith("slideshow_")) VideoFitMode.COVER else VideoFitMode.FIT
             )
         }
 

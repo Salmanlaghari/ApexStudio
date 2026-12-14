@@ -1,6 +1,24 @@
 {
  "categories": [
   {
+   "id": "laghari_pack",
+   "name": "Laghari Pack",
+   "filters": [
+    "ff_lakha_master",
+    "ff_lakha_hd_sharp",
+    "ff_lakha_golden_tan",
+    "ff_lakha_sky_blue",
+    "ff_lakha_coral_glow",
+    "ff_lakha_cinematic",
+    "ff_lakha_moody",
+    "ff_lakha_indoor_soft",
+    "ff_lakha_vintage",
+    "ff_lakha_bw_noir",
+    "ff_lakha_natural",
+    "ff_lakha_vivid"
+   ]
+  },
+  {
    "id": "creator_essentials",
    "name": "Creator Essentials",
    "filters": [
@@ -36,24 +54,6 @@
     "ff_teal_cinema",
     "ff_fresh_day",
     "ff_mono_chic"
-   ]
-  },
-  {
-   "id": "lakha_pack",
-   "name": "Lakha Pack",
-   "filters": [
-    "ff_lakha_master",
-    "ff_lakha_hd_sharp",
-    "ff_lakha_golden_tan",
-    "ff_lakha_sky_blue",
-    "ff_lakha_coral_glow",
-    "ff_lakha_cinematic",
-    "ff_lakha_moody",
-    "ff_lakha_indoor_soft",
-    "ff_lakha_vintage",
-    "ff_lakha_bw_noir",
-    "ff_lakha_natural",
-    "ff_lakha_vivid"
    ]
   },
   {
@@ -273,73 +273,73 @@
   {
    "id": "ff_lakha_master",
    "name": "Lakha Master",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_master.cube"
   },
   {
    "id": "ff_lakha_hd_sharp",
    "name": "Lakha HD Sharp",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_hd_sharp.cube"
   },
   {
    "id": "ff_lakha_golden_tan",
    "name": "Lakha Golden Tan",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_golden_tan.cube"
   },
   {
    "id": "ff_lakha_sky_blue",
    "name": "Lakha Sky Blue",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_sky_blue.cube"
   },
   {
    "id": "ff_lakha_coral_glow",
    "name": "Lakha Coral Glow",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_coral_glow.cube"
   },
   {
    "id": "ff_lakha_cinematic",
    "name": "Lakha Cinematic",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_cinematic.cube"
   },
   {
    "id": "ff_lakha_moody",
    "name": "Lakha Moody",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_moody.cube"
   },
   {
    "id": "ff_lakha_indoor_soft",
    "name": "Lakha Indoor Soft",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_indoor_soft.cube"
   },
   {
    "id": "ff_lakha_vintage",
    "name": "Lakha Vintage",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_vintage.cube"
   },
   {
    "id": "ff_lakha_bw_noir",
    "name": "Lakha BW Noir",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_bw_noir.cube"
   },
   {
    "id": "ff_lakha_natural",
    "name": "Lakha Natural",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_natural.cube"
   },
   {
    "id": "ff_lakha_vivid",
    "name": "Lakha Vivid",
-   "category": "Lakha Pack",
+   "category": "Laghari Pack",
    "asset": "luts/ff_lakha_vivid.cube"
   },
   {

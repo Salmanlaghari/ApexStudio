@@ -204,11 +204,32 @@ object StockMediaApi {
         return "https://api.openverse.org/v1/images/?q=$encoded&page=$page&page_size=20&license=cc0,pdm,by,by-sa&filter_dead=false"
     }
 
+    // Wikimedia full-text search (generator=search) frequently returns
+    // HTTP 200 with a "cirrussearch-too-busy-error" body and zero pages,
+    // which left Videos with only the 4 bundled fallback items. Category
+    // members are reliable and return real videos, so map the query to a
+    // Commons video category (verified live 14 Dec 2026).
+    fun videoCategoryFor(query: String): String {
+        val q = query.lowercase()
+        return when {
+            "waterfall" in q -> "Category:Videos of waterfalls"
+            "beach" in q || "ocean" in q || "sea" in q -> "Category:Videos of beaches"
+            "city" in q || "urban" in q -> "Category:Videos of cities"
+            "animal" in q || "bird" in q || "dog" in q || "cat" in q -> "Category:Videos of animals"
+            "sunset" in q || "sunrise" in q -> "Category:Videos of sunsets"
+            "mountain" in q -> "Category:Videos of mountains"
+            "river" in q -> "Category:Videos of rivers"
+            "food" in q -> "Category:Videos of food"
+            "forest" in q || "tree" in q -> "Category:Videos of forests"
+            "people" in q || "person" in q -> "Category:Videos of people"
+            "nature" in q || "landscape" in q || q.isBlank() -> "Category:Videos of nature"
+            else -> "Category:Videos"
+        }
+    }
+
     fun videoSearchUrl(query: String): String {
-        val effectiveQuery = query.ifBlank { "nature" }
-        val searchTerm = "$effectiveQuery filetype:video"
-        val encoded = URLEncoder.encode(searchTerm, "UTF-8")
-        return "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=$encoded&gsrnamespace=6&gsrlimit=24&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=400&format=json"
+        val encoded = URLEncoder.encode(videoCategoryFor(query), "UTF-8")
+        return "https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=$encoded&gcmnamespace=6&gcmlimit=50&gcmtype=file&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=400&format=json"
     }
 
     fun parseImages(json: String): List<StockItem> {
@@ -326,8 +347,13 @@ object StockMediaApi {
     }
 
     suspend fun searchVideos(query: String): List<StockItem> {
-        val json = fetchText(videoSearchUrl(query))
-        return parseVideos(json)
+        val items = parseVideos(fetchText(videoSearchUrl(query)))
+        if (items.isNotEmpty()) return items
+        // Category empty/unavailable: fall back to the nature videos
+        // category (blank query) so the tab never shows only bundled items.
+        val fallback = parseVideos(fetchText(videoSearchUrl("")))
+        if (fallback.isEmpty()) throw IOException("No stock videos returned for $query")
+        return fallback
     }
 
     suspend fun download(url: String, dest: File, onProgress: (Float) -> Unit = {}): File {

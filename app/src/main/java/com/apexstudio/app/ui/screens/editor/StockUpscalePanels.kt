@@ -3,6 +3,8 @@ package com.apexstudio.app.ui.screens.editor
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -171,9 +173,9 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
     var loadJob by remember { mutableStateOf<Job?>(null) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
 
-    fun load() {
+    fun load(queryOverride: String? = null, tabOverride: String? = null) {
         loadJob?.cancel()
-        if (tab == "Saved" || tab == "Boards") {
+        if ((tabOverride ?: tab) == "Saved" || (tabOverride ?: tab) == "Boards") {
             busy = false
             items = savedItems(context)
             loadFailed = false
@@ -184,8 +186,8 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
             }
             return
         }
-        val currentTab = tab
-        val currentQuery = query
+        val currentTab = tabOverride ?: tab
+        val currentQuery = queryOverride ?: query
         busy = true
         status = null
         loadFailed = false
@@ -295,6 +297,25 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                     keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
                 )
                 Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("nature", "beach", "city", "animals", "sunset", "waterfall", "mountains", "food", "forest").forEach { cat ->
+                    OutlinedButton(
+                        onClick = {
+                            query = cat
+                            val targetTab = if (tab == "Saved" || tab == "Boards") "Videos" else tab
+                            val tabChanged = targetTab != tab
+                            tab = targetTab
+                            // LaunchedEffect(tab) reloads on tab change;
+                            // only load directly when the tab stays put.
+                            if (!tabChanged) load(queryOverride = cat, tabOverride = targetTab)
+                        },
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                    ) { Text(cat.replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             progress?.let { p ->

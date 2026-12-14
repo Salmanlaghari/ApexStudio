@@ -69,6 +69,7 @@ import com.apexstudio.app.presentation.viewmodel.cancelMegaPreview
 import com.apexstudio.app.presentation.viewmodel.closeMegaPackPanel
 import com.apexstudio.app.presentation.viewmodel.previewMegaPreset
 import com.apexstudio.app.presentation.viewmodel.setMegaWipe
+import com.apexstudio.app.presentation.viewmodel.importCustomCubeLut
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -177,7 +178,7 @@ fun MegaPackPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 460.dp)
+            .heightIn(max = 640.dp)
             .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
@@ -245,7 +246,8 @@ fun MegaPackPanel(
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
             ) {
                 items(presets.filter { CcPack.groupOf(it) == "AE CC" }, key = { it.id }) { preset ->
                     MegaPresetTile(preset, thumbSample, null,
@@ -272,7 +274,8 @@ fun MegaPackPanel(
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                 ) {
                     items(mine, key = { it.id }) { preset ->
                         MegaPresetTile(preset, thumbSample, null,
@@ -314,7 +317,7 @@ fun MegaPackPanel(
         // Import / export stays reachable from every mode.
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.material3.TextButton(onClick = onImport) {
-                Text("Import .apexpreset", fontSize = 11.sp)
+                Text("Import .apexpreset / .cube / .zip", fontSize = 11.sp)
             }
             androidx.compose.material3.TextButton(onClick = onExport) {
                 Text("Export pack", fontSize = 11.sp)
@@ -396,7 +399,8 @@ fun MegaPackPanel(
             // ---- Category home: one large row per category, with counts ----
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
             ) {
                 items(MegaCategory.entries, key = { it.name }) { cat ->
                     MegaCategoryRow(
@@ -479,7 +483,8 @@ fun MegaPackPanel(
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                 ) {
                     items(visible, key = { it.id }) { preset ->
                         MegaPresetTile(
@@ -771,13 +776,45 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
         if (uri != null) {
             ioScope.launch {
                 val outcome = withContext(Dispatchers.IO) {
-                    val text = runCatching {
-                        context.contentResolver.openInputStream(uri)
-                            ?.let { readBoundedText(it, PRESET_FILE_CAP_BYTES) }
+                    val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "import"
+                    val bytes = runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            val buf = java.io.ByteArrayOutputStream()
+                            val chunk = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val n = stream.read(chunk)
+                                if (n < 0) break
+                                total += n
+                                if (total > 20 * 1024 * 1024) return@use null
+                                buf.write(chunk, 0, n)
+                            }
+                            buf.toByteArray()
+                        }
                     }.getOrNull()
+                    val isZip = bytes != null && bytes.size > 2 &&
+                        bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+                    val text = bytes?.toString(Charsets.UTF_8)
+                    val isCube = fileName.endsWith(".cube", ignoreCase = true) ||
+                        (text?.contains("LUT_3D_SIZE") == true)
                     when {
+                        bytes == null ->
+                            "Import failed: the file could not be read (or is larger than 20 MB)" to null
+                        isZip || isCube -> {
+                            val preset = vm.importCustomCubeLut(
+                                if (isZip && !fileName.endsWith(".zip", true)) "$fileName.zip"
+                                else if (isCube && !fileName.endsWith(".cube", true)) "$fileName.cube"
+                                else fileName,
+                                bytes.inputStream()
+                            )
+                            if (preset != null) {
+                                "LUT import ho gaya: ${preset.name} — Filters panel mein Custom/Laghari Pack se lagao" to null
+                            } else {
+                                "Import failed: .cube/.zip ke andar sahi LUT nahi mila" to null
+                            }
+                        }
                         text == null ->
-                            "Import failed: the file could not be read (or is larger than 4 MB)" to null
+                            "Import failed: the file could not be read" to null
                         else -> when (val r = com.apexstudio.app.data.megapack.MegaPresetIO.decode(text)) {
                             is com.apexstudio.app.data.megapack.MegaPresetIO.DecodeResult.Ok -> {
                                 val added = runCatching { presetRepo.add(r.presets) }.getOrNull()

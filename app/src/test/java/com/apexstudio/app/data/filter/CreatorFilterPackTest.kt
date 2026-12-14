@@ -16,8 +16,8 @@ class CreatorFilterPackTest {
 
     @Test fun packIsDiscoverableAndPreservesLegacyLooks() {
         val manifest = LutFilterEngine(context).manifest
-        assertEquals("creator_essentials", manifest.categories.first().id)
-        assertEquals(ids, manifest.categories.first().filters.map { it.id })
+        assertEquals("laghari_pack", manifest.categories.first().id)
+        assertEquals(ids, manifest.categories.first { it.id == "creator_essentials" }.filters.map { it.id })
         assertNotNull(manifest.presetById("apex_aurora_soft"))
         assertNotNull(manifest.presetById("teal_orange"))
         FilterManifest.initialize(context)

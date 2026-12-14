@@ -41,6 +41,11 @@ fun EditorViewModel.openGpuFilterPanel() {
 }
 
 
+fun EditorViewModel.openLaghariPack() {
+    openGpuFilterPanel()
+    setGpuFilterSelectedTab(4)
+}
+
 fun EditorViewModel.closeGpuFilterPanel() = _state.update { it.copy(gpuFilterPanelOpen = false) }
 
 
@@ -383,6 +388,36 @@ fun EditorViewModel.resetLutGrading() {
 fun EditorViewModel.importCustomCubeLut(name: String, inputStream: java.io.InputStream): com.apexstudio.app.data.filter.FilterPreset? {
     val ctx = context ?: return null
     val engine = com.apexstudio.app.data.filter.GpuImageLutEngine(ctx)
+    // .zip pack: har .cube andar se import, pehla lag jata hai.
+    if (name.endsWith(".zip", ignoreCase = true)) {
+        var first: com.apexstudio.app.data.filter.FilterPreset? = null
+        var count = 0
+        runCatching {
+            java.util.zip.ZipInputStream(inputStream).use { zip ->
+                var entry = zip.nextEntry
+                while (entry != null && count < 50) {
+                    val entryName = entry.name.substringAfterLast('/')
+                    if (!entry.isDirectory && entryName.endsWith(".cube", ignoreCase = true)) {
+                        val bytes = zip.readBytes()
+                        if (bytes.size in 1..16_000_000) {
+                            val p = engine.importCustomCube(entryName, bytes.inputStream())
+                            if (p != null) {
+                                count++
+                                if (first == null) first = p
+                                _state.update { it.copy(customImportedLuts = it.customImportedLuts + p) }
+                            }
+                        }
+                    }
+                    entry = zip.nextEntry
+                }
+            }
+        }
+        if (first != null) {
+            com.apexstudio.app.data.filter.FilterThumbnailGenerator.invalidateDynamicCache()
+            applyManualLutFilter(first!!.id)
+        }
+        return first
+    }
     val preset = engine.importCustomCube(name, inputStream)
     if (preset != null) {
         _state.update { it.copy(customImportedLuts = it.customImportedLuts + preset) }

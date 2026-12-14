@@ -94,7 +94,12 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                             aspectRatio = previewAspectRatio,
                             compactTimelineDp = compactTimelinePaneHeight.value,
                             handleDp = TIMELINE_RESIZE_HANDLE_HEIGHT.value,
-                        )?.dp
+                        )?.dp?.let { hug ->
+                            if (showVideoPropertiesAction) {
+                                val capDp = availableWorkspaceHeight - compactTimelinePaneHeight - TIMELINE_RESIZE_HANDLE_HEIGHT
+                                minOf(hug + 48.dp, capDp)
+                            } else hug
+                        }
                     } else null
                     val currentTimelineHeightDp: Dp? = effectiveTimelineHeight ?: hugPreviewHeightDp?.let {
                         (availableWorkspaceHeight - TIMELINE_RESIZE_HANDLE_HEIGHT - it).coerceAtLeast(0.dp)

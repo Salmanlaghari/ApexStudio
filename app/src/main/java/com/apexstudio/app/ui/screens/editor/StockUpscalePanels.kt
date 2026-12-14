@@ -52,6 +52,7 @@ import com.apexstudio.app.presentation.viewmodel.closeUpscaleSheet
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import java.io.File
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -98,7 +99,18 @@ private fun loadCache(context: Context, tab: String, query: String): List<StockI
 }
 
 private fun saveCache(context: Context, tab: String, query: String, items: List<StockItem>) {
-    prefs(context).edit().putString(cacheKey(tab, query), itemsToJson(items)).apply()
+    val key = cacheKey(tab, query)
+    val prefs = prefs(context)
+    val keys = (prefs.getString("cache_keys", "")?.split(",")?.filter { it.isNotBlank() }
+        ?: emptyList()).toMutableList()
+    keys.remove(key)
+    keys.add(key)
+    val editor = prefs.edit().putString(key, itemsToJson(items))
+    while (keys.size > 12) {
+        val oldest = keys.removeAt(0)
+        editor.remove(oldest)
+    }
+    editor.putString("cache_keys", keys.joinToString(",")).apply()
 }
 
 private fun httpReason(error: Throwable?): String {
@@ -132,10 +144,13 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
     var busy by remember { mutableStateOf(false) }
     var loadFailed by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Float?>(null) }
-    var job by remember { mutableStateOf<Job?>(null) }
+    var loadJob by remember { mutableStateOf<Job?>(null) }
+    var downloadJob by remember { mutableStateOf<Job?>(null) }
 
     fun load() {
+        loadJob?.cancel()
         if (tab == "Saved" || tab == "Boards") {
+            busy = false
             items = savedItems(context)
             loadFailed = false
             status = if (items.isEmpty()) {
@@ -150,7 +165,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
         busy = true
         status = null
         loadFailed = false
-        job = scope.launch {
+        loadJob = scope.launch {
             val imagesResult = runCatching {
                 when (currentTab) {
                     "Videos" -> emptyList()
@@ -163,6 +178,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                     else -> StockMediaApi.searchVideos(currentQuery.ifBlank { "nature" })
                 }
             }
+            if (!isActive || tab != currentTab || query != currentQuery) return@launch
             val imageItems = imagesResult.getOrDefault(emptyList())
             val videoItems = videosResult.getOrDefault(emptyList())
             val bothFailed = imagesResult.isFailure && videosResult.isFailure
@@ -180,7 +196,11 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                     val fallback = fallbackForTab(currentTab)
                     if (fallback.isNotEmpty()) {
                         items = fallback
-                        status = "Internet se load nahi hua — ye tayyar items hain, download ke liye internet chahiye hoga. Dobara try karo."
+                        status = if (currentQuery.isNotBlank() && !currentQuery.trim().equals("nature", ignoreCase = true)) {
+                            "Internet se load nahi hua — ye tayyar items hain, aapki search se match nahi karte. Download ke liye internet chahiye. Dobara try karo."
+                        } else {
+                            "Internet se load nahi hua — ye tayyar items hain, download ke liye internet chahiye hoga. Dobara try karo."
+                        }
                         loadFailed = true
                     } else {
                         items = emptyList()
@@ -190,10 +210,19 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                 }
             } else {
                 val loaded = imageItems + videoItems
+                val partialFailed = currentTab == "For You" &&
+                    (imagesResult.isFailure != videosResult.isFailure)
                 items = loaded
-                loadFailed = false
-                saveCache(context, currentTab, currentQuery, loaded)
-                status = if (loaded.isEmpty()) "Kuch nahi mila — dusra lafz try karo." else null
+                if (partialFailed) {
+                    loadFailed = true
+                    status = "Kuch items load nahi hue — Dobara try karo."
+                } else {
+                    loadFailed = false
+                    if (loaded.isNotEmpty()) {
+                        saveCache(context, currentTab, currentQuery, loaded)
+                    }
+                    status = if (loaded.isEmpty()) "Kuch nahi mila — dusra lafz try karo." else null
+                }
             }
             busy = false
         }
@@ -226,14 +255,14 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { load() })
+                    keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
                 )
                 Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             progress?.let { p ->
                 LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())
-                TextButton(onClick = { job?.cancel(); progress = null; status = "Download rok diya." }) { Text("Cancel") }
+                TextButton(onClick = { downloadJob?.cancel(); progress = null; status = "Download rok diya." }) { Text("Cancel") }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (loadFailed) {
@@ -247,7 +276,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
             ) {
                 items(items) { item ->
                     Column(Modifier.clickable {
-                        job = scope.launch {
+                        downloadJob = scope.launch {
                             progress = 0f; status = null; loadFailed = false
                             runCatching {
                                 val dir = File(context.filesDir, "stock").apply { mkdirs() }

@@ -57,7 +57,6 @@ class AdaptiveEditorWorkspaceTest {
         assertTrue(timeline.height > preview.height)
         assertEquals(840f, timeline.width, 1f)
         compose.onNodeWithText("Real properties").assertIsDisplayed()
-        compose.onNodeWithText("Real properties").assertIsDisplayed()
         compose.onNodeWithContentDescription("Hide video properties").assertHasClickAction().performClick()
         compose.onNodeWithText("Real properties").assertDoesNotExist()
         val expanded = compose.onNodeWithTag("landscape-preview").fetchSemanticsNode().boundsInRoot

@@ -30,7 +30,7 @@ object StockMediaApi {
     val FALLBACK_ITEMS: List<StockItem> = listOf(
         StockItem(
             id = "fallback-1",
-            title = "Autumn landscape near Gullesfjordbotn, Hinnøya, 2010 Septemb",
+            title = "Autumn landscape, Hinnøya",
             thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Autumn_landscape_near_Gullesfjordbotn%2C_Hinn%C3%B8ya%2C_2010_September.jpg/500px-Autumn_landscape_near_Gullesfjordbotn%2C_Hinn%C3%B8ya%2C_2010_September.jpg",
             downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/23/Autumn_landscape_near_Gullesfjordbotn%2C_Hinn%C3%B8ya%2C_2010_September.jpg",
             isVideo = false,
@@ -50,7 +50,7 @@ object StockMediaApi {
         ),
         StockItem(
             id = "fallback-3",
-            title = "Frosty Raftsundet landscape with Trolltindan in morning, 201",
+            title = "Frosty Raftsundet landscape",
             thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Frosty_Raftsundet_landscape_with_Trolltindan_in_morning%2C_2012_October.JPG/500px-Frosty_Raftsundet_landscape_with_Trolltindan_in_morning%2C_2012_October.JPG",
             downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/7/78/Frosty_Raftsundet_landscape_with_Trolltindan_in_morning%2C_2012_October.JPG",
             isVideo = false,
@@ -110,7 +110,7 @@ object StockMediaApi {
         ),
         StockItem(
             id = "fallback-9",
-            title = "Risang Waterfall (Terang Toikalai) , Khagrachari , Chittagon",
+            title = "Risang Waterfall, Khagrachari",
             thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Risang_Waterfall_%28Terang_Toikalai%29_%2C_Khagrachari_%2C_Chittagong.webm/330px-Risang_Waterfall_%28Terang_Toikalai%29_%2C_Khagrachari_%2C_Chittagong.webm.jpg",
             downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/3/3d/Risang_Waterfall_%28Terang_Toikalai%29_%2C_Khagrachari_%2C_Chittagong.webm",
             isVideo = true,
@@ -130,7 +130,7 @@ object StockMediaApi {
         ),
         StockItem(
             id = "fallback-11",
-            title = "Cow Island area of the Upper Missouri River Breaks National ",
+            title = "Cow Island, Upper Missouri River",
             thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Cow_Island_area_of_the_Upper_Missouri_River_Breaks_National_Monument_%2852294177378%29.webm/500px-Cow_Island_area_of_the_Upper_Missouri_River_Breaks_National_Monument_%2852294177378%29.webm.jpg",
             downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/21/Cow_Island_area_of_the_Upper_Missouri_River_Breaks_National_Monument_%2852294177378%29.webm",
             isVideo = true,
@@ -340,7 +340,7 @@ object StockMediaApi {
 
     private fun isRetryable(e: IOException): Boolean {
         val code = Regex("HTTP (\\d{3})").find(e.message.orEmpty())?.groupValues?.getOrNull(1)?.toIntOrNull()
-            ?: return true
+            ?: return false
         return code == 429 || code >= 500
     }
 

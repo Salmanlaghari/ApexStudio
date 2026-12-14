@@ -131,6 +131,10 @@ fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direct
         return
     }
     val project = _state.value.project ?: return
+    // Abandoned drag / deleted clip entries saaf karo (bounded map).
+    val liveClipIds = project.clips.mapTo(mutableSetOf()) { it.id }
+    pendingReorderOriginalIds.keys.retainAll(liveClipIds)
+    lastTextReorderUndoMs.keys.retainAll(liveClipIds)
     val clip = project.clips.firstOrNull { it.id == clipId } ?: return
     val index = clip.textOverlays.indexOfFirst { it.id == overlayId }
     val target = index + direction

@@ -363,8 +363,8 @@ fun ManualBackgroundReplacePanel(
                             if (preview != null) {
                                 drawImage(
                                     image = preview.asImageBitmap(),
-                                    dstOffset = Offset(rect.left, rect.top),
-                                    dstSize = Size(rect.width, rect.height),
+                                    dstOffset = androidx.compose.ui.unit.IntOffset(rect.left.toInt(), rect.top.toInt()),
+                                    dstSize = androidx.compose.ui.unit.IntSize(rect.width.toInt().coerceAtLeast(1), rect.height.toInt().coerceAtLeast(1)),
                                 )
                                 // Image border
                                 drawRect(

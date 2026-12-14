@@ -9,9 +9,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.apexstudio.app.data.stock.StockItem
@@ -51,11 +56,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-private fun savedItems(context: Context): List<StockItem> {
-    val raw = context.getSharedPreferences("stock_library", Context.MODE_PRIVATE)
-        .getString("saved", "[]") ?: "[]"
+private fun itemsFromJson(raw: String?): List<StockItem> {
     return runCatching {
-        val arr = JSONArray(raw)
+        val arr = JSONArray(raw ?: "[]")
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
             StockItem(o.optString("id"), o.optString("title"), o.optString("thumb"),
@@ -65,16 +68,49 @@ private fun savedItems(context: Context): List<StockItem> {
     }.getOrDefault(emptyList())
 }
 
-private fun saveItem(context: Context, item: StockItem) {
-    val current = savedItems(context).filterNot { it.id == item.id } + item
+private fun itemsToJson(items: List<StockItem>): String {
     val arr = JSONArray()
-    current.forEach { s ->
+    items.forEach { s ->
         arr.put(JSONObject().put("id", s.id).put("title", s.title).put("thumb", s.thumbUrl)
             .put("url", s.downloadUrl).put("video", s.isVideo).put("creator", s.creator)
             .put("license", s.license).put("source", s.source))
     }
+    return arr.toString()
+}
+
+private fun prefs(context: Context) =
     context.getSharedPreferences("stock_library", Context.MODE_PRIVATE)
-        .edit().putString("saved", arr.toString()).apply()
+
+private fun savedItems(context: Context): List<StockItem> =
+    itemsFromJson(prefs(context).getString("saved", "[]"))
+
+private fun saveItem(context: Context, item: StockItem) {
+    val current = savedItems(context).filterNot { it.id == item.id } + item
+    prefs(context).edit().putString("saved", itemsToJson(current)).apply()
+}
+
+private fun cacheKey(tab: String, query: String): String =
+    "cache_${tab}_${query.trim().lowercase()}"
+
+private fun loadCache(context: Context, tab: String, query: String): List<StockItem> {
+    val raw = prefs(context).getString(cacheKey(tab, query), null) ?: return emptyList()
+    return itemsFromJson(raw)
+}
+
+private fun saveCache(context: Context, tab: String, query: String, items: List<StockItem>) {
+    prefs(context).edit().putString(cacheKey(tab, query), itemsToJson(items)).apply()
+}
+
+private fun httpReason(error: Throwable?): String {
+    val code = Regex("HTTP (\\d{3})").find(error?.message.orEmpty())
+        ?.groupValues?.getOrNull(1)
+    return if (code != null) " (HTTP $code)" else ""
+}
+
+private fun fallbackForTab(tab: String): List<StockItem> = when (tab) {
+    "Videos" -> StockMediaApi.FALLBACK_ITEMS.filter { it.isVideo }
+    "Images" -> StockMediaApi.FALLBACK_ITEMS.filter { !it.isVideo }
+    else -> StockMediaApi.FALLBACK_ITEMS
 }
 
 /**
@@ -94,22 +130,71 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
     var items by remember { mutableStateOf<List<StockItem>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var loadFailed by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
 
     fun load() {
-        if (tab == "Saved" || tab == "Boards") { items = savedItems(context); status = null; return }
-        busy = true; status = null
+        if (tab == "Saved" || tab == "Boards") {
+            items = savedItems(context)
+            loadFailed = false
+            status = if (items.isEmpty()) {
+                "Saved khali hai — kisi item par Save dabao, yahan aa jayega."
+            } else {
+                null
+            }
+            return
+        }
+        val currentTab = tab
+        val currentQuery = query
+        busy = true
+        status = null
+        loadFailed = false
         job = scope.launch {
-            runCatching {
-                when (tab) {
-                    "Videos" -> StockMediaApi.searchVideos(query)
-                    "Images" -> StockMediaApi.searchImages(query)
-                    else -> StockMediaApi.searchImages(query.ifBlank { "nature" }) +
-                        runCatching { StockMediaApi.searchVideos(query.ifBlank { "nature" }) }.getOrDefault(emptyList())
+            val imagesResult = runCatching {
+                when (currentTab) {
+                    "Videos" -> emptyList()
+                    else -> StockMediaApi.searchImages(currentQuery.ifBlank { "nature" })
                 }
-            }.onSuccess { items = it; if (it.isEmpty()) status = "Kuch nahi mila — dusra lafz try karo." }
-                .onFailure { status = "Internet se load nahi hua — connection check karke dobara try karo." }
+            }
+            val videosResult = runCatching {
+                when (currentTab) {
+                    "Images" -> emptyList()
+                    else -> StockMediaApi.searchVideos(currentQuery.ifBlank { "nature" })
+                }
+            }
+            val imageItems = imagesResult.getOrDefault(emptyList())
+            val videoItems = videosResult.getOrDefault(emptyList())
+            val bothFailed = imagesResult.isFailure && videosResult.isFailure
+            val singleFailed = (currentTab == "Images" && imagesResult.isFailure) ||
+                (currentTab == "Videos" && videosResult.isFailure)
+
+            if (bothFailed || singleFailed) {
+                val error = (imagesResult.exceptionOrNull() ?: videosResult.exceptionOrNull())
+                val cached = loadCache(context, currentTab, currentQuery)
+                if (cached.isNotEmpty()) {
+                    items = cached
+                    status = "Internet nahi mila — pichle saved items dikha raha hun. Dobara try karo."
+                    loadFailed = true
+                } else {
+                    val fallback = fallbackForTab(currentTab)
+                    if (fallback.isNotEmpty()) {
+                        items = fallback
+                        status = "Internet se load nahi hua — ye tayyar items hain, download ke liye internet chahiye hoga. Dobara try karo."
+                        loadFailed = true
+                    } else {
+                        items = emptyList()
+                        status = "Internet se load nahi hua${httpReason(error)} — Dobara try karo dabao."
+                        loadFailed = true
+                    }
+                }
+            } else {
+                val loaded = imageItems + videoItems
+                items = loaded
+                loadFailed = false
+                saveCache(context, currentTab, currentQuery, loaded)
+                status = if (loaded.isEmpty()) "Kuch nahi mila — dusra lafz try karo." else null
+            }
             busy = false
         }
     }
@@ -124,16 +209,26 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
             Text("Free Stock — video aur images", style = MaterialTheme.typography.titleLarge)
             Text("Sab license-free hai, sign-in nahi chahiye. Tap karo, download hokar timeline par lag jayega. Creator aur license har item par likha hai.",
                 style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("For You", "Videos", "Images", "Saved", "Boards").forEach { t ->
-                    if (t == tab) Button(onClick = { tab = t }) { Text(t) }
-                    else OutlinedButton(onClick = { tab = t }) { Text(t) }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(listOf("For You", "Videos", "Images", "Saved", "Boards")) { t ->
+                    if (t == tab) {
+                        Button(onClick = { tab = t }) { Text(t, maxLines = 1, softWrap = false) }
+                    } else {
+                        OutlinedButton(onClick = { tab = t }) { Text(t, maxLines = 1, softWrap = false) }
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(query, { query = it }, label = { Text("Search — nature, city, food…") },
-                    modifier = Modifier.weight(1f))
-                Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo") }
+                OutlinedTextField(
+                    query,
+                    { query = it },
+                    label = { Text("Search — nature, city, food…") },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { load() })
+                )
+                Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             progress?.let { p ->
@@ -141,6 +236,9 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                 TextButton(onClick = { job?.cancel(); progress = null; status = "Download rok diya." }) { Text("Cancel") }
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            if (loadFailed) {
+                Button(onClick = { load() }, enabled = !busy) { Text("Dobara try karo", maxLines = 1, softWrap = false) }
+            }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
@@ -150,7 +248,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                 items(items) { item ->
                     Column(Modifier.clickable {
                         job = scope.launch {
-                            progress = 0f; status = null
+                            progress = 0f; status = null; loadFailed = false
                             runCatching {
                                 val dir = File(context.filesDir, "stock").apply { mkdirs() }
                                 val ext = item.downloadUrl.substringAfterLast('.', "jpg").take(4)
@@ -162,7 +260,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                                 vm.addDownloadedMediaClip(item.title.ifBlank { "Stock" }, file.absolutePath, item.isVideo)
                             }.onFailure {
                                 progress = null
-                                status = "Download nahi hua — dobara tap karke try karo."
+                                status = "Download nahi hua — internet check karke dobara tap karo."
                             }
                         }
                     }.testTag("stock_${item.id}")) {
@@ -203,10 +301,13 @@ fun UpscaleSheetOverlay(state: EditorState, vm: EditorViewModel) {
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Upscale — quality barhao", style = MaterialTheme.typography.titleLarge)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("Image", "Video").forEach { t ->
-                    if (t == tab) Button(onClick = { tab = t }) { Text(t) }
-                    else OutlinedButton(onClick = { tab = t }) { Text(t) }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(listOf("Image", "Video")) { t ->
+                    if (t == tab) {
+                        Button(onClick = { tab = t }) { Text(t, maxLines = 1, softWrap = false) }
+                    } else {
+                        OutlinedButton(onClick = { tab = t }) { Text(t, maxLines = 1, softWrap = false) }
+                    }
                 }
             }
             if (tab == "Video") {

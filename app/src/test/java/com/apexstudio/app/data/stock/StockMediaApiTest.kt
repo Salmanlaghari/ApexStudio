@@ -15,7 +15,7 @@ class StockMediaApiTest {
     fun imageSearchUrl_encodesQueryAndUsesPage() {
         val url = StockMediaApi.imageSearchUrl("hello world & cats", page = 2)
         assertEquals(
-            "https://api.openverse.org/v1/images/?q=hello+world+%26+cats&page=2&page_size=24&license_type=all&filter_dead=false",
+            "https://api.openverse.org/v1/images/?q=hello+world+%26+cats&page=2&page_size=20&license=cc0,pdm,by,by-sa&filter_dead=false",
             url
         )
     }
@@ -25,8 +25,10 @@ class StockMediaApiTest {
         val url = StockMediaApi.imageSearchUrl("   ")
         assertTrue(url.contains("q=nature"))
         assertTrue(url.contains("page=1"))
-        assertTrue(url.contains("page_size=24"))
-        assertTrue(url.contains("license_type=all"))
+        assertTrue(url.contains("page_size=20"))
+        assertFalse(url.contains("page_size=24"))
+        assertTrue(url.contains("license=cc0,pdm,by,by-sa"))
+        assertFalse(url.contains("license_type=all"))
         assertTrue(url.contains("filter_dead=false"))
         assertTrue(url.startsWith("https://api.openverse.org/v1/images/?"))
     }
@@ -35,6 +37,39 @@ class StockMediaApiTest {
     fun imageSearchUrl_emptyQueryDefaultsToNature() {
         val url = StockMediaApi.imageSearchUrl("")
         assertTrue(url.contains("q=nature&"))
+    }
+
+    @Test
+    fun imageSearchUrl_pageSizeIsAtMostTwenty() {
+        val url = StockMediaApi.imageSearchUrl("nature")
+        assertTrue(url.contains("page_size=20"))
+        assertTrue(url.contains("license=cc0,pdm,by,by-sa"))
+    }
+
+    // ---------- FALLBACK_ITEMS ----------
+
+    @Test
+    fun fallbackItems_nonEmptyWithBothKindsAndIds() {
+        val items = StockMediaApi.FALLBACK_ITEMS
+        assertTrue(items.isNotEmpty())
+        assertEquals(12, items.size)
+        assertTrue(items.any { it.isVideo })
+        assertTrue(items.any { !it.isVideo })
+        assertEquals(
+            (1..12).map { "fallback-$it" },
+            items.map { it.id }
+        )
+        assertTrue(items.all { it.source == "Wikimedia Commons" })
+    }
+
+    @Test
+    fun fallbackItems_allHttpsThumbAndDownloadWithLicenses() {
+        val items = StockMediaApi.FALLBACK_ITEMS
+        assertTrue(items.all { it.thumbUrl.startsWith("https://") })
+        assertTrue(items.all { it.downloadUrl.startsWith("https://") })
+        assertTrue(items.all { it.license.isNotBlank() })
+        assertTrue(items.all { it.creator.isNotBlank() })
+        assertTrue(items.all { it.title.isNotBlank() })
     }
 
     // ---------- videoSearchUrl ----------
@@ -69,7 +104,6 @@ class StockMediaApiTest {
     @Test
     fun videoSearchUrl_encodesSpecialCharacters() {
         val url = StockMediaApi.videoSearchUrl("cats & dogs?")
-        // & and ? must be encoded so they do not break query parameters
         assertTrue(url.contains("cats+%26+dogs%3F+filetype%3Avideo"))
         assertFalse(url.contains("cats & dogs?"))
     }
@@ -122,11 +156,9 @@ class StockMediaApiTest {
         assertEquals("CC BY", first.license)
         assertEquals("https://openverse.org/image/img-1", first.source)
 
-        // Missing creator falls back to "Unknown"
         assertEquals("Unknown", items[1].creator)
         assertEquals("CC0", items[1].license)
 
-        // Missing title/creator/license/source fall back to defaults
         assertEquals("Untitled", items[2].title)
         assertEquals("Unknown", items[2].creator)
         assertEquals("See source", items[2].license)
@@ -250,13 +282,11 @@ class StockMediaApiTest {
         assertEquals("CC BY-SA 4.0", first.license)
         assertEquals("Wikimedia Commons", first.source)
 
-        // Missing extmetadata falls back to defaults; .mp4 with query string is accepted
         val second = byId.getValue("125")
         assertEquals("Wikimedia Commons", second.creator)
         assertEquals("Free license — see source", second.license)
         assertTrue(second.isVideo)
 
-        // Uppercase extension is accepted; blank thumburl falls back to url
         val third = byId.getValue("126")
         assertEquals("https://upload.wikimedia.org/wikipedia/commons/river.OGV", third.thumbUrl)
         assertEquals("Wikimedia Commons", third.creator)

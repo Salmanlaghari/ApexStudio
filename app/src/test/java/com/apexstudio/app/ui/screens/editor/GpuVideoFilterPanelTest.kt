@@ -96,7 +96,7 @@ class GpuVideoFilterPanelTest {
                     )
                 }
             }
-            compose.onAllNodes(hasScrollAction())[0].performScrollToNode(hasText(preset.name))
+            compose.onNodeWithTag("gpu_filter_scroll").performScrollToNode(hasText(preset.name))
             compose.onNodeWithText(preset.name).assertIsDisplayed().performClick()
             compose.runOnIdle { assertEquals(preset.id, selectedPresetId) }
         } finally {

@@ -172,7 +172,7 @@ fun GpuVideoFilterPanel(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState()).testTag("gpu_filter_scroll"),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
 

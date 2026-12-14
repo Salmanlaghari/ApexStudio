@@ -33,22 +33,12 @@ object CubeLutParser {
                 val parts = trimmed.split(WHITESPACE)
                 if (parts.size >= 3) {
                     // Non-finite channels (some generators emit `nan`)
-                    // fall back to the identity value for that entry's
-                    // input coordinate, not flat 0.5 grey — grey patches
-                    // in skin/sky were visible on imported packs.
-                    val entry = data.size / 3
-                    fun identity(channel: Int): Float {
-                        if (size < 2) return 0.5f
-                        val coord = when (channel) {
-                            0 -> entry % size
-                            1 -> (entry / size) % size
-                            else -> entry / (size * size)
-                        }
-                        return coord.toFloat() / (size - 1)
-                    }
-                    val r = parts[0].toFloatOrNull()?.let { if (it.isFinite()) it else identity(0) }
-                    val g = parts[1].toFloatOrNull()?.let { if (it.isFinite()) it else identity(1) }
-                    val b = parts[2].toFloatOrNull()?.let { if (it.isFinite()) it else identity(2) }
+                    // are kept as NaN here and neighbour-filled after
+                    // parsing, so gradients stay smooth instead of
+                    // identity/grey patches that band visibly.
+                    val r = parts[0].toFloatOrNull()
+                    val g = parts[1].toFloatOrNull()
+                    val b = parts[2].toFloatOrNull()
                     if (r != null && g != null && b != null) {
                         data.add(r)
                         data.add(g)
@@ -61,11 +51,57 @@ object CubeLutParser {
             Log.w(TAG, "Invalid .cube: size=$size, entries=${data.size / 3}")
             return null
         }
-        val lut = data.toFloatArray()
+        val lut = fillNonFinite(data.toFloatArray(), size)
         return if (looksRedBlueTransposed(lut, size)) {
             Log.w(TAG, "LUT appears written blue-fastest; transposing R/B axes")
             transposeRedBlue(lut, size)
         } else lut
+    }
+
+    /**
+     * Fill NaN/inf channels from neighbouring entries (iterative
+     * average), falling back to the identity coordinate only if a
+     * whole channel is non-finite. Smooth fill preserves gradients;
+     * flat identity patches caused visible banding.
+     */
+    internal fun fillNonFinite(lut: FloatArray, size: Int): FloatArray {
+        if (lut.all { it.isFinite() }) return lut
+        val out = lut.copyOf()
+        fun idx(r: Int, g: Int, b: Int, c: Int) = (b * size * size + g * size + r) * 3 + c
+        repeat(size * 2) {
+            var remaining = false
+            val prev = out.copyOf()
+            for (b in 0 until size) for (g in 0 until size) for (r in 0 until size) {
+                for (c in 0..2) {
+                    if (prev[idx(r, g, b, c)].isFinite()) continue
+                    var sum = 0f
+                    var count = 0
+                    val neighbours = listOf(
+                        Triple(r - 1, g, b), Triple(r + 1, g, b),
+                        Triple(r, g - 1, b), Triple(r, g + 1, b),
+                        Triple(r, g, b - 1), Triple(r, g, b + 1)
+                    )
+                    for ((nr, ng, nb) in neighbours) {
+                        if (nr in 0 until size && ng in 0 until size && nb in 0 until size) {
+                            val v = prev[idx(nr, ng, nb, c)]
+                            if (v.isFinite()) { sum += v; count++ }
+                        }
+                    }
+                    if (count > 0) out[idx(r, g, b, c)] = sum / count else remaining = true
+                }
+            }
+            if (!remaining) return out
+        }
+        // Whole-channel non-finite: identity coordinate per entry.
+        for (b in 0 until size) for (g in 0 until size) for (r in 0 until size) {
+            val identity = floatArrayOf(
+                r.toFloat() / (size - 1), g.toFloat() / (size - 1), b.toFloat() / (size - 1)
+            )
+            for (c in 0..2) {
+                if (!out[idx(r, g, b, c)].isFinite()) out[idx(r, g, b, c)] = identity[c]
+            }
+        }
+        return out
     }
 
     /**

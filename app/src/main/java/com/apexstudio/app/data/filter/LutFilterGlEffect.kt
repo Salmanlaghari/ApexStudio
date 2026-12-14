@@ -288,7 +288,11 @@ class LutFilterGlEffect(
                 vec3 graded = mix(lo, hi, bT);
                 vec3 outRgb = mix(color.rgb, graded,
                     uIntensity * splitMask(vTextureCoord));
-                gl_FragColor = vec4(outRgb, color.a);
+                // Triangular dither at 1/255 breaks gradient banding
+                // from the 8-bit LUT strip without visible noise.
+                float dither = (fract(sin(dot(gl_FragCoord.xy,
+                    vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+                gl_FragColor = vec4(outRgb + dither, color.a);
             }
         """.trimIndent()
 
@@ -504,9 +508,11 @@ object LutBitmapCache {
         for (b in 0 until size) {
             for (g in 0 until size) {
                 for (r in 0 until size) {
-                    val rr = (lut[idx].coerceIn(0f, 1f) * 255f).toInt()
-                    val gg = (lut[idx + 1].coerceIn(0f, 1f) * 255f).toInt()
-                    val bb = (lut[idx + 2].coerceIn(0f, 1f) * 255f).toInt()
+                    // Round, don't truncate: truncation biases every
+                    // texel dark and steps gradients (banding).
+                    val rr = kotlin.math.round(lut[idx].coerceIn(0f, 1f) * 255f).toInt()
+                    val gg = kotlin.math.round(lut[idx + 1].coerceIn(0f, 1f) * 255f).toInt()
+                    val bb = kotlin.math.round(lut[idx + 2].coerceIn(0f, 1f) * 255f).toInt()
                     val x = b * size + g
                     val y = r
                     pixels[y * width + x] = 0xFF000000.toInt() or (rr shl 16) or (gg shl 8) or bb

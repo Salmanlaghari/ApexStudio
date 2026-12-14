@@ -1,9 +1,12 @@
 package com.apexstudio.app.ui.screens.editor
 
 import android.content.Context
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,13 +36,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.stock.StockMediaApi
 import com.apexstudio.app.data.video.ImageUpscaleEngine
@@ -62,8 +71,19 @@ private fun itemsFromJson(raw: String?): List<StockItem> {
         val arr = JSONArray(raw ?: "[]")
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            StockItem(o.optString("id"), o.optString("title"), o.optString("thumb"),
-                o.optString("url"), o.optBoolean("video"), o.optString("creator"),
+            val url = o.optString("url")
+            val isVideo = o.optBoolean("video")
+            var thumb = o.optString("thumb")
+            // Purane saved/cache items mein thumb = video file ho sakta hai;
+            // usey Wikimedia poster-frame se badal do warna tile blank rahegi.
+            if (isVideo) {
+                val lower = thumb.substringBefore('?').lowercase()
+                if (lower.endsWith(".webm") || lower.endsWith(".mp4") || lower.endsWith(".ogv")) {
+                    thumb = StockMediaApi.deriveVideoThumbUrl(url)
+                }
+            }
+            StockItem(o.optString("id"), o.optString("title"), thumb,
+                url, isVideo, o.optString("creator"),
                 o.optString("license"), o.optString("source"))
         }
     }.getOrDefault(emptyList())
@@ -242,12 +262,25 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
             Text("Free Stock — video aur images", style = MaterialTheme.typography.titleLarge)
             Text("Sab license-free hai, sign-in nahi chahiye. Tap karo, download hokar timeline par lag jayega. Creator aur license har item par likha hai.",
                 style = MaterialTheme.typography.bodySmall)
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(listOf("For You", "Videos", "Images", "Saved", "Boards")) { t ->
+            // 5 chips ek hi Row mein weight(1f) — scroll bina Saved/Boards
+            // pura dikhega (LazyRow mein aakhiri chip kata hua dikhta tha).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                listOf("For You", "Videos", "Images", "Saved", "Boards").forEach { t ->
                     if (t == tab) {
-                        Button(onClick = { tab = t }) { Text(t, maxLines = 1, softWrap = false) }
+                        Button(
+                            onClick = { tab = t },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp)
+                        ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
                     } else {
-                        OutlinedButton(onClick = { tab = t }) { Text(t, maxLines = 1, softWrap = false) }
+                        OutlinedButton(
+                            onClick = { tab = t },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 2.dp)
+                        ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
                     }
                 }
             }
@@ -297,8 +330,35 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                             }
                         }
                     }.testTag("stock_${item.id}")) {
-                        AsyncImage(item.thumbUrl, item.title, Modifier.fillMaxWidth().aspectRatio(1f),
-                            contentScale = ContentScale.Crop)
+                        val thumbDark = Color(0xFF26282E)
+                        Box(
+                            Modifier.fillMaxWidth().aspectRatio(1f).background(thumbDark),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            AsyncImage(
+                                model = ImageRequest.Builder(context)
+                                    .data(item.thumbUrl)
+                                    .addHeader("User-Agent", "ApexStudio/1.0")
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = item.title,
+                                modifier = Modifier.matchParentSize(),
+                                contentScale = ContentScale.Crop,
+                                placeholder = ColorPainter(thumbDark),
+                                error = ColorPainter(thumbDark)
+                            )
+                            // Thumb load fail ho jaye tab bhi video tile par
+                            // ye label dikhega — blank tile nahi lagegi.
+                            if (item.isVideo) {
+                                Text(
+                                    "▶",
+                                    color = Color.White,
+                                    fontSize = 28.sp,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            }
+                        }
                         Text(if (item.isVideo) "▶ Video" else "Image", style = MaterialTheme.typography.labelSmall)
                         Text("${item.creator} · ${item.license}", style = MaterialTheme.typography.labelSmall, maxLines = 2)
                         TextButton(onClick = { saveItem(context, item); status = "Saved mein lag gaya." }) { Text("Save") }

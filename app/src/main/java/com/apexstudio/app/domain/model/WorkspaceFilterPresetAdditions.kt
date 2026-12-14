@@ -15,8 +15,8 @@ object WorkspaceFilterPresetAdditions {
         // Lakha 4K HDR packs the pasted recipe's sharpen, clarity, brilliance
         // and sky-boost values into the parameter tuple consumed by its
         // dedicated shared GLSL branch (gainR/G/B and offsetR respectively).
-        look("lakha_4k_hdr", "Lakha 4K HDR", "Trending", "Crisp detail, lifted shadows and vivid skies", 0xFF8ED8FF,
-            Parameters(.90f, .60f, .38f, .85f, 0f, 0f, 1f, 1f, 1f)),
+        look("lakha_4k_hdr", "Lakha's Filter", "Trending", "Crisp portrait detail, vivid cyan skies and lifted shadows", 0xFF8ED8FF,
+            Parameters(.98f, .75f, .48f, 1.00f, 0f, 0f, 1f, 1f, 1f)),
         look("midnight_teal", "Midnight Teal", "Cinematic", "Low-key cyan-blue balance and muted color", 0xFF315967, Parameters(.88f, 1.02f, 1.10f, -.025f, .008f, .025f, 1.16f, .74f, 1.12f)),
         look("tungsten_noir", "Tungsten Noir", "Cinematic", "Dense warm interior-light color", 0xFF916A49, Parameters(1.10f, 1.00f, .84f, .018f, -.012f, -.020f, 1.22f, .62f, 1.08f)),
         look("bleach_bypass", "Bleach Bypass", "Cinematic", "High contrast with strongly reduced chroma", 0xFF899394, Parameters(1.02f, 1.01f, 1.00f, -.012f, -.010f, -.008f, 1.34f, .28f, 1.03f)),

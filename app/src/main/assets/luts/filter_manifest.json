@@ -19,6 +19,7 @@
     "ff_soft_gel_pink_hd",
     "ff_hdr_smooth_scan",
     "ff_lakha_vivid_hdr",
+    "ff_lakha_fields_hdr",
     "ff_vivid_hdr_pop",
     "ff_beauty_glow",
     "ff_hdr_pop",
@@ -267,6 +268,12 @@
    "name": "Lakha Vivid HDR",
    "category": "Face & Fun",
    "asset": "luts/ff_lakha_vivid_hdr.cube"
+  },
+  {
+   "id": "ff_lakha_fields_hdr",
+   "name": "Lakha Fields HDR",
+   "category": "Face & Fun",
+   "asset": "luts/ff_lakha_fields_hdr.cube"
   },
   {
    "id": "ff_vivid_hdr_pop",

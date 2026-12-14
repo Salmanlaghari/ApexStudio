@@ -177,7 +177,7 @@ fun MegaPackPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 460.dp)
+            .heightIn(max = 640.dp)
             .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
@@ -245,7 +245,8 @@ fun MegaPackPanel(
                 columns = GridCells.Fixed(2),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
             ) {
                 items(presets.filter { CcPack.groupOf(it) == "AE CC" }, key = { it.id }) { preset ->
                     MegaPresetTile(preset, thumbSample, null,
@@ -272,7 +273,8 @@ fun MegaPackPanel(
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                 ) {
                     items(mine, key = { it.id }) { preset ->
                         MegaPresetTile(preset, thumbSample, null,
@@ -396,7 +398,8 @@ fun MegaPackPanel(
             // ---- Category home: one large row per category, with counts ----
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
             ) {
                 items(MegaCategory.entries, key = { it.name }) { cat ->
                     MegaCategoryRow(
@@ -479,7 +482,8 @@ fun MegaPackPanel(
                     columns = GridCells.Fixed(2),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 16.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false)
                 ) {
                     items(visible, key = { it.id }) { preset ->
                         MegaPresetTile(

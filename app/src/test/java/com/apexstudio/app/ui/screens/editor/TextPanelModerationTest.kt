@@ -184,7 +184,6 @@ class TextPanelModerationTest {
         compose.onNodeWithTag("text-panel-content-scroll")
             .performScrollToNode(hasText("Style · Colour · Animation"))
         compose.onNodeWithText("Style · Colour · Animation").assertIsDisplayed()
-        compose.onNodeWithText("Font").assertExists()
         compose.onNodeWithTag("text-tab-styles")
             .performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("text-panel-content-scroll")

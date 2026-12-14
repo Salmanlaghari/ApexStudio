@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.domain.model.MaskShape
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.OverlayBlend
+import com.apexstudio.app.domain.model.ManualCutoutSettings
 import com.apexstudio.app.domain.model.VideoMask
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import java.util.Locale
@@ -84,6 +85,9 @@ fun OverlayPropertiesPanel(
     onShadow: (Float) -> Unit,
     onFlip: (flipH: Boolean, flipV: Boolean) -> Unit,
     onPhotoEdit: () -> Unit = {},
+    onManualCutout: (String, ManualCutoutSettings) -> Unit = { _, _ -> },
+    onReplacePhoto: (String) -> Unit = {},
+    onRotate: (Float) -> Unit = {},
     onVolume: (Float) -> Unit,
     onTrack: (layer: Int) -> Unit,
     onAddKeyframe: () -> Unit,
@@ -184,6 +188,36 @@ fun OverlayPropertiesPanel(
                     onLayout = onLayout,
                     onTrim = onTrim
                 )
+            }
+            if (!isVideo) {
+                PropsCard {
+                    PanelSectionLabel("Background replace — haath se", topPadding = 0.dp)
+                    Text(
+                        text = "Brush se background mitao, photo layer reh jayegi. Erase / Restore, size, invert sab andar hai.",
+                        color = ApexPalette.TextPrimary.copy(alpha = 0.6f),
+                        fontSize = 11.sp
+                    )
+                    var showManualBg by androidx.compose.runtime.remember(clip.id) {
+                        androidx.compose.runtime.mutableStateOf(false)
+                    }
+                    PanelChip(
+                        label = if (clip.manualCutout == null) "✂ Background hatao (brush)" else "✂ Cutout dobara edit karo",
+                        selected = clip.manualCutout != null,
+                        onClick = { showManualBg = true }
+                    )
+                    if (showManualBg) {
+                        ManualBackgroundReplacePanel(
+                            clip = clip,
+                            onConfirm = onManualCutout,
+                            onReplacePhoto = onReplacePhoto,
+                            onOpacity = onOpacity,
+                            onCrop = onPhotoEdit,
+                            onFlip = onFlip,
+                            onRotate = onRotate,
+                            onClose = { showManualBg = false }
+                        )
+                    }
+                }
             }
             PropsCard {
                 // Opacity — shows the EFFECTIVE opacity at the

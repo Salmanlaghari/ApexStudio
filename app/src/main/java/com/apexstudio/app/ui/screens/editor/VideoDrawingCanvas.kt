@@ -8,7 +8,6 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,11 +120,9 @@ fun VideoDrawingCanvas(
             // Offscreen composition is essential: BlendMode.Clear removes paint
             // from this transparent artwork buffer, never the underlying video.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .pointerInput(enabled, layer.id, normalizedWidth, tool, colorArgb, opacity) {
-                if (enabled) detectTapGestures { position ->
-                    commit(listOf(position.toNormalizedPoint(size.width.toFloat(), size.height.toFloat())))
-                }
-            }
+            // Single drag detector only: a competing tap detector on
+            // the same canvas could consume/cancel brush strokes.
+            // A tap still commits via onDragEnd with one point.
             .pointerInput(enabled, layer.id, normalizedWidth, tool, colorArgb, opacity) {
                 if (enabled) detectDragGestures(
                     onDragStart = { position ->

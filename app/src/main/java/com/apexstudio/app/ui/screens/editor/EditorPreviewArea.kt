@@ -387,13 +387,18 @@ fun VideoPreviewArea(
             // PlayerView/PhotoClipPreview content is not recolored or masked.
             .background(ApexPalette.BgBase)
             // Deliberately no decorative keyline: keep the preview edge-to-edge.
-            .pointerInput(Unit) {
+            // Drawing mode owns every touch: parent tap/transform
+            // detectors otherwise steal the brush drag (Prince,
+            // 14 Dec 2026: brush video par draw nahi hota).
+            .pointerInput(drawingEnabled) {
+                if (drawingEnabled) return@pointerInput
                 detectTapGestures(
                     onTap = { onTapVideo() },
                     onDoubleTap = { canvasZoom = 1f; canvasPanX = 0f; canvasPanY = 0f }
                 )
             }
-            .pointerInput(Unit) {
+            .pointerInput(drawingEnabled) {
+                if (drawingEnabled) return@pointerInput
                 detectTransformGestures { _, pan, zoom, _ ->
                     if (zoom != 1f) {
                         canvasZoom = (canvasZoom * zoom).coerceIn(0.5f, 4f)
@@ -422,10 +427,10 @@ fun VideoPreviewArea(
                     scaleX = canvasZoom; scaleY = canvasZoom
                     translationX = canvasPanX; translationY = canvasPanY
                 }
-                .pointerInput(onPinchZoom) {
+                .pointerInput(onPinchZoom, drawingEnabled) {
                     // Two-finger pinch only: single taps fall through
                     // to the outer tap handler (show controls).
-                    if (onPinchZoom == null) return@pointerInput
+                    if (drawingEnabled || onPinchZoom == null) return@pointerInput
                     detectTransformGestures { _, _, zoom, _ ->
                         if (zoom != 1f) onPinchZoom(zoom)
                     }
@@ -654,7 +659,9 @@ fun VideoPreviewArea(
             val bounds = previewContentBounds(
                 with(density) { maxWidth.toPx() },
                 with(density) { maxHeight.toPx() },
-                mediaAspectRatio,
+                // Fall back to the composition aspect so the drawing
+                // canvas exists even before the decoder reports size.
+                mediaAspectRatio ?: compositionAspectRatio,
                 contentCoverMode
             )
             if (bounds != null) {

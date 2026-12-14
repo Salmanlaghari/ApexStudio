@@ -45,6 +45,7 @@ object ColorGradingProcessor {
         val hueCos = cos(hueRadians)
         val hueSin = sin(hueRadians)
         val hslOutput = FloatArray(3)
+        val hslArea = params.hslArea.sanitized()
 
         for (i in pixels.indices) {
             val p = pixels[i]
@@ -116,7 +117,7 @@ object ColorGradingProcessor {
             SelectiveHslMath.apply(r, g, b, params.selectiveHsl, hslOutput)
             // Manual area: only inside changes, outside stays same.
             // centerY is GL space (0 = bottom); CPU rows run top-down.
-            val areaMask = hslAreaMask(params.hslArea, (i % w + 0.5f) / w, 1f - (i / w + 0.5f) / h)
+            val areaMask = hslAreaMask(hslArea, (i % w + 0.5f) / w, 1f - (i / w + 0.5f) / h)
             r += (hslOutput[0] - r) * areaMask
             g += (hslOutput[1] - g) * areaMask
             b += (hslOutput[2] - b) * areaMask
@@ -133,7 +134,7 @@ object ColorGradingProcessor {
 
     /** Mirrors hslAreaMask() in AdjustmentsGlEffect's shader. */
     internal fun hslAreaMask(area: HslAreaMask, uvX: Float, uvY: Float): Float {
-        val a = area.sanitized()
+        val a = area
         if (!a.enabled) return 1f
         val dx = (uvX - a.centerX) / max(a.width * 0.5f, 0.001f)
         val dy = (uvY - a.centerY) / max(a.height * 0.5f, 0.001f)

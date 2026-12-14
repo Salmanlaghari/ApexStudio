@@ -4395,16 +4395,12 @@ private fun TimelineTextLane(
                                             bodyDragAccumPx = 0f
                                             bodyDragAccumYPx = 0f
                                             bodyDragOffsetYPx = 0f
-                                            // Cancel: swaps ulta karke
-                                            // purani order wapas.
-                                            while (netReorderSwaps > 0) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
-                                                netReorderSwaps -= 1
+                                            // Cancel (direction 2): VM
+                                            // purani order wapas kar deta hai.
+                                            if (netReorderSwaps != 0) {
+                                                onReorderTextOverlay(ownerClipId, textOverlay.id, 2)
                                             }
-                                            while (netReorderSwaps < 0) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
-                                                netReorderSwaps += 1
-                                            }
+                                            netReorderSwaps = 0
                                             previewStartMs = baseStartMs
                                             previewEndMs = baseEndMs
                                         }

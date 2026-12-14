@@ -72,9 +72,7 @@ class EditorVideoPresetsTest {
         val updated = vm.state.value.project!!.clips.first()
         // Prince, 14 Dec 2026: filter default halka 50%, full nahi.
         assertEquals(
-            OneTapLooks.VIRAL_HDR.applyWithIntensity(
-                com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH
-            ),
+            OneTapLooks.VIRAL_HDR.applyWithIntensity(0.5f),
             updated.gpuFilterConfig
         )
         assertEquals(null, vm.state.value.activeFilterId)

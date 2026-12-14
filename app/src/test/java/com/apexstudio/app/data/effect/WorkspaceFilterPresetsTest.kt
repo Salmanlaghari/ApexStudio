@@ -31,11 +31,11 @@ class WorkspaceFilterPresetsTest {
             "filter_ae_golden_title", "filter_ae_cold_open", "filter_ae_vivid_pop", "filter_ae_soft_matte"
         )
         aeIds.forEach { id ->
-            val preset = WorkspaceFilterPresets.all.firstOrNull { it.id == id }
+            val preset = WorkspaceFilterPresetAdditions.entries.firstOrNull { it.preset.id == id }
             assertTrue("Missing $id", preset != null)
             assertEquals("AE Look", preset!!.group)
         }
-        assertEquals(10, WorkspaceFilterPresets.all.count { it.group == "AE Look" })
+        assertEquals(10, WorkspaceFilterPresetAdditions.entries.count { it.group == "AE Look" })
     }
 
     @Test fun `old four argument effects retain neutral customization while custom controls validate`() {

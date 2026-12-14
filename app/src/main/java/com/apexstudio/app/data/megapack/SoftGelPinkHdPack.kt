@@ -10,16 +10,16 @@ object SoftGelPinkHdPack {
         durationMs = 900L,
         keyframes = emptyList(),
         grade = MegaGrade(
-            brightness = 0.04f,
-            contrast = 0.08f,
-            saturation = 0.35f,
+            brightness = 0.08f,
+            contrast = 0.12f,
+            saturation = 0.28f,
             highlights = 0.10f,
             shadows = 0.20f,
-            warmth = 0.12f,
+            warmth = 0.32f,
             tint = -0.06f,
             clarity = 0.35f,
             sharpness = 0.55f,
-            vignette = 0.05f,
+            vignette = 0.22f,
             vibrance = 0.35f,
             blacks = -0.05f
         )

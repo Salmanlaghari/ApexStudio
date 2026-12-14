@@ -316,8 +316,9 @@ class ProjectFxPersistenceTest {
             delay(2L)
             editor.resetLutGrading()
             awaitSaved(editor, savedAt)
-            val explicitClear = ProjectLutSettings(filterId = null, intensity = 1f)
-            awaitLutState(editor, null, 1f, explicitClear)
+            // Prince, 14 Dec 2026: reset ke baad default strength halka 50%.
+            val explicitClear = ProjectLutSettings(filterId = null, intensity = 0.5f)
+            awaitLutState(editor, null, 0.5f, explicitClear)
             assertEquals(false, editor.state.value.lutCompareMode)
 
             savedAt = editor.state.value.lastAutoSaveMs
@@ -331,7 +332,7 @@ class ProjectFxPersistenceTest {
             delay(2L)
             editor.redo()
             awaitSaved(editor, savedAt)
-            awaitLutState(editor, null, 1f, explicitClear)
+            awaitLutState(editor, null, 0.5f, explicitClear)
             assertEquals(false, editor.state.value.lutCompareMode)
             assertEquals(explicitClear, withContext(Dispatchers.IO) { repository.findById(projectId)!!.manualLutOverride })
 

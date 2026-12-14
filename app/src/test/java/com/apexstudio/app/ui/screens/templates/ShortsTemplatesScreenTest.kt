@@ -12,6 +12,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -38,13 +42,8 @@ class ShortsTemplatesScreenTest {
 
         compose.onNodeWithText("8 timing templates + 10 Shorts starters").assertIsDisplayed()
         compose.onNodeWithText("Travel Cinematic").assertIsDisplayed()
-        repeat(16) {
-            if (compose.onAllNodesWithText("Travel Adventure").fetchSemanticsNodes().isEmpty()) {
-                compose.onRoot().performTouchInput { swipeUp() }
-                compose.waitForIdle()
-            }
-        }
-        compose.onNodeWithText("Travel Adventure").performScrollTo().performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Travel Adventure"))
+        compose.onNodeWithText("Travel Adventure").performClick()
         compose.onNodeWithText("Sample title: CHASE THE HORIZON").assertIsDisplayed()
         compose.onNodeWithText("Title motion: Rise · subtitle: Fade in").assertIsDisplayed()
         compose.onNodeWithText("License").performScrollTo().assertIsDisplayed()
@@ -60,16 +59,7 @@ class ShortsTemplatesScreenTest {
             }
         }
 
-        repeat(16) {
-            if (compose.onAllNodesWithTag("shorts-template-preview-shorts_travel_adventure", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
-                compose.onRoot().performTouchInput { swipeUp() }
-                compose.waitForIdle()
-            }
-        }
-        compose.onNodeWithTag(
-            "shorts-template-preview-shorts_travel_adventure",
-            useUnmergedTree = true
-        ).performScrollTo()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasTestTag("shorts-template-preview-shorts_travel_adventure"))
         compose.waitForIdle()
         val previewBounds = compose.onNodeWithTag(
             "shorts-template-preview-shorts_travel_adventure",

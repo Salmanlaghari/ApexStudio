@@ -161,6 +161,7 @@ fun ManualFilterMakerCard(config: GpuFilterConfig, onConfigChange: (GpuFilterCon
     val context = LocalContext.current
     var saved by remember { mutableStateOf(loadSaved(context)) }
     var presetName by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
     // LIVE preview: every slider below calls onConfigChange immediately; editor preview renders it.
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         uri?.let { runCatching { context.contentResolver.openOutputStream(it)?.bufferedWriter()?.use { w -> w.write(CubeExporter.cubeText(config)) } } }
@@ -168,7 +169,8 @@ fun ManualFilterMakerCard(config: GpuFilterConfig, onConfigChange: (GpuFilterCon
 
     Card(Modifier.fillMaxWidth().padding(8.dp).testTag("manual_filter_maker")) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Manual Filter Maker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(if (expanded) "Manual Filter Maker ▾" else "Manual Filter Maker — apna filter banao ▸", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.testTag("manual_filter_maker_toggle"))
+            if (expanded) {
             Text("Sliders update the live video preview instantly.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             Text("1 · Palette starting point", fontWeight = FontWeight.SemiBold)
@@ -241,6 +243,7 @@ fun ManualFilterMakerCard(config: GpuFilterConfig, onConfigChange: (GpuFilterCon
                 Text("Export .cube (17³)")
             }
             Text("Grain, vignette, sharpness & clarity are applied live in-app and are not baked into the .cube export.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

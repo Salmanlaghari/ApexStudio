@@ -82,6 +82,7 @@ fun HomeScreen(
     shortsTemplateRequestId: String? = null,
     onShortsTemplateRequestConsumed: () -> Unit = {},
     slotTemplateRequestId: String? = null,
+    slideshowOptions: com.apexstudio.app.data.template.SlideshowOptions? = null,
     onSlotTemplateRequestConsumed: () -> Unit = {},
     onOpenShortsTemplates: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
@@ -339,13 +340,15 @@ fun HomeScreen(
         scope.launch {
             try {
                 val videoPrefs = SettingsPreferences.videoSettings(context).first()
-                val template = TemplateEngine.withSlideshowSettings(
-                    baseTemplate,
-                    videoPrefs.slideshowPhotoSec * 1000L,
-                    videoPrefs.slideshowZoom
+                val picked = metadataList.filter { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }
+                val options = slideshowOptions ?: com.apexstudio.app.data.template.SlideshowOptions(
+                    photoMs = videoPrefs.slideshowPhotoSec * 1000L,
+                    zoom = videoPrefs.slideshowZoom
                 )
+                // Slideshow: jitni photos chuni, utne full-screen slots (1 bhi chalegi).
+                val template = TemplateEngine.withSlideshowOptions(baseTemplate, options, picked.size)
                 val media = withContext(Dispatchers.IO) {
-                    metadataList.filter { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }.take(template.slots.size).map { meta ->
+                    picked.take(template.slots.size).map { meta ->
                         val durable = persistPickedMediaToAppStorage(context, meta.uri, meta.name)
                         TemplateSlotMedia(
                             uri = durable,
@@ -359,7 +362,10 @@ fun HomeScreen(
                         )
                     }
                 }
-                if (media.isEmpty()) return@launch
+                if (media.isEmpty()) {
+                    shortsApplyError = "Koi photo/video nahi mili — dobara chuno."
+                    return@launch
+                }
                 val blackUri = withContext(Dispatchers.IO) {
                     val dir = java.io.File(context.filesDir, "template-backgrounds").apply { mkdirs() }
                     val file = java.io.File(dir, "black.png")
@@ -379,7 +385,7 @@ fun HomeScreen(
                 ).copy(durationMs = template.totalDurationMs)
                 withContext(Dispatchers.IO) { projectRepo.saveProject(project) }
                 CrashMarker.mark(context, "HomeScreen: opening slot template ${project.id}")
-                onProjectOpen(project.id)
+                if (options.addMusic) onOpenEditorTool(project.id, "music") else onProjectOpen(project.id)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -387,6 +393,17 @@ fun HomeScreen(
                 shortsApplyCanRetry = false
             }
         }
+    }
+
+    shortsApplyError?.let { error ->
+        AlertDialog(
+            onDismissRequest = { shortsApplyError = null },
+            title = { Text("Template") },
+            text = { Text(error) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { shortsApplyError = null }) { Text("Theek hai") }
+            }
+        )
     }
 
     LaunchedEffect(slotTemplateRequestId) {

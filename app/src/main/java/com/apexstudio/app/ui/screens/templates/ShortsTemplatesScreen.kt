@@ -67,7 +67,7 @@ import java.util.Locale
 fun ShortsTemplatesScreen(
     onBack: () -> Unit,
     onUseTemplate: (String) -> Unit,
-    onUseSlotTemplate: (String) -> Unit = {}
+    onUseSlotTemplate: (String, com.apexstudio.app.data.template.SlideshowOptions?) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -77,6 +77,7 @@ fun ShortsTemplatesScreen(
     }
     val musicById = catalogResult.getOrNull().orEmpty()
     var selectedTemplate by remember { mutableStateOf<ShortsTemplate?>(null) }
+    var slideshowTemplateId by remember { mutableStateOf<String?>(null) }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -173,7 +174,10 @@ fun ShortsTemplatesScreen(
                         ) {
                             Text(template.name, color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text(TemplateEngine.plainSummary(template), color = ApexPalette.TextSecondary, fontSize = 11.sp, lineHeight = 14.sp)
-                            Button(onClick = { onUseSlotTemplate(template.id) }, modifier = Modifier.fillMaxWidth()) {
+                            Button(onClick = {
+                                if (template.id.startsWith("slideshow_")) slideshowTemplateId = template.id
+                                else onUseSlotTemplate(template.id, null)
+                            }, modifier = Modifier.fillMaxWidth()) {
                                 Text("Use template", fontSize = 12.sp)
                             }
                         }
@@ -201,6 +205,57 @@ fun ShortsTemplatesScreen(
             }
             item(key = "shorts-bottom-space") { Spacer(Modifier.height(8.dp)) }
         }
+    }
+
+    slideshowTemplateId?.let { templateId ->
+        var photoSec by remember(templateId) { mutableStateOf(if (templateId == "slideshow_beat") 1 else 2) }
+        var zoom by remember(templateId) { mutableStateOf(true) }
+        var transition by remember(templateId) { mutableStateOf(com.apexstudio.app.data.template.SlideshowTransition.FADE) }
+        var music by remember(templateId) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { slideshowTemplateId = null },
+            title = { Text("Slideshow options") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Photos chuno — jitni chaho, sab full-screen zoom ke saath chalengi.", fontSize = 12.sp, color = ApexPalette.TextSecondary)
+                    Text("Har photo kitni der?", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(1, 2, 3, 5).forEach { sec ->
+                            Button(onClick = { photoSec = sec }, modifier = Modifier.weight(1f)) {
+                                Text(if (photoSec == sec) "✓ ${sec}s" else "${sec}s", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                    Text("Transition", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        com.apexstudio.app.data.template.SlideshowTransition.entries.forEach { t ->
+                            Button(onClick = { transition = t }, modifier = Modifier.weight(1f)) {
+                                Text(if (transition == t) "✓ ${t.name}" else t.name, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Button(onClick = { zoom = !zoom }, modifier = Modifier.weight(1f)) {
+                            Text(if (zoom) "✓ Zoom on" else "Zoom off", fontSize = 12.sp)
+                        }
+                        Button(onClick = { music = !music }, modifier = Modifier.weight(1f)) {
+                            Text(if (music) "✓ Music" else "Music", fontSize = 12.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    slideshowTemplateId = null
+                    onUseSlotTemplate(templateId, com.apexstudio.app.data.template.SlideshowOptions(
+                        photoMs = photoSec * 1000L, zoom = zoom, transition = transition, addMusic = music
+                    ))
+                }) { Text("Photos chuno") }
+            },
+            dismissButton = {
+                TextButton(onClick = { slideshowTemplateId = null }) { Text("Cancel") }
+            }
+        )
     }
 
     selectedTemplate?.let { template ->

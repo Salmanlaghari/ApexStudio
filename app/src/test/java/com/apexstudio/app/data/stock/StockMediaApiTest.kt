@@ -72,40 +72,29 @@ class StockMediaApiTest {
         assertTrue(items.all { it.title.isNotBlank() })
     }
 
-    // ---------- videoSearchUrl ----------
+    // ---------- videoSearchUrl (category members; search API too-busy) ----------
 
     @Test
-    fun videoSearchUrl_encodesQueryWithFiletypeVideo() {
+    fun videoSearchUrl_oceanUsesBeachesCategory() {
         val url = StockMediaApi.videoSearchUrl("ocean waves")
-        assertTrue(
-            url.contains("gsrsearch=ocean+waves+filetype%3Avideo")
-        )
-        assertTrue(url.contains("gsrnamespace=6"))
-        assertTrue(url.contains("gsrlimit=24"))
+        assertTrue(url.contains("generator=categorymembers"))
+        assertTrue(url.contains("gcmtitle=Category%3AVideos+of+beaches"))
+        assertTrue(url.contains("gcmnamespace=6"))
+        assertTrue(url.contains("gcmlimit=50"))
         assertTrue(url.contains("prop=imageinfo"))
-        assertTrue(url.contains("iiprop=url|extmetadata"))
-        assertTrue(url.contains("iiurlwidth=400"))
         assertTrue(url.contains("format=json"))
-        assertTrue(url.startsWith("https://commons.wikimedia.org/w/api.php?action=query&generator=search&"))
     }
 
     @Test
-    fun videoSearchUrl_blankQueryDefaultsToNature() {
-        val url = StockMediaApi.videoSearchUrl("  ")
-        assertTrue(url.contains("gsrsearch=nature+filetype%3Avideo"))
+    fun videoSearchUrl_blankQueryDefaultsToNatureCategory() {
+        assertTrue(StockMediaApi.videoSearchUrl("  ").contains("Category%3AVideos+of+nature"))
+        assertTrue(StockMediaApi.videoSearchUrl("").contains("Category%3AVideos+of+nature"))
     }
 
     @Test
-    fun videoSearchUrl_emptyQueryDefaultsToNature() {
-        val url = StockMediaApi.videoSearchUrl("")
-        assertTrue(url.contains("gsrsearch=nature+filetype%3Avideo"))
-    }
-
-    @Test
-    fun videoSearchUrl_encodesSpecialCharacters() {
-        val url = StockMediaApi.videoSearchUrl("cats & dogs?")
-        assertTrue(url.contains("cats+%26+dogs%3F+filetype%3Avideo"))
-        assertFalse(url.contains("cats & dogs?"))
+    fun videoSearchUrl_unknownQueryUsesGeneralVideosCategory() {
+        assertTrue(StockMediaApi.videoSearchUrl("cats & dogs?").contains("Category%3AVideos+of+animals"))
+        assertTrue(StockMediaApi.videoSearchUrl("xyzzy").contains("gcmtitle=Category%3AVideos&"))
     }
 
     // ---------- parseImages ----------

@@ -48,6 +48,7 @@ fun ApexRoot() {
     var showExportSettings by remember { mutableStateOf(false) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingSlotTemplateId by remember { mutableStateOf<String?>(null) }
+    var pendingSlideshowOptions by remember { mutableStateOf<com.apexstudio.app.data.template.SlideshowOptions?>(null) }
     var packsReturnToSettings by remember { mutableStateOf(false) }
     var createRequest by remember { mutableStateOf(0) }
     var communityPresetId by remember { mutableStateOf<String?>(null) }
@@ -116,8 +117,9 @@ fun ApexRoot() {
                             pendingShortsTemplateId = templateId
                             overlay = null
                         },
-                        onUseSlotTemplate = { templateId ->
+                        onUseSlotTemplate = { templateId, options ->
                             pendingSlotTemplateId = templateId
+                            pendingSlideshowOptions = options
                             overlay = null
                         }
                     )
@@ -147,6 +149,7 @@ fun ApexRoot() {
                             shortsTemplateRequestId = pendingShortsTemplateId,
                             onShortsTemplateRequestConsumed = { pendingShortsTemplateId = null },
                             slotTemplateRequestId = pendingSlotTemplateId,
+                            slideshowOptions = pendingSlideshowOptions,
                             onSlotTemplateRequestConsumed = { pendingSlotTemplateId = null },
                             onOpenProjects = { currentTab = "library" },
                             createRequest = createRequest,

@@ -83,7 +83,7 @@ internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     // hide at the end of a long More scroll — "kuch bhi add nahi hua").
     "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
     "Stickers", "Layers", "Free Stock", "Upscale", "AE Scripts", "Colorize/Depth", "Layout", "Settings",
-    "Filters", "Music", "SFX", "HSL", "Edit Pack", "Project tools", "Canvas",
+    "Filters", "Laghari Pack", "Music", "SFX", "HSL", "Edit Pack", "Project tools", "Canvas",
     "Challenge", "Next", "Draw", "AI", "AR Face",
     "Chroma Key", "Mask", "Add Image", "Add Video", "Transition",
     "Scopes", "BG Remove", "Auto Clip", "Device Music", "Audio Mix", "Voiceover", "TTS Voice", "History", "Signature", "Info"
@@ -211,6 +211,7 @@ fun ContextualBottomToolbar(
     onArFace: () -> Unit,
     onLenses: () -> Unit,
     onFilters: () -> Unit,
+    onLaghariPack: () -> Unit = onFilters,
     // Global tools: Overlay opens the system photo/video picker and
     // adds the chosen media as an overlay (PiP) clip at the playhead.
     // P4: two explicit overlay add actions instead of one combined
@@ -429,6 +430,7 @@ fun ContextualBottomToolbar(
     val referenceItems: List<CtxToolItem> = listOf(
         CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onReferenceTrim),
         CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
+        CtxToolItem("Laghari Pack", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onLaghariPack),
         CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
         CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw)
@@ -457,6 +459,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Layout", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onLayoutPicker),
             CtxToolItem("Settings", Icons.Default.Settings, tint = ApexPalette.NeonCyan, onClick = onAdvancedSettings),
             CtxToolItem("Filters", Icons.Outlined.FilterNone, onClick = onFilters),
+            CtxToolItem("Laghari Pack", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onLaghariPack),
             CtxToolItem("Music", Icons.Default.MusicNote, onClick = onMusic),
             CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary),
             CtxToolItem(
@@ -584,6 +587,7 @@ fun ContextualBottomToolbar(
             // Phase 2: Filters on video clips too — filters were unreachable
             // when a video clip was selected (main use case).
             add(CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters))
+            add(CtxToolItem("Laghari Pack", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onLaghariPack))
             // Headline packs on the tapped clip's own bar, up front —
             // Prince could not find them at the end of the More scroll.
             add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack))
@@ -1690,6 +1694,7 @@ fun EditorBottomToolbarSection(
         onArFace = { vm.openArFilterPanel() },
         onLenses = {}, // Legacy API only: the editor no longer exposes Camera Kit.
         onFilters = onQuickFilters,
+        onLaghariPack = { vm.openLaghariPack() },
         onCrop = onCrop,
         onAi = onAi,
         onDeviceAudio = onDeviceAudio,

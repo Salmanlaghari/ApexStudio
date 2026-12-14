@@ -41,6 +41,11 @@ fun EditorViewModel.openGpuFilterPanel() {
 }
 
 
+fun EditorViewModel.openLaghariPack() {
+    openGpuFilterPanel()
+    setGpuFilterSelectedTab(4)
+}
+
 fun EditorViewModel.closeGpuFilterPanel() = _state.update { it.copy(gpuFilterPanelOpen = false) }
 
 

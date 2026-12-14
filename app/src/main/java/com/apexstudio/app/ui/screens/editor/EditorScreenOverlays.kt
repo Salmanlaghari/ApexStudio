@@ -2805,7 +2805,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                         state.project?.clips.orEmpty(), clip, state.currentTimeMs)
                 } ?: state.currentTimeMs,
                 isPlaying = state.isPlaying,
-                onSelectTextOverlay = { id -> vm.selectTextOverlay(id) },
+                onSelectTextOverlay = { id -> vm.openTextOverlayEditor(id) },
                 // On-canvas text box: drag/pinch/corner/rotate write the
                 // effective transform live (persist=false) and persist
                 // once on release; words edit inline on the canvas.
@@ -3254,10 +3254,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onOpenFilter = { vm.openFilterPanel() },
         onOpenAdjust = { vm.openAdjustmentsPanel() },
         onSelectTextOverlay = { ownerId, overlayId ->
-            // T2a (PH-11 / Invariant 3): select only — no seek to the
-            // overlay's range start.
+            // Tap-to-edit (Prince, 14 Dec 2026): timeline text/banner
+            // layer tap par edit panel khule, sirf select nahi.
             vm.selectClip(ownerId)
-            vm.selectTextOverlay(overlayId)
+            vm.openTextOverlayEditor(overlayId)
+        },
+        onReorderTextOverlay = { ownerId, overlayId, direction ->
+            vm.reorderTextOverlay(ownerId, overlayId, direction)
         },
         onSetTextOverlayRange = { ownerId, overlayId, start, end ->
             vm.updateTextOverlayProjectRange(overlayId, start, end, ownerClipId = ownerId)

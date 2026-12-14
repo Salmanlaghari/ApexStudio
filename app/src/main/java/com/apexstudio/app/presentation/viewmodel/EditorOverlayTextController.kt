@@ -81,6 +81,43 @@ fun EditorViewModel.openCaptionsPanel() = _state.update {
     it.copy(textPanelOpen = true, textPanelStartsOnCaptions = true, textPanelInitialTab = "CAPTIONS", textHubOpen = false)
 }
 
+/** Tap-to-edit (Prince, 14 Dec 2026): text/banner layer tap = select + edit panel khule. */
+fun EditorViewModel.openTextOverlayEditor(id: String) {
+    selectTextOverlay(id)
+    openTextPanel("EDIT")
+}
+
+/**
+ * Timeline vertical drag reorder (Prince, 14 Dec 2026): banner/text
+ * layer upar drag = bring forward (+1), neeche = send backward (-1).
+ * Stacking order is the owner clip's textOverlays list order, same
+ * order preview/export render in.
+ */
+fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direction: Int) {
+    val project = _state.value.project ?: return
+    val clip = project.clips.firstOrNull { it.id == clipId } ?: return
+    val index = clip.textOverlays.indexOfFirst { it.id == overlayId }
+    val target = index + direction
+    if (index < 0 || target !in clip.textOverlays.indices) return
+    pushUndo()
+    _state.update { state ->
+        val current = state.project ?: return@update state
+        state.copy(
+            project = current.copy(
+                clips = current.clips.map { c ->
+                    if (c.id != clipId) c else {
+                        val layers = c.textOverlays.toMutableList()
+                        val moved = layers.removeAt(index)
+                        layers.add(target, moved)
+                        c.copy(textOverlays = layers)
+                    }
+                }
+            )
+        )
+    }
+    persistProject(refreshLegacyTextStickerFields = true)
+}
+
 fun EditorViewModel.closeTextPanel() = _state.update {
     // Leaving the panel ends any un-applied animation preview; the
     // saved animation was never touched by previewing.

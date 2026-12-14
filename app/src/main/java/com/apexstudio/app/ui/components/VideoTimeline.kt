@@ -634,6 +634,7 @@ fun VideoTimeline(
     onToggleTextMaskKeyframeAtPlayhead: (clipId: String, overlayId: String) -> Unit = { _, _ -> },
     onMoveTextMaskKeyframe: (clipId: String, overlayId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _, _ -> },
     onSetTextOverlayRange: ((clipId: String, overlayId: String, startMs: Long, endMs: Long) -> Unit)? = null,
+    onReorderTextOverlay: (clipId: String, overlayId: String, direction: Int) -> Unit = { _, _, _ -> },
     onSetStickerRange: ((stickerId: String, startMs: Long, endMs: Long) -> Unit)? = null,
     onToggleClipStickerKeyframeAtPlayhead: ((ownerClipId: String, stickerId: String) -> Unit)? = null,
     onMoveClipStickerKeyframe: ((ownerClipId: String, stickerId: String, keyframeId: String, projectTimeMs: Long) -> Unit)? = null,
@@ -2119,6 +2120,8 @@ fun VideoTimeline(
                                     onMoveTextMaskKeyframe = onMoveTextMaskKeyframe,
                                     onToggleTextMaskKeyframeAtPlayhead = onToggleTextMaskKeyframeAtPlayhead,
                                     onSetTextOverlayRange = onSetTextOverlayRange,
+        onReorderTextOverlay = onReorderTextOverlay,
+                                    onReorderTextOverlay = onReorderTextOverlay,
                                     snapEdges = allSnapEdges,
                                     markersMs = markersSnapMs,
                                     magneticSnapping = magneticSnapping,
@@ -2626,6 +2629,7 @@ fun VideoTimeline(
     scrollState: ScrollState = rememberScrollState(),
     vScrollState: ScrollState = rememberScrollState(),
     onSetTextOverlayRange: ((clipId: String, overlayId: String, startMs: Long, endMs: Long) -> Unit)? = null,
+    onReorderTextOverlay: (clipId: String, overlayId: String, direction: Int) -> Unit = { _, _, _ -> },
     onSetStickerRange: ((stickerId: String, startMs: Long, endMs: Long) -> Unit)? = null,
     onToggleClipStickerKeyframeAtPlayhead: ((ownerClipId: String, stickerId: String) -> Unit)? = null,
     onMoveClipStickerKeyframe: ((ownerClipId: String, stickerId: String, keyframeId: String, projectTimeMs: Long) -> Unit)? = null,
@@ -4146,6 +4150,7 @@ private fun TimelineTextLane(
     onMoveTextMaskKeyframe: (clipId: String, overlayId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _, _ -> },
     onToggleTextMaskKeyframeAtPlayhead: (clipId: String, overlayId: String) -> Unit = { _, _ -> },
     onSetTextOverlayRange: ((clipId: String, overlayId: String, startMs: Long, endMs: Long) -> Unit)? = null,
+    onReorderTextOverlay: (clipId: String, overlayId: String, direction: Int) -> Unit = { _, _, _ -> },
     // T2a (TR-3): range-handle drags seek the preview to the dragged edge.
     onScrub: (Long) -> Unit = {},
     onScrubActiveChange: (Boolean) -> Unit = {},
@@ -4246,12 +4251,17 @@ private fun TimelineTextLane(
             // Body-drag move state (CapCut: drag the segment in time;
             // edge handles trim). Separate from the trim accumulators.
             var bodyDragAccumPx by remember(textOverlay.id) { mutableFloatStateOf(0f) }
+            // Vertical drag = layer reorder (Prince, 14 Dec 2026):
+            // upar drag bring forward, neeche send backward.
+            var bodyDragAccumYPx by remember(textOverlay.id) { mutableFloatStateOf(0f) }
+            var bodyDragOffsetYPx by remember(textOverlay.id) { mutableFloatStateOf(0f) }
             var bodyBaseStartMs by remember(textOverlay.id) { mutableStateOf(baseStartMs) }
             var bodyBaseEndMs by remember(textOverlay.id) { mutableStateOf(baseEndMs) }
             Box(
                 modifier = Modifier
                     .offset(x = ovOffsetDp)
                     .offset(y = ((rowIndices.getOrElse(itemIndex) { 0 }) * TEXT_LANE_ROW_HEIGHT_DP).dp)
+                    .offset(y = with(androidx.compose.ui.platform.LocalDensity.current) { bodyDragOffsetYPx.toDp() })
                     .width(ovWidthDp)
                     // Leave clearance for the rotated mask diamond at the row edge.
                     .height(if (textOverlay.mask != null) 24.dp else 22.dp)
@@ -4313,6 +4323,8 @@ private fun TimelineTextLane(
                                     detectDragGestures(
                                         onDragStart = {
                                             bodyDragAccumPx = 0f
+                                            bodyDragAccumYPx = 0f
+                                            bodyDragOffsetYPx = 0f
                                             bodyBaseStartMs = ovStartMs
                                             bodyBaseEndMs = ovEndMs
                                             textSnapTracker.reset()
@@ -4326,12 +4338,28 @@ private fun TimelineTextLane(
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             bodyDragAccumPx += dragAmount.x
+                                            bodyDragAccumYPx += dragAmount.y
+                                            bodyDragOffsetYPx = bodyDragAccumYPx
+                                            // One row crossed = one
+                                            // stacking swap. Up =
+                                            // forward, down = backward.
+                                            val rowPx = TEXT_LANE_ROW_HEIGHT_DP * density
+                                            while (bodyDragAccumYPx <= -rowPx) {
+                                                onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
+                                                bodyDragAccumYPx += rowPx
+                                            }
+                                            while (bodyDragAccumYPx >= rowPx) {
+                                                onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
+                                                bodyDragAccumYPx -= rowPx
+                                            }
                                             applyBodyDrag()
                                         },
                                         onDragEnd = {
                                             onDragSessionEnd()
                                             textSnapTracker.reset()
                                             bodyDragAccumPx = 0f
+                                            bodyDragAccumYPx = 0f
+                                            bodyDragOffsetYPx = 0f
                                             if (previewStartMs != baseStartMs ||
                                                 previewEndMs != baseEndMs
                                             ) {
@@ -4345,6 +4373,8 @@ private fun TimelineTextLane(
                                             onDragSessionEnd()
                                             textSnapTracker.reset()
                                             bodyDragAccumPx = 0f
+                                            bodyDragAccumYPx = 0f
+                                            bodyDragOffsetYPx = 0f
                                             previewStartMs = baseStartMs
                                             previewEndMs = baseEndMs
                                         }

@@ -4260,6 +4260,7 @@ private fun TimelineTextLane(
             // upar drag bring forward, neeche send backward.
             var bodyDragAccumYPx by remember(textOverlay.id) { mutableFloatStateOf(0f) }
             var bodyDragOffsetYPx by remember(textOverlay.id) { mutableFloatStateOf(0f) }
+            var netReorderSwaps by remember(textOverlay.id) { mutableStateOf(0) }
             var bodyBaseStartMs by remember(textOverlay.id) { mutableStateOf(baseStartMs) }
             var bodyBaseEndMs by remember(textOverlay.id) { mutableStateOf(baseEndMs) }
             Box(
@@ -4330,6 +4331,7 @@ private fun TimelineTextLane(
                                             bodyDragAccumPx = 0f
                                             bodyDragAccumYPx = 0f
                                             bodyDragOffsetYPx = 0f
+                                            netReorderSwaps = 0
                                             bodyBaseStartMs = ovStartMs
                                             bodyBaseEndMs = ovEndMs
                                             textSnapTracker.reset()
@@ -4354,10 +4356,12 @@ private fun TimelineTextLane(
                                             val rowPx = TEXT_LANE_ROW_HEIGHT_DP * density
                                             while (bodyDragAccumYPx <= -rowPx) {
                                                 onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
+                                                netReorderSwaps += 1
                                                 bodyDragAccumYPx += rowPx
                                             }
                                             while (bodyDragAccumYPx >= rowPx) {
                                                 onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
+                                                netReorderSwaps -= 1
                                                 bodyDragAccumYPx -= rowPx
                                             }
                                             bodyDragOffsetYPx = bodyDragAccumYPx
@@ -4370,8 +4374,12 @@ private fun TimelineTextLane(
                                             bodyDragAccumYPx = 0f
                                             bodyDragOffsetYPx = 0f
                                             // Direction 0 = reorder commit
-                                            // (ek hi save drag ke end par).
-                                            onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
+                                            // (ek hi save, sirf jab reorder
+                                            // asal mein hua ho).
+                                            if (netReorderSwaps != 0) {
+                                                onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
+                                            }
+                                            netReorderSwaps = 0
                                             if (previewStartMs != baseStartMs ||
                                                 previewEndMs != baseEndMs
                                             ) {
@@ -4387,7 +4395,16 @@ private fun TimelineTextLane(
                                             bodyDragAccumPx = 0f
                                             bodyDragAccumYPx = 0f
                                             bodyDragOffsetYPx = 0f
-                                            onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
+                                            // Cancel: swaps ulta karke
+                                            // purani order wapas.
+                                            while (netReorderSwaps > 0) {
+                                                onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
+                                                netReorderSwaps -= 1
+                                            }
+                                            while (netReorderSwaps < 0) {
+                                                onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
+                                                netReorderSwaps += 1
+                                            }
                                             previewStartMs = baseStartMs
                                             previewEndMs = baseEndMs
                                         }

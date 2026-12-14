@@ -92,7 +92,7 @@ data class EditorState(
     // subtle to full.
     val filterPanelOpen: Boolean = false,
     val activeFilterId: String? = null,
-    val filterIntensity: Float = 1.0f,
+    val filterIntensity: Float = com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH,
     val filterCategory: String = DEFAULT_FILTER_CATEGORY_ID,
     // GPUImage Real-Time Video Filtering Interface state
     val gpuFilterPanelOpen: Boolean = false,

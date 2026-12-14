@@ -812,7 +812,17 @@ fun VideoPreviewArea(
         // no caller, so users could never reach it. Keep it as a small
         // transport action instead of hijacking the preview tap gesture.
         var showUpcomingFrames by remember { mutableStateOf(false) }
-        Box(
+        // Next 3s button optional hai, default band (Prince,
+        // 14 Dec 2026): Settings -> Video -> Next 3s button.
+        val previewContext = androidx.compose.ui.platform.LocalContext.current
+        val videoPrefs by remember(previewContext) {
+            com.apexstudio.app.ui.screens.settings.SettingsPreferences
+                .videoSettings(previewContext)
+        }.collectAsState(
+            initial = com.apexstudio.app.ui.screens.settings.VideoSettingsPrefs()
+        )
+        val showNext3sButton = videoPrefs.showNext3sButton
+        if (showNext3sButton) Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(8.dp)

@@ -89,7 +89,7 @@ fun EditorViewModel.setGpuFilterConfig(config: com.apexstudio.app.data.filter.Gp
 }
 
 
-fun EditorViewModel.applyColorProfilePreset(profileId: String, intensity: Float = 1.0f) {
+fun EditorViewModel.applyColorProfilePreset(profileId: String, intensity: Float = com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH) {
     val profile = com.apexstudio.app.data.filter.GpuColorProfiles.findById(profileId)
     if (profile != null) {
         setGpuFilterConfig(profile.applyWithIntensity(intensity))
@@ -104,7 +104,9 @@ fun EditorViewModel.applyGpuFilterProfilePreset(profileId: String) {
         ?: snapshot.project?.clips?.firstOrNull {
             it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
         }?.id
-    val nextConfig = profile.applyWithIntensity(1f)
+    // Default halka 50% (Prince, 14 Dec 2026): Laghari Vivid full
+    // par skin red/yellow ho jati thi; slider se user badha sakta hai.
+    val nextConfig = profile.applyWithIntensity(com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH)
     val currentConfig = snapshot.project?.clips?.firstOrNull { it.id == targetId }?.gpuFilterConfig
     if (currentConfig == nextConfig) {
         setGpuFilterConfig(nextConfig)
@@ -400,7 +402,7 @@ fun EditorViewModel.resetLutGrading() {
     _state.update {
         it.copy(
             activeFilterId = null,
-            filterIntensity = 1.0f,
+            filterIntensity = com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH,
             lutCompareMode = false
         )
     }

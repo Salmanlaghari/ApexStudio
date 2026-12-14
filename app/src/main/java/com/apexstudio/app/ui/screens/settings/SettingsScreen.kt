@@ -290,6 +290,18 @@ fun SettingsScreen(
                 Spacer(Modifier.height(14.dp))
 
                 VideoToggleRow(
+                    title = "Next 3s button",
+                    subtitle = "Video screen par upar Next 3s button dikhao. Default band hai — " +
+                        "screen saaf rehti hai; chahiye to yahan se on karo.",
+                    checked = videoPrefs.showNext3sButton,
+                    testTag = "settings-next-3s-button",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setShowNext3sButton(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoToggleRow(
                     title = "Autosave",
                     subtitle = "Save your project automatically while you edit.",
                     checked = videoPrefs.autosaveEnabled,

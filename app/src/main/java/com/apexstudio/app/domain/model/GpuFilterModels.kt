@@ -67,6 +67,9 @@ data class BeautySettings(
 
 private const val BEAUTY_EPSILON = 1e-6f
 
+/** Halka natural default (Prince, 14 Dec 2026): har filter 50% par lage, user slider se badhaye. */
+const val DEFAULT_FILTER_STRENGTH = 0.5f
+
 @Serializable
 data class GpuFilterConfig(
     val filterPresetId: String? = null,

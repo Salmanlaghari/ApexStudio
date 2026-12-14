@@ -138,6 +138,7 @@ class WorkspaceEffectGlEffect(
             WorkspaceEffectPresets.FILTER_SEPIA -> 20
             WorkspaceEffectPresets.FILTER_LAVENDER -> 21
             else -> when {
+                id == "filter_lakha_4k_hdr" -> 28
                 WorkspaceFilterPresetAdditions.find(id) != null -> 22
                 id == "vfx_chromatic_split" -> 23
                 id == "vfx_scan_glitch" -> 24
@@ -335,6 +336,38 @@ class WorkspaceEffectGlEffect(
                     vec3 west = texture2D(uTexSampler, clamp(vTextureCoord - vec2(uTexel.x, 0.0), 0.0, 1.0)).rgb;
                     float edge = clamp((length(original.rgb - north) + length(original.rgb - east) + length(original.rgb - south) + length(original.rgb - west)) * 1.8, 0.0, 1.0);
                     effected = original.rgb + vec3(0.22, 0.62, 1.0) * smoothstep(0.10, 0.65, edge) * 0.9;
+                } else if (uKind < 28.5) {
+                    float sharpen = uGain.x;
+                    float clarity = uGain.y;
+                    float brilliance = uGain.z;
+                    float skyBoost = uOffset.x;
+                    vec3 left = texture2D(uTexSampler, clamp(vTextureCoord - vec2(uTexel.x, 0.0), 0.0, 1.0)).rgb;
+                    vec3 right = texture2D(uTexSampler, clamp(vTextureCoord + vec2(uTexel.x, 0.0), 0.0, 1.0)).rgb;
+                    vec3 up = texture2D(uTexSampler, clamp(vTextureCoord + vec2(0.0, uTexel.y), 0.0, 1.0)).rgb;
+                    vec3 down = texture2D(uTexSampler, clamp(vTextureCoord - vec2(0.0, uTexel.y), 0.0, 1.0)).rgb;
+                    vec3 blur = (left + right + up + down) * 0.25;
+                    vec3 detail = original.rgb - blur;
+                    vec3 hdr = clamp(original.rgb + detail * (sharpen * 1.4 + clarity * 0.6), 0.0, 1.0);
+                    float hdrLuma = dot(hdr, vec3(0.299, 0.587, 0.114));
+                    float shadowLift = (1.0 - smoothstep(0.0, 0.55, hdrLuma)) * brilliance * 0.22;
+                    float highlightRecovery = smoothstep(0.65, 1.0, hdrLuma) * brilliance * 0.08;
+                    hdr = clamp(hdr + shadowLift - highlightRecovery, 0.0, 1.0);
+                    vec3 curve = hdr * hdr * (3.0 - 2.0 * hdr);
+                    hdr = mix(hdr, curve, 0.28 + clarity * 0.18);
+                    float hdrMax = max(max(hdr.r, hdr.g), hdr.b);
+                    float hdrMin = min(min(hdr.r, hdr.g), hdr.b);
+                    float chroma = hdrMax - hdrMin;
+                    float hue = 0.0;
+                    if (chroma > 0.00001) {
+                        if (hdrMax == hdr.r) hue = (hdr.g - hdr.b) / chroma + (hdr.g < hdr.b ? 6.0 : 0.0);
+                        else if (hdrMax == hdr.g) hue = (hdr.b - hdr.r) / chroma + 2.0;
+                        else hue = (hdr.r - hdr.g) / chroma + 4.0;
+                        hue /= 6.0;
+                    }
+                    float skyMask = smoothstep(0.20, 0.30, hue) * (1.0 - smoothstep(0.70, 0.80, hue));
+                    float luma = dot(hdr, vec3(0.299, 0.587, 0.114));
+                    float saturation = 1.15 + skyMask * (skyBoost * 0.85 - 0.15);
+                    effected = mix(vec3(luma), hdr, saturation);
                 } else {
                     effected = original.rgb;
                 }

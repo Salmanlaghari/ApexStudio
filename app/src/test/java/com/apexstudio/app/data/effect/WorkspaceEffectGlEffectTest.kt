@@ -91,12 +91,13 @@ class WorkspaceEffectGlEffectTest {
 
     @Test
     fun originalKindsStayStableAndAllAddedLooksAndVfxHaveShaderBranches() {
-        assertEquals(100, WorkspaceFilterPresetAdditions.entries.size)
-        assertTrue(WorkspaceEffectPresets.all.size >= 100)
-        assertTrue(WorkspaceFilterPresetAdditions.entries.all { entry ->
+        assertEquals(101, WorkspaceFilterPresetAdditions.entries.size)
+        assertTrue(WorkspaceEffectPresets.all.size >= 101)
+        assertTrue(WorkspaceFilterPresetAdditions.entries.filter { it.preset.id != "filter_lakha_4k_hdr" }.all { entry ->
             entry.preset.id in WorkspaceEffectPresets.all && entry.preset.id in WorkspaceEffectPresets.filterIds &&
                 WorkspaceEffectGlEffect.kindFor(entry.preset.id) == 22
         })
+        assertEquals(28, WorkspaceEffectGlEffect.kindFor("filter_lakha_4k_hdr"))
         assertEquals(0, WorkspaceEffectGlEffect.kindFor(WorkspaceEffectPresets.MONO))
         assertEquals(21, WorkspaceEffectGlEffect.kindFor(WorkspaceEffectPresets.FILTER_LAVENDER))
         val vfxIds = listOf(
@@ -104,7 +105,7 @@ class WorkspaceEffectGlEffectTest {
         )
         vfxIds.forEachIndexed { index, id -> assertEquals(23 + index, WorkspaceEffectGlEffect.kindFor(id)) }
         val shader = WorkspaceEffectGlEffect.fragmentShaderSource()
-        listOf("uniform vec3 uGain", "uniform vec3 uOffset", "uniform vec3 uTone", "uKind < 22.5", "uKind < 27.5")
+        listOf("uniform vec3 uGain", "uniform vec3 uOffset", "uniform vec3 uTone", "uKind < 22.5", "uKind < 27.5", "uKind < 28.5", "float shadowLift")
             .forEach { assertTrue("Missing shader support: $it", shader.contains(it)) }
     }
 

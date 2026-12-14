@@ -54,7 +54,47 @@ internal object WorkspaceFilterThumbnailGenerator {
             val g = Color.green(pixel) / 255f
             val b = Color.blue(pixel) / 255f
             val luma = 0.299f * r + 0.587f * g + 0.114f * b
-            val graded = addition?.let { params ->
+            val graded = if (id == "filter_lakha_4k_hdr") {
+                val x = index % width
+                val y = index / width
+                fun rgbAt(px: Int, py: Int): FloatArray {
+                    val neighbor = input[py.coerceIn(0, height - 1) * width + px.coerceIn(0, width - 1)]
+                    return floatArrayOf(Color.red(neighbor) / 255f, Color.green(neighbor) / 255f, Color.blue(neighbor) / 255f)
+                }
+                val left = rgbAt(x - 1, y)
+                val right = rgbAt(x + 1, y)
+                val up = rgbAt(x, y - 1)
+                val down = rgbAt(x, y + 1)
+                val blur = FloatArray(3) { channel -> (left[channel] + right[channel] + up[channel] + down[channel]) * 0.25f }
+                val params = addition ?: error("Lakha HDR parameters are not registered")
+                val detail = FloatArray(3) { channel -> floatArrayOf(r, g, b)[channel] - blur[channel] }
+                val hdr = FloatArray(3) { channel -> (floatArrayOf(r, g, b)[channel] + detail[channel] * (params.gainR * 1.4f + params.gainG * 0.6f)).coerceIn(0f, 1f) }
+                val hdrLuma = luma(hdr)
+                val lift = (1f - smoothstep(0f, 0.55f, hdrLuma)) * params.gainB * 0.22f
+                val recovered = smoothstep(0.65f, 1f, hdrLuma) * params.gainB * 0.08f
+                val curve = FloatArray(3) { channel ->
+                    val lifted = (hdr[channel] + lift - recovered).coerceIn(0f, 1f)
+                    lifted * lifted * (3f - 2f * lifted)
+                }
+                val curveMix = 0.28f + params.gainG * 0.18f
+                val blended = FloatArray(3) { channel -> hdr[channel] + (curve[channel] - hdr[channel]) * curveMix }
+                val maxChannel = maxOf(blended[0], blended[1], blended[2])
+                val minChannel = minOf(blended[0], blended[1], blended[2])
+                val chroma = maxChannel - minChannel
+                var hue = 0f
+                if (chroma > 0.00001f) {
+                    hue = when {
+                        maxChannel == blended[0] -> (blended[1] - blended[2]) / chroma +
+                            if (blended[1] < blended[2]) 6f else 0f
+                        maxChannel == blended[1] -> (blended[2] - blended[0]) / chroma + 2f
+                        else -> (blended[0] - blended[1]) / chroma + 4f
+                    } / 6f
+                }
+                val skyMask = smoothstep(0.20f, 0.30f, hue) * (1f - smoothstep(0.70f, 0.80f, hue))
+                val saturation = 1.15f + skyMask * (params.offsetR * 0.85f - 0.15f)
+                val blendedLuma = luma(blended)
+                FloatArray(3) { channel -> blendedLuma + (blended[channel] - blendedLuma) * saturation }
+            } else addition?.let { params ->
                 var pr = luma + (r - luma) * params.saturation
                 var pg = luma + (g - luma) * params.saturation
                 var pb = luma + (b - luma) * params.saturation

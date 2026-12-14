@@ -52,6 +52,7 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
     onManualTimelinePaneHeightChange: (Dp?) -> Unit = {},
     onManualTimelinePaneHeightFinished: (Dp?) -> Unit = {},
     showVideoPropertiesAction: Boolean = false,
+    previewAspectRatio: Float? = null,
 ) {
     var inspectorOpen by rememberSaveable { mutableStateOf(true) }
     var propertiesDialogOpen by rememberSaveable { mutableStateOf(false) }
@@ -86,7 +87,19 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                             compactTimelinePaneHeight = compactTimelinePaneHeight,
                         )
                     }
-                    val currentHeightState = rememberUpdatedState(effectiveTimelineHeight)
+                    val hugPreviewHeightDp = if (manualTimelinePaneHeight == null) {
+                        hugPreviewPaneHeightDp(
+                            workspaceWidthDp = maxWidth.value,
+                            workspaceHeightDp = maxHeight.value,
+                            aspectRatio = previewAspectRatio,
+                            compactTimelineDp = compactTimelinePaneHeight.value,
+                            handleDp = TIMELINE_RESIZE_HANDLE_HEIGHT.value,
+                        )?.dp
+                    } else null
+                    val currentTimelineHeightDp: Dp? = effectiveTimelineHeight ?: hugPreviewHeightDp?.let {
+                        (availableWorkspaceHeight - TIMELINE_RESIZE_HANDLE_HEIGHT - it).coerceAtLeast(0.dp)
+                    }
+                    val currentHeightState = rememberUpdatedState(currentTimelineHeightDp)
                     val availableHeightState = rememberUpdatedState(availableWorkspaceHeight)
                     val compactHeightState = rememberUpdatedState(compactTimelinePaneHeight)
                     val onHeightChangeState = rememberUpdatedState(onManualTimelinePaneHeightChange)
@@ -94,7 +107,7 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                     val density = LocalDensity.current
                     Column(
                         Modifier.fillMaxSize().pointerInput(
-                            availableWorkspaceHeight, compactTimelinePaneHeight, density
+                            availableWorkspaceHeight, compactTimelinePaneHeight, density, manualTimelinePaneHeight, previewAspectRatio, hugPreviewHeightDp
                         ) {
                             awaitEachGesture {
                                 val down = awaitFirstDown(
@@ -162,7 +175,12 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                         }
                     ) {
                         Column(
-                            Modifier.fillMaxWidth().weight(1f).heightIn(min = if (horizontalProjectMode) MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP.dp else 0.dp).testTag(if (horizontalProjectMode) "horizontal-project-preview-pane" else "portrait-preview-pane")
+                            Modifier.fillMaxWidth()
+                                .then(
+                                    if (hugPreviewHeightDp != null) Modifier.height(hugPreviewHeightDp)
+                                    else Modifier.weight(1f).heightIn(min = if (horizontalProjectMode) MIN_STABLE_PHONE_PREVIEW_HEIGHT_DP.dp else 0.dp)
+                                )
+                                .testTag(if (horizontalProjectMode) "horizontal-project-preview-pane" else "portrait-preview-pane")
                         ) {
                             if (showVideoPropertiesAction) {
                                 VideoPropertiesAction { propertiesDialogOpen = true }
@@ -176,14 +194,15 @@ internal fun ColumnScope.AdaptiveEditorWorkspace(
                         Column(
                             Modifier.fillMaxWidth()
                                 .then(
+                                    if (hugPreviewHeightDp != null) Modifier.weight(1f)
                                     // Bounded by remaining height so a tall
                                     // timeline can never squeeze the preview
                                     // pane to zero (narrow 16:9 regression).
-                                    if (effectiveTimelineHeight == null) Modifier.heightIn(max = (availableWorkspaceHeight - TIMELINE_PREVIEW_MIN_HEIGHT - TIMELINE_RESIZE_HANDLE_HEIGHT).coerceAtLeast(0.dp))
+                                    else if (effectiveTimelineHeight == null) Modifier.heightIn(max = (availableWorkspaceHeight - TIMELINE_PREVIEW_MIN_HEIGHT - TIMELINE_RESIZE_HANDLE_HEIGHT).coerceAtLeast(0.dp))
                                     else Modifier.height(effectiveTimelineHeight)
                                 )
                                 .testTag(if (horizontalProjectMode) "horizontal-project-timeline-pane" else "portrait-timeline-pane"),
-                            content = { timeline(effectiveTimelineHeight != null) }
+                            content = { timeline(effectiveTimelineHeight != null || hugPreviewHeightDp != null) }
                         )
                     }
                 }
@@ -279,6 +298,23 @@ internal fun clampTimelinePaneHeight(
         minPreviewDp = minimumPreviewHeight.value,
         handleDp = resizeHandleHeight.value
     ).dp
+}
+
+internal fun hugPreviewPaneHeightDp(
+    workspaceWidthDp: Float,
+    workspaceHeightDp: Float,
+    aspectRatio: Float?,
+    compactTimelineDp: Float,
+    handleDp: Float,
+): Float? {
+    if (aspectRatio == null || !aspectRatio.isFinite() || aspectRatio !in 0.1f..10f) return null
+    if (!workspaceWidthDp.isFinite() || !workspaceHeightDp.isFinite()) return null
+    val cap = workspaceHeightDp - compactTimelineDp - handleDp
+    if (cap <= 0f) return null
+    val desired = workspaceWidthDp / aspectRatio
+    return minOf(desired, cap)
+        .coerceAtLeast(minOf(180f, cap))
+        .coerceAtLeast(1f)
 }
 
 @Composable

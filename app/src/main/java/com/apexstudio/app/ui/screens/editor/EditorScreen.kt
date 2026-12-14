@@ -2171,6 +2171,7 @@ private fun EditorScreenContent(
             // The explicit side-inspector layout remains available to other hosts.
             landscape = false,
             horizontalProjectMode = horizontalProjectLayout,
+            previewAspectRatio = editorLayoutAspectRatio,
             focused = isTimelineFocusMode,
             fullscreen = state.isFullscreenPreview,
             compactTimelinePaneHeight = compactTimelinePaneHeight,

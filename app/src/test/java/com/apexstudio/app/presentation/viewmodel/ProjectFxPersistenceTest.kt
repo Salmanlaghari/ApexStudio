@@ -342,7 +342,7 @@ class ProjectFxPersistenceTest {
                 reopened.state.first { state ->
                     val project = state.project
                     project?.id == projectId && project.manualLutOverride == explicitClear &&
-                        state.activeFilterId == null && state.filterIntensity == 1f &&
+                        state.activeFilterId == null && state.filterIntensity == 0.5f &&
                         state.lastTransitionType == template.transitionType
                 }
             }

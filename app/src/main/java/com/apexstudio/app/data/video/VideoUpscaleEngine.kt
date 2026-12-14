@@ -44,6 +44,11 @@ object VideoUpscaleEngine {
     private const val MAX_OUTPUT_WIDTH = 1920
     private const val MAX_OUTPUT_HEIGHT = 1080
     private const val MAX_OUTPUT_PIXELS = 2_073_600L
+    private const val MAX_OUTPUT_WIDTH_4K = 3840
+    private const val MAX_OUTPUT_HEIGHT_4K = 2160
+    private const val MAX_OUTPUT_PIXELS_4K = 8_294_400L
+    private const val PROCESS_WIDTH_4K = 1280
+    private const val PROCESS_HEIGHT_4K = 720
     private const val MAX_PROCESSING_MS = 30 * 60 * 1000L
     private const val MAX_AUDIO_SAMPLE_BYTES = 8 * 1024 * 1024
     const val MAX_FPS = 30
@@ -66,26 +71,40 @@ object VideoUpscaleEngine {
         return false
     }
 
-    data class SourceInfo(val width: Int, val height: Int, val durationMs: Long, val rotation: Int, val frameRate: Int, val durationUs: Long = durationMs * 1000L, val sourceDurationMs: Long = durationMs) {
+    data class SourceInfo(
+        val width: Int, val height: Int, val durationMs: Long, val rotation: Int, val frameRate: Int,
+        val durationUs: Long = durationMs * 1000L, val sourceDurationMs: Long = durationMs,
+        // ESPCN input box: 640x360 landscape / 360x640 portrait by default,
+        // 1280x720 / 720x1280 when the user picked 4K output.
+        val processBoxWidth: Int = MAX_INPUT_WIDTH,
+        val processBoxHeight: Int = MAX_INPUT_HEIGHT
+    ) {
         // Oriented source dims, then fit inside the ESPCN box (640x360
         // landscape / 360x640 portrait) so big phone videos (1080x1920)
         // enhance instead of being rejected.
         val orientedWidth: Int get() = if (rotation == 90 || rotation == 270) height else width
         val orientedHeight: Int get() = if (rotation == 90 || rotation == 270) width else height
-        val processWidth: Int get() = fitEven(orientedWidth, orientedHeight).first
-        val processHeight: Int get() = fitEven(orientedWidth, orientedHeight).second
+        val processWidth: Int get() = fitEven(orientedWidth, orientedHeight, processBoxWidth, processBoxHeight).first
+        val processHeight: Int get() = fitEven(orientedWidth, orientedHeight, processBoxWidth, processBoxHeight).second
         val outputWidth: Int get() = processWidth * SCALE
         val outputHeight: Int get() = processHeight * SCALE
         companion object {
             fun fitEven(w: Int, h: Int): Pair<Int, Int> {
                 val boxW = if (w >= h) MAX_INPUT_WIDTH else MAX_INPUT_HEIGHT
                 val boxH = if (w >= h) MAX_INPUT_HEIGHT else MAX_INPUT_WIDTH
+                return fitEven(w, h, boxW, boxH)
+            }
+
+            fun fitEven(w: Int, h: Int, boxW: Int, boxH: Int): Pair<Int, Int> {
                 val scale = minOf(1f, boxW.toFloat() / w, boxH.toFloat() / h)
                 fun even(v: Float) = (v.toInt() / 2 * 2).coerceAtLeast(2)
                 return even(w * scale) to even(h * scale)
             }
         }
     }
+
+    /** Frame budget scales with the fps cap: 9,000 frames at 30 fps => 18,000 at 60 fps. */
+    internal fun maxFramesFor(fpsCap: Int): Long = MAX_FRAMES * fpsCap.coerceAtLeast(1) / 30L
 
     fun sourceDurationBlockReason(durationMs: Long): String? {
         if (durationMs <= MAX_DURATION_MS) return null
@@ -99,23 +118,41 @@ object VideoUpscaleEngine {
     }
 
     /** Validates practical device bounds before allocating a model session or large frame buffers. */
-    fun validateSource(width: Int, height: Int, durationMs: Long, rotation: Int = 0, frameRate: Int = 30): SourceInfo {
+    fun validateSource(
+        width: Int, height: Int, durationMs: Long, rotation: Int = 0, frameRate: Int = 30,
+        options: EnhanceOptions = EnhanceOptions()
+    ): SourceInfo {
+        val opts = options.normalized()
         require(width >= 2 && height >= 2 && width % 2 == 0 && height % 2 == 0) { "Video must have even dimensions of at least 2×2." }
         require(width <= 3840 && height <= 3840) {
             "This video is too large to enhance on this phone (max 3840px side)."
         }
         require(durationMs in 1..MAX_DURATION_MS) { "AI Video Upscale supports videos up to 5 minutes." }
-        // Faster sources are processed at 30 fps (frames dropped),
+        // Faster sources are processed at the chosen fps cap (30 or 60),
         // never rejected for frame rate alone.
         require(frameRate in 1..240) { "Unsupported frame rate." }
-        val outFps = EnhanceRangeMath.outputFps(frameRate, MAX_FPS)
-        require((durationMs * outFps + 999L) / 1000L <= MAX_FRAMES) { "Video exceeds the 9,000-frame processing limit." }
+        val outFps = EnhanceRangeMath.outputFps(frameRate, opts.fpsCap)
+        val maxFrames = maxFramesFor(opts.fpsCap)
+        require((durationMs * outFps + 999L) / 1000L <= maxFrames) { "Video exceeds the $maxFrames-frame processing limit." }
         require(rotation in setOf(0, 90, 180, 270)) { "Unsupported video rotation metadata." }
-        val info = SourceInfo(width, height, durationMs, rotation, frameRate)
-        require(maxOf(info.outputWidth, info.outputHeight) <= MAX_OUTPUT_WIDTH &&
-            minOf(info.outputWidth, info.outputHeight) <= MAX_OUTPUT_HEIGHT &&
-            info.outputWidth.toLong() * info.outputHeight <= MAX_OUTPUT_PIXELS) {
-            "ESPCN x3 output exceeds 1920×1080 landscape / 1080×1920 portrait processing limits."
+        val orientedLandscape = if (rotation == 90 || rotation == 270) height >= width else width >= height
+        val boxW = if (opts.output4k) (if (orientedLandscape) PROCESS_WIDTH_4K else PROCESS_HEIGHT_4K) else MAX_INPUT_WIDTH
+        val boxH = if (opts.output4k) (if (orientedLandscape) PROCESS_HEIGHT_4K else PROCESS_WIDTH_4K) else MAX_INPUT_HEIGHT
+        val info = SourceInfo(
+            width, height, durationMs, rotation, frameRate,
+            processBoxWidth = boxW, processBoxHeight = boxH
+        )
+        val capW = if (opts.output4k) MAX_OUTPUT_WIDTH_4K else MAX_OUTPUT_WIDTH
+        val capH = if (opts.output4k) MAX_OUTPUT_HEIGHT_4K else MAX_OUTPUT_HEIGHT
+        val capPixels = if (opts.output4k) MAX_OUTPUT_PIXELS_4K else MAX_OUTPUT_PIXELS
+        require(maxOf(info.outputWidth, info.outputHeight) <= capW &&
+            minOf(info.outputWidth, info.outputHeight) <= capH &&
+            info.outputWidth.toLong() * info.outputHeight <= capPixels) {
+            if (opts.output4k) {
+                "ESPCN x3 output exceeds 3840×2160 landscape / 2160×3840 portrait processing limits."
+            } else {
+                "ESPCN x3 output exceeds 1920×1080 landscape / 1080×1920 portrait processing limits."
+            }
         }
         return info
     }
@@ -153,15 +190,18 @@ object VideoUpscaleEngine {
         onProgress: (Float) -> Unit = {},
         rangeStartMs: Long = 0L,
         rangeEndMs: Long = Long.MAX_VALUE,
-        allowPublish: () -> Boolean
+        allowPublish: () -> Boolean,
+        options: EnhanceOptions = EnhanceOptions()
     ): File = withContext(dispatcher) {
+        val opts = options.normalized()
+        val maxFrames = maxFramesFor(opts.fpsCap)
         val startedAtMs = android.os.SystemClock.elapsedRealtime()
         val app = context.applicationContext
         val source = Uri.parse(sourceUri)
         require(LocalMediaSourcePolicy.accepts(source.scheme, source.authority)) {
             "AI Video Upscale only accepts local project media, not a network URL."
         }
-        val (mime, format, probedInfo) = probe(app, sourceUri, rangeStartMs, rangeEndMs)
+        val (mime, format, probedInfo) = probe(app, sourceUri, rangeStartMs, rangeEndMs, opts)
         // Effective kept range: timeline trim, capped at 5 minutes.
         val range = EnhanceRangeMath.effectiveRange(
             probedInfo.sourceDurationMs, rangeStartMs,
@@ -233,8 +273,9 @@ object VideoUpscaleEngine {
 
             val outW = info.outputWidth
             val outH = info.outputHeight
-            val fps = EnhanceRangeMath.outputFps(info.frameRate, MAX_FPS)
-            val bitrate = (outW.toLong() * outH * fps * 12L / 100L).coerceIn(1_500_000L, 18_000_000L).toInt()
+            val fps = EnhanceRangeMath.outputFps(info.frameRate, opts.fpsCap)
+            val bitrateCap = if (opts.output4k) 45_000_000L else 18_000_000L
+            val bitrate = (outW.toLong() * outH * fps * 12L / 100L).coerceIn(1_500_000L, bitrateCap).toInt()
             val encFormat = MediaFormat.createVideoFormat(MIME_AVC, outW, outH).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420SemiPlanar)
                 setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
@@ -390,8 +431,8 @@ object VideoUpscaleEngine {
                             decInfo.presentationTimeUs >= rangeStartUs + rangeDurationUs ||
                             !EnhanceRangeMath.shouldKeepFrame(decInfo.presentationTimeUs, nextKeepPtsUs)
                         ) {
-                            // Before/after the kept range, or dropped
-                            // by the 30 fps cap: skip without encoding.
+                            // Before/after the chosen range, or dropped
+                            // by the chosen fps cap: skip without encoding.
                             image.close()
                             if (eos) outputEos = true
                         } else {
@@ -415,7 +456,7 @@ object VideoUpscaleEngine {
                             } finally { image.close() }
                             drainEncoder(false)
                             frames++
-                            check(frames <= MAX_FRAMES) { "Video exceeds the 9,000-frame processing limit." }
+                            check(frames <= maxFrames) { "Video exceeds the $maxFrames-frame processing limit." }
                             val now = android.os.SystemClock.elapsedRealtime()
                             if (now - lastProgressAtMs >= 250L) {
                                 lastProgressAtMs = now
@@ -471,7 +512,10 @@ object VideoUpscaleEngine {
         }
     }
 
-    private fun probe(context: Context, uri: String, rangeStartMs: Long = 0L, rangeEndMs: Long = Long.MAX_VALUE): Triple<String, MediaFormat, SourceInfo> {
+    private fun probe(
+        context: Context, uri: String, rangeStartMs: Long = 0L, rangeEndMs: Long = Long.MAX_VALUE,
+        options: EnhanceOptions = EnhanceOptions()
+    ): Triple<String, MediaFormat, SourceInfo> {
         val extractor = MediaExtractor()
         val retriever = MediaMetadataRetriever()
         try {
@@ -521,7 +565,7 @@ object VideoUpscaleEngine {
                 durationMs, rangeStartMs,
                 if (rangeEndMs == Long.MAX_VALUE) durationMs else rangeEndMs, MAX_DURATION_MS
             )
-            val info = validateSource(width, height, range.durationMs, rotation, fps)
+            val info = validateSource(width, height, range.durationMs, rotation, fps, options)
                 .copy(durationUs = range.durationMs * 1000L, sourceDurationMs = durationMs)
             return Triple(mime!!, f, info)
         } finally { extractor.release(); retriever.release() }

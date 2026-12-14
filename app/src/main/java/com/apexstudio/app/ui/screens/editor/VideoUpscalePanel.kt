@@ -8,6 +8,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.apexstudio.app.data.video.EnhanceOptions
+import com.apexstudio.app.data.video.EnhanceRangeMode
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.VideoUpscaleUiState
@@ -26,6 +28,8 @@ fun VideoUpscaleOverlay(vm: EditorViewModel, onClose: () -> Unit) {
         mutableStateOf(project?.clips?.firstOrNull { it.id == vm.state.value.selectedClipId }
             ?.let { project.id to it })
     }
+    // The overlay owns the enhance choices; every chip changes real processing.
+    var enhanceOptions by remember { mutableStateOf(EnhanceOptions()) }
     val clip = target?.second
     val mainVideo = timelinePreviewClip(editor.project?.clips.orEmpty(), editor.playerPositionMs)
         ?.takeIf { it.type == ClipType.VIDEO && it.trackIndex == 0 }
@@ -33,7 +37,7 @@ fun VideoUpscaleOverlay(vm: EditorViewModel, onClose: () -> Unit) {
         editor.project?.id == target?.first && editor.selectedClipId == clip.id &&
         editor.project?.clips?.firstOrNull { it.id == clip.id } == clip
     VideoUpscalePanel(eligible, progress,
-        onApply = { target?.let { vm.applyExistingVideoUpscale(it.first, it.second) } },
+        onApply = { opts -> target?.let { vm.applyExistingVideoUpscale(it.first, it.second, opts) } },
         onCancel = vm::cancelExistingVideoUpscale,
         onClose = { if (progress.processing) vm.cancelExistingVideoUpscale(); onClose() },
         sourceDurationMs = clip?.durationMs,
@@ -45,7 +49,9 @@ fun VideoUpscaleOverlay(vm: EditorViewModel, onClose: () -> Unit) {
                 target = project.id to source
             }
         } },
-        mainVideoName = mainVideo?.name)
+        mainVideoName = mainVideo?.name,
+        options = enhanceOptions,
+        onOptionsChange = { enhanceOptions = it.normalized() })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,7 +59,7 @@ fun VideoUpscaleOverlay(vm: EditorViewModel, onClose: () -> Unit) {
 internal fun VideoUpscalePanel(
     eligible: Boolean,
     progress: VideoUpscaleUiState,
-    onApply: () -> Unit,
+    onApply: (EnhanceOptions) -> Unit,
     onCancel: () -> Unit,
     onClose: () -> Unit,
     sourceDurationMs: Long? = null,
@@ -61,9 +67,20 @@ internal fun VideoUpscalePanel(
     trimEndMs: Long = 0L,
     onChooseMainVideo: (() -> Unit)? = null,
     mainVideoName: String? = null,
+    options: EnhanceOptions = EnhanceOptions(),
+    onOptionsChange: ((EnhanceOptions) -> Unit)? = null,
 ) {
+    // Overlay-held state wins; local state only backs direct/internal use.
+    var localOptions by remember { mutableStateOf(EnhanceOptions()) }
+    val effectiveOptions = (onOptionsChange != null).let { if (it) options.normalized() else localOptions }
+    fun updateOptions(next: EnhanceOptions) {
+        val normalized = next.normalized()
+        if (onOptionsChange != null) onOptionsChange(normalized) else localOptions = normalized
+    }
     val planNote = sourceDurationMs?.let {
-        com.apexstudio.app.data.video.EnhanceRangeMath.plainPlanNote(it, trimStartMs, trimEndMs, 0)
+        com.apexstudio.app.data.video.EnhanceRangeMath.plainPlanNote(
+            it, trimStartMs, trimEndMs, 0, effectiveOptions
+        )
     }
     ModalBottomSheet(onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -76,6 +93,66 @@ internal fun VideoUpscalePanel(
                     Text("Use preview video: ${mainVideoName.orEmpty()}")
                 }
             }
+
+            Text("Range", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = effectiveOptions.rangeMode == EnhanceRangeMode.TRIM,
+                    onClick = { updateOptions(effectiveOptions.copy(rangeMode = EnhanceRangeMode.TRIM)) },
+                    label = { Text("Trim part") },
+                    modifier = Modifier.testTag("enhance_range_trim")
+                )
+                FilterChip(
+                    selected = effectiveOptions.rangeMode == EnhanceRangeMode.FULL,
+                    onClick = { updateOptions(effectiveOptions.copy(rangeMode = EnhanceRangeMode.FULL)) },
+                    label = { Text("Full video") },
+                    modifier = Modifier.testTag("enhance_range_full")
+                )
+            }
+
+            Text("Frame rate", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = effectiveOptions.fpsCap == 30,
+                    onClick = { updateOptions(effectiveOptions.copy(fpsCap = 30)) },
+                    label = { Text("30 fps") },
+                    modifier = Modifier.testTag("enhance_fps_30")
+                )
+                FilterChip(
+                    selected = effectiveOptions.fpsCap == 60,
+                    onClick = { updateOptions(effectiveOptions.copy(fpsCap = 60)) },
+                    label = { Text("60 fps") },
+                    modifier = Modifier.testTag("enhance_fps_60")
+                )
+            }
+
+            Text("Output quality", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = !effectiveOptions.output4k,
+                    onClick = { updateOptions(effectiveOptions.copy(output4k = false)) },
+                    label = { Text("HD") },
+                    modifier = Modifier.testTag("enhance_output_hd")
+                )
+                FilterChip(
+                    selected = effectiveOptions.output4k,
+                    onClick = { updateOptions(effectiveOptions.copy(output4k = true)) },
+                    label = { Text("4K") },
+                    modifier = Modifier.testTag("enhance_output_4k")
+                )
+            }
+
+            if (effectiveOptions.rangeMode == EnhanceRangeMode.FULL &&
+                effectiveOptions.fpsCap == 60 && effectiveOptions.output4k) {
+                Text(
+                    "Full video + 60 fps + 4K bohat slow ho sakta hai. " +
+                        "Agar 5 minute lamba video hai to bahut time lagega.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("video_upscale_slow_warning")
+                )
+            }
+
             planNote?.let { Text(it, modifier = Modifier.testTag("video_upscale_plan_note")) }
             if (progress.outputUri != null) {
                 Card(modifier = Modifier.fillMaxWidth().testTag("video_upscale_result")) {
@@ -90,20 +167,59 @@ internal fun VideoUpscalePanel(
                 }
             }
             Text("Create a sharper 3× version of this video. Preview and export will use it after processing; the original stays available with Undo.")
-            Text("Works with videos up to 640×360 (portrait up to 360×640). Output is up to 1080p (portrait equivalent). Audio must be silent or AAC.",
-                style = MaterialTheme.typography.bodySmall)
-            Text("Only the part you kept on the timeline is enhanced (up to 5 minutes of it). Videos faster than 30 fps are processed at 30 fps. Progress and Cancel are available.",
-                style = MaterialTheme.typography.bodySmall)
+            if (effectiveOptions.output4k) {
+                Text("Works with videos up to 1280×720 (portrait up to 720×1280). Output is up to 4K (portrait equivalent). Audio must be silent or AAC.",
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text("Works with videos up to 640×360 (portrait up to 360×640). Output is up to 1080p (portrait equivalent). Audio must be silent or AAC.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            Text(
+                if (effectiveOptions.rangeMode == EnhanceRangeMode.FULL) {
+                    "The full video is enhanced (up to 5 minutes of it). Videos faster than ${effectiveOptions.fpsCap} fps are processed at ${effectiveOptions.fpsCap} fps. Progress and Cancel are available."
+                } else {
+                    "Only the part you kept on the timeline is enhanced (up to 5 minutes of it). Videos faster than ${effectiveOptions.fpsCap} fps are processed at ${effectiveOptions.fpsCap} fps. Progress and Cancel are available."
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
             if (progress.processing) {
                 Text(progress.message.ifBlank { "Enhancing video…" }, modifier = Modifier.testTag("video_upscale_status"))
+                LinearProgressIndicator(
+                    progress = { progress.progress01.coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().testTag("video_upscale_progress")
+                )
+                val percent = (progress.progress01.coerceIn(0f, 1f) * 100f).toInt()
+                progress.etaSec?.let { eta ->
+                    Text(
+                        "$percent% • ${formatEta(eta)} left",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("video_upscale_eta")
+                    )
+                } ?: Text(
+                    "$percent%",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("video_upscale_eta")
+                )
             } else if (progress.outputUri == null && progress.message.isNotBlank()) {
                 Text(progress.message, modifier = Modifier.testTag("video_upscale_status"))
             }
-            Button(onClick = onApply, enabled = eligible && !progress.processing && progress.outputUri == null,
-                modifier = Modifier.fillMaxWidth().testTag("apply_project_video_upscale")) { Text("Enhance video") }
+            Button(
+                onClick = { onApply(effectiveOptions) },
+                enabled = eligible && !progress.processing && progress.outputUri == null,
+                modifier = Modifier.fillMaxWidth().testTag("apply_project_video_upscale")
+            ) { Text("Enhance video") }
             if (progress.processing) OutlinedButton(onClick = onCancel,
                 modifier = Modifier.fillMaxWidth().testTag("cancel_project_video_upscale")) { Text("Cancel processing") }
             TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
         }
     }
 }
+
+private fun formatEta(etaSec: Long): String =
+    if (etaSec >= 60L) {
+        val minutes = etaSec / 60L
+        val seconds = etaSec % 60L
+        if (seconds == 0L) "about ${minutes}m" else "about ${minutes}m ${seconds}s"
+    } else {
+        "about ${etaSec}s"
+    }

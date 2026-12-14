@@ -36,9 +36,18 @@ object CubeLutParser {
                     // are kept as NaN here and neighbour-filled after
                     // parsing, so gradients stay smooth instead of
                     // identity/grey patches that band visibly.
-                    val r = parts[0].toFloatOrNull()
-                    val g = parts[1].toFloatOrNull()
-                    val b = parts[2].toFloatOrNull()
+                    // Generators emit lowercase `nan`/`inf`, which
+                    // Float.parseFloat rejects — map them explicitly
+                    // or whole entries (and the LUT) are dropped.
+                    fun channel(token: String): Float? = when (token.lowercase()) {
+                        "nan", "+nan", "-nan" -> Float.NaN
+                        "inf", "+inf", "infinity", "+infinity" -> Float.POSITIVE_INFINITY
+                        "-inf", "-infinity" -> Float.NEGATIVE_INFINITY
+                        else -> token.toFloatOrNull()
+                    }
+                    val r = channel(parts[0])
+                    val g = channel(parts[1])
+                    val b = channel(parts[2])
                     if (r != null && g != null && b != null) {
                         data.add(r)
                         data.add(g)

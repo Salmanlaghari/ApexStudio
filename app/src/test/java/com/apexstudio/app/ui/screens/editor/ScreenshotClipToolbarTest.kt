@@ -134,7 +134,9 @@ class ScreenshotClipToolbarTest {
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-edit-tools")))
             ).assertIsDisplayed()
         }
-        val initiallyVisiblePriorityBounds = clipPriorityOrder.take(4).map { label ->
+        // HSL Area button (Prince, 14 Dec 2026) Animation ko scroll mein le gaya;
+        // pehle Speed/Volume visible, Animation scroll se milta hai.
+        val initiallyVisiblePriorityBounds = clipPriorityOrder.take(2).map { label ->
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
             )
@@ -146,7 +148,7 @@ class ScreenshotClipToolbarTest {
             "Horizontal selected-video actions keep the visible approved priority order",
             initiallyVisiblePriorityBounds.zipWithNext().all { (left, right) -> left.right <= right.left }
         )
-        clipPriorityOrder.drop(4).forEach { label ->
+        clipPriorityOrder.drop(2).forEach { label ->
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-clip-options")))
             )

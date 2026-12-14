@@ -57,6 +57,52 @@ class TransitionCompositeMathTest {
         assertChannelNear(0xFF7F007F.toInt(), atMid[0], 0)
     }
 
+    /**
+     * Regression guard for the black-screen device bug: with bright opaque
+     * A/B inputs, EVERY builtin branch (typeIndex 0..17) at 0, 0.5 and 1 must
+     * produce fully opaque pixels (alpha 0xFF — packed alpha 0 must never
+     * leak through) and must not collapse to an all-black frame. The single
+     * intentional exception is fade/dip-to-black (type 5) at its exact
+     * midpoint, whose defined output IS opaque black; alpha is still 0xFF
+     * there, and that case is asserted as such rather than exempted silently.
+     */
+    @Test
+    fun everyBuiltinTypeIsOpaqueAndNeverAllBlackWithBrightInputs() {
+        val w = 16
+        val h = 16
+        val a = solid(red, w, h)
+        val b = solid(blue, w, h)
+        for (typeIndex in 0..17) {
+            for (progress in listOf(0f, 0.5f, 1f)) {
+                val out = TransitionCompositeMath.composite(a, b, w, h, typeIndex, progress, 1f)
+                assertEquals(w * h, out.size)
+                assertTrue(
+                    "type=$typeIndex progress=$progress: expected every alpha == 0xFF",
+                    out.all { ((it ushr 24) and 0xFF) == 0xFF },
+                )
+                val intentionalDipBlack = typeIndex == 5 && progress == 0.5f
+                if (intentionalDipBlack) {
+                    assertTrue(
+                        "type=5 progress=0.5: expected the defined opaque-black midpoint",
+                        out.all { it == black },
+                    )
+                } else {
+                    assertTrue(
+                        "type=$typeIndex progress=$progress: output must not be all black",
+                        out.any { it != black },
+                    )
+                }
+            }
+        }
+        // Dissolve midpoint is a true 50/50 mix of bright red and bright blue.
+        val mid = TransitionCompositeMath.composite(a, b, w, h, 0, 0.5f, 1f)
+        assertTrue(mid.all { ((it ushr 24) and 0xFF) == 0xFF })
+        assertChannelNear(0xFF7F007F.toInt(), mid[0], 16)
+        assertChannelNear(0xFF7F007F.toInt(), mid[0], 0)
+        assertChannelNear(0xFF7F007F.toInt(), mid[mid.lastIndex], 16)
+        assertChannelNear(0xFF7F007F.toInt(), mid[mid.lastIndex], 0)
+    }
+
     @Test
     fun fadeToBlackIsBlackAtMidpoint() {
         val w = 8

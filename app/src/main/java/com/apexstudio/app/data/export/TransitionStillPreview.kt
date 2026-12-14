@@ -8,6 +8,7 @@ import com.apexstudio.app.data.gl.TransitionCompositeMath
 import com.apexstudio.app.data.media.MediaUriResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
@@ -135,14 +136,121 @@ internal suspend fun loadTransitionStillPreview(
     }
 }
 
+/**
+ * Samples a coarse grid (plus centre/corners) and reports whether (almost)
+ * every sampled pixel is effectively black or transparent. A single bright
+ * sample is enough to call the frame good: real dark scenes still have some
+ * non-black detail, whereas a failed decode / uninitialised buffer is
+ * uniformly black (or alpha 0). Never returns true for a 1x1 non-black frame.
+ */
+internal fun isMostlyBlack(bitmap: Bitmap): Boolean {
+    if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return true
+    val w = bitmap.width
+    val h = bitmap.height
+    // Centre + corners first (cheap), then a coarse grid for the verdict.
+    val points = ArrayList<Pair<Int, Int>>(64)
+    fun add(x: Int, y: Int) { points.add(x.coerceIn(0, w - 1) to y.coerceIn(0, h - 1)) }
+    add(w / 2, h / 2)
+    add(0, 0); add(w - 1, 0); add(0, h - 1); add(w - 1, h - 1)
+    val stepX = max(1, w / 12)
+    val stepY = max(1, h / 12)
+    var y = stepY / 2
+    while (y < h) {
+        var x = stepX / 2
+        while (x < w) { add(x, y); x += stepX }
+        y += stepY
+    }
+    var dark = 0
+    for ((x, yy) in points) {
+        val p = runCatching { bitmap.getPixel(x, yy) }.getOrElse { return true }
+        val a = (p ushr 24) and 0xFF
+        val r = (p shr 16) and 0xFF
+        val g = (p shr 8) and 0xFF
+        val b = p and 0xFF
+        // Transparent counts as black: packed frames with alpha 0 render black.
+        if (a == 0 || (r <= 12 && g <= 12 && b <= 12)) dark++
+    }
+    if (dark == 0) return false
+    return dark.toFloat() / points.size.toFloat() >= 0.95f
+}
+
 private fun decodeFrame(context: Context, rawUri: String, sourceTimeMs: Long): Bitmap? {
     val retriever = MediaMetadataRetriever()
-    return try {
+    try {
         retriever.setDataSource(context, MediaUriResolver.resolvePlayableUri(context, rawUri))
-        OfflineVideoFrameDecoder.decode(retriever, sourceTimeMs * 1_000L, 640)?.bitmap
+        val baseUs = sourceTimeMs * 1_000L
+        // Exact time first, then +/-500ms (spec), then +/-1s as a last resort:
+        // a boundary frame is often black at a seek landing / GOP edge while
+        // a frame half a second away is a perfectly good representative.
+        val offsetsUs = longArrayOf(0L, -500_000L, 500_000L, -1_000_000L, 1_000_000L)
+        for (offsetUs in offsetsUs) {
+            val timeUs = (baseUs + offsetUs).coerceAtLeast(0L)
+            val candidates = listOf<() -> Bitmap?>(
+                { OfflineVideoFrameDecoder.decode(retriever, timeUs, 640)?.bitmap },
+                {
+                    retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                },
+                { decodeScaledFrame(retriever, timeUs) },
+            )
+            for (candidate in candidates) {
+                val bitmap = runCatching(candidate).getOrNull() ?: continue
+                if (bitmap.isRecycled) continue
+                if (isMostlyBlack(bitmap)) {
+                    // This bitmap was never handed to the UI/preview, so
+                    // recycling the rejected black frame here is safe (the
+                    // no-recycle rule applies only to frames already given
+                    // to Compose / TransitionStillPreview). Never return an
+                    // all-black frame as success: the picker must show its
+                    // labelled sample fallback rather than a black box.
+                    runCatching { bitmap.recycle() }
+                    continue
+                }
+                return downscaleIfNeeded(bitmap)
+            }
+        }
+        return null
     } catch (_: Exception) {
-        null
+        return null
     } finally {
         runCatching { retriever.release() }
     }
+}
+
+/** getScaledFrameAtTime exists only on newer APIs; invoke reflectively if present. */
+private fun decodeScaledFrame(retriever: MediaMetadataRetriever, timeUs: Long): Bitmap? {
+    val srcW = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)
+        ?.toIntOrNull() ?: return null
+    val srcH = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)
+        ?.toIntOrNull() ?: return null
+    if (srcW <= 0 || srcH <= 0) return null
+    val scale = 640f / max(srcW, srcH).toFloat()
+    val w = if (scale >= 1f) srcW else (srcW * scale).roundToInt().coerceAtLeast(1)
+    val h = if (scale >= 1f) srcH else (srcH * scale).roundToInt().coerceAtLeast(1)
+    val method = runCatching {
+        retriever.javaClass.getMethod(
+            "getScaledFrameAtTime",
+            java.lang.Long.TYPE, java.lang.Integer.TYPE,
+            java.lang.Integer.TYPE, java.lang.Integer.TYPE,
+        )
+    }.getOrNull() ?: return null
+    return runCatching {
+        method.invoke(
+            retriever, timeUs,
+            MediaMetadataRetriever.OPTION_CLOSEST_SYNC, w, h,
+        ) as? Bitmap
+    }.getOrNull()
+}
+
+private fun downscaleIfNeeded(bitmap: Bitmap): Bitmap {
+    val maxDim = 1280
+    val longest = max(bitmap.width, bitmap.height)
+    if (longest <= maxDim) return bitmap
+    val scale = maxDim.toFloat() / longest.toFloat()
+    val w = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
+    val h = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
+    val scaled = runCatching { Bitmap.createScaledBitmap(bitmap, w, h, true) }.getOrNull()
+        ?: return bitmap
+    // Original was never handed out, so recycling it here is safe.
+    runCatching { bitmap.recycle() }
+    return scaled
 }

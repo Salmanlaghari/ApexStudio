@@ -323,7 +323,7 @@ float hash21(vec2 p) {
     return fract(p.x * p.y);
 }
 vec4 fromColor(vec2 uv) {
-    vec2 c = clamp(uv, vec2(0.0), vec2(1.0));
+    vec2 c = clamp(uv, vec2(0.0), vec2.0);
     return texture(uPacked, vec2(c.x * 0.5, c.y));
 }
 vec4 toColor(vec2 uv) {
@@ -408,6 +408,11 @@ void main() {
     } else {
         fragColor = mix(a, b, p);
     }
+    // Packed alpha can be 0 (uninitialised / premultiplied edge texels),
+    // which downstream compositors render as black/transparent. The
+    // transition output is an opaque video frame: force alpha on every
+    // branch, after all branches above have assigned fragColor.
+    fragColor.a = 1.0;
 }
 """
 

@@ -1,6 +1,6 @@
 package com.apexstudio.app.data.filter
 
-// Lakha Creamy HD: "This is my device" daylight selfie look —
+// Lakha Creamy HD (Laghari Pack): "This is my device" daylight selfie look —
 // creamy bright warm skin, coral-rose lips, jet-black curls, cyan sky and
 // lush green kept intact. Works on top of ff_lakha_creamy_hd.cube
 // (assets/luts/, auto-scanned by FilterManifest).

@@ -539,14 +539,15 @@ fun HomeScreen(
                         clips = emptyList(),
                         videoAspectRatio = 9f / 16f
                     )
-                    try {
-                        projectRepo.saveProject(stockProject)
-                    } catch (error: CorruptProjectStoreException) {
-                        projectStoreError = error.message
-                            ?: "Saved projects could not be updated; existing data was preserved."
-                        return
+                    scope.launch {
+                        try {
+                            projectRepo.saveProject(stockProject)
+                            onOpenEditorTool(stockProject.id, "stock")
+                        } catch (error: CorruptProjectStoreException) {
+                            projectStoreError = error.message
+                                ?: "Saved projects could not be updated; existing data was preserved."
+                        }
                     }
-                    onOpenEditorTool(stockProject.id, "stock")
                     return
                 }
                 pendingEntryWorkspace = entryWorkspace

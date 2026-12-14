@@ -19,13 +19,18 @@ class VideoUpscaleControllerPolicyTest {
         assertEquals(1920, portrait.outputHeight)
         VideoUpscaleEngine.validateSource(640, 360, VideoUpscaleEngine.MAX_DURATION_MS)
 
-        assertInvalid { VideoUpscaleEngine.validateSource(642, 360, 1_000) }
-        assertInvalid { VideoUpscaleEngine.validateSource(640, 362, 1_000) }
+        // Big phone videos fit-downscale into the ESPCN box, not rejected.
+        val bigPortrait = VideoUpscaleEngine.validateSource(1080, 1920, 1_000)
+        assertEquals(1080, bigPortrait.outputWidth)
+        assertEquals(1920, bigPortrait.outputHeight)
+        val bigLandscape = VideoUpscaleEngine.validateSource(1920, 1080, 1_000)
+        assertEquals(1920, bigLandscape.outputWidth)
+        assertEquals(1080, bigLandscape.outputHeight)
         assertInvalid { VideoUpscaleEngine.validateSource(640, 360, VideoUpscaleEngine.MAX_DURATION_MS + 1L) }
         // Faster than 30 fps is processed at 30 fps, not rejected.
         VideoUpscaleEngine.validateSource(640, 360, 1_000, frameRate = 60)
         VideoUpscaleEngine.validateSource(640, 360, VideoUpscaleEngine.MAX_DURATION_MS, frameRate = 60)
-        assertInvalid { VideoUpscaleEngine.validateSource(641, 361, 1_000) }
+        assertInvalid { VideoUpscaleEngine.validateSource(641, 361, 1_000) } // odd dims
     }
 
     @Test fun sourceDurationPreflightExplainsOwnersClipAndBoundaryBeforeAnyProcessing() {

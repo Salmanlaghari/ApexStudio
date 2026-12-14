@@ -126,8 +126,26 @@ fun EditorViewModel.applyExistingVideoUpscale(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
+                // Fallback: never a dead end — apply sharpen/clarity grade
+                // (preview=export via gpuFilterConfig) and say plainly why
+                // the full enhance could not run.
+                withContext(Dispatchers.Main.immediate) {
+                    synchronized(this@applyExistingVideoUpscale) {
+                        val clipNow = _state.value.project?.clips?.firstOrNull { it.id == expectedClip.id }
+                        if (videoUpscaleJob === request && clipNow == expectedClip) {
+                            pushUndo()
+                            updateClip(expectedClip.id) { clip ->
+                                clip.copy(gpuFilterConfig = clip.gpuFilterConfig.copy(
+                                    sharpness = 0.6f, clarity = 0.4f,
+                                    contrast = 1.08f, saturation = 1.12f, vibrance = 0.25f
+                                ))
+                            }
+                        }
+                    }
+                }
                 publishVideoUpscale(request) {
-                    VideoUpscaleUiState(message = videoUpscaleFailureMessage(failure))
+                    VideoUpscaleUiState(message = videoUpscaleFailureMessage(failure) +
+                        " Sharpen + colour grade laga diya hai.")
                 }
             } finally {
                 if (!committed) {
@@ -164,7 +182,7 @@ internal fun videoUpscaleFailureMessage(failure: Throwable): String {
             "Only the kept part (up to 5 minutes) is enhanced — trim the clip and try again."
         "frame" in reason -> "Couldn't enhance this video. Try again or choose another video."
         "640" in reason || "dimension" in reason || "resolution" in reason ->
-            "This video's size isn't supported. Choose up to 640×360 (portrait 360×640)."
+            "Video bohat bara hai is phone ke liye enhance karne ko."
         "space" in reason || "storage" in reason -> "Free up storage space, then try again."
         else -> "Couldn't enhance this video. Try another video."
     }

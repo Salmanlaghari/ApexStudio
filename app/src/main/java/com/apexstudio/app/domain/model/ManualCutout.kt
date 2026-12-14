@@ -30,13 +30,33 @@ data class ManualBrushPoint(
 
 object ManualCutoutMath {
 
+    /** Precomputed stroke bounding boxes: per-pixel bake only scans
+     *  strokes whose box (expanded by radius) contains the pixel. */
+    class Prepared(settings: ManualCutoutSettings, private val aspect: Float) {
+        private val safe = sanitized(settings)
+        private val boxes = safe.strokes.map { st ->
+            val r = sanitizeSize(st.size) / 2f
+            val ry = r * (if (aspect.isFinite() && aspect > 0f) aspect else 1f)
+            floatArrayOf(
+                (st.points.minOf { it.x } - r), (st.points.maxOf { it.x } + r),
+                (st.points.minOf { it.y } - ry), (st.points.maxOf { it.y } + ry)
+            )
+        }
+        fun alphaAt(x: Float, y: Float): Float {
+            val near = safe.strokes.filterIndexed { i, _ ->
+                val b = boxes[i]; x in b[0]..b[1] && y in b[2]..b[3]
+            }
+            return alphaAt(safe.copy(strokes = near), x, y, aspect)
+        }
+    }
+
     fun alphaAt(settings: ManualCutoutSettings, x: Float, y: Float, aspect: Float): Float {
         val safeAspect = if (aspect.isFinite() && aspect > 0f) aspect else 1f
         val safeX = if (x.isFinite()) x.coerceIn(0f, 1f) else 0f
         val safeY = if (y.isFinite()) y.coerceIn(0f, 1f) else 0f
         var alpha = if (settings.inverted) 0f else 1f
 
-        val strokes = settings.strokes.take(500)
+        val strokes = settings.strokes.takeLast(500)
         for (stroke in strokes) {
             val points = stroke.points.take(2000)
             if (points.isEmpty()) continue
@@ -67,7 +87,7 @@ object ManualCutoutMath {
 
     fun sanitized(settings: ManualCutoutSettings): ManualCutoutSettings {
         val safeStrokes = settings.strokes
-            .take(500)
+            .takeLast(500)
             .map { stroke ->
                 val safePoints = stroke.points
                     .take(2000)

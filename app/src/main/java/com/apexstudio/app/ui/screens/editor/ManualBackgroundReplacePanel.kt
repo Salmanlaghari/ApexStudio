@@ -88,7 +88,7 @@ fun ManualBackgroundReplacePanel(
     var strokes by remember(sourceUri, clip.manualCutout) {
         mutableStateOf(
             if (sourceUri == (clip.manualCutout?.originalUri ?: clip.uri)) {
-                clip.manualCutout?.strokes?.take(500) ?: emptyList()
+                clip.manualCutout?.strokes?.takeLast(500) ?: emptyList()
             } else emptyList()
         )
     }
@@ -161,7 +161,7 @@ fun ManualBackgroundReplacePanel(
             lastTouch = null
             previewBitmap = null
             bitmap = null
-            onReplacePhoto(newUri)
+            // Deferred: clip only changes on Done; Cancel keeps original.
         }
     }
 
@@ -175,7 +175,7 @@ fun ManualBackgroundReplacePanel(
                 hardness = brushHardness.coerceIn(0f, 1f),
                 points = pts.take(2000),
             )
-            strokes = (strokes + stroke).take(500)
+            strokes = (strokes + stroke).takeLast(500)
             redoStack = emptyList()
         }
         currentPoints = emptyList()
@@ -515,7 +515,7 @@ fun ManualBackgroundReplacePanel(
                                 if (redoStack.isNotEmpty()) {
                                     val last = redoStack.last()
                                     redoStack = redoStack.dropLast(1)
-                                    strokes = (strokes + last).take(500)
+                                    strokes = (strokes + last).takeLast(500)
                                 }
                             },
                         )
@@ -559,7 +559,7 @@ fun ManualBackgroundReplacePanel(
                         SmallButton(
                             label = "Crop",
                             enabled = !baking,
-                            onClick = { onCrop() },
+                            onClick = { onClose(); onCrop() },
                         )
                     }
 
@@ -640,7 +640,8 @@ private fun normalizedPoint(offset: Offset, rect: ImageRect): ManualBrushPoint? 
 private fun buildPreviewBitmap(source: Bitmap, settings: ManualCutoutSettings): Bitmap? {
     return try {
         val maxW = 512
-        val scale = if (source.width > maxW) maxW.toFloat() / source.width.toFloat() else 1f
+        val largest = maxOf(source.width, source.height)
+        val scale = if (largest > maxW) maxW.toFloat() / largest.toFloat() else 1f
         val pw = (source.width * scale).toInt().coerceAtLeast(1)
         val ph = (source.height * scale).toInt().coerceAtLeast(1)
         val scaled = if (pw == source.width && ph == source.height) {
@@ -653,14 +654,15 @@ private fun buildPreviewBitmap(source: Bitmap, settings: ManualCutoutSettings): 
         val pixels = IntArray(pw * ph)
         scaled.getPixels(pixels, 0, pw, 0, 0, pw, ph)
         val safe = ManualCutoutMath.sanitized(settings)
+        val prepared = ManualCutoutMath.Prepared(safe, aspect)
         for (yy in 0 until ph) {
             val ny = yy.toFloat() / ph.coerceAtLeast(1).toFloat()
             var idx = yy * pw
             for (xx in 0 until pw) {
                 val nx = xx.toFloat() / pw.coerceAtLeast(1).toFloat()
-                val a = ManualCutoutMath.alphaAt(safe, nx, ny, aspect)
-                val ab = (a.coerceIn(0f, 1f) * 255f).toInt().coerceIn(0, 255)
+                val a = prepared.alphaAt(nx, ny)
                 val argb = pixels[idx]
+                val ab = (a.coerceIn(0f, 1f) * ((argb ushr 24) and 0xFF)).toInt().coerceIn(0, 255)
                 val r = (argb shr 16) and 0xFF
                 val g = (argb shr 8) and 0xFF
                 val b = argb and 0xFF

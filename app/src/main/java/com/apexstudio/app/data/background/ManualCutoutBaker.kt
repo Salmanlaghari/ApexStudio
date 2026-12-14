@@ -34,6 +34,7 @@ object ManualCutoutBaker {
             }
             if (mutable !== source) source.recycle()
 
+            val prepared = ManualCutoutMath.Prepared(safeSettings, aspect)
             val pixels = IntArray(width * height)
             mutable.getPixels(pixels, 0, width, 0, 0, width, height)
             for (yy in 0 until height) {
@@ -41,9 +42,10 @@ object ManualCutoutBaker {
                 var index = yy * width
                 for (xx in 0 until width) {
                     val nx = xx.toFloat() / width.coerceAtLeast(1).toFloat()
-                    val a = ManualCutoutMath.alphaAt(safeSettings, nx, ny, aspect)
-                    val alphaByte = (a.coerceIn(0f, 1f) * 255f).toInt().coerceIn(0, 255)
+                    val a = prepared.alphaAt(nx, ny)
                     val argb = pixels[index]
+                    val srcAlpha = (argb ushr 24) and 0xFF
+                    val alphaByte = (a.coerceIn(0f, 1f) * srcAlpha).toInt().coerceIn(0, 255)
                     val r = (argb shr 16) and 0xFF
                     val g = (argb shr 8) and 0xFF
                     val b = argb and 0xFF
@@ -55,7 +57,7 @@ object ManualCutoutBaker {
 
             val dir = File(context.filesDir, "manual_cutouts")
             if (!dir.exists()) dir.mkdirs()
-            val outFile = File(dir, "cutout_${System.currentTimeMillis()}.png")
+            val outFile = File(dir, "cutout_${java.util.UUID.randomUUID()}.png")
             FileOutputStream(outFile).use { out ->
                 val ok = mutable.compress(Bitmap.CompressFormat.PNG, 100, out)
                 out.flush()
@@ -103,7 +105,8 @@ object ManualCutoutBaker {
                 inSampleSize = sample
                 inPreferredConfig = Bitmap.Config.ARGB_8888
             }
-            val decoded = decodeStream(context, uri, opts) ?: return null
+            var decoded = decodeStream(context, uri, opts) ?: return null
+            decoded = applyExifRotation(context, uri, decoded)
             val largest = maxOf(decoded.width, decoded.height)
             if (largest <= safeMax || largest <= 0) {
                 decoded
@@ -118,6 +121,32 @@ object ManualCutoutBaker {
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun applyExifRotation(context: Context, uri: String, bmp: Bitmap): Bitmap {
+        return try {
+            val stream = when {
+                uri.startsWith("content://") -> context.contentResolver.openInputStream(Uri.parse(uri))
+                uri.startsWith("file://") -> java.io.FileInputStream(Uri.parse(uri).path ?: return bmp)
+                else -> java.io.FileInputStream(uri)
+            } ?: return bmp
+            val orientation = stream.use {
+                androidx.exifinterface.media.ExifInterface(it)
+                    .getAttributeInt(androidx.exifinterface.media.ExifInterface.TAG_ORIENTATION, 1)
+            }
+            val degrees = when (orientation) {
+                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                androidx.exifinterface.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+            if (degrees == 0f) bmp else {
+                val m = android.graphics.Matrix().apply { postRotate(degrees) }
+                val rotated = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true)
+                if (rotated !== bmp) bmp.recycle()
+                rotated
+            }
+        } catch (_: Exception) { bmp }
     }
 
     private fun decodeStream(context: Context, uri: String, opts: BitmapFactory.Options): Bitmap? {

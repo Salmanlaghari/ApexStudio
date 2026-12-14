@@ -69,6 +69,7 @@ import com.apexstudio.app.presentation.viewmodel.cancelMegaPreview
 import com.apexstudio.app.presentation.viewmodel.closeMegaPackPanel
 import com.apexstudio.app.presentation.viewmodel.previewMegaPreset
 import com.apexstudio.app.presentation.viewmodel.setMegaWipe
+import com.apexstudio.app.presentation.viewmodel.importCustomCubeLut
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

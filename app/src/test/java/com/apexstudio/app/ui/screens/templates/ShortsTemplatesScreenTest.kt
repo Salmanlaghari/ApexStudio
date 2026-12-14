@@ -36,9 +36,9 @@ class ShortsTemplatesScreenTest {
             }
         }
 
-        compose.onNodeWithText("4 timing templates + 10 Shorts starters").assertIsDisplayed()
+        compose.onNodeWithText("8 timing templates + 10 Shorts starters").assertIsDisplayed()
         compose.onNodeWithText("Travel Cinematic").assertIsDisplayed()
-        repeat(6) {
+        repeat(16) {
             if (compose.onAllNodesWithText("Travel Adventure").fetchSemanticsNodes().isEmpty()) {
                 compose.onRoot().performTouchInput { swipeUp() }
                 compose.waitForIdle()
@@ -60,7 +60,7 @@ class ShortsTemplatesScreenTest {
             }
         }
 
-        repeat(6) {
+        repeat(16) {
             if (compose.onAllNodesWithTag("shorts-template-preview-shorts_travel_adventure", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) {
                 compose.onRoot().performTouchInput { swipeUp() }
                 compose.waitForIdle()

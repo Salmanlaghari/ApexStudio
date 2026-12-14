@@ -38,7 +38,7 @@ object LakhaVividHdrPack {
         grade = MegaGrade(
             brightness = 0.05f,
             contrast = 0.60f,
-            saturation = 1.10f,
+            saturation = 1.0f,
             highlights = 0.12f,
             shadows = -0.20f,
             warmth = 0.50f,

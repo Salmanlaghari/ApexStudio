@@ -288,7 +288,7 @@ class StockMediaApiTest {
         assertTrue(second.isVideo)
 
         val third = byId.getValue("126")
-        assertEquals("https://upload.wikimedia.org/wikipedia/commons/river.OGV", third.thumbUrl)
+        assertEquals("", third.thumbUrl) // no hash path: blank tile, never video file as thumb
         assertEquals("Wikimedia Commons", third.creator)
     }
 

@@ -136,8 +136,8 @@ object VideoUpscaleEngine {
         require((durationMs * outFps + 999L) / 1000L <= maxFrames) { "Video exceeds the $maxFrames-frame processing limit." }
         require(rotation in setOf(0, 90, 180, 270)) { "Unsupported video rotation metadata." }
         val orientedLandscape = if (rotation == 90 || rotation == 270) height >= width else width >= height
-        val boxW = if (opts.output4k) (if (orientedLandscape) PROCESS_WIDTH_4K else PROCESS_HEIGHT_4K) else MAX_INPUT_WIDTH
-        val boxH = if (opts.output4k) (if (orientedLandscape) PROCESS_HEIGHT_4K else PROCESS_WIDTH_4K) else MAX_INPUT_HEIGHT
+        val boxW = if (opts.output4k) (if (orientedLandscape) PROCESS_WIDTH_4K else PROCESS_HEIGHT_4K) else if (orientedLandscape) MAX_INPUT_WIDTH else MAX_INPUT_HEIGHT
+        val boxH = if (opts.output4k) (if (orientedLandscape) PROCESS_HEIGHT_4K else PROCESS_WIDTH_4K) else if (orientedLandscape) MAX_INPUT_HEIGHT else MAX_INPUT_WIDTH
         val info = SourceInfo(
             width, height, durationMs, rotation, frameRate,
             processBoxWidth = boxW, processBoxHeight = boxH

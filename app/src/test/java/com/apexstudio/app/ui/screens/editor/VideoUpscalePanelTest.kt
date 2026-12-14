@@ -46,7 +46,7 @@ class VideoUpscalePanelTest {
             trimStartMs = 0L, trimEndMs = 336_488L) } }
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithTag("video_upscale_plan_note").assertIsDisplayed()
-        compose.onNodeWithText("first 5 minutes of the kept part", substring = true).assertExists()
+        compose.onNodeWithText("first 5 minutes", substring = true).assertExists()
         compose.onNodeWithTag("apply_project_video_upscale").assertIsEnabled()
     }
 

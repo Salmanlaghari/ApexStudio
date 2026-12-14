@@ -2230,7 +2230,8 @@ private fun EditorScreenContent(
                 onTimelineFocusModeChange = { isTimelineFocusMode = it },
                 isFullscreenPreview = state.isFullscreenPreview,
                 horizontalProjectLayout = horizontalProjectLayout,
-                timelinePaneResized = timelinePaneResized,
+                timelinePaneResized = timelinePaneResized && manualTimelinePaneHeight != null,
+                fillTimelineViewport = timelinePaneResized,
                 onScrubActiveChange = { active -> previewScrubbing = active },
                 // V2 track "+" adds DIRECTLY as an overlay clip: the flag is
                 // set here and the picker launches immediately, so the pick

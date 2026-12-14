@@ -159,10 +159,9 @@ class AdaptiveEditorWorkspaceTest {
         assertEquals(412f * 9f / 16f, h!!, 0.01f)
     }
 
-    @Test fun hugPreviewPaneHeight916CappedByCompactTimelineReserve() {
+    @Test fun hugPreviewPaneHeight916ReturnsNullWhenHeightBound() {
         val h = hugPreviewPaneHeightDp(375f, 600f, 9f / 16f, 160f, 14f)
-        assertNotNull(h)
-        assertEquals(600f - 160f - 14f, h!!, 0.01f)
+        assertNull(h)
     }
 
     @Test fun hugPreviewPaneHeight11IsWidth() {

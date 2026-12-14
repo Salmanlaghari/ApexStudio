@@ -317,6 +317,7 @@ internal fun hugPreviewPaneHeightDp(
     val cap = workspaceHeightDp - compactTimelineDp - handleDp
     if (cap <= 0f) return null
     val desired = workspaceWidthDp / aspectRatio
+    if (desired >= cap) return null
     return minOf(desired, cap)
         .coerceAtLeast(minOf(180f, cap))
         .coerceAtLeast(1f)

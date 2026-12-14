@@ -2961,6 +2961,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     isFullscreenPreview: Boolean = false,
     horizontalProjectLayout: Boolean = false,
     timelinePaneResized: Boolean = false,
+    fillTimelineViewport: Boolean = timelinePaneResized,
     onScrubActiveChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -3019,13 +3020,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     // property strip that would shift the preview or timeline.
     val compactPhoneTimeline = !compactLandscape &&
         !isTimelineFocusMode && !timelinePaneResized
-    val compactTimelineHostHeight = if (isTimelineFocusMode || timelinePaneResized) null else {
+    val compactTimelineHostHeight = if (isTimelineFocusMode || fillTimelineViewport) null else {
         // Keep the empty grouped V2 add row within the existing host slack; reserve a new row only once populated.
         compactTimelineHeight(state, compactWaveform = compactPhoneTimeline) +
             (if (compactLandscape) EditorLayoutMetrics.TimelineLayerControlsHeight else EditorLayoutMetrics.TimelineHostExtraHeight) + 2.dp
     }
     CenteredTimelineWorkspace(
-        layoutWeight = if (timelinePaneResized) 1f else timelineTrackLayoutWeight(isTimelineFocusMode),
+        layoutWeight = if (fillTimelineViewport) 1f else timelineTrackLayoutWeight(isTimelineFocusMode),
         compactHeight = compactTimelineHostHeight
     ) {
         if (compactLandscape && !horizontalProjectLayout) {

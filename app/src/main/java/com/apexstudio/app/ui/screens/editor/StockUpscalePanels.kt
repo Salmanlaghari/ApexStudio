@@ -306,8 +306,12 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                     OutlinedButton(
                         onClick = {
                             query = cat
-                            if (tab == "Saved" || tab == "Boards") tab = "Videos"
-                            load(queryOverride = cat, tabOverride = if (tab == "Saved" || tab == "Boards") "Videos" else tab)
+                            val targetTab = if (tab == "Saved" || tab == "Boards") "Videos" else tab
+                            val tabChanged = targetTab != tab
+                            tab = targetTab
+                            // LaunchedEffect(tab) reloads on tab change;
+                            // only load directly when the tab stays put.
+                            if (!tabChanged) load(queryOverride = cat, tabOverride = targetTab)
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
                     ) { Text(cat.replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false) }

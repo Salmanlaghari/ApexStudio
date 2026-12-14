@@ -32,9 +32,9 @@ object CubeLutParser {
                 }
                 val parts = trimmed.split(WHITESPACE)
                 if (parts.size >= 3) {
-                    val r = parts[0].toFloatOrNull()
-                    val g = parts[1].toFloatOrNull()
-                    val b = parts[2].toFloatOrNull()
+                    val r = parts[0].toFloatOrNull()?.takeIf { it.isFinite() } ?: 0.5f
+                    val g = parts[1].toFloatOrNull()?.takeIf { it.isFinite() } ?: 0.5f
+                    val b = parts[2].toFloatOrNull()?.takeIf { it.isFinite() } ?: 0.5f
                     if (r != null && g != null && b != null) {
                         data.add(r)
                         data.add(g)

@@ -316,7 +316,7 @@ fun MegaPackPanel(
         // Import / export stays reachable from every mode.
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             androidx.compose.material3.TextButton(onClick = onImport) {
-                Text("Import .apexpreset", fontSize = 11.sp)
+                Text("Import .apexpreset / .cube / .zip", fontSize = 11.sp)
             }
             androidx.compose.material3.TextButton(onClick = onExport) {
                 Text("Export pack", fontSize = 11.sp)
@@ -775,13 +775,45 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
         if (uri != null) {
             ioScope.launch {
                 val outcome = withContext(Dispatchers.IO) {
-                    val text = runCatching {
-                        context.contentResolver.openInputStream(uri)
-                            ?.let { readBoundedText(it, PRESET_FILE_CAP_BYTES) }
+                    val fileName = uri.lastPathSegment?.substringAfterLast('/') ?: "import"
+                    val bytes = runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            val buf = java.io.ByteArrayOutputStream()
+                            val chunk = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val n = stream.read(chunk)
+                                if (n < 0) break
+                                total += n
+                                if (total > 20 * 1024 * 1024) return@use null
+                                buf.write(chunk, 0, n)
+                            }
+                            buf.toByteArray()
+                        }
                     }.getOrNull()
+                    val isZip = bytes != null && bytes.size > 2 &&
+                        bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+                    val text = bytes?.toString(Charsets.UTF_8)
+                    val isCube = fileName.endsWith(".cube", ignoreCase = true) ||
+                        (text?.contains("LUT_3D_SIZE") == true)
                     when {
+                        bytes == null ->
+                            "Import failed: the file could not be read (or is larger than 20 MB)" to null
+                        isZip || isCube -> {
+                            val preset = vm.importCustomCubeLut(
+                                if (isZip && !fileName.endsWith(".zip", true)) "$fileName.zip"
+                                else if (isCube && !fileName.endsWith(".cube", true)) "$fileName.cube"
+                                else fileName,
+                                bytes.inputStream()
+                            )
+                            if (preset != null) {
+                                "LUT import ho gaya: ${preset.name} — Filters panel mein Custom/Laghari Pack se lagao" to null
+                            } else {
+                                "Import failed: .cube/.zip ke andar sahi LUT nahi mila" to null
+                            }
+                        }
                         text == null ->
-                            "Import failed: the file could not be read (or is larger than 4 MB)" to null
+                            "Import failed: the file could not be read" to null
                         else -> when (val r = com.apexstudio.app.data.megapack.MegaPresetIO.decode(text)) {
                             is com.apexstudio.app.data.megapack.MegaPresetIO.DecodeResult.Ok -> {
                                 val added = runCatching { presetRepo.add(r.presets) }.getOrNull()

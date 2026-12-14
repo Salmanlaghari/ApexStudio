@@ -349,8 +349,8 @@ object StockMediaApi {
     suspend fun searchVideos(query: String): List<StockItem> {
         val items = parseVideos(fetchText(videoSearchUrl(query)))
         if (items.isNotEmpty()) return items
-        // Category empty/unavailable: fall back to the general Videos
-        // category so the tab never shows only bundled items.
+        // Category empty/unavailable: fall back to the nature videos
+        // category (blank query) so the tab never shows only bundled items.
         val fallback = parseVideos(fetchText(videoSearchUrl("")))
         if (fallback.isEmpty()) throw IOException("No stock videos returned for $query")
         return fallback

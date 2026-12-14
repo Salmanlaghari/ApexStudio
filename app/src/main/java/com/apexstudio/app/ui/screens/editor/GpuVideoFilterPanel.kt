@@ -383,7 +383,7 @@ fun GpuVideoFilterPanel(
                         } ?: false
                     }.getOrDefault(false)
                     lutStatus = if (ok) "LUT lag gaya — upar Customize se apni pasand set karo"
-                    else "LUT file nahi chali — sahi .cube file chuno"
+                    else "LUT file nahi chali — sahi .cube ya .zip pack chuno"
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -399,7 +399,7 @@ fun GpuVideoFilterPanel(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "＋ .cube LUT file import karo",
+                        "＋ .cube / .zip LUT pack import karo",
                         color = ApexPalette.NeonCyan,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold

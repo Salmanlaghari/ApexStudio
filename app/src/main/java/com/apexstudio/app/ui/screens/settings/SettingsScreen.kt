@@ -505,8 +505,8 @@ private fun EmailFallbackDialog(
                 Text("Subject: ${topic.subject}", style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Copy email") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onCopyAddress) { Text("Copy email") } }
     )
 }
 

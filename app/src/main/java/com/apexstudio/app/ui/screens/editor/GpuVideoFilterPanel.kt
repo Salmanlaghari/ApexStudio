@@ -41,6 +41,7 @@ import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.filter.GpuColorProfileThumbnailGenerator
 import com.apexstudio.app.data.filter.GpuFilterConfig
 import com.apexstudio.app.data.filter.LakhaFieldsHdr
+import com.apexstudio.app.data.filter.LakhaSunlit
 import com.apexstudio.app.data.filter.LakhaVividHdr
 import com.apexstudio.app.data.filter.SoftGelPinkHd
 import com.apexstudio.app.data.filter.HdrSmoothScan
@@ -293,6 +294,13 @@ fun GpuVideoFilterPanel(
             fontWeight = FontWeight.Bold
         )
         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.width(150.dp)) {
+                OneTapLookCard(
+                    profile = OneTapLooks.LAKHA_SUNLIT,
+                    selected = config.activeProfileId == LakhaSunlit.ID,
+                    onClick = { onApplyOneTapLook(LakhaSunlit.ID) }
+                )
+            }
             Box(Modifier.width(150.dp)) {
                 OneTapLookCard(
                     profile = OneTapLooks.LAKHA_FIELDS_HDR,

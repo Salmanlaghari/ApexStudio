@@ -16,6 +16,7 @@
    "id": "face_fun",
    "name": "Face & Fun",
    "filters": [
+    "ff_lakha_sunlit",
     "ff_soft_gel_pink_hd",
     "ff_hdr_smooth_scan",
     "ff_lakha_vivid_hdr",
@@ -251,6 +252,12 @@
   }
  ],
  "filters": [
+  {
+   "id": "ff_lakha_sunlit",
+   "name": "Lakha Sunlit",
+   "category": "Face & Fun",
+   "asset": "luts/ff_lakha_sunlit.cube"
+  },
   {
    "id": "ff_soft_gel_pink_hd",
    "name": "Soft Gel Pink HD",

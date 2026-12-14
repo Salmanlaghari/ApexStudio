@@ -709,8 +709,10 @@ private fun EditorScreenContent(
                     if (frameProcessingFailure) {
                         val clipId = player.currentMediaItem?.mediaId
                         if (clipId != null) {
+                            // No banner: overlays auto-retry the full
+                            // chain so preview returns to export parity.
                             vm.setPreviewRawFallbackSourceId(clipId)
-                            vm.setPreviewOnlyError(errorMsg)
+                            vm.setPreviewOnlyError(null)
                             try {
                                 player.setVideoEffects(emptyList())
                                 player.prepare()
@@ -1278,6 +1280,7 @@ private fun EditorScreenContent(
                         clarityProvider = { liveAdjustments.get().clarity },
                         denoiseProvider = { liveAdjustments.get().denoise },
                         selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
+                            hslAreaProvider = { liveAdjustments.get().hslArea },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                     )
                 )
@@ -1569,6 +1572,7 @@ private fun EditorScreenContent(
                             clarityProvider = { liveAdjustments.get().clarity },
                             denoiseProvider = { liveAdjustments.get().denoise },
                             selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
+                            hslAreaProvider = { liveAdjustments.get().hslArea },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                         ))
                     }

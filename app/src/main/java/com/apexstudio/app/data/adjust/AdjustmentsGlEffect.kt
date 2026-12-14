@@ -10,6 +10,7 @@ import androidx.media3.effect.BaseGlShaderProgram
 import androidx.media3.effect.GlEffect
 import androidx.media3.effect.GlShaderProgram
 import com.apexstudio.app.domain.model.HslColorRange
+import com.apexstudio.app.domain.model.HslAreaMask
 import com.apexstudio.app.domain.model.SelectiveHslAdjustments
 import com.apexstudio.app.domain.model.VideoAdjustments
 import com.apexstudio.app.data.filter.setSplitUniforms
@@ -69,6 +70,7 @@ class AdjustmentsGlEffect(
     private val fadeProvider: (() -> Float)? = null,
     private val vibranceProvider: (() -> Float)? = null,
     private val selectiveHslProvider: (() -> SelectiveHslAdjustments)? = null,
+    private val hslAreaProvider: (() -> HslAreaMask)? = null,
     /** Half-apply mask; defaults to the adjustments' own split fields. */
     private val splitProvider: (() -> com.apexstudio.app.data.filter.SplitApply)? = null
 ) : GlEffect {
@@ -99,6 +101,7 @@ class AdjustmentsGlEffect(
             fadeProvider = fadeProvider,
             vibranceProvider = vibranceProvider,
             selectiveHslProvider = selectiveHslProvider,
+            hslAreaProvider = hslAreaProvider,
             splitProvider = splitProvider,
             useHdr = useHdr
         )
@@ -130,6 +133,7 @@ class AdjustmentsGlEffect(
         private val fadeProvider: (() -> Float)?,
         private val vibranceProvider: (() -> Float)?,
         private val selectiveHslProvider: (() -> SelectiveHslAdjustments)?,
+        private val hslAreaProvider: (() -> HslAreaMask)? = null,
         private val splitProvider: (() -> com.apexstudio.app.data.filter.SplitApply)? = null,
         useHdr: Boolean
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
@@ -162,6 +166,7 @@ class AdjustmentsGlEffect(
         private var fade: Float = adjustments.fade
         private var vibrance: Float = adjustments.vibrance
         private var selectiveHsl: SelectiveHslAdjustments = adjustments.selectiveHsl
+        private var hslArea: HslAreaMask = adjustments.hslArea
         private val staticSplit =
             com.apexstudio.app.data.filter.SplitApply(
                 adjustments.splitMode, adjustments.splitPosition, adjustments.splitFeather
@@ -239,6 +244,7 @@ class AdjustmentsGlEffect(
                 fadeProvider?.let { fade = it() }
                 vibranceProvider?.let { vibrance = it() }
                 selectiveHslProvider?.let { selectiveHsl = it() }
+                hslAreaProvider?.let { hslArea = it() }
 
                 // A zero input dimension yields a zero texel (see
                 // configure()); disable the spatial ops explicitly rather
@@ -278,6 +284,18 @@ class AdjustmentsGlEffect(
                     uniform[3] = range.centerDegrees
                     glProgram.setFloatsUniform(range.shaderUniformName, uniform)
                 }
+                val area = hslArea.sanitized()
+                glProgram.setFloatsUniform(
+                    "uHslArea",
+                    floatArrayOf(area.centerX, area.centerY, area.width, area.height)
+                )
+                glProgram.setFloatsUniform(
+                    "uHslAreaParams",
+                    floatArrayOf(
+                        if (area.enabled) 1f else 0f, area.feather,
+                        area.shape.toFloat(), if (area.invert) 1f else 0f
+                    )
+                )
                 glProgram.setFloatsUniform("uTexelSize", floatArrayOf(texelWidth, texelHeight))
                 glProgram.setSplitUniforms(splitProvider?.invoke() ?: staticSplit)
                 glProgram.setFloatsUniform("uResolution", floatArrayOf(inputResW, inputResH))
@@ -371,6 +389,8 @@ class AdjustmentsGlEffect(
             uniform vec4 uHslCyan;
             uniform vec4 uHslBlue;
             uniform vec4 uHslMagenta;
+            uniform vec4 uHslArea;
+            uniform vec4 uHslAreaParams;
             uniform vec2 uTexelSize;
             uniform vec2 uResolution;
             uniform float uSplitMode;
@@ -388,6 +408,19 @@ class AdjustmentsGlEffect(
                 } else {
                     return 1.0 - smoothstep(uSplitPosition - f, uSplitPosition + f, uv.y);
                 }
+            }
+
+            // Manual HSL area: 1 inside the user-selected area, 0
+            // outside, feathered edge. Disabled = whole frame.
+            float hslAreaMask(vec2 uv) {
+                if (uHslAreaParams.x < 0.5) return 1.0;
+                vec2 d = (uv - uHslArea.xy) / max(uHslArea.zw * 0.5, vec2(0.001));
+                float dist = uHslAreaParams.z < 0.5
+                    ? length(d)
+                    : max(abs(d.x), abs(d.y));
+                float f = max(uHslAreaParams.y, 0.001);
+                float m = 1.0 - smoothstep(1.0 - f, 1.0 + f, dist);
+                return uHslAreaParams.w > 0.5 ? 1.0 - m : m;
             }
 
             vec3 applyContrast(vec3 c, float k) {
@@ -631,7 +664,9 @@ class AdjustmentsGlEffect(
 
                 // Selective HSL is last in the shared grade chain, so the
                 // same hue-band result is used by preview and Transformer export.
-                c = applySelectiveHsl(c);
+                // Only the manually selected area changes colour;
+                // outside it the graded pixel is untouched by HSL.
+                c = mix(c, applySelectiveHsl(c), hslAreaMask(vTextureCoord));
 
                 return c;
             }

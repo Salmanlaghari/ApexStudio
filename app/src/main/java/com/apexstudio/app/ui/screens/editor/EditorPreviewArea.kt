@@ -387,13 +387,18 @@ fun VideoPreviewArea(
             // PlayerView/PhotoClipPreview content is not recolored or masked.
             .background(ApexPalette.BgBase)
             // Deliberately no decorative keyline: keep the preview edge-to-edge.
-            .pointerInput(Unit) {
+            // Drawing mode owns every touch: parent tap/transform
+            // detectors otherwise steal the brush drag (Prince,
+            // 14 Dec 2026: brush video par draw nahi hota).
+            .pointerInput(drawingEnabled) {
+                if (drawingEnabled) return@pointerInput
                 detectTapGestures(
                     onTap = { onTapVideo() },
                     onDoubleTap = { canvasZoom = 1f; canvasPanX = 0f; canvasPanY = 0f }
                 )
             }
-            .pointerInput(Unit) {
+            .pointerInput(drawingEnabled) {
+                if (drawingEnabled) return@pointerInput
                 detectTransformGestures { _, pan, zoom, _ ->
                     if (zoom != 1f) {
                         canvasZoom = (canvasZoom * zoom).coerceIn(0.5f, 4f)
@@ -422,10 +427,10 @@ fun VideoPreviewArea(
                     scaleX = canvasZoom; scaleY = canvasZoom
                     translationX = canvasPanX; translationY = canvasPanY
                 }
-                .pointerInput(onPinchZoom) {
+                .pointerInput(onPinchZoom, drawingEnabled) {
                     // Two-finger pinch only: single taps fall through
                     // to the outer tap handler (show controls).
-                    if (onPinchZoom == null) return@pointerInput
+                    if (drawingEnabled || onPinchZoom == null) return@pointerInput
                     detectTransformGestures { _, _, zoom, _ ->
                         if (zoom != 1f) onPinchZoom(zoom)
                     }
@@ -450,6 +455,7 @@ fun VideoPreviewArea(
                     modifier = Modifier.fillMaxSize(),
                     isCoverMode = isCoverMode,
                     projectSelectiveHsl = adjustments.selectiveHsl,
+                    projectHslArea = adjustments.hslArea,
                     onImageAspectRatioChange = { photoAspectRatio = it }
                 )
             } else if (previewPlayer != null) {
@@ -654,7 +660,9 @@ fun VideoPreviewArea(
             val bounds = previewContentBounds(
                 with(density) { maxWidth.toPx() },
                 with(density) { maxHeight.toPx() },
-                mediaAspectRatio,
+                // Fall back to the composition aspect so the drawing
+                // canvas exists even before the decoder reports size.
+                mediaAspectRatio ?: compositionAspectRatio,
                 contentCoverMode
             )
             if (bounds != null) {
@@ -673,6 +681,36 @@ fun VideoPreviewArea(
                         clipId = drawingClipId,
                         modifier = Modifier.fillMaxSize()
                     )
+                    // Selected HSL area outline so the user sees
+                    // exactly where colour will change.
+                    if (adjustments.hslArea.enabled) {
+                        val area = adjustments.hslArea.sanitized()
+                        Canvas(Modifier.fillMaxSize()) {
+                            val w = area.width * size.width
+                            val h = area.height * size.height
+                            val left = area.centerX * size.width - w / 2f
+                            // centerY is GL space (0 = bottom).
+                            val top = (1f - area.centerY) * size.height - h / 2f
+                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+                                width = 2.dp.toPx()
+                            )
+                            if (area.shape == 0) {
+                                drawOval(
+                                    color = Color.Cyan,
+                                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                                    size = androidx.compose.ui.geometry.Size(w, h),
+                                    style = stroke
+                                )
+                            } else {
+                                drawRect(
+                                    color = Color.Cyan,
+                                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
+                                    size = androidx.compose.ui.geometry.Size(w, h),
+                                    style = stroke
+                                )
+                            }
+                        }
+                    }
                     if (drawingEnabled) {
                         VideoDrawingCanvas(
                             layer = layerToEdit,

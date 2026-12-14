@@ -33,10 +33,14 @@ class BeautyGlEffectTest {
     }
 
     @Test
-    fun factory_noFace_returnsNull() {
+    fun factory_noFace_usesFallbackGeometry() {
+        // Sliders must visibly apply even before/without face detection;
+        // dropping the node made beauty look broken on device.
         val settings = BeautySettings(skinSmooth = 0.5f)
-        assertNull(BeautyGlEffectFactory.create(settings, null))
-        assertNull(BeautyGlEffectFactory.create(settings, BeautyFaceUniforms.ABSENT))
+        assertTrue(BeautyGlEffectFactory.create(settings, null) is BeautyGlEffect)
+        assertTrue(
+            BeautyGlEffectFactory.create(settings, BeautyFaceUniforms.ABSENT) is BeautyGlEffect
+        )
     }
 
     @Test

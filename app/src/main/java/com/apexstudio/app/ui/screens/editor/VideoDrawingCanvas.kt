@@ -121,6 +121,9 @@ fun VideoDrawingCanvas(
             // Offscreen composition is essential: BlendMode.Clear removes paint
             // from this transparent artwork buffer, never the underlying video.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            // Tap commits a single-point stroke; drag commits the
+            // stroke on release. Parent preview gestures are disabled
+            // while drawing, so neither detector is stolen.
             .pointerInput(enabled, layer.id, normalizedWidth, tool, colorArgb, opacity) {
                 if (enabled) detectTapGestures { position ->
                     commit(listOf(position.toNormalizedPoint(size.width.toFloat(), size.height.toFloat())))

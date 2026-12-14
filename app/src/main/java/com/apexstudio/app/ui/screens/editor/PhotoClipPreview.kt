@@ -75,6 +75,7 @@ fun PhotoClipPreview(
     modifier: Modifier = Modifier,
     isCoverMode: Boolean = false,
     projectSelectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments(),
+    projectHslArea: com.apexstudio.app.domain.model.HslAreaMask = com.apexstudio.app.domain.model.HslAreaMask(),
     onImageAspectRatioChange: (Float) -> Unit = {},
     // Still-overlay grade (OverlayGrade): the LUT + colour matrix the
     // export bakes into a still-image overlay. Video overlays get it
@@ -175,7 +176,7 @@ fun PhotoClipPreview(
     val activeGradeLut = gradeLutTexture.takeIf { gradeLutLoadedId == gradeLutId && gradeLutId != null }
     val gradeMatrixKey = remember(gradeMatrix) { gradeMatrix?.contentHashCode() }
     LaunchedEffect(
-        rawBitmap, effectiveSettings, activeLut, projectSelectiveHsl,
+        rawBitmap, effectiveSettings, activeLut, projectSelectiveHsl, projectHslArea,
         activeGradeLut, gradeLutIntensity, gradeMatrixKey
     ) {
         val src = rawBitmap
@@ -191,7 +192,7 @@ fun PhotoClipPreview(
                 val next = withContext(Dispatchers.Default) {
                     try {
                         var rendered = PhotoEditRenderer.applyEdits(
-                            src, effectiveSettings, activeLut, projectSelectiveHsl
+                            src, effectiveSettings, activeLut, projectSelectiveHsl, projectHslArea
                         )
                         // Overlay grade, same order as export
                         // (PipOverlayGlEffect): LUT first, then matrix.

@@ -209,9 +209,14 @@ fun GpuFilterPanelOverlay(
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-            val activeClip = state.selectedClipId?.let { id ->
-                state.project?.clips?.firstOrNull { it.id == id }
-            } ?: state.project?.clips?.firstOrNull()
+            // Same target resolution as the ViewModel: beauty/filter
+            // edits must land on a VIDEO clip (the one preview
+            // renders), never on a selected adjustment layer.
+            val activeClip = com.apexstudio.app.presentation.viewmodel
+                .resolveGpuFilterTargetClip(
+                    state.project?.clips.orEmpty(),
+                    state.selectedClipId
+                )
 
             GpuVideoFilterPanel(
                 selectedClip = activeClip,

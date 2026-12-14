@@ -35,9 +35,24 @@ internal fun gpuFilterConfigUsesMedia3(config: GpuFilterConfig): Boolean {
     return presetSupported && config.activeProfileId == null && config.gamma == 1f && stylisticSupported
 }
 
-/** Intensity is a per-frame uniform; changing it must not rebuild the decoder/GL graph. */
+/**
+ * Intensity and beauty slider values are per-frame uniforms; changing
+ * them must not rebuild the decoder/GL graph. Beauty is normalized to
+ * an on/off marker: the effect node appears when any beauty slider
+ * leaves zero and disappears when all return to zero, while the
+ * values themselves flow through the live settings provider
+ * (Prince, 14 Dec 2026: Glow/Lips/Teeth/Warmth drags reinstalled the
+ * chain per tick and never showed live).
+ */
 internal fun gpuFilterConfigPreviewKey(config: GpuFilterConfig): GpuFilterConfig =
-    config.copy(filterIntensity = 0f)
+    config.copy(
+        filterIntensity = 0f,
+        beauty = if (config.beauty.isDefault) {
+            com.apexstudio.app.domain.model.BeautySettings()
+        } else {
+            com.apexstudio.app.domain.model.BeautySettings(skinSmooth = 1f)
+        }
+    )
 
 /** Keep the legacy visual fallback for photos, A/B compare, and GPU-only profile/shader modes. */
 internal fun shouldRenderComposeGpuFilter(

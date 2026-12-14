@@ -67,18 +67,24 @@ data class BeautyFaceUniforms(
 @UnstableApi
 class BeautyGlEffect(
     private val settings: BeautySettings,
-    private val face: BeautyFaceUniforms
+    private val face: BeautyFaceUniforms,
+    // Live slider values for preview: read per frame so dragging
+    // Glow/Lips/Teeth/Warmth updates the picture without reinstalling
+    // the GL chain (which stop/re-prepares the decoder). Export passes
+    // no provider and renders the fixed [settings] snapshot.
+    private val settingsProvider: (() -> BeautySettings)? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return BeautyShaderProgram(settings, face, useHdr)
+        return BeautyShaderProgram(settings, face, useHdr, settingsProvider)
     }
 
     @UnstableApi
     private class BeautyShaderProgram(
         private val settings: BeautySettings,
         private val face: BeautyFaceUniforms,
-        useHdr: Boolean
+        useHdr: Boolean,
+        private val settingsProvider: (() -> BeautySettings)? = null
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
 
         private val glProgram: GlProgram
@@ -121,13 +127,14 @@ class BeautyGlEffect(
             try {
                 glProgram.use()
                 glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
-                glProgram.setFloatUniform("uSkinSmooth", settings.skinSmooth.coerceIn(0f, 1f))
-                glProgram.setFloatUniform("uWhiten", settings.whiten.coerceIn(0f, 1f))
-                glProgram.setFloatUniform("uEyeSharpen", settings.eyeSharpen.coerceIn(0f, 1f))
-                glProgram.setFloatUniform("uGlow", settings.glow.coerceIn(0f, 1f))
-                glProgram.setFloatUniform("uLips", settings.lips.coerceIn(0f, 1f))
-                glProgram.setFloatUniform("uTeeth", settings.teeth.coerceIn(0f, 1f))
-                glProgram.setFloatUniform("uWarmth", settings.warmth.coerceIn(0f, 1f))
+                val live = settingsProvider?.invoke() ?: settings
+                glProgram.setFloatUniform("uSkinSmooth", live.skinSmooth.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uWhiten", live.whiten.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uEyeSharpen", live.eyeSharpen.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uGlow", live.glow.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uLips", live.lips.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uTeeth", live.teeth.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uWarmth", live.warmth.coerceIn(0f, 1f))
                 glProgram.setFloatUniform("uFacePresent", if (face.present) 1f else 0f)
                 glProgram.setFloatsUniform("uFaceBounds", face.bounds)
                 glProgram.setFloatsUniform("uLeftEye", face.leftEye)

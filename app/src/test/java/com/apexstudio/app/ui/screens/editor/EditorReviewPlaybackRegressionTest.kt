@@ -152,6 +152,36 @@ class EditorReviewPlaybackRegressionTest {
         )
     }
 
+    @Test fun beautyEditsTargetVideoClipAndSliderValuesAreLiveUniforms() {
+        // Prince, 14 Dec 2026: Glow/Lips/Teeth/Warmth stuck at 0%.
+        // A selected adjustment layer swallowed the beauty writes
+        // while preview renders the main video clip's config.
+        val adjustment = first.copy(id = "adj", type = ClipType.IMAGE, trackIndex = 1)
+        val overlay = first.copy(id = "ov", type = ClipType.OVERLAY, trackIndex = 2)
+        val clips = listOf(adjustment, overlay, first, second)
+        assertEquals(first, resolveGpuFilterTargetClip(clips, "adj"))
+        assertEquals(first, resolveGpuFilterTargetClip(clips, "ov"))
+        assertEquals(second, resolveGpuFilterTargetClip(clips, "second"))
+        assertEquals(first, resolveGpuFilterTargetClip(clips, null))
+
+        // Beauty values are live uniforms: changing Glow/Lips/Teeth/
+        // Warmth must not change the structural preview key (no GL
+        // chain reinstall / decoder re-prepare per slider tick),
+        // while beauty on/off still does.
+        val glow = GpuFilterConfig(beauty = BeautySettings(glow = 0.65f))
+        val lipsTeethWarmth = GpuFilterConfig(
+            beauty = BeautySettings(lips = 0.5f, teeth = 0.35f, warmth = 0.4f)
+        )
+        assertEquals(
+            gpuFilterConfigPreviewKey(glow),
+            gpuFilterConfigPreviewKey(lipsTeethWarmth)
+        )
+        assertFalse(
+            gpuFilterConfigPreviewKey(glow) ==
+                gpuFilterConfigPreviewKey(GpuFilterConfig())
+        )
+    }
+
     @Test fun itemBindingResetsOldCurveRateEvenWhenNextConstantMultiplierMatches() {
         val recorder = RecordingPlayer()
         val next = second.copy(speedMultiplier = 1f)

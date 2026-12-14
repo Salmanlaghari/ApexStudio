@@ -985,6 +985,13 @@ private fun EditorScreenContent(
     val previewGpuFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.filterIntensity)
     }
+    // Live beauty slider values, read per frame by BeautyGlEffect so
+    // Glow/Lips/Teeth/Warmth drags show immediately without a GL
+    // chain reinstall (see gpuFilterConfigPreviewKey).
+    val liveBeautySettings = remember {
+        java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.beauty)
+    }
+    SideEffect { liveBeautySettings.set(previewGpuFilterConfig.beauty) }
     val globalFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(state.filterIntensity)
     }
@@ -1238,7 +1245,8 @@ private fun EditorScreenContent(
                     previewGpuFilterConfig.beauty,
                     mainPreviewClip?.let {
                         com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
-                    }
+                    },
+                    settingsProvider = { liveBeautySettings.get() }
                 )?.let { add(it) }
             }
             if (!state.lutCompareMode && activePreset != null) {

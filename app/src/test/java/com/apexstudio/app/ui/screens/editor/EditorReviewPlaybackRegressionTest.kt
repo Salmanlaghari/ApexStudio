@@ -150,6 +150,12 @@ class EditorReviewPlaybackRegressionTest {
                 alreadyRawFallback = false
             )
         )
+        assertEquals(
+            "The video couldn't be played in preview. Tap Retry.",
+            previewPlainErrorMessage(
+                androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+            )
+        )
     }
 
     @Test fun beautyEditsTargetVideoClipAndSliderValuesAreLiveUniforms() {

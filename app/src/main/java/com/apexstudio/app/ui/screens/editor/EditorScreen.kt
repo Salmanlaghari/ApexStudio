@@ -728,6 +728,15 @@ private fun EditorScreenContent(
                             // failure can fail the same way.
                             android.os.Handler(android.os.Looper.getMainLooper())
                                 .postDelayed({
+                                    // Gate on identity/state (Kilo
+                                    // #490): skip if the player was
+                                    // released/replaced, a new clip is
+                                    // bound, or the raw-fallback
+                                    // installer already prepared it.
+                                    if (exoPlayer !== player ||
+                                        player.currentMediaItem?.mediaId != clipId ||
+                                        player.playbackState != Player.STATE_IDLE
+                                    ) return@postDelayed
                                     runCatching {
                                         player.prepare()
                                         if (vm.state.value.isPlaying) player.play()
@@ -746,21 +755,11 @@ private fun EditorScreenContent(
                         return
                     }
                     vm.setPlayerError(errorMsg)
-                    if (workspacePreviewActive) {
-                        vm.setPlaying(false)
-                        return
-                    }
-                    // Raw source already failed once: do not loop
-                    // error -> prepare -> error. Retry button reloads.
-                    if (alreadyRawFallback) return
-                    try {
-                        player.prepare()
-                        if (state.isPlaying) {
-                            player.play()
-                        }
-                    } catch (ex: Exception) {
-                        Log.e("EditorScreen", "Player recovery fallback: ${ex.message}")
-                    }
+                    if (workspacePreviewActive) vm.setPlaying(false)
+                    // No auto re-prepare here (Kilo #490): plain
+                    // errors (file not found, raw source already
+                    // failed) would loop error -> prepare -> error.
+                    // The Retry button reloads explicitly.
                 }
                 override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                     vm.setVideoSize(videoSize.width, videoSize.height)

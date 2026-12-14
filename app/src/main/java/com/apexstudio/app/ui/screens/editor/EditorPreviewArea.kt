@@ -258,7 +258,12 @@ fun VideoPreviewArea(
             // preview dies with a frame-processing error instead of
             // showing the grade (Prince, 11 Dec 2026).
             if (pausedWorkspaceEffectSnapshot != null) kotlinx.coroutines.delay(75L)
-            else if (!player.playWhenReady) kotlinx.coroutines.delay(150L)
+            // Raw fallback after a decoder failure waits longer so
+            // MediaCodec can release the failed instance before the
+            // re-prepare below (Kilo #490).
+            else if (!player.playWhenReady) {
+                kotlinx.coroutines.delay(if (rawPreviewFallback) 300L else 150L)
+            }
             if (photoClip == null) {
                 // Raw fallback (stall watchdog): install no effects at all so
                 // a stalled effect graph cannot keep the preview black.
@@ -305,6 +310,10 @@ fun VideoPreviewArea(
                     // frame while paused (looks/shakes appeared dead).
                     val retainedPositionMs = player.currentPosition.coerceAtLeast(0L)
                     player.stop()
+                    // Seek BEFORE the suspension point: cancellation
+                    // during the delay must not strand the player
+                    // stopped at the wrong position (Kilo #490).
+                    player.seekTo(retainedPositionMs)
                     // Let MediaCodec release the old decoder instance
                     // before the re-prepare below creates a new one.
                     // Immediate stop->prepare on rapid filter taps
@@ -312,7 +321,6 @@ fun VideoPreviewArea(
                     // (640x368 @ 59.97fps, format_supported=YES,
                     // 14 Dec 2026).
                     kotlinx.coroutines.delay(120L)
-                    player.seekTo(retainedPositionMs)
                     player.setVideoEffects(previewEffects)
                     val renderedFrame = kotlinx.coroutines.CompletableDeferred<Unit>()
                     val frameListener = object : androidx.media3.common.Player.Listener {
@@ -360,6 +368,11 @@ fun VideoPreviewArea(
                     error.errorCodeName
             )
         } catch (error: Exception) {
+            android.util.Log.e(
+                "EditorPreviewArea",
+                "Preview effect reinstall failed",
+                error
+            )
             onEffectPreviewFailure("This device cannot preview this video effect.")
         }
     }

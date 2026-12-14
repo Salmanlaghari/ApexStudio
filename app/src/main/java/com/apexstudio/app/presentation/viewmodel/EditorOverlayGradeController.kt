@@ -32,6 +32,7 @@ fun buildBeforeAfterScanMask(durationMs: Long): VideoMask {
         presetId = "before_after_scan",
         maskKeyframes = listOf(
             MaskKeyframe(
+                id = "before-after-scan-0",
                 timeMs = 0L,
                 centerX = 0f,
                 centerY = 0.5f,
@@ -43,6 +44,7 @@ fun buildBeforeAfterScanMask(durationMs: Long): VideoMask {
                 rotationDeg = 0f
             ),
             MaskKeyframe(
+                id = "before-after-scan-1",
                 timeMs = sweepMs,
                 centerX = 1f,
                 centerY = 0.5f,

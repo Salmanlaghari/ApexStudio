@@ -220,3 +220,108 @@ private fun HslSliderRow(
         }
     }
 }
+
+/**
+ * Manual area selection for selective HSL: colour changes apply only
+ * inside the selected area, the rest of the video stays the same.
+ */
+@Composable
+internal fun HslAreaControls(
+    area: com.apexstudio.app.domain.model.HslAreaMask,
+    onUpdate: (com.apexstudio.app.domain.model.HslAreaMask) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(ApexPalette.BgBase)
+            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("hsl_area_controls")
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    "Area select karo — sirf wahi rang badlega",
+                    color = ApexPalette.TextPrimary, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (area.enabled) "Baqi video bilkul same rahegi"
+                    else "Off = poori video par HSL",
+                    color = ApexPalette.TextSecondary, fontSize = 10.sp
+                )
+            }
+            Text(
+                if (area.enabled) "Area ON" else "Area OFF",
+                color = ApexPalette.NeonCyan, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(ApexPalette.NeonCyan.copy(alpha = 0.12f))
+                    .clickable { onUpdate(area.copy(enabled = !area.enabled)) }
+                    .heightIn(min = 48.dp)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                    .testTag("hsl_area_toggle")
+            )
+        }
+        if (area.enabled) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(0 to "Gol (ellipse)", 1 to "Chakor (rect)").forEach { (shape, label) ->
+                    Text(
+                        label,
+                        color = if (area.shape == shape) ApexPalette.NeonCyan
+                        else ApexPalette.TextSecondary,
+                        fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(
+                                if (area.shape == shape)
+                                    ApexPalette.NeonCyan.copy(alpha = 0.14f)
+                                else ApexPalette.BgElevated
+                            )
+                            .clickable { onUpdate(area.copy(shape = shape)) }
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .testTag("hsl_area_shape_$shape")
+                    )
+                }
+                Text(
+                    if (area.invert) "Invert ON" else "Invert",
+                    color = if (area.invert) ApexPalette.NeonCyan
+                    else ApexPalette.TextSecondary,
+                    fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(ApexPalette.BgElevated)
+                        .clickable { onUpdate(area.copy(invert = !area.invert)) }
+                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                        .testTag("hsl_area_invert")
+                )
+            }
+            HslSliderRow("area_x", "Area left–right", area.centerX, 0f..1f,
+                "${(area.centerX * 100).toInt()}%") {
+                onUpdate(area.copy(centerX = it))
+            }
+            HslSliderRow("area_y", "Area upar–neeche", area.centerY, 0f..1f,
+                "${(area.centerY * 100).toInt()}%") {
+                onUpdate(area.copy(centerY = it))
+            }
+            HslSliderRow("area_w", "Area width", area.width, 0.05f..1f,
+                "${(area.width * 100).toInt()}%") {
+                onUpdate(area.copy(width = it))
+            }
+            HslSliderRow("area_h", "Area height", area.height, 0.05f..1f,
+                "${(area.height * 100).toInt()}%") {
+                onUpdate(area.copy(height = it))
+            }
+            HslSliderRow("area_feather", "Kinara soft (feather)", area.feather, 0f..0.5f,
+                "${(area.feather * 100).toInt()}%") {
+                onUpdate(area.copy(feather = it))
+            }
+        }
+    }
+}

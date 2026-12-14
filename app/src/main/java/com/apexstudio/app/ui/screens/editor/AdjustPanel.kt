@@ -311,6 +311,10 @@ fun AdjustPanel(
             SelectiveHslControls(adjustments.selectiveHsl) { update ->
                 onUpdate { current -> current.copy(selectiveHsl = update(current.selectiveHsl)) }
             }
+            Spacer(Modifier.height(8.dp))
+            HslAreaControls(adjustments.hslArea) { area ->
+                onUpdate { current -> current.copy(hslArea = area) }
+            }
         } else {
             // TOOL GRID for Tone, Colours or Details.
             Text(

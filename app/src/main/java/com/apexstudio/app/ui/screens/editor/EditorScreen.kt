@@ -1280,6 +1280,7 @@ private fun EditorScreenContent(
                         clarityProvider = { liveAdjustments.get().clarity },
                         denoiseProvider = { liveAdjustments.get().denoise },
                         selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
+                            hslAreaProvider = { liveAdjustments.get().hslArea },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                     )
                 )
@@ -1571,6 +1572,7 @@ private fun EditorScreenContent(
                             clarityProvider = { liveAdjustments.get().clarity },
                             denoiseProvider = { liveAdjustments.get().denoise },
                             selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
+                            hslAreaProvider = { liveAdjustments.get().hslArea },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                         ))
                     }

@@ -800,6 +800,10 @@ internal fun ColourToolRowWithSlider(
                     current.copy(selectiveHsl = update(current.selectiveHsl))
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            HslAreaControls(adjustments.hslArea) { area ->
+                vm.updateColourAdjustments { current -> current.copy(hslArea = area) }
+            }
         }
         return
     }

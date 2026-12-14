@@ -2048,6 +2048,34 @@ data class HslBandAdjustment(
     val isDefault: Boolean get() = hueShift == 0f && saturation == 0f && lightness == 0f
 }
 
+/**
+ * Manually selected area for selective HSL (Prince, 14 Dec 2026):
+ * colour changes apply ONLY inside the area the user selects, the
+ * rest of the video stays exactly as it was. Coordinates are
+ * normalised 0..1 (centre + size), shape 0 = ellipse, 1 = rectangle,
+ * feather softens the edge, invert flips inside/outside.
+ */
+@Serializable
+data class HslAreaMask(
+    val enabled: Boolean = false,
+    val centerX: Float = 0.5f,
+    val centerY: Float = 0.5f,
+    val width: Float = 0.5f,
+    val height: Float = 0.5f,
+    val feather: Float = 0.12f,
+    val shape: Int = 0,
+    val invert: Boolean = false
+) {
+    fun sanitized(): HslAreaMask = copy(
+        centerX = centerX.coerceIn(0f, 1f),
+        centerY = centerY.coerceIn(0f, 1f),
+        width = width.coerceIn(0.05f, 1f),
+        height = height.coerceIn(0.05f, 1f),
+        feather = feather.coerceIn(0f, 0.5f),
+        shape = shape.coerceIn(0, 1)
+    )
+}
+
 /** Per-colour HSL offsets; all values default to a neutral, legacy-safe grade. */
 @Serializable
 data class SelectiveHslAdjustments(
@@ -2118,6 +2146,8 @@ data class VideoAdjustments(
     @FloatRange(from = -1.0, to = 1.0)
     val vibrance: Float = 0f,
     val selectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments(),
+    /** Manual area for selective HSL; disabled = whole frame. */
+    val hslArea: HslAreaMask = HslAreaMask(),
     // Half-apply: 0=Full, 1=Left, 2=Right, 3=Top, 4=Bottom. The
     // look applies to that side only; the other side stays original.
     val splitMode: Int = 0,

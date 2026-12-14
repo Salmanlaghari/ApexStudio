@@ -319,7 +319,7 @@ object StockMediaApi {
             var lastError: IOException? = null
             for (attempt in 0..1) {
                 try {
-                    return@withContext fetchTextOnce(urlString)
+                    return@withContext fetchTextOnce(urlString, if (attempt == 0) TIMEOUT_MS else 6_000)
                 } catch (e: IOException) {
                     lastError = e
                     if (attempt == 0 && isRetryable(e)) {
@@ -340,14 +340,14 @@ object StockMediaApi {
 
     private fun isRetryable(e: IOException): Boolean {
         val code = Regex("HTTP (\\d{3})").find(e.message.orEmpty())?.groupValues?.getOrNull(1)?.toIntOrNull()
-            ?: return false
+            ?: return true
         return code == 429 || code >= 500
     }
 
-    private fun fetchTextOnce(urlString: String): String {
+    private fun fetchTextOnce(urlString: String, timeoutMs: Int = TIMEOUT_MS): String {
         val connection = (URL(urlString).openConnection() as HttpURLConnection).apply {
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
             requestMethod = "GET"
             setRequestProperty("User-Agent", USER_AGENT)
             setRequestProperty("Accept", "application/json")

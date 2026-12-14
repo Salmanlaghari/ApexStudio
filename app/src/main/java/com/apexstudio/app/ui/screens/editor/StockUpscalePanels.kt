@@ -98,19 +98,23 @@ private fun loadCache(context: Context, tab: String, query: String): List<StockI
     return itemsFromJson(raw)
 }
 
+private val cacheLock = Any()
+
 private fun saveCache(context: Context, tab: String, query: String, items: List<StockItem>) {
-    val key = cacheKey(tab, query)
-    val prefs = prefs(context)
-    val keys = (prefs.getString("cache_keys", "")?.split(",")?.filter { it.isNotBlank() }
-        ?: emptyList()).toMutableList()
-    keys.remove(key)
-    keys.add(key)
-    val editor = prefs.edit().putString(key, itemsToJson(items))
-    while (keys.size > 12) {
-        val oldest = keys.removeAt(0)
-        editor.remove(oldest)
+    synchronized(cacheLock) {
+        val key = cacheKey(tab, query)
+        val prefs = prefs(context)
+        val keys = (prefs.getString("cache_keys", "")?.split(",")?.filter { it.isNotBlank() }
+            ?: emptyList()).toMutableList()
+        keys.remove(key)
+        keys.add(key)
+        val editor = prefs.edit().putString(key, itemsToJson(items))
+        while (keys.size > 12) {
+            val oldest = keys.removeAt(0)
+            editor.remove(oldest)
+        }
+        editor.putString("cache_keys", keys.joinToString(",")).apply()
     }
-    editor.putString("cache_keys", keys.joinToString(",")).apply()
 }
 
 private fun httpReason(error: Throwable?): String {

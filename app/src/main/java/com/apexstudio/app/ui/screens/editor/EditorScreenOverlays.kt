@@ -2961,7 +2961,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     isFullscreenPreview: Boolean = false,
     horizontalProjectLayout: Boolean = false,
     timelinePaneResized: Boolean = false,
-    fillTimelineViewport: Boolean = timelinePaneResized,
+    fillTimelineViewport: Boolean = false,
     onScrubActiveChange: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current

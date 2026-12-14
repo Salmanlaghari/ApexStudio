@@ -207,6 +207,8 @@ data class EditorState(
     val adjustmentsCompareMode: Boolean = false,
     /** Colour panel (round-2): 0 Presets, 1 Filters, 2 Adjust, 3 Video quality. The panel itself reuses [adjustmentsPanelOpen]. */
     val colourPanelTab: Int = 2,
+    /** True when HSL Area was opened from its own toolbar button: Colour panel lands on the area controls. */
+    val colourHslAreaRequested: Boolean = false,
     /** Honest status line for Auto adjust / Auto enhance / Colour match. */
     val colourAutoStatus: String? = null,
     val colourAutoBusy: Boolean = false,

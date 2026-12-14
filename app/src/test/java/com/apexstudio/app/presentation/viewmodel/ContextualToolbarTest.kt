@@ -88,6 +88,11 @@ class ContextualToolbarTest {
     fun `More retains the supported secondary tool routes`() {
         assertEquals("Mega Pack", CONTEXTUAL_MORE_TOOL_ORDER.first())
         assertEquals(CONTEXTUAL_MORE_TOOL_ORDER.size, CONTEXTUAL_MORE_TOOL_ORDER.distinct().size)
+        // HSL Area apna button Colour & CC ke bilkul saath (Prince, 14 Dec 2026).
+        assertEquals(
+            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Colour & CC") + 1,
+            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("HSL Area")
+        )
         assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(listOf(
             "Draw", "AI", "Canvas", "Mask", "Add Image", "Add Video", "Transition", "HSL",
             "SFX", "Device Music", "Audio Mix", "Voiceover", "History", "Project tools", "Scopes", "BG Remove", "Info"

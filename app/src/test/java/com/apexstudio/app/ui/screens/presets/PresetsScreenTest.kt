@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.megapack.MegaCategory
 import com.apexstudio.app.data.megapack.MegaPack
@@ -94,7 +95,7 @@ class PresetsScreenTest {
         compose.onNodeWithTag("preset-card-SHAKES").assertIsDisplayed()
         compose.onNodeWithTag("preset-card-TRANSITIONS").assertIsDisplayed()
         compose.onNodeWithTag("preset-card-EFFECTS").assertIsDisplayed()
-        compose.onNodeWithTag("preset-card-community").performClick()
+        compose.onNodeWithTag("preset-card-community").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, community) }
     }
 

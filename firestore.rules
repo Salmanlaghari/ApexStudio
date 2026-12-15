@@ -117,7 +117,11 @@ service cloud.firestore {
         && request.resource.data.reason.size() <= 40
         && request.resource.data.note is string
         && request.resource.data.note.size() <= 300;
-      allow read, update, delete: if false;
+      // Reporter may delete their own report (account deletion);
+      // reports are still never readable or editable from the app.
+      allow delete: if signedIn()
+        && resource.data.reporterId == request.auth.uid;
+      allow read, update: if false;
     }
 
     match /community_blocks/{blockId} {

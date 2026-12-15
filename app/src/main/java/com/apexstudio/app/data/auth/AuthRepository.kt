@@ -14,7 +14,9 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -44,6 +46,11 @@ data class AccountUser(
 ) {
     /** A real account (Google), not the old anonymous install id. */
     val isSignedIn: Boolean get() = !isAnonymous
+}
+
+sealed class DeleteAccountResult {
+    data object Ok : DeleteAccountResult()
+    data class Error(val message: String) : DeleteAccountResult()
 }
 
 sealed class SignInResult {
@@ -157,6 +164,63 @@ class AuthRepository(
                     )
                 }
             )
+    }
+
+    /**
+     * Play account-deletion requirement: deletes the signed-in user's
+     * Community data (uploads, likes, blocks, reports) and then the
+     * Firebase account itself. Local projects/exports on the device are
+     * not account data and stay until the user deletes them or clears
+     * app data — the UI says so plainly before confirming.
+     */
+    suspend fun deleteAccount(context: Context): DeleteAccountResult {
+        val user = auth.currentUser
+        if (user == null || user.isAnonymous) {
+            return DeleteAccountResult.Error(
+                "No Community account is signed in on this phone. " +
+                    "Sign in from the Community tab first, then delete the account here."
+            )
+        }
+        val uid = user.uid
+        val db = FirebaseFirestore.getInstance()
+        return try {
+            // Firestore batches cap at 500 writes; page through each
+            // collection until nothing of this user's remains.
+            val owned = listOf(
+                "community_items" to "authorId",
+                "community_likes" to "userId",
+                "community_blocks" to "userId",
+                "community_reports" to "reporterId"
+            )
+            for ((collection, field) in owned) {
+                while (true) {
+                    val snapshot = db.collection(collection)
+                        .whereEqualTo(field, uid).limit(400).get().await()
+                    if (snapshot.isEmpty) break
+                    val batch = db.batch()
+                    snapshot.documents.forEach { batch.delete(it.reference) }
+                    batch.commit().await()
+                    if (snapshot.size() < 400) break
+                }
+            }
+            user.delete().await()
+            runCatching {
+                CredentialManager.create(context)
+                    .clearCredentialState(ClearCredentialStateRequest())
+            }
+            DeleteAccountResult.Ok
+        } catch (e: FirebaseAuthRecentLoginRequiredException) {
+            DeleteAccountResult.Error(
+                "For your security, sign out, sign in again from the Community tab, " +
+                    "then delete the account straight away."
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Account deletion failed", e)
+            DeleteAccountResult.Error(
+                "Account could not be deleted. Check your internet and try again, " +
+                    "or email laghariprince2@gmail.com to request deletion."
+            )
+        }
     }
 
     suspend fun signOut(context: Context) {

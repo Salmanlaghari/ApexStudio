@@ -307,30 +307,34 @@ object SettingsPreferences {
     private val LOCAL_AVATAR_IDS = setOf("violet", "cyan", "amber")
 }
 
-/** In-app privacy summary based on the current app source and manifest. */
+/** In-app privacy summary. Full policy: https://salmanlaghari.github.io/apexstudio/privacy/ */
 object SettingsPolicyCopy {
     data class Section(val title: String, val body: String)
 
     val sections = listOf(
         Section(
             "Media and projects",
-            "Projects and editing data are stored in app-private on-device storage. ApexStudio uses Android's system media picker for media you choose; editing and effects operate on selected media on your device. Exports are written to an Android media destination when you choose to export. Cached previews, downloaded packs, recordings, and crash diagnostics may also be stored locally."
+            "Projects and editing data are stored in app-private on-device storage. ApexStudio uses Android's system media picker for media you choose; editing and effects operate on selected media on your device. Exports are written to an Android media destination when you choose to export. Cached previews, downloaded packs, recordings, and crash diagnostics may also be stored locally. Camera and microphone are used only when you choose camera/AR or recording features."
+        ),
+        Section(
+            "Account and Community",
+            "Browsing Community presets needs no account. To download, like, upload, report or block, you sign in with Google; Firebase Authentication and Cloud Firestore (Google) then store your account ID, display name, email address, your uploaded preset data, likes, blocks and reports so Community can work and be moderated. Uploads are checked before they appear for everyone, and any Community item can be reported or its creator blocked inside the app. Delete your account and this data any time in Settings → Delete account, or request deletion at https://salmanlaghari.github.io/apexstudio/delete-account/."
         ),
         Section(
             "Network and optional services",
-            "If you use the music library, ApexStudio requests catalog information and may download tracks from Jamendo. If you browse or download optional content packs, it fetches the catalog from GitHub and the selected pack from its published host. The optional AR Camera Kit uses Snap's SDK and camera access when you choose that feature; review the provider's current privacy information. These services receive ordinary connection metadata (such as your IP address)."
+            "If you use the music library, ApexStudio requests catalog information and may download tracks from Jamendo. Free stock photos and videos come from Openverse and Wikimedia. If you browse or download optional content packs or models, it fetches the catalog from GitHub and the selected pack from its published host (such as Hugging Face). The optional AR Camera Kit uses Snap's SDK and camera access when you choose that feature; review the provider's current privacy information. These services receive ordinary connection metadata (such as your IP address). Data is sent over encrypted connections (HTTPS)."
         ),
         Section(
             "Sharing, backups, and retention",
-            "ApexStudio has no account or project-sync feature. The optional creator name and avatar in the dashboard profile are stored locally and are not synced. This code inspection found no base-app media-upload or crash-reporting service; sharing media or contacting us is initiated by you through Android or your chosen email app. Android device backup and transfer behavior can depend on your device and system settings. Project records remain until you delete them or clear app data; exports and other files may need to be removed separately using Android."
+            "The optional creator name and avatar in the dashboard profile are stored locally and are not synced. There is no project-sync feature: projects stay on your device until you delete them or clear app data; exports and other files may need to be removed separately using Android. Android device backup and transfer behavior can depend on your device and system settings. Community data is kept while your account exists and is deleted when you delete your account; reports may be kept where needed for safety or legal reasons."
         ),
         Section(
             "AI and third-party components",
-            "The inspected editing features apply effects or recognition to media you select; no prompt-based generative AI service or cloud media-generation endpoint was found in the base app. Optional third-party components and future app versions may have different data practices, so this summary is not a substitute for reviewing their disclosures."
+            "Editing effects, face/person detection, captions and translation run on your device with bundled or downloaded models; no prompt-based generative AI service or cloud media-generation endpoint is used. Optional third-party components and future app versions may have different data practices, so this summary is not a substitute for reviewing their disclosures."
         ),
         Section(
             "Questions",
-            "For privacy questions, contact laghariprince2@gmail.com. Before release, the developer must also publish a public privacy-policy URL and make the Play Console Data safety declarations match the shipped app, SDKs, optional features, and actual data flows."
+            "For privacy questions, contact laghariprince2@gmail.com. The full public privacy-policy URL is https://salmanlaghari.github.io/apexstudio/privacy/ and the Play Console Data safety declarations are kept matching the shipped app, SDKs, optional features, and actual data flows."
         )
     )
 }

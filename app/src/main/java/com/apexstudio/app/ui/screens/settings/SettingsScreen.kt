@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Email
@@ -61,6 +62,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.apexstudio.app.data.auth.AuthRepository
+import com.apexstudio.app.data.auth.DeleteAccountResult
 import com.apexstudio.app.ui.components.AppTopBar
 import com.apexstudio.app.ui.components.BuildIdentity
 import com.apexstudio.app.ui.components.BuildIdentityDialog
@@ -70,6 +73,8 @@ import com.apexstudio.app.ui.theme.ApexThemeOption
 import kotlinx.coroutines.launch
 
 private const val SUPPORT_EMAIL = "laghariprince2@gmail.com"
+const val PRIVACY_POLICY_URL = "https://salmanlaghari.github.io/apexstudio/privacy/"
+const val DELETE_ACCOUNT_URL = "https://salmanlaghari.github.io/apexstudio/delete-account/"
 
 private enum class ContactTopic(val title: String, val subject: String, val prompt: String) {
     REPORT("Report a problem", "ApexStudio issue report", "Describe what happened and the steps to reproduce it."),
@@ -92,6 +97,9 @@ fun SettingsScreen(
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
     var showThemes by remember { mutableStateOf(false) }
+    var showDeleteAccount by remember { mutableStateOf(false) }
+    var deleteBusy by remember { mutableStateOf(false) }
+    var deleteMessage by remember { mutableStateOf<String?>(null) }
     var fallbackTopic by remember { mutableStateOf<ContactTopic?>(null) }
 
     if (showBuildIdentity) BuildIdentityDialog(onDismiss = { showBuildIdentity = false })
@@ -105,6 +113,35 @@ fun SettingsScreen(
         )
     }
     if (showPolicy) PolicyDialog(onDismiss = { showPolicy = false })
+    if (showDeleteAccount) {
+        DeleteAccountDialog(
+            busy = deleteBusy,
+            onDismiss = { if (!deleteBusy) showDeleteAccount = false },
+            onConfirm = {
+                deleteBusy = true
+                scope.launch {
+                    val result = AuthRepository().deleteAccount(context)
+                    deleteBusy = false
+                    showDeleteAccount = false
+                    deleteMessage = when (result) {
+                        DeleteAccountResult.Ok ->
+                            "Your ApexStudio account and Community data have been deleted."
+                        is DeleteAccountResult.Error -> result.message
+                    }
+                }
+            }
+        )
+    }
+    deleteMessage?.let { message ->
+        AlertDialog(
+            onDismissRequest = { deleteMessage = null },
+            title = { Text("Delete account") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = { deleteMessage = null }) { Text("OK") }
+            }
+        )
+    }
     if (showThemes) {
         ThemeDialog(
             selected = activeTheme,
@@ -402,6 +439,14 @@ fun SettingsScreen(
                     tint = MaterialTheme.colorScheme.secondary,
                     onClick = { launchEmail(ContactTopic.SUGGESTION) }
                 )
+                Spacer(Modifier.height(8.dp))
+                SettingsRow(
+                    icon = Icons.Default.DeleteForever,
+                    title = "Delete account",
+                    subtitle = "Delete your Community account and its data",
+                    tint = ApexPalette.Danger,
+                    onClick = { showDeleteAccount = true }
+                )
             }
         }
 
@@ -452,7 +497,55 @@ private fun PolicyDialog(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = {
+            val context = LocalContext.current
+            TextButton(onClick = {
+                runCatching {
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
+                    )
+                }
+            }) { Text("Open online") }
+        }
+    )
+}
+
+@Composable
+private fun DeleteAccountDialog(
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete your account?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "This permanently deletes your ApexStudio Community account, " +
+                        "your uploaded presets, likes, blocks and reports. " +
+                        "This cannot be undone."
+                )
+                Text(
+                    "Projects and exported videos stored on this phone are not " +
+                        "account data and will stay on the device. Delete them " +
+                        "in the app or clear app data to remove them."
+                )
+                Text(
+                    "You can also request deletion without the app: " +
+                        DELETE_ACCOUNT_URL
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, enabled = !busy) {
+                Text(if (busy) "Deleting…" else "Delete account")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
+        }
     )
 }
 

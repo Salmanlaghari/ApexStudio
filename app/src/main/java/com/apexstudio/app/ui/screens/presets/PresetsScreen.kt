@@ -156,8 +156,12 @@ fun PresetsScreen(
     val context = LocalContext.current
     var userPresets by remember { mutableStateOf<List<MegaPreset>>(emptyList()) }
     LaunchedEffect(Unit) {
+        // Corrupt store / IO error must degrade to an empty Saved
+        // list, never crash the Presets home (Kilo, PR #494).
         userPresets = withContext(Dispatchers.IO) {
-            UserPresetRepository(context.applicationContext).load()
+            runCatching {
+                UserPresetRepository(context.applicationContext).load()
+            }.getOrDefault(emptyList())
         }
     }
     val presets = remember(userPresets) { UserPresetRepository.merged(userPresets) }

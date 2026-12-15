@@ -39,14 +39,29 @@ fun EditorViewModel.openColourPanel(tab: Int) {
             adjustmentsCompareMode = false,
             lutCompareMode = false,
             colourPanelTab = tab.coerceIn(0, 3),
+            colourHslAreaRequested = false,
             colourAutoStatus = null
         )
     }
     if (tab == COLOUR_TAB_FILTERS || tab == COLOUR_TAB_PRESETS) ensureFilterThumbnails()
 }
 
+/** HSL Area apna button (Prince, 14 Dec 2026): seedha area controls par kholo. */
+fun EditorViewModel.openHslAreaPanel() {
+    _state.update {
+        it.copy(
+            adjustmentsPanelOpen = true,
+            adjustmentsCompareMode = false,
+            lutCompareMode = false,
+            colourPanelTab = COLOUR_TAB_ADJUST,
+            colourHslAreaRequested = true,
+            colourAutoStatus = null
+        )
+    }
+}
+
 fun EditorViewModel.setColourPanelTab(tab: Int) {
-    _state.update { it.copy(colourPanelTab = tab.coerceIn(0, 3)) }
+    _state.update { it.copy(colourPanelTab = tab.coerceIn(0, 3), colourHslAreaRequested = false) }
     if (tab == COLOUR_TAB_FILTERS) ensureFilterThumbnails()
 }
 

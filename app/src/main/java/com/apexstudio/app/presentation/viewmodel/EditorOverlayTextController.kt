@@ -81,6 +81,88 @@ fun EditorViewModel.openCaptionsPanel() = _state.update {
     it.copy(textPanelOpen = true, textPanelStartsOnCaptions = true, textPanelInitialTab = "CAPTIONS", textHubOpen = false)
 }
 
+/** Tap-to-edit (Prince, 14 Dec 2026): text/banner layer tap = select + edit panel khule. */
+fun EditorViewModel.openTextOverlayEditor(id: String) {
+    selectTextOverlay(id)
+    openTextPanel("EDIT")
+}
+
+/**
+ * Timeline vertical drag reorder (Prince, 14 Dec 2026): banner/text
+ * layer upar drag = bring forward (+1), neeche = send backward (-1).
+ * Stacking order is the owner clip's textOverlays list order, same
+ * order preview/export render in.
+ */
+private val lastTextReorderUndoMs = mutableMapOf<String, Long>()
+private val pendingReorderOriginalIds = mutableMapOf<String, List<String>>()
+
+fun EditorViewModel.reorderTextOverlay(clipId: String, overlayId: String, direction: Int) {
+    // Direction 0 = drag-end commit: sirf asal reorder par save.
+    if (direction == 0) {
+        lastTextReorderUndoMs.remove(clipId)
+        if (pendingReorderOriginalIds.remove(clipId) != null) {
+            persistProject(refreshLegacyTextStickerFields = true)
+        }
+        return
+    }
+    // Direction 2 = drag cancel: purani order wapas, undo snapshot
+    // nahi, disk par purani order hi hai is liye save bhi nahi.
+    if (direction == 2) {
+        val originalIds = pendingReorderOriginalIds.remove(clipId)
+        if (originalIds != null) {
+            _state.update { state ->
+                val current = state.project ?: return@update state
+                state.copy(
+                    project = current.copy(
+                        clips = current.clips.map { c ->
+                            if (c.id != clipId) c else {
+                                val byId = c.textOverlays.associateBy { it.id }
+                                c.copy(
+                                    textOverlays = originalIds.mapNotNull { byId[it] } +
+                                        c.textOverlays.filter { it.id !in originalIds }
+                                )
+                            }
+                        }
+                    )
+                )
+            }
+        }
+        lastTextReorderUndoMs.remove(clipId)
+        return
+    }
+    val project = _state.value.project ?: return
+    // Abandoned drag / deleted clip entries saaf karo (bounded map).
+    val liveClipIds = project.clips.mapTo(mutableSetOf()) { it.id }
+    pendingReorderOriginalIds.keys.retainAll(liveClipIds)
+    lastTextReorderUndoMs.keys.retainAll(liveClipIds)
+    val clip = project.clips.firstOrNull { it.id == clipId } ?: return
+    val index = clip.textOverlays.indexOfFirst { it.id == overlayId }
+    val target = index + direction
+    if (index < 0 || target !in clip.textOverlays.indices) return
+    if (clipId !in pendingReorderOriginalIds) {
+        pendingReorderOriginalIds[clipId] = clip.textOverlays.map { it.id }
+    }
+    // Ek drag = ek undo entry (Kilo #490).
+    val nowMs = System.currentTimeMillis()
+    if (nowMs - (lastTextReorderUndoMs[clipId] ?: 0L) > 1_000L) pushUndo()
+    lastTextReorderUndoMs[clipId] = nowMs
+    _state.update { state ->
+        val current = state.project ?: return@update state
+        state.copy(
+            project = current.copy(
+                clips = current.clips.map { c ->
+                    if (c.id != clipId) c else {
+                        val layers = c.textOverlays.toMutableList()
+                        val moved = layers.removeAt(index)
+                        layers.add(target, moved)
+                        c.copy(textOverlays = layers)
+                    }
+                }
+            )
+        )
+    }
+}
+
 fun EditorViewModel.closeTextPanel() = _state.update {
     // Leaving the panel ends any un-applied animation preview; the
     // saved animation was never touched by previewing.

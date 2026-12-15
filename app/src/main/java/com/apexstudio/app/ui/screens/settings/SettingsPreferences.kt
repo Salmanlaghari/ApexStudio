@@ -45,6 +45,8 @@ data class VideoSettingsPrefs(
     val previewQuality: String = "Auto",
     val ultraHdrDefault: Boolean = false,
     val showFrameStepButtons: Boolean = true,
+    /** Next 3s preview button: default OFF (Prince, 14 Dec 2026), Settings se on karo. */
+    val showNext3sButton: Boolean = false,
     val autosaveEnabled: Boolean = true,
     val autosaveIntervalSec: Int = 30,
     val slideshowPhotoSec: Int = 2,
@@ -62,6 +64,7 @@ object SettingsPreferences {
     private val previewQualityKey = stringPreferencesKey("video_preview_quality")
     private val ultraHdrDefaultKey = booleanPreferencesKey("video_ultra_hdr_default")
     private val showFrameStepButtonsKey = booleanPreferencesKey("video_show_frame_step_buttons")
+    private val showNext3sButtonKey = booleanPreferencesKey("video_show_next_3s_button")
     private val autosaveEnabledKey = booleanPreferencesKey("video_autosave_enabled")
     private val autosaveIntervalSecKey = intPreferencesKey("video_autosave_interval_sec")
     private val slideshowPhotoSecKey = intPreferencesKey("video_slideshow_photo_sec")
@@ -154,6 +157,8 @@ object SettingsPreferences {
                         ?: defaults.ultraHdrDefault,
                     showFrameStepButtons = preferences[showFrameStepButtonsKey]
                         ?: defaults.showFrameStepButtons,
+                    showNext3sButton = preferences[showNext3sButtonKey]
+                        ?: defaults.showNext3sButton,
                     autosaveEnabled = preferences[autosaveEnabledKey]
                         ?: defaults.autosaveEnabled,
                     autosaveIntervalSec = preferences[autosaveIntervalSecKey]
@@ -235,6 +240,12 @@ object SettingsPreferences {
     suspend fun setShowFrameStepButtons(context: Context, enabled: Boolean) {
         context.applicationContext.apexSettingsStore.edit { preferences ->
             preferences[showFrameStepButtonsKey] = enabled
+        }
+    }
+
+    suspend fun setShowNext3sButton(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[showNext3sButtonKey] = enabled
         }
     }
 

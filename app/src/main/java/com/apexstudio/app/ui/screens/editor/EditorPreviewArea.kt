@@ -258,7 +258,12 @@ fun VideoPreviewArea(
             // preview dies with a frame-processing error instead of
             // showing the grade (Prince, 11 Dec 2026).
             if (pausedWorkspaceEffectSnapshot != null) kotlinx.coroutines.delay(75L)
-            else if (!player.playWhenReady) kotlinx.coroutines.delay(150L)
+            // Raw fallback after a decoder failure waits longer so
+            // MediaCodec can release the failed instance before the
+            // re-prepare below (Kilo #490).
+            else if (!player.playWhenReady) {
+                kotlinx.coroutines.delay(if (rawPreviewFallback) 300L else 150L)
+            }
             if (photoClip == null) {
                 // Raw fallback (stall watchdog): install no effects at all so
                 // a stalled effect graph cannot keep the preview black.
@@ -305,7 +310,17 @@ fun VideoPreviewArea(
                     // frame while paused (looks/shakes appeared dead).
                     val retainedPositionMs = player.currentPosition.coerceAtLeast(0L)
                     player.stop()
+                    // Seek BEFORE the suspension point: cancellation
+                    // during the delay must not strand the player
+                    // stopped at the wrong position (Kilo #490).
                     player.seekTo(retainedPositionMs)
+                    // Let MediaCodec release the old decoder instance
+                    // before the re-prepare below creates a new one.
+                    // Immediate stop->prepare on rapid filter taps
+                    // failed decoder init on Prince's phone
+                    // (640x368 @ 59.97fps, format_supported=YES,
+                    // 14 Dec 2026).
+                    kotlinx.coroutines.delay(120L)
                     player.setVideoEffects(previewEffects)
                     val renderedFrame = kotlinx.coroutines.CompletableDeferred<Unit>()
                     val frameListener = object : androidx.media3.common.Player.Listener {
@@ -341,8 +356,40 @@ fun VideoPreviewArea(
             } else player.setVideoEffects(emptyList())
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
+        } catch (error: androidx.media3.common.PlaybackException) {
+            // The main player's onPlayerError owns recovery (raw
+            // fallback + auto-retry of the full chain). Surfacing it
+            // here too put the raw MediaCodec/format dump on screen
+            // as "Video Load Error" over the recovering preview
+            // (Prince, 14 Dec 2026, Laghari Pack filter tap).
+            android.util.Log.w(
+                "EditorPreviewArea",
+                "Preview reinstall playback error handled by player listener: " +
+                    error.errorCodeName
+            )
         } catch (error: Exception) {
-            onEffectPreviewFailure(error.message ?: "This device cannot preview this video effect.")
+            android.util.Log.e(
+                "EditorPreviewArea",
+                "Preview effect reinstall failed",
+                error
+            )
+            onEffectPreviewFailure("This device cannot preview this video effect.")
+        }
+    }
+    // Beauty slider values are live uniforms now (no chain reinstall
+    // per tick). While paused no new frame is presented on its own,
+    // so debounce a same-position seek to redraw the current frame
+    // with the new Glow/Lips/Teeth/Warmth values — no stop/prepare,
+    // no decoder re-init (Prince, 14 Dec 2026).
+    LaunchedEffect(gpuFilterConfig.beauty, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
+        val player = exoPlayer ?: return@LaunchedEffect
+        if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
+        if (gpuFilterConfig.beauty.isDefault) return@LaunchedEffect
+        kotlinx.coroutines.delay(120L)
+        if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
+            player.playbackState == androidx.media3.common.Player.STATE_BUFFERING
+        ) {
+            runCatching { player.seekTo(player.currentPosition.coerceAtLeast(0L)) }
         }
     }
     var photoAspectRatio by remember(photoClip?.id) { mutableStateOf<Float?>(null) }
@@ -765,7 +812,17 @@ fun VideoPreviewArea(
         // no caller, so users could never reach it. Keep it as a small
         // transport action instead of hijacking the preview tap gesture.
         var showUpcomingFrames by remember { mutableStateOf(false) }
-        Box(
+        // Next 3s button optional hai, default band (Prince,
+        // 14 Dec 2026): Settings -> Video -> Next 3s button.
+        val previewContext = androidx.compose.ui.platform.LocalContext.current
+        val videoPrefs by remember(previewContext) {
+            com.apexstudio.app.ui.screens.settings.SettingsPreferences
+                .videoSettings(previewContext)
+        }.collectAsState(
+            initial = com.apexstudio.app.ui.screens.settings.VideoSettingsPrefs()
+        )
+        val showNext3sButton = videoPrefs.showNext3sButton
+        if (showNext3sButton) Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(8.dp)

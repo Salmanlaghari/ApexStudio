@@ -690,53 +690,76 @@ private fun EditorScreenContent(
                 }
                 override fun onPlayerError(error: PlaybackException) {
                     // Frame-processing failures (the GL grade/effect
-                    // chain) must not surface as a raw "Unexpected
-                    // runtime error" dead preview (Prince, 11 Dec 2026,
-                    // Auto enhance). Fall back to the plain video with
-                    // a plain-language notice: edits stay saved and
-                    // still render in the exported video, and Retry
-                    // re-installs the full chain.
-                    val frameProcessingFailure =
-                        error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED ||
-                            error.errorCode == PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED
-                    val errorMsg = if (frameProcessingFailure) {
-                        "This effect couldn't be shown in preview on this phone. " +
-                            "Your edits are saved and will be in the exported video."
-                    } else {
-                        error.localizedMessage ?: error.errorCodeName
-                    }
-                    Log.e("EditorScreen", "ExoPlayer playback warning: $errorMsg", error)
-                    if (frameProcessingFailure) {
-                        val clipId = player.currentMediaItem?.mediaId
-                        if (clipId != null) {
-                            // No banner: overlays auto-retry the full
-                            // chain so preview returns to export parity.
-                            vm.setPreviewRawFallbackSourceId(clipId)
-                            vm.setPreviewOnlyError(null)
-                            try {
-                                player.setVideoEffects(emptyList())
-                                player.prepare()
-                                if (vm.state.value.isPlaying) player.play()
-                            } catch (ex: Exception) {
-                                Log.e("EditorScreen", "Raw preview fallback failed: ${ex.message}")
-                                vm.setPlayerError(errorMsg)
-                            }
-                            return
+                    // chain, Prince 11 Dec 2026) and decoder failures
+                    // (MediaCodec init on the paused filter-tap
+                    // re-prepare, Prince 14 Dec 2026: 640x368 @
+                    // 59.97fps, format_supported=YES) must not surface
+                    // as a raw technical dead preview. Fall back to the
+                    // plain video: edits stay saved, still render in
+                    // the exported video, and the overlay auto-retry
+                    // re-installs the full chain. If the raw source
+                    // itself already failed, show a plain-language
+                    // error instead of looping re-prepares. The raw
+                    // MediaCodec/format dump goes to Logcat only.
+                    val clipId = player.currentMediaItem?.mediaId
+                    val alreadyRawFallback = clipId != null &&
+                        vm.previewRawFallbackSourceId.value == clipId
+                    val errorMsg = previewPlainErrorMessage(error.errorCode)
+                    Log.e(
+                        "EditorScreen",
+                        "ExoPlayer preview error ${error.errorCodeName}: " +
+                            "${error.localizedMessage}",
+                        error
+                    )
+                    if (clipId != null &&
+                        previewErrorAction(error.errorCode, alreadyRawFallback) ==
+                        PreviewErrorAction.RAW_FALLBACK
+                    ) {
+                        // No banner: overlays auto-retry the full
+                        // chain so preview returns to export parity.
+                        vm.setPreviewRawFallbackSourceId(clipId)
+                        vm.setPreviewOnlyError(null)
+                        vm.setPlayerError(null)
+                        try {
+                            player.setVideoEffects(emptyList())
+                            // Give MediaCodec a beat to release the
+                            // failed instance before re-init; an
+                            // immediate prepare after a decoder-init
+                            // failure can fail the same way.
+                            android.os.Handler(android.os.Looper.getMainLooper())
+                                .postDelayed({
+                                    // Gate on identity/state (Kilo
+                                    // #490): skip if the player was
+                                    // released/replaced, a new clip is
+                                    // bound, or the raw-fallback
+                                    // installer already prepared it.
+                                    if (exoPlayer !== player ||
+                                        player.currentMediaItem?.mediaId != clipId ||
+                                        player.playbackState != Player.STATE_IDLE
+                                    ) return@postDelayed
+                                    runCatching {
+                                        player.prepare()
+                                        if (vm.state.value.isPlaying) player.play()
+                                    }.onFailure { ex ->
+                                        Log.e(
+                                            "EditorScreen",
+                                            "Raw preview fallback failed: ${ex.message}"
+                                        )
+                                        vm.setPlayerError(errorMsg)
+                                    }
+                                }, 250L)
+                        } catch (ex: Exception) {
+                            Log.e("EditorScreen", "Raw preview fallback failed: ${ex.message}")
+                            vm.setPlayerError(errorMsg)
                         }
-                    }
-                    vm.setPlayerError(errorMsg)
-                    if (workspacePreviewActive) {
-                        vm.setPlaying(false)
                         return
                     }
-                    try {
-                        player.prepare()
-                        if (state.isPlaying) {
-                            player.play()
-                        }
-                    } catch (ex: Exception) {
-                        Log.e("EditorScreen", "Player recovery fallback: ${ex.message}")
-                    }
+                    vm.setPlayerError(errorMsg)
+                    if (workspacePreviewActive) vm.setPlaying(false)
+                    // No auto re-prepare here (Kilo #490): plain
+                    // errors (file not found, raw source already
+                    // failed) would loop error -> prepare -> error.
+                    // The Retry button reloads explicitly.
                 }
                 override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                     vm.setVideoSize(videoSize.width, videoSize.height)
@@ -774,7 +797,13 @@ private fun EditorScreenContent(
     LaunchedEffect(previewPlaybackSuspended) {
         if (previewPlaybackSuspended) return@LaunchedEffect
         try {
-            val player = ExoPlayer.Builder(context).build()
+            // Decoder fallback here too: a second live decoder is
+            // exactly where hardware codec instances run out.
+            val player = ExoPlayer.Builder(
+                context,
+                androidx.media3.exoplayer.DefaultRenderersFactory(context)
+                    .setEnableDecoderFallback(true)
+            ).build()
             player.volume = 0f
             player.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
             overlayPlayer = player
@@ -955,6 +984,13 @@ private fun EditorScreenContent(
     val previewGpuFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.filterIntensity)
     }
+    // Live beauty slider values, read per frame by BeautyGlEffect so
+    // Glow/Lips/Teeth/Warmth drags show immediately without a GL
+    // chain reinstall (see gpuFilterConfigPreviewKey).
+    val liveBeautySettings = remember {
+        java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.beauty)
+    }
+    SideEffect { liveBeautySettings.set(previewGpuFilterConfig.beauty) }
     val globalFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(state.filterIntensity)
     }
@@ -1208,7 +1244,8 @@ private fun EditorScreenContent(
                     previewGpuFilterConfig.beauty,
                     mainPreviewClip?.let {
                         com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
-                    }
+                    },
+                    settingsProvider = { liveBeautySettings.get() }
                 )?.let { add(it) }
             }
             if (!state.lutCompareMode && activePreset != null) {

@@ -35,6 +35,40 @@ fun EditorViewModel.applyBannerTemplate(template: BannerTemplate): String? {
     val state = _state.value
     val project = state.project ?: return "Open a project first"
     if (project.clips.none { it.trackIndex == 0 }) return "Add a clip first"
+    // Selected text first (Prince, 14 Dec 2026): banner choose karne
+    // par likha hua text banner ke andar aaye — alag banner item
+    // nahi. Restyle the selected overlay in place, words editable
+    // rehte hain (tap-to-edit panel).
+    val selectedId = state.selectedTextOverlayId
+    val selectedOwner = selectedId?.let { id ->
+        project.clips.firstOrNull { c -> c.textOverlays.any { it.id == id } }
+    }
+    val selectedOverlay = selectedOwner?.textOverlays?.firstOrNull { it.id == selectedId }
+    if (selectedOwner != null && selectedOverlay != null &&
+        selectedOverlay.text.isNotBlank()
+    ) {
+        val styled = template.styleOverlay(selectedOverlay)
+        pushUndo()
+        _state.update { s ->
+            val p = s.project ?: return@update s
+            s.copy(
+                project = p.copy(
+                    clips = p.clips.map { c ->
+                        if (c.id == selectedOwner.id) c.copy(
+                            textOverlays = c.textOverlays.map {
+                                if (it.id == styled.id) styled else it
+                            }
+                        ) else c
+                    }
+                ),
+                selectedClipId = selectedOwner.id,
+                selectedTextOverlayId = styled.id,
+                selectedStickerId = null
+            )
+        }
+        persistProject(refreshLegacyTextStickerFields = true)
+        return null
+    }
     val playhead = livePlayheadMs()
     val clip = project.clips.firstOrNull { c ->
         c.trackIndex == 0 && c.type != ClipType.OVERLAY &&

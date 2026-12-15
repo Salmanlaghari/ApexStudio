@@ -81,7 +81,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     // Headline packs first (Prince, 11 Dec 2026: new features must not
     // hide at the end of a long More scroll — "kuch bhi add nahi hua").
-    "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
+    "Mega Pack", "Colour & CC", "HSL Area", "Collections", "Banners", "Captions", "Pin & Sway",
     "Stickers", "Layers", "Free Stock", "Upscale", "AE Scripts", "Colorize/Depth", "Layout", "Settings",
     "Filters", "Laghari Pack", "Music", "SFX", "HSL", "Edit Pack", "Project tools", "Canvas",
     "Challenge", "Next", "Draw", "AI", "AR Face",
@@ -386,6 +386,7 @@ fun ContextualBottomToolbar(
     onMedia: () -> Unit = {},
     onOverlay: (() -> Unit)? = null,
     onColorWorkspace: () -> Unit = onAdjust,
+    onHslArea: () -> Unit = onAdjust,
     onBeforeToolAction: () -> Unit = {},
     onReferenceTrim: () -> Unit = onTrim,
     referenceToolMode: Boolean = false,
@@ -442,6 +443,7 @@ fun ContextualBottomToolbar(
             // Headline features first — one glance, no long scroll.
             CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
             CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+            CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"),
             CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onEffects),
             CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
             CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
@@ -592,6 +594,10 @@ fun ContextualBottomToolbar(
             // Prince could not find them at the end of the More scroll.
             add(CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack))
             add(CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace))
+            // Overlay par HSL Area dead end hai (main-track only).
+            if (!isOverlaySelected) {
+                add(CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"))
+            }
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             if (isOverlaySelected) {
                 // Per-layer tool grid (Nova-style, plain language): each
@@ -725,6 +731,7 @@ fun ContextualBottomToolbar(
             CtxToolItem("Animation", Icons.Default.Layers, ApexPalette.NeonCyan, onAnimation),
             CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
             CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+            CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"),
             CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
             CtxToolItem("Mask", Icons.Default.Crop, ApexPalette.NeonCyan, onMask),
             CtxToolItem("Replace", Icons.Default.Autorenew, ApexPalette.NeonCyan, onReplace),
@@ -885,6 +892,9 @@ fun ContextualBottomToolbar(
             ),
             CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
             CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+            if (!isOverlaySelected) {
+                CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega")
+            } else null,
             CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
             CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
             CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation),
@@ -921,6 +931,7 @@ fun ContextualBottomToolbar(
     val easyMoreShortcuts = listOf(
         CtxToolItem("Mega Pack", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem("Colour & CC", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+            CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"),
         CtxToolItem("Collections", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
         CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
@@ -941,7 +952,7 @@ fun ContextualBottomToolbar(
     // Keep readable shortcuts for shared actions, then append only tools that
     // are not already represented by one of those shortcuts.
     val easyMoreRepeatedLabels = setOf(
-        "Mega Pack", "Colour & CC", "Collections", "Banners", "Captions", "Pin & Sway",
+        "Mega Pack", "Colour & CC", "HSL Area", "Collections", "Banners", "Captions", "Pin & Sway",
         "Stickers", "Music", "AI", "Subtitles", "BG Remove", "Project tools", "History"
     )
     val easyMoreItems = easyMoreShortcuts + moreItems.filterNot { it.label in easyMoreRepeatedLabels }
@@ -1706,6 +1717,7 @@ fun EditorBottomToolbarSection(
         onMedia = onMedia,
         onOverlay = onOverlay,
         onColorWorkspace = onColorWorkspace,
+        onHslArea = { vm.openHslAreaPanel() },
         onBeforeToolAction = onBeforeToolAction,
         onReferenceTrim = onReferenceTrim,
         referenceToolMode = referenceToolMode,

@@ -94,6 +94,45 @@ data class BannerTemplate(
      * [startMs] on the project timeline. Animation timing rides the
      * overlay's own window, exactly like hand-animated text.
      */
+    /**
+     * Restyles an EXISTING text overlay with this banner's look
+     * (Prince, 14 Dec 2026): the user's written words ("Interview
+     * Call"), timing window, position and size stay; banner colours,
+     * pill, font and animation land on that same text — never a
+     * separate banner item beside it.
+     */
+    fun styleOverlay(existing: TextOverlay): TextOverlay = existing.copy(
+        colorArgb = colorArgb,
+        bgArgb = bgArgb,
+        strokeColorArgb = strokeColorArgb,
+        shadowColorArgb = shadowColorArgb,
+        fontFamily = fontFamily,
+        isItalic = isItalic,
+        isBold = isBold,
+        presetId = id,
+        animationType = animationType,
+        animationDurationMs = animationDurationMs,
+        outroAnimationType = outroAnimationType,
+        outroAnimationDurationMs = outroAnimationDurationMs,
+        textAlign = textAlign,
+        letterSpacingEm = letterSpacingEm,
+        gradientStartArgb = gradientStartArgb,
+        gradientEndArgb = gradientEndArgb,
+        strokeWidthScale = strokeWidthScale,
+        shadowAngleDeg = shadowAngleDeg,
+        shadowDistanceScale = shadowDistanceScale,
+        shadowBlurScale = shadowBlurScale,
+        shadowOpacity = shadowOpacity,
+        glowColorArgb = glowColorArgb,
+        glowBlurScale = glowBlurScale,
+        bgPaddingScale = bgPaddingScale,
+        bgCornerRadiusScale = bgCornerRadiusScale,
+        bgOpacity = bgOpacity,
+        bubbleShape = null,
+        bubbleColorArgb = null,
+        bubbleOutlineArgb = null
+    )
+
     fun toOverlay(startMs: Long): TextOverlay = TextOverlay(
         id = UUID.randomUUID().toString(),
         text = defaultText,

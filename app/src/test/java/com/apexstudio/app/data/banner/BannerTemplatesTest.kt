@@ -8,6 +8,7 @@ import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.applyBannerTemplate
+import com.apexstudio.app.presentation.viewmodel.reorderTextOverlay
 import com.apexstudio.app.presentation.viewmodel.undo
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -239,5 +240,50 @@ class BannerTemplatesTest {
         )
         assertNotNull(vm.applyBannerTemplate(template))
         assertTrue(vm.undoStack.isEmpty())
+    }
+
+    @Test
+    fun bannerRestylesSelectedWrittenTextInPlace() {
+        // Prince, 14 Dec 2026: "Interview Call" likha, banner choose
+        // kiya to banner alag aaya. Likha text banner ke andar aaye.
+        val written = TextOverlay(
+            id = "written", text = "Interview Call",
+            x = 0.5f, y = 0.4f, startMs = 1_000L, endMs = 5_000L
+        )
+        val other = TextOverlay(id = "other", text = "Second", startMs = 0L, endMs = 4_000L)
+        val clip = MediaClip(
+            id = "clip-id", name = "Video", uri = "file:///video.mp4",
+            durationMs = 10_000L, trimEndMs = 10_000L,
+            textOverlays = listOf(written, other)
+        )
+        val vm = EditorViewModel()
+        vm._state.value = EditorState(
+            project = Project(id = "project", name = "Test", durationMs = 10_000L, clips = listOf(clip)),
+            selectedClipId = clip.id,
+            selectedTextOverlayId = written.id
+        )
+        val template = BannerTemplates.templates.first()
+        assertNull(vm.applyBannerTemplate(template))
+        val overlays = vm.state.value.project!!.clips.single().textOverlays
+        assertEquals(2, overlays.size)
+        val styled = overlays.first { it.id == written.id }
+        assertEquals("Interview Call", styled.text)
+        assertEquals(1_000L, styled.startMs)
+        assertEquals(5_000L, styled.endMs)
+        assertEquals(template.bgArgb, styled.bgArgb)
+        assertEquals(template.id, styled.presetId)
+        assertEquals(template.animationType, styled.animationType)
+
+        // Vertical drag reorder: upar = forward, neeche = backward.
+        vm.reorderTextOverlay(clip.id, written.id, +1)
+        assertEquals(
+            listOf("other", "written"),
+            vm.state.value.project!!.clips.single().textOverlays.map { it.id }
+        )
+        vm.reorderTextOverlay(clip.id, written.id, -1)
+        assertEquals(
+            listOf("written", "other"),
+            vm.state.value.project!!.clips.single().textOverlays.map { it.id }
+        )
     }
 }

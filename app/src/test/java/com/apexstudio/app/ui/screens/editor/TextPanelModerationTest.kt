@@ -179,9 +179,11 @@ class TextPanelModerationTest {
         // Fonts tab: the Enter-text field stays on top and the font
         // browser card is below it.
         compose.onAllNodesWithTag("text-content-field").assertCountEquals(1)
+        // Prince, 14 Dec 2026: Edit khulte hi Style/Colour/Animation
+        // quick card pehle, Font card usi row mein side par.
         compose.onNodeWithTag("text-panel-content-scroll")
-            .performScrollToNode(hasText("Font"))
-        compose.onNodeWithText("Font").assertIsDisplayed()
+            .performScrollToNode(hasText("Style · Colour · Animation"))
+        compose.onNodeWithText("Style · Colour · Animation").assertIsDisplayed()
         compose.onNodeWithTag("text-tab-styles")
             .performSemanticsAction(SemanticsActions.OnClick) { it() }
         compose.onNodeWithTag("text-panel-content-scroll")

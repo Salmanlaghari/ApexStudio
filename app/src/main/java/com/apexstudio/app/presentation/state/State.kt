@@ -92,7 +92,7 @@ data class EditorState(
     // subtle to full.
     val filterPanelOpen: Boolean = false,
     val activeFilterId: String? = null,
-    val filterIntensity: Float = 1.0f,
+    val filterIntensity: Float = com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH,
     val filterCategory: String = DEFAULT_FILTER_CATEGORY_ID,
     // GPUImage Real-Time Video Filtering Interface state
     val gpuFilterPanelOpen: Boolean = false,
@@ -207,6 +207,8 @@ data class EditorState(
     val adjustmentsCompareMode: Boolean = false,
     /** Colour panel (round-2): 0 Presets, 1 Filters, 2 Adjust, 3 Video quality. The panel itself reuses [adjustmentsPanelOpen]. */
     val colourPanelTab: Int = 2,
+    /** True when HSL Area was opened from its own toolbar button: Colour panel lands on the area controls. */
+    val colourHslAreaRequested: Boolean = false,
     /** Honest status line for Auto adjust / Auto enhance / Colour match. */
     val colourAutoStatus: String? = null,
     val colourAutoBusy: Boolean = false,

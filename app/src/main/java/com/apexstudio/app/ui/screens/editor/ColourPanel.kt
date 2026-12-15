@@ -761,7 +761,12 @@ internal fun ColourToolRowWithSlider(
     overlayTarget: Boolean,
     includeHsl: Boolean = false
 ) {
-    var selectedId by remember(tools) { mutableStateOf(tools.firstOrNull()?.id ?: "brightness") }
+    var selectedId by remember(tools, state.colourHslAreaRequested) {
+        mutableStateOf(
+            if (includeHsl && state.colourHslAreaRequested) "hsl_area"
+            else tools.firstOrNull()?.id ?: "brightness"
+        )
+    }
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(tools, key = { it.id }) { tool ->
             val enabled = !overlayTarget || tool.overlaySupported
@@ -785,24 +790,46 @@ internal fun ColourToolRowWithSlider(
                     testTag = "colour_tool_hsl"
                 ) { selectedId = "hsl" }
             }
+            // HSL Area apna alag button (Prince, 14 Dec 2026): area
+            // controls HSL ke neeche chhupe thay, user ko mil nahi rahe thay.
+            item {
+                CircularTool(
+                    label = "HSL Area",
+                    icon = colourToolIcon("hsl"),
+                    selected = selectedId == "hsl_area",
+                    modified = adjustments.hslArea.enabled,
+                    enabled = !overlayTarget,
+                    testTag = "colour_tool_hsl_area"
+                ) { selectedId = "hsl_area" }
+            }
         }
     }
     Spacer(Modifier.height(6.dp))
-    if (selectedId == "hsl" && includeHsl) {
+    if ((selectedId == "hsl" || selectedId == "hsl_area") && includeHsl) {
         if (overlayTarget) {
             Text(
                 "Selective HSL applies to main-track clips and adjustment layers.",
                 color = ApexPalette.TextTertiary, fontSize = 10.sp
             )
         } else {
+            // Area pehle jab HSL Area button se aaye hon, taake
+            // controls bina scroll ke saamne hon.
+            if (selectedId == "hsl_area") {
+                HslAreaControls(adjustments.hslArea) { area ->
+                    vm.updateColourAdjustments { current -> current.copy(hslArea = area) }
+                }
+                Spacer(Modifier.height(8.dp))
+            }
             SelectiveHslControls(adjustments.selectiveHsl) { update ->
                 vm.updateColourAdjustments { current ->
                     current.copy(selectiveHsl = update(current.selectiveHsl))
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            HslAreaControls(adjustments.hslArea) { area ->
-                vm.updateColourAdjustments { current -> current.copy(hslArea = area) }
+            if (selectedId != "hsl_area") {
+                Spacer(Modifier.height(8.dp))
+                HslAreaControls(adjustments.hslArea) { area ->
+                    vm.updateColourAdjustments { current -> current.copy(hslArea = area) }
+                }
             }
         }
         return

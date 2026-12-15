@@ -22,11 +22,32 @@ fun EditorViewModel.openFilterPanel() {
 fun EditorViewModel.closeFilterPanel() = closeGpuFilterPanel()
 
 
+/**
+ * The clip GPU filter / beauty edits land on: the selected VIDEO clip,
+ * else the first main-track video. A selected adjustment/photo/overlay
+ * layer must never swallow beauty edits — the preview renders the main
+ * video clip's config, so writing beauty anywhere else left the
+ * Glow/Lips/Teeth/Warmth sliders stuck at 0% with no visible effect
+ * (Prince, 14 Dec 2026).
+ */
+internal fun resolveGpuFilterTargetClip(
+    clips: List<com.apexstudio.app.domain.model.MediaClip>,
+    selectedClipId: String?
+): com.apexstudio.app.domain.model.MediaClip? =
+    clips.firstOrNull {
+        it.id == selectedClipId &&
+            it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
+    } ?: clips.firstOrNull {
+        it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
+    } // No VIDEO clip = no target; photo/adjustment par beauty
+      // likhna swallowed edit tha (Kilo #490).
+
 // Real-Time GPUImage Video Filtering Studio
 fun EditorViewModel.openGpuFilterPanel() {
-    val selectedClip = _state.value.selectedClipId?.let { id ->
-        _state.value.project?.clips?.firstOrNull { it.id == id }
-    } ?: _state.value.project?.clips?.firstOrNull()
+    val selectedClip = resolveGpuFilterTargetClip(
+        _state.value.project?.clips.orEmpty(),
+        _state.value.selectedClipId
+    )
 
     val clipConfig = selectedClip?.gpuFilterConfig ?: com.apexstudio.app.data.filter.GpuFilterConfig()
     _state.update {
@@ -51,9 +72,10 @@ fun EditorViewModel.closeGpuFilterPanel() = _state.update { it.copy(gpuFilterPan
 
 fun EditorViewModel.setGpuFilterConfig(config: com.apexstudio.app.data.filter.GpuFilterConfig) {
     _state.update { state ->
-        val targetId = state.selectedClipId ?: state.project?.clips?.firstOrNull {
-            it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
-        }?.id
+        val targetId = resolveGpuFilterTargetClip(
+            state.project?.clips.orEmpty(),
+            state.selectedClipId
+        )?.id
         val updatedClips = state.project?.clips?.map { clip ->
             if (clip.id == targetId) {
                 clip.copy(gpuFilterConfig = config)
@@ -68,7 +90,7 @@ fun EditorViewModel.setGpuFilterConfig(config: com.apexstudio.app.data.filter.Gp
 }
 
 
-fun EditorViewModel.applyColorProfilePreset(profileId: String, intensity: Float = 1.0f) {
+fun EditorViewModel.applyColorProfilePreset(profileId: String, intensity: Float = com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH) {
     val profile = com.apexstudio.app.data.filter.GpuColorProfiles.findById(profileId)
     if (profile != null) {
         setGpuFilterConfig(profile.applyWithIntensity(intensity))
@@ -83,7 +105,9 @@ fun EditorViewModel.applyGpuFilterProfilePreset(profileId: String) {
         ?: snapshot.project?.clips?.firstOrNull {
             it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
         }?.id
-    val nextConfig = profile.applyWithIntensity(1f)
+    // Default halka 50% (Prince, 14 Dec 2026): Laghari Vivid full
+    // par skin red/yellow ho jati thi; slider se user badha sakta hai.
+    val nextConfig = profile.applyWithIntensity(com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH)
     val currentConfig = snapshot.project?.clips?.firstOrNull { it.id == targetId }?.gpuFilterConfig
     if (currentConfig == nextConfig) {
         setGpuFilterConfig(nextConfig)
@@ -212,13 +236,14 @@ fun EditorViewModel.updateBeauty(
             if (clip.id == clipId) clip.copy(gpuFilterConfig = nextConfig) else clip
         } ?: emptyList()
         state.copy(
-            // Keep the panel's active config in sync when it is showing
-            // this clip's config (selected clip or the fallback clip).
-            activeGpuFilterConfig = if (state.activeGpuFilterConfig == previousConfig) {
-                nextConfig
-            } else {
-                state.activeGpuFilterConfig
-            },
+            // Always sync the panel's beauty values. The old
+            // equality gate (active == previousConfig) silently
+            // stopped syncing once the panel config diverged from
+            // the clip (e.g. a Laghari filter tap while an
+            // adjustment layer was selected), leaving the
+            // Glow/Lips/Teeth/Warmth sliders stuck at 0% while the
+            // clip value changed underneath (Prince, 14 Dec 2026).
+            activeGpuFilterConfig = state.activeGpuFilterConfig.copy(beauty = beauty),
             project = state.project?.copy(clips = updatedClips)
         )
     }
@@ -378,7 +403,7 @@ fun EditorViewModel.resetLutGrading() {
     _state.update {
         it.copy(
             activeFilterId = null,
-            filterIntensity = 1.0f,
+            filterIntensity = com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH,
             lutCompareMode = false
         )
     }

@@ -70,7 +70,11 @@ class EditorVideoPresetsTest {
         assertEquals(1, vm.undoStack.size)
         assertEquals(before, vm.undoStack.single().project)
         val updated = vm.state.value.project!!.clips.first()
-        assertEquals(OneTapLooks.VIRAL_HDR.applyWithIntensity(1f), updated.gpuFilterConfig)
+        // Prince, 14 Dec 2026: filter default halka 50%, full nahi.
+        assertEquals(
+            OneTapLooks.VIRAL_HDR.applyWithIntensity(0.5f),
+            updated.gpuFilterConfig
+        )
         assertEquals(null, vm.state.value.activeFilterId)
         val restored = Json.decodeFromString<MediaClip>(Json.encodeToString(updated))
         assertEquals("viral_hdr", restored.gpuFilterConfig.activeProfileId)

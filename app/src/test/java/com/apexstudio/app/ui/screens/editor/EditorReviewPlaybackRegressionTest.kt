@@ -116,6 +116,78 @@ class EditorReviewPlaybackRegressionTest {
         assertEquals(PreviewStallAction.FALLBACK_TO_RAW, tracker.evaluate(6_000L, effectsActive = true))
     }
 
+    @Test fun decoderAndFrameFailuresFallBackToRawPreviewOnce() {
+        // Prince, 14 Dec 2026: Laghari Pack filter tap -> paused
+        // re-prepare -> MediaCodec decoder-init failure
+        // (640x368 @ 59.97fps, format_supported=YES) showed a raw
+        // "Video Load Error" dump. Decoder failures must get the
+        // same raw fallback as frame-processing failures, once.
+        val recoverable = listOf(
+            androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_DECODING_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSING_FAILED,
+            androidx.media3.common.PlaybackException.ERROR_CODE_VIDEO_FRAME_PROCESSOR_INIT_FAILED,
+        )
+        recoverable.forEach { code ->
+            assertEquals(
+                PreviewErrorAction.RAW_FALLBACK,
+                previewErrorAction(code, alreadyRawFallback = false)
+            )
+            // Raw source already failed: plain error, no re-prepare loop.
+            assertEquals(
+                PreviewErrorAction.SHOW_PLAIN_ERROR,
+                previewErrorAction(code, alreadyRawFallback = true)
+            )
+            val message = previewPlainErrorMessage(code)
+            assertFalse(message.contains("MediaCodec"))
+            assertFalse(message.contains("format="))
+        }
+        assertEquals(
+            PreviewErrorAction.SHOW_PLAIN_ERROR,
+            previewErrorAction(
+                androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+                alreadyRawFallback = false
+            )
+        )
+        assertEquals(
+            "The video couldn't be played in preview. Tap Retry.",
+            previewPlainErrorMessage(
+                androidx.media3.common.PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND
+            )
+        )
+    }
+
+    @Test fun beautyEditsTargetVideoClipAndSliderValuesAreLiveUniforms() {
+        // Prince, 14 Dec 2026: Glow/Lips/Teeth/Warmth stuck at 0%.
+        // A selected adjustment layer swallowed the beauty writes
+        // while preview renders the main video clip's config.
+        val adjustment = first.copy(id = "adj", type = ClipType.IMAGE, trackIndex = 1)
+        val overlay = first.copy(id = "ov", type = ClipType.OVERLAY, trackIndex = 2)
+        val clips = listOf(adjustment, overlay, first, second)
+        assertEquals(first, resolveGpuFilterTargetClip(clips, "adj"))
+        assertEquals(first, resolveGpuFilterTargetClip(clips, "ov"))
+        assertEquals(second, resolveGpuFilterTargetClip(clips, "second"))
+        assertEquals(first, resolveGpuFilterTargetClip(clips, null))
+
+        // Beauty values are live uniforms: changing Glow/Lips/Teeth/
+        // Warmth must not change the structural preview key (no GL
+        // chain reinstall / decoder re-prepare per slider tick),
+        // while beauty on/off still does.
+        val glow = GpuFilterConfig(beauty = BeautySettings(glow = 0.65f))
+        val lipsTeethWarmth = GpuFilterConfig(
+            beauty = BeautySettings(lips = 0.5f, teeth = 0.35f, warmth = 0.4f)
+        )
+        assertEquals(
+            gpuFilterConfigPreviewKey(glow),
+            gpuFilterConfigPreviewKey(lipsTeethWarmth)
+        )
+        assertFalse(
+            gpuFilterConfigPreviewKey(glow) ==
+                gpuFilterConfigPreviewKey(GpuFilterConfig())
+        )
+    }
+
     @Test fun itemBindingResetsOldCurveRateEvenWhenNextConstantMultiplierMatches() {
         val recorder = RecordingPlayer()
         val next = second.copy(speedMultiplier = 1f)

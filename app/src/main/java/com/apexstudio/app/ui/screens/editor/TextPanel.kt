@@ -356,7 +356,7 @@ fun TextPanel(
         ) {
             listOf(
                 TextPanelTab.PRESETS to "Templates",
-                TextPanelTab.EDIT to "Fonts",
+                TextPanelTab.EDIT to "Edit",
                 TextPanelTab.STYLES to "Styles",
                 TextPanelTab.EFFECTS to "Effects",
                 TextPanelTab.ANIMATION to "Animations",
@@ -674,7 +674,9 @@ fun TextPanel(
             fontWeight = FontWeight.Bold
         )
         if (activeTab == TextPanelTab.EDIT) {
-            Text("Browse and apply text looks in the Styles tab.",
+            // Prince, 14 Dec 2026: edit khulte hi style/colour/
+            // animation/font sab yahin dikhen, alag tab dhoondhna na pare.
+            Text("Style · Colour · Animation · Font — sab yahin, cards side par scroll karo",
                 color = ApexThemeTokens.current.textTertiary, fontSize = 9.sp,
                 modifier = Modifier.padding(top = 4.dp).testTag("text-style-tab-hint"))
         }
@@ -735,6 +737,85 @@ fun TextPanel(
                                     clipEnds = clipEnds,
                                     onRangeChange = onRangeChange
                                 )
+                            }
+                        }
+                    }
+                    if (activeTab == TextPanelTab.EDIT) item(key = "text-quick-style-anim") {
+                        TextFeatureCard("Style · Colour · Animation") {
+                            Text("Text colour", color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(0xFFFFFFFFL, 0xFF000000L, 0xFFFFD54FL, 0xFF00E5FFL, 0xFFFF4081L, 0xFF69F0AEL).forEach { c ->
+                                    Box(
+                                        modifier = Modifier.size(30.dp).clip(CircleShape)
+                                            .background(Color(c.toInt()))
+                                            .border(1.dp, ApexThemeTokens.current.border, CircleShape)
+                                            .clickable { onColorChange(c) }
+                                            .testTag("text-quick-colour-$c")
+                                    )
+                                }
+                            }
+                            Text("Banner pill (background)", color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(0xCC000000L, 0xFFFFFFFFL, 0xFFFF4081L, 0xFF2979FFL).forEach { c ->
+                                    Box(
+                                        modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
+                                            .background(Color(c.toInt()))
+                                            .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                            .clickable { onBgChange(c) }
+                                            .testTag("text-quick-pill-$c")
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
+                                        .background(ApexThemeTokens.current.bgElevated)
+                                        .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                        .clickable { onBgChange(null) }
+                                        .testTag("text-quick-pill-none"),
+                                    contentAlignment = Alignment.Center
+                                ) { Text("✕", color = ApexThemeTokens.current.textPrimary, fontSize = 12.sp) }
+                            }
+                            Text("Animation (tap = lag gaya)", color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            TEXT_ANIMATIONS.take(8).forEach { opt ->
+                                val isSel = selected.animationType == opt.id
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                                        .background(if (isSel) ApexThemeTokens.current.primary.copy(alpha = 0.18f) else ApexThemeTokens.current.bgElevated)
+                                        .border(1.dp, if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            onPreviewAnimation(
+                                                TextAnimationAssist.Candidate(
+                                                    introType = opt.id,
+                                                    outroType = selected.outroAnimationType,
+                                                    introDurationMs = selected.animationDurationMs,
+                                                    outroDurationMs = selected.outroAnimationDurationMs,
+                                                    staggerMode = selected.staggerMode,
+                                                    staggerAmount = selected.staggerAmount
+                                                )
+                                            )
+                                            onApplyAnimPreview()
+                                        }
+                                        .padding(horizontal = 10.dp, vertical = 7.dp)
+                                        .testTag("text-quick-anim-${opt.id}")
+                                ) {
+                                    Text(opt.label, color = ApexThemeTokens.current.textPrimary, fontSize = 12.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Medium)
+                                }
+                            }
+                            Text("Bold / Italic", color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Box(
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                        .background(if (selected.isBold) ApexThemeTokens.current.primary.copy(alpha = 0.18f) else ApexThemeTokens.current.bgElevated)
+                                        .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                        .clickable { onStyleChange(!selected.isBold, selected.isItalic) }
+                                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                                ) { Text("B", color = ApexThemeTokens.current.textPrimary, fontWeight = FontWeight.Bold) }
+                                Box(
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                                        .background(if (selected.isItalic) ApexThemeTokens.current.primary.copy(alpha = 0.18f) else ApexThemeTokens.current.bgElevated)
+                                        .border(1.dp, ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                        .clickable { onStyleChange(selected.isBold, !selected.isItalic) }
+                                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                                ) { Text("I", color = ApexThemeTokens.current.textPrimary, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic) }
                             }
                         }
                     }
@@ -976,7 +1057,7 @@ fun TextPanel(
 
                         }
                     }
-                    if (activeTab == TextPanelTab.STYLES) item {
+                    item {
                         TextFeatureCard("Style & Color") {
 
                 // Bold / Italic toggles
@@ -1185,7 +1266,7 @@ fun TextPanel(
 
                         }
                     }
-                    if (activeTab == TextPanelTab.STYLES) item {
+                    item {
                         TextFeatureCard("Outline, Shadow, Glow & Pill") {
 
                 // Stroke colour chips (the stroke only renders when a colour is set)
@@ -1284,7 +1365,7 @@ fun TextPanel(
 
                         }
                     }
-                    if (activeTab == TextPanelTab.STYLES) item {
+                    item {
                         TextFeatureCard("Layout") {
                 // Text alignment relative to the anchor point
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1440,7 +1521,7 @@ fun TextPanel(
 
                     }
                     }
-                    if (activeTab == TextPanelTab.STYLES) item {
+                    item {
                         TextFeatureCard("Text Layer") {
                 // Quick Duplicate and Delete Buttons
                 Row(

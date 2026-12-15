@@ -759,7 +759,7 @@ fun GpuVideoFilterPanel(
                             if (isSelected) {
                                 onConfigChange(GpuFilterConfig())
                             } else {
-                                onConfigChange(profile.applyWithIntensity(1.0f))
+                                onConfigChange(profile.applyWithIntensity(com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH))
                             }
                         },
                         modifier = Modifier.width(140.dp)

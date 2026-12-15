@@ -29,9 +29,13 @@ object BeautyGlEffectFactory {
         rightEye = floatArrayOf(0.60f, 0.64f)
     )
 
-    fun create(settings: BeautySettings, face: BeautyFaceUniforms?): GlEffect? {
+    fun create(
+        settings: BeautySettings,
+        face: BeautyFaceUniforms?,
+        settingsProvider: (() -> BeautySettings)? = null
+    ): GlEffect? {
         if (settings.isDefault) return null
         val geometry = face?.takeIf { it.present } ?: FALLBACK_FACE
-        return BeautyGlEffect(settings, geometry)
+        return BeautyGlEffect(settings, geometry, settingsProvider)
     }
 }

@@ -341,11 +341,12 @@ dependencies {
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
-  // @Preview annotations are compile-time only: keep them off the
-  // release runtime classpath/DEX. debugImplementation keeps Studio
-  // previews and debug-variant Robolectric tests working.
-  compileOnly(libs.androidx.compose.ui.tooling.preview)
-  debugImplementation(libs.androidx.compose.ui.tooling.preview)
+  // NOTE: ui-tooling-preview stays implementation: AGP rejects
+  // compileOnly for Android (AAR) dependencies (verified CI
+  // 15 Dec 2026, PR #499), and release compilation needs the
+  // @Preview annotation on the classpath. R8 strips the unused
+  // preview classes from the release DEX.
+  implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)

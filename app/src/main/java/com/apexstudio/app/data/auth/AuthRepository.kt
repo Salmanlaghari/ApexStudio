@@ -206,7 +206,12 @@ class AuthRepository(
             try {
                 user.delete().await()
             } catch (e: FirebaseAuthRecentLoginRequiredException) {
-                throw e
+                return DeleteAccountResult.Error(
+                    "Your Community uploads, likes, blocks and reports have " +
+                        "been deleted. To remove the account itself, sign " +
+                        "out, sign in again from the Community tab, then " +
+                        "tap Delete account straight away."
+                )
             } catch (e: Exception) {
                 // Community data above is already deleted; say so
                 // plainly instead of implying nothing happened.

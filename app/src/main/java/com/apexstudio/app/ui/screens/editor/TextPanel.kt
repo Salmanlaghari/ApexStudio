@@ -1509,7 +1509,7 @@ fun TextPanel(
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(listOf("NONE" to "Asal", "UPPER" to "ABC", "LOWER" to "abc", "TITLE" to "Abc")) { (id, label) ->
-                            val sel = selected.textCase.uppercase() == id
+                            val sel = selected.textCase.uppercase(java.util.Locale.ROOT) == id
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))

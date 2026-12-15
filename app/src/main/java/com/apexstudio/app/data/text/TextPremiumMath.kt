@@ -19,9 +19,20 @@ object TextPremiumMath {
     fun displayText(text: String, textCase: String): String = when (textCase.uppercase(Locale.ROOT)) {
         CASE_UPPER -> text.uppercase(Locale.ROOT)
         CASE_LOWER -> text.lowercase(Locale.ROOT)
-        CASE_TITLE -> text.split(' ').joinToString(" ") { word ->
-            word.lowercase(Locale.ROOT).replaceFirstChar {
-                if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString()
+        CASE_TITLE -> buildString(text.length) {
+            var capitaliseNext = true
+            for (ch in text) {
+                when {
+                    ch.isLetter() && capitaliseNext -> {
+                        append(ch.titlecase(Locale.ROOT))
+                        capitaliseNext = false
+                    }
+                    ch.isLetter() -> append(ch.lowercase(Locale.ROOT))
+                    else -> {
+                        append(ch)
+                        capitaliseNext = true
+                    }
+                }
             }
         }
         else -> text

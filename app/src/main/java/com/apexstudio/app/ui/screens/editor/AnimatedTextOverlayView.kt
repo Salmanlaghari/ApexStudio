@@ -348,7 +348,7 @@ fun AnimatedTextOverlayView(
             }
         }
         val staggerP = anim.staggerProgress
-        if (staggerP != null && staggerP < 1f && overlay.bubbleShape == null && !displayText.contains('\n')) {
+        if (staggerP != null && staggerP < 1f && overlay.curveAmount == 0f && overlay.bubbleShape == null && !displayText.contains('\n')) {
             val ranges = if (overlay.staggerMode.uppercase() == "CHAR") {
                 com.apexstudio.app.data.text.TextStaggerMath.charRanges(displayText)
             } else {

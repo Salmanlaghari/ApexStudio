@@ -784,6 +784,7 @@ fun VideoTimeline(
     val leadingPadDp = with(density) { leadingPadPx.toDp() }
     val latestPlayheadMs = rememberUpdatedState(safePlayheadMs)
     val latestMsToPx = rememberUpdatedState(msToPx)
+    val latestMsToDp = rememberUpdatedState(msToDp)
     val latestLeadingPadPx = rememberUpdatedState(leadingPadPx)
     val latestSafeDurationMs = rememberUpdatedState(safeDurationMs)
     val latestViewportWidthPx = rememberUpdatedState(timelineViewportWidthPx)
@@ -856,7 +857,7 @@ fun VideoTimeline(
     // every update caused visible stutter during playback.
     // Scrub ke dauran effect band (Kilo): loop frame par nahi ghumta,
     // scrub khatam hote hi dobara start.
-    LaunchedEffect(isPlaying, playerPositionFlow, scrubGestureActive) {
+    LaunchedEffect(isPlaying, playerPositionFlow, scrubGestureActive, safeDurationMs, playheadCentric) {
         if (!isPlaying || scrubGestureActive) return@LaunchedEffect
         val flow = playerPositionFlow ?: return@LaunchedEffect
         // Frame-driven smoothing (15 Dec 2026): position flow ~30Hz
@@ -876,7 +877,7 @@ fun VideoTimeline(
                     ).roundToInt().coerceAtMost(scrollState.maxValue)
                 } else {
                     val playheadPx = with(density) {
-                        (posMs.coerceIn(0L, safeDurationMs) * msToDp).dp.toPx()
+                        (posMs.coerceIn(0L, safeDurationMs) * latestMsToDp.value).dp.toPx()
                     }.roundToInt()
                     centeredTimelineScrollTarget(playheadPx, viewportWidth, scrollState.maxValue)
                 }

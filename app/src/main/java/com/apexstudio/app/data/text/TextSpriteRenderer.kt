@@ -513,7 +513,7 @@ object TextSpriteRenderer {
                 drawRun(karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive, wordX, highlightPaint)
                 canvas.restore()
             } else if (state.staggerProgress != null && state.staggerProgress < 1f &&
-                karaokeRange == null && !(overlay.waveEnabled && waveAppliesTo(text))) {
+                karaokeRange == null && !((overlay.waveEnabled || overlay.curveAmount != 0f) && waveAppliesTo(text))) {
                 // Per-word / per-character stagger: each unit fades
                 // and rises in sequence. drawTextRun keeps the full
                 // string as shaping context (Urdu RTL safe), same

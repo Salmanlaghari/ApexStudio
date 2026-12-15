@@ -20,7 +20,7 @@ internal object TransitionWindowMath {
 
     /** Progress inside the window; 0 before it, 1 at/after its end. */
     fun progress(presentationTimeUs: Long, startUs: Long, durationUs: Long): Float {
-        if (durationUs <= 0L) return 1f
+        if (durationUs <= 0L) return 0f
         val elapsed = presentationTimeUs - startUs
         if (elapsed <= 0L) return 0f
         if (elapsed >= durationUs) return 1f

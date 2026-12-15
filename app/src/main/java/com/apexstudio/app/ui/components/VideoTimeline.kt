@@ -180,14 +180,15 @@ internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
  * chrome, tight spacing — reclaimed height goes to the preview via
- * compactTimelineHeight. Old -> new: overlay row 40 -> 36 (filmstrip
- * 32 -> 28), text/sticker/FX rows 28 -> 24, audio row 36 -> 32 (item
- * 30 -> 26), inter-lane gap 10 -> 4. Main track stays 52 (prominent).
+ * compactTimelineHeight. Current values: main lane 76, overlay row
+ * 44 (filmstrip/clip 40), text/sticker/FX rows 36, audio row 46
+ * (item 40), inter-lane gap 4. Layer heights full rakhi hain
+ * (Prince, 15 Dec 2026: layers aadhi dikh rahi theen).
  */
 internal const val TIMELINE_LANE_GAP_DP = 4
 /** Slim "+ Add audio/text/overlay" row height (reference layout). */
 internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
-/** One row per overlay trackIndex, 36dp tall (4dp pad + 28dp filmstrip + 4dp pad). */
+/** One row per overlay trackIndex, 44dp tall (2dp pad + 40dp filmstrip + 2dp pad). */
 internal const val OVERLAY_LAYER_HEIGHT_DP = 44
 internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 40
 internal const val OVERLAY_CLIP_HEIGHT_DP = 40
@@ -197,7 +198,7 @@ internal const val TIMELINE_ADD_TILE_WIDTH_DP = 40
 internal const val TIMELINE_ADD_TILE_GAP_DP = 6
 internal const val AUDIO_LANE_ROW_HEIGHT_DP = 46
 internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 40
-/** Slim text/sticker/FX lane row heights (round-2 redesign). */
+/** Full-height text/sticker/FX lane rows (Prince, 15 Dec 2026). */
 internal const val TEXT_LANE_ROW_HEIGHT_DP = 36
 internal const val STICKER_LANE_ROW_HEIGHT_DP = 36
 internal const val FX_LANE_HEIGHT_DP = 36

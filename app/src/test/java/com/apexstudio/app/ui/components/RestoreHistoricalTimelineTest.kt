@@ -41,7 +41,7 @@ class RestoreHistoricalTimelineTest {
         // CapCut proportions — overlay 40->36 (filmstrip/clip 32->28),
         // audio row 36->32 (item 30->26), lane gap 10->4.
         assertEquals(44, OVERLAY_LAYER_HEIGHT_DP)
-        assertEquals(36, OVERLAY_FILMSTRIP_HEIGHT_DP)
+        assertEquals(40, OVERLAY_FILMSTRIP_HEIGHT_DP)
         assertEquals(40, OVERLAY_CLIP_HEIGHT_DP) // full height, Prince 15 Dec 2026
         assertEquals(46, AUDIO_LANE_ROW_HEIGHT_DP)
         assertEquals(40, AUDIO_TRACK_ITEM_HEIGHT_DP)

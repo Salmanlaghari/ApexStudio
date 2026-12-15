@@ -47,7 +47,10 @@ class OverlappingTimelineLayersTest {
                 modifier = Modifier.requiredSize(840.dp, 400.dp))
         }
         fun bounds(description: String) = compose.onNodeWithContentDescription(description).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(bounds("Text overlay First").bottom <= bounds("Text overlay Second").top)
+        // Stacking order rows (Prince, 15 Dec 2026): list ka aakhri
+        // layer (Second) sab se upar wali row par, taake drag
+        // reorder screen par foran dikhe.
+        assertTrue(bounds("Text overlay Second").bottom <= bounds("Text overlay First").top)
         assertTrue(bounds("Sticker Star").bottom <= bounds("Sticker Circle").top)
         compose.onNodeWithContentDescription("Text overlay First").performClick()
         compose.onNodeWithContentDescription("Text overlay Second").performClick()

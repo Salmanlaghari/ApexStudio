@@ -50,9 +50,10 @@ class TimelineLaneRowPackingTest {
             TimelineLaneSpan(14_000L, 18_000L),
         )
         assertEquals(listOf(1, 0), timelineLaneRowIndices(spans, stackOrder = true))
-        // Reorder ke baad list ulta: ab Chapter upar.
+        // Reorder ke baad list ulta [Interview, Chapter]: Chapter
+        // aakhri = frontmost = row 0, Interview row 1.
         assertEquals(
-            listOf(0, 1),
+            listOf(1, 0),
             timelineLaneRowIndices(spans.reversed(), stackOrder = true)
         )
         // Non-overlapping layers ek hi row share karte hain.

@@ -189,7 +189,7 @@ internal const val TIMELINE_LANE_GAP_DP = 4
 internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
 /** One row per overlay trackIndex, 36dp tall (4dp pad + 28dp filmstrip + 4dp pad). */
 internal const val OVERLAY_LAYER_HEIGHT_DP = 44
-internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 36
+internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 40
 internal const val OVERLAY_CLIP_HEIGHT_DP = 40
 /** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */
 internal const val TIMELINE_ADD_TILE_WIDTH_DP = 40

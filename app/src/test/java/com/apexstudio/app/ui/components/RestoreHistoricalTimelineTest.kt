@@ -40,7 +40,7 @@ class RestoreHistoricalTimelineTest {
         // Round-2 lane-stack redesign (Prince, 10 Dec 2026): slim
         // CapCut proportions — overlay 40->36 (filmstrip/clip 32->28),
         // audio row 36->32 (item 30->26), lane gap 10->4.
-        assertEquals(44, OVERLAY_LAYER_HEIGHT_DP)
+        assertEquals(48, OVERLAY_LAYER_HEIGHT_DP)
         assertEquals(40, OVERLAY_FILMSTRIP_HEIGHT_DP)
         assertEquals(40, OVERLAY_CLIP_HEIGHT_DP) // full height, Prince 15 Dec 2026
         assertEquals(46, AUDIO_LANE_ROW_HEIGHT_DP)
@@ -70,6 +70,6 @@ class RestoreHistoricalTimelineTest {
         // 40dp lane and audio/text rows remain: 82+4+60+40=186.
         assertEquals(216.dp, compactTimelineHeight(empty))
         assertEquals(216.dp, compactTimelineHeight(main))
-        assertEquals(230.dp, compactTimelineHeight(withOverlay))
+        assertEquals(234.dp, compactTimelineHeight(withOverlay))
     }
 }

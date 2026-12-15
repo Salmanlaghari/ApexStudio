@@ -181,15 +181,15 @@ internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
  * chrome, tight spacing — reclaimed height goes to the preview via
  * compactTimelineHeight. Current values: main lane 76, overlay row
- * 44 (filmstrip/clip 40), text/sticker/FX rows 36, audio row 46
+ * 48 (filmstrip/clip 40), text/sticker/FX rows 36, audio row 46
  * (item 40), inter-lane gap 4. Layer heights full rakhi hain
  * (Prince, 15 Dec 2026: layers aadhi dikh rahi theen).
  */
 internal const val TIMELINE_LANE_GAP_DP = 4
 /** Slim "+ Add audio/text/overlay" row height (reference layout). */
 internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
-/** One row per overlay trackIndex, 44dp tall (2dp pad + 40dp filmstrip + 2dp pad). */
-internal const val OVERLAY_LAYER_HEIGHT_DP = 44
+/** One row per overlay trackIndex, 48dp tall (4dp pad + 40dp filmstrip + 4dp pad). */
+internal const val OVERLAY_LAYER_HEIGHT_DP = 48
 internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 40
 internal const val OVERLAY_CLIP_HEIGHT_DP = 40
 /** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */

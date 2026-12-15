@@ -610,6 +610,16 @@ fun TextPanelOverlay(
                         vm.setTextOverlayLineHeight(textClip.id, activeOverlayId, scale)
                     }
                 },
+                onCurveChange = { amount ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayCurve(textClip.id, activeOverlayId, amount)
+                    }
+                },
+                onCaseChange = { textCase ->
+                    if (textClip != null && activeOverlayId != null) {
+                        vm.setTextOverlayCase(textClip.id, activeOverlayId, textCase)
+                    }
+                },
                 onLetterSpacingChange = { spacing ->
                     if (textClip != null && activeOverlayId != null) {
                         vm.setTextOverlayLetterSpacing(textClip.id, activeOverlayId, spacing)

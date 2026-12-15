@@ -242,17 +242,14 @@ fun EditorViewModel.startExport(
     val pipOverlays = buildPipOverlayExportConfigs(
         s.project?.clips.orEmpty(), s.hiddenVideoLayers, overlayLutPresets
     )
-    // Transition: apply the project's chosen transition type in the export
-    // (not just a timeline badge — actually rendered via TransitionGlEffect).
-    // Phase 4: gl-transitions shaders ride as transitionGlId; the legacy
-    // TransitionType path is skipped for them (adapter takes precedence).
-    val lastTransitionId = s.project?.lastTransitionType
-    val transitionGlId = lastTransitionId
-        ?.takeIf { it.startsWith(com.apexstudio.app.data.gl.GlTransitionAdapterEffect.ID_PREFIX) }
-        ?.removePrefix(com.apexstudio.app.data.gl.GlTransitionAdapterEffect.ID_PREFIX)
-    val transitionType = lastTransitionId?.takeIf { transitionGlId == null }?.let { typeStr ->
-        com.apexstudio.app.data.gl.TransitionEngine.Companion.TransitionType.fromId(typeStr)
-    }
+    // A between-clips transition must never be baked into a
+    // single-clip export: there is no second clip to transition
+    // to, and the old code turned lastTransitionType into a
+    // fade-to-black that stayed black for the whole exported
+    // video (Prince, 15 Dec 2026). Whole-project export carries
+    // the real per-boundary clip transitions.
+    val transitionGlId: String? = null
+    val transitionType: com.apexstudio.app.data.gl.TransitionEngine.Companion.TransitionType? = null
     val exportConfig = ExportEngine.ExportConfig(
             resolution = resolvedResolution,
             fps = fps,
@@ -336,7 +333,7 @@ fun EditorViewModel.startExport(
             pipOverlays = pipOverlays,
             transitionType = transitionType,
             transitionGlId = transitionGlId,
-            transitionDurationMs = s.project?.lastTransitionDurationMs ?: 500L,
+            transitionDurationMs = 0L,
             // Royalty-free music library: mix every unmuted timeline audio
             // track (downloaded Jamendo tracks, built-in tracks, device
             // imports) over the exported audio — see MusicExportMixer.
@@ -666,14 +663,9 @@ internal fun buildPhotoExportConfig(
 ): ExportEngine.ExportConfig {
     val stickers = (s.project?.stickers ?: emptyList()) + clip.stickers
     val pipOverlays = buildPipOverlayExportConfigs(s.project?.clips.orEmpty(), s.hiddenVideoLayers)
-    // Phase 4: gl-transitions shaders ride as transitionGlId.
-    val lastTransitionIdPhoto = s.project?.lastTransitionType
-    val transitionGlIdPhoto = lastTransitionIdPhoto
-        ?.takeIf { it.startsWith(com.apexstudio.app.data.gl.GlTransitionAdapterEffect.ID_PREFIX) }
-        ?.removePrefix(com.apexstudio.app.data.gl.GlTransitionAdapterEffect.ID_PREFIX)
-    val transitionType = lastTransitionIdPhoto?.takeIf { transitionGlIdPhoto == null }?.let { typeStr ->
-        com.apexstudio.app.data.gl.TransitionEngine.Companion.TransitionType.fromId(typeStr)
-    }
+    // Single photo: no between-clips transition (see video path).
+    val transitionGlIdPhoto: String? = null
+    val transitionType: com.apexstudio.app.data.gl.TransitionEngine.Companion.TransitionType? = null
     return ExportEngine.ExportConfig(
         resolution = resolution,
         fps = fps,
@@ -726,7 +718,7 @@ internal fun buildPhotoExportConfig(
         },
         transitionType = transitionType,
         transitionGlId = transitionGlIdPhoto,
-        transitionDurationMs = s.project?.lastTransitionDurationMs ?: 500L
+        transitionDurationMs = 0L
     )
 }
 

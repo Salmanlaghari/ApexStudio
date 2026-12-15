@@ -278,9 +278,9 @@ class AdjustmentsGlEffect(
                     val range = hslRanges[index]
                     val band = selectiveHsl.forRange(range)
                     val uniform = hslUniformBuffers[index]
-                    uniform[0] = band.hueShift.coerceIn(-90f, 90f)
-                    uniform[1] = band.saturation.coerceIn(-0.6f, 0.6f)
-                    uniform[2] = band.lightness.coerceIn(-0.6f, 0.6f)
+                    uniform[0] = band.hueShift.coerceIn(-180f, 180f)
+                    uniform[1] = band.saturation.coerceIn(-1f, 1f)
+                    uniform[2] = band.lightness.coerceIn(-1f, 1f)
                     uniform[3] = range.centerDegrees
                     glProgram.setFloatsUniform(range.shaderUniformName, uniform)
                 }
@@ -384,6 +384,7 @@ class AdjustmentsGlEffect(
             uniform float uSharpness;
             uniform float uFade;
             uniform float uVibrance;
+            uniform vec4 uHslAll;
             uniform vec4 uHslRed;
             uniform vec4 uHslYellow;
             uniform vec4 uHslGreen;
@@ -515,7 +516,8 @@ class AdjustmentsGlEffect(
             }
 
             vec3 applySelectiveHsl(vec3 color) {
-                float active = dot(abs(uHslRed.xyz), vec3(1.0)) +
+                float active = dot(abs(uHslAll.xyz), vec3(1.0)) +
+                    dot(abs(uHslRed.xyz), vec3(1.0)) +
                     dot(abs(uHslYellow.xyz), vec3(1.0)) +
                     dot(abs(uHslGreen.xyz), vec3(1.0)) +
                     dot(abs(uHslCyan.xyz), vec3(1.0)) +
@@ -528,6 +530,10 @@ class AdjustmentsGlEffect(
                 float hueShift = 0.0;
                 float saturationShift = 0.0;
                 float lightnessShift = 0.0;
+                // Sab rang (All): weight 1 har pixel par.
+                hueShift += uHslAll.x;
+                saturationShift += uHslAll.y;
+                lightnessShift += uHslAll.z;
                 float weight = hslRangeWeight(hsl.x, uHslRed.w);
                 hueShift += uHslRed.x * weight;
                 saturationShift += uHslRed.y * weight;

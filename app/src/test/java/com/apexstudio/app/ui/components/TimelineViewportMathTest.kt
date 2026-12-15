@@ -190,4 +190,20 @@ class TimelineViewportMathTest {
         // RU-3: frame ticks draw at >= 320 dp/s; max zoom must exceed it.
         assertTrue(54f * com.apexstudio.app.presentation.state.TIMELINE_MAX_ZOOM >= 320f)
     }
+
+    @Test
+    fun `smooth scroll converges without overshoot and snaps big jumps`() {
+        var current = 0
+        repeat(60) {
+            val next = TimelineSmoothScrollMath.smoothedScroll(current, 300, 16L)
+            assertTrue(next in current..300)
+            current = next
+        }
+        assertEquals(300, current)
+        // Seek jump: glide nahi, foran snap.
+        assertEquals(5000, TimelineSmoothScrollMath.smoothedScroll(0, 5000, 16L))
+        // dt 0 par harkat nahi; barabar par wahi.
+        assertEquals(100, TimelineSmoothScrollMath.smoothedScroll(100, 200, 0L))
+        assertEquals(200, TimelineSmoothScrollMath.smoothedScroll(200, 200, 16L))
+    }
 }

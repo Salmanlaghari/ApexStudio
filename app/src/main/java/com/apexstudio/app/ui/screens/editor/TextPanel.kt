@@ -166,6 +166,8 @@ fun TextPanel(
     onAlignChange: (String) -> Unit = {},
     onLetterSpacingChange: (Float) -> Unit = {},
     onLineHeightChange: (Float) -> Unit = {},
+    onCurveChange: (Float) -> Unit = {},
+    onCaseChange: (String) -> Unit = {},
     onGradientChange: (Pair<Long, Long>?) -> Unit = {},
     // Animations tab live preview (Mega Pack pattern): tapping an
     // animation / moving a duration slider previews the candidate
@@ -1462,6 +1464,65 @@ fun TextPanel(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(start = 6.dp).width(34.dp)
                     )
+                }
+
+                // Curve — gol/arch text (premium, 15 Dec 2026)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        "Curve",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.width(44.dp)
+                    )
+                    Slider(
+                        value = selected.curveAmount.coerceIn(-1f, 1f),
+                        onValueChange = onCurveChange,
+                        valueRange = -1f..1f,
+                        modifier = Modifier.weight(1f).testTag("text-curve-slider"),
+                        colors = SliderDefaults.colors(
+                            thumbColor = ApexThemeTokens.current.primary,
+                            activeTrackColor = ApexThemeTokens.current.primary,
+                            inactiveTrackColor = ApexThemeTokens.current.bgElevated
+                        )
+                    )
+                    Text(
+                        String.format("%+.0f%%", selected.curveAmount * 100f),
+                        color = ApexThemeTokens.current.primary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(start = 6.dp).width(40.dp)
+                    )
+                }
+
+                // Case — ABC / abc / Abc (premium, 15 Dec 2026)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Case",
+                        color = ApexThemeTokens.current.textSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.width(44.dp)
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(listOf("NONE" to "Asal", "UPPER" to "ABC", "LOWER" to "abc", "TITLE" to "Abc")) { (id, label) ->
+                            val sel = selected.textCase.uppercase() == id
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (sel) ApexThemeTokens.current.primary.copy(alpha = 0.2f) else ApexThemeTokens.current.bgElevated)
+                                    .border(1.dp, if (sel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border, RoundedCornerShape(8.dp))
+                                    .clickable { onCaseChange(id) }
+                                    .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    .testTag("text-case-$id")
+                            ) {
+                                Text(label, color = if (sel) ApexThemeTokens.current.primary else ApexThemeTokens.current.textPrimary, fontSize = 10.sp)
+                            }
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(8.dp))

@@ -74,7 +74,7 @@ fun BottomNavBar(
                 if (item.centreAction) {
                     BottomNavCentreAction(item, onSelect = { onSelect(item.id) })
                 } else {
-                    BottomNavCell(item, item.id == current, referenceStyle, lightStyle, onSelect = { onSelect(item.id) })
+                    BottomNavCell(item, item.id == current, referenceStyle, lightStyle, Modifier.weight(1f), onSelect = { onSelect(item.id) })
                 }
             }
         }
@@ -82,7 +82,7 @@ fun BottomNavBar(
 }
 
 @Composable
-private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle: Boolean, lightStyle: Boolean = false, onSelect: () -> Unit) {
+private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle: Boolean, lightStyle: Boolean = false, modifier: Modifier = Modifier, onSelect: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     // On the light dashboard the dark-theme cyan accent is too pale on
     // white, so the active item uses Apex violet and inactive labels ink.
@@ -94,10 +94,10 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
     )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
+        modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onSelect)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 2.dp, vertical = 4.dp)
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -132,6 +132,7 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
             item.label,
             color = tint,
             style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
             fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
         )
         if (isActive && item.selectedColor != null) {

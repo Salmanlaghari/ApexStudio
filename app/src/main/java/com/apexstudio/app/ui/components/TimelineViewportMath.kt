@@ -150,3 +150,31 @@ internal fun timelineScrollForCentroid(
     val timeAtPreviousCentroidMs = (currentScrollPx + previousCentroidX) / oldMsToPx
     return (timeAtPreviousCentroidMs * newMsToPx - centroidX).roundToInt().coerceAtLeast(0)
 }
+
+/**
+ * Frame-smoothed playback scroll (Prince, 15 Dec 2026: timeline
+ * premium smooth, CapCut jaisi). Position flow ~30Hz par aata hai;
+ * har emission par instant scrollTo se tracks step-step chalte thay
+ * 60/120Hz screen par. Ab har display frame par current scroll
+ * target ki taraf critically-damped lerp se badhta hai — kabhi
+ * overshoot nahi, bara jump (seek) foran snap.
+ */
+internal object TimelineSmoothScrollMath {
+    /** Smoothing time constant; chhota = target ke qareeb. */
+    const val TAU_MS: Float = 50f
+    /** Is se bara farq seek/jump hai — snap, glide nahi. */
+    const val SNAP_PX: Int = 600
+
+    fun smoothedScroll(currentPx: Int, targetPx: Int, dtMs: Long): Int {
+        val delta = targetPx - currentPx
+        if (delta == 0) return targetPx
+        if (kotlin.math.abs(delta) >= SNAP_PX) return targetPx
+        if (dtMs <= 0L) return currentPx
+        val factor = 1f - kotlin.math.exp(-dtMs.toFloat() / TAU_MS)
+        val step = (delta * factor).roundToInt()
+        // Kam se kam 1px aage taake chhota farq atak na jaye.
+        val moved = if (step == 0) currentPx + if (delta > 0) 1 else -1
+        else currentPx + step
+        return if (delta > 0) minOf(moved, targetPx) else maxOf(moved, targetPx)
+    }
+}

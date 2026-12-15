@@ -265,7 +265,8 @@ object TextSpriteRenderer {
         val captionFrame = CaptionStyleEngine.frameForOverlay(overlay, timeMs, captionTrackOverlays)
         val captionStyle = CaptionStyles.find(overlay.captionStyleId)
         val visibleChars = listOfNotNull(state.charsToShow, captionFrame.visibleChars).minOrNull()
-        val text = visibleChars?.let { fullText.take(it.coerceIn(0, fullText.length)) } ?: fullText
+        val rawText = visibleChars?.let { fullText.take(it.coerceIn(0, fullText.length)) } ?: fullText
+        val text = TextPremiumMath.displayText(rawText, overlay.textCase)
         val visualAlpha = (state.alpha * captionFrame.alpha).coerceIn(0f, 1f)
         if (text.isEmpty() || visualAlpha <= 0.01f) return
 
@@ -444,7 +445,10 @@ object TextSpriteRenderer {
                 captionFrame.highlightRange
             } else {
                 TextOverlayKaraoke.validRange(overlay)
-            })?.takeIf { it.endUtf16Exclusive <= text.length }
+            })?.takeIf {
+                it.endUtf16Exclusive <= text.length &&
+                    overlay.textCase.uppercase(java.util.Locale.ROOT) == "NONE"
+            }
             val strokePaint = overlay.strokeColorArgb?.let { strokeColor ->
                 Paint(paint).apply {
                     shader = null
@@ -541,7 +545,8 @@ object TextSpriteRenderer {
                     canvas.drawTextRun(text, range.first, range.last + 1, 0, text.length, x, y, false, unitPaint)
                 }
             } else {
-                val waveOn = overlay.waveEnabled && waveAppliesTo(text)
+                val curveOn = overlay.curveAmount != 0f
+                val waveOn = (overlay.waveEnabled || curveOn) && waveAppliesTo(text)
                 if (waveOn) {
                     val waveSettings = TextWaveSettings(
                         overlay.waveAmplitudePx, overlay.waveFrequency,
@@ -557,14 +562,14 @@ object TextSpriteRenderer {
                             var sx = fullTextLeft
                             for (i in text.indices) {
                                 val ch = text[i].toString()
-                                canvas.drawText(ch, sx, textTop + textWaveOffsetY(i, timeMs, waveSettings) * waveScale, sp)
+                                canvas.drawText(ch, sx, textTop + (if (overlay.waveEnabled) textWaveOffsetY(i, timeMs, waveSettings) * waveScale else 0f) + TextPremiumMath.curveOffsetY(i, text.length, overlay.curveAmount, sp.textSize), sp)
                                 sx += sp.measureText(ch)
                             }
                         }
                         var x = fullTextLeft
                         for (i in text.indices) {
                             val ch = text[i].toString()
-                            canvas.drawText(ch, x, textTop + textWaveOffsetY(i, timeMs, waveSettings) * waveScale, paint)
+                            canvas.drawText(ch, x, textTop + (if (overlay.waveEnabled) textWaveOffsetY(i, timeMs, waveSettings) * waveScale else 0f) + TextPremiumMath.curveOffsetY(i, text.length, overlay.curveAmount, paint.textSize), paint)
                             x += paint.measureText(ch)
                         }
                     } finally {

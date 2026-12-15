@@ -32,4 +32,18 @@ class VideoAdjustmentsSelectiveHslSerializationTest {
         assertEquals(SelectiveHslAdjustments(), legacy.selectiveHsl)
         assertTrue(legacy.selectiveHsl.isDefault)
     }
+
+    @Test
+    fun hslAreaDefaultsToHalkaLowLevelStrength() {
+        // Prince, 15 Dec 2026: area rang ulta heavy tha — default
+        // strength halka, feather soft, purani JSON bhi gentle.
+        assertEquals(0.35f, HslAreaMask().strength, 0.0001f)
+        assertEquals(0.25f, HslAreaMask().feather, 0.0001f)
+        val legacy = Json.decodeFromString<HslAreaMask>(
+            """{"enabled":true,"centerX":0.5,"centerY":0.5}"""
+        )
+        assertEquals(0.35f, legacy.strength, 0.0001f)
+        assertEquals(1f, HslAreaMask(strength = 4f).sanitized().strength, 0.0001f)
+        assertEquals(0.35f, HslAreaMask(strength = Float.NaN).sanitized().strength, 0.0001f)
+    }
 }

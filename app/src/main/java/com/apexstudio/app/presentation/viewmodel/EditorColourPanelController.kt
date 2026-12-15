@@ -33,8 +33,16 @@ const val COLOUR_TAB_ADJUST = 2
 const val COLOUR_TAB_VIDEO_QUALITY = 3
 
 fun EditorViewModel.openColourPanel(tab: Int) {
+    // Live One-Tap preview: panel khula ho to preview
+    // activeGpuFilterConfig dikhata hai, is liye khulte hi target
+    // VIDEO clip ka config sync karo (stale look na dikhe).
+    val targetConfig = resolveGpuFilterTargetClip(
+        _state.value.project?.clips.orEmpty(),
+        _state.value.selectedClipId
+    )?.gpuFilterConfig
     _state.update {
         it.copy(
+            activeGpuFilterConfig = targetConfig ?: it.activeGpuFilterConfig,
             adjustmentsPanelOpen = true,
             adjustmentsCompareMode = false,
             lutCompareMode = false,
@@ -48,8 +56,13 @@ fun EditorViewModel.openColourPanel(tab: Int) {
 
 /** HSL Area apna button (Prince, 14 Dec 2026): seedha area controls par kholo. */
 fun EditorViewModel.openHslAreaPanel() {
+    val targetConfig = resolveGpuFilterTargetClip(
+        _state.value.project?.clips.orEmpty(),
+        _state.value.selectedClipId
+    )?.gpuFilterConfig
     _state.update {
         it.copy(
+            activeGpuFilterConfig = targetConfig ?: it.activeGpuFilterConfig,
             adjustmentsPanelOpen = true,
             adjustmentsCompareMode = false,
             lutCompareMode = false,

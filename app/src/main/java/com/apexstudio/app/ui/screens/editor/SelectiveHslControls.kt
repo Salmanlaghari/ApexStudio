@@ -130,31 +130,31 @@ internal fun SelectiveHslControls(
         HslSliderRow(
             id = "hue",
             title = "Hue Shift",
-            value = selectedAdjustment.hueShift,
-            range = -180f..180f,
+            value = selectedAdjustment.hueShift.coerceIn(-90f, 90f),
+            range = -90f..90f,
             formatted = "%+.0f°".format(selectedAdjustment.hueShift),
             onValueChange = { value ->
-                onUpdate { current -> current.updateRange(selectedRange) { it.copy(hueShift = value.coerceIn(-180f, 180f)) } }
+                onUpdate { current -> current.updateRange(selectedRange) { it.copy(hueShift = value.coerceIn(-90f, 90f)) } }
             }
         )
         HslSliderRow(
             id = "saturation",
             title = "Saturation",
-            value = selectedAdjustment.saturation,
-            range = -1f..1f,
+            value = selectedAdjustment.saturation.coerceIn(-0.6f, 0.6f),
+            range = -0.6f..0.6f,
             formatted = "%+.0f%%".format(selectedAdjustment.saturation * 100f),
             onValueChange = { value ->
-                onUpdate { current -> current.updateRange(selectedRange) { it.copy(saturation = value.coerceIn(-1f, 1f)) } }
+                onUpdate { current -> current.updateRange(selectedRange) { it.copy(saturation = value.coerceIn(-0.6f, 0.6f)) } }
             }
         )
         HslSliderRow(
             id = "lightness",
             title = "Lightness",
-            value = selectedAdjustment.lightness,
-            range = -1f..1f,
+            value = selectedAdjustment.lightness.coerceIn(-0.6f, 0.6f),
+            range = -0.6f..0.6f,
             formatted = "%+.0f%%".format(selectedAdjustment.lightness * 100f),
             onValueChange = { value ->
-                onUpdate { current -> current.updateRange(selectedRange) { it.copy(lightness = value.coerceIn(-1f, 1f)) } }
+                onUpdate { current -> current.updateRange(selectedRange) { it.copy(lightness = value.coerceIn(-0.6f, 0.6f)) } }
             }
         )
     }
@@ -291,18 +291,45 @@ internal fun HslAreaControls(
                     )
                 }
                 Text(
-                    if (area.invert) "Invert ON" else "Invert",
+                    if (area.invert) "Invert ON — bahar wala hissa"
+                    else "Invert — bahar wala hissa",
                     color = if (area.invert) ApexPalette.NeonCyan
                     else ApexPalette.TextSecondary,
                     fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(7.dp))
-                        .background(ApexPalette.BgElevated)
+                        .background(
+                            if (area.invert)
+                                ApexPalette.NeonCyan.copy(alpha = 0.18f)
+                            else ApexPalette.BgElevated
+                        )
+                        .border(
+                            1.dp,
+                            if (area.invert) ApexPalette.NeonCyan
+                            else ApexPalette.BorderGlass,
+                            RoundedCornerShape(7.dp)
+                        )
                         .clickable { onUpdate(area.copy(invert = !area.invert)) }
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                         .testTag("hsl_area_invert")
                 )
+            }
+            Text(
+                when {
+                    area.invert ->
+                        "Invert ON hai: rang area ke BAHAR badlega, andar wala hissa same rahega."
+                    else ->
+                        "Rang sirf area ke ANDAR badlega. Video par area ko ungli se drag karke jagah badlo, kone se size."
+                },
+                color = ApexPalette.TextSecondary, fontSize = 10.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+                    .testTag("hsl_area_invert_hint")
+            )
+            HslSliderRow("area_strength", "Asar — halka rakho (strength)",
+                area.strength, 0f..1f,
+                "${(area.strength * 100).toInt()}%") {
+                onUpdate(area.copy(strength = it))
             }
             HslSliderRow("area_x", "Area left–right", area.centerX, 0f..1f,
                 "${(area.centerX * 100).toInt()}%") {
@@ -320,7 +347,7 @@ internal fun HslAreaControls(
                 "${(area.height * 100).toInt()}%") {
                 onUpdate(area.copy(height = it))
             }
-            HslSliderRow("area_feather", "Kinara soft (feather)", area.feather, 0f..0.5f,
+            HslSliderRow("area_feather", "Kinara soft — feather (zyada = zyada soft)", area.feather, 0f..0.5f,
                 "${(area.feather * 100).toInt()}%") {
                 onUpdate(area.copy(feather = it))
             }

@@ -2095,6 +2095,9 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     // 14 Dec 2026).
     val gradeSignature = listOf(
         mainPreviewClip?.gpuFilterConfig,
+        // One-Tap target clip playhead wale clip se alag ho sakta
+        // hai; uski change par bhi raw fallback retry lazmi hai.
+        state.activeGpuFilterConfig,
         state.activeFilterId,
         state.adjustments,
         state.activeFxId,
@@ -2500,6 +2503,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             drawingColorArgb = drawingColorArgb,
             drawingBrushWidth = drawingBrushWidth,
             onDrawingLayerChange = vm::updateVideoDrawingLayer,
+            onHslAreaChange = { area ->
+                vm.updateColourAdjustments { current ->
+                    current.copy(hslArea = area)
+                }
+            },
             backgroundRemovalClip = if (isTransitionPreview) null else
                 mainPreviewClip?.takeIf {
                     it.type == ClipType.VIDEO &&
@@ -2559,7 +2567,14 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             } else megaEffectiveAdjustments,
             activeFilterId = if (isTransitionPreview) null else state.activeFilterId,
             filterIntensity = if (isTransitionPreview) 0f else state.filterIntensity,
+            // Live preview lazmi (Prince, 15 Dec 2026): panel khula
+            // ho to preview active config dikhaye — One-Tap tap
+            // karte hi look video par nazar aaye, chahe target clip
+            // playhead wale clip se alag ho. Panel band = clip ka
+            // apna config (export parity).
             gpuFilterConfig = if (isTransitionPreview) com.apexstudio.app.domain.model.GpuFilterConfig()
+                else if (state.gpuFilterPanelOpen || state.adjustmentsPanelOpen
+                ) state.activeGpuFilterConfig
                 else mainPreviewClip?.gpuFilterConfig ?: com.apexstudio.app.data.filter.GpuFilterConfig(),
             gpuFilterCompareMode = if (isTransitionPreview) false else state.gpuFilterCompareMode,
             gpuFilterSplitPosition = state.gpuFilterSplitPosition,

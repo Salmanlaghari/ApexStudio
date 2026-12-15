@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
@@ -188,6 +189,10 @@ fun VideoPreviewArea(
     drawingColorArgb: Long = 0xFFFF3B82L,
     drawingBrushWidth: Float = VideoDrawingStroke.DEFAULT_WIDTH,
     onDrawingLayerChange: (VideoDrawingLayer) -> Unit = {},
+    // HSL manual area drag on the video itself (Prince, 15 Dec
+    // 2026): drag inside the outline to move it, drag the corner
+    // handle to resize. Null = outline is display-only.
+    onHslAreaChange: ((com.apexstudio.app.domain.model.HslAreaMask) -> Unit)? = null,
     // Main-track video crop; IMAGE clips use photoClip.photoEdit.crop instead.
     videoCrop: VideoCropSettings? = null,
     faceCropConfig: FaceCropRenderConfig? = null,
@@ -729,33 +734,131 @@ fun VideoPreviewArea(
                         modifier = Modifier.fillMaxSize()
                     )
                     // Selected HSL area outline so the user sees
-                    // exactly where colour will change.
+                    // exactly where colour will change, and can drag
+                    // it on the video (corner handle = size). Feather
+                    // shows as soft inner/outer rings; invert turns
+                    // the outline orange with a clear label.
                     if (adjustments.hslArea.enabled) {
                         val area = adjustments.hslArea.sanitized()
+                        val latestArea by rememberUpdatedState(area)
+                        val outlineColor =
+                            if (area.invert) Color(0xFFFFA726) else Color.Cyan
                         Canvas(Modifier.fillMaxSize()) {
                             val w = area.width * size.width
                             val h = area.height * size.height
                             val left = area.centerX * size.width - w / 2f
                             // centerY is GL space (0 = bottom).
                             val top = (1f - area.centerY) * size.height - h / 2f
-                            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
-                                width = 2.dp.toPx()
-                            )
-                            if (area.shape == 0) {
-                                drawOval(
-                                    color = Color.Cyan,
-                                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
-                                    size = androidx.compose.ui.geometry.Size(w, h),
-                                    style = stroke
-                                )
-                            } else {
-                                drawRect(
-                                    color = Color.Cyan,
-                                    topLeft = androidx.compose.ui.geometry.Offset(left, top),
-                                    size = androidx.compose.ui.geometry.Size(w, h),
-                                    style = stroke
-                                )
+                            fun ring(scale: Float, alpha: Float, strokeDp: Float) {
+                                val rw = w * scale
+                                val rh = h * scale
+                                val rl = area.centerX * size.width - rw / 2f
+                                val rt = (1f - area.centerY) * size.height - rh / 2f
+                                val stroke =
+                                    androidx.compose.ui.graphics.drawscope.Stroke(
+                                        width = strokeDp.dp.toPx()
+                                    )
+                                if (area.shape == 0) {
+                                    drawOval(
+                                        color = outlineColor.copy(alpha = alpha),
+                                        topLeft = androidx.compose.ui.geometry.Offset(rl, rt),
+                                        size = androidx.compose.ui.geometry.Size(rw, rh),
+                                        style = stroke
+                                    )
+                                } else {
+                                    drawRect(
+                                        color = outlineColor.copy(alpha = alpha),
+                                        topLeft = androidx.compose.ui.geometry.Offset(rl, rt),
+                                        size = androidx.compose.ui.geometry.Size(rw, rh),
+                                        style = stroke
+                                    )
+                                }
                             }
+                            if (area.feather > 0.01f) {
+                                ring(1f + area.feather, 0.35f, 1.5f)
+                                ring((1f - area.feather).coerceAtLeast(0.05f), 0.35f, 1.5f)
+                            }
+                            ring(1f, 1f, 2.5f)
+                        }
+                        if (onHslAreaChange != null && !drawingEnabled) {
+                            val areaLeft = width * (area.centerX - area.width / 2f)
+                            val areaTop = height *
+                                ((1f - area.centerY) - area.height / 2f)
+                            val areaW = width * area.width
+                            val areaH = height * area.height
+                            Box(
+                                Modifier
+                                    .offset(areaLeft, areaTop)
+                                    .size(areaW, areaH)
+                                    .pointerInput(Unit) {
+                                        detectDragGestures { change, drag ->
+                                            change.consume()
+                                            val cur = latestArea
+                                            val fullW = size.width /
+                                                cur.width.coerceAtLeast(0.05f)
+                                            val fullH = size.height /
+                                                cur.height.coerceAtLeast(0.05f)
+                                            onHslAreaChange(
+                                                cur.copy(
+                                                    centerX = (cur.centerX +
+                                                        drag.x / fullW)
+                                                        .coerceIn(0f, 1f),
+                                                    // Screen drag down =
+                                                    // GL centerY down.
+                                                    centerY = (cur.centerY -
+                                                        drag.y / fullH)
+                                                        .coerceIn(0f, 1f)
+                                                ).sanitized()
+                                            )
+                                        }
+                                    }
+                            )
+                            // Corner resize handle (bottom-right).
+                            Box(
+                                Modifier
+                                    .offset(
+                                        areaLeft + areaW - 18.dp,
+                                        areaTop + areaH - 18.dp
+                                    )
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(outlineColor.copy(alpha = 0.85f))
+                                    .border(2.dp, Color.White, RoundedCornerShape(18.dp))
+                                    .pointerInput(Unit) {
+                                        detectDragGestures { change, drag ->
+                                            change.consume()
+                                            val cur = latestArea
+                                            val fullW = with(density) {
+                                                width.toPx()
+                                            }
+                                            val fullH = with(density) {
+                                                height.toPx()
+                                            }
+                                            onHslAreaChange(
+                                                cur.copy(
+                                                    width = (cur.width +
+                                                        drag.x * 2f / fullW)
+                                                        .coerceIn(0.05f, 1f),
+                                                    height = (cur.height +
+                                                        drag.y * 2f / fullH)
+                                                        .coerceIn(0.05f, 1f)
+                                                ).sanitized()
+                                            )
+                                        }
+                                    }
+                            )
+                            Text(
+                                if (area.invert) "Invert: bahar wala hissa"
+                                else "HSL area — drag karo",
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .offset(areaLeft, areaTop)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(outlineColor.copy(alpha = 0.85f))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
                         }
                     }
                     if (drawingEnabled) {

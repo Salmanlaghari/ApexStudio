@@ -296,6 +296,7 @@ class AdjustmentsGlEffect(
                         area.shape.toFloat(), if (area.invert) 1f else 0f
                     )
                 )
+                glProgram.setFloatUniform("uHslAreaStrength", area.strength)
                 glProgram.setFloatsUniform("uTexelSize", floatArrayOf(texelWidth, texelHeight))
                 glProgram.setSplitUniforms(splitProvider?.invoke() ?: staticSplit)
                 glProgram.setFloatsUniform("uResolution", floatArrayOf(inputResW, inputResH))
@@ -391,6 +392,7 @@ class AdjustmentsGlEffect(
             uniform vec4 uHslMagenta;
             uniform vec4 uHslArea;
             uniform vec4 uHslAreaParams;
+            uniform float uHslAreaStrength;
             uniform vec2 uTexelSize;
             uniform vec2 uResolution;
             uniform float uSplitMode;
@@ -420,7 +422,10 @@ class AdjustmentsGlEffect(
                     : max(abs(d.x), abs(d.y));
                 float f = max(uHslAreaParams.y, 0.001);
                 float m = 1.0 - smoothstep(1.0 - f, 1.0 + f, dist);
-                return uHslAreaParams.w > 0.5 ? 1.0 - m : m;
+                // Halka low level: strength scales the whole area
+                // effect so rang ulta heavy nahi hota.
+                return (uHslAreaParams.w > 0.5 ? 1.0 - m : m)
+                    * clamp(uHslAreaStrength, 0.0, 1.0);
             }
 
             vec3 applyContrast(vec3 c, float k) {

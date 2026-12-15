@@ -2064,9 +2064,13 @@ data class HslAreaMask(
     val centerY: Float = 0.5f,
     val width: Float = 0.5f,
     val height: Float = 0.5f,
-    val feather: Float = 0.12f,
+    val feather: Float = 0.25f,
     val shape: Int = 0,
-    val invert: Boolean = false
+    val invert: Boolean = false,
+    // Halka low level by default (Prince, 15 Dec 2026): area HSL
+    // rang ulta heavy lag raha tha. 0.35 = gentle, slider se user
+    // manually badhaye. Old projects decode to this gentle level.
+    val strength: Float = 0.35f
 ) {
     fun sanitized(): HslAreaMask {
         fun finite(v: Float, fallback: Float, range: ClosedFloatingPointRange<Float>) =
@@ -2076,8 +2080,9 @@ data class HslAreaMask(
             centerY = finite(centerY, 0.5f, 0f..1f),
             width = finite(width, 0.5f, 0.05f..1f),
             height = finite(height, 0.5f, 0.05f..1f),
-            feather = finite(feather, 0.12f, 0f..0.5f),
-            shape = shape.coerceIn(0, 1)
+            feather = finite(feather, 0.25f, 0f..0.5f),
+            shape = shape.coerceIn(0, 1),
+            strength = finite(strength, 0.35f, 0f..1f)
         )
     }
 }

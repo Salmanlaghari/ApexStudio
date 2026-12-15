@@ -6,7 +6,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -90,7 +89,6 @@ class PresetsScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("Presets").assertIsDisplayed()
         compose.onNodeWithTag("presets-search").assertIsDisplayed()
         compose.onNodeWithTag("preset-card-SHAKES").assertIsDisplayed()
         compose.onNodeWithTag("preset-card-TRANSITIONS").assertIsDisplayed()

@@ -2503,11 +2503,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             drawingColorArgb = drawingColorArgb,
             drawingBrushWidth = drawingBrushWidth,
             onDrawingLayerChange = vm::updateVideoDrawingLayer,
-            onHslAreaChange = { area ->
-                vm.updateColourAdjustments { current ->
-                    current.copy(hslArea = area)
-                }
-            },
+            onHslAreaChange = { area -> vm.updateHslAreaLive(area) },
+            onHslAreaDragEnd = { vm.commitHslAreaDrag() },
             backgroundRemovalClip = if (isTransitionPreview) null else
                 mainPreviewClip?.takeIf {
                     it.type == ClipType.VIDEO &&
@@ -2573,7 +2570,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             // playhead wale clip se alag ho. Panel band = clip ka
             // apna config (export parity).
             gpuFilterConfig = if (isTransitionPreview) com.apexstudio.app.domain.model.GpuFilterConfig()
-                else if (state.gpuFilterPanelOpen || state.adjustmentsPanelOpen
+                else if ((state.gpuFilterPanelOpen || state.adjustmentsPanelOpen) &&
+                    (!state.isPlaying || state.selectedClipId == mainPreviewClip?.id)
                 ) state.activeGpuFilterConfig
                 else mainPreviewClip?.gpuFilterConfig ?: com.apexstudio.app.data.filter.GpuFilterConfig(),
             gpuFilterCompareMode = if (isTransitionPreview) false else state.gpuFilterCompareMode,

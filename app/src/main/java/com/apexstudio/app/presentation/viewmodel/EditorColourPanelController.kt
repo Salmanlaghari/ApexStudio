@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import com.apexstudio.app.domain.color.AutoAdjust
 import com.apexstudio.app.domain.color.FrameColourStats
 import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.GpuFilterConfig
+import com.apexstudio.app.domain.model.HslAreaMask
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoAdjustments
 import com.apexstudio.app.domain.model.toVideoAdjustments
@@ -42,7 +44,7 @@ fun EditorViewModel.openColourPanel(tab: Int) {
     )?.gpuFilterConfig
     _state.update {
         it.copy(
-            activeGpuFilterConfig = targetConfig ?: it.activeGpuFilterConfig,
+            activeGpuFilterConfig = targetConfig ?: GpuFilterConfig(),
             adjustmentsPanelOpen = true,
             adjustmentsCompareMode = false,
             lutCompareMode = false,
@@ -62,7 +64,7 @@ fun EditorViewModel.openHslAreaPanel() {
     )?.gpuFilterConfig
     _state.update {
         it.copy(
-            activeGpuFilterConfig = targetConfig ?: it.activeGpuFilterConfig,
+            activeGpuFilterConfig = targetConfig ?: GpuFilterConfig(),
             adjustmentsPanelOpen = true,
             adjustmentsCompareMode = false,
             lutCompareMode = false,
@@ -134,6 +136,31 @@ fun EditorViewModel.updateColourAdjustments(
     }
     persistProject()
 }
+
+/** HSL area drag on the video: live state only, no disk save per
+ * drag event (Kilo #492). Area hamesha project/adjustment-layer
+ * grade par likha jata hai — overlay clip ke paas hslArea carrier
+ * nahi, wahan drag chup-chaap gir jata tha. Drag end par
+ * [commitHslAreaDrag] ek hi save karta hai. */
+fun EditorViewModel.updateHslAreaLive(area: HslAreaMask) {
+    _state.update { state ->
+        val updated = state.adjustments.copy(hslArea = area.sanitized())
+        val project = state.project ?: return@update state.copy(adjustments = updated)
+        val targetId = state.gradeTargetLayerId
+        val updatedProject = if (targetId != null && project.adjustmentLayers.any { it.id == targetId }) {
+            project.copy(
+                adjustmentLayers = project.adjustmentLayers.map { layer ->
+                    if (layer.id == targetId) layer.copy(adjustments = updated) else layer
+                }
+            )
+        } else {
+            project.copy(videoAdjustments = updated)
+        }
+        state.copy(adjustments = updated, project = updatedProject)
+    }
+}
+
+fun EditorViewModel.commitHslAreaDrag() = flushProject()
 
 enum class ColourAutoMode { AUTO_ADJUST, AUTO_ENHANCE, COLOUR_MATCH }
 

@@ -42,12 +42,12 @@ class RestoreHistoricalTimelineTest {
         // audio row 36->32 (item 30->26), lane gap 10->4.
         assertEquals(44, OVERLAY_LAYER_HEIGHT_DP)
         assertEquals(36, OVERLAY_FILMSTRIP_HEIGHT_DP)
-        assertEquals(36, OVERLAY_CLIP_HEIGHT_DP)
+        assertEquals(40, OVERLAY_CLIP_HEIGHT_DP) // full height, Prince 15 Dec 2026
         assertEquals(46, AUDIO_LANE_ROW_HEIGHT_DP)
         assertEquals(40, AUDIO_TRACK_ITEM_HEIGHT_DP)
-        assertEquals(30, TEXT_LANE_ROW_HEIGHT_DP)
-        assertEquals(30, STICKER_LANE_ROW_HEIGHT_DP)
-        assertEquals(30, FX_LANE_HEIGHT_DP)
+        assertEquals(36, TEXT_LANE_ROW_HEIGHT_DP) // full height, Prince 15 Dec 2026
+        assertEquals(36, STICKER_LANE_ROW_HEIGHT_DP)
+        assertEquals(36, FX_LANE_HEIGHT_DP)
         assertEquals(4, TIMELINE_LANE_GAP_DP)
         assertEquals(76.dp, mainVideoLaneHeight(720f, hasMainVideo = true))
         assertEquals(0.dp, mainVideoLaneHeight(720f, hasMainVideo = false))

@@ -132,7 +132,7 @@ internal fun SelectiveHslControls(
             title = "Hue Shift",
             value = selectedAdjustment.hueShift.coerceIn(-90f, 90f),
             range = -90f..90f,
-            formatted = "%+.0f°".format(selectedAdjustment.hueShift),
+            formatted = "%+.0f°".format(selectedAdjustment.hueShift.coerceIn(-90f, 90f)),
             onValueChange = { value ->
                 onUpdate { current -> current.updateRange(selectedRange) { it.copy(hueShift = value.coerceIn(-90f, 90f)) } }
             }
@@ -142,7 +142,7 @@ internal fun SelectiveHslControls(
             title = "Saturation",
             value = selectedAdjustment.saturation.coerceIn(-0.6f, 0.6f),
             range = -0.6f..0.6f,
-            formatted = "%+.0f%%".format(selectedAdjustment.saturation * 100f),
+            formatted = "%+.0f%%".format(selectedAdjustment.saturation.coerceIn(-0.6f, 0.6f) * 100f),
             onValueChange = { value ->
                 onUpdate { current -> current.updateRange(selectedRange) { it.copy(saturation = value.coerceIn(-0.6f, 0.6f)) } }
             }
@@ -152,7 +152,7 @@ internal fun SelectiveHslControls(
             title = "Lightness",
             value = selectedAdjustment.lightness.coerceIn(-0.6f, 0.6f),
             range = -0.6f..0.6f,
-            formatted = "%+.0f%%".format(selectedAdjustment.lightness * 100f),
+            formatted = "%+.0f%%".format(selectedAdjustment.lightness.coerceIn(-0.6f, 0.6f) * 100f),
             onValueChange = { value ->
                 onUpdate { current -> current.updateRange(selectedRange) { it.copy(lightness = value.coerceIn(-0.6f, 0.6f)) } }
             }

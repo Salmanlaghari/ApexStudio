@@ -278,9 +278,9 @@ class AdjustmentsGlEffect(
                     val range = hslRanges[index]
                     val band = selectiveHsl.forRange(range)
                     val uniform = hslUniformBuffers[index]
-                    uniform[0] = band.hueShift.coerceIn(-180f, 180f)
-                    uniform[1] = band.saturation.coerceIn(-1f, 1f)
-                    uniform[2] = band.lightness.coerceIn(-1f, 1f)
+                    uniform[0] = band.hueShift.coerceIn(-90f, 90f)
+                    uniform[1] = band.saturation.coerceIn(-0.6f, 0.6f)
+                    uniform[2] = band.lightness.coerceIn(-0.6f, 0.6f)
                     uniform[3] = range.centerDegrees
                     glProgram.setFloatsUniform(range.shaderUniformName, uniform)
                 }

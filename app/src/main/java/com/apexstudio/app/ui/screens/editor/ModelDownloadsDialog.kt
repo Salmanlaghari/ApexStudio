@@ -110,9 +110,18 @@ fun ModelDownloadsDialog(onDismiss: () -> Unit) {
                                             // thread; snapshot map writes stay
                                             // on Main (same crash class as the
                                             // filmstrip map, 15 Dec 2026).
+                                            // Throttle: har 64KB chunk par Main
+                                            // launch nahi — sirf percent badle
+                                            // ya download pura ho (Kilo #492).
+                                            val lastPercent = java.util.concurrent.atomic.AtomicInteger(-1)
                                             manager.install(pack.id) { update ->
-                                                scope.launch(Dispatchers.Main) {
-                                                    progress[pack.id] = update
+                                                val percent = if (update.totalBytes > 0L) {
+                                                    (update.completedBytes * 100L / update.totalBytes).toInt()
+                                                } else 100
+                                                if (percent != lastPercent.getAndSet(percent)) {
+                                                    scope.launch(Dispatchers.Main) {
+                                                        progress[pack.id] = update
+                                                    }
                                                 }
                                             }
                                             installed[pack.id] = true

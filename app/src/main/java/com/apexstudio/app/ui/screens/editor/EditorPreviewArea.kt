@@ -193,6 +193,7 @@ fun VideoPreviewArea(
     // 2026): drag inside the outline to move it, drag the corner
     // handle to resize. Null = outline is display-only.
     onHslAreaChange: ((com.apexstudio.app.domain.model.HslAreaMask) -> Unit)? = null,
+    onHslAreaDragEnd: (() -> Unit)? = null,
     // Main-track video crop; IMAGE clips use photoClip.photoEdit.crop instead.
     videoCrop: VideoCropSettings? = null,
     faceCropConfig: FaceCropRenderConfig? = null,
@@ -786,30 +787,48 @@ fun VideoPreviewArea(
                                 ((1f - area.centerY) - area.height / 2f)
                             val areaW = width * area.width
                             val areaH = height * area.height
+                            // Drag apni accumulated copy par chalta hai:
+                            // recomposition ka wait karne se fast drag
+                            // ke increments gir jate thay (Kilo #492).
+                            var dragArea by remember {
+                                mutableStateOf<com.apexstudio.app.domain.model.HslAreaMask?>(null)
+                            }
+                            val latestOnHslAreaChange by rememberUpdatedState(onHslAreaChange)
+                            val latestOnHslAreaDragEnd by rememberUpdatedState(onHslAreaDragEnd)
                             Box(
                                 Modifier
                                     .offset(areaLeft, areaTop)
                                     .size(areaW, areaH)
-                                    .pointerInput(Unit) {
-                                        detectDragGestures { change, drag ->
+                                    .pointerInput(width, height) {
+                                        detectDragGestures(
+                                            onDragStart = { dragArea = latestArea },
+                                            onDragEnd = {
+                                                dragArea = null
+                                                latestOnHslAreaDragEnd?.invoke()
+                                            },
+                                            onDragCancel = {
+                                                dragArea = null
+                                                latestOnHslAreaDragEnd?.invoke()
+                                            }
+                                        ) { change, drag ->
                                             change.consume()
-                                            val cur = latestArea
+                                            val cur = dragArea ?: latestArea
                                             val fullW = size.width /
                                                 cur.width.coerceAtLeast(0.05f)
                                             val fullH = size.height /
                                                 cur.height.coerceAtLeast(0.05f)
-                                            onHslAreaChange(
-                                                cur.copy(
-                                                    centerX = (cur.centerX +
-                                                        drag.x / fullW)
-                                                        .coerceIn(0f, 1f),
-                                                    // Screen drag down =
-                                                    // GL centerY down.
-                                                    centerY = (cur.centerY -
-                                                        drag.y / fullH)
-                                                        .coerceIn(0f, 1f)
-                                                ).sanitized()
-                                            )
+                                            val next = cur.copy(
+                                                centerX = (cur.centerX +
+                                                    drag.x / fullW)
+                                                    .coerceIn(0f, 1f),
+                                                // Screen drag down =
+                                                // GL centerY down.
+                                                centerY = (cur.centerY -
+                                                    drag.y / fullH)
+                                                    .coerceIn(0f, 1f)
+                                            ).sanitized()
+                                            dragArea = next
+                                            latestOnHslAreaChange?.invoke(next)
                                         }
                                     }
                             )
@@ -824,26 +843,36 @@ fun VideoPreviewArea(
                                     .clip(RoundedCornerShape(18.dp))
                                     .background(outlineColor.copy(alpha = 0.85f))
                                     .border(2.dp, Color.White, RoundedCornerShape(18.dp))
-                                    .pointerInput(Unit) {
-                                        detectDragGestures { change, drag ->
+                                    .pointerInput(width, height) {
+                                        detectDragGestures(
+                                            onDragStart = { dragArea = latestArea },
+                                            onDragEnd = {
+                                                dragArea = null
+                                                latestOnHslAreaDragEnd?.invoke()
+                                            },
+                                            onDragCancel = {
+                                                dragArea = null
+                                                latestOnHslAreaDragEnd?.invoke()
+                                            }
+                                        ) { change, drag ->
                                             change.consume()
-                                            val cur = latestArea
+                                            val cur = dragArea ?: latestArea
                                             val fullW = with(density) {
                                                 width.toPx()
                                             }
                                             val fullH = with(density) {
                                                 height.toPx()
                                             }
-                                            onHslAreaChange(
-                                                cur.copy(
-                                                    width = (cur.width +
-                                                        drag.x * 2f / fullW)
-                                                        .coerceIn(0.05f, 1f),
-                                                    height = (cur.height +
-                                                        drag.y * 2f / fullH)
-                                                        .coerceIn(0.05f, 1f)
-                                                ).sanitized()
-                                            )
+                                            val next = cur.copy(
+                                                width = (cur.width +
+                                                    drag.x * 2f / fullW)
+                                                    .coerceIn(0.05f, 1f),
+                                                height = (cur.height +
+                                                    drag.y * 2f / fullH)
+                                                    .coerceIn(0.05f, 1f)
+                                            ).sanitized()
+                                            dragArea = next
+                                            latestOnHslAreaChange?.invoke(next)
                                         }
                                     }
                             )

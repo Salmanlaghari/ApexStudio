@@ -58,9 +58,9 @@ object SelectiveHslMath {
             val distance = abs(hue - range.centerDegrees).let { min(it, 360f - it) }
             val t = (distance / 60f).coerceIn(0f, 1f)
             val weight = 1f - t * t * (3f - 2f * t)
-            hueShift += band.hueShift.coerceIn(-180f, 180f) * weight
-            saturationShift += band.saturation.coerceIn(-1f, 1f) * weight
-            lightnessShift += band.lightness.coerceIn(-1f, 1f) * weight
+            hueShift += band.hueShift.coerceIn(-90f, 90f) * weight
+            saturationShift += band.saturation.coerceIn(-0.6f, 0.6f) * weight
+            lightnessShift += band.lightness.coerceIn(-0.6f, 0.6f) * weight
         }
 
         val adjustedHue = (hue + hueShift + 360f) % 360f

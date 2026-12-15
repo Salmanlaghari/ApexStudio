@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +33,7 @@ import com.apexstudio.app.ui.screens.export.ExportScreen
 import com.apexstudio.app.ui.screens.home.HomeScreen
 import com.apexstudio.app.ui.screens.packs.PacksScreen
 import com.apexstudio.app.ui.screens.community.CommunityScreen
+import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
 import com.apexstudio.app.ui.screens.templates.ShortsTemplatesScreen
 
@@ -64,7 +66,7 @@ fun ApexRoot() {
             else -> null
         }
     }
-    BackHandler(enabled = overlay == null && currentTab in setOf("lenses", "library")) {
+    BackHandler(enabled = overlay == null && currentTab in setOf("lenses", "library", "presets")) {
         currentTab = "home"
     }
 
@@ -91,7 +93,7 @@ fun ApexRoot() {
                         onBack = { overlay = if (packsReturnToSettings) Overlay.Settings else null }
                     )
                     is Overlay.Community -> CommunityScreen(
-                        onBack = { overlay = null },
+                        onBack = { overlay = null; currentTab = "presets" },
                         onUseDownloaded = { presetId ->
                             // Downloaded preset front-and-centre
                             // (Prince, 11 Dec 2026): editor opens the
@@ -189,6 +191,24 @@ fun ApexRoot() {
                                 currentTab = "edit"
                             }
                         )
+                        "presets" -> PresetsScreen(
+                            onUsePreset = { presetId ->
+                                // Same landing as a Community download:
+                                // editor opens with this preset front-and-
+                                // centre, live preview running.
+                                communityPresetId = presetId
+                                if (projectId != null) {
+                                    editorEntryWorkspace = "community-download"
+                                    currentTab = "edit"
+                                } else {
+                                    communityCreatePending = true
+                                    currentTab = "home"
+                                    createRequest++
+                                }
+                            },
+                            onOpenCommunity = { overlay = Overlay.Community },
+                            onOpenProfile = { overlay = Overlay.Settings }
+                        )
                         "lenses" -> CameraKitDeliveryRoute(
                             onBack = { currentTab = "home" }
                         )
@@ -204,11 +224,11 @@ fun ApexRoot() {
                 BottomNavItem("export", "Export", Icons.Default.IosShare),
                 BottomNavItem("library", "Library", Icons.Default.VideoLibrary)
             )
-            currentTab == "home" || currentTab == "library" -> listOf(
+            currentTab == "home" || currentTab == "library" || currentTab == "presets" -> listOf(
                 BottomNavItem("home", "Home", Icons.Default.Home),
                 BottomNavItem("library", "Projects", Icons.Default.Folder),
                 BottomNavItem("create", "Create", Icons.Default.Add, centreAction = true),
-                BottomNavItem("community", "Community", Icons.Default.Groups),
+                BottomNavItem("presets", "Presets", Icons.Default.Storefront),
                 BottomNavItem("me", "Me", Icons.Default.Person)
             )
             else -> defaultNavItems(currentTab)
@@ -217,7 +237,7 @@ fun ApexRoot() {
             BottomNavBar(
                 current = if (showExportSettings) "export" else currentTab,
                 items = navItems,
-                referenceStyle = currentTab == "home" || currentTab == "library" || showExportSettings,
+                referenceStyle = currentTab == "home" || currentTab == "library" || currentTab == "presets" || showExportSettings,
                 lightStyle = false,
                 onSelect = { tab ->
                     when (tab) {

@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.apexstudio.app.BuildConfig
 import com.apexstudio.app.data.auth.AuthRepository
 import com.apexstudio.app.data.auth.DeleteAccountResult
 import com.apexstudio.app.ui.components.AppTopBar
@@ -195,7 +196,7 @@ fun SettingsScreen(
     ) {
         AppTopBar(
             title = "Settings",
-            subtitle = "ApexStudio • v1.0.0",
+            subtitle = "ApexStudio • v${BuildConfig.VERSION_NAME}",
             onBack = onBack
         )
         Spacer(Modifier.height(4.dp))
@@ -472,7 +473,7 @@ private fun AboutDialog(onDismiss: () -> Unit, onBuildDetails: () -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("A mobile video editor for trimming, arranging and styling media you choose.")
-                Text("Version 1.0.0 • Build ${BuildIdentity.shortCommit}")
+                Text("Version ${BuildConfig.VERSION_NAME} • Build ${BuildIdentity.shortCommit}")
                 Text("Editing features work on selected media. Optional music, content-pack and AR features may use third-party services; see Policy for details.")
             }
         },

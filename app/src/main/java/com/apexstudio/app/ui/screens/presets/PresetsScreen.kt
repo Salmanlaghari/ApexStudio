@@ -34,7 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -156,9 +155,14 @@ fun PresetsScreen(
     onOpenCommunitySignIn: () -> Unit = {}
 ) {
     // Community account halat card par saaf dikhe (sign-in visible).
-    val auth = remember { com.apexstudio.app.data.auth.AuthRepository() }
-    val account by auth.accountFlow().collectAsState(initial = auth.currentUser())
-    val signedIn = account?.takeIf { it.isSignedIn }
+    // Firebase init na ho (test/preview) to card signed-out dikhe,
+    // crash kabhi nahi.
+    val signedIn = remember {
+        runCatching {
+            com.apexstudio.app.data.auth.AuthRepository().currentUser()
+                ?.takeIf { it.isSignedIn }
+        }.getOrNull()
+    }
     val context = LocalContext.current
     var userPresets by remember { mutableStateOf<List<MegaPreset>>(emptyList()) }
     LaunchedEffect(Unit) {

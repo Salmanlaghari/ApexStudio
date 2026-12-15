@@ -101,10 +101,14 @@ fun EditorViewModel.applyColorProfilePreset(profileId: String, intensity: Float 
 fun EditorViewModel.applyGpuFilterProfilePreset(profileId: String) {
     val profile = com.apexstudio.app.data.filter.GpuColorProfiles.findById(profileId) ?: return
     val snapshot = _state.value
-    val targetId = snapshot.selectedClipId
-        ?: snapshot.project?.clips?.firstOrNull {
-            it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
-        }?.id
+    // Same VIDEO-only target as setGpuFilterConfig/panel (Prince,
+    // 15 Dec 2026): One-Tap pehle selected adjustment/photo clip par
+    // likh raha tha, preview main video ka hai — live preview mein
+    // kuch nahi dikhta tha.
+    val targetId = resolveGpuFilterTargetClip(
+        snapshot.project?.clips.orEmpty(),
+        snapshot.selectedClipId
+    )?.id
     // Default halka 50% (Prince, 14 Dec 2026): Laghari Vivid full
     // par skin red/yellow ho jati thi; slider se user badha sakta hai.
     val nextConfig = profile.applyWithIntensity(com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH)

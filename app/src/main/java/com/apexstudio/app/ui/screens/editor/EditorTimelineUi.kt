@@ -45,6 +45,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 // === 4. CAPCUT-STYLE TIMELINE TRACK AREA ===
@@ -298,7 +299,19 @@ fun TimelineTrackArea(
                             cellWidthPx, cellHeightPx
                         )
                         ensureActive()
-                        bmp?.let { filmstripFrames[key] = it }
+                        // Snapshot state map writes must stay on Main:
+                        // up to 4 IO threads putting concurrently (while
+                        // composition reads/removes) crashed with
+                        // IllegalStateException "Reading a state that
+                        // was created after the snapshot was taken"
+                        // (Prince, 15 Dec 2026). Decode on IO, publish
+                        // on Main only.
+                        if (bmp != null) {
+                            withContext(Dispatchers.Main) {
+                                ensureActive()
+                                filmstripFrames[key] = bmp
+                            }
+                        }
                     } finally {
                         inFlightKeys.remove(key)
                     }

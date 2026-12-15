@@ -143,6 +143,7 @@ object ColorGradingProcessor {
         val t = ((dist - (1f - f)) / (2f * f)).coerceIn(0f, 1f)
         val smooth = t * t * (3f - 2f * t)
         val m = 1f - smooth
-        return if (a.invert) 1f - m else m
+        val strength = a.strength.coerceIn(0f, 1f)
+        return (if (a.invert) 1f - m else m) * strength
     }
 }

@@ -40,7 +40,7 @@ import com.apexstudio.app.domain.model.AdjustmentLayerClip
 import kotlin.math.roundToLong
 
 /** Height of one adjustment-lane sub-row. */
-internal const val ADJUSTMENT_LANE_ROW_HEIGHT_DP = 24
+internal const val ADJUSTMENT_LANE_ROW_HEIGHT_DP = 32
 
 /**
  * Row compaction for the adjustment lane: layers are assigned rows greedily

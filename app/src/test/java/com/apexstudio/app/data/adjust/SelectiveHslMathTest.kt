@@ -32,7 +32,9 @@ class SelectiveHslMathTest {
             SelectiveHslAdjustments(red = HslBandAdjustment(saturation = -1f)),
             output
         )
-        assertArrayEquals(floatArrayOf(0.5f, 0.5f, 0.5f), output, 0.0001f)
+        // Halka clamp (Prince, 15 Dec 2026): saturation -1 ab -0.6
+        // par rukta hai, rang ulta heavy nahi hota.
+        assertArrayEquals(floatArrayOf(0.7f, 0.3f, 0.3f), output, 0.0001f)
 
         SelectiveHslMath.apply(
             1f, 0f, 0f,

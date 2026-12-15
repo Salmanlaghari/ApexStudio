@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import com.apexstudio.app.domain.color.AutoAdjust
 import com.apexstudio.app.domain.color.FrameColourStats
 import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.GpuFilterConfig
+import com.apexstudio.app.domain.model.HslAreaMask
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoAdjustments
 import com.apexstudio.app.domain.model.toVideoAdjustments
@@ -33,8 +35,16 @@ const val COLOUR_TAB_ADJUST = 2
 const val COLOUR_TAB_VIDEO_QUALITY = 3
 
 fun EditorViewModel.openColourPanel(tab: Int) {
+    // Live One-Tap preview: panel khula ho to preview
+    // activeGpuFilterConfig dikhata hai, is liye khulte hi target
+    // VIDEO clip ka config sync karo (stale look na dikhe).
+    val targetConfig = resolveGpuFilterTargetClip(
+        _state.value.project?.clips.orEmpty(),
+        _state.value.selectedClipId
+    )?.gpuFilterConfig
     _state.update {
         it.copy(
+            activeGpuFilterConfig = targetConfig ?: GpuFilterConfig(),
             adjustmentsPanelOpen = true,
             adjustmentsCompareMode = false,
             lutCompareMode = false,
@@ -48,8 +58,13 @@ fun EditorViewModel.openColourPanel(tab: Int) {
 
 /** HSL Area apna button (Prince, 14 Dec 2026): seedha area controls par kholo. */
 fun EditorViewModel.openHslAreaPanel() {
+    val targetConfig = resolveGpuFilterTargetClip(
+        _state.value.project?.clips.orEmpty(),
+        _state.value.selectedClipId
+    )?.gpuFilterConfig
     _state.update {
         it.copy(
+            activeGpuFilterConfig = targetConfig ?: GpuFilterConfig(),
             adjustmentsPanelOpen = true,
             adjustmentsCompareMode = false,
             lutCompareMode = false,
@@ -121,6 +136,31 @@ fun EditorViewModel.updateColourAdjustments(
     }
     persistProject()
 }
+
+/** HSL area drag on the video: live state only, no disk save per
+ * drag event (Kilo #492). Area hamesha project/adjustment-layer
+ * grade par likha jata hai — overlay clip ke paas hslArea carrier
+ * nahi, wahan drag chup-chaap gir jata tha. Drag end par
+ * [commitHslAreaDrag] ek hi save karta hai. */
+fun EditorViewModel.updateHslAreaLive(area: HslAreaMask) {
+    _state.update { state ->
+        val updated = state.adjustments.copy(hslArea = area.sanitized())
+        val project = state.project ?: return@update state.copy(adjustments = updated)
+        val targetId = state.gradeTargetLayerId
+        val updatedProject = if (targetId != null && project.adjustmentLayers.any { it.id == targetId }) {
+            project.copy(
+                adjustmentLayers = project.adjustmentLayers.map { layer ->
+                    if (layer.id == targetId) layer.copy(adjustments = updated) else layer
+                }
+            )
+        } else {
+            project.copy(videoAdjustments = updated)
+        }
+        state.copy(adjustments = updated, project = updatedProject)
+    }
+}
+
+fun EditorViewModel.commitHslAreaDrag() = flushProject()
 
 enum class ColourAutoMode { AUTO_ADJUST, AUTO_ENHANCE, COLOUR_MATCH }
 

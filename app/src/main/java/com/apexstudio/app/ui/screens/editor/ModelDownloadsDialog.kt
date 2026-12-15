@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.apexstudio.app.ai.models.OnDemandModelPacks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -105,7 +106,24 @@ fun ModelDownloadsDialog(onDismiss: () -> Unit) {
                                     progress[pack.id] = OnDemandModelPacks.Progress(0, pack.totalBytes)
                                     jobs[pack.id] = scope.launch {
                                         try {
-                                            manager.install(pack.id) { progress[pack.id] = it }
+                                            // Progress callbacks arrive on the IO
+                                            // thread; snapshot map writes stay
+                                            // on Main (same crash class as the
+                                            // filmstrip map, 15 Dec 2026).
+                                            // Throttle: har 64KB chunk par Main
+                                            // launch nahi — sirf percent badle
+                                            // ya download pura ho (Kilo #492).
+                                            val lastPercent = java.util.concurrent.atomic.AtomicInteger(-1)
+                                            manager.install(pack.id) { update ->
+                                                val percent = if (update.totalBytes > 0L) {
+                                                    (update.completedBytes * 100L / update.totalBytes).toInt()
+                                                } else 100
+                                                if (percent != lastPercent.getAndSet(percent)) {
+                                                    scope.launch(Dispatchers.Main) {
+                                                        progress[pack.id] = update
+                                                    }
+                                                }
+                                            }
                                             installed[pack.id] = true
                                         } catch (cancelled: CancellationException) {
                                             throw cancelled

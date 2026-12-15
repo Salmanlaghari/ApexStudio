@@ -180,27 +180,28 @@ internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
  * chrome, tight spacing — reclaimed height goes to the preview via
- * compactTimelineHeight. Old -> new: overlay row 40 -> 36 (filmstrip
- * 32 -> 28), text/sticker/FX rows 28 -> 24, audio row 36 -> 32 (item
- * 30 -> 26), inter-lane gap 10 -> 4. Main track stays 52 (prominent).
+ * compactTimelineHeight. Current values: main lane 76, overlay row
+ * 48 (filmstrip/clip 40), text/sticker/FX rows 36, audio row 46
+ * (item 40), inter-lane gap 4. Layer heights full rakhi hain
+ * (Prince, 15 Dec 2026: layers aadhi dikh rahi theen).
  */
 internal const val TIMELINE_LANE_GAP_DP = 4
 /** Slim "+ Add audio/text/overlay" row height (reference layout). */
 internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
-/** One row per overlay trackIndex, 36dp tall (4dp pad + 28dp filmstrip + 4dp pad). */
-internal const val OVERLAY_LAYER_HEIGHT_DP = 44
-internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 36
-internal const val OVERLAY_CLIP_HEIGHT_DP = 36
+/** One row per overlay trackIndex, 48dp tall (4dp pad + 40dp filmstrip + 4dp pad). */
+internal const val OVERLAY_LAYER_HEIGHT_DP = 48
+internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 40
+internal const val OVERLAY_CLIP_HEIGHT_DP = 40
 /** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */
 internal const val TIMELINE_ADD_TILE_WIDTH_DP = 40
 /** Gap between an add tile and the nearest main-track clip edge. */
 internal const val TIMELINE_ADD_TILE_GAP_DP = 6
 internal const val AUDIO_LANE_ROW_HEIGHT_DP = 46
 internal const val AUDIO_TRACK_ITEM_HEIGHT_DP = 40
-/** Slim text/sticker/FX lane row heights (round-2 redesign). */
-internal const val TEXT_LANE_ROW_HEIGHT_DP = 30
-internal const val STICKER_LANE_ROW_HEIGHT_DP = 30
-internal const val FX_LANE_HEIGHT_DP = 30
+/** Full-height text/sticker/FX lane rows (Prince, 15 Dec 2026). */
+internal const val TEXT_LANE_ROW_HEIGHT_DP = 36
+internal const val STICKER_LANE_ROW_HEIGHT_DP = 36
+internal const val FX_LANE_HEIGHT_DP = 36
 private const val SOURCE_WAVEFORM_SPACING_DP = 10
 private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 6 // 6 (was 10): preview-space rebalance, Prince 10 Dec 2026
 private const val SOURCE_WAVEFORM_HEIGHT_DP = 36
@@ -682,7 +683,10 @@ fun VideoTimeline(
         mapProjectTextLayers(clips, textOverlays, layerContentIndex.textOwnerByOverlayId)
     }
     val textLaneRows = remember(logicalTextLayers) {
-        timelineLaneRowIndices(logicalTextLayers.map { TimelineLaneSpan(it.startMs, it.endMs) })
+        timelineLaneRowIndices(
+            logicalTextLayers.map { TimelineLaneSpan(it.startMs, it.endMs) },
+            stackOrder = true
+        )
     }
     val timelineStickerLayers = remember(clips, stickers) {
         ProjectStickerTimeline.segments(clips, stickers)
@@ -4270,14 +4274,14 @@ private fun TimelineTextLane(
                     .offset(y = with(androidx.compose.ui.platform.LocalDensity.current) { bodyDragOffsetYPx.toDp() })
                     .width(ovWidthDp)
                     // Leave clearance for the rotated mask diamond at the row edge.
-                    .height(if (textOverlay.mask != null) 24.dp else 22.dp)
+                    .height(TEXT_LANE_ROW_HEIGHT_DP.dp)
                     .testTag("timeline-keyframe-layer-text-${textOverlay.id}")
             ) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
+                        .align(Alignment.CenterStart)
                         .width(ovWidthDp)
-                        .height(22.dp)
+                        .height(32.dp)
                         .clip(RoundedCornerShape(7.dp))
                         .background(Brush.horizontalGradient(listOf(TIMELINE_TEXT_CLIP_COLOR, Color(0xFFD97A2B))))
                         .border(
@@ -5712,9 +5716,9 @@ private fun TimelineStickerLane(
             ) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
+                        .align(Alignment.CenterStart)
                         .width(segWidthDp)
-                        .height(22.dp)
+                        .height(32.dp)
                         .clip(RoundedCornerShape(7.dp))
                         .background(
                             Brush.horizontalGradient(

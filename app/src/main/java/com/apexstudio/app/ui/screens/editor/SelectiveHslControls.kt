@@ -45,7 +45,7 @@ internal fun SelectiveHslControls(
     adjustments: SelectiveHslAdjustments,
     onUpdate: ((SelectiveHslAdjustments) -> SelectiveHslAdjustments) -> Unit
 ) {
-    var selectedRange by remember { mutableStateOf(HslColorRange.RED) }
+    var selectedRange by remember { mutableStateOf(HslColorRange.ALL) }
     val selectedAdjustment = adjustments.forRange(selectedRange)
 
     Column(
@@ -64,7 +64,7 @@ internal fun SelectiveHslControls(
             Column {
                 Text("Selective HSL", color = ApexPalette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Adjust one colour range at a time",
+                    "All sab rangon par, rang wale uske upar add hote hain",
                     color = ApexPalette.TextSecondary,
                     fontSize = 10.sp
                 )
@@ -130,31 +130,31 @@ internal fun SelectiveHslControls(
         HslSliderRow(
             id = "hue",
             title = "Hue Shift",
-            value = selectedAdjustment.hueShift.coerceIn(-90f, 90f),
-            range = -90f..90f,
-            formatted = "%+.0f°".format(selectedAdjustment.hueShift.coerceIn(-90f, 90f)),
+            value = selectedAdjustment.hueShift.coerceIn(-180f, 180f),
+            range = -180f..180f,
+            formatted = "%+.0f°".format(selectedAdjustment.hueShift.coerceIn(-180f, 180f)),
             onValueChange = { value ->
-                onUpdate { current -> current.updateRange(selectedRange) { it.copy(hueShift = value.coerceIn(-90f, 90f)) } }
+                onUpdate { current -> current.updateRange(selectedRange) { it.copy(hueShift = value.coerceIn(-180f, 180f)) } }
             }
         )
         HslSliderRow(
             id = "saturation",
             title = "Saturation",
-            value = selectedAdjustment.saturation.coerceIn(-0.6f, 0.6f),
-            range = -0.6f..0.6f,
-            formatted = "%+.0f%%".format(selectedAdjustment.saturation.coerceIn(-0.6f, 0.6f) * 100f),
+            value = selectedAdjustment.saturation.coerceIn(-1f, 1f),
+            range = -1f..1f,
+            formatted = "%+.0f%%".format(selectedAdjustment.saturation.coerceIn(-1f, 1f) * 100f),
             onValueChange = { value ->
-                onUpdate { current -> current.updateRange(selectedRange) { it.copy(saturation = value.coerceIn(-0.6f, 0.6f)) } }
+                onUpdate { current -> current.updateRange(selectedRange) { it.copy(saturation = value.coerceIn(-1f, 1f)) } }
             }
         )
         HslSliderRow(
             id = "lightness",
             title = "Lightness",
-            value = selectedAdjustment.lightness.coerceIn(-0.6f, 0.6f),
-            range = -0.6f..0.6f,
-            formatted = "%+.0f%%".format(selectedAdjustment.lightness.coerceIn(-0.6f, 0.6f) * 100f),
+            value = selectedAdjustment.lightness.coerceIn(-1f, 1f),
+            range = -1f..1f,
+            formatted = "%+.0f%%".format(selectedAdjustment.lightness.coerceIn(-1f, 1f) * 100f),
             onValueChange = { value ->
-                onUpdate { current -> current.updateRange(selectedRange) { it.copy(lightness = value.coerceIn(-0.6f, 0.6f)) } }
+                onUpdate { current -> current.updateRange(selectedRange) { it.copy(lightness = value.coerceIn(-1f, 1f)) } }
             }
         )
     }
@@ -163,6 +163,7 @@ internal fun SelectiveHslControls(
 @Composable
 private fun ColorRangeSwatch(range: HslColorRange, selected: Boolean) {
     val color = when (range) {
+        HslColorRange.ALL -> Color(0xFFFFFFFF)
         HslColorRange.RED -> Color(0xFFFF5267)
         HslColorRange.YELLOW -> Color(0xFFF4D34E)
         HslColorRange.GREEN -> Color(0xFF54D68A)

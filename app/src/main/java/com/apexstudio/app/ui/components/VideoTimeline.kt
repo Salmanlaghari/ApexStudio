@@ -784,6 +784,7 @@ fun VideoTimeline(
     val leadingPadDp = with(density) { leadingPadPx.toDp() }
     val latestPlayheadMs = rememberUpdatedState(safePlayheadMs)
     val latestMsToPx = rememberUpdatedState(msToPx)
+    val latestMsToDp = rememberUpdatedState(msToDp)
     val latestLeadingPadPx = rememberUpdatedState(leadingPadPx)
     val latestSafeDurationMs = rememberUpdatedState(safeDurationMs)
     val latestViewportWidthPx = rememberUpdatedState(timelineViewportWidthPx)
@@ -854,29 +855,37 @@ fun VideoTimeline(
     // a 10Hz scroll would let the playhead wobble around centre at
     // high zoom. Instant scrollTo (no animation): animateScrollTo on
     // every update caused visible stutter during playback.
-    LaunchedEffect(isPlaying, playerPositionFlow) {
-        if (!isPlaying) return@LaunchedEffect
+    // Scrub ke dauran effect band (Kilo): loop frame par nahi ghumta,
+    // scrub khatam hote hi dobara start.
+    LaunchedEffect(isPlaying, playerPositionFlow, scrubGestureActive, safeDurationMs, playheadCentric) {
+        if (!isPlaying || scrubGestureActive) return@LaunchedEffect
         val flow = playerPositionFlow ?: return@LaunchedEffect
-        flow.collect { posMs ->
-            // SC-7: a user scrub in progress wins over playback
-            // scrolling — the lane/ruler observer is seeking the
-            // player to the scrubbed time instead.
-            if (scrubGestureActive) return@collect
-            val viewportWidth = scrollState.viewportSize
-            if (viewportWidth <= 0) return@collect
-            if (playheadCentric) {
-                val target = scrollPxForPlayhead(
-                    posMs.coerceIn(0L, safeDurationMs), msToPx, viewportWidth, leadingPadPx
-                ).roundToInt().coerceAtMost(scrollState.maxValue)
-                scrollState.scrollTo(target)
-                driverScrollPx = target
-            } else {
-                val playheadPx = with(density) {
-                    (posMs.coerceIn(0L, safeDurationMs) * msToDp).dp.toPx()
-                }.roundToInt()
-                scrollState.scrollTo(
+        // Frame-driven smoothing (15 Dec 2026): position flow ~30Hz
+        // hai, screen 60/120Hz — har frame target ki taraf lerp se
+        // tracks CapCut ki tarah smooth behte hain, step nahi.
+        var lastFrameMs = -1L
+        while (true) {
+            val next = withFrameMillis { frameMs ->
+                val dtMs = if (lastFrameMs < 0L) 16L else frameMs - lastFrameMs
+                lastFrameMs = frameMs
+                val viewportWidth = scrollState.viewportSize
+                if (viewportWidth <= 0) return@withFrameMillis null
+                val posMs = flow.value
+                val target = if (playheadCentric) {
+                    scrollPxForPlayhead(
+                        posMs.coerceIn(0L, safeDurationMs), latestMsToPx.value, viewportWidth, latestLeadingPadPx.value
+                    ).roundToInt().coerceAtMost(scrollState.maxValue)
+                } else {
+                    val playheadPx = with(density) {
+                        (posMs.coerceIn(0L, safeDurationMs) * latestMsToDp.value).dp.toPx()
+                    }.roundToInt()
                     centeredTimelineScrollTarget(playheadPx, viewportWidth, scrollState.maxValue)
-                )
+                }
+                TimelineSmoothScrollMath.smoothedScroll(scrollState.value, target, dtMs)
+            }
+            if (next != null) {
+                if (next != scrollState.value) scrollState.scrollTo(next)
+                if (playheadCentric) driverScrollPx = next
             }
         }
     }

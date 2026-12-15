@@ -68,13 +68,18 @@ class TransitionGlEffect(
                 glProgram.use()
                 glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
 
-                val elapsedUs = (presentationTimeUs - startUs).coerceAtLeast(0L)
-                val progress = if (durationUs > 0) {
-                    (elapsedUs.toFloat() / durationUs.toFloat()).coerceIn(0f, 1f)
-                } else {
-                    1f
-                }
+                // Outside the transition window the frame passes
+                // through untouched. Clamping progress at 1 forever
+                // exported black after the window (dissolve/fade
+                // shaders are black at p=1) — Prince, 15 Dec 2026.
+                val active = TransitionWindowMath.isActive(
+                    presentationTimeUs, startUs, durationUs
+                )
+                val progress = TransitionWindowMath.progress(
+                    presentationTimeUs, startUs, durationUs
+                )
                 glProgram.setFloatUniform("uProgress", progress)
+                glProgram.setFloatUniform("uEnabled", if (active) 1f else 0f)
                 val typeCode = when (transitionType) {
                     TransitionEngine.Companion.TransitionType.CROSS_DISSOLVE -> 0
                     TransitionEngine.Companion.TransitionType.WIPE,
@@ -135,10 +140,15 @@ class TransitionGlEffect(
                 uniform sampler2D uTexSampler;
                 uniform float uProgress;
                 uniform float uType;
+                uniform float uEnabled;
 
                 void main() {
                     vec2 uv = vTextureCoord;
                     vec4 col = texture2D(uTexSampler, uv);
+                    if (uEnabled < 0.5) {
+                        gl_FragColor = col;
+                        return;
+                    }
                     float p = uProgress;
 
                     if (uType < 0.5) {

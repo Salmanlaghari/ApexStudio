@@ -534,6 +534,14 @@ fun EditorViewModel.setTextOverlayLetterSpacing(clipId: String, overlayId: Strin
 fun EditorViewModel.setTextOverlayLineHeight(clipId: String, overlayId: String, scale: Float) =
     updateTextOverlay(clipId, overlayId) { it.copy(lineHeightScale = scale.coerceIn(0.7f, 2f)) }
 
+fun EditorViewModel.setTextOverlayCurve(clipId: String, overlayId: String, amount: Float) =
+    updateTextOverlay(clipId, overlayId) { it.copy(curveAmount = amount.coerceIn(-1f, 1f)) }
+
+fun EditorViewModel.setTextOverlayCase(clipId: String, overlayId: String, textCase: String) =
+    updateTextOverlay(clipId, overlayId) {
+        it.copy(textCase = textCase.uppercase(java.util.Locale.ROOT))
+    }
+
 
 fun EditorViewModel.setTextOverlayGradient(clipId: String, overlayId: String, gradient: Pair<Long, Long>?) =
     updateTextOverlay(clipId, overlayId) {

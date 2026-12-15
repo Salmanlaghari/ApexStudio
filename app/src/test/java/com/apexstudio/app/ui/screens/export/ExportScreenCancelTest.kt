@@ -96,7 +96,7 @@ class ExportScreenCancelTest {
         }
     }
 
-    @Test fun embeddedWholeProjectScopeHidesUnsupportedFpsAndNormalizesSavedRate() {
+    @Test fun embeddedWholeProjectScopeOffers90And120Fps() {
         val vm = EditorViewModel()
         val clip = com.apexstudio.app.domain.model.MediaClip("v", "Video", "file:///v.mp4", 5000L, trimEndMs = 5000L)
         vm._state.value = vm.state.value.copy(
@@ -112,9 +112,11 @@ class ExportScreenCancelTest {
         }
 
         compose.onNodeWithText("Whole project", substring = false).performClick()
-        compose.runOnIdle { assertEquals(60, vm.export.value.settings.frameRate) }
-        compose.onNodeWithText("90", substring = false).assertDoesNotExist()
-        compose.onNodeWithText("120", substring = false).assertDoesNotExist()
+        // Whole-project par bhi 90/120fps (Prince, 15 Dec 2026):
+        // saved 120 normalize hokar 60 nahi hota.
+        compose.runOnIdle { assertEquals(120, vm.export.value.settings.frameRate) }
+        compose.onNodeWithText("90", substring = false).assertExists()
+        compose.onNodeWithText("120", substring = false).assertExists()
     }
 
 }

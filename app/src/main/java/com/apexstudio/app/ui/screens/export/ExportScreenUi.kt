@@ -195,12 +195,17 @@ internal fun exportFrameRateDisclosure(
             "The HDR-style look is standard video, not HDR10."
     frameRate == 60 ->
         "60 fps output is verified after encoding. No motion interpolation is used."
+    frameRate > 60 ->
+        "$frameRate fps output target hai — source se zyada par frames repeat honge, motion interpolation nahi."
     else ->
         "The selected fps is an output target. No motion interpolation is used."
 }
 
+// Whole-project export par bhi 90/120fps (Prince, 15 Dec 2026:
+// Colours HD 4K 60/120fps settings). Encoder target hai; source
+// se zyada fps par frames repeat hote hain, interpolation nahi.
 internal fun exportFrameRateOptionsForScope(wholeProject: Boolean): List<Int> =
-    if (wholeProject) listOf(24, 30, 60) else listOf(24, 30, 60, 90, 120)
+    listOf(24, 30, 60, 90, 120)
 
 internal fun exportFrameRateForScope(frameRate: Int, wholeProject: Boolean): Int =
     frameRate.takeIf { it in exportFrameRateOptionsForScope(wholeProject) } ?: 60

@@ -398,6 +398,20 @@ fun VideoPreviewArea(
             runCatching { player.seekTo(player.currentPosition.coerceAtLeast(0L)) }
         }
     }
+    // HSL/Adjust sliders bhi live uniforms hain; paused preview par
+    // naya frame khud nahi aata tha, is liye circle fit karke
+    // saturation 100% par bhi rang badla nazar nahi aata tha
+    // (Prince, 15 Dec 2026). Beauty wala hi debounce seek redraw.
+    LaunchedEffect(adjustments, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
+        val player = exoPlayer ?: return@LaunchedEffect
+        if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
+        kotlinx.coroutines.delay(120L)
+        if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
+            player.playbackState == androidx.media3.common.Player.STATE_BUFFERING
+        ) {
+            runCatching { player.seekTo(player.currentPosition.coerceAtLeast(0L)) }
+        }
+    }
     var photoAspectRatio by remember(photoClip?.id) { mutableStateOf<Float?>(null) }
     val mediaAspectRatio = when {
         photoClip != null -> photoAspectRatio

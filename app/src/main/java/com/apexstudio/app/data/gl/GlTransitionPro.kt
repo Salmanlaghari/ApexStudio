@@ -214,12 +214,20 @@ class GlTransitionAdapterEffect(
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
                 glProgram.use()
+                // Outside the window uTo is the frame itself, so
+                // the shader returns the untouched picture at both
+                // p=0 and p=1. Feeding black forever after the
+                // window exported a black video (15 Dec 2026).
+                val active = TransitionWindowMath.isActive(
+                    presentationTimeUs, startUs, durationUs
+                )
                 glProgram.setSamplerTexIdUniform("uFrom", inputTexId, 0)
-                glProgram.setSamplerTexIdUniform("uTo", blackTexId, 1)
-                val elapsedUs = (presentationTimeUs - startUs).coerceAtLeast(0L)
-                val progress = if (durationUs > 0) {
-                    (elapsedUs.toFloat() / durationUs.toFloat()).coerceIn(0f, 1f)
-                } else 1f
+                glProgram.setSamplerTexIdUniform(
+                    "uTo", if (active) blackTexId else inputTexId, 1
+                )
+                val progress = TransitionWindowMath.progress(
+                    presentationTimeUs, startUs, durationUs
+                )
                 glProgram.setFloatsUniformIfPresent("uProgress", floatArrayOf(progress))
                 glProgram.setFloatsUniformIfPresent("uRatio", floatArrayOf(aspectRatio))
                 TransitionGlSupport.bindManifestParameters(

@@ -38,6 +38,9 @@ object CleanHdRecipes {
     const val CRISP = "clean-hd-crisp"
     const val SOFT = "clean-hd-soft"
     const val SHORTS = "clean-hd-shorts"
+    const val CLEAN_SHADOWS = "clean-hd-clean-shadows"
+    const val FOUR_K_COLOURS = "clean-hd-4k-colours"
+    const val VIVID_COLOURS = "clean-hd-vivid-colours"
 
     val recipes: List<CleanHdRecipe> = listOf(
         CleanHdRecipe(
@@ -60,6 +63,21 @@ object CleanHdRecipes {
             "Extra colour and contrast tuned for vertical social video.",
             effectId = SHORTS
         ),
+        CleanHdRecipe(
+            CLEAN_SHADOWS, "Clean HD · Clean Shadows",
+            "Saaf shadows: halki lift, saaf blacks, rang saaf.",
+            effectId = CLEAN_SHADOWS
+        ),
+        CleanHdRecipe(
+            FOUR_K_COLOURS, "Clean HD · 4K Colours",
+            "4K export ke liye tez saaf rang aur crisp contrast.",
+            effectId = FOUR_K_COLOURS
+        ),
+        CleanHdRecipe(
+            VIVID_COLOURS, "Clean HD · Vivid Colours",
+            "Bharpoor rang — sky, kapre aur skin pop karein.",
+            effectId = VIVID_COLOURS
+        ),
     )
 
     fun byId(id: String): CleanHdRecipe? = recipes.firstOrNull { it.id == id }
@@ -70,6 +88,11 @@ object CleanHdRecipes {
         effect(CRISP, "Clean HD · Crisp", contrast = 1.15f, saturation = 1.10f, brightness = 1f),
         effect(SOFT, "Clean HD · Soft Glow", contrast = 0.93f, saturation = 1.04f, brightness = 7f, warm = 4f),
         effect(SHORTS, "Clean HD · Shorts 9:16", contrast = 1.13f, saturation = 1.20f, brightness = 3f),
+        // Clean Shadows: contrast halka kam + brightness lift se
+        // shadows khulte hain, saturation halki taake rang saaf rahen.
+        effect(CLEAN_SHADOWS, "Clean HD · Clean Shadows", contrast = 0.96f, saturation = 1.08f, brightness = 10f),
+        effect(FOUR_K_COLOURS, "Clean HD · 4K Colours", contrast = 1.18f, saturation = 1.22f, brightness = 2f),
+        effect(VIVID_COLOURS, "Clean HD · Vivid Colours", contrast = 1.12f, saturation = 1.38f, brightness = 2f, warm = 2f),
     )
 
     private fun effect(

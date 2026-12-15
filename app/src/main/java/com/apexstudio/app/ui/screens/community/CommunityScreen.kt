@@ -104,7 +104,13 @@ import java.util.UUID
  * users, no fake counts.
  */
 @Composable
-fun CommunityScreen(onBack: () -> Unit, onUseDownloaded: (String) -> Unit = {}) {
+fun CommunityScreen(
+    onBack: () -> Unit,
+    onUseDownloaded: (String) -> Unit = {},
+    // Presets se "Sign in" dabane par seedha sign-in card khule
+    // (Prince, 15 Dec 2026: sign-in feature wapas visible karo).
+    autoShowSignIn: Boolean = false
+) {
     // Prince, 11 Dec 2026: "sab ke sab items dikhao, lekin use karne
     // ke liye sign in hona zaroori hai" — Browse opens directly for
     // everyone (view-only); the sign-in card appears only when a
@@ -114,7 +120,9 @@ fun CommunityScreen(onBack: () -> Unit, onUseDownloaded: (String) -> Unit = {}) 
     val auth = remember { com.apexstudio.app.data.auth.AuthRepository() }
     val account by auth.accountFlow().collectAsState(initial = auth.currentUser())
     val signedIn = account?.takeIf { it.isSignedIn }
-    var showSignIn by remember { mutableStateOf(false) }
+    var showSignIn by remember(autoShowSignIn) {
+        mutableStateOf(autoShowSignIn && auth.currentUser()?.isSignedIn != true)
+    }
     var justSignedIn by remember { mutableStateOf(false) }
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     // Content stays composed underneath the sign-in/social overlay:

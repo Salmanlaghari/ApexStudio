@@ -787,7 +787,13 @@ data class TextOverlay(
     // Line-height multiplier over the renderer's 1.12 line height
     // for multi-line titles. Default reproduces legacy rendering;
     // older project JSONs deserialise as 1f.
-    val lineHeightScale: Float = 1f
+    val lineHeightScale: Float = 1f,
+    // Premium text (15 Dec 2026): curve/arch amount -1..1 (0 = flat,
+    // positive arches centre up) and case transform NONE/UPPER/
+    // LOWER/TITLE. Defaults reproduce legacy rendering; old JSONs
+    // deserialise flat/as-typed.
+    val curveAmount: Float = 0f,
+    val textCase: String = "NONE"
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs
@@ -2031,6 +2037,11 @@ enum class ExportQuality(val label: String) {
 
 /** Selective hue ranges used by the editor's HSL colour controls. */
 enum class HslColorRange(val displayName: String, val centerDegrees: Float, val shaderUniformName: String) {
+    // Sab rang: har pixel par weight 1 (centerDegrees -1 = sentinel).
+    // Circle fit karke saturation badhane par rang lazmi badle —
+    // pehle default RED band cyan/skin par kuch nahi karta tha
+    // (Prince, 15 Dec 2026).
+    ALL("All", -1f, "uHslAll"),
     RED("Red", 0f, "uHslRed"),
     YELLOW("Yellow", 60f, "uHslYellow"),
     GREEN("Green", 120f, "uHslGreen"),
@@ -2090,6 +2101,7 @@ data class HslAreaMask(
 /** Per-colour HSL offsets; all values default to a neutral, legacy-safe grade. */
 @Serializable
 data class SelectiveHslAdjustments(
+    val all: HslBandAdjustment = HslBandAdjustment(),
     val red: HslBandAdjustment = HslBandAdjustment(),
     val yellow: HslBandAdjustment = HslBandAdjustment(),
     val green: HslBandAdjustment = HslBandAdjustment(),
@@ -2098,10 +2110,11 @@ data class SelectiveHslAdjustments(
     val magenta: HslBandAdjustment = HslBandAdjustment()
 ) {
     val isDefault: Boolean
-        get() = red.isDefault && yellow.isDefault && green.isDefault &&
+        get() = all.isDefault && red.isDefault && yellow.isDefault && green.isDefault &&
             cyan.isDefault && blue.isDefault && magenta.isDefault
 
     fun forRange(range: HslColorRange): HslBandAdjustment = when (range) {
+        HslColorRange.ALL -> all
         HslColorRange.RED -> red
         HslColorRange.YELLOW -> yellow
         HslColorRange.GREEN -> green
@@ -2112,6 +2125,7 @@ data class SelectiveHslAdjustments(
 
     fun updateRange(range: HslColorRange, transform: (HslBandAdjustment) -> HslBandAdjustment): SelectiveHslAdjustments =
         when (range) {
+            HslColorRange.ALL -> copy(all = transform(all))
             HslColorRange.RED -> copy(red = transform(red))
             HslColorRange.YELLOW -> copy(yellow = transform(yellow))
             HslColorRange.GREEN -> copy(green = transform(green))

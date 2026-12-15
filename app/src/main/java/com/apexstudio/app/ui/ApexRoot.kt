@@ -55,6 +55,7 @@ fun ApexRoot() {
     var createRequest by remember { mutableStateOf(0) }
     var communityPresetId by remember { mutableStateOf<String?>(null) }
     var communityCreatePending by remember { mutableStateOf(false) }
+    var communityAutoSignIn by remember { mutableStateOf(false) }
 
     // System back / gesture returns to the previous screen — same
     // destination as each overlay's on-screen back button. Without
@@ -66,7 +67,7 @@ fun ApexRoot() {
             else -> null
         }
     }
-    BackHandler(enabled = overlay == null && currentTab in setOf("lenses", "library", "presets")) {
+    BackHandler(enabled = overlay == null && currentTab in setOf("lenses", "library", "presets", "community")) {
         currentTab = "home"
     }
 
@@ -206,8 +207,33 @@ fun ApexRoot() {
                                     createRequest++
                                 }
                             },
-                            onOpenCommunity = { overlay = Overlay.Community },
-                            onOpenProfile = { overlay = Overlay.Settings }
+                            onOpenCommunity = {
+                                communityAutoSignIn = false
+                                currentTab = "community"
+                            },
+                            onOpenProfile = { overlay = Overlay.Settings },
+                            onOpenCommunitySignIn = {
+                                communityAutoSignIn = true
+                                currentTab = "community"
+                            }
+                        )
+                        // Presets alag, Community alag (Prince, 15 Dec
+                        // 2026): dono bottom bar mein apni jagah.
+                        "community" -> CommunityScreen(
+                            onBack = { currentTab = "home" },
+                            autoShowSignIn = communityAutoSignIn,
+                            onUseDownloaded = { presetId ->
+                                communityPresetId = presetId
+                                communityAutoSignIn = false
+                                if (projectId != null) {
+                                    editorEntryWorkspace = "community-download"
+                                    currentTab = "edit"
+                                } else {
+                                    communityCreatePending = true
+                                    currentTab = "home"
+                                    createRequest++
+                                }
+                            }
                         )
                         "lenses" -> CameraKitDeliveryRoute(
                             onBack = { currentTab = "home" }
@@ -224,11 +250,12 @@ fun ApexRoot() {
                 BottomNavItem("export", "Export", Icons.Default.IosShare),
                 BottomNavItem("library", "Library", Icons.Default.VideoLibrary)
             )
-            currentTab == "home" || currentTab == "library" || currentTab == "presets" -> listOf(
+            currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" -> listOf(
                 BottomNavItem("home", "Home", Icons.Default.Home),
                 BottomNavItem("library", "Projects", Icons.Default.Folder),
                 BottomNavItem("create", "Create", Icons.Default.Add, centreAction = true),
                 BottomNavItem("presets", "Presets", Icons.Default.Storefront),
+                BottomNavItem("community", "Community", Icons.Default.Groups),
                 BottomNavItem("me", "Me", Icons.Default.Person)
             )
             else -> defaultNavItems(currentTab)
@@ -237,7 +264,7 @@ fun ApexRoot() {
             BottomNavBar(
                 current = if (showExportSettings) "export" else currentTab,
                 items = navItems,
-                referenceStyle = currentTab == "home" || currentTab == "library" || currentTab == "presets" || showExportSettings,
+                referenceStyle = currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" || showExportSettings,
                 lightStyle = false,
                 onSelect = { tab ->
                     when (tab) {
@@ -247,7 +274,11 @@ fun ApexRoot() {
                             createRequest++
                         }
                         "templates" -> overlay = Overlay.ShortTemplates
-                        "community" -> overlay = Overlay.Community
+                        "community" -> {
+                            showExportSettings = false
+                            communityAutoSignIn = false
+                            currentTab = "community"
+                        }
                         "me", "settings" -> overlay = Overlay.Settings
                         "export" -> {
                             showExportSettings = true

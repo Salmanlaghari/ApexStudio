@@ -151,8 +151,18 @@ private fun cardColors(id: String): Pair<Color, Color> = when (id) {
 fun PresetsScreen(
     onUsePreset: (String) -> Unit,
     onOpenCommunity: () -> Unit,
-    onOpenProfile: () -> Unit
+    onOpenProfile: () -> Unit,
+    onOpenCommunitySignIn: () -> Unit = {}
 ) {
+    // Community account halat card par saaf dikhe (sign-in visible).
+    // Firebase init na ho (test/preview) to card signed-out dikhe,
+    // crash kabhi nahi.
+    val signedIn = remember {
+        runCatching {
+            com.apexstudio.app.data.auth.AuthRepository().currentUser()
+                ?.takeIf { it.isSignedIn }
+        }.getOrNull()
+    }
     val context = LocalContext.current
     var userPresets by remember { mutableStateOf<List<MegaPreset>>(emptyList()) }
     LaunchedEffect(Unit) {
@@ -281,23 +291,39 @@ fun PresetsScreen(
                         .padding(16.dp)
                 ) {
                     Text(
-                        "Sign-in ki zaroorat nahi",
+                        if (signedIn != null) "Community — sign in ho" else "Community sign in",
                         color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "Saare presets phone par offline chalte hain. Community se aur presets download kar sakte ho, aur apne presets wahan share bhi.",
+                        if (signedIn != null)
+                            "${signedIn.displayName} — Community se presets download aur apne share kar sakte ho. Offline presets bhi chalte hain."
+                        else
+                            "Google se sign in karke Community presets download karo aur apne share karo. Offline presets bina sign-in bhi chalte hain.",
                         color = ApexPalette.TextSecondary, fontSize = 13.sp
                     )
                     Spacer(Modifier.height(8.dp))
-                    Text(
-                        "Community kholo",
-                        color = ApexPalette.NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(50))
-                            .clickable { onOpenCommunity() }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                            .testTag("presets-open-community")
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (signedIn == null) {
+                            Text(
+                                "Sign in with Google",
+                                color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(50))
+                                    .background(ApexPalette.NeonCyan.copy(alpha = 0.85f))
+                                    .clickable { onOpenCommunitySignIn() }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                                    .testTag("presets-community-signin")
+                            )
+                        }
+                        Text(
+                            "Community kholo",
+                            color = ApexPalette.NeonCyan, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(50))
+                                .clickable { onOpenCommunity() }
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                                .testTag("presets-open-community")
+                        )
+                    }
                 }
             }
             if (pick != null) {

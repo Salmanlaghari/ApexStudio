@@ -246,8 +246,11 @@ fun AnimatedTextOverlayView(
     val rotationZAnim = rotationDeg + anim.rotZDeg
     val cameraDistAnim = 16f * density.density
     val visibleChars = listOfNotNull(anim.charsToShow, captionFrame.visibleChars).minOrNull()
-    val displayText = visibleChars?.let { overlay.text.take(it.coerceIn(0, overlay.text.length)) }
+    val rawDisplayText = visibleChars?.let { overlay.text.take(it.coerceIn(0, overlay.text.length)) }
         ?: overlay.text
+    val displayText = com.apexstudio.app.data.text.TextPremiumMath.displayText(
+        rawDisplayText, overlay.textCase
+    )
 
     // LEFT pins the block's left edge at the anchor, RIGHT the right
     // edge; CENTER keeps the classic centred behaviour. The content
@@ -309,7 +312,10 @@ fun AnimatedTextOverlayView(
     val fontSizeSp = with(density) {
         (containerHeightPx * 0.07f * TextBoxTransformMath.clampScale(currentScale)).toSp().value
     }
-    val karaokeRange = if (displayText.contains('\n')) null
+    // Case transform offsets ko badal sakta hai; karaoke highlight
+    // sirf asal case par (preview = export).
+    val karaokeRange = if (displayText.contains('\n') ||
+        overlay.textCase.uppercase(java.util.Locale.ROOT) != "NONE") null
         else if (captionStyle != null) captionFrame.highlightRange else TextOverlayKaraoke.validRange(overlay)
 
     fun baselineShiftFor(sizeSp: Float): Float = with(density) {
@@ -318,7 +324,8 @@ fun AnimatedTextOverlayView(
     }
     fun buildKaraokeText(sizeSp: Float, baselineShift: Float, outlineOnly: Boolean = false) = buildAnnotatedString {
         append(displayText)
-        if (overlay.waveEnabled && overlay.bubbleShape == null && !displayText.contains('\n') && com.apexstudio.app.data.text.waveAppliesTo(displayText)) {
+        val curveOn = overlay.curveAmount != 0f
+        if ((overlay.waveEnabled || curveOn) && overlay.bubbleShape == null && !displayText.contains('\n') && com.apexstudio.app.data.text.waveAppliesTo(displayText)) {
             val waveSettings = com.apexstudio.app.data.text.TextWaveSettings(
                 amplitudePx = overlay.waveAmplitudePx,
                 frequency = overlay.waveFrequency,
@@ -328,15 +335,20 @@ fun AnimatedTextOverlayView(
             val fontPx = with(density) { sizeSp.sp.toPx() }.coerceAtLeast(1f)
             val waveScale = containerHeightPx / 1080f
             for (i in displayText.indices) {
-                val offsetPx = com.apexstudio.app.data.text.textWaveOffsetY(i, currentTimeMs, waveSettings) * waveScale
+                val wavePx = if (overlay.waveEnabled)
+                    com.apexstudio.app.data.text.textWaveOffsetY(i, currentTimeMs, waveSettings) * waveScale
+                else 0f
+                val curvePx = com.apexstudio.app.data.text.TextPremiumMath.curveOffsetY(
+                    i, displayText.length, overlay.curveAmount, fontPx
+                )
                 addStyle(
-                    SpanStyle(baselineShift = BaselineShift(-offsetPx / fontPx)),
+                    SpanStyle(baselineShift = BaselineShift(-(wavePx + curvePx) / fontPx)),
                     i, i + 1
                 )
             }
         }
         val staggerP = anim.staggerProgress
-        if (staggerP != null && staggerP < 1f && overlay.bubbleShape == null && !displayText.contains('\n')) {
+        if (staggerP != null && staggerP < 1f && overlay.curveAmount == 0f && overlay.bubbleShape == null && !displayText.contains('\n')) {
             val ranges = if (overlay.staggerMode.uppercase() == "CHAR") {
                 com.apexstudio.app.data.text.TextStaggerMath.charRanges(displayText)
             } else {
@@ -378,7 +390,7 @@ fun AnimatedTextOverlayView(
     val baseKaraokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, baseBounceBaselineShift, fontSizeSp,
         overlay.waveEnabled, if (overlay.waveEnabled || (anim.staggerProgress != null && anim.staggerProgress < 1f)) currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
-        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
+        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed, overlay.curveAmount) {
         buildKaraokeText(fontSizeSp, baseBounceBaselineShift)
     }
     val textFontWeight = if (overlay.captionFontWeight != null) FontWeight.Normal
@@ -417,13 +429,13 @@ fun AnimatedTextOverlayView(
     val karaokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp,
         overlay.waveEnabled, if (overlay.waveEnabled || (anim.staggerProgress != null && anim.staggerProgress < 1f)) currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
-        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
+        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed, overlay.curveAmount) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift)
     }
     val strokeKaraokeText = remember(displayText, karaokeRange, overlay.strokeColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp,
         overlay.waveEnabled, if (overlay.waveEnabled || (anim.staggerProgress != null && anim.staggerProgress < 1f)) currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
-        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed) {
+        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed, overlay.curveAmount) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift, outlineOnly = true)
     }
     // Speech/thought bubble: same TextBubble primitives the export

@@ -120,7 +120,7 @@ fun CommunityScreen(
     val auth = remember { com.apexstudio.app.data.auth.AuthRepository() }
     val account by auth.accountFlow().collectAsState(initial = auth.currentUser())
     val signedIn = account?.takeIf { it.isSignedIn }
-    var showSignIn by remember {
+    var showSignIn by remember(autoShowSignIn) {
         mutableStateOf(autoShowSignIn && auth.currentUser()?.isSignedIn != true)
     }
     var justSignedIn by remember { mutableStateOf(false) }

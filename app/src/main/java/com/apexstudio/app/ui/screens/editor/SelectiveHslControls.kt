@@ -64,7 +64,7 @@ internal fun SelectiveHslControls(
             Column {
                 Text("Selective HSL", color = ApexPalette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "All = sab rang badlenge, ya ek rang chuno",
+                    "All sab rangon par, rang wale uske upar add hote hain",
                     color = ApexPalette.TextSecondary,
                     fontSize = 10.sp
                 )

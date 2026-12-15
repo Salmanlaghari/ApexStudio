@@ -854,8 +854,10 @@ fun VideoTimeline(
     // a 10Hz scroll would let the playhead wobble around centre at
     // high zoom. Instant scrollTo (no animation): animateScrollTo on
     // every update caused visible stutter during playback.
-    LaunchedEffect(isPlaying, playerPositionFlow) {
-        if (!isPlaying) return@LaunchedEffect
+    // Scrub ke dauran effect band (Kilo): loop frame par nahi ghumta,
+    // scrub khatam hote hi dobara start.
+    LaunchedEffect(isPlaying, playerPositionFlow, scrubGestureActive) {
+        if (!isPlaying || scrubGestureActive) return@LaunchedEffect
         val flow = playerPositionFlow ?: return@LaunchedEffect
         // Frame-driven smoothing (15 Dec 2026): position flow ~30Hz
         // hai, screen 60/120Hz — har frame target ki taraf lerp se
@@ -865,14 +867,12 @@ fun VideoTimeline(
             val next = withFrameMillis { frameMs ->
                 val dtMs = if (lastFrameMs < 0L) 16L else frameMs - lastFrameMs
                 lastFrameMs = frameMs
-                // SC-7: user scrub playback scroll par jeet-ta hai.
-                if (scrubGestureActive) return@withFrameMillis null
                 val viewportWidth = scrollState.viewportSize
                 if (viewportWidth <= 0) return@withFrameMillis null
                 val posMs = flow.value
                 val target = if (playheadCentric) {
                     scrollPxForPlayhead(
-                        posMs.coerceIn(0L, safeDurationMs), msToPx, viewportWidth, leadingPadPx
+                        posMs.coerceIn(0L, safeDurationMs), latestMsToPx.value, viewportWidth, latestLeadingPadPx.value
                     ).roundToInt().coerceAtMost(scrollState.maxValue)
                 } else {
                     val playheadPx = with(density) {

@@ -501,10 +501,22 @@ private fun PolicyDialog(onDismiss: () -> Unit) {
         dismissButton = {
             val context = LocalContext.current
             TextButton(onClick = {
-                runCatching {
+                try {
                     context.startActivity(
                         Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL))
                     )
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(
+                        context,
+                        "No browser found. Policy: $PRIVACY_POLICY_URL",
+                        Toast.LENGTH_LONG
+                    ).show()
+                } catch (_: SecurityException) {
+                    Toast.makeText(
+                        context,
+                        "Could not open browser. Policy: $PRIVACY_POLICY_URL",
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }) { Text("Open online") }
         }

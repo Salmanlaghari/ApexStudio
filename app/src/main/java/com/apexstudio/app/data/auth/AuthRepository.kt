@@ -203,7 +203,22 @@ class AuthRepository(
                     if (snapshot.size() < 400) break
                 }
             }
-            user.delete().await()
+            try {
+                user.delete().await()
+            } catch (e: FirebaseAuthRecentLoginRequiredException) {
+                throw e
+            } catch (e: Exception) {
+                // Community data above is already deleted; say so
+                // plainly instead of implying nothing happened.
+                Log.w(TAG, "Auth delete failed after data deletion", e)
+                return DeleteAccountResult.Error(
+                    "Your Community uploads, likes, blocks and reports have " +
+                        "been deleted, but the account itself could not be " +
+                        "removed yet. Check your internet and tap Delete " +
+                        "account again to finish, or email " +
+                        "laghariprince2@gmail.com."
+                )
+            }
             runCatching {
                 CredentialManager.create(context)
                     .clearCredentialState(ClearCredentialStateRequest())

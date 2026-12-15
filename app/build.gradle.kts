@@ -131,6 +131,14 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables { useSupportLibrary = true }
 
+    // The app ships English resources only (res/values, no values-*
+    // locales), so strip library translations (AppCompat/Material/
+    // Media3 etc.) from the APK instead of carrying every locale.
+    // AAB language splits already limit Play download size; this also
+    // shrinks the universal APK. Revisit when the app is localized
+    // (AGP 8.8+ deprecates this in favour of localeFilters).
+    resourceConfigurations += listOf("en")
+
     buildConfigField("String", "SOURCE_COMMIT", buildString(sourceCommit))
     buildConfigField("String", "SOURCE_REF", buildString(sourceRef))
     buildConfigField("String", "BUILD_RUN", buildString(buildRun))
@@ -333,7 +341,11 @@ dependencies {
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
-  implementation(libs.androidx.compose.ui.tooling.preview)
+  // @Preview annotations are compile-time only: keep them off the
+  // release runtime classpath/DEX. debugImplementation keeps Studio
+  // previews and debug-variant Robolectric tests working.
+  compileOnly(libs.androidx.compose.ui.tooling.preview)
+  debugImplementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)

@@ -131,6 +131,14 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables { useSupportLibrary = true }
 
+    // The app ships English resources only (res/values, no values-*
+    // locales), so strip library translations (AppCompat/Material/
+    // Media3 etc.) from the APK instead of carrying every locale.
+    // AAB language splits already limit Play download size; this also
+    // shrinks the universal APK. Revisit when the app is localized
+    // (AGP 8.8+ deprecates this in favour of localeFilters).
+    resourceConfigurations += listOf("en")
+
     buildConfigField("String", "SOURCE_COMMIT", buildString(sourceCommit))
     buildConfigField("String", "SOURCE_REF", buildString(sourceRef))
     buildConfigField("String", "BUILD_RUN", buildString(buildRun))
@@ -333,6 +341,11 @@ dependencies {
   implementation(libs.androidx.compose.material3)
   implementation(libs.androidx.compose.ui)
   implementation(libs.androidx.compose.ui.graphics)
+  // NOTE: ui-tooling-preview stays implementation: AGP rejects
+  // compileOnly for Android (AAR) dependencies (verified CI
+  // 15 Dec 2026, PR #499), and release compilation needs the
+  // @Preview annotation on the classpath. R8 strips the unused
+  // preview classes from the release DEX.
   implementation(libs.androidx.compose.ui.tooling.preview)
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.datastore.preferences)

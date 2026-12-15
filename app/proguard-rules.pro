@@ -48,9 +48,22 @@
 # (Snap Camera Kit keep rules moved to :feature:camerakit/consumer-rules.pro,
 # shipped with that module.)
 
-# Media3 (bundles own rules, belt-and-braces for Transformer GlEffects)
--keep class androidx.media3.** { *; }
--dontwarn androidx.media3.**
+# Media3 / CameraX: no broad keep here. Verified 15 Dec 2026 by
+# inspecting the exact AARs in use: media3-common/datasource/
+# exoplayer/ui 1.11.1 and camera-core/camera2 1.4.1 bundle
+# proguard.txt consumer rules keeping their reflection surfaces
+# (DefaultRenderersFactory renderer constructors, RtmpDataSource,
+# PlayerView GL views, Camera2Config$DefaultProvider, Quirk
+# subclasses); media3-effect/session/transformer and
+# camera-lifecycle/view bundle none (direct-API only). A blanket
+# `-keep class androidx.media3.** { *; }` (and the CameraX
+# equivalent) pinned every class unshrunk/unobfuscated, which
+# directly lowers the R8 shrinking/obfuscation coverage Google Play
+# requires from 15 Feb 2027 for apps with >10 MB DEX (ApexStudio:
+# ~22 MB). If a release-only Media3/CameraX failure appears, restore
+# a targeted keep for the exact class in the stack trace, not the
+# whole package. Release device test still required: playback,
+# Transformer export, gesture-camera preview/capture.
 
 # Pack/sticker assets: loaded via dynamic asset paths; assets/ are never
 # shrunk, so no keep rule is needed (see note above).
@@ -62,12 +75,13 @@
 -keepclassmembers class com.apexstudio.app.data.filter.GpuFilterConfig { *; }
 -keepclassmembers class com.apexstudio.app.data.packs.PackLoader$* { *; }
 
-# CameraX (used by Camera Kit support lib)
--keep class androidx.camera.** { *; }
--dontwarn androidx.camera.**
-
-# AI auto-captions: onnxruntime-android (JNI; direct API calls, no reflection,
-# but keep the package so R8 can't strip classes the native layer needs).
+# AI auto-captions: onnxruntime-android. Broad keep RETAINED:
+# verified 15 Dec 2026 that onnxruntime-android 1.24.3 AAR bundles
+# NO consumer R8 rules, and the native-methods keep above does not
+# protect Java classes/methods native code resolves by name
+# (FindClass/GetMethodID callbacks on the OrtSession bridge).
+# classes.jar is only ~121 KB, so the coverage cost is small.
+# Narrow only with a release-build auto-captions device test.
 -keep class ai.onnxruntime.** { *; }
 -dontwarn ai.onnxruntime.**
 
@@ -89,18 +103,30 @@
     <fields>;
 }
 
-# Phase 4: Lottie (reflection on model classes)
+# Phase 4: Lottie. Broad keep RETAINED for now: verified
+# 15 Dec 2026 that lottie 6.7.1 AAR bundles NO consumer R8 rules,
+# and the failure mode (blank/frozen sticker animation) is silent.
+# Narrow only after a release-build device test shows a Lottie
+# sticker animation actually advancing under R8.
 -keep class com.airbnb.lottie.** { *; }
 -dontwarn com.airbnb.lottie.**
 
 # Phase 4: gl-transitions shader assets + Lottie animation assets
 
 # --- FFmpegKit (PR #156) ---
+# Broad keep retained deliberately: maintained-fork AAR consumer rules
+# are unverified, and other FFmpegKit forks needed a full-package keep
+# to fix release-only init failure. Export is core; revisit only after
+# verifying this fork's bundled consumer rules + a release export test.
 -keep class com.arthenica.ffmpegkit.** { *; }
 -dontwarn com.arthenica.ffmpegkit.**
 -dontwarn com.arthenica.smartexception.**
 
 # --- GStreamer & JNA (Hybrid Engine PR #2) ---
+# Broad keeps retained deliberately: gst1-java-core is a plain JAR with
+# no consumer rules and binds elements/callbacks by name; JNA's own
+# Android guidance prescribes keeping com.sun.jna.** because it
+# resolves native bindings reflectively by class/member name.
 -keep class org.freedesktop.gstreamer.** { *; }
 -dontwarn org.freedesktop.gstreamer.**
 -keep class com.sun.jna.** { *; }

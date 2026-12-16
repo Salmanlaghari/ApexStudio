@@ -60,13 +60,13 @@ class Laghari078Test {
     fun applyWithIntensityHalvesIntensityAndMovesSaturationTowardOne() {
         Laghari078.ALL.forEach { profile ->
             val original = profile.config
-            val scaled = profile.applyWithIntensity(0.5f).config
+            val scaled = profile.applyWithIntensity(0.5f)
             assertEquals(0.5f, scaled.filterIntensity, 0.001f)
             assertTrue(scaled.saturation < original.saturation)
             assertTrue(scaled.saturation > 1f)
         }
         val hdOriginal = Laghari078Hd.PROFILE.config
-        val hdScaled = Laghari078Hd.PROFILE.applyWithIntensity(0.5f).config
+        val hdScaled = Laghari078Hd.PROFILE.applyWithIntensity(0.5f)
         assertEquals(1f, hdOriginal.filterIntensity, 0.001f)
         assertEquals(0.5f, hdScaled.filterIntensity, 0.001f)
         assertEquals(1.19f, hdScaled.saturation, 0.01f)

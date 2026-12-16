@@ -323,15 +323,15 @@ class ProjectCompositionExportTest {
     }
 
     @Test
-    fun `project export accepts Viral HDR but still blocks unsupported GPU filter edits`() {
+    fun `project export accepts Viral HDR and every GPU filter edit`() {
         val viralClip = clip().copy(
             gpuFilterConfig = OneTapLooks.VIRAL_HDR.applyWithIntensity(1f)
         )
         assertNull(projectCompositionUnsupportedReason(listOf(viralClip), ExportEngine.ExportConfig()))
 
-        val unsupportedClip = clip().copy(gpuFilterConfig = GpuFilterConfig(gamma = 1.2f))
-        assertTrue(projectCompositionUnsupportedReason(listOf(unsupportedClip), ExportEngine.ExportConfig())!!
-            .contains("per-clip gamma grading that project export cannot render"))
+        // Gamma renders via GpuStylisticGlEffect now; no filter blocks export.
+        val gammaClip = clip().copy(gpuFilterConfig = GpuFilterConfig(gamma = 1.2f))
+        assertNull(projectCompositionUnsupportedReason(listOf(gammaClip), ExportEngine.ExportConfig()))
     }
 
     @Test
@@ -487,19 +487,30 @@ class ProjectCompositionExportTest {
     }
 
     @Test
-    fun `whole project export refuses per clip GPU operations its Media3 renderer cannot represent`() {
-        val unsupported = listOf(
-            GpuFilterConfig(gamma = 1.2f) to "gamma grading",
-            GpuFilterConfig(activeProfileId = "film") to "color profile",
-            GpuFilterConfig(stylisticEffect = StylisticEffectType.HALFTONE) to "stylistic effect",
-            GpuFilterConfig(filterPresetId = "missing-preset") to "unknown per-clip filter/LUT preset"
-        )
-        unsupported.forEach { (gpuConfig, expected) ->
-            val reason = projectCompositionUnsupportedReason(
-                listOf(clip().copy(gpuFilterConfig = gpuConfig)), ExportEngine.ExportConfig()
-            )!!
-            assertTrue("expected '$expected' in '$reason'", reason.contains(expected))
+    fun `whole project export renders every per clip GPU filter kind`() {
+        // Prince 16 Dec: no GPU filter may block export. Gamma, colour
+        // profiles, every stylistic kind and even an unknown LUT id
+        // (LUT stage skipped, grade still renders) are all accepted.
+        val configs = listOf(
+            GpuFilterConfig(gamma = 1.2f),
+            GpuFilterConfig(activeProfileId = "film"),
+            GpuFilterConfig(filterPresetId = "missing-preset")
+        ) + StylisticEffectType.entries.map {
+            GpuFilterConfig(stylisticEffect = it, stylisticIntensity = 0.8f)
         }
+        configs.forEach { gpuConfig ->
+            assertNull(
+                "blocked: $gpuConfig",
+                projectCompositionUnsupportedReason(
+                    listOf(clip().copy(gpuFilterConfig = gpuConfig)),
+                    ExportEngine.ExportConfig()
+                )
+            )
+        }
+        assertEquals(
+            StylisticEffectType.entries.toSet(),
+            com.apexstudio.app.data.filter.GpuStylisticGlEffect.SUPPORTED_KINDS
+        )
     }
 
     @Test

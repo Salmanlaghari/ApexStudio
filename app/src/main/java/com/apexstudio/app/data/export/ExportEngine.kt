@@ -31,7 +31,6 @@ import com.apexstudio.app.data.effect.FaceCropGlEffect
 import com.apexstudio.app.data.effect.AspectCropTransformation
 import com.apexstudio.app.data.filter.FilterPreset
 import com.apexstudio.app.data.filter.LutFilterGlEffect
-import com.apexstudio.app.data.filter.OneTapLooks
 import com.apexstudio.app.data.fx.FxGlEffect
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.gl.TransitionEngine
@@ -876,7 +875,7 @@ class ExportEngine(private val context: Context) {
                                     ))
                                 }
                             }
-                            addViralHdrEffects(context, clip.gpuFilterConfig, this)
+                            addGpuFilterEffects(context, clip.gpuFilterConfig, this, renderGenericGrade = false)
                             if (config.fxIntensity > 0f) {
                                 val fxEffect = config.fxPreset?.let {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
@@ -1503,15 +1502,10 @@ class ExportEngine(private val context: Context) {
                     com.apexstudio.app.data.template.ProjectVideoPresets.effect(config.projectVideoEffectId) != null) {
                     "Unknown project-video effect; export stopped rather than dropping the edit."
                 }
-                // Beauty is rendered by its own effect stage below, so it is
-                // stripped before the GPU-config support check.
-                val renderableGpuConfig = config.gpuFilterConfig.copy(
-                    beauty = com.apexstudio.app.domain.model.BeautySettings()
-                )
-                require(renderableGpuConfig == com.apexstudio.app.data.filter.GpuFilterConfig() ||
-                    OneTapLooks.isValidRenderConfig(renderableGpuConfig)) {
-                    "This GPU filter edit is not supported for export; export stopped rather than dropping it."
-                }
+                // Every GPU filter config the preview shows is rendered
+                // in export (addGpuFilterEffects: LUT + adjustments +
+                // stylistic/gamma shader). No filter edit blocks export
+                // (Prince, 16 Dec). Values are clamped there, not gated.
                 // Beauty: resolve face geometry for one representative frame
                 // before the effect list is built. prepare() is a suspend
                 // function called directly in this coroutine — awaited
@@ -1808,7 +1802,7 @@ class ExportEngine(private val context: Context) {
                         com.apexstudio.app.data.ar.BeautyFaceCache.get(it, inputUri)
                     }
                 )?.let { videoEffects.add(it) }
-                addViralHdrEffects(context, config.gpuFilterConfig, videoEffects)
+                addGpuFilterEffects(context, config.gpuFilterConfig, videoEffects, renderGenericGrade = true)
 
                 // 3. Dynamic Visual Effects (Glitch, RGB Split, VHS)
                 if (config.fxIntensity > 0f) {

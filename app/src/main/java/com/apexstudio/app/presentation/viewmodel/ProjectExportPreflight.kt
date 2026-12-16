@@ -1,7 +1,6 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.domain.model.ClipType
-import com.apexstudio.app.data.filter.OneTapLooks
 import com.apexstudio.app.presentation.state.EditorState
 
 /**
@@ -35,8 +34,7 @@ internal fun projectVisualScopeUnsupportedReason(state: EditorState): String? {
         return "Exporting the whole project can't include the AR filter yet. Export the selected clip instead to keep it."
     }
     val gpuFilterSupported = state.activeGpuFilterConfig.isDefault ||
-        (OneTapLooks.isValidRenderConfig(state.activeGpuFilterConfig) &&
-            project.clips.any { it.gpuFilterConfig == state.activeGpuFilterConfig })
+        project.clips.any { it.gpuFilterConfig == state.activeGpuFilterConfig }
     if (!state.cropRect.isFullFrame() || !gpuFilterSupported) {
         return "Exporting the whole project can't include this filter or crop yet. Export the selected clip instead to keep them."
     }

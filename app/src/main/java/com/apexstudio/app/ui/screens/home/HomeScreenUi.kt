@@ -648,7 +648,7 @@ private fun HomeCreateChooserDialog(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 HomeChooserRow("New video", "Pick clips and start editing", "home-create-video", onCreateVideo)
                 HomeChooserRow("Edit photo", "Crop, adjust and filters", "home-create-photo", onCreatePhoto)
-                HomeChooserRow("Import project", "Open a .apexproj or Alight Motion file", "home-create-import", onImportProject)
+                HomeChooserRow("Import project", "Open a .apexproj or .alight/.xml file", "home-create-import", onImportProject)
             }
         },
         confirmButton = {},

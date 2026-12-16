@@ -159,7 +159,7 @@ fun ShortsTemplatesScreen(
 
             item(key = "slot-templates-header") {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
-                    Text("Timing templates — Slideshow + Lakhas — apni clips lagao", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Timing templates — Slideshow + Laghari — apni clips lagao", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("Template chuno, apni clips/photos do — timing, layers aur animation khud lag jayegi.", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                 }
             }

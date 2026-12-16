@@ -87,6 +87,9 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.components.compactTimelineHeight
 import com.apexstudio.app.presentation.viewmodel.generateAutoCaptions
 import com.apexstudio.app.presentation.viewmodel.clearAutoCaptions
+import com.apexstudio.app.presentation.viewmodel.importSubtitleFile
+import com.apexstudio.app.presentation.viewmodel.subtitleExportText
+import com.apexstudio.app.presentation.viewmodel.subtitleFileError
 import com.apexstudio.app.presentation.viewmodel.resetCaptionUi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -798,6 +801,9 @@ fun TextPanelOverlay(
                     }
                 },
                 onClearCaptions = { textClip?.let { vm.clearAutoCaptions(it.id) } },
+                onImportSubtitles = { fileText -> textClip?.let { vm.importSubtitleFile(it.id, fileText) } },
+                onExportSubtitles = { format -> textClip?.let { vm.subtitleExportText(it.id, format) } },
+                onSubtitleError = { message -> vm.subtitleFileError(message) },
                 onCaptionLanguageChange = { vm.setCaptionLanguage(it) },
                 onCaptionTimingChange = { vm.setCaptionTimingMode(it) },
                 captionStyleId = textOverlays.firstOrNull { it.presetId == "caption_auto" }?.captionStyleId

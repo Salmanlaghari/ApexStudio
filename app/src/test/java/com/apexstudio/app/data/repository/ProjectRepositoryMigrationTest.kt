@@ -386,6 +386,34 @@ class ProjectRepositoryMigrationTest {
     }
 
     @Test
+    fun `corrupt primary recovers from backup instead of losing projects`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repository = ProjectRepository(context)
+        val id = "recovery-${UUID.randomUUID()}"
+        try {
+            repository.saveProject(legacyProject(id))
+            // Second save rotates the first valid blob into the backup.
+            repository.saveProject(legacyProject(id))
+            val backupKey = stringPreferencesKey("projects_json_backup")
+            val backup = context.projectDataStore.data.first()[backupKey]
+            assertTrue("backup blob written", !backup.isNullOrBlank())
+            val key = stringPreferencesKey("projects_json")
+            val before = context.projectDataStore.data.first()[key]
+            try {
+                context.projectDataStore.edit { prefs -> prefs[key] = "{corrupt-primary" }
+                val recovered = ProjectRepository(context).findById(id)
+                assertEquals(id, recovered?.id)
+            } finally {
+                context.projectDataStore.edit { prefs ->
+                    if (before == null) prefs.remove(key) else prefs[key] = before
+                }
+            }
+        } finally {
+            repository.deleteProject(id)
+        }
+    }
+
+    @Test
     fun `save still inserts into a genuinely empty project store`() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         withProjectsJson(context, null) {
@@ -400,15 +428,21 @@ class ProjectRepositoryMigrationTest {
 
     private suspend fun withProjectsJson(context: Context, raw: String?, action: suspend () -> Unit) {
         val key = stringPreferencesKey("projects_json")
-        val before = context.projectDataStore.data.first()[key]
+        val backupKey = stringPreferencesKey("projects_json_backup")
+        val prefsBefore = context.projectDataStore.data.first()
+        val before = prefsBefore[key]
+        val backupBefore = prefsBefore[backupKey]
         context.projectDataStore.edit { prefs ->
             if (raw == null) prefs.remove(key) else prefs[key] = raw
+            // Refusal semantics are tested with no recovery backup present.
+            prefs.remove(backupKey)
         }
         try {
             action()
         } finally {
             context.projectDataStore.edit { prefs ->
                 if (before == null) prefs.remove(key) else prefs[key] = before
+                if (backupBefore == null) prefs.remove(backupKey) else prefs[backupKey] = backupBefore
             }
         }
     }

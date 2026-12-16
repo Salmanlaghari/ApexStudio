@@ -47,9 +47,15 @@ class ProjectRepository(private val context: Context) {
     private val serializer = ListSerializer(Project.serializer())
     private val key = stringPreferencesKey("projects_json")
 
+    // Previous valid blob, kept so a corrupt primary write can never
+    // take every saved project with it (atomic versioned autosave).
+    private val backupKey = stringPreferencesKey("projects_json_backup")
+
     /** Stream of saved projects, empty list if nothing stored yet. */
     fun loadAll(): Flow<List<Project>> = context.projectDataStore.data.map { prefs ->
-        decode(prefs[key])
+        ProjectStoreRecovery.decodeWithFallback(prefs[key], prefs[backupKey]) { raw ->
+            runCatching { decodeStrict(raw) }.getOrNull()
+        } ?: emptyList()
     }
 
     /** Synchronous one-shot read for callers that can't suspend. */
@@ -63,7 +69,7 @@ class ProjectRepository(private val context: Context) {
     suspend fun saveProject(project: Project) {
         val normalizedProject = project.withCurrentTimelineAuthority()
         context.projectDataStore.edit { prefs ->
-            val current = decodeForMutation(prefs[key]).toMutableList()
+            val current = decodeForMutation(prefs[key], prefs[backupKey]).toMutableList()
             val idx = current.indexOfFirst { it.id == normalizedProject.id }
             if (idx >= 0) {
                 // The typed-timeline schema migrates independently from legacy
@@ -72,6 +78,7 @@ class ProjectRepository(private val context: Context) {
             } else {
                 current.add(normalizedProject.copy(timingModelVersion = Project.CURRENT_TIMING_MODEL_VERSION))
             }
+            rotateBackup(prefs)
             prefs[key] = json.encodeToString(serializer, current)
         }
     }
@@ -79,19 +86,33 @@ class ProjectRepository(private val context: Context) {
     /** Remove a project. No-op if not found. */
     suspend fun deleteProject(projectId: String) {
         context.projectDataStore.edit { prefs ->
-            val current = decodeForMutation(prefs[key]).toMutableList()
+            val current = decodeForMutation(prefs[key], prefs[backupKey]).toMutableList()
             current.removeAll { it.id == projectId }
+            rotateBackup(prefs)
             prefs[key] = json.encodeToString(serializer, current)
         }
     }
 
-    private fun decodeForMutation(raw: String?): List<Project> {
-        if (raw == null) return emptyList()
-        return try {
-            decodeStrict(raw)
-        } catch (e: Exception) {
-            throw CorruptProjectStoreException(e)
+    /**
+     * Mutation decode: primary first, backup when the primary blob is
+     * corrupt. Only when BOTH are unreadable do we refuse to overwrite
+     * (preserving whatever bytes remain for manual recovery).
+     */
+    private fun decodeForMutation(raw: String?, backupRaw: String?): List<Project> {
+        if (raw == null && backupRaw == null) return emptyList()
+        return ProjectStoreRecovery.decodeWithFallback(raw, backupRaw) { candidate ->
+            runCatching { decodeStrict(candidate) }.getOrNull()
+        } ?: throw CorruptProjectStoreException(
+            IllegalStateException("Primary and backup project data are both unreadable")
+        )
+    }
+
+    /** Keep the last valid primary as the backup before overwriting it. */
+    private fun rotateBackup(prefs: androidx.datastore.preferences.core.MutablePreferences) {
+        val next = ProjectStoreRecovery.nextBackupRaw(prefs[key], prefs[backupKey]) { candidate ->
+            runCatching { decodeStrict(candidate) }.getOrNull()
         }
+        if (next != null) prefs[backupKey] = next else prefs.remove(backupKey)
     }
 
     private fun decodeStrict(raw: String?): List<Project> {

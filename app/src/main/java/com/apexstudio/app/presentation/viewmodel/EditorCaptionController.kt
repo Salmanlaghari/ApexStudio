@@ -336,3 +336,87 @@ fun EditorViewModel.clearAutoCaptions(clipId: String) {
     pushUndo()
     updateClip(clipId) { c -> c.copy(textOverlays = c.textOverlays.filter { it.presetId != "caption_auto" }) }
 }
+
+/**
+ * Subtitle file import (SRT / WebVTT / ASS, auto-detected): cues are
+ * clip-output times, the same clock caption overlays use, so imported
+ * captions preview and export exactly like generated ones and share
+ * the caption style/clear controls. Import replaces the current
+ * caption track (undoable). Cues past the clip end are dropped and
+ * the last cue is clamped; the result message says how many landed.
+ */
+fun EditorViewModel.importSubtitleFile(clipId: String, fileText: String) {
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
+    val cues = try {
+        com.apexstudio.app.data.captions.SubtitleFile.parse(fileText)
+    } catch (e: IllegalArgumentException) {
+        _captionUi.value = CaptionUiState(
+            phase = CaptionPhase.FAILED,
+            message = "Subtitle file not imported: ${e.message?.take(90)}"
+        )
+        return
+    }
+    val clipEndMs = clip.effectiveDurationMs().coerceAtLeast(0L)
+    val style = clip.textOverlays.firstOrNull { it.presetId == "caption_auto" }
+        ?.captionStyleId?.let(CaptionStyles::find) ?: CaptionStyles.presets.first()
+    val overlays = cues.mapNotNull { cue ->
+        val start = cue.startMs.coerceIn(0L, clipEndMs)
+        val end = cue.endMs.coerceIn(0L, clipEndMs)
+        if (end <= start) return@mapNotNull null
+        style.applyTo(
+            TextOverlay.of(
+                text = cue.text, x = 0.5f, y = 0.82f, sizeScale = 0.85f,
+                colorArgb = 0xFFFFFFFFL, bgArgb = 0xB3000000L, isBold = true,
+                presetId = "caption_auto",
+            ).copy(startMs = start, endMs = end)
+        )
+    }
+    if (overlays.isEmpty()) {
+        _captionUi.value = CaptionUiState(
+            phase = CaptionPhase.FAILED,
+            message = "No subtitle cues fall inside this clip"
+        )
+        return
+    }
+    pushUndo()
+    updateClip(clipId) { c ->
+        c.copy(textOverlays = c.textOverlays.filter { it.presetId != "caption_auto" } + overlays)
+    }
+    _captionUi.value = CaptionUiState(
+        phase = CaptionPhase.DONE,
+        message = "Imported ${overlays.size} subtitle cues",
+        segmentsAdded = overlays.size
+    )
+}
+
+/**
+ * Subtitle file export of the current caption track. Karaoke word
+ * slices of one phrase collapse back into a single cue. Returns null
+ * when the clip has no captions.
+ */
+fun EditorViewModel.subtitleExportText(
+    clipId: String,
+    format: com.apexstudio.app.data.captions.SubtitleFormat
+): String? {
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return null
+    val captions = clip.textOverlays.filter { it.presetId == "caption_auto" && it.text.isNotBlank() }
+    if (captions.isEmpty()) return null
+    val cues = captions
+        .groupBy { it.karaokePhraseGroupId ?: it.id }
+        .values.map { group ->
+            com.apexstudio.app.data.captions.SubtitleCue(
+                startMs = group.minOf { it.startMs }.coerceAtLeast(0L),
+                endMs = group.maxOf { it.endMs },
+                text = group.first().text
+            )
+        }
+        .filter { it.endMs > it.startMs }
+    if (cues.isEmpty()) return null
+    return com.apexstudio.app.data.captions.SubtitleFile.write(cues, format)
+}
+
+/** Surface a subtitle file read/write failure in the captions tab. */
+fun EditorViewModel.subtitleFileError(message: String) {
+    // Preserve language/timing/request identity; only the outcome changes.
+    _captionUi.update { it.copy(phase = CaptionPhase.FAILED, message = message) }
+}

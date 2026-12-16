@@ -201,6 +201,9 @@ fun TextPanel(
     captionUiState: CaptionUiState = CaptionUiState(),
     onAutoCaptions: () -> Unit = {},
     onClearCaptions: () -> Unit = {},
+    onImportSubtitles: (String) -> Unit = {},
+    onExportSubtitles: (com.apexstudio.app.data.captions.SubtitleFormat) -> String? = { null },
+    onSubtitleError: (String) -> Unit = {},
     onCaptionLanguageChange: (String) -> Unit = {},
     onCaptionTimingChange: (com.apexstudio.app.presentation.viewmodel.CaptionTimingMode) -> Unit = {},
     captionStyleId: String = CaptionStyles.CLASSIC_ID,
@@ -603,6 +606,9 @@ fun TextPanel(
                 captionUiState = captionUiState,
                 onAutoCaptions = onAutoCaptions,
                 onClearCaptions = onClearCaptions,
+                onImportSubtitles = onImportSubtitles,
+                onExportSubtitles = onExportSubtitles,
+                onSubtitleError = onSubtitleError,
                 onLanguageChange = onCaptionLanguageChange,
                 onTimingChange = onCaptionTimingChange,
                 onCancelCaptions = onCancelCaptions,
@@ -2361,6 +2367,9 @@ fun TextPanel(
                     captionUiState = captionUiState,
                     onAutoCaptions = onAutoCaptions,
                     onClearCaptions = onClearCaptions,
+                    onImportSubtitles = onImportSubtitles,
+                    onExportSubtitles = onExportSubtitles,
+                    onSubtitleError = onSubtitleError,
                     onLanguageChange = onCaptionLanguageChange,
                     onTimingChange = onCaptionTimingChange,
                     onCancelCaptions = onCancelCaptions,
@@ -2707,6 +2716,113 @@ private fun pillOptions(): List<Pair<String, Long?>> = listOf(
 )
 
 /**
+ * Subtitle files: import SRT / WebVTT / ASS as the caption track, or
+ * export the current captions back to a file. Import replaces the
+ * caption track (undoable in the editor); times are clip times.
+ */
+@Composable
+private fun SubtitleFileSection(
+    hasCaptions: Boolean,
+    onImportSubtitles: (String) -> Unit,
+    onExportSubtitles: (com.apexstudio.app.data.captions.SubtitleFormat) -> String?,
+    onSubtitleError: (String) -> Unit = {}
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingExport by remember {
+        mutableStateOf<com.apexstudio.app.data.captions.SubtitleFormat?>(null)
+    }
+    val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val text = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    val bytes = input.readBytes()
+                    require(bytes.size <= 4_000_000) { "file too large" }
+                    bytes.toString(Charsets.UTF_8)
+                }
+            }.getOrNull()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (text != null) onImportSubtitles(text)
+                else onSubtitleError("Subtitle file could not be read (missing or over 4 MB)")
+            }
+        }
+    }
+    val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri ->
+        val format = pendingExport
+        pendingExport = null
+        if (uri == null || format == null) return@rememberLauncherForActivityResult
+        val text = onExportSubtitles(format)
+        if (text == null) {
+            onSubtitleError("No captions to export on this clip")
+            return@rememberLauncherForActivityResult
+        }
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val written = runCatching {
+                val stream = context.contentResolver.openOutputStream(uri)
+                    ?: error("no output stream")
+                stream.use { out -> out.write(text.toByteArray(Charsets.UTF_8)) }
+            }.isSuccess
+            if (!written) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onSubtitleError("Subtitle export failed: file could not be written")
+                }
+            }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "Subtitle file",
+            color = ApexThemeTokens.current.textPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            "Import an .srt, .vtt or .ass file as this clip's captions, or export the current captions. Import replaces the caption track; undo brings the old one back.",
+            color = ApexThemeTokens.current.textSecondary,
+            fontSize = 11.sp
+        )
+        OutlinedButton(
+            onClick = { importLauncher.launch(arrayOf("*/*")) },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(42.dp).testTag("subtitle-import")
+        ) {
+            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("Import subtitles (SRT / VTT / ASS)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (hasCaptions) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    com.apexstudio.app.data.captions.SubtitleFormat.SRT to "captions.srt",
+                    com.apexstudio.app.data.captions.SubtitleFormat.VTT to "captions.vtt",
+                    com.apexstudio.app.data.captions.SubtitleFormat.ASS to "captions.ass"
+                ).forEach { (format, fileName) ->
+                    OutlinedButton(
+                        onClick = {
+                            pendingExport = format
+                            exportLauncher.launch(fileName)
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f).height(42.dp)
+                            .testTag("subtitle-export-${format.name.lowercase()}")
+                    ) {
+                        Text("Export ${format.name}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
  * Multilingual phrase captions and optional English word timing.
  */
 @Composable
@@ -2714,6 +2830,9 @@ private fun AutoCaptionsTab(
     captionUiState: CaptionUiState,
     onAutoCaptions: () -> Unit,
     onClearCaptions: () -> Unit,
+    onImportSubtitles: (String) -> Unit = {},
+    onExportSubtitles: (com.apexstudio.app.data.captions.SubtitleFormat) -> String? = { null },
+    onSubtitleError: (String) -> Unit = {},
     onLanguageChange: (String) -> Unit,
     onTimingChange: (com.apexstudio.app.presentation.viewmodel.CaptionTimingMode) -> Unit,
     onCancelCaptions: () -> Unit,
@@ -3061,6 +3180,13 @@ private fun AutoCaptionsTab(
                 Text("Clear Auto Captions", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+
+        SubtitleFileSection(
+            hasCaptions = hasAutoCaptions,
+            onImportSubtitles = onImportSubtitles,
+            onExportSubtitles = onExportSubtitles,
+            onSubtitleError = onSubtitleError
+        )
 
         if (hasAutoCaptions) {
             CaptionTranslateSection(

@@ -1654,7 +1654,7 @@ private fun DownloadableFilterPackRow(
     }
 }
 
-/** Laghari Pack: Prince ke 13 filters apni alag section mein (13th = Lakha Sunlit one-tap). */
+/** Laghari Pack: Prince ke 13 filters apni alag section mein (13th = Laghari Sunlit one-tap). */
 @Composable
 private fun LaghariPackSection(
     panelManifest: FilterManifest,
@@ -1702,7 +1702,7 @@ private fun LaghariPackSection(
                 ) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.height(4.dp))
-                    Text("Lakha Sunlit", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text("Laghari Sunlit", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             item(key = "laghari-creamy-hd") {
@@ -1718,7 +1718,7 @@ private fun LaghariPackSection(
                 ) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.height(4.dp))
-                    Text("Lakha Creamy HD", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text("Laghari Creamy HD", color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
             }
             items(packPresets, key = { it.id }) { preset ->

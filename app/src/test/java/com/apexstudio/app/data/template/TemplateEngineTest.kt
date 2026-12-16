@@ -158,7 +158,7 @@ class TemplateEngineTest {
     @Test
     fun lakhasTemplateHasTwoLongZoomingSlotsAndExpectedTexts() {
         val template = TemplateEngine.templates.first { it.id == "lakhas_not_end_of_year" }
-        assertEquals("Lakhas — Not End of Year", template.name)
+        assertEquals("Laghari — Not End of Year", template.name)
         assertEquals(9f / 16f, template.aspectRatio)
         assertEquals(18000L, template.totalDurationMs)
         assertEquals(2, template.slots.size)

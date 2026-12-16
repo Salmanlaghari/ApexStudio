@@ -56,7 +56,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 internal enum class WorkspaceCategory(val label: String) {
-    STACK("On this clip"), VISUAL("Visual"), VFX("VFX"), SPLIT("Split screen"),
+    STACK("On this clip"), FEATURED("Featured"), FILTERS("Filters"),
+    VISUAL("Visual"), VFX("VFX"), SPLIT("Split screen"),
     TIME("Actions"), TRANSITIONS("Transitions")
 }
 
@@ -312,7 +313,11 @@ internal fun EffectWorkspacePanel(
     val galleryStartPx = ((292f + 10f) * context.resources.displayMetrics.density).toInt()
     val effectGalleryScroll = rememberScrollState(initial = galleryStartPx)
     val effectGalleryVerticalScroll = rememberScrollState()
-    val panelMaxHeight = if (category == WorkspaceCategory.STACK) 460.dp else 230.dp
+    val panelMaxHeight = if (
+        category == WorkspaceCategory.STACK ||
+        category == WorkspaceCategory.FEATURED ||
+        category == WorkspaceCategory.FILTERS
+    ) 460.dp else 230.dp
     Surface(
         color = background,
         contentColor = foreground,
@@ -327,6 +332,8 @@ internal fun EffectWorkspacePanel(
             Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(when (category) {
                     WorkspaceCategory.STACK -> "Effects on this clip"
+                    WorkspaceCategory.FEATURED -> "Effects"
+                    WorkspaceCategory.FILTERS -> "Edit Photo · Filters"
                     WorkspaceCategory.TIME -> "Motion actions"
                     WorkspaceCategory.TRANSITIONS -> "Transitions"
                     else -> "Effects · ${WorkspaceEffectPresets.all.size}"
@@ -338,6 +345,8 @@ internal fun EffectWorkspacePanel(
                         // enabled, strength above 0, and valid parameters
                         // (preview/export drop invalid rows silently).
                         "${stackDraft.count { it.enabled && it.intensity > 0f && it.hasValidParameters(originalClip.durationMs) }} on · ${stackDraft.size} in the list"
+                    WorkspaceCategory.FEATURED -> "Featured + Smart Effects · preview + export"
+                    WorkspaceCategory.FILTERS -> "Filters Collection · preview + export"
                     WorkspaceCategory.TIME -> "Render & apply"
                     WorkspaceCategory.TRANSITIONS -> "Real timeline/export transitions"
                     else -> "100+ real looks · preview + export"
@@ -345,16 +354,28 @@ internal fun EffectWorkspacePanel(
                     fontSize = 11.sp, color = EditorPalette.TextSecondary)
             }
 
-            if (category == WorkspaceCategory.STACK) {
+            if (
+                category == WorkspaceCategory.STACK ||
+                category == WorkspaceCategory.FEATURED ||
+                category == WorkspaceCategory.FILTERS
+            ) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     WorkspaceCategory.entries.forEach { item ->
                         FilterChip(
                             selected = category == item,
-                            onClick = { if (!busy) category = item },
+                            onClick = {
+                                if (!busy) {
+                                    category = item
+                                    visualId = null
+                                    onPreviewClip(originalClip.copy(workspaceEffects = stackDraft))
+                                }
+                            },
                             label = { Text(when (item) {
                                 WorkspaceCategory.STACK -> "On this clip (${stackDraft.size})"
+                                WorkspaceCategory.FEATURED -> "Featured 🔥"
+                                WorkspaceCategory.FILTERS -> "Filters"
                                 WorkspaceCategory.VISUAL -> "Visual ${visualPresets.size}"
                                 WorkspaceCategory.VFX -> "VFX 5"
                                 WorkspaceCategory.SPLIT -> "Split screen"
@@ -365,7 +386,51 @@ internal fun EffectWorkspacePanel(
                         )
                     }
                 }
-                EffectStackPanel(
+                if (category == WorkspaceCategory.FEATURED) {
+                    FeaturedEffectsPanel(
+                        originalClip = originalClip,
+                        draft = stackDraft,
+                        onDraftChange = { next ->
+                            stackDraft = next
+                            visualId = null
+                            onPreviewClip(originalClip.copy(workspaceEffects = next))
+                        },
+                        onApply = {
+                            vm.setPlaying(false)
+                            val applied = vm.applyWorkspaceEffects(projectId, originalClip, stackDraft)
+                            if (applied) onDismiss()
+                            applied
+                        },
+                        onCancel = {
+                            stackDraft = originalClip.workspaceEffects
+                            onPreviewClip(originalClip)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else if (category == WorkspaceCategory.FILTERS) {
+                    FiltersCollectionPanel(
+                        originalClip = originalClip,
+                        draft = stackDraft,
+                        onDraftChange = { next ->
+                            stackDraft = next
+                            visualId = null
+                            onPreviewClip(originalClip.copy(workspaceEffects = next))
+                        },
+                        onApply = {
+                            vm.setPlaying(false)
+                            val applied = vm.applyWorkspaceEffects(projectId, originalClip, stackDraft)
+                            if (applied) onDismiss()
+                            applied
+                        },
+                        onCancel = {
+                            stackDraft = originalClip.workspaceEffects
+                            onPreviewClip(originalClip)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else EffectStackPanel(
                     originalClip = originalClip,
                     draft = stackDraft,
                     targetReason = targetReason,
@@ -483,6 +548,8 @@ internal fun EffectWorkspacePanel(
                             WorkspaceCategory.entries.forEach { item ->
                                 val categoryLabel = when (item) {
                                     WorkspaceCategory.STACK -> "On this clip (${stackDraft.size})"
+                                    WorkspaceCategory.FEATURED -> "Featured 🔥"
+                                    WorkspaceCategory.FILTERS -> "Filters"
                                     WorkspaceCategory.VISUAL -> "Visual ${visualPresets.size}"
                                     WorkspaceCategory.VFX -> "VFX 5"
                     WorkspaceCategory.SPLIT -> "Split screen"
@@ -507,8 +574,10 @@ internal fun EffectWorkspacePanel(
                             }
                         }
                             when (category) {
-                            // STACK renders its own panel above; unreachable here.
+                            // STACK/FEATURED/FILTERS render their own panels above.
                             WorkspaceCategory.STACK -> {}
+                            WorkspaceCategory.FEATURED -> {}
+                            WorkspaceCategory.FILTERS -> {}
                             WorkspaceCategory.VISUAL -> LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(82.dp)) {
                                 items(visualPresets, key = { it.id }) { preset ->
                                     WorkspacePresetCard(preset.label, preset.description, visualId == preset.id, !busy,

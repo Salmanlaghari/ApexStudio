@@ -20,6 +20,8 @@ internal object WorkspaceEffectPresetExpansion {
     )
 
     val recipes = listOf(
+        Recipe("natural_look", "Natural", "Studio", "Balanced true colour with a slight lift", 0xFFE8DCC8, 1.02f, 1.00f, .99f, .008f, .008f, .006f, 1.03f, 1.02f, 1.00f),
+        Recipe("vivid_look", "Vivid", "Studio", "Strong saturated colour with extra contrast", 0xFFFF7A1A, 1.08f, 1.00f, .96f, .000f, .000f, .000f, 1.10f, 1.35f, 1.00f),
         Recipe("peach_portrait", "Peach Portrait", "Portrait", "Soft peach warmth with gentle contrast", 0xFFE5B59B, 1.08f, 1.00f, .92f, .035f, .020f, .012f, .91f, .82f, .96f),
         Recipe("portrait_glow", "Portrait Glow", "Portrait", "Bright skin-friendly warmth and lifted shadows", 0xFFF0C9AB, 1.09f, 1.03f, .95f, .060f, .044f, .034f, .84f, .78f, .93f),
         Recipe("golden_skin", "Golden Skin", "Portrait", "Golden highlights with natural muted color", 0xFFD8A875, 1.12f, 1.04f, .89f, .028f, .014f, -.004f, 1.02f, .88f, .95f),

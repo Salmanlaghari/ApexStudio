@@ -46,7 +46,15 @@ object EffectStack {
         entry(WorkspaceEffectPresets.VFX_SCAN_GLITCH, GROUP_GLOW, "Broken-screen glitch lines"),
         entry(WorkspaceEffectPresets.VFX_LIGHT_LEAK, GROUP_GLOW, "Soft light spilling in, like an old camera"),
         entry(WorkspaceEffectPresets.VFX_VIGNETTE, GROUP_GLOW, "Darkens the corners so the centre stands out"),
-        entry(WorkspaceEffectPresets.VFX_EDGE_GLOW, GROUP_GLOW, "Glowing outlines around shapes")
+        entry(WorkspaceEffectPresets.VFX_EDGE_GLOW, GROUP_GLOW, "Glowing outlines around shapes"),
+        entry(WorkspaceEffectPresets.NEON_GLOW, GROUP_GLOW, "Neon cyan-violet edge glow with bright bloom"),
+        entry(WorkspaceEffectPresets.CINEMATIC_FILM, GROUP_GLOW, "Teal-orange film look with grain and vignette"),
+        entry(WorkspaceEffectPresets.SOFT_BOKEH, GROUP_GLOW, "Soft blurred highlights with a gentle glow"),
+        entry(WorkspaceEffectPresets.CYBERPUNK_GLOW, GROUP_GLOW, "Magenta shadows, cyan highlights, neon edges"),
+        entry(WorkspaceEffectPresets.SMOKE_FOG, GROUP_GLOW, "Moving fog, thicker near the bottom of the frame"),
+        entry(WorkspaceEffectPresets.PORTRAIT_ENHANCE, GROUP_GLOW, "Soft skin-friendly smoothing and gentle highlight lift"),
+        entry(WorkspaceEffectPresets.BACKGROUND_BLUR, GROUP_GLOW, "Focus blur: centre sharp, edges soft"),
+        entry(WorkspaceEffectPresets.DRAMATIC_LIGHTING, GROUP_GLOW, "Strong contrast lighting with dark vignette")
     ) + WorkspaceFilterPresets.all.map {
         CatalogEntry(it.id, it.label, it.description, GROUP_COLOUR)
     }

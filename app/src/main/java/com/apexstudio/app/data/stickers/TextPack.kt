@@ -48,8 +48,13 @@ object TextPack {
 
     fun verify(dir: File, items: List<Item>): String? {
         val seen = HashSet<String>()
+        val seenFiles = HashSet<String>()
         for (item in items) {
+            if (item.id.isBlank() || item.name.isBlank() || item.category.isBlank()) {
+                return "Blank id/name/category for item ${item.id}"
+            }
             if (!seen.add(item.id)) return "Duplicate item id: ${item.id}"
+            if (!seenFiles.add(item.file)) return "Duplicate item file: ${item.file}"
         }
         for (item in items) {
             if (isUnsafePath(item.file)) return "Unsafe path for item ${item.id}: ${item.file}"
@@ -148,7 +153,7 @@ object TextPack {
                 report(downloaded, total)
             }
             when (state) {
-                is PackManager.PackState.Failed -> state.reason
+                is PackManager.PackState.Failed -> state.reason.ifBlank { "Download failed" }
                 is PackManager.PackState.Downloaded, is PackManager.PackState.UpdateAvailable -> {
                     if (lastPercent != 100) {
                         lastPercent = 100
@@ -169,7 +174,7 @@ object TextPack {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            e.message ?: "Download failed"
+            e.message?.ifBlank { "Download failed" } ?: "Download failed"
         }
     }
 }

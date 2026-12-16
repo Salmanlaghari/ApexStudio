@@ -773,9 +773,17 @@ fun TextPanelOverlay(
                 // text-lane item at the playhead (panel closes itself
                 // on success so the result is visible).
                 onApplyBanner = { template -> vm.applyBannerTemplate(template) },
+                canAddTextPackItem = state.project?.clips?.any {
+                    it.type == ClipType.VIDEO && it.trackIndex == 0
+                } == true,
                 onAddTextPackItem = { assetPath, category, name ->
-                    vm.addStickerAsset(assetPath = assetPath, name = name, category = category)
-                    vm.closeTextPanel()
+                    val hasMainVideo = state.project?.clips?.any {
+                        it.type == ClipType.VIDEO && it.trackIndex == 0
+                    } == true
+                    if (hasMainVideo) {
+                        vm.addStickerAsset(assetPath = assetPath, name = name, category = category)
+                        vm.closeTextPanel()
+                    }
                 },
                 onOpenTextMask = { vm.openTextMaskPanel() },
                 onToggleTextKeyframe = {

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.apexstudio.app.data.stickers.TextPack
+import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -87,7 +88,9 @@ fun TextPackSection(
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (items.isEmpty()) {
-            if (!loaded || downloading || error != null || progressPercent != null) {
+            // Always show the download entry when the pack is not installed
+            // (also after the initial load finishes empty).
+            run {
                 Text(
                     text = "1878 text graphics · Text Badges, 3D Fonts, 3D Stickers",
                     color = ApexPalette.TextPrimary,
@@ -171,7 +174,7 @@ fun TextPackSection(
             }
             if (!canAdd) {
                 Text(
-                    text = "Add an image layer to place text graphics",
+                    text = "Add a main-track video clip before applying text graphics.",
                     color = ApexPalette.Warning,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )

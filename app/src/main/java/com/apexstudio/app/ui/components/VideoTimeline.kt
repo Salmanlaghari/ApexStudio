@@ -4435,7 +4435,10 @@ private fun TimelineTextLane(
                                 }
                             } else Modifier
                         )
-                        .semantics {
+                        // mergeDescendants: segment apna alag semantics
+                        // node rahe, lane ke merge mein ghul kar bounds
+                        // poori lane jitne na ho jayein.
+                        .semantics(mergeDescendants = true) {
                             contentDescription = "Text overlay ${textOverlay.text.ifEmpty { "Title" }}" +
                                 (animationLabel?.let { ", animation $it" } ?: "")
                             selected = isSelected

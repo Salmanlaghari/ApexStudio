@@ -251,7 +251,7 @@ fun TextPanel(
     onWaveChange: (com.apexstudio.app.data.text.TextWaveSettings, Boolean) -> Unit = { _, _ -> },
     // Text Pack tab: adds the tapped PNG as a sticker layer at the playhead
     // (same layer/export path as stickers, so preview = export).
-    onAddTextPackItem: (assetPath: String, category: String, name: String) -> Unit = {},
+    onAddTextPackItem: (assetPath: String, category: String, name: String) -> Unit = { _, _, _ -> },
     canAddTextPackItem: Boolean = canApplyTemplate
 ) {
     val selected = overlays.firstOrNull { it.id == selectedId }
@@ -2354,7 +2354,9 @@ fun TextPanel(
                 )
             }
 
-                    TextPanelTab.CAPTIONS -> {
+            // PACK returns earlier in the scroll column; branch kept for exhaustiveness.
+            TextPanelTab.PACK -> Unit
+            TextPanelTab.CAPTIONS -> {
                 AutoCaptionsTab(
                     captionUiState = captionUiState,
                     onAutoCaptions = onAutoCaptions,

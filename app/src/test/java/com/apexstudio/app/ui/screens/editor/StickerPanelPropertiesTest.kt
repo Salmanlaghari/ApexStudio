@@ -29,7 +29,7 @@ import org.robolectric.annotation.Config
 class StickerPanelPropertiesTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun `selected sticker shows working properties and stays compact`() {
+    @Test fun `selected sticker shows working properties and grid rows stay visible`() {
         var updated: StickerOverlay? = null
         var density = 1f
         compose.setContent {
@@ -48,7 +48,10 @@ class StickerPanelPropertiesTest {
         compose.runOnIdle { assertEquals(0.4f, updated!!.opacity, 0.02f) }
         compose.onNodeWithText("Range · 0.5s–4.0s").assertIsDisplayed()
         val height = compose.onNodeWithTag("sticker-panel-root").fetchSemanticsNode().boundsInRoot.height
-        assertTrue("panel must fit within 300dp, was ${height / density}dp", height <= 300f * density + 1f)
+        // 560dp cap (Prince, 16 Dec): tall enough for 3-4+ sticker
+        // grid rows, still a partial sheet under the live preview.
+        assertTrue("panel must fit within 560dp, was ${height / density}dp", height <= 560f * density + 1f)
+        assertTrue("panel must show grid rows, was ${height / density}dp", height >= 420f * density)
     }
 
     @Test fun `controls without callbacks are not presented`() {

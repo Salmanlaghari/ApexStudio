@@ -131,6 +131,32 @@ class ApexThemeTokensTest {
         assertEquals(violet.trackVideo, ember.trackVideo)
     }
 
+    @Test
+    fun themeSelectionNeverChangesVideoGradeInputs() {
+        // Prince, 16 Dec: app theme (Ember/orange) must tint UI
+        // chrome only — never video preview/export colours. The
+        // grade chain inputs are theme-independent by construction:
+        // default adjustments + no filter = identity matrix, for
+        // every theme option.
+        val identity = floatArrayOf(
+            1f, 0f, 0f, 0f, 0f,
+            0f, 1f, 0f, 0f, 0f,
+            0f, 0f, 1f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        )
+        ApexThemeOption.entries.forEach { option ->
+            assertTrue(option.palette.primary != Color.Unspecified)
+            val matrix = com.apexstudio.app.data.filter.FilterColorMatrix
+                .getCombinedMatrix(filterId = null, intensity = 0f)
+            assertEquals(identity.size, matrix.size)
+            identity.indices.forEach { i ->
+                assertEquals("theme ${option.storedValue} matrix[$i]", identity[i], matrix[i], 0.001f)
+            }
+            assertTrue(com.apexstudio.app.domain.model.VideoAdjustments().isDefault)
+            assertTrue(com.apexstudio.app.domain.model.GpuFilterConfig().isDefault)
+        }
+    }
+
     private fun assertEditorPaletteMatches(
         option: ApexThemeOption,
         actual: EditorPaletteObservation

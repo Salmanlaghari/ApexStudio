@@ -4439,6 +4439,16 @@ private fun TimelineTextLane(
                             contentDescription = "Text overlay ${textOverlay.text.ifEmpty { "Title" }}" +
                                 (animationLabel?.let { ", animation $it" } ?: "")
                             selected = isSelected
+                            // Accessibility click = centre tap (edit);
+                            // asal touch detectTapGestures se edge guard
+                            // ke saath jata hai (Prince, 16 Dec 2026).
+                            onClick {
+                                if (ownerClipId != null) {
+                                    onSelectTextOverlay(ownerClipId, textOverlay.id)
+                                    onSeekToKeyframe(ovStartMs)
+                                }
+                                true
+                            }
                         }
                         .padding(horizontal = 6.dp),
                     // CapCut: the segment's own text reads from its

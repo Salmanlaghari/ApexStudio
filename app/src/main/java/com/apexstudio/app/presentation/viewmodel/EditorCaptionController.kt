@@ -417,5 +417,6 @@ fun EditorViewModel.subtitleExportText(
 
 /** Surface a subtitle file read/write failure in the captions tab. */
 fun EditorViewModel.subtitleFileError(message: String) {
-    _captionUi.value = CaptionUiState(phase = CaptionPhase.FAILED, message = message)
+    // Preserve language/timing/request identity; only the outcome changes.
+    _captionUi.update { it.copy(phase = CaptionPhase.FAILED, message = message) }
 }

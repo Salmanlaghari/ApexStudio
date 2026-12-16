@@ -7,13 +7,18 @@ object ProjectStoreRecovery {
         backupRaw: String?,
         decode: (String) -> T?
     ): T? {
-        if (isValid(primaryRaw, decode)) {
-            return decode(primaryRaw!!)
+        // Decode each candidate once; the project blob can be large.
+        decodeOrNull(primaryRaw, decode)?.let { return it }
+        return decodeOrNull(backupRaw, decode)
+    }
+
+    private fun <T> decodeOrNull(raw: String?, decode: (String) -> T?): T? {
+        if (raw.isNullOrBlank()) return null
+        return try {
+            decode(raw)
+        } catch (e: Exception) {
+            null
         }
-        if (isValid(backupRaw, decode)) {
-            return decode(backupRaw!!)
-        }
-        return null
     }
 
     fun <T> nextBackupRaw(

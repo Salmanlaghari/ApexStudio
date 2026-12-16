@@ -666,6 +666,8 @@ internal fun EffectWorkspacePanel(
                         }
                         Text(message ?: when (category) {
                             WorkspaceCategory.STACK -> "Effects on this clip apply top to bottom."
+                            WorkspaceCategory.FEATURED -> "Featured aur Smart Effects live preview ke saath; Apply se save."
+                            WorkspaceCategory.FILTERS -> "Filters Collection live preview ke saath; Apply Filter se save."
                             WorkspaceCategory.TIME -> "Local render: plain single-video projects ≤60s; range ≤10s. Reverse ≤5s / 720p / 150 frames."
                             WorkspaceCategory.SPLIT -> "Repeats the same source in side-by-side tiles; not multi-camera composition."
                             WorkspaceCategory.VFX -> "Source-video GLSL processing with the same range, strength and renderer in preview and export. Not generated media."
@@ -681,7 +683,11 @@ internal fun EffectWorkspacePanel(
 
             // Cancel and Apply remain pinned while compact cards scroll vertically.
             // The stack panel carries its own pinned row instead.
-            if (category != WorkspaceCategory.STACK) {
+            if (
+                category != WorkspaceCategory.STACK &&
+                category != WorkspaceCategory.FEATURED &&
+                category != WorkspaceCategory.FILTERS
+            ) {
             targetReason?.let { Text(it, color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
                 ?: editorState.playerError?.let { Text("Preview isn't playing, so Apply is paused for now.", color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }
                 ?: editorState.previewOnlyError?.let { Text(it, color = EditorPalette.Warning, fontSize = 10.sp, maxLines = 2) }

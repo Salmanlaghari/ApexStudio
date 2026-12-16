@@ -1,6 +1,7 @@
 package com.apexstudio.app.ui.screens.editor
 
 import android.content.Context
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -150,6 +151,7 @@ private fun List<WorkspaceEffect>.withStudioEffectOn(
 private fun List<WorkspaceEffect>.withStudioEffectOff(id: String): List<WorkspaceEffect> =
     map { effect -> if (effect.id == id) effect.copy(enabled = false) else effect }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FeaturedEffectsPanel(
     originalClip: MediaClip,

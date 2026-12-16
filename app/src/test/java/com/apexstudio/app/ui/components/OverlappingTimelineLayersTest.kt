@@ -50,7 +50,12 @@ class OverlappingTimelineLayersTest {
         // Stacking order rows (Prince, 15 Dec 2026): list ka aakhri
         // layer (Second) sab se upar wali row par, taake drag
         // reorder screen par foran dikhe.
-        assertTrue(bounds("Text overlay Second").bottom <= bounds("Text overlay First").top)
+        val secondBounds = bounds("Text overlay Second")
+        val firstBounds = bounds("Text overlay First")
+        assertTrue(
+            "Second $secondBounds must sit above First $firstBounds",
+            secondBounds.bottom <= firstBounds.top
+        )
         assertTrue(bounds("Sticker Star").bottom <= bounds("Sticker Circle").top)
         compose.onNodeWithContentDescription("Text overlay First").performClick()
         compose.onNodeWithContentDescription("Text overlay Second").performClick()

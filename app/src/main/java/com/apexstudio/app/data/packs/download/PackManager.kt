@@ -308,7 +308,11 @@ object PackManager {
                     try {
                         // Graceful validation only: malformed pack data yields a visible failure.
                         installFailure = packSizeFailure(pack.sizeBytes, destFile.length())
-                        if (installFailure == null && destFile.extension.equals("zip", ignoreCase = true)) {
+                        // Some hosts (e.g. Google Drive direct-download links) serve a zip
+                        // whose derived file name has no .zip extension; sniff the magic.
+                        if (installFailure == null &&
+                            (destFile.extension.equals("zip", ignoreCase = true) || isZipArchive(destFile))
+                        ) {
                             if (unzip(destFile, dir)) destFile.delete()
                             else installFailure = "Pack archive contains an unsafe entry path"
                         }
@@ -460,3 +464,15 @@ internal fun packSizeFailure(expectedBytes: Long, actualBytes: Long): String? =
 /** True when [canonicalChild] lies inside [canonicalDir] (zip-slip guard). Pure string check. */
 internal fun isCanonicalPathInside(canonicalChild: String, canonicalDir: String): Boolean =
     canonicalChild.startsWith(canonicalDir + File.separator)
+
+/** True when [file] starts with the ZIP local-file-header magic (PK\x03\x04). */
+internal fun isZipArchive(file: File): Boolean = try {
+    file.inputStream().use { input ->
+        val magic = ByteArray(4)
+        input.read(magic) == 4 &&
+            magic[0] == 'P'.code.toByte() && magic[1] == 'K'.code.toByte() &&
+            magic[2] == 3.toByte() && magic[3] == 4.toByte()
+    }
+} catch (_: Exception) {
+    false
+}

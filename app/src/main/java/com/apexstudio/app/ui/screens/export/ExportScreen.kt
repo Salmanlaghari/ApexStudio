@@ -46,6 +46,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apexstudio.app.domain.model.ExportResolution
 import com.apexstudio.app.data.engine.AudioPlaybackMix
 import com.apexstudio.app.data.export.ExportEngine
+import com.apexstudio.app.data.export.FramePngExporter
+import kotlinx.coroutines.launch
 import com.apexstudio.app.data.export.EightKExportAvailability
 import com.apexstudio.app.data.export.Export8kCapability
 import com.apexstudio.app.data.export.exportTargetBitrate
@@ -128,6 +130,13 @@ fun ExportScreen(
     }
     var shareError by remember { mutableStateOf<String?>(null) }
     var advancedExpanded by rememberSaveable(projectId) { mutableStateOf(false) }
+    // Studio export page: real PNG frame save (scale/background/metadata).
+    val pngScope = rememberCoroutineScope()
+    var pngScalePercent by rememberSaveable(projectId) { mutableIntStateOf(100) }
+    var pngIncludeBackground by rememberSaveable(projectId) { mutableStateOf(true) }
+    var pngWriteMetadata by rememberSaveable(projectId) { mutableStateOf(true) }
+    var pngBusy by remember { mutableStateOf(false) }
+    var pngMessage by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val projectFilterPreset = remember(context, editorState.activeFilterId) {
         val filterId = editorState.activeFilterId
@@ -515,6 +524,75 @@ fun ExportScreen(
                             Text("On-device video export • $outputCodecLabel / MP4", color = ApexPalette.TextSecondary, fontSize = 9.sp, maxLines = 1)
                         }
                         shareError?.let { Text(it, color = ApexPalette.Danger, fontSize = 10.sp, maxLines = 2) }
+                    }
+                }
+
+                GlassCard(modifier = if (portraitStack) Modifier.fillMaxWidth() else Modifier.width(270.dp).fillMaxHeight(), cornerRadius = 14.dp, contentPadding = PaddingValues(10.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("SAVE FRAME AS PNG", color = ApexPalette.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Format: PNG • Resolution: clip frame, 4K (3840) cap • Clean frame hai, effects video export mein bake hote hain.",
+                            color = ApexPalette.TextSecondary, fontSize = 9.sp, maxLines = 3
+                        )
+                        Text("SCALE", color = ApexPalette.TextSecondary, fontSize = 10.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            for (scale in listOf(50, 100, 200)) {
+                                FilterChip(
+                                    selected = pngScalePercent == scale,
+                                    enabled = !pngBusy,
+                                    onClick = { pngScalePercent = scale },
+                                    label = { Text("$scale%", fontSize = 10.sp) }
+                                )
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Include background (16:9 canvas)", color = ApexPalette.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = pngIncludeBackground,
+                                enabled = !pngBusy,
+                                onCheckedChange = { pngIncludeBackground = it }
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Metadata (title/date)", color = ApexPalette.TextSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                            Switch(
+                                checked = pngWriteMetadata,
+                                enabled = !pngBusy,
+                                onCheckedChange = { pngWriteMetadata = it }
+                            )
+                        }
+                        androidx.compose.material3.Button(
+                            enabled = !pngBusy && !export.isExporting && videoScope.baseClip != null,
+                            onClick = {
+                                val clip = videoScope.baseClip ?: return@Button
+                                pngBusy = true
+                                pngMessage = null
+                                pngScope.launch {
+                                    val result = FramePngExporter.saveFramePng(
+                                        context = context,
+                                        videoUri = android.net.Uri.parse(clip.uri),
+                                        timeMs = clip.trimStartMs,
+                                        scalePercent = pngScalePercent,
+                                        includeBackground = pngIncludeBackground,
+                                        writeMetadata = pngWriteMetadata,
+                                        title = clip.name
+                                    )
+                                    pngBusy = false
+                                    pngMessage = result.fold(
+                                        onSuccess = { it },
+                                        onFailure = { it.message ?: "PNG save nahi ho saka." }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).testTag("export-png-frame")
+                        ) {
+                            Icon(Icons.Default.Image, contentDescription = null)
+                            Spacer(Modifier.width(5.dp))
+                            Text(if (pngBusy) "Saving…" else "Export 1 File (PNG)", maxLines = 1, fontSize = 11.sp)
+                        }
+                        pngMessage?.let {
+                            Text(it, color = ApexPalette.NeonCyan, fontSize = 9.sp, maxLines = 3)
+                        }
                     }
                 }
                 }

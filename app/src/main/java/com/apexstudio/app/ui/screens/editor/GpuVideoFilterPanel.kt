@@ -41,6 +41,7 @@ import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.filter.GpuColorProfileThumbnailGenerator
 import com.apexstudio.app.data.filter.GpuFilterConfig
 import com.apexstudio.app.data.filter.LakhaFieldsHdr
+import com.apexstudio.app.data.filter.Laghari078
 import com.apexstudio.app.data.filter.LakhaCreamyHd
 import com.apexstudio.app.data.filter.LakhaSunlit
 import com.apexstudio.app.data.filter.LakhaVividHdr
@@ -1662,9 +1663,9 @@ private fun LaghariPackSection(
     onConfigChange: (GpuFilterConfig) -> Unit,
     onApplyOneTapLook: (String) -> Unit
 ) {
-    val packPresets = panelManifest.filters.filter { it.category == "Laghari Pack" && it.id != LakhaCreamyHd.FILTER_PRESET_ID }
+    val packPresets = panelManifest.filters.filter { it.category == "Laghari Pack" && it.id != LakhaCreamyHd.FILTER_PRESET_ID && it.id !in Laghari078.ALL.map { p -> p.config.filterPresetId } }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("laghari_pack_section")) {
-        Text("Laghari Pack — 14 filters", color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Laghari Pack — 17 filters", color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
         Text("Tap karo, live preview dikhega. Customize sliders upar milenge.", color = ApexPalette.TextSecondary, fontSize = 11.sp)
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
@@ -1672,6 +1673,22 @@ private fun LaghariPackSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            items(Laghari078.ALL, key = { it.id }) { profile ->
+                val selected = config.activeProfileId == profile.id
+                Column(
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp))
+                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.25f) else ApexPalette.BgElevated)
+                        .border(1.5.dp, if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
+                        .clickable { onApplyOneTapLook(profile.id) }
+                        .testTag("laghari_pack_${profile.id}")
+                        .padding(6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(28.dp))
+                    Spacer(Modifier.height(4.dp))
+                    Text(profile.name, color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
             item(key = "laghari-sunlit") {
                 val selected = config.activeProfileId == LakhaSunlit.ID
                 Column(

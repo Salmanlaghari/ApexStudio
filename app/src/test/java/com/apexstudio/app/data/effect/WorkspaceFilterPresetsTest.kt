@@ -11,13 +11,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WorkspaceFilterPresetsTest {
-    @Test fun `catalog preserves twelve looks and adds one hundred eleven distinct supported recipes`() {
+    @Test fun `catalog preserves twelve looks and adds distinct supported recipes`() {
+        // 12 original + 4 Studio filters (Cinematic Noir, Retro 35mm,
+        // Dreamy Glow, Cool Blue) live outside the recipe additions.
         val original = listOf("soft_warm", "cool", "faded", "amber", "rose", "mint", "teal_orange",
-            "crisp", "matte", "bw_contrast", "sepia", "lavender").map { "filter_$it" }.toSet()
-        assertEquals(111, WorkspaceFilterPresetAdditions.entries.size)
-        assertEquals(111, WorkspaceFilterPresetAdditions.entries.map { it.parameters }.distinct().size)
-        assertEquals(123, WorkspaceFilterPresets.all.size)
-        assertEquals(123, WorkspaceFilterPresets.all.map { it.id }.distinct().size)
+            "crisp", "matte", "bw_contrast", "sepia", "lavender").map { "filter_$it" }.toSet() +
+            setOf(
+                WorkspaceEffectPresets.CINEMATIC_NOIR, WorkspaceEffectPresets.RETRO_35MM,
+                WorkspaceEffectPresets.DREAMY_GLOW, WorkspaceEffectPresets.COOL_BLUE
+            )
+        assertEquals(113, WorkspaceFilterPresetAdditions.entries.size)
+        assertEquals(113, WorkspaceFilterPresetAdditions.entries.map { it.parameters }.distinct().size)
+        assertEquals(129, WorkspaceFilterPresets.all.size)
+        assertEquals(129, WorkspaceFilterPresets.all.map { it.id }.distinct().size)
         assertEquals(original, WorkspaceFilterPresets.all.map { it.id }.filter { it !in WorkspaceFilterPresetAdditions.ids }.toSet())
         assertTrue(WorkspaceFilterPresets.all.all {
             it.id in WorkspaceEffectPresets.all && it.id in WorkspaceEffectPresets.filterIds && it.description.isNotBlank()

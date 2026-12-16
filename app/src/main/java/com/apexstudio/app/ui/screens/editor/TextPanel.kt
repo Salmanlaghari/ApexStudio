@@ -97,7 +97,9 @@ enum class TextPanelTab {
     BUBBLES,
     /** Saved text looks (starter set + the user's own). */
     SAVED_PRESETS,
-    CAPTIONS
+    CAPTIONS,
+    /** On-demand Text Pack: Text Badges / 3D Fonts / 3D Stickers PNG layers. */
+    PACK
 }
 
 data class TextAnimationOption(
@@ -246,7 +248,11 @@ fun TextPanel(
     clipEnds: List<Pair<String, Long>> = emptyList(),
     onRangeChange: ((Long, Long) -> Unit)? = null,
     enableAnimationPreview: Boolean = true,
-    onWaveChange: (com.apexstudio.app.data.text.TextWaveSettings, Boolean) -> Unit = { _, _ -> }
+    onWaveChange: (com.apexstudio.app.data.text.TextWaveSettings, Boolean) -> Unit = { _, _ -> },
+    // Text Pack tab: adds the tapped PNG as a sticker layer at the playhead
+    // (same layer/export path as stickers, so preview = export).
+    onAddTextPackItem: (assetPath: String, category: String, name: String) -> Unit = { _, _, _ -> },
+    canAddTextPackItem: Boolean = canApplyTemplate
 ) {
     val selected = overlays.firstOrNull { it.id == selectedId }
     var activeTab by remember(initialTab) { mutableStateOf(initialTab) }
@@ -321,7 +327,7 @@ fun TextPanel(
         // The words being edited, on top — every tab below restyles
         // this text live on the video. Multi-line where the item
         // supports it (bubbles wrap; plain text keeps its line breaks).
-        if (selected != null && activeTab != TextPanelTab.CAPTIONS) {
+        if (selected != null && activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) {
             OutlinedTextField(
                 value = selected.text,
                 onValueChange = onTextChange,
@@ -364,7 +370,8 @@ fun TextPanel(
                 TextPanelTab.ANIMATION to "Animations",
                 TextPanelTab.BUBBLES to "Bubbles",
                 TextPanelTab.SAVED_PRESETS to "Presets",
-                TextPanelTab.CAPTIONS to "Auto captions"
+                TextPanelTab.CAPTIONS to "Auto captions",
+                TextPanelTab.PACK to "Text Pack"
             ).forEach { (tab, label) ->
                 val isSel = activeTab == tab
                 Box(
@@ -398,18 +405,27 @@ fun TextPanel(
                 .testTag("text-panel-content-scroll")
         ) {
 
-        if (activeTab != TextPanelTab.CAPTIONS) Text(
+        if (activeTab == TextPanelTab.PACK) {
+            TextPackSection(
+                onAddItem = onAddTextPackItem,
+                canAdd = canAddTextPackItem,
+                modifier = Modifier.fillMaxWidth().height(300.dp)
+            )
+            return@Column
+        }
+
+        if (activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) Text(
             "Add text → type your words → choose a sample style → drag it on the preview. Set timing on the timeline.",
             color = ApexThemeTokens.current.textSecondary,
             fontSize = 10.sp,
             lineHeight = 13.sp,
             modifier = Modifier.fillMaxWidth().testTag("text-quick-guide")
         )
-        if (activeTab != TextPanelTab.CAPTIONS) Spacer(Modifier.height(6.dp))
+        if (activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) Spacer(Modifier.height(6.dp))
 
-        if (activeTab != TextPanelTab.CAPTIONS) Text("1 · Add or select text", color = ApexThemeTokens.current.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        if (activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) Text("1 · Add or select text", color = ApexThemeTokens.current.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         // Text layer chips: one per editable overlay, plus the explicit add action.
-        if (activeTab != TextPanelTab.CAPTIONS) LazyRow(
+        if (activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) LazyRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -474,7 +490,7 @@ fun TextPanel(
         }
 
         if (activeTab != TextPanelTab.CAPTIONS) Spacer(Modifier.height(8.dp))
-        if (selected != null && activeTab != TextPanelTab.CAPTIONS) {
+        if (selected != null && activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
@@ -2338,7 +2354,9 @@ fun TextPanel(
                 )
             }
 
-                    TextPanelTab.CAPTIONS -> {
+            // PACK returns earlier in the scroll column; branch kept for exhaustiveness.
+            TextPanelTab.PACK -> Unit
+            TextPanelTab.CAPTIONS -> {
                 AutoCaptionsTab(
                     captionUiState = captionUiState,
                     onAutoCaptions = onAutoCaptions,

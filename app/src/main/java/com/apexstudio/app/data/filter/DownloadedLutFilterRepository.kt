@@ -17,6 +17,7 @@ import java.security.MessageDigest
 /** Loads verified LUT entries from installed, on-demand filter packs. */
 object DownloadedLutFilterRepository {
     const val PAYLOAD_TYPE = "cube_lut_v1"
+    const val MEGA_PAYLOAD_TYPE = "mega_cube_v1"
     const val ASSET_PREFIX = "downloaded-lut://"
     private const val TAG = "DownloadedLutFilters"
     private const val MAX_CUBE_BYTES = 1024L * 1024L
@@ -29,10 +30,14 @@ object DownloadedLutFilterRepository {
         context: Context,
         catalog: PackManifestRepo.PackManifestFile? = null
     ): Int = withContext(Dispatchers.IO) {
-        val manifest = catalog ?: PackManifestRepo.fetchManifest(context)
+        val fetched = catalog ?: PackManifestRepo.fetchManifest(context)
+        // Built-in official Mega Pack is not in the remote catalog; always
+        // consider it so its filters survive restarts and catalog refreshes.
+        val manifest = if (fetched.packs.any { it.id == com.apexstudio.app.data.packs.OfficialMegaPack.PACK_ID }) fetched
+            else fetched.copy(packs = fetched.packs + com.apexstudio.app.data.packs.OfficialMegaPack.remotePack())
         val installedIds = PackManager.installedPackIds(context)
         val presets = manifest.packs
-            .filter { SAFE_ID.matches(it.id) && it.category == "filters" && it.payloadType == PAYLOAD_TYPE && it.id in installedIds }
+            .filter { SAFE_ID.matches(it.id) && it.category == "filters" && (it.payloadType == PAYLOAD_TYPE || it.payloadType == MEGA_PAYLOAD_TYPE) && it.id in installedIds }
             .flatMap { pack -> loadPackPresets(context, pack) }
         FilterManifest.replaceDownloadedPresets(presets)
         presets.size
@@ -64,12 +69,15 @@ object DownloadedLutFilterRepository {
     private fun loadPackPresets(context: Context, pack: PackManifestRepo.RemotePack): List<FilterPreset> {
         val root = safePackRoot(context, pack.id) ?: return emptyList()
         val entry = resolveUnder(root, pack.entry) ?: return emptyList()
-        if (!entry.isFile || entry.length() > 128 * 1024) return emptyList()
+        if (!entry.isFile || entry.length() > 512 * 1024) return emptyList()
         return try {
             val document = JSONObject(entry.readText(Charsets.UTF_8))
-            if (document.optInt("schemaVersion") != 1) return emptyList()
-            val attribution = document.optString("attribution")
-            if (attribution.isBlank() || attribution.length > 300) return emptyList()
+            val isMega = pack.payloadType == MEGA_PAYLOAD_TYPE
+            if (!isMega) {
+                if (document.optInt("schemaVersion") != 1) return emptyList()
+                val attribution = document.optString("attribution")
+                if (attribution.isBlank() || attribution.length > 300) return emptyList()
+            }
             val items = document.optJSONArray("filters") ?: return emptyList()
             if (pack.itemCount > 0 && items.length() != pack.itemCount) return emptyList()
             val seen = mutableSetOf<String>()
@@ -80,8 +88,17 @@ object DownloadedLutFilterRepository {
                     val name = item.optString("name")
                     val category = item.optString("category")
                     val relativePath = item.optString("file")
-                    val size = item.optLong("sizeBytes", -1L)
-                    val hash = item.optString("sha256").lowercase()
+                    // Mega pack: whole-zip SHA was verified at download; per-file
+                    // size/hash are computed here and re-verified on every render.
+                    val fileForMeta = resolveUnder(root, relativePath)
+                    val size = if (isMega) (fileForMeta?.length() ?: -1L) else item.optLong("sizeBytes", -1L)
+                    val hash = if (isMega) {
+                        // Expected hash comes from the hash table embedded in
+                        // the APK (assets/packs/mega_filter_hashes.json), NOT
+                        // from the downloaded file itself; the existing check
+                        // below then verifies the file against it.
+                        megaExpectedHashes(context)[sourceId] ?: ""
+                    } else item.optString("sha256").lowercase()
                     if (!SAFE_ID.matches(sourceId) || !seen.add(sourceId)) continue
                     if (name.isBlank() || name.length > 60 || !SAFE_CATEGORY.matches(category)) continue
                     if (size !in 1L..MAX_CUBE_BYTES || !SAFE_HASH.matches(hash)) continue
@@ -106,6 +123,24 @@ object DownloadedLutFilterRepository {
             Log.w(TAG, "Invalid LUT pack entry: ${pack.id}/${pack.entry}", e)
             emptyList()
         }
+    }
+
+    @Volatile private var megaHashesCache: Map<String, String>? = null
+
+    /** Embedded expected SHA-256 per Mega Pack filter id (anti-tamper anchor). */
+    private fun megaExpectedHashes(context: Context): Map<String, String> {
+        megaHashesCache?.let { return it }
+        val parsed = try {
+            val text = context.assets.open("packs/mega_filter_hashes.json")
+                .bufferedReader().readText()
+            val obj = JSONObject(text)
+            buildMap { obj.keys().forEach { key -> put(key, obj.optString(key).lowercase()) } }
+        } catch (e: Exception) {
+            Log.w(TAG, "Mega hash table unreadable", e)
+            emptyMap()
+        }
+        megaHashesCache = parsed
+        return parsed
     }
 
     private fun parseAssetUri(uri: String): Pair<String, String>? {

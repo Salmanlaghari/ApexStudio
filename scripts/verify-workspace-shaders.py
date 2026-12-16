@@ -26,7 +26,7 @@ def run():
         values = [float(value.strip().removesuffix("f")) for value in parameter_text.split(",")]
         assert len(values) == 9, f"{bare_id}: expected 9 shader parameters"
         added_filters.append(("filter_" + bare_id, values))
-    assert len(added_filters) == 50, f"expected 50 additional presets, found {len(added_filters)}"
+    assert len(added_filters) == 52, f"expected 52 additional presets, found {len(added_filters)}"
     vertex = textwrap.dedent(re.search(r'private val VERTEX_SHADER = """(.*?)"""', source, re.S).group(1)).strip()
     fragment = textwrap.dedent(re.search(r'fun fragmentShaderSource\(\): String = """(.*?)"""', source, re.S).group(1)).strip()
     display = egl.eglGetDisplay(egl.EGL_DEFAULT_DISPLAY)

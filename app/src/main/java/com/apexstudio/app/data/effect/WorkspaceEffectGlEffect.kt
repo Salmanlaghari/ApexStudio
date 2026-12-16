@@ -89,6 +89,9 @@ class WorkspaceEffectGlEffect(
                 program.setFloatUniform("uExposure", liveEffect.exposure.takeIf { it.isFinite() }?.coerceIn(-2f, 2f) ?: 0f)
                 program.setFloatUniform("uContrast", liveEffect.contrast.takeIf { it.isFinite() }?.coerceIn(0.5f, 1.5f) ?: 1f)
                 program.setFloatUniform("uSaturation", liveEffect.saturation.takeIf { it.isFinite() }?.coerceIn(0f, 2f) ?: 1f)
+                program.setFloatUniform("uBloom", liveEffect.bloom.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f)
+                program.setFloatUniform("uGrain", liveEffect.grain.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f)
+                program.setFloatUniform("uTemperature", liveEffect.temperature.takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f)
                 program.setFloatUniform("uKind", kindFor(liveEffect.id).toFloat())
                 val presetParameters = WorkspaceFilterPresetAdditions.find(liveEffect.id)?.parameters
                 program.setFloatsUniform("uGain", presetParameters?.let { floatArrayOf(it.gainR, it.gainG, it.gainB) } ?: floatArrayOf(1f, 1f, 1f))
@@ -145,6 +148,18 @@ class WorkspaceEffectGlEffect(
                 id == "vfx_light_leak" -> 25
                 id == "vfx_vignette" -> 26
                 id == "vfx_edge_glow" -> 27
+                id == WorkspaceEffectPresets.NEON_GLOW -> 29
+                id == WorkspaceEffectPresets.CINEMATIC_FILM -> 30
+                id == WorkspaceEffectPresets.SOFT_BOKEH -> 31
+                id == WorkspaceEffectPresets.CYBERPUNK_GLOW -> 32
+                id == WorkspaceEffectPresets.SMOKE_FOG -> 33
+                id == WorkspaceEffectPresets.PORTRAIT_ENHANCE -> 34
+                id == WorkspaceEffectPresets.BACKGROUND_BLUR -> 35
+                id == WorkspaceEffectPresets.DRAMATIC_LIGHTING -> 36
+                id == WorkspaceEffectPresets.CINEMATIC_NOIR -> 37
+                id == WorkspaceEffectPresets.RETRO_35MM -> 38
+                id == WorkspaceEffectPresets.DREAMY_GLOW -> 39
+                id == WorkspaceEffectPresets.COOL_BLUE -> 40
                 else -> -1
             }
         }
@@ -177,6 +192,9 @@ class WorkspaceEffectGlEffect(
             uniform vec3 uGain;
             uniform vec3 uOffset;
             uniform vec3 uTone;
+            uniform float uBloom;
+            uniform float uGrain;
+            uniform float uTemperature;
 
             float hash21(vec2 p) {
                 p = fract(p * vec2(123.34, 456.21));
@@ -220,6 +238,36 @@ class WorkspaceEffectGlEffect(
                 }
                 vec3 refracted = texture2D(uTexSampler, clamp(warped, vec2(0.001), vec2(0.999))).rgb;
                 return mix(refracted, vec3(0.72, 0.91, 1.0), rim * 0.58) + vec3(0.18, 0.28, 0.34) * shine;
+            }
+
+            float studioLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+            vec3 studioBlur(vec2 uv, float radiusPx) {
+                vec2 r = uTexel * radiusPx;
+                vec3 sum = texture2D(uTexSampler, clamp(uv, 0.0, 1.0)).rgb * 0.227027;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(r.x, 0.0), 0.0, 1.0)).rgb * 0.194595;
+                sum += texture2D(uTexSampler, clamp(uv - vec2(r.x, 0.0), 0.0, 1.0)).rgb * 0.194595;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(0.0, r.y), 0.0, 1.0)).rgb * 0.121313;
+                sum += texture2D(uTexSampler, clamp(uv - vec2(0.0, r.y), 0.0, 1.0)).rgb * 0.121313;
+                sum += texture2D(uTexSampler, clamp(uv + r, 0.0, 1.0)).rgb * 0.065116;
+                sum += texture2D(uTexSampler, clamp(uv - r, 0.0, 1.0)).rgb * 0.065116;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(r.x, -r.y), 0.0, 1.0)).rgb * 0.065116;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(-r.x, r.y), 0.0, 1.0)).rgb * 0.065116;
+                return sum;
+            }
+
+            vec3 studioEdgeGlow(vec2 uv, vec3 base, vec3 glowColor, float strength) {
+                vec2 r = uTexel * 2.0;
+                float baseLuma = studioLuma(base);
+                float edge = abs(studioLuma(texture2D(uTexSampler, clamp(uv + vec2(r.x, 0.0), 0.0, 1.0)).rgb) - baseLuma)
+                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv - vec2(r.x, 0.0), 0.0, 1.0)).rgb) - baseLuma)
+                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv + vec2(0.0, r.y), 0.0, 1.0)).rgb) - baseLuma)
+                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv - vec2(0.0, r.y), 0.0, 1.0)).rgb) - baseLuma);
+                return base + glowColor * smoothstep(0.03, 0.45, edge) * strength;
+            }
+
+            float studioGrain(vec2 uv, float amount) {
+                return (hash21(uv * vec2(1920.0, 1080.0) + fract(uElapsed)) - 0.5) * amount;
             }
 
             void main() {
@@ -368,6 +416,102 @@ class WorkspaceEffectGlEffect(
                     float luma = dot(hdr, vec3(0.299, 0.587, 0.114));
                     float saturation = 1.15 + skyMask * (skyBoost * 0.85 - 0.15);
                     effected = mix(vec3(luma), hdr, saturation);
+                } else if (uKind < 29.5) {
+                    // Neon Glow: saturated grade, cyan/violet edge glow, bright bloom.
+                    vec3 c = original.rgb * vec3(1.06, 1.02, 1.10);
+                    c = mix(vec3(studioLuma(c)), c, 1.45);
+                    c = studioEdgeGlow(vTextureCoord, c, vec3(0.15, 0.85, 1.0), 0.55);
+                    c = studioEdgeGlow(vTextureCoord, c, vec3(0.65, 0.25, 1.0), 0.30);
+                    c += studioBlur(vTextureCoord, 10.0) * smoothstep(0.55, 1.1, studioLuma(original.rgb)) * 0.65;
+                    effected = c;
+                } else if (uKind < 30.5) {
+                    // Cinematic Film: teal shadows, orange highlights, grain, vignette.
+                    float l = studioLuma(original.rgb);
+                    vec3 c = mix(original.rgb * vec3(0.82, 0.98, 1.05),
+                        original.rgb * vec3(1.10, 0.96, 0.78), smoothstep(0.15, 0.85, l));
+                    c = (c - 0.5) * 1.12 + 0.5 + studioGrain(vTextureCoord, 0.10);
+                    vec2 d = vTextureCoord - 0.5;
+                    effected = c * (1.0 - dot(d, d) * 0.85);
+                } else if (uKind < 31.5) {
+                    // Soft Bokeh: blur grows with brightness, highlights bloom softly.
+                    float l = studioLuma(original.rgb);
+                    vec3 c = mix(original.rgb, studioBlur(vTextureCoord, 9.0),
+                        0.25 + 0.55 * smoothstep(0.45, 1.0, l));
+                    c += studioBlur(vTextureCoord, 14.0) * smoothstep(0.65, 1.2, l) * 0.55;
+                    effected = c;
+                } else if (uKind < 32.5) {
+                    // Cyberpunk Glow: magenta shadows, cyan highlights, neon edges.
+                    float l = studioLuma(original.rgb);
+                    vec3 c = mix(original.rgb * vec3(1.12, 0.78, 1.05),
+                        original.rgb * vec3(0.78, 1.02, 1.12), smoothstep(0.2, 0.8, l));
+                    c = mix(vec3(studioLuma(c)), c, 1.35);
+                    c = studioEdgeGlow(vTextureCoord, c, vec3(1.0, 0.20, 0.85), 0.35);
+                    c = studioEdgeGlow(vTextureCoord, c, vec3(0.10, 0.90, 1.0), 0.35);
+                    effected = c;
+                } else if (uKind < 33.5) {
+                    // Smoke & Fog: animated layered fog, thicker near frame bottom.
+                    float t = uElapsed * 0.08;
+                    float fog = 0.5 + 0.5 * sin(vTextureCoord.x * 5.0 + t + sin(vTextureCoord.y * 3.0 - t * 0.7));
+                    fog *= 0.6 + 0.4 * cos(vTextureCoord.y * 4.0 - t * 0.5 + vTextureCoord.x * 2.0);
+                    fog *= 0.35 + 0.65 * (1.0 - vTextureCoord.y);
+                    fog += (hash21(floor(vTextureCoord * vec2(24.0, 16.0)) + floor(uElapsed * 0.5)) - 0.5) * 0.25;
+                    vec3 c = mix(original.rgb, vec3(studioLuma(original.rgb)), 0.45);
+                    c = c * 0.82 + 0.18;
+                    effected = mix(c, vec3(0.88, 0.90, 0.92), clamp(fog, 0.0, 1.0) * 0.55);
+                } else if (uKind < 34.5) {
+                    // Portrait Enhance: deterministic soft-focus grade only.
+                    // No face detection and no segmentation is claimed or used.
+                    vec3 c = mix(original.rgb, studioBlur(vTextureCoord, 5.0), 0.35);
+                    c = mix(c, c * vec3(1.06, 1.0, 0.94), 0.55);
+                    c += smoothstep(0.7, 1.1, studioLuma(c)) * 0.10;
+                    effected = mix(vec3(studioLuma(c)), c, 1.08);
+                } else if (uKind < 35.5) {
+                    // Background Blur: radial focus blur, centre stays sharp.
+                    // Honestly a focus blur, not person segmentation.
+                    vec2 d = (vTextureCoord - 0.5) * vec2(uAspect, 1.0);
+                    float dist = clamp(length(d) * 1.6 - 0.25, 0.0, 1.0);
+                    effected = mix(original.rgb, studioBlur(vTextureCoord, 2.0 + dist * 14.0), dist * 0.9);
+                } else if (uKind < 36.5) {
+                    // Dramatic Lighting: S-curve, highlight bloom, dark vignette.
+                    vec3 c = original.rgb * original.rgb * (3.0 - 2.0 * original.rgb);
+                    c = mix(c, original.rgb, 0.25);
+                    c = (c - 0.5) * 1.35 + 0.5;
+                    c *= vec3(1.05, 0.98, 0.90);
+                    c += studioBlur(vTextureCoord, 10.0) * smoothstep(0.6, 1.1, studioLuma(original.rgb)) * 0.45;
+                    vec2 d = vTextureCoord - 0.5;
+                    effected = c * (1.0 - dot(d, d) * 1.1);
+                } else if (uKind < 37.5) {
+                    // Cinematic Noir: monochrome, hard contrast, grain, vignette.
+                    float l = studioLuma(original.rgb);
+                    vec3 c = vec3(pow(clamp(l, 0.0, 1.0), 1.25)) * 1.08;
+                    c += studioGrain(vTextureCoord, 0.12);
+                    vec2 d = vTextureCoord - 0.5;
+                    effected = c * (1.0 - dot(d, d) * 1.0);
+                } else if (uKind < 38.5) {
+                    // Retro 35mm: faded warm film, lifted blacks, halation, grain.
+                    vec3 c = original.rgb * vec3(1.08, 0.98, 0.82);
+                    c = c * 0.82 + vec3(0.10, 0.085, 0.055);
+                    c = mix(vec3(studioLuma(c)), c, 0.88);
+                    c += studioBlur(vTextureCoord, 8.0) * smoothstep(0.55, 1.1, studioLuma(original.rgb))
+                        * vec3(1.0, 0.62, 0.30) * 0.35;
+                    c += studioGrain(vTextureCoord, 0.08);
+                    vec2 d = vTextureCoord - 0.5;
+                    effected = c * (1.0 - dot(d, d) * 0.55);
+                } else if (uKind < 39.5) {
+                    // Dreamy Glow: soft blur blend, pastel lift, bloom.
+                    vec3 c = mix(original.rgb, studioBlur(vTextureCoord, 8.0), 0.45);
+                    c = c * 0.90 + vec3(0.07, 0.06, 0.08);
+                    c = mix(vec3(studioLuma(c)), c, 0.82);
+                    c += studioBlur(vTextureCoord, 12.0) * smoothstep(0.5, 1.1, studioLuma(original.rgb)) * 0.45;
+                    effected = c;
+                } else if (uKind < 40.5) {
+                    // Cool Blue: blue-cyan grade, cool shadows, clean whites.
+                    vec3 c = original.rgb * vec3(0.86, 0.98, 1.12);
+                    float l = studioLuma(c);
+                    c = mix(c * vec3(0.82, 0.98, 1.14), c, smoothstep(0.1, 0.75, l));
+                    c = mix(vec3(l), c, 1.12);
+                    c += smoothstep(0.85, 1.0, l) * vec3(0.0, 0.02, 0.05);
+                    effected = c;
                 } else {
                     effected = original.rgb;
                 }
@@ -375,6 +519,11 @@ class WorkspaceEffectGlEffect(
                 graded = (graded - 0.5) * uContrast + 0.5;
                 float gradedLuma = dot(graded, vec3(0.299, 0.587, 0.114));
                 graded = mix(vec3(gradedLuma), graded, uSaturation);
+                // Studio adjustments (manual sliders): temperature, bloom, grain.
+                graded *= vec3(1.0 + 0.12 * uTemperature, 1.0, 1.0 - 0.12 * uTemperature);
+                graded += studioBlur(vTextureCoord, 8.0)
+                    * smoothstep(0.55, 1.1, studioLuma(effected)) * uBloom;
+                graded += studioGrain(vTextureCoord, 0.18 * uGrain);
                 gl_FragColor = vec4(mix(original.rgb, clamp(graded, 0.0, 1.0), uEnabled * uIntensity), original.a);
             }
         """.trimIndent()

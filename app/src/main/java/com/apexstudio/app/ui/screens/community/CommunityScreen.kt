@@ -346,6 +346,11 @@ private fun CommunityContent(
                             label = { Text(c.label) })
                     }
                 }
+                OfficialPacksSection(
+                    requireSignIn = requireSignIn,
+                    onUseNow = onUseDownloaded,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                )
                 if (loading) {
                     Box(
                         Modifier.fillMaxWidth().padding(top = 64.dp),

@@ -23,11 +23,11 @@ class TextHubSheetTest {
     }
 
     @Test
-    fun `text editor tab set is templates fonts styles effects animations bubbles presets captions`() {
+    fun `text editor tab set is templates fonts styles effects animations bubbles presets captions text pack`() {
         assertEquals(
             listOf(
                 "PRESETS", "EDIT", "STYLES", "EFFECTS",
-                "ANIMATION", "BUBBLES", "SAVED_PRESETS", "CAPTIONS"
+                "ANIMATION", "BUBBLES", "SAVED_PRESETS", "CAPTIONS", "PACK"
             ),
             TextPanelTab.entries.map { it.name }
         )

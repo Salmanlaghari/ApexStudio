@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import java.io.File
 
 /**
  * In-memory cache of decoded sticker images (512px RGBA each).
@@ -32,14 +33,47 @@ class StickerImageCache(context: Context) {
     fun get(assetPath: String): Bitmap? {
         cache.get(assetPath)?.let { return it }
         val bitmap = try {
-            appContext.assets.open(assetPath).use { input ->
-                BitmapFactory.decodeStream(input)
+            // Downloaded sticker packs (stickerpack://…) and downloaded
+            // online stickers (absolute file path) live on disk, not in
+            // assets. Preview (StickerCanvas) and export (StickerGlEffect)
+            // both decode through here, so resolving the file here is what
+            // makes a downloaded sticker appear in BOTH places.
+            val file = StickerAssetResolver.downloadedFile(appContext, assetPath)
+                ?: confinedAppFile(assetPath)
+            if (file != null) {
+                BitmapFactory.decodeFile(file.absolutePath)
+            } else {
+                appContext.assets.open(assetPath).use { input ->
+                    BitmapFactory.decodeStream(input)
+                }
             }
         } catch (_: Exception) {
             null
         }
         if (bitmap != null) cache.put(assetPath, bitmap)
         return bitmap
+    }
+
+    /**
+     * Absolute paths (online stickers in cacheDir) are only decoded when
+     * canonically inside app-private storage — a crafted project layer
+     * must not be able to bake an arbitrary readable image into an export.
+     */
+    private fun confinedAppFile(assetPath: String): File? {
+        if (!assetPath.startsWith("/")) return null
+        return try {
+            val candidate = File(assetPath).canonicalFile
+            if (!candidate.isFile) return null
+            val roots = listOfNotNull(
+                appContext.cacheDir, appContext.filesDir,
+                appContext.getExternalFilesDir(null)
+            ).map { it.canonicalFile }
+            candidate.takeIf { file ->
+                roots.any { root -> file.path.startsWith(root.path + File.separator) }
+            }
+        } catch (_: Exception) {
+            null
+        }
     }
 
     @Synchronized

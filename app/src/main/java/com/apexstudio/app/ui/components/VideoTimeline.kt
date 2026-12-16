@@ -1395,11 +1395,48 @@ fun VideoTimeline(
         }
     }
 
-    // Timeline lanes use the complete viewport width. Their identity chips
-    // are rendered inside populated rows, so the ruler and clip time origin
-    // stay aligned and no fixed gutter steals phone editing space.
-    BoxWithConstraints(
+    // Prince (16 Dec 2026): Mute/Cover apni jagah left gutter mein rahein,
+    // layers ke upar overlay na hon. Gutter timeline viewport se BAHAR hai,
+    // is liye scroll par thumbnails/clips kabhi in ke neeche nahi aate aur
+    // poori tarah visible/tappable rehte hain. Centric model only; legacy
+    // model mein gutter nahi banta (mute/cover apne panels mein hain).
+    Row(
         modifier = modifier.fillMaxWidth().fillMaxHeight()
+            .background(EditorPalette.BgBase)
+    ) {
+        if (hasMainVideo && playheadCentric) {
+            Column(
+                modifier = Modifier
+                    .width(56.dp)
+                    .fillMaxHeight()
+                    .background(EditorPalette.BgBase)
+                    .padding(
+                        top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp +
+                            pinnedOverlayRowsTotal.dp,
+                        start = 4.dp,
+                        end = 4.dp
+                    )
+                    .testTag("timeline-left-gutter"),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                TimelineLeftControl(
+                    label = if (isClipMuted) "Unmute" else "Mute",
+                    icon = if (isClipMuted) Icons.Default.VolumeOff
+                    else Icons.Default.VolumeUp,
+                    testTag = "timeline-mute-clip",
+                    onClick = onToggleMuteClip
+                )
+                TimelineLeftControl(
+                    label = "Cover",
+                    icon = Icons.Default.Image,
+                    testTag = "timeline-cover",
+                    onClick = onOpenCover
+                )
+            }
+        }
+    BoxWithConstraints(
+        modifier = Modifier.weight(1f).fillMaxHeight()
             .background(EditorPalette.BgBase)
             // T1a: measure the timeline root so the half-viewport pads
             // (and every scroll derived from them) track the real viewport.
@@ -2446,40 +2483,6 @@ fun VideoTimeline(
                     }
                 }
             }
-            // Reference layout: Mute clip + Cover controls LEFT of the
-            // track start, fixed at the viewport's left edge (they do
-            // not scroll with the content). Wired to the real
-            // original-video mute and the cover panel.
-            // Centric model only: the half-viewport pad leaves the left
-            // gutter free; in the legacy model the prepend tile owns
-            // that space and mute/cover stay in their panels.
-            if (hasMainVideo && playheadCentric) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(
-                            top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp +
-                                pinnedOverlayRowsTotal.dp,
-                            start = 4.dp
-                        )
-                        .zIndex(40f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    TimelineLeftControl(
-                        label = if (isClipMuted) "Unmute" else "Mute",
-                        icon = if (isClipMuted) Icons.Default.VolumeOff
-                        else Icons.Default.VolumeUp,
-                        testTag = "timeline-mute-clip",
-                        onClick = onToggleMuteClip
-                    )
-                    TimelineLeftControl(
-                        label = "Cover",
-                        icon = Icons.Default.Image,
-                        testTag = "timeline-cover",
-                        onClick = onOpenCover
-                    )
-                }
-            }
             // NOTE: the canvas Box stays open — the Zoom HUD + multi-select
             // overlays below are its children (they use BoxScope align).
 
@@ -2570,6 +2573,7 @@ fun VideoTimeline(
         }
     }
 }
+    }
     }
     }
 }
@@ -4298,14 +4302,24 @@ private fun TimelineTextLane(
                             color = if (isSelected) Color.White else TIMELINE_TEXT_CLIP_COLOR.copy(alpha = 0.8f),
                             shape = RoundedCornerShape(7.dp)
                         )
-                        .clickable {
-                            if (ownerClipId != null) {
-                                onSelectTextOverlay(ownerClipId, textOverlay.id)
-                                // Prince (11 Dec 2026): tapping the
-                                // item jumps the playhead/preview to
-                                // where the title sits, so its place
-                                // in the video is never a guess.
-                                onSeekToKeyframe(ovStartMs)
+                        .pointerInput(textOverlay.id, ovWidthDp, density) {
+                            // Prince (16 Dec 2026): beech mein tap = edit
+                            // khule (barqarar), lekin left/right edge
+                            // (20dp handle zone) par touch edit NA khole —
+                            // wahan se duration extend/shrink hota hai.
+                            detectTapGestures { offset ->
+                                val edgePx = 20.dp.toPx()
+                                val widthPx = ovWidthDp.toPx()
+                                val inEdgeZone = offset.x <= edgePx ||
+                                    offset.x >= widthPx - edgePx
+                                if (!inEdgeZone && ownerClipId != null) {
+                                    onSelectTextOverlay(ownerClipId, textOverlay.id)
+                                    // Prince (11 Dec 2026): tapping the
+                                    // item jumps the playhead/preview to
+                                    // where the title sits, so its place
+                                    // in the video is never a guess.
+                                    onSeekToKeyframe(ovStartMs)
+                                }
                             }
                         }
                         .then(
@@ -4421,10 +4435,23 @@ private fun TimelineTextLane(
                                 }
                             } else Modifier
                         )
-                        .semantics {
+                        // mergeDescendants: segment apna alag semantics
+                        // node rahe, lane ke merge mein ghul kar bounds
+                        // poori lane jitne na ho jayein.
+                        .semantics(mergeDescendants = true) {
                             contentDescription = "Text overlay ${textOverlay.text.ifEmpty { "Title" }}" +
                                 (animationLabel?.let { ", animation $it" } ?: "")
                             selected = isSelected
+                            // Accessibility click = centre tap (edit);
+                            // asal touch detectTapGestures se edge guard
+                            // ke saath jata hai (Prince, 16 Dec 2026).
+                            onClick {
+                                if (ownerClipId != null) {
+                                    onSelectTextOverlay(ownerClipId, textOverlay.id)
+                                    onSeekToKeyframe(ovStartMs)
+                                }
+                                true
+                            }
                         }
                         .padding(horizontal = 6.dp),
                     // CapCut: the segment's own text reads from its
@@ -4538,12 +4565,15 @@ private fun TimelineTextLane(
                         Box(
                             Modifier
                                 .align(if (isStart) Alignment.CenterStart else Alignment.CenterEnd)
-                                // CapCut edge handle: wide grip, always
-                                // visible (solid when selected, faint
-                                // otherwise) so duration is drag-to-
-                                // extend without hunting for it.
-                                .width(12.dp)
-                                .height(22.dp)
+                                // CapCut edge handle: 20dp wide grip,
+                                // full segment height, always visible
+                                // (solid when selected, faint otherwise)
+                                // so duration is drag-to-extend without
+                                // hunting for it (Prince, 16 Dec 2026:
+                                // 12dp handle finger se miss ho jata tha
+                                // aur edit khul jata tha).
+                                .width(20.dp)
+                                .height(32.dp)
                                 .clip(RoundedCornerShape(3.dp))
                                 .background(
                                     if (isSelected) Color.White
@@ -4601,7 +4631,10 @@ private fun TimelineTextLane(
                                             dragAccumulatedPx = 0f
                                             dragBaseStartMs = ovStartMs
                                             dragBaseEndMs = ovEndMs
-                                            onSelectTextOverlay(ownerClipId, textOverlay.id)
+                                            // Edge drag = sirf select,
+                                            // edit panel NAHI khulega
+                                            // (Prince, 16 Dec 2026).
+                                            onDragSelectTextOverlay(ownerClipId, textOverlay.id)
                                             textSnapTracker.reset()
                                             trimScrubActiveAction(true)
                                             onDragSessionStart { step ->

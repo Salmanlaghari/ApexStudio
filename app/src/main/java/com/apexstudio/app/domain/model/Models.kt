@@ -63,6 +63,12 @@ data class WorkspaceEffect(
     val contrast: Float = 1f,
     /** Saturation multiplier; one is the neutral setting. */
     val saturation: Float = 1f,
+    /** Bloom strength 0..1 (bright-pass glow); zero preserves legacy rendering. */
+    val bloom: Float = 0f,
+    /** Film grain strength 0..1; zero preserves legacy rendering. */
+    val grain: Float = 0f,
+    /** Colour temperature -1 (cool) .. +1 (warm); zero is neutral. */
+    val temperature: Float = 0f,
     /**
      * On/off switch in the clip's effect stack ("Effects on this clip").
      * A switched-off effect stays in the list with its settings kept, but
@@ -79,7 +85,10 @@ fun WorkspaceEffect.hasValidParameters(durationMs: Long? = null): Boolean =
         intensity.isFinite() && intensity in 0f..1f &&
         exposure.isFinite() && exposure in -2f..2f &&
         contrast.isFinite() && contrast in 0.5f..1.5f &&
-        saturation.isFinite() && saturation in 0f..2f
+        saturation.isFinite() && saturation in 0f..2f &&
+        bloom.isFinite() && bloom in 0f..1f &&
+        grain.isFinite() && grain in 0f..1f &&
+        temperature.isFinite() && temperature in -1f..1f
 
 /** Preset ids supported by the shared preview/export GL renderer. */
 object WorkspaceEffectPresets {
@@ -113,17 +122,38 @@ object WorkspaceEffectPresets {
     const val FILTER_SEPIA = "filter_sepia"
     const val FILTER_LAVENDER = "filter_lavender"
 
+    // Studio pages (Play promo screenshots made real): deterministic GLSL
+    // looks rendered by the same shared preview/export shader. "Smart"
+    // effects are classical processing only — no generative AI, no face
+    // detection, no segmentation claims.
+    const val NEON_GLOW = "studio_neon_glow"
+    const val CINEMATIC_FILM = "studio_cinematic_film"
+    const val SOFT_BOKEH = "studio_soft_bokeh"
+    const val CYBERPUNK_GLOW = "studio_cyberpunk_glow"
+    const val SMOKE_FOG = "studio_smoke_fog"
+    const val PORTRAIT_ENHANCE = "studio_portrait_enhance"
+    const val BACKGROUND_BLUR = "studio_background_blur"
+    const val DRAMATIC_LIGHTING = "studio_dramatic_lighting"
+    const val CINEMATIC_NOIR = "studio_cinematic_noir"
+    const val RETRO_35MM = "studio_retro_35mm"
+    const val DREAMY_GLOW = "studio_dreamy_glow"
+    const val COOL_BLUE = "studio_cool_blue"
+
     /** These are lightweight GLSL looks, not neural filters, face tracking, or imported art. */
     val all: Set<String> = setOf(
         MONO, WARM, PIXELATE, SPLIT_2, SPLIT_3, CARTOON, BUBBLE, HEARTS, HEARTBEAT, ICE,
         VFX_CHROMATIC_SPLIT, VFX_SCAN_GLITCH, VFX_LIGHT_LEAK, VFX_VIGNETTE, VFX_EDGE_GLOW,
         FILTER_SOFT_WARM, FILTER_COOL, FILTER_FADED, FILTER_AMBER, FILTER_ROSE, FILTER_MINT,
-        FILTER_TEAL_ORANGE, FILTER_CRISP, FILTER_MATTE, FILTER_BW_CONTRAST, FILTER_SEPIA, FILTER_LAVENDER
+        FILTER_TEAL_ORANGE, FILTER_CRISP, FILTER_MATTE, FILTER_BW_CONTRAST, FILTER_SEPIA, FILTER_LAVENDER,
+        NEON_GLOW, CINEMATIC_FILM, SOFT_BOKEH, CYBERPUNK_GLOW, SMOKE_FOG,
+        PORTRAIT_ENHANCE, BACKGROUND_BLUR, DRAMATIC_LIGHTING,
+        CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE
     ) + WorkspaceFilterPresetAdditions.ids
 
     val filterIds: Set<String> = setOf(
         FILTER_SOFT_WARM, FILTER_COOL, FILTER_FADED, FILTER_AMBER, FILTER_ROSE, FILTER_MINT,
-        FILTER_TEAL_ORANGE, FILTER_CRISP, FILTER_MATTE, FILTER_BW_CONTRAST, FILTER_SEPIA, FILTER_LAVENDER
+        FILTER_TEAL_ORANGE, FILTER_CRISP, FILTER_MATTE, FILTER_BW_CONTRAST, FILTER_SEPIA, FILTER_LAVENDER,
+        CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE
     ) + WorkspaceFilterPresetAdditions.ids
 
     fun label(id: String): String = when (id) {
@@ -154,6 +184,18 @@ object WorkspaceEffectPresets {
         FILTER_BW_CONTRAST -> "Bold Mono"
         FILTER_SEPIA -> "Sepia Wash"
         FILTER_LAVENDER -> "Lavender"
+        NEON_GLOW -> "Neon Glow"
+        CINEMATIC_FILM -> "Cinematic Film"
+        SOFT_BOKEH -> "Soft Bokeh"
+        CYBERPUNK_GLOW -> "Cyberpunk Glow"
+        SMOKE_FOG -> "Smoke & Fog"
+        PORTRAIT_ENHANCE -> "Portrait Enhance"
+        BACKGROUND_BLUR -> "Background Blur"
+        DRAMATIC_LIGHTING -> "Dramatic Lighting"
+        CINEMATIC_NOIR -> "Cinematic Noir"
+        RETRO_35MM -> "Retro 35mm"
+        DREAMY_GLOW -> "Dreamy Glow"
+        COOL_BLUE -> "Cool Blue"
         else -> WorkspaceFilterPresetAdditions.find(id)?.preset?.label ?: "Unknown effect"
     }
 }
@@ -174,7 +216,11 @@ object WorkspaceFilterPresets {
         WorkspaceFilterPreset(WorkspaceEffectPresets.FILTER_MATTE, "Matte Fade", "Soft contrast with a matte black floor", 0xFFB8A7CE),
         WorkspaceFilterPreset(WorkspaceEffectPresets.FILTER_BW_CONTRAST, "Bold Mono", "High-contrast black and white", 0xFF616773),
         WorkspaceFilterPreset(WorkspaceEffectPresets.FILTER_SEPIA, "Sepia Wash", "Classic reddish-brown monochrome tint", 0xFFB77C4F),
-        WorkspaceFilterPreset(WorkspaceEffectPresets.FILTER_LAVENDER, "Lavender", "Cool violet highlights and shadows", 0xFF9A8DE0)
+        WorkspaceFilterPreset(WorkspaceEffectPresets.FILTER_LAVENDER, "Lavender", "Cool violet highlights and shadows", 0xFF9A8DE0),
+        WorkspaceFilterPreset(WorkspaceEffectPresets.CINEMATIC_NOIR, "Cinematic Noir", "Black-and-white film look, hard contrast and grain", 0xFF3A3A42),
+        WorkspaceFilterPreset(WorkspaceEffectPresets.RETRO_35MM, "Retro 35mm", "Faded warm film colour, lifted blacks and grain", 0xFFC99A5B),
+        WorkspaceFilterPreset(WorkspaceEffectPresets.DREAMY_GLOW, "Dreamy Glow", "Soft pastel glow with lifted shadows", 0xFFF3C6D3),
+        WorkspaceFilterPreset(WorkspaceEffectPresets.COOL_BLUE, "Cool Blue", "Clean cool-blue grade with cool shadows", 0xFF7FB2D9)
     ) + WorkspaceFilterPresetAdditions.presets
     fun find(id: String): WorkspaceFilterPreset? = all.firstOrNull { it.id == id }
 }

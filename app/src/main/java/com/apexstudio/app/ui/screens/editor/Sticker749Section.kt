@@ -36,7 +36,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -305,10 +307,20 @@ fun Sticker749Section(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(filtered, key = { it.id }) { item ->
-                        Box(modifier = Modifier.aspectRatio(1f)) {
+                        // Opaque elevated cell: glassy premium stickers
+                        // stay visible instead of dissolving into the
+                        // dark sheet background.
+                        Box(
+                            modifier = Modifier
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(ApexPalette.BgElevated)
+                                .padding(3.dp)
+                        ) {
                             AsyncImage(
                                 model = Sticker749Pack.itemFile(context, item),
                                 contentDescription = item.name,
+                                contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .aspectRatio(1f)

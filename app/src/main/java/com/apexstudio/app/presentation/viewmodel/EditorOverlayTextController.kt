@@ -695,7 +695,7 @@ fun EditorViewModel.selectSticker(id: String?) {
         // selectTextOverlay — every other item kind clears, the owner
         // clip stays highlighted.
         if (id == null) {
-            it.copy(selectedStickerId = null)
+            it.copy(selectedStickerId = null, stickerCropTargetId = null)
         } else {
             // Clip-attached stickers resolve their owner clip;
             // project-level stickers keep the current clip highlight.
@@ -1158,6 +1158,9 @@ fun EditorViewModel.setStickerCrop(
     it.copy(cropLeft = left, cropTop = top, cropRight = right, cropBottom = bottom)
 }
 
+fun EditorViewModel.setStickerCropTarget(stickerId: String?) =
+    _state.update { it.copy(stickerCropTargetId = stickerId) }
+
 fun EditorViewModel.setStickerCutout(stickerId: String, shape: String) =
     updateSticker(stickerId) { it.copy(cutoutShape = shape) }
 
@@ -1186,7 +1189,11 @@ fun EditorViewModel.addStickerAsset(assetPath: String, name: String, category: S
         assetPath = assetPath,
         x = 0.5f,
         y = 0.5f,
-        sizeScale = 1f,
+        // Sticker side is 0.30 x frame height; on a portrait frame
+        // scale 1.0 covers over half the frame width and the dashed
+        // selection box dwarfs the sticker art. Start smaller there;
+        // pinch/handle resize stays manual.
+        sizeScale = if ((project.videoAspectRatio ?: 1f) < 1f) 0.7f else 1f,
         opacity = 1f,
         startMs = startMs,
         endMs = endMs

@@ -23,8 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCut
-import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.Icon
@@ -81,7 +79,8 @@ import kotlin.math.roundToInt
  * Interactive sticker canvas: renders every active [StickerOverlay] over
  * the video preview and provides CapCut/PicsArt-style canvas editing —
  * tap to select, drag to move, pinch to resize / rotate, corner handle
- * to resize, delete handle, rect crop UI, and rect/oval cutout masks.
+ * to resize, delete handle, and rect crop UI (opened from the
+ * contextual sticker toolbar; no floating bar over the sticker).
  *
  * Geometry matches [StickerSpriteRenderer] (and therefore the export GL
  * sprite): the sticker is a square of side
@@ -102,11 +101,16 @@ fun StickerCanvas(
     onCropSticker: (id: String, left: Float, top: Float, right: Float, bottom: Float) -> Unit,
     onCutoutSticker: (id: String, shape: String) -> Unit,
     modifier: Modifier = Modifier,
-    currentTimeMsByStickerId: Map<String, Long> = emptyMap()
+    currentTimeMsByStickerId: Map<String, Long> = emptyMap(),
+    // Crop editor is opened from the contextual sticker toolbar
+    // (Crop item), not from a floating bar over the sticker: the
+    // 216dp bar wrapped into a tall dark block on portrait previews
+    // and covered the sticker (Prince, 16 Dec).
+    cropTargetId: String? = null,
+    onCropTargetChange: (String?) -> Unit = {}
 ) {
     val context = LocalContext.current
     val imageCache = remember { StickerImageCache(context) }
-    var cropTargetId by remember { mutableStateOf<String?>(null) }
 
     BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current
@@ -116,7 +120,6 @@ fun StickerCanvas(
         val activeStickers = remember(stickers, currentTimeMs, currentTimeMsByStickerId) {
             stickers.filter { it.isActiveAt(currentTimeMsByStickerId[it.id] ?: currentTimeMs) }
         }
-        val selected = activeStickers.firstOrNull { it.id == selectedStickerId }
 
         Box(
             modifier = Modifier
@@ -143,30 +146,6 @@ fun StickerCanvas(
                     )
                 }
             }
-
-            // Floating action bar above the selected sticker.
-            if (selected != null && cropTargetId == null) {
-                val selectedTimeMs = currentTimeMsByStickerId[selected.id] ?: currentTimeMs
-                val selKf = selected.effectiveTransformAt(selectedTimeMs)
-                StickerActionBar(
-                    sticker = selected,
-                    effX = (selected.x + selKf.translateX).coerceIn(0f, 1f),
-                    effY = (selected.y + selKf.translateY).coerceIn(0f, 1f),
-                    effScale = (selected.sizeScale * selKf.scale).coerceIn(0.05f, 8f),
-                    canvasWpx = canvasWpx,
-                    canvasHpx = canvasHpx,
-                    onCrop = { cropTargetId = selected.id },
-                    onCutout = {
-                        val next = when (selected.cutoutShape.uppercase()) {
-                            "NONE" -> "RECT"
-                            "RECT" -> "OVAL"
-                            else -> "NONE"
-                        }
-                        onCutoutSticker(selected.id, next)
-                    },
-                    onDelete = { onRemoveSticker(selected.id) }
-                )
-            }
         }
 
         // Rect crop editor overlay.
@@ -177,9 +156,9 @@ fun StickerCanvas(
                 imageCache = imageCache,
                 onApply = { l, t, r, b ->
                     onCropSticker(cropTarget.id, l, t, r, b)
-                    cropTargetId = null
+                    onCropTargetChange(null)
                 },
-                onCancel = { cropTargetId = null }
+                onCancel = { onCropTargetChange(null) }
             )
         }
     }
@@ -444,89 +423,6 @@ private fun StickerItem(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun StickerActionBar(
-    sticker: StickerOverlay,
-    effX: Float,
-    effY: Float,
-    effScale: Float,
-    canvasWpx: Float,
-    canvasHpx: Float,
-    onCrop: () -> Unit,
-    onCutout: () -> Unit,
-    onDelete: () -> Unit
-) {
-    val density = LocalDensity.current
-    val sidePx = canvasHpx * StickerSpriteRenderer.BASE_STICKER_FRACTION * effScale
-    val cxPx = effX * canvasWpx
-    val cyPx = effY * canvasHpx
-    val barWidthPx = with(density) { 216.dp.toPx() }
-    val barX = (cxPx - barWidthPx / 2f).coerceIn(4f, (canvasWpx - barWidthPx).coerceAtLeast(4f))
-    val barY = (cyPx - sidePx / 2f - with(density) { 46.dp.toPx() }).coerceAtLeast(4f)
-
-    Row(
-        modifier = Modifier
-            .offset { IntOffset(barX.roundToInt(), barY.roundToInt()) }
-            .width(216.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color.Black.copy(alpha = 0.82f))
-            .border(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 6.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ActionChip(
-            icon = Icons.Default.Crop,
-            label = "Crop",
-            onClick = onCrop
-        )
-        Spacer(Modifier.width(4.dp))
-        val cutoutLabel = when (sticker.cutoutShape.uppercase()) {
-            "RECT" -> "Rect"
-            "OVAL" -> "Oval"
-            else -> "Cutout"
-        }
-        ActionChip(
-            icon = Icons.Default.ContentCut,
-            label = cutoutLabel,
-            highlighted = sticker.cutoutShape.uppercase() != "NONE",
-            onClick = onCutout
-        )
-        Spacer(Modifier.width(4.dp))
-        ActionChip(
-            icon = Icons.Default.Delete,
-            label = "Delete",
-            danger = true,
-            onClick = onDelete
-        )
-    }
-}
-
-@Composable
-private fun ActionChip(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    highlighted: Boolean = false,
-    danger: Boolean = false
-) {
-    val tint = when {
-        danger -> Color(0xFFFF6B6B)
-        highlighted -> ApexPalette.NeonCyan
-        else -> ApexPalette.TextPrimary
-    }
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(label, color = tint, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

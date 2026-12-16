@@ -490,11 +490,12 @@ fun TimelineTrackArea(
             onZoomReset = { onSetZoom(1.0f) },
             modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 2.dp)
         )
-        if (state.magneticSnapping) {
-            PremiumSnapGuide(
-                modifier = Modifier.align(Alignment.Center).width(10.dp).fillMaxHeight()
-            )
-        }
+        // No always-on centre snap guide: it drew a second cyan line
+        // at screen centre while the real (white) playhead sits at
+        // the timeline viewport centre after the Mute/Cover gutter —
+        // the double line Prince reported (16 Dec). Snap feedback
+        // stays on the playhead colour + the amber snap-target line
+        // inside VideoTimeline. One playhead only.
         if (showLayerControls) {
             TimelineOptionsMenuButton(
                 state = state,

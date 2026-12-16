@@ -2867,6 +2867,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 onRemoveSticker = { vm.removeSticker(it) },
                 onCropSticker = { id, l, t, r, b -> vm.setStickerCrop(id, l, t, r, b) },
                 onCutoutSticker = { id, shape -> vm.setStickerCutout(id, shape) },
+                stickerCropTargetId = state.stickerCropTargetId,
+                onStickerCropTargetChange = { vm.setStickerCropTarget(it) },
                 trackingPickMode = motionTrackingState.isPicking && index == 0,
                 onTrackingTap = { x, y ->
                     vm.onMotionTrackingTap(
@@ -2957,7 +2959,14 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         var stickerTrayDismissed by remember(state.project?.id, state.selectedStickerId, stickers.map { it.id }) {
             mutableStateOf(false)
         }
-        if (!isFullscreenPreview && !stickerTrayDismissed) {
+        // Single-sticker projects: the tray thumb + black X over the
+        // preview reads as the sticker itself trapped in a small dark
+        // box and overlaps the selection (Prince, 16 Dec). It only
+        // earns its place switching between 2+ stickers, and never
+        // while the Sticker Library sheet is open.
+        if (!isFullscreenPreview && !stickerTrayDismissed &&
+            activeTrayStickers.size > 1 && !state.stickerPanelOpen
+        ) {
             ProjectStickerQuickTray(
                 stickers = activeTrayStickers,
                 selectedStickerId = state.selectedStickerId,

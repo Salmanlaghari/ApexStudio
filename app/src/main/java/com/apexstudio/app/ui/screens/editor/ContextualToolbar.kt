@@ -327,6 +327,10 @@ fun ContextualBottomToolbar(
     // canvas floating chip, reachable from a timeline tap too.
     onCycleStickerCutout: () -> Unit = {},
     stickerCutoutLabel: String = "Cutout",
+    // Sticker crop editor (on-canvas rect crop). Lives here now; the
+    // floating Crop/Cutout bar over the sticker was removed because
+    // it wrapped into a tall dark block on portrait previews.
+    onCropSticker: () -> Unit = {},
     // Audio-track direct actions (previously only inside the mixer
     // card for that track).
     onNormalizeAudio: () -> Unit = {},
@@ -771,11 +775,11 @@ fun ContextualBottomToolbar(
         ToolbarSelectionKind.STICKER -> listOf(
             // Edit opens the sticker panel with this sticker's
             // properties strip (opacity / range / size / rotation /
-            // animation presets / track); Cutout cycles the shape
-            // mask like the canvas chip. Crop stays on the canvas
-            // floating bar (it needs the on-canvas crop editor).
+            // animation presets / track); Crop opens the on-canvas
+            // rect crop editor; Cutout cycles the shape mask.
             CtxToolItem("Edit", Icons.Default.EmojiEmotions, tint = Color(0xFFEC4899), onClick = onStickers),
             CtxToolItem("Duration", Icons.Default.Timer, tint = Color(0xFFEC4899), onClick = { durationDialogTarget = "sticker" }),
+            CtxToolItem("Crop", Icons.Default.Crop, tint = Color(0xFFEC4899), onClick = onCropSticker),
             CtxToolItem(stickerCutoutLabel, Icons.Default.ContentCut, tint = Color(0xFFEC4899), onClick = onCycleStickerCutout),
             // Round-2: sticker keyframe add lives here now that the
             // lane's "+" chip is gone.
@@ -980,8 +984,11 @@ fun ContextualBottomToolbar(
                 .padding(horizontal = 7.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            // More replaces the clip row too (one stacked row at a
+            // time beyond the primary dock); its back chevron returns
+            // here. Clip + More stacked read as a double toolbar.
             AnimatedVisibility(
-                visible = showClipBar,
+                visible = showClipBar && !showMoreTools,
                 enter = fadeIn(animationSpec = tween(180)) + slideInVertically(animationSpec = tween(180)) { it },
                 exit = fadeOut(animationSpec = tween(180)) + slideOutVertically(animationSpec = tween(180)) { it }
             ) {
@@ -1972,6 +1979,9 @@ fun EditorBottomToolbarSection(
             "RECT" -> "Rect"
             "OVAL" -> "Oval"
             else -> "Cutout"
+        },
+        onCropSticker = {
+            state.selectedStickerId?.let { vm.setStickerCropTarget(it) }
         },
         onNormalizeAudio = { selectedAudioTrack?.let { vm.normalizeTrackLoudness(it.id) } },
         onFitAudioToProject = { selectedAudioTrack?.let { vm.fitMusicToProjectLength(it.id) } },

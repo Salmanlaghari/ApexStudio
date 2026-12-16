@@ -68,6 +68,32 @@ class Sticker749ExportParityTest {
     }
 
     @Test
+    fun glassyLowAlphaStickerDecodesBoostedForPreviewAndExport() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dir = File(PackManager.packDir(context, Sticker749Pack.PACK_ID), "stickers_premium")
+        dir.mkdirs()
+        val png = File(dir, "premium_test_glass.png")
+        // Premium AI art is glassy: visible pixels around alpha 50/255,
+        // nearly invisible on dark video without the cache boost.
+        val source = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        source.eraseColor(Color.argb(50, 255, 80, 80))
+        FileOutputStream(png).use { source.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        val item = Sticker749Pack.Item(
+            id = "premium_test", name = "Premium Glass", category = "Premium AI",
+            file = "stickers_premium/premium_test_glass.png", tags = listOf("premium"), kind = "premium"
+        )
+        val decoded = StickerImageCache(context).get(Sticker749Pack.assetPath(item))
+        assertNotNull("glassy premium sticker must decode", decoded)
+        val centre = decoded!!.getPixel(32, 32)
+        assertTrue(
+            "low alpha must be boosted so the sticker displays (was 50, got ${Color.alpha(centre)})",
+            Color.alpha(centre) > 110
+        )
+        assertTrue("hue preserved", Color.red(centre) > 200)
+    }
+
+    @Test
     fun zipMagicSniffingAcceptsDriveZipWithoutExtension() {
         val zip = File.createTempFile("download", null)
         zip.writeBytes(byteArrayOf('P'.code.toByte(), 'K'.code.toByte(), 3, 4, 0, 0))

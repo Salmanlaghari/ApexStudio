@@ -116,7 +116,13 @@ def rewrite_packed(source):
                        r"texture(uPacked, packedFrom(\1))", rewritten)
     rewritten = re.sub(r"texture\(\s*uTo\s*,\s*([^)]+)\)",
                        r"texture(uPacked, packedTo(\1))", rewritten)
-    if "uFrom" in rewritten or "uTo" in rewritten:
+    # Comments may still mention uFrom/uTo (e.g. "Ported uFrom <url>");
+    # the Kotlin lexer ignores them, so only fail on live references.
+    live = re.sub(r"//[^\n]*", "", rewritten)
+    live = re.sub(r"/\*.*?\*/", "", live, flags=re.S)
+    # Local variables may shadow uFrom/uTo (vec4 uFrom = ...); only a
+    # surviving sampler declaration or texture() call is a failure.
+    if re.search(r"uniform\s+sampler2D\s+u(From|To)\b|texture\(\s*u(From|To)\b", live):
         return None
     rewritten = rewritten.replace("void main()", "void packedTransitionMain()", 1)
     rewritten += """

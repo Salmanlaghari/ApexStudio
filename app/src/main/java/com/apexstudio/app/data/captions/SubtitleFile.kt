@@ -271,8 +271,8 @@ object SubtitleFile {
                     if (startIdx < 0 || endIdx < 0 || textIdx < 0) {
                         throw IllegalArgumentException("Format missing Start, End, or Text")
                     }
-                    val startMs = parseAssTime(parts[startIdx])
-                    val endMs = parseAssTime(parts[endIdx])
+                    val startMs = parseAssTime(parts[startIdx].trim())
+                    val endMs = parseAssTime(parts[endIdx].trim())
                     val rawText = parts[textIdx]
                     val cleanText = processAssText(rawText).trim()
                     cues.add(SubtitleCue(startMs, endMs, cleanText))
@@ -294,13 +294,13 @@ object SubtitleFile {
             if (c == '{') inBrace = true
             else if (c == '}') inBrace = false
             if (c == ',' && !inBrace) {
-                raw.add(current.toString().trim())
+                raw.add(current.toString())
                 current = StringBuilder()
             } else {
                 current.append(c)
             }
         }
-        raw.add(current.toString().trim())
+        raw.add(current.toString())
         if (raw.size <= expectedFields) return raw
         val extra = raw.size - expectedFields
         val mergeStart = if (textIdx in 0 until expectedFields) textIdx else expectedFields - 1

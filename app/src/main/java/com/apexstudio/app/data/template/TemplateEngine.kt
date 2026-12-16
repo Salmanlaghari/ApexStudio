@@ -323,7 +323,7 @@ object TemplateEngine {
         ),
         SlotTemplate(
             id = "lakhas_not_end_of_year",
-            name = "Lakhas — Not End of Year",
+            name = "Laghari — Not End of Year",
             plainDescription = "Two full-screen clips with end-of-year words appearing one by one. All text can be edited in the editor.",
             aspectRatio = 9f / 16f,
             beatMs = 500,

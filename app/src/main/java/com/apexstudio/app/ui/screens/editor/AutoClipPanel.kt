@@ -41,7 +41,7 @@ import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
- * Phase 3: Auto Clip panel — TikTok-style 1-tap edits.
+ * Phase 3: Auto Clip panel — 1-tap edits.
  *
  * Pick a style → preview the plan summary → "Apply" executes it.
  * "Apply + Music" also opens the music picker filtered to the
@@ -106,7 +106,7 @@ fun AutoClipPanel(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "TikTok-style 1-tap edit • ${clips.size} clips",
+                        "1-tap edit • ${clips.size} clips",
                         color = ApexPalette.TextTertiary,
                         fontSize = 9.sp
                     )

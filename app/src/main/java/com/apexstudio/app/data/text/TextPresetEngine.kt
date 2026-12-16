@@ -137,10 +137,10 @@ object TextPresetEngine {
 
         // 3. Social / Vlog Category (55 presets)
         val socialThemes = listOf(
-            Triple("TikTok Yellow", 0xFF000000L, 0xFFFFE600L),
-            Triple("TikTok White", 0xFFFFFFFFL, 0xCC000000L),
-            Triple("YouTube Red Tag", 0xFFFFFFFFL, 0xFFFF0000L),
-            Triple("Instagram Purple", 0xFFFFFFFFL, 0xFFC13584L),
+            Triple("Bold Yellow", 0xFF000000L, 0xFFFFE600L),
+            Triple("Bold White", 0xFFFFFFFFL, 0xCC000000L),
+            Triple("Red Tag", 0xFFFFFFFFL, 0xFFFF0000L),
+            Triple("Purple Tag", 0xFFFFFFFFL, 0xFFC13584L),
             Triple("Snap Yellow", 0xFF000000L, 0xFFFFFC00L),
             Triple("Vlog Caption Pill", 0xFFFFFFFFL, 0xAA000000L),
             Triple("Viral Highlighter", 0xFF111111L, 0xFF00F5D4L),

@@ -1,6 +1,6 @@
 package com.apexstudio.app.data.filter
 
-// Lakha Vivid HDR: brand-new glowing cyan / vivid orange-red daylight HDR look.
+// Laghari Vivid HDR: brand-new glowing cyan / vivid orange-red daylight HDR look.
 // Stronger than Vivid HDR Pop, but highlights/shadows are kept clip-safe-ish.
 object LakhaVividHdr {
     const val ID = "lakha_vivid_hdr"
@@ -8,7 +8,7 @@ object LakhaVividHdr {
 
     val PROFILE = GpuColorProfile(
         id = ID,
-        name = "Lakha Vivid HDR",
+        name = "Laghari Vivid HDR",
         category = "One-Tap Looks",
         description = "Glowing vivid cyan sky, orange-red lip pop, warm skin and very strong saturation, contrast, clarity and sharpness for daylight selfie HDR.",
         iconEmoji = "🌈",
@@ -76,16 +76,16 @@ object LakhaVividHdr {
     }
 }
 
-// Lakha Fields HDR: Prince Lakhas video level — cyan sky, vivid green
+// Laghari Fields HDR: Prince Lakhas video level — cyan sky, vivid green
 // fields, orange lips, sharp HDR. Filter, not a camera lens: stronger
-// than Lakha Vivid HDR via its own LUT (ff_lakha_fields_hdr.cube).
+// than Laghari Vivid HDR via its own LUT (ff_lakha_fields_hdr.cube).
 object LakhaFieldsHdr {
     const val ID = "lakha_fields_hdr"
     const val FILTER_PRESET_ID = "ff_lakha_fields_hdr"
 
     val PROFILE = GpuColorProfile(
         id = ID,
-        name = "Lakha Fields HDR",
+        name = "Laghari Fields HDR",
         category = "One-Tap Looks",
         description = "Exact palette grade: sky cyan #3FB9FE, warm golden tan #D69E7B, jet black #191616, coral rose lips #E55B4B, olive #8B8C69, white #F5F7FA. HSL sky pop, warm skin preserved, light grain + vignette.",
         iconEmoji = "🌾",
@@ -159,7 +159,7 @@ object LakhaSunlit {
 
     val PROFILE = GpuColorProfile(
         id = ID,
-        name = "Lakha Sunlit",
+        name = "Laghari Sunlit",
         category = "One-Tap Looks",
         description = "Exact palette grade: sky cyan #3FB9FE, warm golden tan #D69E7B, jet black #191616, coral rose lips #E55B4B, olive #8B8C69, white #F5F7FA. HSL sky pop, warm skin preserved, light grain + vignette.",
         iconEmoji = "🌾",

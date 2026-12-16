@@ -113,7 +113,7 @@ class OneTapLooksTest {
     }
 
     @Test
-    fun `Lakha Vivid HDR is new stronger look valid at all strengths old untouched`() {
+    fun `Laghari Vivid HDR is new stronger look valid at all strengths old untouched`() {
         for (strength in listOf(0.4f, 0.7f, 1f)) {
             val config = OneTapLooks.LAKHA_VIVID_HDR.applyWithIntensity(strength)
             assertTrue(OneTapLooks.isValidRenderConfig(config))
@@ -122,7 +122,7 @@ class OneTapLooksTest {
         val full = OneTapLooks.LAKHA_VIVID_HDR.applyWithIntensity(1f)
         assertTrue(full.saturation > OneTapLooks.VIVID_HDR_POP.config.saturation)
         assertTrue(full.contrast > OneTapLooks.VIVID_HDR_POP.config.contrast)
-        assertEquals("Lakha Vivid HDR", OneTapLooks.LAKHA_VIVID_HDR.name)
+        assertEquals("Laghari Vivid HDR", OneTapLooks.LAKHA_VIVID_HDR.name)
         // Purana wala waisa hi
         assertEquals(1.55f, OneTapLooks.VIVID_HDR_POP.config.saturation, 0f)
     }

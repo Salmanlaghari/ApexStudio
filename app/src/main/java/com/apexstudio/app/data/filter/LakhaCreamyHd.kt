@@ -1,6 +1,6 @@
 package com.apexstudio.app.data.filter
 
-// Lakha Creamy HD (Laghari Pack): "This is my device" daylight selfie look —
+// Laghari Creamy HD (Laghari Pack): "This is my device" daylight selfie look —
 // creamy bright warm skin, coral-rose lips, jet-black curls, cyan sky and
 // lush green kept intact. Works on top of ff_lakha_creamy_hd.cube
 // (assets/luts/, auto-scanned by FilterManifest).
@@ -17,9 +17,9 @@ object LakhaCreamyHd {
 
     val PROFILE = GpuColorProfile(
         id = ID,
-        name = "Lakha Creamy HD",
+        name = "Laghari Creamy HD",
         category = "One-Tap Looks",
-        description = "Creamy HD selfie glow: bright smooth warm skin, coral lips, jet-black hair, cyan sky and vivid green — close to Lakha's device look. Beauty ON ~50% recommended.",
+        description = "Creamy HD selfie glow: bright smooth warm skin, coral lips, jet-black hair, cyan sky and vivid green — close to Laghari device look. Beauty ON ~50% recommended.",
         iconEmoji = "📱",
         gradientColors = listOf(0xFF3FB9FEL, 0xFF4CAF50L, 0xFFD69E7BL, 0xFFE55B4BL),
         config = GpuFilterConfig(

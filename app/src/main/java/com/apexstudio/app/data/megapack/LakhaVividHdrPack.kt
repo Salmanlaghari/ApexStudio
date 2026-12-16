@@ -1,10 +1,10 @@
 package com.apexstudio.app.data.megapack
 
-// Mega-pack companion to Lakha Vivid HDR with a clearly stronger animated grade.
+// Mega-pack companion to Laghari Vivid HDR with a clearly stronger animated grade.
 object LakhaVividHdrPack {
     val preset = MegaPreset(
         id = "cc_lakha_vivid_hdr",
-        name = "Lakha Vivid HDR",
+        name = "Laghari Vivid HDR",
         category = MegaCategory.CCS,
         description = "Glowing vivid cyan sky, orange-red lip pop, warm skin and very strong saturation, contrast, clarity and sharpness for daylight selfie HDR.",
         group = "Vivid & Pop",
@@ -29,9 +29,9 @@ object LakhaVividHdrPack {
     // Stronger companion: cyan sky, vivid green fields, orange lips, sharp HDR.
     val fieldsPreset = MegaPreset(
         id = "cc_lakha_fields_hdr",
-        name = "Lakha Fields HDR",
+        name = "Laghari Fields HDR",
         category = MegaCategory.CCS,
-        description = "Cyan sky, vivid green fields, orange lips and sharp HDR — stronger than Lakha Vivid HDR for Prince Lakhas video-level grade.",
+        description = "Cyan sky, vivid green fields, orange lips and sharp HDR — stronger than Laghari Vivid HDR for Prince Laghari video-level grade.",
         group = "Vivid & Pop",
         durationMs = 900L,
         keyframes = emptyList(),

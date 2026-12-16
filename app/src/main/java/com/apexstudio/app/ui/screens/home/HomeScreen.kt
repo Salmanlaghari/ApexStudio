@@ -702,7 +702,7 @@ fun HomeScreen(
                             )
                         )
                     }) {
-                        Text("Alight Motion project (.alight or .xml)")
+                        Text("Other editor project (.alight or .xml)")
                     }
                     Text(
                         "Either way it becomes a new project on this phone. " +

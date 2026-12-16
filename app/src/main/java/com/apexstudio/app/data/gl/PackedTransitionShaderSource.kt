@@ -68,6 +68,12 @@ vec2 packedTo(vec2 uv) {
         // output alpha is forced opaque for the same reason.
         val mainPattern = Regex("""\bvoid\s+main\s*\(\s*\)""")
         if (!mainPattern.containsMatchIn(packed)) return null
+        // The wrapper reads vTexCoord and writes fragColor by name;
+        // a shader with non-standard names must fail closed here
+        // instead of at GL program link time on device.
+        if (!Regex("""\bout\s+vec4\s+fragColor\b""").containsMatchIn(packed) ||
+            !Regex("""\bin\s+vec2\s+vTexCoord\b""").containsMatchIn(packed)
+        ) return null
         val rewritten = mainPattern.replaceFirst(packed, "void packedTransitionMain()") + """
 
 void main() {

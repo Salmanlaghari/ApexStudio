@@ -644,10 +644,16 @@ fun ExportScreen(
             // one-shot dialog offered Share and there was no Play at
             // all (Prince, 16 Dec 2026: "Ready hey likan play card
             // Nahin show hua? Sharing platform card show nahjn hua?").
-            if (!export.isExporting && export.outputUri != null) {
+            if (!export.isExporting && export.error == null && export.outputUri != null &&
+                !export.outputUri!!.toString().endsWith(".m4a", ignoreCase = true)
+            ) {
                 val completedUri = export.outputUri!!
-                val shareTargets = remember(context, completedUri) {
-                    completedExportShareTargets(context, completedUri)
+                val shareTargets by produceState(
+                    initialValue = emptyList<ExportShareTarget>(), context, completedUri
+                ) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        completedExportShareTargets(context, completedUri)
+                    }
                 }
                 GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
                     Column(
@@ -660,6 +666,9 @@ fun ExportScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
+                        export.warning?.let { warning ->
+                            Text(warning, color = ApexPalette.TextSecondary, fontSize = 11.sp)
+                        }
                         Text(
                             when (val measured = measuredOutputSize) {
                                 is ActualOutputSize.Measured -> "Saved on this phone · ${formatByteCount(measured.bytes)}"

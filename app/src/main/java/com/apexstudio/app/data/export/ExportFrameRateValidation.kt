@@ -267,7 +267,11 @@ internal fun displayVideoDimensions(
     rotationDegrees: Int
 ): Pair<Int?, Int?> {
     val normalized = ((rotationDegrees % 360) + 360) % 360
-    return if (normalized == 90 || normalized == 270) codedHeight to codedWidth
+    // Only swap a complete pair; a lone dimension stays in its slot so
+    // missing metadata is never silently moved to the other axis.
+    return if ((normalized == 90 || normalized == 270) &&
+        codedWidth != null && codedHeight != null
+    ) codedHeight to codedWidth
     else codedWidth to codedHeight
 }
 

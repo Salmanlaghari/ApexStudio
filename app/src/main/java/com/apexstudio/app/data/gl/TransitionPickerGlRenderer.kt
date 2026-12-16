@@ -78,6 +78,9 @@ void main() {
             } catch (failure: Exception) {
                 Log.w(TAG, "Picker GL render failed for $glId", failure)
                 null
+            } catch (failure: OutOfMemoryError) {
+                Log.w(TAG, "Picker GL render OOM for $glId", failure)
+                null
             }
         }
     }

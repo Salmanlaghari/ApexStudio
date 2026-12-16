@@ -31,6 +31,10 @@ internal class TransitionStillPreview private constructor(
     val width: Int,
     val height: Int,
 ) {
+    // Preview animation and card thumbnails call frameAt/glFrameAt
+    // concurrently from Dispatchers.Default on this shared instance;
+    // every cache access is serialized on this lock.
+    private val cacheLock = Any()
     private val cache = HashMap<Int, Bitmap>()
     private val glCache = HashMap<String, Bitmap>()
 
@@ -50,17 +54,26 @@ internal class TransitionStillPreview private constructor(
     fun glFrameAt(context: Context, glId: String, progress: Float): Bitmap? {
         val step = (progress.coerceIn(0f, 1f) * (STEPS - 1)).roundToInt()
         val key = "$glId#$step"
-        glCache[key]?.let { cached ->
-            if (!cached.isRecycled) return cached
-            glCache.remove(key)
+        synchronized(cacheLock) {
+            glCache[key]?.let { cached ->
+                if (!cached.isRecycled) return cached
+                glCache.remove(key)
+            }
         }
-        // Keep only the active shader's frames (bounded browsing).
-        glCache.keys.filter { !it.startsWith("$glId#") }.forEach { glCache.remove(it) }
         val rendered = com.apexstudio.app.data.gl.TransitionPickerGlRenderer.render(
             context, glId, fromBitmap, toBitmap,
             step.toFloat() / (STEPS - 1), width, height
         ) ?: return null
-        glCache[key] = rendered
+        synchronized(cacheLock) {
+            // Keep the cache bounded while browsing many shaders, but
+            // never evict another card's thumbnail frame that may be
+            // on screen: drop oldest-step frames beyond a hard cap.
+            if (glCache.size >= 96) {
+                glCache.keys.filter { !it.startsWith("$glId#") }
+                    .take(glCache.size - 64).forEach { glCache.remove(it) }
+            }
+            glCache[key] = rendered
+        }
         return rendered
     }
     private var blurType = -1
@@ -68,7 +81,10 @@ internal class TransitionStillPreview private constructor(
     private var bBlur: IntArray? = null
 
     /** Renders (or returns the cached) composite at [progress] for [typeIndex]. */
-    fun frameAt(typeIndex: Int, progress: Float): Bitmap {
+    fun frameAt(typeIndex: Int, progress: Float): Bitmap =
+        synchronized(cacheLock) { frameAtLocked(typeIndex, progress) }
+
+    private fun frameAtLocked(typeIndex: Int, progress: Float): Bitmap {
         val step = (progress.coerceIn(0f, 1f) * (STEPS - 1)).roundToInt()
         val key = typeIndex * 1024 + step
         cache[key]?.let { cached ->
@@ -107,8 +123,10 @@ internal class TransitionStillPreview private constructor(
      * not be used afterwards.
      */
     fun release() {
-        cache.clear()
-        glCache.clear()
+        synchronized(cacheLock) {
+            cache.clear()
+            glCache.clear()
+        }
     }
 
     companion object {
@@ -123,7 +141,12 @@ internal class TransitionStillPreview private constructor(
          * selected transition still renders for real on these frames —
          * never a dark/static placeholder box.
          */
-        internal fun demo(width: Int = 480, height: Int = 270): TransitionStillPreview {
+        internal fun demo(width: Int = 320, height: Int = 180): TransitionStillPreview =
+            demoInstance ?: buildDemo(width, height).also { demoInstance = it }
+
+        @Volatile private var demoInstance: TransitionStillPreview? = null
+
+        private fun buildDemo(width: Int, height: Int): TransitionStillPreview {
             fun frame(base: Int, accent: Int, circleCx: Float): IntArray {
                 val pixels = IntArray(width * height)
                 for (y in 0 until height) {

@@ -2739,7 +2739,8 @@ class ExportEngine(private val context: Context) {
                 throw IllegalStateException("8K export was blocked because its final video format could not be verified.", failure)
             }
             if ((config.fps == 60 || cfrNormalizationRequired) &&
-                outputFile.isFile && outputFile.length() > 0L
+                outputFile.isFile && outputFile.length() > 0L &&
+                isPlayableVideoFile(outputFile)
             ) {
                 // The rendered video itself is complete and readable;
                 // only the extra fps conversion/verification failed.
@@ -2758,6 +2759,26 @@ class ExportEngine(private val context: Context) {
             }
             Log.w(TAG, "Could not validate encoded export output", failure)
             return "Export finished, but its encoded video stream could not be validated."
+        }
+    }
+
+    /** True only when the file demuxes as a video with a real duration. */
+    private fun isPlayableVideoFile(file: java.io.File): Boolean {
+        val retriever = android.media.MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(file.absolutePath)
+            val durationMs = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_DURATION
+            )?.toLongOrNull() ?: 0L
+            val hasVideo = retriever.extractMetadata(
+                android.media.MediaMetadataRetriever.METADATA_KEY_HAS_VIDEO
+            ) == "yes"
+            hasVideo && durationMs > 0L
+        } catch (failure: Exception) {
+            Log.w(TAG, "Kept-export playability check failed", failure)
+            false
+        } finally {
+            runCatching { retriever.release() }
         }
     }
 

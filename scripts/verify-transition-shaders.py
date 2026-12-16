@@ -14,6 +14,7 @@ half-way). Requires numpy and PyOpenGL.
 import ctypes
 import json
 import os
+import re
 from pathlib import Path
 
 os.environ.setdefault("PYOPENGL_PLATFORM", "egl")
@@ -62,14 +63,22 @@ def set_param(program, param, texture_unit):
         return texture_unit
     kind = param["type"].lower()
     default = param.get("default")
-    values = default if isinstance(default, list) else [default]
+    if isinstance(default, str):
+        # Legacy manifest entries store vec defaults as "vec2(0.0, 1.0)";
+        # mirror GlTransitionManifest.parseDefaults' number extraction.
+        values = [float(v) for v in re.findall(
+            r"(?<![A-Za-z_])[-+]?(?:\d*\.?\d+)(?:[eE][-+]?\d+)?(?![A-Za-z_])", default)]
+    elif isinstance(default, list):
+        values = default
+    else:
+        values = [default]
     if kind == "sampler2d":
         gl.glUniform1i(loc, texture_unit)
         return texture_unit + 1
     if kind in ("int", "bool"):
         gl.glUniform1i(loc, int(values[0] or 0))
     elif kind == "ivec2":
-        gl.glUniform2i(loc, int(values[0] or 0), int(values[1] or 0))
+        gl.glUniform2i(loc, int(values[0] or 0), int(values[1] if len(values) > 1 else values[0] or 0))
     elif kind == "float":
         gl.glUniform1f(loc, float(values[0] or 0.0))
     elif kind in ("vec2", "vec3", "vec4"):

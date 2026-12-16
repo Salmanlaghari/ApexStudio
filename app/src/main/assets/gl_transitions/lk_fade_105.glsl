@@ -30,5 +30,6 @@ void main() {
         float g2 = dot(b.rgb, vec3(.299,.587,.114));
         col = mix(vec4(vec3(g1),1.0), vec4(vec3(g2),1.0), smoothstep(0.35,0.65,p));
     } else col = vec4(1.0) - (vec4(1.0)-a)*(vec4(1.0)-b)*p - a*(1.0-p);
-    fragColor = col;
+    // Screen-blend branch drives alpha to 0 at p=0; video output is opaque.
+    fragColor = vec4(col.rgb, 1.0);
 }

@@ -27,6 +27,7 @@ import java.io.FileOutputStream
  * sticker pixels for a downloaded-pack file, so the sticker cannot show in
  * preview yet vanish from the exported MP4.
  */
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class Sticker749ExportParityTest {

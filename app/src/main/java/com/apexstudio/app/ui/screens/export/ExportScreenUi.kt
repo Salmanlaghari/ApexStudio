@@ -125,13 +125,9 @@ internal fun ExportProjectPreviewCard(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (completed) "100%" else if (isExporting) "${(progressFraction * 100).toInt()}%" else "0%",
-                color = ApexPalette.TextSecondary,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f)
-            )
+            // Single clear % lives in the ring + status line above;
+            // no duplicate percentage row.
+            Spacer(Modifier.weight(1f))
             ExportProgressRing(
                 progress = progressFraction,
                 isActive = isExporting || completed,

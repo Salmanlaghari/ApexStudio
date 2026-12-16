@@ -57,7 +57,32 @@ vec2 packedTo(vec2 uv) {
             replacements += Replacement(tokens[close].start, tokens[close].start, ")")
         }
 
-        val rewritten = applyReplacements(source, replacements)
+        val packed = applyReplacements(source, replacements)
+        // Freeze-frame fallback wrapper: rename the shader's main and add
+        // our own. The compositor clears the packed texture to transparent
+        // black and drawn video is opaque, so each half's alpha tells
+        // whether that clip's frame actually arrived. If one side is
+        // missing at the junction, output the other side's real frame
+        // instead of blending toward black (Prince, 16 Dec 2026:
+        // transition preview went fully black at every junction). The
+        // output alpha is forced opaque for the same reason.
+        val mainPattern = Regex("""\bvoid\s+main\s*\(\s*\)""")
+        if (!mainPattern.containsMatchIn(packed)) return null
+        val rewritten = mainPattern.replaceFirst(packed, "void packedTransitionMain()") + """
+
+void main() {
+    packedTransitionMain();
+    vec4 packedA = texture(uPacked, packedFrom(vTexCoord));
+    vec4 packedB = texture(uPacked, packedTo(vTexCoord));
+    if (packedA.a < 0.5 && packedB.a >= 0.5) {
+        fragColor = vec4(packedB.rgb, 1.0);
+    } else if (packedB.a < 0.5 && packedA.a >= 0.5) {
+        fragColor = vec4(packedA.rgb, 1.0);
+    } else {
+        fragColor.a = 1.0;
+    }
+}
+"""
         val rewrittenTokens = lex(rewritten)
         val remainingSamplerCall = rewrittenTokens.indices.any { index ->
             rewrittenTokens[index].text in setOf("uFrom", "uTo") &&

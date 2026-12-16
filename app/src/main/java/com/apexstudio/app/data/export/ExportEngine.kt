@@ -2738,11 +2738,23 @@ class ExportEngine(private val context: Context) {
             if (com.apexstudio.app.domain.model.ExportResolution.canonical(config.resolution) == "8K") {
                 throw IllegalStateException("8K export was blocked because its final video format could not be verified.", failure)
             }
-            if (config.fps == 60 || cfrNormalizationRequired) {
-                throw IllegalStateException(
-                    failure.message ?: "The final encoded video could not be verified at ${effectiveExportFrameRate(config.fps)} fps.",
-                    failure
+            if ((config.fps == 60 || cfrNormalizationRequired) &&
+                outputFile.isFile && outputFile.length() > 0L
+            ) {
+                // The rendered video itself is complete and readable;
+                // only the extra fps conversion/verification failed.
+                // Keep the video and finish with simple words instead
+                // of a technical dead-end error (Prince, 16 Dec 2026:
+                // "The 60 fps conversion changed the rendered video
+                // format or dimensions."). The technical reason stays
+                // in diagnostics/Logcat.
+                diagnostics?.stage(
+                    "cfr_conversion_failed_kept_rendered",
+                    "failure=${failure.javaClass.simpleName} message=${failure.message}"
                 )
+                Log.w(TAG, "FPS conversion failed; keeping rendered export", failure)
+                return "Video saved. It may not be perfectly smooth at " +
+                    "${effectiveExportFrameRate(config.fps)} FPS."
             }
             Log.w(TAG, "Could not validate encoded export output", failure)
             return "Export finished, but its encoded video stream could not be validated."

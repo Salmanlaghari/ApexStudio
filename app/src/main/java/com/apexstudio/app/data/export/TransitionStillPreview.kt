@@ -32,6 +32,37 @@ internal class TransitionStillPreview private constructor(
     val height: Int,
 ) {
     private val cache = HashMap<Int, Bitmap>()
+    private val glCache = HashMap<String, Bitmap>()
+
+    /** Boundary frames as bitmaps for the GL picker renderer. */
+    val fromBitmap: Bitmap by lazy {
+        Bitmap.createBitmap(aPixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+    val toBitmap: Bitmap by lazy {
+        Bitmap.createBitmap(bPixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /**
+     * Real GL Pro shader frame at [progress], rendered offscreen with
+     * the exact export shader on these boundary frames. Cached per
+     * shader+step; null when GL rendering is unavailable.
+     */
+    fun glFrameAt(context: Context, glId: String, progress: Float): Bitmap? {
+        val step = (progress.coerceIn(0f, 1f) * (STEPS - 1)).roundToInt()
+        val key = "$glId#$step"
+        glCache[key]?.let { cached ->
+            if (!cached.isRecycled) return cached
+            glCache.remove(key)
+        }
+        // Keep only the active shader's frames (bounded browsing).
+        glCache.keys.filter { !it.startsWith("$glId#") }.forEach { glCache.remove(it) }
+        val rendered = com.apexstudio.app.data.gl.TransitionPickerGlRenderer.render(
+            context, glId, fromBitmap, toBitmap,
+            step.toFloat() / (STEPS - 1), width, height
+        ) ?: return null
+        glCache[key] = rendered
+        return rendered
+    }
     private var blurType = -1
     private var aBlur: IntArray? = null
     private var bBlur: IntArray? = null
@@ -77,6 +108,7 @@ internal class TransitionStillPreview private constructor(
      */
     fun release() {
         cache.clear()
+        glCache.clear()
     }
 
     companion object {
@@ -84,6 +116,45 @@ internal class TransitionStillPreview private constructor(
         const val STEPS = 25
 
         private const val MAX_DIMENSION = 480
+
+        /**
+         * Bright demo frame pair (orange A / teal B with shapes) used
+         * only when the user's boundary frames cannot be decoded. The
+         * selected transition still renders for real on these frames —
+         * never a dark/static placeholder box.
+         */
+        internal fun demo(width: Int = 480, height: Int = 270): TransitionStillPreview {
+            fun frame(base: Int, accent: Int, circleCx: Float): IntArray {
+                val pixels = IntArray(width * height)
+                for (y in 0 until height) {
+                    for (x in 0 until width) {
+                        val gradient = (x + y).toFloat() / (width + height)
+                        val dx = x - width * circleCx
+                        val dy = y - height * 0.5f
+                        val inCircle = dx * dx + dy * dy < (height * 0.30f) * (height * 0.30f)
+                        val stripe = ((x / 48) % 2 == 0)
+                        pixels[y * width + x] = when {
+                            inCircle -> accent
+                            stripe -> shade(base, 0.82f + gradient * 0.18f)
+                            else -> shade(base, 1.0f - gradient * 0.15f)
+                        }
+                    }
+                }
+                return pixels
+            }
+            return TransitionStillPreview(
+                frame(0xFFF59E0B.toInt(), 0xFFFFFFFF.toInt(), 0.35f),
+                frame(0xFF0EA5A4.toInt(), 0xFFFEF08A.toInt(), 0.65f),
+                width, height
+            )
+        }
+
+        private fun shade(argb: Int, factor: Float): Int {
+            val r = (((argb shr 16) and 0xFF) * factor).toInt().coerceIn(0, 255)
+            val g = (((argb shr 8) and 0xFF) * factor).toInt().coerceIn(0, 255)
+            val b = ((argb and 0xFF) * factor).toInt().coerceIn(0, 255)
+            return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
 
         internal fun create(fromFrame: Bitmap, toFrame: Bitmap): TransitionStillPreview {
             val scale = MAX_DIMENSION.toFloat() / maxOf(fromFrame.width, fromFrame.height)

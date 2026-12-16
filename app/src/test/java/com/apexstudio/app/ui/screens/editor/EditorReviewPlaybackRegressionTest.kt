@@ -52,6 +52,10 @@ class EditorReviewPlaybackRegressionTest {
         assertFalse(isPreviewFrameReadyForSource(null, null, 0L, 0L, isImage = false, hasPlayer = true))
         assertTrue(isPreviewFrameReadyForSource(null, null, 0L, 0L, isImage = false, hasPlayer = true, isTransitionFrameRendered = true))
         assertTrue(isPreviewFrameReadyForSource("still", null, 0L, 0L, isImage = true, hasPlayer = false))
+        // Frame rendered before the bind baseline was captured, player
+        // still READY on that source: ready, never a latched spinner.
+        assertTrue(isPreviewFrameReadyForSource("clip-b", "clip-b", 3L, 3L, isImage = false, hasPlayer = true, playerReadyForSource = true))
+        assertFalse(isPreviewFrameReadyForSource("clip-b", "clip-a", 3L, 3L, isImage = false, hasPlayer = true, playerReadyForSource = true))
     }
 
     @Test fun firstFrameWatchdogTargetsAStalledMainVideoEvenWhileBuffering() {
@@ -89,13 +93,19 @@ class EditorReviewPlaybackRegressionTest {
         assertEquals(PreviewStallAction.FALLBACK_TO_RAW, tracker.evaluate(1_000L, effectsActive = true))
         tracker.onFallbackApplied(nowMs = 1_000L)
         assertEquals(PreviewStallAction.NONE, tracker.evaluate(1_999L, effectsActive = true))
-        assertEquals(PreviewStallAction.SHOW_ERROR, tracker.evaluate(2_000L, effectsActive = true))
+        // One self re-prepare before any error UI / Retry tap.
+        assertEquals(PreviewStallAction.REPREPARE, tracker.evaluate(2_000L, effectsActive = true))
+        tracker.onReprepareApplied(nowMs = 2_000L)
+        assertEquals(PreviewStallAction.NONE, tracker.evaluate(2_999L, effectsActive = true))
+        assertEquals(PreviewStallAction.SHOW_ERROR, tracker.evaluate(3_000L, effectsActive = true))
     }
 
     @Test fun stallTrackerSkipsRawFallbackWhenNoEffectsAreActive() {
         val tracker = PreviewStallTracker(timeoutMs = 1_000L)
         tracker.begin("clip-a", nowMs = 0L)
-        assertEquals(PreviewStallAction.SHOW_ERROR, tracker.evaluate(1_000L, effectsActive = false))
+        assertEquals(PreviewStallAction.REPREPARE, tracker.evaluate(1_000L, effectsActive = false))
+        tracker.onReprepareApplied(nowMs = 1_000L)
+        assertEquals(PreviewStallAction.SHOW_ERROR, tracker.evaluate(2_000L, effectsActive = false))
     }
 
     @Test fun stallTrackerStopsOnceAFrameRendersAndResetsPerSource() {

@@ -52,6 +52,34 @@ class ProjectTransitionCompositorSettingsTest {
     }
 
     @Test
+    fun `overlay scale fills exactly one packed half without double halving`() {
+        // Media3's OverlayMatrixProvider multiplies by
+        // (inputSize / backgroundSize): input pinned to 1920x1080,
+        // packed background 3840x1080, so the aspect term already
+        // halves horizontally. Scale must be (1, 1) or each clip
+        // occupies only the middle quarter of its half and the rest
+        // of the packed texture stays clear-black — the transition
+        // preview black-frame bug (Prince, 16 Dec 2026).
+        val plan = transitionPlan()
+        val settings = ProjectTransitionCompositorSettings(plan, 1_920, 1_080)
+        val transition = plan.transitions.single()
+
+        val left = settings.getOverlaySettings(0, transition.startMs * 1_000L)
+        val right = settings.getOverlaySettings(1, transition.startMs * 1_000L)
+        val hidden = settings.getOverlaySettings(0, transition.endMs * 1_000L)
+
+        assertEquals(1f, left.scale.first)
+        assertEquals(1f, left.scale.second)
+        assertEquals(-0.5f, left.backgroundFrameAnchor.first)
+        assertEquals(1f, left.alphaScale)
+        assertEquals(1f, right.scale.first)
+        assertEquals(1f, right.scale.second)
+        assertEquals(0.5f, right.backgroundFrameAnchor.first)
+        assertEquals(1f, right.alphaScale)
+        assertEquals(0f, hidden.alphaScale)
+    }
+
+    @Test
     fun `dimensions clamp without integer overflow`() {
         val settings = ProjectTransitionCompositorSettings(
             transitionPlan(),

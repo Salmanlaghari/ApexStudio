@@ -935,7 +935,8 @@ fun VideoPreviewArea(
         if (transitionPreviewNotice != null && transitionPreviewNotice != dismissedNotice) {
             Row(
                 Modifier.align(Alignment.TopCenter)
-                    .padding(start = 8.dp, top = 8.dp, end = 84.dp)
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, top = 8.dp, end = 8.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .background(Color(0xFF2B2110).copy(alpha = .94f))
                     .border(1.dp, Color(0xFFFFD98A), RoundedCornerShape(8.dp))
@@ -947,8 +948,11 @@ fun VideoPreviewArea(
                     transitionPreviewNotice,
                     color = Color(0xFFFFD98A),
                     fontSize = 10.sp,
-                    maxLines = 3,
-                    modifier = Modifier.weight(1f, fill = false),
+                    // Full message, never truncated mid-sentence
+                    // (Prince, 16 Dec 2026: "With this speed or
+                    // filter, the" and the rest was cut off).
+                    maxLines = 8,
+                    modifier = Modifier.weight(1f),
                 )
                 Icon(
                     Icons.Default.Close,

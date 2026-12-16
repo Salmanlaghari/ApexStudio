@@ -103,7 +103,21 @@ internal fun buildProjectTransitionPreviewComposition(
         listOf(
             EditedMediaItem.Builder(mediaItem)
                 .setDurationUs(transitionItemDurationUs(clip.durationMs, entry.sourceEndMs))
-                .setEffects(Effects(emptyList(), previewEffectsByClipId[clip.id].orEmpty()))
+                .setEffects(
+                    Effects(
+                        emptyList(),
+                        // Pin every input to the packed half size, exactly
+                        // like export's projectItemOutputSizeTransformation.
+                        // Without this the compositor received source-size
+                        // frames (e.g. 1080x1920 into a 1280-wide packed
+                        // texture) and the overlay quad geometry depended
+                        // on the source resolution — halves overlapped or
+                        // left clear-black gaps the transition shader then
+                        // sampled as black (Prince, 16 Dec 2026).
+                        previewEffectsByClipId[clip.id].orEmpty() +
+                            projectItemOutputSizeTransformation(clip, outputWidth, outputHeight)
+                    )
+                )
                 .build()
         )
     }

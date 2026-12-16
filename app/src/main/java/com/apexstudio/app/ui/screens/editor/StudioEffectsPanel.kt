@@ -484,18 +484,20 @@ private fun CompareHoldButton(
     onDraftChange: (List<WorkspaceEffect>) -> Unit
 ) {
     var holding by remember { mutableStateOf(false) }
+    val latestDraft by androidx.compose.runtime.rememberUpdatedState(draft)
+    val latestOnDraftChange by androidx.compose.runtime.rememberUpdatedState(onDraftChange)
     Box(
         Modifier
             .clip(RoundedCornerShape(20.dp))
             .background(if (holding) EditorPalette.NeonCyan else EditorPalette.BgElevated)
             .border(1.dp, EditorPalette.NeonCyan, RoundedCornerShape(20.dp))
-            .pointerInput(draft) {
+            .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
-                        val before = draft
+                        val before = latestDraft
                         holding = true
-                        onDraftChange(
-                            draft.map { effect ->
+                        latestOnDraftChange(
+                            latestDraft.map { effect ->
                                 if (effect.id in StudioEffectsCatalog.studioIds) {
                                     effect.copy(enabled = false)
                                 } else {
@@ -507,7 +509,7 @@ private fun CompareHoldButton(
                             tryAwaitRelease()
                         } finally {
                             holding = false
-                            onDraftChange(before)
+                            latestOnDraftChange(before)
                         }
                     }
                 )
@@ -705,7 +707,9 @@ internal object StudioPresetStore {
 
     fun save(context: Context, effects: List<WorkspaceEffect>): String {
         val existing = load(context)
-        val name = "My Preset ${existing.size + 1}"
+        var number = existing.size + 1
+        while (existing.any { it.name == "My Preset $number" }) number++
+        val name = "My Preset $number"
         val rows = effects.map {
             Row(it.id, it.intensity, it.bloom, it.grain, it.temperature)
         }

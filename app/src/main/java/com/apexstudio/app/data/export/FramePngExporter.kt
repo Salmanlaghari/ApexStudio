@@ -86,7 +86,12 @@ object FramePngExporter {
                 pngBytes
             }
             val displayName = "ApexStudio-frame-${System.currentTimeMillis()}.png"
-            saveToGallery(context, displayName, finalBytes)
+            try {
+                saveToGallery(context, displayName, finalBytes)
+            } finally {
+                if (bitmap !== frame) bitmap.recycle()
+                frame.recycle()
+            }
             val sizeNote = "${bitmap.width}×${bitmap.height}"
             if (capped) {
                 "$displayName save ho gaya ($sizeNote, 4K cap lagi)"
@@ -175,10 +180,9 @@ object FramePngExporter {
                 throw error
             }
         } else {
-            val dir = File(
-                context.getExternalFilesDir(Environment.DIRECTORY_PICTURES),
-                "ApexStudio"
-            )
+            val baseDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+                ?: context.filesDir
+            val dir = File(baseDir, "ApexStudio")
             check(dir.exists() || dir.mkdirs()) { "Folder nahi ban saka." }
             FileOutputStream(File(dir, displayName)).use { it.write(bytes) }
         }

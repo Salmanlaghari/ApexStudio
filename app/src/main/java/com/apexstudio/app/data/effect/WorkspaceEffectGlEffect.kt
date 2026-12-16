@@ -169,36 +169,6 @@ class WorkspaceEffectGlEffect(
             uniform mat4 uTransformationMatrix;
             uniform mat4 uTexTransformationMatrix;
             varying vec2 vTextureCoord;
-            float studioLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-
-            vec3 studioBlur(vec2 uv, float radiusPx) {
-                vec2 r = uTexel * radiusPx;
-                vec3 sum = texture2D(uTexSampler, clamp(uv, 0.0, 1.0)).rgb * 0.227027;
-                sum += texture2D(uTexSampler, clamp(uv + vec2(r.x, 0.0), 0.0, 1.0)).rgb * 0.194595;
-                sum += texture2D(uTexSampler, clamp(uv - vec2(r.x, 0.0), 0.0, 1.0)).rgb * 0.194595;
-                sum += texture2D(uTexSampler, clamp(uv + vec2(0.0, r.y), 0.0, 1.0)).rgb * 0.121313;
-                sum += texture2D(uTexSampler, clamp(uv - vec2(0.0, r.y), 0.0, 1.0)).rgb * 0.121313;
-                sum += texture2D(uTexSampler, clamp(uv + r, 0.0, 1.0)).rgb * 0.065116;
-                sum += texture2D(uTexSampler, clamp(uv - r, 0.0, 1.0)).rgb * 0.065116;
-                sum += texture2D(uTexSampler, clamp(uv + vec2(r.x, -r.y), 0.0, 1.0)).rgb * 0.065116;
-                sum += texture2D(uTexSampler, clamp(uv + vec2(-r.x, r.y), 0.0, 1.0)).rgb * 0.065116;
-                return sum;
-            }
-
-            vec3 studioEdgeGlow(vec2 uv, vec3 base, vec3 glowColor, float strength) {
-                vec2 r = uTexel * 2.0;
-                float baseLuma = studioLuma(base);
-                float edge = abs(studioLuma(texture2D(uTexSampler, clamp(uv + vec2(r.x, 0.0), 0.0, 1.0)).rgb) - baseLuma)
-                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv - vec2(r.x, 0.0), 0.0, 1.0)).rgb) - baseLuma)
-                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv + vec2(0.0, r.y), 0.0, 1.0)).rgb) - baseLuma)
-                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv - vec2(0.0, r.y), 0.0, 1.0)).rgb) - baseLuma);
-                return base + glowColor * smoothstep(0.03, 0.45, edge) * strength;
-            }
-
-            float studioGrain(vec2 uv, float amount) {
-                return (hash21(uv * vec2(1920.0, 1080.0) + fract(uElapsed)) - 0.5) * amount;
-            }
-
             void main() {
                 gl_Position = uTransformationMatrix * aFramePosition;
                 vTextureCoord = (uTexTransformationMatrix * aFramePosition).xy;
@@ -268,6 +238,36 @@ class WorkspaceEffectGlEffect(
                 }
                 vec3 refracted = texture2D(uTexSampler, clamp(warped, vec2(0.001), vec2(0.999))).rgb;
                 return mix(refracted, vec3(0.72, 0.91, 1.0), rim * 0.58) + vec3(0.18, 0.28, 0.34) * shine;
+            }
+
+            float studioLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+
+            vec3 studioBlur(vec2 uv, float radiusPx) {
+                vec2 r = uTexel * radiusPx;
+                vec3 sum = texture2D(uTexSampler, clamp(uv, 0.0, 1.0)).rgb * 0.227027;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(r.x, 0.0), 0.0, 1.0)).rgb * 0.194595;
+                sum += texture2D(uTexSampler, clamp(uv - vec2(r.x, 0.0), 0.0, 1.0)).rgb * 0.194595;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(0.0, r.y), 0.0, 1.0)).rgb * 0.121313;
+                sum += texture2D(uTexSampler, clamp(uv - vec2(0.0, r.y), 0.0, 1.0)).rgb * 0.121313;
+                sum += texture2D(uTexSampler, clamp(uv + r, 0.0, 1.0)).rgb * 0.065116;
+                sum += texture2D(uTexSampler, clamp(uv - r, 0.0, 1.0)).rgb * 0.065116;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(r.x, -r.y), 0.0, 1.0)).rgb * 0.065116;
+                sum += texture2D(uTexSampler, clamp(uv + vec2(-r.x, r.y), 0.0, 1.0)).rgb * 0.065116;
+                return sum;
+            }
+
+            vec3 studioEdgeGlow(vec2 uv, vec3 base, vec3 glowColor, float strength) {
+                vec2 r = uTexel * 2.0;
+                float baseLuma = studioLuma(base);
+                float edge = abs(studioLuma(texture2D(uTexSampler, clamp(uv + vec2(r.x, 0.0), 0.0, 1.0)).rgb) - baseLuma)
+                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv - vec2(r.x, 0.0), 0.0, 1.0)).rgb) - baseLuma)
+                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv + vec2(0.0, r.y), 0.0, 1.0)).rgb) - baseLuma)
+                    + abs(studioLuma(texture2D(uTexSampler, clamp(uv - vec2(0.0, r.y), 0.0, 1.0)).rgb) - baseLuma);
+                return base + glowColor * smoothstep(0.03, 0.45, edge) * strength;
+            }
+
+            float studioGrain(vec2 uv, float amount) {
+                return (hash21(uv * vec2(1920.0, 1080.0) + fract(uElapsed)) - 0.5) * amount;
             }
 
             void main() {

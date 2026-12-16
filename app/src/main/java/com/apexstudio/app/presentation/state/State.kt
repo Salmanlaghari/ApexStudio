@@ -219,6 +219,9 @@ data class EditorState(
     val photoEditPanelOpen: Boolean = false,
     val photoEditTab: PhotoEditTab = PhotoEditTab.CROP,
     val stickerPanelOpen: Boolean = false,
+    // Sticker whose on-canvas crop editor is open (contextual sticker
+    // toolbar -> Crop). Null = crop editor closed.
+    val stickerCropTargetId: String? = null,
     val novaLayersOpen: Boolean = false,
     val stockLibraryOpen: Boolean = false,
     val upscaleSheetOpen: Boolean = false,

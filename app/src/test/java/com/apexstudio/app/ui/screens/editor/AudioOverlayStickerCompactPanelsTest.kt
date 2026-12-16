@@ -113,7 +113,7 @@ class AudioOverlayStickerCompactPanelsTest {
     }
 
     @Test
-    fun stickerPickerIsCompactAndHidesPropertiesUntilAStickerIsSelected() {
+    fun stickerPickerShowsGridRowsAndHidesPropertiesUntilAStickerIsSelected() {
         var closed = false
         var densityScale = 1f
         compose.setContent {
@@ -123,7 +123,11 @@ class AudioOverlayStickerCompactPanelsTest {
             }
         }
 
-        compose.onNodeWithTag("sticker-panel-root").assertHeightAtMost280Dp(densityScale)
+        // Prince, 16 Dec: at 300dp the grid showed ~1 cut-off row
+        // ("neeche stickers dekhayi hi nahi de rahe"). The sheet is
+        // now tall enough for 3-4+ full grid rows (<=560dp) while
+        // the preview stays live above the partial sheet.
+        compose.onNodeWithTag("sticker-panel-root").assertHeightAtMostDp(560f, densityScale)
         compose.onNodeWithText("Sticker Library").assertIsDisplayed()
         compose.onNodeWithTag("sticker-properties-strip").assertDoesNotExist()
         compose.onNodeWithContentDescription("Close").performClick()

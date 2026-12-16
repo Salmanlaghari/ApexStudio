@@ -50,8 +50,13 @@ class StickerImageCache(context: Context) {
         } catch (_: Exception) {
             null
         }
-        if (bitmap != null) cache.put(assetPath, bitmap)
-        return bitmap
+        // Glassy premium stickers decode with very low alpha (mean
+        // 34-67/255) and vanish on dark video in preview AND export.
+        // Boosting here keeps both paths identical: preview canvas,
+        // export GL sprite and quick tray all decode through this cache.
+        val displayBitmap = bitmap?.let { boostLowAlpha(it) }
+        if (displayBitmap != null) cache.put(assetPath, displayBitmap)
+        return displayBitmap
     }
 
     /**
@@ -79,7 +84,46 @@ class StickerImageCache(context: Context) {
     @Synchronized
     fun evictAll() = cache.evictAll()
 
+    /**
+     * If the sticker's visible pixels are mostly translucent (glassy
+     * premium art), scale alpha up toward a mean visible alpha of
+     * ~200/255; the 2.6x factor cap means the most glassy art
+     * (mean ~34/255) lands near ~88/255 instead — still clearly
+     * visible, without blowing out its glass look. RGB preserved; opaque
+     * stickers are returned untouched. getPixels/setPixels work in
+     * non-premultiplied ARGB, so boosting alpha alone is correct.
+     */
+    private fun boostLowAlpha(src: Bitmap): Bitmap {
+        if (!src.hasAlpha() || src.width <= 0 || src.height <= 0) return src
+        val pixels = IntArray(src.width * src.height)
+        src.getPixels(pixels, 0, src.width, 0, 0, src.width, src.height)
+        var alphaSum = 0L
+        var visible = 0
+        for (px in pixels) {
+            val a = px ushr 24
+            if (a > 10) { alphaSum += a; visible++ }
+        }
+        if (visible == 0) return src
+        val meanAlpha = alphaSum.toFloat() / visible
+        if (meanAlpha >= LOW_ALPHA_MEAN_THRESHOLD) return src
+        val factor = (TARGET_MEAN_ALPHA / meanAlpha).coerceAtMost(MAX_ALPHA_BOOST)
+        for (i in pixels.indices) {
+            val px = pixels[i]
+            val a = px ushr 24
+            if (a > 0) {
+                val boosted = (a * factor).toInt().coerceIn(0, 255)
+                pixels[i] = (boosted shl 24) or (px and 0x00FFFFFF)
+            }
+        }
+        val out = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        out.setPixels(pixels, 0, src.width, 0, 0, src.width, src.height)
+        return out
+    }
+
     companion object {
+        private const val LOW_ALPHA_MEAN_THRESHOLD = 120f
+        private const val TARGET_MEAN_ALPHA = 200f
+        private const val MAX_ALPHA_BOOST = 2.6f
         /** Decoded-bitmap budget for the cache (kilobytes). */
         private const val MAX_SIZE_KB = 8 * 1024
     }

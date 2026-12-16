@@ -56,6 +56,8 @@ fun ScreenWordingObjects(
     onRemoveSticker: ((String) -> Unit)? = null,
     onCropSticker: ((String, Float, Float, Float, Float) -> Unit)? = null,
     onCutoutSticker: ((String, String) -> Unit)? = null,
+    stickerCropTargetId: String? = null,
+    onStickerCropTargetChange: ((String?) -> Unit)? = null,
     // Motion tracking pick mode (Wave 3): when true, a full-area tap layer captures
     // the object tap and reports it in normalised preview coordinates.
     trackingPickMode: Boolean = false,
@@ -84,7 +86,9 @@ fun ScreenWordingObjects(
             onCropSticker = { id, l, t, r, b -> onCropSticker?.invoke(id, l, t, r, b) },
             onCutoutSticker = { id, shape -> onCutoutSticker?.invoke(id, shape) },
             modifier = Modifier.fillMaxSize(),
-            currentTimeMsByStickerId = stickerTimeMsById
+            currentTimeMsByStickerId = stickerTimeMsById,
+            cropTargetId = stickerCropTargetId,
+            onCropTargetChange = { onStickerCropTargetChange?.invoke(it) }
         )
 
         // Snap guides while a text box is dragged: centre lines +

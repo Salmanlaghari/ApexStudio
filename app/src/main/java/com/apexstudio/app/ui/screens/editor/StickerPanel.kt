@@ -124,11 +124,16 @@ fun StickerPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(max = 300.dp)
+            // 300dp left the grid ~1 visible row after header/tabs/
+            // search/chips/footer (Prince, 16 Dec: stickers neeche
+            // dikhai hi nahi de rahe). 560dp shows 3-4+ full rows
+            // while the preview stays live above the partial sheet.
+            .heightIn(max = 560.dp)
+            .navigationBarsPadding()
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .padding(14.dp)
+            .padding(horizontal = 14.dp, vertical = 10.dp)
             .testTag("sticker-panel-root")
     ) {
         Row(
@@ -382,7 +387,8 @@ fun StickerPanel(
             text = attribution,
             color = ApexPalette.TextSecondary.copy(alpha = 0.75f),
             fontSize = 9.sp,
-            maxLines = 2
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
     }
 

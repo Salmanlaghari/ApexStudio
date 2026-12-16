@@ -40,8 +40,8 @@ internal fun exportProgressLabel(
 ): String? = when {
     !isExporting -> null
     stage != null -> stage.label
-    !progress.isFinite() || progress <= 0f -> "Preparing export…"
-    else -> "Exporting…"
+    !progress.isFinite() || progress <= 0f -> "Processing…"
+    else -> "Processing…"
 }
 
 @Composable

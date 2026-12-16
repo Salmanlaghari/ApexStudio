@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -2568,6 +2569,15 @@ class ExportEngine(private val context: Context) {
             cfrNormalizationRequired = ExportCfrCadenceNormalizer.shouldNormalize(
                 config, audit, verifiedFasterCfrSource = normalizeKnownCfrFasterSource
             )
+            if (cfrNormalizationRequired &&
+                !ExportCfrCadenceNormalizer.shouldRunSlowNormalization(config, audit)
+            ) {
+                // Fast finish (Prince, 16 Dec): no whole-video software
+                // re-encode for a plain cadence miss. The rendered file
+                // is kept as-is; audit above is metadata/demux only.
+                diagnostics?.stage("cfr_slow_normalization_skipped", audit.diagnosticSummary())
+                return "Video saved. It may not be perfectly smooth at ${effectiveExportFrameRate(config.fps)} FPS."
+            }
             if (cfrNormalizationRequired) {
                 val targetFps = effectiveExportFrameRate(config.fps)
                 diagnostics?.stage("cfr${targetFps}_fallback_started", audit.diagnosticSummary())
@@ -2577,15 +2587,30 @@ class ExportEngine(private val context: Context) {
                     "cfr${targetFps}_fallback_mode",
                     "ultraSmooth=${config.ultraSmooth} blendFrames=$blendFrames"
                 )
-                val candidate = ExportCfrCadenceNormalizer.transcode(
-                    inputFile = outputFile,
-                    targetBitrate = exportTargetBitrate(config),
-                    outputDurationMs = checkNotNull(audit.outputDurationMs),
-                    targetFps = targetFps,
-                    blendFrames = blendFrames,
-                    finalizationProgressStart = frameRateProgressStart,
-                    onProgress = onFrameRateVerificationProgress
-                )
+                val candidate = try {
+                    kotlinx.coroutines.withTimeout(
+                        ExportCfrCadenceNormalizer.normalizationTimeoutMs(
+                            checkNotNull(audit.outputDurationMs)
+                        )
+                    ) {
+                        ExportCfrCadenceNormalizer.transcode(
+                            inputFile = outputFile,
+                            targetBitrate = exportTargetBitrate(config),
+                            outputDurationMs = checkNotNull(audit.outputDurationMs),
+                            targetFps = targetFps,
+                            blendFrames = blendFrames,
+                            finalizationProgressStart = frameRateProgressStart,
+                            onProgress = onFrameRateVerificationProgress
+                        )
+                    }
+                } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
+                    // Recovery: keep the rendered file, finish export.
+                    // A user cancel also surfaces here only if the
+                    // outer job is cancelled — rethrow that.
+                    if (!validationContext.isActive) throw timeout
+                    diagnostics?.stage("cfr_normalization_timeout", audit.diagnosticSummary())
+                    return "Video saved. Smooth finishing took too long, so it was skipped."
+                }
                 try {
                     val candidateAudit = inspectEncodedVideo(
                         context = context,
@@ -2700,7 +2725,9 @@ class ExportEngine(private val context: Context) {
             }
 
             val warning = audit.warning
-            if (config.fps == 60 && warning != null) throw IllegalStateException(warning)
+            // Plain finish, never a stuck/failed export for a cadence
+            // warning alone (Prince, 16 Dec).
+            if (warning != null) return "Video saved. It may not be perfectly smooth."
             diagnostics?.stage("encoded_output_validated", audit.diagnosticSummary())
             audit.outputDurationMs?.let { durationMs ->
                 frameRateVerificationProgress(

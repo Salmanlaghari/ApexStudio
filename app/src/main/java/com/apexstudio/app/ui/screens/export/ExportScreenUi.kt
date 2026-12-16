@@ -114,9 +114,9 @@ internal fun ExportProjectPreviewCard(
                 Text("${project?.clips?.size ?: 0} media clips  ·  ${TimeFormat.msToShort(project?.durationMs ?: 0L)}", color = ApexPalette.TextSecondary, fontSize = 10.sp, maxLines = 1)
                 Text(
                     when {
-                        completed -> "Export complete"
-                        isExporting -> stage?.label ?: "Rendering your video"
-                        else -> "Ready to export"
+                        completed -> "Done"
+                        isExporting -> "Processing… ${(progressFraction * 100).toInt()}%"
+                        else -> "Ready"
                     },
                     color = if (completed || isExporting) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
                     fontSize = 10.sp,
@@ -126,7 +126,7 @@ internal fun ExportProjectPreviewCard(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Export progress",
+                if (completed) "Done" else if (isExporting) "${(progressFraction * 100).toInt()}%" else "Ready",
                 color = ApexPalette.TextSecondary,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -139,9 +139,9 @@ internal fun ExportProjectPreviewCard(
             )
         }
         Text(
-            if (isExporting) "Rendering on this device. You can cancel from the export button."
-            else if (completed) "The finished file is stored in ApexStudio's app-specific export folder on this device. Closing this screen will not delete it."
-            else "Choose output settings below before rendering.",
+            if (isExporting) "Please wait…"
+            else if (completed) "Your video is saved on this phone."
+            else "Choose quality below, then tap Export.",
             color = ApexPalette.TextTertiary,
             fontSize = 9.sp,
             maxLines = 2
@@ -190,15 +190,10 @@ internal fun exportFrameRateDisclosure(
 ): String = when {
     // Ultra Smooth HDR: deterministic frame blending, never AI/optical
     // flow, and the HDR-style grade exports as standard SDR (not HDR10).
-    ultraSmooth && frameRate == 60 ->
-        "Smooth 60fps uses frame blending (not AI). " +
-            "The HDR-style look is standard video, not HDR10."
-    frameRate == 60 ->
-        "60 fps output is verified after encoding. No motion interpolation is used."
-    frameRate > 60 ->
-        "$frameRate fps output target hai — source se zyada par frames repeat honge, motion interpolation nahi."
-    else ->
-        "The selected fps is an output target. No motion interpolation is used."
+    ultraSmooth && frameRate == 60 -> "Extra smooth video."
+    frameRate == 60 -> "Smooth video."
+    frameRate > 60 -> "Very smooth video."
+    else -> "Standard video."
 }
 
 // Whole-project export par bhi 90/120fps (Prince, 15 Dec 2026:
@@ -253,7 +248,7 @@ internal fun ExportPrimarySettingsRows(
         ExportSettingPickerRow(
             badge = "FPS",
             value = "$frameRate FPS",
-            subtitle = if (frameRate == 60) "Verified after encoding" else "Output rate target",
+            subtitle = if (frameRate >= 60) "Smooth" else "Standard",
             options = fpsOptions,
             selected = "$frameRate FPS",
             enabled = enabled,
@@ -270,7 +265,7 @@ internal fun ExportPrimarySettingsRows(
         ExportSettingPickerRow(
             badge = "FILE",
             value = "MP4",
-            subtitle = "Widely compatible format",
+            subtitle = "Video file",
             options = null,
             selected = "MP4",
             enabled = false,

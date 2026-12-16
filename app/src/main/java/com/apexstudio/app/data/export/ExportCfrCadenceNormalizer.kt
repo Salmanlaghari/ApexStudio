@@ -78,6 +78,23 @@ internal object ExportCfrCadenceNormalizer {
         if (blendFrames) "minterpolate=fps=$targetFps:mi_mode=blend"
         else "fps=$targetFps"
 
+    /**
+     * Prince, 16 Dec: export sat at 90% for minutes ("91% hua lekin
+     * bohat late se"). The slow step was a full software re-encode
+     * of the whole video to repair 60 fps cadence. That now runs
+     * ONLY for the explicit Ultra Smooth blend opt-in; a plain
+     * cadence miss keeps the rendered file (fast metadata audit
+     * only) and finishes with a plain warning.
+     */
+    internal fun shouldRunSlowNormalization(
+        config: ExportEngine.ExportConfig,
+        audit: EncodedFrameRateAudit
+    ): Boolean = shouldBlendFrames(config, audit)
+
+    /** Hard cap for the opt-in blend pass: never hang at 90%. */
+    internal fun normalizationTimeoutMs(outputDurationMs: Long): Long =
+        (outputDurationMs / 2L).coerceIn(60_000L, 300_000L)
+
     internal fun shouldNormalize(
         config: ExportEngine.ExportConfig,
         audit: EncodedFrameRateAudit,

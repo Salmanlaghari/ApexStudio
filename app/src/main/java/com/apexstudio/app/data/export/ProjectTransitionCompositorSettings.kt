@@ -22,9 +22,9 @@ internal class ProjectTransitionCompositorSettings(
     }
 
     private fun settingsFor(role: ProjectTransitionCompositorRole): StaticOverlaySettings {
-        val visible = role != ProjectTransitionCompositorRole.HIDDEN
+        val placement = overlayPlacementFor(role)
         return StaticOverlaySettings.Builder()
-            .setAlphaScale(if (visible) 1f else 0f)
+            .setAlphaScale(placement.alphaScale)
             // Scale must be (1, 1): Media3's OverlayMatrixProvider already
             // multiplies by (inputSize / backgroundSize), and every input
             // is pinned to outputWidth x outputHeight while the packed
@@ -35,12 +35,9 @@ internal class ProjectTransitionCompositorSettings(
             // of the packed texture stayed clear-black, and the transition
             // shader sampled black for most of the frame (Prince,
             // 16 Dec 2026: preview went fully black at every junction).
-            .setScale(1f, 1f)
+            .setScale(placement.scaleX, placement.scaleY)
             .setOverlayFrameAnchor(0f, 0f)
-            .setBackgroundFrameAnchor(
-                if (role == ProjectTransitionCompositorRole.RIGHT) 0.5f else -0.5f,
-                0f
-            )
+            .setBackgroundFrameAnchor(placement.backgroundAnchorX, 0f)
             .build()
     }
 
@@ -71,3 +68,21 @@ internal fun roleAt(
         else -> ProjectTransitionCompositorRole.HIDDEN
     }
 }
+
+/** Pure placement values behind [ProjectTransitionCompositorSettings]. */
+internal data class TransitionOverlayPlacement(
+    val scaleX: Float,
+    val scaleY: Float,
+    val backgroundAnchorX: Float,
+    val alphaScale: Float
+)
+
+internal fun overlayPlacementFor(
+    role: ProjectTransitionCompositorRole
+): TransitionOverlayPlacement = TransitionOverlayPlacement(
+    // (1, 1): see the double-halving note in settingsFor.
+    scaleX = 1f,
+    scaleY = 1f,
+    backgroundAnchorX = if (role == ProjectTransitionCompositorRole.RIGHT) 0.5f else -0.5f,
+    alphaScale = if (role == ProjectTransitionCompositorRole.HIDDEN) 0f else 1f
+)

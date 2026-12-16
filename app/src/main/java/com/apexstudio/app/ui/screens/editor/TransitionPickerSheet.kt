@@ -657,10 +657,20 @@ private fun PickerTransitionPreview(
         if (effectivePreview == null || scrubbing) return@LaunchedEffect
         val animMs = (durationMs * 2L).coerceIn(900L, 2200L)
         val cycleMs = animMs + 500L
+        // Play a few loops when a card is tapped, then hold the final
+        // frame: an endless loop recomposes forever (battery + the
+        // sheet never reaches idle). Tapping another card restarts it;
+        // the scrub slider can replay any point manually.
+        val totalMs = cycleMs * 3L
         val startMs = withFrameMillis { it }
         while (true) {
             val nowMs = withFrameMillis { it }
-            progress = (((nowMs - startMs) % cycleMs).toFloat() / animMs.toFloat()).coerceAtMost(1f)
+            val elapsed = nowMs - startMs
+            if (elapsed >= totalMs) {
+                progress = 1f
+                break
+            }
+            progress = ((elapsed % cycleMs).toFloat() / animMs.toFloat()).coerceAtMost(1f)
         }
     }
     var currentFrame by remember { mutableStateOf<android.graphics.Bitmap?>(null) }

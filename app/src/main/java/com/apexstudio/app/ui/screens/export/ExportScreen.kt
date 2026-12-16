@@ -319,6 +319,7 @@ fun ExportScreen(
                         shareError = runCatching { shareCompletedExport(context, completedUri) }
                             .exceptionOrNull()?.let { it.message ?: "No sharing app is available. The export remains saved." }
                     }) { Text("Share") }
+                    TextButton(onClick = { showPremiumInfo = true }) { Text("Premium info") }
                     TextButton(onClick = { completionDialogUri = null }) { Text("Done") }
                 }
             }

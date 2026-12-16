@@ -132,6 +132,11 @@ fun TimelineTrackArea(
     onSelectAdjustmentLayer: (String) -> Unit = {},
     onMoveAdjustmentLayer: (String, Long) -> Unit = { _, _ -> },
     onTrimAdjustmentLayer: (String, Long, Long) -> Unit = { _, _, _ -> },
+    onSelectDashMagnifier: (clipId: String, effectIndex: Int) -> Unit = { _, _ -> },
+    onMoveDashMagnifier: (clipId: String, effectIndex: Int, deltaSourceMs: Long) -> Unit =
+        { _, _, _ -> },
+    onTrimDashMagnifier: (clipId: String, effectIndex: Int, startMs: Long, endMs: Long) -> Unit =
+        { _, _, _, _ -> },
     onSetTextOverlayRange: ((clipId: String, overlayId: String, startMs: Long, endMs: Long) -> Unit)? = null,
     onReorderTextOverlay: (clipId: String, overlayId: String, direction: Int) -> Unit = { _, _, _ -> },
     onDragSelectTextOverlay: (clipId: String, overlayId: String) -> Unit = { _, _ -> },
@@ -470,6 +475,9 @@ fun TimelineTrackArea(
             onSelectAdjustmentLayer = onSelectAdjustmentLayer,
             onMoveAdjustmentLayer = onMoveAdjustmentLayer,
             onTrimAdjustmentLayer = onTrimAdjustmentLayer,
+            onSelectDashMagnifier = onSelectDashMagnifier,
+            onMoveDashMagnifier = onMoveDashMagnifier,
+            onTrimDashMagnifier = onTrimDashMagnifier,
             playerPositionFlow = playerPositionFlow,
             scrollState = timelineScrollState,
             vScrollState = timelineVScrollState,

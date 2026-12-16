@@ -36,6 +36,15 @@ data class EditorState(
      */
     val adjustmentInspectorOpen: Boolean = false,
     /**
+     * Selected Dash Magnifier timeline segment: owning clip id + index into
+     * that clip's workspaceEffects. Tapping the purple segment selects it
+     * and opens its Adjust inspector; mutually exclusive with other item
+     * selections via clearedItemSelection.
+     */
+    val selectedDashClipId: String? = null,
+    val selectedDashEffectIndex: Int = -1,
+    val dashInspectorOpen: Boolean = false,
+    /**
      * Selected clip junction (transition item). Set when a transition
      * badge / the clip bar's Transition entry opens the picker, and
      * kept after the picker closes so the TRANSITION contextual bar

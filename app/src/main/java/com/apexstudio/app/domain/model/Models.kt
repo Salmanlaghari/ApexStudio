@@ -75,7 +75,21 @@ data class WorkspaceEffect(
      * neither preview nor export renders it. Defaults to true so projects
      * saved before the stack existed deserialise unchanged.
      */
-    val enabled: Boolean = true
+    val enabled: Boolean = true,
+    /**
+     * Dash Magnifier manual controls, each 0..1 (shown as 0-100 sliders).
+     * Only read by the dash_magnifier shader branch; the defaults are the
+     * centred lens Prince asked for, so rows saved before this effect
+     * existed deserialise unchanged and every other effect ignores them.
+     */
+    /** Lens size + magnification: 0 = small/1.0x, 0.5 = ~40% frame width/1.5x, 1 = large/2.0x. */
+    val dashFactor: Float = 0.5f,
+    /** Lens centre height: 0 = near bottom, 0.5 = centre, 1 = near top. */
+    val dashVertical: Float = 0.5f,
+    /** Lens centre sideways: 0 = near left, 0.5 = centre, 1 = near right. */
+    val dashHorizontal: Float = 0.5f,
+    /** Blur outside the lens: 0 = sharp everywhere, 1 = strongest spotlight blur. */
+    val dashBlur: Float = 0.35f
 )
 
 /** Strict persisted-value validation shared by apply and export preflights. */
@@ -88,7 +102,11 @@ fun WorkspaceEffect.hasValidParameters(durationMs: Long? = null): Boolean =
         saturation.isFinite() && saturation in 0f..2f &&
         bloom.isFinite() && bloom in 0f..1f &&
         grain.isFinite() && grain in 0f..1f &&
-        temperature.isFinite() && temperature in -1f..1f
+        temperature.isFinite() && temperature in -1f..1f &&
+        dashFactor.isFinite() && dashFactor in 0f..1f &&
+        dashVertical.isFinite() && dashVertical in 0f..1f &&
+        dashHorizontal.isFinite() && dashHorizontal in 0f..1f &&
+        dashBlur.isFinite() && dashBlur in 0f..1f
 
 /** Preset ids supported by the shared preview/export GL renderer. */
 object WorkspaceEffectPresets {
@@ -139,6 +157,12 @@ object WorkspaceEffectPresets {
     const val DREAMY_GLOW = "studio_dreamy_glow"
     const val COOL_BLUE = "studio_cool_blue"
 
+    // Dash Magnifier: original animated dashed-lens magnifier (kind 41 in
+    // the shared shader). A ranged stack row like every other workspace
+    // effect, plus its own purple timeline segment; the four manual
+    // controls live on WorkspaceEffect.dash* fields.
+    const val DASH_MAGNIFIER = "dash_magnifier"
+
     /** These are lightweight GLSL looks, not neural filters, face tracking, or imported art. */
     val all: Set<String> = setOf(
         MONO, WARM, PIXELATE, SPLIT_2, SPLIT_3, CARTOON, BUBBLE, HEARTS, HEARTBEAT, ICE,
@@ -147,7 +171,8 @@ object WorkspaceEffectPresets {
         FILTER_TEAL_ORANGE, FILTER_CRISP, FILTER_MATTE, FILTER_BW_CONTRAST, FILTER_SEPIA, FILTER_LAVENDER,
         NEON_GLOW, CINEMATIC_FILM, SOFT_BOKEH, CYBERPUNK_GLOW, SMOKE_FOG,
         PORTRAIT_ENHANCE, BACKGROUND_BLUR, DRAMATIC_LIGHTING,
-        CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE
+        CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE,
+        DASH_MAGNIFIER
     ) + WorkspaceFilterPresetAdditions.ids
 
     val filterIds: Set<String> = setOf(
@@ -196,6 +221,7 @@ object WorkspaceEffectPresets {
         RETRO_35MM -> "Retro 35mm"
         DREAMY_GLOW -> "Dreamy Glow"
         COOL_BLUE -> "Cool Blue"
+        DASH_MAGNIFIER -> "Dash Magnifier"
         else -> WorkspaceFilterPresetAdditions.find(id)?.preset?.label ?: "Unknown effect"
     }
 }

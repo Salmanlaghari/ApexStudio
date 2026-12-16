@@ -30,6 +30,7 @@ object EffectStack {
     const val GROUP_FUN = "Fun effects"
     const val GROUP_GLOW = "Glow & glitch"
     const val GROUP_COLOUR = "Colour looks"
+    const val GROUP_LENS = "Lens"
 
     val catalog: List<CatalogEntry> = listOf(
         entry(WorkspaceEffectPresets.MONO, GROUP_FUN, "Turns the clip black and white"),
@@ -54,7 +55,11 @@ object EffectStack {
         entry(WorkspaceEffectPresets.SMOKE_FOG, GROUP_GLOW, "Moving fog, thicker near the bottom of the frame"),
         entry(WorkspaceEffectPresets.PORTRAIT_ENHANCE, GROUP_GLOW, "Soft skin-friendly smoothing and gentle highlight lift"),
         entry(WorkspaceEffectPresets.BACKGROUND_BLUR, GROUP_GLOW, "Focus blur: centre sharp, edges soft"),
-        entry(WorkspaceEffectPresets.DRAMATIC_LIGHTING, GROUP_GLOW, "Strong contrast lighting with dark vignette")
+        entry(WorkspaceEffectPresets.DRAMATIC_LIGHTING, GROUP_GLOW, "Strong contrast lighting with dark vignette"),
+        entry(
+            WorkspaceEffectPresets.DASH_MAGNIFIER, GROUP_LENS,
+            "Animated dashed lens that magnifies inside and blurs outside"
+        )
     ) + WorkspaceFilterPresets.all.map {
         CatalogEntry(it.id, it.label, it.description, GROUP_COLOUR)
     }

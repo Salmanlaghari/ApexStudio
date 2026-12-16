@@ -136,6 +136,7 @@ internal object WorkspaceFilterThumbnailGenerator {
             WorkspaceEffectPresets.VFX_LIGHT_LEAK -> 25
             WorkspaceEffectPresets.VFX_VIGNETTE -> 26
             WorkspaceEffectPresets.VFX_EDGE_GLOW -> 27
+            WorkspaceEffectPresets.DASH_MAGNIFIER -> 41
             else -> error("Unsupported shader effect preview: $id")
         }
         val aspect = width.toFloat() / height.toFloat()
@@ -144,6 +145,7 @@ internal object WorkspaceFilterThumbnailGenerator {
             7 -> 0.4f  // keep the hearts visibly floating
             8 -> 0.09f // sample at the first heartbeat peak, not its near-zero phase
             24 -> SCAN_GLITCH_SAMPLE_TIME_SECONDS
+            41 -> 0.7f // dash lens mid-wobble, dashes clearly separated
             else -> 0f
         }
 
@@ -306,6 +308,61 @@ internal object WorkspaceFilterThumbnailGenerator {
                         val edge = (distance(original, north) + distance(original, east) + distance(original, south) + distance(original, west)) * 1.8f
                         val glow = smoothstep(0.10f, 0.65f, edge) * 0.9f
                         effected = add(original, floatArrayOf(0.22f, 0.62f, 1f), glow)
+                    }
+                    41 -> {
+                        // CPU mirror of dashMagnifierLook at the default
+                        // controls (factor/vertical/horizontal 0.5, blur
+                        // 0.35), so the picker card shows the real lens:
+                        // magnified inside, blurred outside, dashed ring.
+                        val factor = 0.5f
+                        val centerU = 0.5f
+                        val centerV = 0.5f
+                        val safeAspect = maxOf(aspect, 0.05f)
+                        val radius = safeAspect * (0.10f + (0.30f - 0.10f) * factor)
+                        val magnification = 1f + (2f - 1f) * factor
+                        val du = u - centerU
+                        val dv = v - centerV
+                        val px = du * safeAspect
+                        val dist = kotlin.math.sqrt(px * px + dv * dv)
+                        val angle = kotlin.math.atan2(dv, px)
+                        val wobble = 1f +
+                            0.045f * kotlin.math.sin(2f * angle + elapsedSeconds * 1.7f) +
+                            0.040f * kotlin.math.sin(3f * angle - elapsedSeconds * 2.3f) +
+                            0.025f * kotlin.math.sin(5f * angle + elapsedSeconds * 3.1f)
+                        val boundary = maxOf(radius * wobble, 0.001f)
+                        val r = dist / boundary
+                        val warp = Math.pow(r.coerceIn(0f, 1f).toDouble(), 2.5).toFloat()
+                        val sampleScale = mixScalar(1f / magnification, 0.95f, warp * 0.9f)
+                        val inside = sampleUv(
+                            (centerU + du * sampleScale).coerceIn(0.001f, 0.999f),
+                            (centerV + dv * sampleScale).coerceIn(0.001f, 0.999f)
+                        )
+                        val blurPx = 18f * 0.35f
+                        val bx = blurPx / width
+                        val by = blurPx / height
+                        val outside = FloatArray(3) { channel ->
+                            sampleUv(u, v)[channel] * 0.227027f +
+                                sampleUv(u + bx, v)[channel] * 0.194595f +
+                                sampleUv(u - bx, v)[channel] * 0.194595f +
+                                sampleUv(u, v + by)[channel] * 0.121313f +
+                                sampleUv(u, v - by)[channel] * 0.121313f +
+                                sampleUv(u + bx, v + by)[channel] * 0.065116f +
+                                sampleUv(u - bx, v - by)[channel] * 0.065116f +
+                                sampleUv(u + bx, v - by)[channel] * 0.065116f +
+                                sampleUv(u - bx, v + by)[channel] * 0.065116f
+                        }
+                        var color = mix(inside, outside, smoothstep(0.97f, 1.05f, r))
+                        val shadow = smoothstep(1f, 1.03f, r) *
+                            (1f - smoothstep(1.03f, 1.12f, r))
+                        color = FloatArray(3) { color[it] * (1f - shadow * 0.22f) }
+                        val ringHalf = 0.026f + 0.010f * factor
+                        val ringBand = 1f - smoothstep(
+                            ringHalf * 0.55f, ringHalf, kotlin.math.abs(r - 1f)
+                        )
+                        val dashPhase = fract(angle / 6.2831853f * 28f + elapsedSeconds * 0.06f)
+                        val dash = smoothstep(0.03f, 0.10f, dashPhase) *
+                            (1f - smoothstep(0.52f, 0.59f, dashPhase))
+                        effected = mix(color, floatArrayOf(1f, 1f, 1f), ringBand * dash * 0.96f)
                     }
                 }
                 val packed = input[y * width + x]

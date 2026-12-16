@@ -160,6 +160,7 @@ class WorkspaceEffectGlEffect(
                 id == WorkspaceEffectPresets.RETRO_35MM -> 38
                 id == WorkspaceEffectPresets.DREAMY_GLOW -> 39
                 id == WorkspaceEffectPresets.COOL_BLUE -> 40
+                id == WorkspaceEffectPresets.COLOUR_ADJUST -> 41
                 else -> -1
             }
         }
@@ -512,6 +513,11 @@ class WorkspaceEffectGlEffect(
                     c = mix(vec3(l), c, 1.12);
                     c += smoothstep(0.85, 1.0, l) * vec3(0.0, 0.02, 0.05);
                     effected = c;
+                } else if (uKind < 41.5) {
+                    // Colour adjust node: neutral stage, only the grade
+                    // params below (exposure/contrast/saturation/
+                    // temperature/bloom/grain) change the picture.
+                    effected = original.rgb;
                 } else {
                     effected = original.rgb;
                 }

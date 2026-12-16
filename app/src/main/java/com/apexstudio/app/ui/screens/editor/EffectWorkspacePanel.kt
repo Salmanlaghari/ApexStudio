@@ -56,7 +56,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 internal enum class WorkspaceCategory(val label: String) {
-    STACK("On this clip"), FEATURED("Featured"), FILTERS("Filters"),
+    STACK("On this clip"), NODE_GRAPH("Node graph"), FEATURED("Featured"), FILTERS("Filters"),
     VISUAL("Visual"), VFX("VFX"), SPLIT("Split screen"),
     TIME("Actions"), TRANSITIONS("Transitions")
 }
@@ -125,6 +125,9 @@ internal fun EffectWorkspacePanel(
     // switching tabs never loses it, and the Visual tab previews/applies on top
     // of the same list — one stack, one commit boundary.
     var stackDraft by remember(originalClip) { mutableStateOf(originalClip.workspaceEffects) }
+    // Draft of the clip mask, edited as the mask node in the node graph.
+    // Hoisted beside stackDraft so tab switches keep one preview truth.
+    var maskDraft by remember(originalClip) { mutableStateOf(originalClip.mask) }
     var intensity by remember(originalClip.id) { mutableFloatStateOf(1f) }
     var rendered by remember { mutableStateOf<RangeTimeRenderResult?>(null) }
     var timeOperation by remember { mutableStateOf<RangeTimeOperation?>(null) }
@@ -147,15 +150,15 @@ internal fun EffectWorkspacePanel(
     ): MediaClip = id?.let { selectedId ->
         // Never preview a 17th effect that Apply/export would reject.
         if (stackDraft.size >= com.apexstudio.app.domain.model.EffectStack.MAX_EFFECTS_PER_CLIP) {
-            return originalClip.copy(workspaceEffects = stackDraft)
+            return originalClip.copy(workspaceEffects = stackDraft, mask = maskDraft)
         }
-        originalClip.copy(workspaceEffects = stackDraft + WorkspaceEffect(
+        originalClip.copy(mask = maskDraft, workspaceEffects = stackDraft + WorkspaceEffect(
             id = selectedId,
             startMs = previewRange.startMs,
             endMs = previewRange.endMs,
             intensity = previewIntensity
         ))
-    } ?: originalClip.copy(workspaceEffects = stackDraft)
+    } ?: originalClip.copy(workspaceEffects = stackDraft, mask = maskDraft)
 
     fun resetPreview() {
         vm.setPlaying(false)
@@ -165,6 +168,7 @@ internal fun EffectWorkspacePanel(
         beforeHold = null
         range = WorkspaceRange.full(originalClip)
         stackDraft = originalClip.workspaceEffects
+        maskDraft = originalClip.mask
         rendered = null
         timeOperation = null
         message = null
@@ -315,6 +319,7 @@ internal fun EffectWorkspacePanel(
     val effectGalleryVerticalScroll = rememberScrollState()
     val panelMaxHeight = if (
         category == WorkspaceCategory.STACK ||
+        category == WorkspaceCategory.NODE_GRAPH ||
         category == WorkspaceCategory.FEATURED ||
         category == WorkspaceCategory.FILTERS
     ) 460.dp else 230.dp
@@ -332,6 +337,7 @@ internal fun EffectWorkspacePanel(
             Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(when (category) {
                     WorkspaceCategory.STACK -> "Effects on this clip"
+                    WorkspaceCategory.NODE_GRAPH -> "Node graph"
                     WorkspaceCategory.FEATURED -> "Effects"
                     WorkspaceCategory.FILTERS -> "Edit Photo · Filters"
                     WorkspaceCategory.TIME -> "Motion actions"
@@ -345,6 +351,7 @@ internal fun EffectWorkspacePanel(
                         // enabled, strength above 0, and valid parameters
                         // (preview/export drop invalid rows silently).
                         "${stackDraft.count { it.enabled && it.intensity > 0f && it.hasValidParameters(originalClip.durationMs) }} on · ${stackDraft.size} in the list"
+                    WorkspaceCategory.NODE_GRAPH -> "Clip se Output tak juday nodes · preview + export"
                     WorkspaceCategory.FEATURED -> "Featured + Smart Effects · preview + export"
                     WorkspaceCategory.FILTERS -> "Filters Collection · preview + export"
                     WorkspaceCategory.TIME -> "Render & apply"
@@ -356,6 +363,7 @@ internal fun EffectWorkspacePanel(
 
             if (
                 category == WorkspaceCategory.STACK ||
+                category == WorkspaceCategory.NODE_GRAPH ||
                 category == WorkspaceCategory.FEATURED ||
                 category == WorkspaceCategory.FILTERS
             ) {
@@ -369,11 +377,12 @@ internal fun EffectWorkspacePanel(
                                 if (!busy) {
                                     category = item
                                     visualId = null
-                                    onPreviewClip(originalClip.copy(workspaceEffects = stackDraft))
+                                    onPreviewClip(originalClip.copy(workspaceEffects = stackDraft, mask = maskDraft))
                                 }
                             },
                             label = { Text(when (item) {
                                 WorkspaceCategory.STACK -> "On this clip (${stackDraft.size})"
+                                WorkspaceCategory.NODE_GRAPH -> "Node graph"
                                 WorkspaceCategory.FEATURED -> "Featured 🔥"
                                 WorkspaceCategory.FILTERS -> "Filters"
                                 WorkspaceCategory.VISUAL -> "Visual ${visualPresets.size}"
@@ -393,16 +402,17 @@ internal fun EffectWorkspacePanel(
                         onDraftChange = { next ->
                             stackDraft = next
                             visualId = null
-                            onPreviewClip(originalClip.copy(workspaceEffects = next))
+                            onPreviewClip(originalClip.copy(workspaceEffects = next, mask = maskDraft))
                         },
                         onApply = {
                             vm.setPlaying(false)
-                            val applied = vm.applyWorkspaceEffects(projectId, originalClip, stackDraft)
+                            val applied = vm.applyNodeGraph(projectId, originalClip, stackDraft, maskDraft)
                             if (applied) onDismiss()
                             applied
                         },
                         onCancel = {
                             stackDraft = originalClip.workspaceEffects
+                            maskDraft = originalClip.mask
                             onPreviewClip(originalClip)
                             onDismiss()
                         },
@@ -415,16 +425,45 @@ internal fun EffectWorkspacePanel(
                         onDraftChange = { next ->
                             stackDraft = next
                             visualId = null
-                            onPreviewClip(originalClip.copy(workspaceEffects = next))
+                            onPreviewClip(originalClip.copy(workspaceEffects = next, mask = maskDraft))
                         },
                         onApply = {
                             vm.setPlaying(false)
-                            val applied = vm.applyWorkspaceEffects(projectId, originalClip, stackDraft)
+                            val applied = vm.applyNodeGraph(projectId, originalClip, stackDraft, maskDraft)
                             if (applied) onDismiss()
                             applied
                         },
                         onCancel = {
                             stackDraft = originalClip.workspaceEffects
+                            maskDraft = originalClip.mask
+                            onPreviewClip(originalClip)
+                            onDismiss()
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                } else if (category == WorkspaceCategory.NODE_GRAPH) {
+                    NodeGraphPanel(
+                        originalClip = originalClip,
+                        draftEffects = stackDraft,
+                        draftMask = maskDraft,
+                        targetReason = targetReason,
+                        onDraftChange = { nextEffects, nextMask ->
+                            stackDraft = nextEffects
+                            maskDraft = nextMask
+                            visualId = null
+                            onPreviewClip(
+                                originalClip.copy(workspaceEffects = nextEffects, mask = nextMask)
+                            )
+                        },
+                        onApply = {
+                            vm.setPlaying(false)
+                            val applied = vm.applyNodeGraph(projectId, originalClip, stackDraft, maskDraft)
+                            if (applied) onDismiss()
+                            applied
+                        },
+                        onCancel = {
+                            stackDraft = originalClip.workspaceEffects
+                            maskDraft = originalClip.mask
                             onPreviewClip(originalClip)
                             onDismiss()
                         },
@@ -437,16 +476,17 @@ internal fun EffectWorkspacePanel(
                     onDraftChange = { next ->
                         stackDraft = next
                         visualId = null
-                        onPreviewClip(originalClip.copy(workspaceEffects = next))
+                        onPreviewClip(originalClip.copy(workspaceEffects = next, mask = maskDraft))
                     },
                     onApply = {
                         vm.setPlaying(false)
-                        val applied = vm.applyWorkspaceEffects(projectId, originalClip, stackDraft)
+                        val applied = vm.applyNodeGraph(projectId, originalClip, stackDraft, maskDraft)
                         if (applied) onDismiss()
                         applied
                     },
                     onCancel = {
                         stackDraft = originalClip.workspaceEffects
+                        maskDraft = originalClip.mask
                         onPreviewClip(originalClip)
                         onDismiss()
                     },
@@ -548,6 +588,7 @@ internal fun EffectWorkspacePanel(
                             WorkspaceCategory.entries.forEach { item ->
                                 val categoryLabel = when (item) {
                                     WorkspaceCategory.STACK -> "On this clip (${stackDraft.size})"
+                                    WorkspaceCategory.NODE_GRAPH -> "Node graph"
                                     WorkspaceCategory.FEATURED -> "Featured 🔥"
                                     WorkspaceCategory.FILTERS -> "Filters"
                                     WorkspaceCategory.VISUAL -> "Visual ${visualPresets.size}"
@@ -561,10 +602,11 @@ internal fun EffectWorkspacePanel(
                                     onClick = {
                                         if (!busy) {
                                             category = item
-                                            if (item == WorkspaceCategory.STACK) {
+                                            if (item == WorkspaceCategory.STACK ||
+                                                item == WorkspaceCategory.NODE_GRAPH) {
                                                 // Show the stack itself, not a Visual-tab draft on top of it.
                                                 visualId = null
-                                                onPreviewClip(originalClip.copy(workspaceEffects = stackDraft))
+                                                onPreviewClip(originalClip.copy(workspaceEffects = stackDraft, mask = maskDraft))
                                             }
                                         }
                                     },
@@ -576,6 +618,7 @@ internal fun EffectWorkspacePanel(
                             when (category) {
                             // STACK/FEATURED/FILTERS render their own panels above.
                             WorkspaceCategory.STACK -> {}
+                            WorkspaceCategory.NODE_GRAPH -> {}
                             WorkspaceCategory.FEATURED -> {}
                             WorkspaceCategory.FILTERS -> {}
                             WorkspaceCategory.VISUAL -> LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().height(82.dp)) {
@@ -666,6 +709,7 @@ internal fun EffectWorkspacePanel(
                         }
                         Text(message ?: when (category) {
                             WorkspaceCategory.STACK -> "Effects on this clip apply top to bottom."
+                            WorkspaceCategory.NODE_GRAPH -> "Nodes clip se output tak juday hain; node tap karo, settings badlo, preview foran badlega."
                             WorkspaceCategory.FEATURED -> "Featured aur Smart Effects live preview ke saath; Apply se save."
                             WorkspaceCategory.FILTERS -> "Filters Collection live preview ke saath; Apply Filter se save."
                             WorkspaceCategory.TIME -> "Local render: plain single-video projects ≤60s; range ≤10s. Reverse ≤5s / 720p / 150 frames."
@@ -685,6 +729,7 @@ internal fun EffectWorkspacePanel(
             // The stack panel carries its own pinned row instead.
             if (
                 category != WorkspaceCategory.STACK &&
+                category != WorkspaceCategory.NODE_GRAPH &&
                 category != WorkspaceCategory.FEATURED &&
                 category != WorkspaceCategory.FILTERS
             ) {

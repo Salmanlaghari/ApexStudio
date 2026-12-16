@@ -139,6 +139,12 @@ object WorkspaceEffectPresets {
     const val DREAMY_GLOW = "studio_dreamy_glow"
     const val COOL_BLUE = "studio_cool_blue"
 
+    // Node-graph "Colour adjust" node: a neutral stage whose picture is
+    // changed only by the WorkspaceEffect grade params (exposure /
+    // contrast / saturation / bloom / grain / temperature). Same shared
+    // preview/export shader, kind 41 = pass the input through, then grade.
+    const val COLOUR_ADJUST = "colour_adjust"
+
     /** These are lightweight GLSL looks, not neural filters, face tracking, or imported art. */
     val all: Set<String> = setOf(
         MONO, WARM, PIXELATE, SPLIT_2, SPLIT_3, CARTOON, BUBBLE, HEARTS, HEARTBEAT, ICE,
@@ -147,7 +153,8 @@ object WorkspaceEffectPresets {
         FILTER_TEAL_ORANGE, FILTER_CRISP, FILTER_MATTE, FILTER_BW_CONTRAST, FILTER_SEPIA, FILTER_LAVENDER,
         NEON_GLOW, CINEMATIC_FILM, SOFT_BOKEH, CYBERPUNK_GLOW, SMOKE_FOG,
         PORTRAIT_ENHANCE, BACKGROUND_BLUR, DRAMATIC_LIGHTING,
-        CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE
+        CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE,
+        COLOUR_ADJUST
     ) + WorkspaceFilterPresetAdditions.ids
 
     val filterIds: Set<String> = setOf(

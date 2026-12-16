@@ -177,6 +177,9 @@ internal fun FeaturedEffectsPanel(
         mutableStateOf(StudioPresetStore.load(context))
     }
 
+    // Screenshot design mein ADJUSTMENTS ek hi global block hai: sliders
+    // tamam enabled studio effects par ek saath lagte hain (per-effect
+    // alag values jaan boojh kar nahi — panel ka design hi global hai).
     fun applyAdjustments(
         nextIntensity: Float = intensity,
         nextBloom: Float = bloom,

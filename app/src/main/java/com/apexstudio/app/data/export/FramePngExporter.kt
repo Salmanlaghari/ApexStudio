@@ -86,13 +86,14 @@ object FramePngExporter {
                 pngBytes
             }
             val displayName = "ApexStudio-frame-${System.currentTimeMillis()}.png"
+            // Size recycle se PEHLE note karo (Kilo CRITICAL, 16 Dec 2026).
+            val sizeNote = "${bitmap.width}×${bitmap.height}"
             try {
                 saveToGallery(context, displayName, finalBytes)
             } finally {
                 if (bitmap !== frame) bitmap.recycle()
                 frame.recycle()
             }
-            val sizeNote = "${bitmap.width}×${bitmap.height}"
             if (capped) {
                 "$displayName save ho gaya ($sizeNote, 4K cap lagi)"
             } else {

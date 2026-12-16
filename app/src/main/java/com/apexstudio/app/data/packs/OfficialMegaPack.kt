@@ -2,6 +2,7 @@ package com.apexstudio.app.data.packs
 
 import android.content.Context
 import com.apexstudio.app.data.filter.DownloadedLutFilterRepository
+import com.apexstudio.app.data.megapack.MegaPreset
 import com.apexstudio.app.data.megapack.MegaPresetIO
 import com.apexstudio.app.data.megapack.UserPresetRepository
 import com.apexstudio.app.data.packs.download.PackManager
@@ -33,7 +34,7 @@ object OfficialMegaPack {
         sizeBytes = PACK_SIZE_BYTES,
         url = PACK_URL,
         sha256 = PACK_SHA256,
-        minAppVersion = 1,
+        minAppVersion = "1.0.0",
         entry = "pack.json",
         itemCount = FILTER_COUNT,
         payloadType = PAYLOAD_TYPE,

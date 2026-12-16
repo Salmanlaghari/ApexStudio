@@ -756,7 +756,7 @@ internal fun EffectWorkspacePanel(
                             is RangeTimeApplyResult.Applied -> { ownedFiles.remove(output.uri); true }
                             is RangeTimeApplyResult.Rejected -> { message = result.eligibility.reason; false }
                         }
-                    } else vm.applyWorkspaceEffects(projectId, originalClip, visualPreview().workspaceEffects)
+                    } else vm.applyNodeGraph(projectId, originalClip, visualPreview().workspaceEffects, maskDraft)
                     if (applied) onDismiss() else if (message == null) message = "The project changed. Close this workspace and select the video again."
                 }, modifier = Modifier.testTag("workspace-apply")) { Text("Apply") }
             }

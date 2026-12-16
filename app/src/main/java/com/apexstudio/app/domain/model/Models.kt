@@ -203,6 +203,7 @@ object WorkspaceEffectPresets {
         RETRO_35MM -> "Retro 35mm"
         DREAMY_GLOW -> "Dreamy Glow"
         COOL_BLUE -> "Cool Blue"
+        COLOUR_ADJUST -> "Colour adjust"
         else -> WorkspaceFilterPresetAdditions.find(id)?.preset?.label ?: "Unknown effect"
     }
 }

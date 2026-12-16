@@ -95,7 +95,6 @@ class NodeGraphTest {
     @Test
     fun testWithParamClampsAndIgnoresNaNOutOfRange() {
         var effects = listOf(WorkspaceEffect(WorkspaceEffectPresets.MONO, 0, 1000, intensity = 0.5f))
-        val original = effects[0].intensity
 
         // Normal value
         effects = NodeGraph.withParam(effects, 0, EffectParam.STRENGTH, 0.8f)

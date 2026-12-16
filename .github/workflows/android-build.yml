@@ -151,6 +151,7 @@ jobs:
           python scripts/verify-workspace-shaders.py
           python scripts/verify-keyframe-shaders.py
           python scripts/verify-adjustments-shader.py
+          python scripts/verify-transition-shaders.py
 
   build:
     name: Build APK (Debug)

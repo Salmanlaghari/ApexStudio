@@ -109,6 +109,7 @@ fun TransitionPickerSheet(
     var activeCategory by remember {
         mutableStateOf(TransitionCategory.ALL)
     }
+    var searchQuery by remember { mutableStateOf("") }
 
     // The picker keeps a local draft; only the existing Apply callbacks persist it.
     val pickerPreview = remember(fromClip, toClip, selectedTypeId, durationMs) {
@@ -249,11 +250,58 @@ fun TransitionPickerSheet(
 
         Spacer(Modifier.height(12.dp))
 
+        Spacer(Modifier.height(10.dp))
+
+        // Search across all 254+ transitions by name (e.g. "blinds", "circle").
+        TextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("Search transitions", color = ApexPalette.TextMuted, fontSize = 13.sp) },
+            leadingIcon = {
+                Icon(Icons.Default.Search, contentDescription = null, tint = ApexPalette.TextMuted)
+            },
+            trailingIcon = {
+                if (searchQuery.isNotBlank()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Clear search", tint = ApexPalette.TextMuted)
+                    }
+                }
+            },
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = ApexPalette.BgElevated,
+                unfocusedContainerColor = ApexPalette.BgElevated,
+                focusedTextColor = ApexPalette.TextPrimary,
+                unfocusedTextColor = ApexPalette.TextPrimary,
+                focusedIndicatorColor = ApexPalette.NeonCyan,
+                unfocusedIndicatorColor = ApexPalette.BorderGlass,
+                cursorColor = ApexPalette.NeonCyan
+            )
+        )
+
+        Spacer(Modifier.height(10.dp))
+
         // Transition Grid
-        val displayedTransitions = remember(activeCategory, packsReady, glProReady) {
+        val displayedTransitions = remember(activeCategory, packsReady, glProReady, searchQuery) {
+            val query = searchQuery.trim().lowercase()
             TransitionLibrary.getByCategory(activeCategory).filter {
                 com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(it.id)
+            }.filter {
+                query.isBlank() ||
+                    it.name.lowercase().contains(query) ||
+                    it.id.lowercase().contains(query) ||
+                    it.description.lowercase().contains(query)
             }
+        }
+
+        if (searchQuery.isNotBlank() && displayedTransitions.isEmpty()) {
+            Text(
+                "No transition found for \"${searchQuery.trim()}\"",
+                color = ApexPalette.TextSecondary,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
         }
 
         LazyRow(

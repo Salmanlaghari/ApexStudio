@@ -1957,6 +1957,3169 @@
       "name": "Zoom In Out",
       "author": "OllyOllyOlly",
       "params": []
+    },
+    {
+      "id": "lk_wipe_000",
+      "name": "Wipe Right 2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            1,
+            0
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_001",
+      "name": "Wipe Left 2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -1,
+            0
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_002",
+      "name": "Wipe Down 2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0,
+            1
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_003",
+      "name": "Wipe Up 2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0,
+            -1
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_004",
+      "name": "Wipe DiagRD",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0.7071,
+            0.7071
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_005",
+      "name": "Wipe DiagLU",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -0.7071,
+            -0.7071
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_006",
+      "name": "Wipe DiagRU",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0.7071,
+            -0.7071
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_007",
+      "name": "Wipe DiagLD",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -0.7071,
+            0.7071
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_008",
+      "name": "Soft Wipe Right",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.28,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            1,
+            0
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_009",
+      "name": "Soft Wipe Left",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.28,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -1,
+            0
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_010",
+      "name": "Soft Wipe Down",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.28,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0,
+            1
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_wipe_011",
+      "name": "Soft Wipe Up",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.28,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0,
+            -1
+          ],
+          "sourceName": "uDir"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_012",
+      "name": "Push Right",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            1,
+            0
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_013",
+      "name": "Push Left",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -1,
+            0
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_014",
+      "name": "Push Down",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0,
+            1
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_015",
+      "name": "Push Up",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0,
+            -1
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_016",
+      "name": "Push DiagRD",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0.7071,
+            0.7071
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_017",
+      "name": "Push DiagLU",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -0.7071,
+            -0.7071
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_018",
+      "name": "Push DiagRU",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0.7071,
+            -0.7071
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_019",
+      "name": "Push DiagLD",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -0.7071,
+            0.7071
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_020",
+      "name": "Push Bounce Right",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            1,
+            0
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.18,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_push_021",
+      "name": "Push Bounce Down",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0,
+            1
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uBounce",
+          "type": "float",
+          "default": 0.18,
+          "sourceName": "uBounce"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_022",
+      "name": "Zoom In",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.55,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_023",
+      "name": "Zoom Out",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": -0.45,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_024",
+      "name": "Zoom Flash",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.6,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.3,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_025",
+      "name": "Zoom Blur",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.7,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_026",
+      "name": "Zoom Soft",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.3,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_027",
+      "name": "Zoom Punch",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.95,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.12,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_028",
+      "name": "Zoom Mini",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": -0.25,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 0.5,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_zoom_029",
+      "name": "Zoom Hyper",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 1.2,
+          "sourceName": "uScale"
+        },
+        {
+          "name": "uFlash",
+          "type": "float",
+          "default": 0.18,
+          "sourceName": "uFlash"
+        },
+        {
+          "name": "uBlur",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uBlur"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_030",
+      "name": "Circle Open Center",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.05,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_031",
+      "name": "Circle Close Center",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.05,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_032",
+      "name": "Circle Open Top",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.15
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.08,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_033",
+      "name": "Circle Open Left",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.12,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.08,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_034",
+      "name": "Circle Soft Center",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.3,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_035",
+      "name": "Circle Close Right",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.88,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.06,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_036",
+      "name": "Iris Wide",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.12,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 1.78,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_circle_037",
+      "name": "Iris Tall",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        },
+        {
+          "name": "uOpen",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOpen"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.12,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uAspect",
+          "type": "float",
+          "default": 0.56,
+          "sourceName": "uAspect"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_038",
+      "name": "Block Dissolve 12",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 12.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.06,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_039",
+      "name": "Block Dissolve 24",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 24.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.06,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_040",
+      "name": "Block Dissolve 48",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 48.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.04,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_041",
+      "name": "Noise Dissolve",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 90.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_042",
+      "name": "Shuffle Dissolve",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 32.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.22,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_043",
+      "name": "Pixel Rain",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 60.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.06,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_044",
+      "name": "Fine Grain",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 160.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.14,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_dissolve_045",
+      "name": "Chunky Fade",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 8.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.16,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_046",
+      "name": "Glitch Strips 8",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 8.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.16,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_047",
+      "name": "Glitch Strips 20",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 20.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.12,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_048",
+      "name": "Glitch Strips 40",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 40.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.08,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_049",
+      "name": "Glitch Heavy",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 14.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.3,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_050",
+      "name": "Glitch Soft",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 10.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.06,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_051",
+      "name": "RGB Split",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 24.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_052",
+      "name": "Datamosh",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 32.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.22,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_glitch_053",
+      "name": "Signal Tear",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uStrips",
+          "type": "float",
+          "default": 6.0,
+          "sourceName": "uStrips"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.36,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uRgb",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uRgb"
+        }
+      ]
+    },
+    {
+      "id": "lk_flip_054",
+      "name": "Flip H",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uPersp",
+          "type": "float",
+          "default": 0.3,
+          "sourceName": "uPersp"
+        },
+        {
+          "name": "uShadow",
+          "type": "vec3",
+          "default": [
+            0.35,
+            0.35,
+            0.35
+          ],
+          "sourceName": "uShadow"
+        }
+      ]
+    },
+    {
+      "id": "lk_flip_055",
+      "name": "Flip V",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uPersp",
+          "type": "float",
+          "default": 0.3,
+          "sourceName": "uPersp"
+        },
+        {
+          "name": "uShadow",
+          "type": "vec3",
+          "default": [
+            0.35,
+            0.35,
+            0.35
+          ],
+          "sourceName": "uShadow"
+        }
+      ]
+    },
+    {
+      "id": "lk_flip_056",
+      "name": "Flip H Deep",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uPersp",
+          "type": "float",
+          "default": 0.62,
+          "sourceName": "uPersp"
+        },
+        {
+          "name": "uShadow",
+          "type": "vec3",
+          "default": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "sourceName": "uShadow"
+        }
+      ]
+    },
+    {
+      "id": "lk_flip_057",
+      "name": "Flip V Deep",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uPersp",
+          "type": "float",
+          "default": 0.62,
+          "sourceName": "uPersp"
+        },
+        {
+          "name": "uShadow",
+          "type": "vec3",
+          "default": [
+            0.5,
+            0.5,
+            0.5
+          ],
+          "sourceName": "uShadow"
+        }
+      ]
+    },
+    {
+      "id": "lk_flip_058",
+      "name": "Card Turn",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uPersp",
+          "type": "float",
+          "default": 0.18,
+          "sourceName": "uPersp"
+        },
+        {
+          "name": "uShadow",
+          "type": "vec3",
+          "default": [
+            0.2,
+            0.2,
+            0.2
+          ],
+          "sourceName": "uShadow"
+        }
+      ]
+    },
+    {
+      "id": "lk_flip_059",
+      "name": "Page Turn",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uPersp",
+          "type": "float",
+          "default": 0.18,
+          "sourceName": "uPersp"
+        },
+        {
+          "name": "uShadow",
+          "type": "vec3",
+          "default": [
+            0.2,
+            0.2,
+            0.2
+          ],
+          "sourceName": "uShadow"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_060",
+      "name": "Blinds H 4",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 4.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_061",
+      "name": "Blinds H 8",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 8.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_062",
+      "name": "Blinds H 12",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 12.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_063",
+      "name": "Blinds H 20",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 20.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_064",
+      "name": "Blinds V 4",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 4.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_065",
+      "name": "Blinds V 8",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 8.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_066",
+      "name": "Blinds V 12",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 12.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_blinds_067",
+      "name": "Blinds V 20",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 20.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_pixel_068",
+      "name": "Pixelize 16",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 16.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uSoften",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uSoften"
+        }
+      ]
+    },
+    {
+      "id": "lk_pixel_069",
+      "name": "Pixelize 32",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 32.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uSoften",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uSoften"
+        }
+      ]
+    },
+    {
+      "id": "lk_pixel_070",
+      "name": "Pixelize 64",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 64.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uSoften",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uSoften"
+        }
+      ]
+    },
+    {
+      "id": "lk_pixel_071",
+      "name": "Pixelize 120",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 120.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uSoften",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uSoften"
+        }
+      ]
+    },
+    {
+      "id": "lk_pixel_072",
+      "name": "Soft Mosaic 24",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 24.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uSoften",
+          "type": "float",
+          "default": 0.55,
+          "sourceName": "uSoften"
+        }
+      ]
+    },
+    {
+      "id": "lk_pixel_073",
+      "name": "Soft Mosaic 48",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSize",
+          "type": "float",
+          "default": 48.0,
+          "sourceName": "uSize"
+        },
+        {
+          "name": "uSoften",
+          "type": "float",
+          "default": 0.55,
+          "sourceName": "uSoften"
+        }
+      ]
+    },
+    {
+      "id": "lk_ripple_074",
+      "name": "Ripple Soft",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.02,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uFreq",
+          "type": "float",
+          "default": 12.0,
+          "sourceName": "uFreq"
+        },
+        {
+          "name": "uSpeed",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uSpeed"
+        }
+      ]
+    },
+    {
+      "id": "lk_ripple_075",
+      "name": "Ripple Fast",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.035,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uFreq",
+          "type": "float",
+          "default": 26.0,
+          "sourceName": "uFreq"
+        },
+        {
+          "name": "uSpeed",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uSpeed"
+        }
+      ]
+    },
+    {
+      "id": "lk_ripple_076",
+      "name": "Ripple Wide",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.05,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uFreq",
+          "type": "float",
+          "default": 6.0,
+          "sourceName": "uFreq"
+        },
+        {
+          "name": "uSpeed",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uSpeed"
+        }
+      ]
+    },
+    {
+      "id": "lk_ripple_077",
+      "name": "Wave Warp",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.025,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uFreq",
+          "type": "float",
+          "default": 40.0,
+          "sourceName": "uFreq"
+        },
+        {
+          "name": "uSpeed",
+          "type": "float",
+          "default": 3.0,
+          "sourceName": "uSpeed"
+        }
+      ]
+    },
+    {
+      "id": "lk_ripple_078",
+      "name": "Liquid",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.06,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uFreq",
+          "type": "float",
+          "default": 18.0,
+          "sourceName": "uFreq"
+        },
+        {
+          "name": "uSpeed",
+          "type": "float",
+          "default": 1.5,
+          "sourceName": "uSpeed"
+        }
+      ]
+    },
+    {
+      "id": "lk_ripple_079",
+      "name": "Tiny Waves",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.012,
+          "sourceName": "uAmp"
+        },
+        {
+          "name": "uFreq",
+          "type": "float",
+          "default": 60.0,
+          "sourceName": "uFreq"
+        },
+        {
+          "name": "uSpeed",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uSpeed"
+        }
+      ]
+    },
+    {
+      "id": "lk_burn_080",
+      "name": "Film Burn 2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uGlow",
+          "type": "vec3",
+          "default": [
+            1.0,
+            0.45,
+            0.12
+          ],
+          "sourceName": "uGlow"
+        },
+        {
+          "name": "uPower",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uPower"
+        }
+      ]
+    },
+    {
+      "id": "lk_burn_081",
+      "name": "Soft Burn",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.28,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uGlow",
+          "type": "vec3",
+          "default": [
+            1.0,
+            0.6,
+            0.25
+          ],
+          "sourceName": "uGlow"
+        },
+        {
+          "name": "uPower",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uPower"
+        }
+      ]
+    },
+    {
+      "id": "lk_burn_082",
+      "name": "Burn Fast",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.08,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uGlow",
+          "type": "vec3",
+          "default": [
+            1.0,
+            0.35,
+            0.08
+          ],
+          "sourceName": "uGlow"
+        },
+        {
+          "name": "uPower",
+          "type": "float",
+          "default": 0.6,
+          "sourceName": "uPower"
+        }
+      ]
+    },
+    {
+      "id": "lk_burn_083",
+      "name": "Burn Slow",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.14,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uGlow",
+          "type": "vec3",
+          "default": [
+            0.9,
+            0.5,
+            0.2
+          ],
+          "sourceName": "uGlow"
+        },
+        {
+          "name": "uPower",
+          "type": "float",
+          "default": 1.6,
+          "sourceName": "uPower"
+        }
+      ]
+    },
+    {
+      "id": "lk_burn_084",
+      "name": "Ash Fade",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.22,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uGlow",
+          "type": "vec3",
+          "default": [
+            0.6,
+            0.6,
+            0.65
+          ],
+          "sourceName": "uGlow"
+        },
+        {
+          "name": "uPower",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uPower"
+        }
+      ]
+    },
+    {
+      "id": "lk_swirl_085",
+      "name": "Swirl 1",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uRadius",
+          "type": "float",
+          "default": 0.45,
+          "sourceName": "uRadius"
+        }
+      ]
+    },
+    {
+      "id": "lk_swirl_086",
+      "name": "Swirl 2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uRadius",
+          "type": "float",
+          "default": 0.45,
+          "sourceName": "uRadius"
+        }
+      ]
+    },
+    {
+      "id": "lk_swirl_087",
+      "name": "Swirl Reverse",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": -1.8,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uRadius",
+          "type": "float",
+          "default": 0.35,
+          "sourceName": "uRadius"
+        }
+      ]
+    },
+    {
+      "id": "lk_swirl_088",
+      "name": "Vortex",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 3.0,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uRadius",
+          "type": "float",
+          "default": 0.22,
+          "sourceName": "uRadius"
+        }
+      ]
+    },
+    {
+      "id": "lk_swirl_089",
+      "name": "Gentle Twist",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 0.5,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uRadius",
+          "type": "float",
+          "default": 0.7,
+          "sourceName": "uRadius"
+        }
+      ]
+    },
+    {
+      "id": "lk_bowtie_090",
+      "name": "BowTie H",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.08,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_bowtie_091",
+      "name": "BowTie V",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.08,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_bowtie_092",
+      "name": "BowTie H Soft",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.35,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_bowtie_093",
+      "name": "BowTie V Soft",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.35,
+          "sourceName": "uSoft"
+        }
+      ]
+    },
+    {
+      "id": "lk_tiles_094",
+      "name": "Tiles 3x3",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCols",
+          "type": "float",
+          "default": 3.0,
+          "sourceName": "uCols"
+        },
+        {
+          "name": "uRows",
+          "type": "float",
+          "default": 3.0,
+          "sourceName": "uRows"
+        },
+        {
+          "name": "uOrder",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uOrder"
+        }
+      ]
+    },
+    {
+      "id": "lk_tiles_095",
+      "name": "Tiles 4x4",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCols",
+          "type": "float",
+          "default": 4.0,
+          "sourceName": "uCols"
+        },
+        {
+          "name": "uRows",
+          "type": "float",
+          "default": 4.0,
+          "sourceName": "uRows"
+        },
+        {
+          "name": "uOrder",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uOrder"
+        }
+      ]
+    },
+    {
+      "id": "lk_tiles_096",
+      "name": "Tiles 6x6",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCols",
+          "type": "float",
+          "default": 6.0,
+          "sourceName": "uCols"
+        },
+        {
+          "name": "uRows",
+          "type": "float",
+          "default": 6.0,
+          "sourceName": "uRows"
+        },
+        {
+          "name": "uOrder",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uOrder"
+        }
+      ]
+    },
+    {
+      "id": "lk_tiles_097",
+      "name": "Tiles 3x6 Snake",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCols",
+          "type": "float",
+          "default": 3.0,
+          "sourceName": "uCols"
+        },
+        {
+          "name": "uRows",
+          "type": "float",
+          "default": 6.0,
+          "sourceName": "uRows"
+        },
+        {
+          "name": "uOrder",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOrder"
+        }
+      ]
+    },
+    {
+      "id": "lk_tiles_098",
+      "name": "Tiles 8x8",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCols",
+          "type": "float",
+          "default": 8.0,
+          "sourceName": "uCols"
+        },
+        {
+          "name": "uRows",
+          "type": "float",
+          "default": 8.0,
+          "sourceName": "uRows"
+        },
+        {
+          "name": "uOrder",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uOrder"
+        }
+      ]
+    },
+    {
+      "id": "lk_tiles_099",
+      "name": "Tiles 2x2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCols",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uCols"
+        },
+        {
+          "name": "uRows",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uRows"
+        },
+        {
+          "name": "uOrder",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uOrder"
+        }
+      ]
+    },
+    {
+      "id": "lk_fade_100",
+      "name": "Cross Fade",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uColor",
+          "type": "vec3",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sourceName": "uColor"
+        }
+      ]
+    },
+    {
+      "id": "lk_fade_101",
+      "name": "Fade Through White",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uColor",
+          "type": "vec3",
+          "default": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "sourceName": "uColor"
+        }
+      ]
+    },
+    {
+      "id": "lk_fade_102",
+      "name": "Fade Through Black",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uColor",
+          "type": "vec3",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sourceName": "uColor"
+        }
+      ]
+    },
+    {
+      "id": "lk_fade_103",
+      "name": "Fade Through Pink",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uColor",
+          "type": "vec3",
+          "default": [
+            1.0,
+            0.45,
+            0.65
+          ],
+          "sourceName": "uColor"
+        }
+      ]
+    },
+    {
+      "id": "lk_fade_104",
+      "name": "Grayscale Fade",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uColor",
+          "type": "vec3",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sourceName": "uColor"
+        }
+      ]
+    },
+    {
+      "id": "lk_fade_105",
+      "name": "Screen Blend",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uMode",
+          "type": "float",
+          "default": 3.0,
+          "sourceName": "uMode"
+        },
+        {
+          "name": "uColor",
+          "type": "vec3",
+          "default": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "sourceName": "uColor"
+        }
+      ]
+    },
+    {
+      "id": "lk_spin_106",
+      "name": "Spin Half",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 0.5,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.25,
+          "sourceName": "uScale"
+        }
+      ]
+    },
+    {
+      "id": "lk_spin_107",
+      "name": "Spin Full",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.25,
+          "sourceName": "uScale"
+        }
+      ]
+    },
+    {
+      "id": "lk_spin_108",
+      "name": "Spin Double",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.4,
+          "sourceName": "uScale"
+        }
+      ]
+    },
+    {
+      "id": "lk_spin_109",
+      "name": "Spin Reverse",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": -1.0,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.3,
+          "sourceName": "uScale"
+        }
+      ]
+    },
+    {
+      "id": "lk_spin_110",
+      "name": "Spin Tight",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uTurns",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uTurns"
+        },
+        {
+          "name": "uScale",
+          "type": "float",
+          "default": 0.7,
+          "sourceName": "uScale"
+        }
+      ]
+    },
+    {
+      "id": "lk_warp_111",
+      "name": "Warp Right",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            1.0,
+            0.0
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.12,
+          "sourceName": "uAmp"
+        }
+      ]
+    },
+    {
+      "id": "lk_warp_112",
+      "name": "Warp Left",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            -1.0,
+            0.0
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.12,
+          "sourceName": "uAmp"
+        }
+      ]
+    },
+    {
+      "id": "lk_warp_113",
+      "name": "Warp Up",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0.0,
+            -1.0
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uAmp"
+        }
+      ]
+    },
+    {
+      "id": "lk_warp_114",
+      "name": "Warp Down",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0.0,
+            1.0
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uAmp"
+        }
+      ]
+    },
+    {
+      "id": "lk_warp_115",
+      "name": "Warp Diagonal",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uDir",
+          "type": "vec2",
+          "default": [
+            0.7071,
+            0.7071
+          ],
+          "sourceName": "uDir"
+        },
+        {
+          "name": "uAmp",
+          "type": "float",
+          "default": 0.16,
+          "sourceName": "uAmp"
+        }
+      ]
+    },
+    {
+      "id": "lk_shape_116",
+      "name": "Star Wipe 2",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uKind",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uKind"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.05,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        }
+      ]
+    },
+    {
+      "id": "lk_shape_117",
+      "name": "Star Soft",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uKind",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uKind"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.25,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        }
+      ]
+    },
+    {
+      "id": "lk_shape_118",
+      "name": "Rounded Iris",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uKind",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uKind"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.06,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        }
+      ]
+    },
+    {
+      "id": "lk_shape_119",
+      "name": "Polygon Wipe",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uKind",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uKind"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.05,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.5,
+            0.5
+          ],
+          "sourceName": "uCenter"
+        }
+      ]
+    },
+    {
+      "id": "lk_shape_120",
+      "name": "Star Corner",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uKind",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uKind"
+        },
+        {
+          "name": "uSoft",
+          "type": "float",
+          "default": 0.1,
+          "sourceName": "uSoft"
+        },
+        {
+          "name": "uCenter",
+          "type": "vec2",
+          "default": [
+            0.3,
+            0.35
+          ],
+          "sourceName": "uCenter"
+        }
+      ]
+    },
+    {
+      "id": "lk_slice_121",
+      "name": "Window Slice H",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 5.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAngle",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uAngle"
+        }
+      ]
+    },
+    {
+      "id": "lk_slice_122",
+      "name": "Window Slice V",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 5.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAngle",
+          "type": "float",
+          "default": 1.57,
+          "sourceName": "uAngle"
+        }
+      ]
+    },
+    {
+      "id": "lk_slice_123",
+      "name": "Window Slice 10",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 10.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAngle",
+          "type": "float",
+          "default": 0.4,
+          "sourceName": "uAngle"
+        }
+      ]
+    },
+    {
+      "id": "lk_slice_124",
+      "name": "Window Slice 16",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 16.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAngle",
+          "type": "float",
+          "default": 1.2,
+          "sourceName": "uAngle"
+        }
+      ]
+    },
+    {
+      "id": "lk_slice_125",
+      "name": "Window Slice 3",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uCount",
+          "type": "float",
+          "default": 3.0,
+          "sourceName": "uCount"
+        },
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAngle",
+          "type": "float",
+          "default": 2.0,
+          "sourceName": "uAngle"
+        }
+      ]
+    },
+    {
+      "id": "lk_stretch_126",
+      "name": "Stretch H",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAmount",
+          "type": "float",
+          "default": 0.55,
+          "sourceName": "uAmount"
+        }
+      ]
+    },
+    {
+      "id": "lk_stretch_127",
+      "name": "Stretch V",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAmount",
+          "type": "float",
+          "default": 0.55,
+          "sourceName": "uAmount"
+        }
+      ]
+    },
+    {
+      "id": "lk_stretch_128",
+      "name": "Squeeze H",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAmount",
+          "type": "float",
+          "default": -0.35,
+          "sourceName": "uAmount"
+        }
+      ]
+    },
+    {
+      "id": "lk_stretch_129",
+      "name": "Squeeze V",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 1.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAmount",
+          "type": "float",
+          "default": -0.35,
+          "sourceName": "uAmount"
+        }
+      ]
+    },
+    {
+      "id": "lk_stretch_130",
+      "name": "Elastic H",
+      "author": "ApexStudio",
+      "params": [
+        {
+          "name": "uVert",
+          "type": "float",
+          "default": 0.0,
+          "sourceName": "uVert"
+        },
+        {
+          "name": "uAmount",
+          "type": "float",
+          "default": 0.85,
+          "sourceName": "uAmount"
+        }
+      ]
     }
   ]
 }

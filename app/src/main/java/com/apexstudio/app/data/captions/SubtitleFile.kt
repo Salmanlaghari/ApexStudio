@@ -1,7 +1,6 @@
 // app/src/main/java/com/apexstudio/app/data/captions/SubtitleFile.kt
 package com.apexstudio.app.data.captions
 
-import java.util.regex.Pattern
 
 data class SubtitleCue(
     val startMs: Long,
@@ -142,7 +141,7 @@ object SubtitleFile {
 
     // ----------------- VTT -----------------
     private fun parseVtt(text: String): List<SubtitleCue> {
-        val lines = text.lines().map { it.trim() }.toList()
+        val lines = text.trim().lines().map { it.trim() }.toList()
         if (lines.isEmpty() || !lines[0].startsWith("WEBVTT")) {
             throw IllegalArgumentException("Missing WEBVTT header")
         }
@@ -158,7 +157,6 @@ object SubtitleFile {
                 continue
             }
             // optional cue identifier
-            var cueIdLine = line
             var timeLine: String
             if (line.contains("-->")) {
                 timeLine = line
@@ -216,10 +214,12 @@ object SubtitleFile {
         // Remove <c...> </c> <v ...> </v> and any other tags
         result = result.replace(Regex("<[^>]*>"), "")
         // Decode entities
-        result = result.replace("&amp;", "&")
-            .replace("&lt;", "<")
+        // Decode &amp; LAST: "&amp;lt;" is the literal text "&lt;",
+        // not "<" (double-decode would corrupt round-trips).
+        result = result.replace("&lt;", "<")
             .replace("&gt;", ">")
             .replace("&nbsp;", " ")
+            .replace("&amp;", "&")
         return result
     }
 

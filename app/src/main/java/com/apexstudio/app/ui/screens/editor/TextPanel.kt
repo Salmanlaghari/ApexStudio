@@ -203,6 +203,7 @@ fun TextPanel(
     onClearCaptions: () -> Unit = {},
     onImportSubtitles: (String) -> Unit = {},
     onExportSubtitles: (com.apexstudio.app.data.captions.SubtitleFormat) -> String? = { null },
+    onSubtitleError: (String) -> Unit = {},
     onCaptionLanguageChange: (String) -> Unit = {},
     onCaptionTimingChange: (com.apexstudio.app.presentation.viewmodel.CaptionTimingMode) -> Unit = {},
     captionStyleId: String = CaptionStyles.CLASSIC_ID,
@@ -607,6 +608,7 @@ fun TextPanel(
                 onClearCaptions = onClearCaptions,
                 onImportSubtitles = onImportSubtitles,
                 onExportSubtitles = onExportSubtitles,
+                onSubtitleError = onSubtitleError,
                 onLanguageChange = onCaptionLanguageChange,
                 onTimingChange = onCaptionTimingChange,
                 onCancelCaptions = onCancelCaptions,
@@ -2367,6 +2369,7 @@ fun TextPanel(
                     onClearCaptions = onClearCaptions,
                     onImportSubtitles = onImportSubtitles,
                     onExportSubtitles = onExportSubtitles,
+                    onSubtitleError = onSubtitleError,
                     onLanguageChange = onCaptionLanguageChange,
                     onTimingChange = onCaptionTimingChange,
                     onCancelCaptions = onCancelCaptions,
@@ -2721,7 +2724,8 @@ private fun pillOptions(): List<Pair<String, Long?>> = listOf(
 private fun SubtitleFileSection(
     hasCaptions: Boolean,
     onImportSubtitles: (String) -> Unit,
-    onExportSubtitles: (com.apexstudio.app.data.captions.SubtitleFormat) -> String?
+    onExportSubtitles: (com.apexstudio.app.data.captions.SubtitleFormat) -> String?,
+    onSubtitleError: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2742,6 +2746,7 @@ private fun SubtitleFileSection(
             }.getOrNull()
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
                 if (text != null) onImportSubtitles(text)
+                else onSubtitleError("Subtitle file could not be read (missing or over 4 MB)")
             }
         }
     }
@@ -2751,11 +2756,20 @@ private fun SubtitleFileSection(
         val format = pendingExport
         pendingExport = null
         if (uri == null || format == null) return@rememberLauncherForActivityResult
-        val text = onExportSubtitles(format) ?: return@rememberLauncherForActivityResult
+        val text = onExportSubtitles(format)
+        if (text == null) {
+            onSubtitleError("No captions to export on this clip")
+            return@rememberLauncherForActivityResult
+        }
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(text.toByteArray(Charsets.UTF_8))
+            val written = runCatching {
+                val stream = context.contentResolver.openOutputStream(uri)
+                    ?: error("no output stream")
+                stream.use { out -> out.write(text.toByteArray(Charsets.UTF_8)) }
+            }.isSuccess
+            if (!written) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onSubtitleError("Subtitle export failed: file could not be written")
                 }
             }
         }
@@ -2818,6 +2832,7 @@ private fun AutoCaptionsTab(
     onClearCaptions: () -> Unit,
     onImportSubtitles: (String) -> Unit = {},
     onExportSubtitles: (com.apexstudio.app.data.captions.SubtitleFormat) -> String? = { null },
+    onSubtitleError: (String) -> Unit = {},
     onLanguageChange: (String) -> Unit,
     onTimingChange: (com.apexstudio.app.presentation.viewmodel.CaptionTimingMode) -> Unit,
     onCancelCaptions: () -> Unit,
@@ -3169,7 +3184,8 @@ private fun AutoCaptionsTab(
         SubtitleFileSection(
             hasCaptions = hasAutoCaptions,
             onImportSubtitles = onImportSubtitles,
-            onExportSubtitles = onExportSubtitles
+            onExportSubtitles = onExportSubtitles,
+            onSubtitleError = onSubtitleError
         )
 
         if (hasAutoCaptions) {

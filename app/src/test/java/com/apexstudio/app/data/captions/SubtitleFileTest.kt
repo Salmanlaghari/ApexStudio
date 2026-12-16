@@ -40,7 +40,7 @@ class SubtitleFileTest {
 
     @Test
     fun `vtt roundtrip escapes and restores text`() {
-        val cues = listOf(SubtitleCue(1000, 4000, "A & B <tag>"))
+        val cues = listOf(SubtitleCue(1000, 4000, "A & B <tag> &lt;literal&gt;"))
         assertEquals(cues, SubtitleFile.parse(SubtitleFile.write(cues, SubtitleFormat.VTT)))
     }
 

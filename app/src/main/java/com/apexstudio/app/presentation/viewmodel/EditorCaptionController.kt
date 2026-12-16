@@ -414,3 +414,8 @@ fun EditorViewModel.subtitleExportText(
     if (cues.isEmpty()) return null
     return com.apexstudio.app.data.captions.SubtitleFile.write(cues, format)
 }
+
+/** Surface a subtitle file read/write failure in the captions tab. */
+fun EditorViewModel.subtitleFileError(message: String) {
+    _captionUi.value = CaptionUiState(phase = CaptionPhase.FAILED, message = message)
+}

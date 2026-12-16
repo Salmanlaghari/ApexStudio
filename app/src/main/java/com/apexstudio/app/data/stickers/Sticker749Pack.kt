@@ -4,6 +4,8 @@ import android.content.Context
 import com.apexstudio.app.data.packs.download.PackManager
 import com.apexstudio.app.data.packs.download.PackManifestRepo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -79,7 +81,7 @@ object Sticker749Pack {
         if (path.startsWith("/") || path.startsWith("\\")) return true
         if (File(path).isAbsolute) return true
         val segments = path.split('/', '\\')
-        if (segments.any { it == ".." }) return true
+        if (segments.any { it == ".." || it == "." }) return true
         if (segments.any { it.isBlank() }) return true
         return false
     }
@@ -171,7 +173,12 @@ object Sticker749Pack {
                     if (items.size == EXPECTED_COUNT) {
                         null
                     } else {
-                        PackManager.delete(context, PACK_ID)
+                        // Awaited synchronous cleanup: PackManager.delete() is
+                        // fire-and-forget, and an immediate retry into the same
+                        // directory could race its background deletion.
+                        withContext(Dispatchers.IO) {
+                            PackManager.packDir(context, PACK_ID).deleteRecursively()
+                        }
                         "Downloaded pack failed verification: expected $EXPECTED_COUNT stickers but found ${items.size}"
                     }
                 }

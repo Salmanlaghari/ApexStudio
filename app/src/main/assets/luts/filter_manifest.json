@@ -356,6 +356,24 @@
    "asset": "luts/ff_lakha_creamy_hd.cube"
   },
   {
+   "id": "ff_laghari078_hd",
+   "name": "Laghari 078 HD",
+   "category": "Laghari Pack",
+   "asset": "luts/ff_laghari078_hd.cube"
+  },
+  {
+   "id": "ff_laghari078_redlips",
+   "name": "Laghari 078 Red Lips",
+   "category": "Laghari Pack",
+   "asset": "luts/ff_laghari078_redlips.cube"
+  },
+  {
+   "id": "ff_laghari078_soft",
+   "name": "Laghari 078 Soft",
+   "category": "Laghari Pack",
+   "asset": "luts/ff_laghari078_soft.cube"
+  },
+  {
    "id": "ff_soft_gel_pink_hd",
    "name": "Soft Gel Pink HD",
    "category": "Face & Fun",

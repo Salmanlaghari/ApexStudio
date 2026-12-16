@@ -450,9 +450,16 @@ fun VideoPreviewArea(
         modifier = modifier
             .fillMaxWidth()
             .then(if (showFrame) Modifier.clip(RoundedCornerShape(EditorLayoutMetrics.PreviewCornerRadius)) else Modifier)
-            // This is only the letterbox/frame surface around media. The
-            // PlayerView/PhotoClipPreview content is not recolored or masked.
-            .background(ApexPalette.BgBase)
+            // Letterbox/frame surface around media: neutral black,
+            // NEVER the app theme. Prince, 16 Dec: "Application ki
+            // themes videos mein bhi apply ho gayi hain kiyun?" — the
+            // Ember (orange) theme must tint UI chrome only; the
+            // video preview/export colours stay the footage's own.
+            // ApexPalette here is EditorPalette (theme-aware), so a
+            // theme bgBase behind/around the surface read as the
+            // theme leaking into the video. PlayerView content is
+            // not recolored or masked.
+            .background(Color.Black)
             // Deliberately no decorative keyline: keep the preview edge-to-edge.
             // Drawing mode owns every touch: parent tap/transform
             // detectors otherwise steal the brush drag (Prince,

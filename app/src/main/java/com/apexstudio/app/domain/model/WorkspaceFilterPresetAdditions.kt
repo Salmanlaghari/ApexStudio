@@ -12,6 +12,10 @@ object WorkspaceFilterPresetAdditions {
     // Transform order is saturation, contrast, RGB gain/offset, gamma, then strength blend.
     // Each authored recipe has its own complete transform, not just a different label.
     val entries: List<Entry> = listOf(
+        // Studio Filters Collection (Prince promo screenshots, 16 Dec 2026):
+        // explicit registration — filter_natural_look / filter_vivid_look.
+        look("natural_look", "Natural", "Studio", "Balanced true colour with a slight lift", 0xFFE8DCC8, Parameters(1.02f, 1.00f, .99f, .008f, .008f, .006f, 1.03f, 1.02f, 1.00f)),
+        look("vivid_look", "Vivid", "Studio", "Strong saturated colour with extra contrast", 0xFFFF7A1A, Parameters(1.08f, 1.00f, .96f, .000f, .000f, .000f, 1.10f, 1.35f, 1.00f)),
         // Lakha 4K HDR packs the pasted recipe's sharpen, clarity, brilliance
         // and sky-boost values into the parameter tuple consumed by its
         // dedicated shared GLSL branch (gainR/G/B and offsetR respectively).

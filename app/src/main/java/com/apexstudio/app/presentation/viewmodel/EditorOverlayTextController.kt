@@ -1193,7 +1193,13 @@ fun EditorViewModel.addStickerAsset(assetPath: String, name: String, category: S
         // scale 1.0 covers over half the frame width and the dashed
         // selection box dwarfs the sticker art. Start smaller there;
         // pinch/handle resize stays manual.
-        sizeScale = if ((project.videoAspectRatio ?: 1f) < 1f) 0.7f else 1f,
+        // Unknown aspect (legacy project): middle size, never the
+        // full landscape size on what may be a portrait frame.
+        sizeScale = when {
+            project.videoAspectRatio == null -> 0.85f
+            project.videoAspectRatio < 1f -> 0.7f
+            else -> 1f
+        },
         opacity = 1f,
         startMs = startMs,
         endMs = endMs

@@ -81,6 +81,8 @@ import kotlin.math.roundToInt
  * tap to select, drag to move, pinch to resize / rotate, corner handle
  * to resize, delete handle, and rect crop UI (opened from the
  * contextual sticker toolbar; no floating bar over the sticker).
+ * Delete stays reachable two ways: the red handle on the selected
+ * sticker and Delete in the contextual sticker toolbar.
  *
  * Geometry matches [StickerSpriteRenderer] (and therefore the export GL
  * sprite): the sticker is a square of side

@@ -86,8 +86,10 @@ class StickerImageCache(context: Context) {
 
     /**
      * If the sticker's visible pixels are mostly translucent (glassy
-     * premium art), scale alpha up so the mean visible alpha reaches
-     * ~200/255 (factor capped at 2.6x). RGB is preserved; opaque
+     * premium art), scale alpha up toward a mean visible alpha of
+     * ~200/255; the 2.6x factor cap means the most glassy art
+     * (mean ~34/255) lands near ~88/255 instead — still clearly
+     * visible, without blowing out its glass look. RGB preserved; opaque
      * stickers are returned untouched. getPixels/setPixels work in
      * non-premultiplied ARGB, so boosting alpha alone is correct.
      */

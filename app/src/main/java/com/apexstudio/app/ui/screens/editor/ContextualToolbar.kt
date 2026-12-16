@@ -778,6 +778,7 @@ fun ContextualBottomToolbar(
             // animation presets / track); Crop opens the on-canvas
             // rect crop editor; Cutout cycles the shape mask.
             CtxToolItem("Edit", Icons.Default.EmojiEmotions, tint = Color(0xFFEC4899), onClick = onStickers),
+            CtxToolItem("Animation", Icons.Default.Animation, tint = Color(0xFFEC4899), onClick = onStickers),
             CtxToolItem("Duration", Icons.Default.Timer, tint = Color(0xFFEC4899), onClick = { durationDialogTarget = "sticker" }),
             CtxToolItem("Crop", Icons.Default.Crop, tint = Color(0xFFEC4899), onClick = onCropSticker),
             CtxToolItem(stickerCutoutLabel, Icons.Default.ContentCut, tint = Color(0xFFEC4899), onClick = onCycleStickerCutout),

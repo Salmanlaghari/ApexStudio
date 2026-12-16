@@ -7,8 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -57,6 +55,8 @@ import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.apexstudio.app.data.stickers.LottieFrameCache
 import com.apexstudio.app.data.stickers.StickerAssetResolver
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -72,6 +72,7 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.atan2
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -184,9 +185,8 @@ private fun stickerHitTest(
     val effX = (sticker.x + kf.translateX).coerceIn(0f, 1f)
     val effY = (sticker.y + kf.translateY).coerceIn(0f, 1f)
     val effScale = (sticker.sizeScale * kf.scale).coerceIn(0.05f, 8f)
-    val side = canvasHpx * StickerSpriteRenderer.BASE_STICKER_FRACTION * effScale
-    val cx = effX * canvasWpx
-    val cy = effY * canvasHpx
+    val side = StickerSpriteRenderer.sidePx(canvasWpx, canvasHpx, effScale)
+    val (cx, cy) = StickerSpriteRenderer.clampedCentrePx(effX, effY, canvasWpx, canvasHpx, side)
     val half = side / 2f + 12f
     return kotlin.math.abs(pos.x - cx) <= half && kotlin.math.abs(pos.y - cy) <= half
 }
@@ -234,10 +234,12 @@ private fun StickerItem(
         }
     }.value
 
-    val sidePx = canvasHpx * StickerSpriteRenderer.BASE_STICKER_FRACTION * effScale
+    val sidePx = StickerSpriteRenderer.sidePx(canvasWpx, canvasHpx, effScale)
     val sideDp: Dp = with(density) { sidePx.toDp() }
-    val cxPx = effX * canvasWpx
-    val cyPx = effY * canvasHpx
+    val (cxPx, cyPx) = StickerSpriteRenderer.clampedCentrePx(
+        effX, effY, canvasWpx, canvasHpx, sidePx
+    )
+    var itemCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     Box(
         modifier = Modifier
@@ -253,50 +255,116 @@ private fun StickerItem(
                 alpha = effOpacity
             }
             .testTag("sticker-item-${sticker.id}")
-            .pointerInput(sticker.id, isSelected) {
-                detectTapGestures(onTap = { onSelectSticker(if (isSelected) null else sticker.id) })
-            }
-            .pointerInput(sticker.id) {
-                // detectTransformGestures has no end callback, so re-arm it
-                // in a loop and persist once per completed gesture.
-                while (true) {
+            .onGloballyPositioned { itemCoordinates = it }
+            .pointerInput(sticker.id, canvasWpx, canvasHpx) {
+                // Absolute window-coordinate tracking. The old
+                // detectTransformGestures pan is reported in the
+                // item's LOCAL coordinates: as the sticker moved
+                // under the finger its local origin moved too, so
+                // each pan delta shrank/jumped and the sticker
+                // never stayed under the finger (Prince, 16 Dec:
+                // "Stickers Sahi Jaga moving Nahin karta"). Track
+                // the pointer in window space against the centre
+                // captured at finger-down instead: 1:1, no lag,
+                // no offset, clamped inside the video frame.
+                awaitEachGesture {
+                    val down = awaitFirstDown()
+                    val coords = itemCoordinates ?: return@awaitEachGesture
+                    if (!coords.isAttached) return@awaitEachGesture
+                    val start = latest
+                    val startKf = start.effectiveTransformAt(currentTimeMs)
+                    val startEffX = (start.x + startKf.translateX).coerceIn(0f, 1f)
+                    val startEffY = (start.y + startKf.translateY).coerceIn(0f, 1f)
+                    val startSide = StickerSpriteRenderer.sidePx(
+                        canvasWpx, canvasHpx,
+                        (start.sizeScale * startKf.scale).coerceIn(0.05f, 8f)
+                    )
+                    val startPointer = coords.localToWindow(down.position)
+                    var lastPointer = startPointer
+                    var moved = false
                     var gestureActive = false
+                    var pinchStartDist = 0f
+                    var pinchStartScale = start.sizeScale
+                    var pinchStartAngle = 0f
+                    var pinchStartRotation = start.rotationDeg
                     try {
-                        detectTransformGestures { _, pan, zoom, rotation ->
-                            gestureActive = true
-                            val s = latest
-                            if (pan != Offset.Zero) {
-                                onMoveSticker(
-                                    s.id,
-                                    pan.x / canvasWpx,
-                                    pan.y / canvasHpx,
-                                    false
-                                )
+                        do {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) break
+                            pressed.forEach { it.consume() }
+                            val c = itemCoordinates
+                            if (c == null || !c.isAttached) break
+                            if (pressed.size >= 2) {
+                                val p0 = c.localToWindow(pressed[0].position)
+                                val p1 = c.localToWindow(pressed[1].position)
+                                val dist = hypot(p1.x - p0.x, p1.y - p0.y)
+                                val angle = Math.toDegrees(
+                                    atan2((p1.y - p0.y).toDouble(), (p1.x - p0.x).toDouble())
+                                ).toFloat()
+                                if (pinchStartDist <= 0f) {
+                                    pinchStartDist = dist.coerceAtLeast(1f)
+                                    pinchStartScale = latest.sizeScale
+                                    pinchStartAngle = angle
+                                    pinchStartRotation = latest.rotationDeg
+                                } else {
+                                    gestureActive = true
+                                    moved = true
+                                    onScaleSticker(
+                                        start.id,
+                                        (pinchStartScale * dist / pinchStartDist)
+                                            .coerceIn(0.1f, 8f),
+                                        false
+                                    )
+                                    var dAngle = angle - pinchStartAngle
+                                    if (dAngle > 180f) dAngle -= 360f
+                                    if (dAngle < -180f) dAngle += 360f
+                                    val targetRot = pinchStartRotation + dAngle
+                                    val rotDelta = targetRot - latest.rotationDeg
+                                    if (rotDelta != 0f) {
+                                        onRotateSticker(start.id, rotDelta, false)
+                                    }
+                                }
+                            } else {
+                                pinchStartDist = 0f
+                                val pointer = c.localToWindow(pressed[0].position)
+                                lastPointer = pointer
+                                val dxPx = pointer.x - startPointer.x
+                                val dyPx = pointer.y - startPointer.y
+                                if (hypot(dxPx, dyPx) > 6f) moved = true
+                                if (moved) {
+                                    gestureActive = true
+                                    // Target centre (frame fractions),
+                                    // clamped so the whole box stays
+                                    // inside the video frame.
+                                    val halfX = (startSide / 2f / canvasWpx).coerceAtMost(0.5f)
+                                    val halfY = (startSide / 2f / canvasHpx).coerceAtMost(0.5f)
+                                    val targetEffX = (startEffX + dxPx / canvasWpx)
+                                        .coerceIn(halfX, 1f - halfX)
+                                    val targetEffY = (startEffY + dyPx / canvasHpx)
+                                        .coerceIn(halfY, 1f - halfY)
+                                    // Move the BASE position; keyframe
+                                    // offsets ride on top (export parity).
+                                    val targetBaseX = targetEffX - startKf.translateX
+                                    val targetBaseY = targetEffY - startKf.translateY
+                                    val cur = latest
+                                    val mdx = targetBaseX - cur.x
+                                    val mdy = targetBaseY - cur.y
+                                    if (mdx != 0f || mdy != 0f) {
+                                        onMoveSticker(start.id, mdx, mdy, false)
+                                    }
+                                }
                             }
-                            if (zoom != 1f) {
-                                onScaleSticker(
-                                    s.id,
-                                    (s.sizeScale * zoom).coerceIn(0.1f, 8f),
-                                    false
-                                )
-                            }
-                            if (rotation != 0f) {
-                                onRotateSticker(s.id, rotation, false)
-                            }
-                        }
-                    } catch (e: CancellationException) {
-                        // External cancellation (parent consumed the gesture,
-                        // system interrupt, or the item left composition):
-                        // fall through to finally so partial transforms that
-                        // were already applied live still get persisted.
-                        throw e
+                        } while (true)
                     } finally {
-                        // gestureActive is only true after onGesture ran, i.e.
-                        // a transform was actually applied — nothing to
-                        // persist when the gesture was cancelled before that.
-                        if (gestureActive) {
-                            onStickerGestureEnd(latest.id)
-                        }
+                        if (gestureActive) onStickerGestureEnd(start.id)
+                    }
+                    if (!moved && hypot(
+                            lastPointer.x - startPointer.x,
+                            lastPointer.y - startPointer.y
+                        ) <= 6f
+                    ) {
+                        onSelectSticker(if (isSelected) null else start.id)
                     }
                 }
             }
@@ -397,9 +465,9 @@ private fun StickerItem(
                             onDragStart = {
                                 startScale = latest.sizeScale
                                 acc = 0f
-                                baseSide = (canvasHpx *
-                                    StickerSpriteRenderer.BASE_STICKER_FRACTION *
-                                    startScale).coerceAtLeast(1f)
+                                baseSide = StickerSpriteRenderer.sidePx(
+                                    canvasWpx, canvasHpx, startScale
+                                )
                             },
                             onDrag = { change, dragAmount ->
                                 change.consume()

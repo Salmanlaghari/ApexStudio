@@ -175,8 +175,12 @@ class ExportCfrCadenceNormalizerTest {
             outputDurationMs = 1_800L,
             requestedFps = 60
         ).copy(videoMimeType = MimeTypes.VIDEO_H264, videoWidth = 1920, videoHeight = 1080)
-        // Plain 60 fps: fast finish, no whole-video software re-encode.
-        assertFalse(ExportCfrCadenceNormalizer.shouldRunSlowNormalization(config, underCadence))
+        // Short plain 60 fps: cheap re-encode, strict cadence kept.
+        assertTrue(ExportCfrCadenceNormalizer.shouldRunSlowNormalization(config, underCadence))
+        // Long plain 60 fps (5:36): fast finish, no whole-video
+        // software re-encode sitting at 90%.
+        val longUnderCadence = underCadence.copy(outputDurationMs = 336_000L)
+        assertFalse(ExportCfrCadenceNormalizer.shouldRunSlowNormalization(config, longUnderCadence))
         // 5:36 long video: bounded timeout, never minutes at 90%.
         assertEquals(168_000L, ExportCfrCadenceNormalizer.normalizationTimeoutMs(336_000L))
         assertEquals(60_000L, ExportCfrCadenceNormalizer.normalizationTimeoutMs(10_000L))

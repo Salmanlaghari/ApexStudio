@@ -114,7 +114,7 @@ internal fun ExportProjectPreviewCard(
                 Text("${project?.clips?.size ?: 0} media clips  ·  ${TimeFormat.msToShort(project?.durationMs ?: 0L)}", color = ApexPalette.TextSecondary, fontSize = 10.sp, maxLines = 1)
                 Text(
                     when {
-                        completed -> "Done"
+                        completed -> "Saved"
                         isExporting -> "Processing… ${(progressFraction * 100).toInt()}%"
                         else -> "Ready"
                     },
@@ -126,7 +126,7 @@ internal fun ExportProjectPreviewCard(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (completed) "Done" else if (isExporting) "${(progressFraction * 100).toInt()}%" else "Ready",
+                if (completed) "100%" else if (isExporting) "${(progressFraction * 100).toInt()}%" else "0%",
                 color = ApexPalette.TextSecondary,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.SemiBold,

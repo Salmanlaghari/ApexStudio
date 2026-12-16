@@ -39,7 +39,7 @@ class ExportCompletionUxTest {
 
         compose.onNodeWithTag("export-progress-ring").assertIsDisplayed()
         compose.onNodeWithText("Ready").assertIsDisplayed()
-        compose.onNodeWithText("0%").assertDoesNotExist()
+        compose.onNodeWithText("0%").assertIsDisplayed()
 
         compose.runOnIdle { isExporting = true }
         compose.onNodeWithText("Preparing").assertIsDisplayed()

@@ -459,14 +459,30 @@ private fun StickerPropertiesStrip(
         Text("${sticker.name} · Properties", color = ApexPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onUpdate != null) {
+                val shownStart = sticker.startMs.coerceIn(0L, timeline - 1L)
+                val shownEnd = sticker.endMs.coerceIn(shownStart + 1L, timeline)
+                item(key = "sticker-animation-${sticker.id}") {
+                    StickerPropertyCard("Animation") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            StickerAction("Fade In") { onUpdate(sticker.withPreset(AnimationPresetType.FADE_IN, AnimationPresetMode.IN, shownStart, shownEnd)) }
+                            StickerAction("Pop") { onUpdate(sticker.withPreset(AnimationPresetType.POP, AnimationPresetMode.IN, shownStart, shownEnd)) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            StickerAction("Fade Out") { onUpdate(sticker.withPreset(AnimationPresetType.FADE_OUT, AnimationPresetMode.OUT, shownStart, shownEnd)) }
+                            StickerAction("Pulse") { onUpdate(sticker.withPreset(AnimationPresetType.PULSE, AnimationPresetMode.LOOP, shownStart, shownEnd)) }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            StickerAction("Bounce") { onUpdate(sticker.withPreset(AnimationPresetType.BOUNCE, AnimationPresetMode.LOOP, shownStart, shownEnd)) }
+                            StickerAction("None") { onUpdate(sticker.copy(keyframes = com.apexstudio.app.domain.model.KeyframeTrack(emptyList()))) }
+                        }
+                    }
+                }
                 item(key = "sticker-opacity-${sticker.id}") {
                     StickerPropertyCard("Opacity · ${(sticker.opacity * 100).toInt()}%") {
                         var value by remember(sticker.id, sticker.opacity) { mutableFloatStateOf(sticker.opacity) }
                         Slider(value = value, onValueChange = { value = it }, onValueChangeFinished = { onUpdate(sticker.copy(opacity = value)) }, valueRange = 0f..1f, modifier = Modifier.testTag("sticker-opacity-slider"))
                     }
                 }
-                val shownStart = sticker.startMs.coerceIn(0L, timeline - 1L)
-                val shownEnd = sticker.endMs.coerceIn(shownStart + 1L, timeline)
                 item(key = "sticker-range-${sticker.id}") {
                     StickerPropertyCard("Range · ${shownStart / 1000.0}s–${shownEnd / 1000.0}s") {
                         var start by remember(sticker.id, sticker.startMs, sticker.endMs) { mutableFloatStateOf(shownStart.toFloat()) }
@@ -490,14 +506,7 @@ private fun StickerPropertiesStrip(
                         Slider(value = rotation, onValueChange = { rotation = it }, onValueChangeFinished = { onUpdate(sticker.copy(rotationDeg = rotation)) }, valueRange = -180f..180f)
                     }
                 }
-                item(key = "sticker-animation-${sticker.id}") {
-                    StickerPropertyCard("Animation · preview/export") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            StickerAction("Fade In") { onUpdate(sticker.withPreset(AnimationPresetType.FADE_IN, AnimationPresetMode.IN, shownStart, shownEnd)) }
-                            StickerAction("Pulse") { onUpdate(sticker.withPreset(AnimationPresetType.PULSE, AnimationPresetMode.LOOP, shownStart, shownEnd)) }
-                        }
-                    }
-                }
+
             }
             if (onTrack != null) item(key = "sticker-track-${sticker.id}") {
                 Box(Modifier.width(82.dp).clip(RoundedCornerShape(10.dp)).background(ApexPalette.BgElevated).clickable { onTrack(sticker.id) }.padding(12.dp).testTag("sticker-track-button"), contentAlignment = Alignment.Center) {
@@ -534,7 +543,10 @@ private fun StickerAction(label: String, action: () -> Unit) {
 
 private fun StickerOverlay.withPreset(type: AnimationPresetType, mode: AnimationPresetMode, startMs: Long, endMs: Long): StickerOverlay {
     val duration = (endMs - startMs).coerceIn(AnimationPresetOptions.MIN_DURATION_MS, AnimationPresetOptions.MAX_DURATION_MS)
-    val track = AnimationPresetOptions.createTrack(type, mode, duration, AnimationPresetOptions.DEFAULT_INTENSITY, startMs)
+    // Out animations play at the END of the sticker window, in/loop at
+    // its start (previously Fade Out also ran at the start).
+    val trackStart = if (mode == AnimationPresetMode.OUT) (endMs - duration).coerceAtLeast(startMs) else startMs
+    val track = AnimationPresetOptions.createTrack(type, mode, duration, AnimationPresetOptions.DEFAULT_INTENSITY, trackStart)
     val merged = keyframes.keyframes.filterNot { old -> track.keyframes.any { it.timeMs == old.timeMs } } + track.keyframes
     return copy(keyframes = KeyframeTrack(merged).sorted())
 }

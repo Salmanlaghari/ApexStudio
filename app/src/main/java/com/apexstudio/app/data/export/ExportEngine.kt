@@ -31,7 +31,6 @@ import com.apexstudio.app.data.effect.FaceCropGlEffect
 import com.apexstudio.app.data.effect.AspectCropTransformation
 import com.apexstudio.app.data.filter.FilterPreset
 import com.apexstudio.app.data.filter.LutFilterGlEffect
-import com.apexstudio.app.data.filter.OneTapLooks
 import com.apexstudio.app.data.fx.FxGlEffect
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.gl.TransitionEngine
@@ -64,6 +63,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -875,7 +875,7 @@ class ExportEngine(private val context: Context) {
                                     ))
                                 }
                             }
-                            addViralHdrEffects(context, clip.gpuFilterConfig, this)
+                            addGpuFilterEffects(context, clip.gpuFilterConfig, this, renderGenericGrade = false)
                             if (config.fxIntensity > 0f) {
                                 val fxEffect = config.fxPreset?.let {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
@@ -1502,15 +1502,10 @@ class ExportEngine(private val context: Context) {
                     com.apexstudio.app.data.template.ProjectVideoPresets.effect(config.projectVideoEffectId) != null) {
                     "Unknown project-video effect; export stopped rather than dropping the edit."
                 }
-                // Beauty is rendered by its own effect stage below, so it is
-                // stripped before the GPU-config support check.
-                val renderableGpuConfig = config.gpuFilterConfig.copy(
-                    beauty = com.apexstudio.app.domain.model.BeautySettings()
-                )
-                require(renderableGpuConfig == com.apexstudio.app.data.filter.GpuFilterConfig() ||
-                    OneTapLooks.isValidRenderConfig(renderableGpuConfig)) {
-                    "This GPU filter edit is not supported for export; export stopped rather than dropping it."
-                }
+                // Every GPU filter config the preview shows is rendered
+                // in export (addGpuFilterEffects: LUT + adjustments +
+                // stylistic/gamma shader). No filter edit blocks export
+                // (Prince, 16 Dec). Values are clamped there, not gated.
                 // Beauty: resolve face geometry for one representative frame
                 // before the effect list is built. prepare() is a suspend
                 // function called directly in this coroutine — awaited
@@ -1807,7 +1802,7 @@ class ExportEngine(private val context: Context) {
                         com.apexstudio.app.data.ar.BeautyFaceCache.get(it, inputUri)
                     }
                 )?.let { videoEffects.add(it) }
-                addViralHdrEffects(context, config.gpuFilterConfig, videoEffects)
+                addGpuFilterEffects(context, config.gpuFilterConfig, videoEffects, renderGenericGrade = true)
 
                 // 3. Dynamic Visual Effects (Glitch, RGB Split, VHS)
                 if (config.fxIntensity > 0f) {
@@ -2568,6 +2563,15 @@ class ExportEngine(private val context: Context) {
             cfrNormalizationRequired = ExportCfrCadenceNormalizer.shouldNormalize(
                 config, audit, verifiedFasterCfrSource = normalizeKnownCfrFasterSource
             )
+            if (cfrNormalizationRequired &&
+                !ExportCfrCadenceNormalizer.shouldRunSlowNormalization(config, audit)
+            ) {
+                // Fast finish (Prince, 16 Dec): no whole-video software
+                // re-encode for a plain cadence miss. The rendered file
+                // is kept as-is; audit above is metadata/demux only.
+                diagnostics?.stage("cfr_slow_normalization_skipped", audit.diagnosticSummary())
+                return "Video saved. It may not be perfectly smooth at ${effectiveExportFrameRate(config.fps)} FPS."
+            }
             if (cfrNormalizationRequired) {
                 val targetFps = effectiveExportFrameRate(config.fps)
                 diagnostics?.stage("cfr${targetFps}_fallback_started", audit.diagnosticSummary())
@@ -2577,15 +2581,30 @@ class ExportEngine(private val context: Context) {
                     "cfr${targetFps}_fallback_mode",
                     "ultraSmooth=${config.ultraSmooth} blendFrames=$blendFrames"
                 )
-                val candidate = ExportCfrCadenceNormalizer.transcode(
-                    inputFile = outputFile,
-                    targetBitrate = exportTargetBitrate(config),
-                    outputDurationMs = checkNotNull(audit.outputDurationMs),
-                    targetFps = targetFps,
-                    blendFrames = blendFrames,
-                    finalizationProgressStart = frameRateProgressStart,
-                    onProgress = onFrameRateVerificationProgress
-                )
+                val candidate = try {
+                    kotlinx.coroutines.withTimeout(
+                        ExportCfrCadenceNormalizer.normalizationTimeoutMs(
+                            checkNotNull(audit.outputDurationMs)
+                        )
+                    ) {
+                        ExportCfrCadenceNormalizer.transcode(
+                            inputFile = outputFile,
+                            targetBitrate = exportTargetBitrate(config),
+                            outputDurationMs = checkNotNull(audit.outputDurationMs),
+                            targetFps = targetFps,
+                            blendFrames = blendFrames,
+                            finalizationProgressStart = frameRateProgressStart,
+                            onProgress = onFrameRateVerificationProgress
+                        )
+                    }
+                } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
+                    // Recovery: keep the rendered file, finish export.
+                    // A user cancel also surfaces here only if the
+                    // outer job is cancelled — rethrow that.
+                    if (!validationContext.isActive) throw timeout
+                    diagnostics?.stage("cfr_normalization_timeout", audit.diagnosticSummary())
+                    return "Video saved. Smooth finishing took too long, so it was skipped."
+                }
                 try {
                     val candidateAudit = inspectEncodedVideo(
                         context = context,
@@ -2700,7 +2719,9 @@ class ExportEngine(private val context: Context) {
             }
 
             val warning = audit.warning
-            if (config.fps == 60 && warning != null) throw IllegalStateException(warning)
+            // Plain finish, never a stuck/failed export for a cadence
+            // warning alone (Prince, 16 Dec).
+            if (warning != null) return "Video saved. It may not be perfectly smooth."
             diagnostics?.stage("encoded_output_validated", audit.diagnosticSummary())
             audit.outputDurationMs?.let { durationMs ->
                 frameRateVerificationProgress(

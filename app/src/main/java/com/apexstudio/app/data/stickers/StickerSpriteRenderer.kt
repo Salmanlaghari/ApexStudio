@@ -46,10 +46,36 @@ object StickerSpriteRenderer {
      * Destination square (in canvas px) for the sticker box.
      * Pure geometry — shared by the preview Canvas and the export path.
      */
+    /**
+     * Sticker box side in px for a [width]×[height] frame. Capped to
+     * 95% of the smaller frame side so a sticker can never dwarf /
+     * overflow the video frame (Prince, 16 Dec: QUEEN badge half the
+     * screen, hanging off the corner). Shared preview + export.
+     */
+    fun sidePx(width: Float, height: Float, sizeScale: Float): Float =
+        minOf(
+            height * BASE_STICKER_FRACTION * sizeScale.coerceIn(0.05f, 8f),
+            minOf(width, height) * 0.95f
+        ).coerceAtLeast(1f)
+
+    /** Centre clamped so the whole sticker box stays inside the frame. */
+    fun clampedCentrePx(
+        xFraction: Float, yFraction: Float,
+        width: Float, height: Float, side: Float
+    ): Pair<Float, Float> {
+        val half = side / 2f
+        val cx = if (width > side) (xFraction.coerceIn(0f, 1f) * width).coerceIn(half, width - half)
+                 else width / 2f
+        val cy = if (height > side) (yFraction.coerceIn(0f, 1f) * height).coerceIn(half, height - half)
+                 else height / 2f
+        return cx to cy
+    }
+
     fun dstRect(sticker: StickerOverlay, width: Int, height: Int): RectF {
-        val side = height * BASE_STICKER_FRACTION * sticker.sizeScale.coerceIn(0.05f, 8f)
-        val cx = sticker.x.coerceIn(0f, 1f) * width
-        val cy = sticker.y.coerceIn(0f, 1f) * height
+        val side = sidePx(width.toFloat(), height.toFloat(), sticker.sizeScale)
+        val (cx, cy) = clampedCentrePx(
+            sticker.x, sticker.y, width.toFloat(), height.toFloat(), side
+        )
         return RectF(cx - side / 2f, cy - side / 2f, cx + side / 2f, cy + side / 2f)
     }
 

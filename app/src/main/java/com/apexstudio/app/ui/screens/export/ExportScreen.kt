@@ -1151,8 +1151,7 @@ fun ExportScreen(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     if (export.isExporting)
-                        if (export.progress <= 0f) "Cancel • Preparing export…"
-                        else "Cancel • Exporting… ${(export.progress * 100).toInt()}%"
+                        "Cancel • ${(export.progress.coerceIn(0f, 1f) * 100).toInt()}%"
                     else if (!export.isExportEngineReady) "Export isn't ready yet"
                     else if (!wholeProject && videoScope.baseClip == null) "Select a clip to export"
                     else if (wholeProject && projectBlockReason != null) "Can't export the whole project with these edits yet"

@@ -5,31 +5,29 @@ import org.junit.Test
 
 class ExportFrameRateDisclosureTest {
     @Test
-    fun `60 fps copy states that encoded output is verified`() {
+    fun `60 fps copy is plain and simple`() {
         assertEquals(
-            "60 fps output is verified after encoding. No motion interpolation is used.",
+            "Smooth video.",
             exportFrameRateDisclosure(60)
         )
     }
 
     @Test
-    fun `other rates are described as output targets`() {
+    fun `other rates use plain copy`() {
         assertEquals(
-            "The selected fps is an output target. No motion interpolation is used.",
+            "Standard video.",
             exportFrameRateDisclosure(30)
         )
     }
 
     @Test
-    fun `ultra smooth 60 fps copy discloses frame blending and non-HDR10 output`() {
+    fun `ultra smooth copy is plain`() {
         assertEquals(
-            "Smooth 60fps uses frame blending (not AI). " +
-                "The HDR-style look is standard video, not HDR10.",
+            "Extra smooth video.",
             exportFrameRateDisclosure(60, ultraSmooth = true)
         )
-        // Blending is 60-only; other rates keep the honest default copy.
         assertEquals(
-            "The selected fps is an output target. No motion interpolation is used.",
+            "Standard video.",
             exportFrameRateDisclosure(30, ultraSmooth = true)
         )
     }

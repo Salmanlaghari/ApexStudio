@@ -54,8 +54,23 @@ class StickerGeometryTest {
     @Test
     fun `dstRect scales linearly with sizeScale`() {
         val small = StickerSpriteRenderer.dstRect(sticker(sizeScale = 0.5f), 1080, 1920)
-        val big = StickerSpriteRenderer.dstRect(sticker(sizeScale = 2f), 1080, 1920)
-        assertEquals(small.width() * 4f, big.width(), 0.5f)
+        val big = StickerSpriteRenderer.dstRect(sticker(sizeScale = 1.5f), 1080, 1920)
+        assertEquals(small.width() * 3f, big.width(), 0.5f)
+    }
+
+    @Test
+    fun `dstRect clamps corner sticker fully inside frame and caps side`() {
+        // Prince 16 Dec: QUEEN badge huge, half off the top-right
+        // corner. Saved corner position + oversize scale must render
+        // fully inside the frame, same in preview and export.
+        val dst = StickerSpriteRenderer.dstRect(
+            sticker(x = 0.98f, y = 0.02f, sizeScale = 8f), width = 1920, height = 1080
+        )
+        assertTrue(dst.left >= 0f)
+        assertTrue(dst.top >= 0f)
+        assertTrue(dst.right <= 1920f)
+        assertTrue(dst.bottom <= 1080f)
+        assertEquals(1080f * 0.95f, dst.width(), 0.5f)
     }
 
     @Test

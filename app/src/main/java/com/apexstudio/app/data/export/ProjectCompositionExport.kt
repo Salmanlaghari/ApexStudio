@@ -3,7 +3,6 @@ package com.apexstudio.app.data.export
 import androidx.media3.common.util.Size
 import androidx.media3.common.MimeTypes
 import androidx.media3.effect.GlMatrixTransformation
-import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.data.filter.GpuFilterConfig
 import com.apexstudio.app.data.filter.OneTapLooks
 import com.apexstudio.app.domain.model.ClipType
@@ -324,20 +323,11 @@ internal fun projectGpuFilterUnsupportedReason(config: GpuFilterConfig): String?
         !valid(config.beauty.whiten, 0f..1f) ||
         !valid(config.beauty.eyeSharpen, 0f..1f)
     ) return "an invalid per-clip filter/LUT configuration."
-    if (config.filterPresetId != null && FilterManifest.presetById(config.filterPresetId) == null) {
-        return "an unknown per-clip filter/LUT preset."
-    }
-    if (config.activeProfileId != null) {
-        return "a per-clip GPU color profile that project export cannot render."
-    }
-    if (config.gamma != 1f) return "per-clip gamma grading that project export cannot render."
-    if (config.stylisticEffect !in setOf(
-            com.apexstudio.app.data.filter.StylisticEffectType.NONE,
-            com.apexstudio.app.data.filter.StylisticEffectType.VIGNETTE,
-            com.apexstudio.app.data.filter.StylisticEffectType.SEPIA,
-            com.apexstudio.app.data.filter.StylisticEffectType.SHARPEN
-        )
-    ) return "a GPU-only per-clip stylistic effect that project export cannot render."
+    // Unknown LUT id: no LUT stage is added, the rest of the grade
+    // still renders — export is never blocked by a filter edit.
+    // Colour profiles, gamma and every stylistic kind render in
+    // export now (LUT + adjustments + GpuStylisticGlEffect), so they
+    // never block it. Only malformed values / unknown LUTs remain.
     return null
 }
 

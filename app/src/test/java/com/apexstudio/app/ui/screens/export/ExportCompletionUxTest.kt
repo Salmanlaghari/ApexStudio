@@ -4,8 +4,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,7 +40,7 @@ class ExportCompletionUxTest {
         }
 
         compose.onNodeWithTag("export-progress-ring").assertIsDisplayed()
-        compose.onNodeWithText("Ready").assertIsDisplayed()
+        compose.onAllNodesWithText("Ready").assertCountEquals(2)
         compose.onNodeWithText("0%").assertDoesNotExist()
 
         compose.runOnIdle { isExporting = true }

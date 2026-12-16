@@ -33,7 +33,7 @@ class ExportScreenCancelTest {
         val vm = EditorViewModel()
         vm._export.value = vm.export.value.copy(isExporting = true, progress = 0f)
         compose.setContent { ExportScreen(projectId = "p1", onBack = {}, onExport = {}, vm = vm) }
-        compose.onNodeWithText("Cancel • Preparing export…").performClick()
+        compose.onNodeWithText("Cancel • 0%").performClick()
         compose.runOnIdle { assertFalse(vm.export.value.isExporting) }
     }
 

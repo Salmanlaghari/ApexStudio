@@ -5,15 +5,18 @@ enum class ExportProgressStage(
     val label: String,
     val diagnosticName: String?
 ) {
-    PREPARING("Preparing export…", "export_preparation"),
-    VIDEO_RENDER("Rendering video…", "video_render"),
-    VIDEO_OUTPUT_VERIFICATION("Checking video output…", "video_output_verification"),
-    AUDIO_PREPARATION("Preparing audio…", "audio_preparation"),
-    AUDIO_MIX("Mixing audio…", "audio_mix"),
-    MUX("Muxing audio and video…", "mux"),
-    FRAME_RATE_VERIFICATION("Verifying frame rate…", "frame_rate_verification"),
-    FINALIZATION("Finalizing export…", "finalization"),
-    COMPLETE("Export complete", null)
+    // Prince, 16 Dec: simple interface for normal users — no
+    // technical stage words, just processing % and Done.
+    // diagnosticName keeps the real phase for logs.
+    PREPARING("Processing…", "export_preparation"),
+    VIDEO_RENDER("Processing…", "video_render"),
+    VIDEO_OUTPUT_VERIFICATION("Processing…", "video_output_verification"),
+    AUDIO_PREPARATION("Processing…", "audio_preparation"),
+    AUDIO_MIX("Processing…", "audio_mix"),
+    MUX("Processing…", "mux"),
+    FRAME_RATE_VERIFICATION("Processing…", "frame_rate_verification"),
+    FINALIZATION("Processing…", "finalization"),
+    COMPLETE("Done", null)
 }
 
 internal const val PROJECT_VIDEO_RENDER_PROGRESS_OFFSET = 0.01f

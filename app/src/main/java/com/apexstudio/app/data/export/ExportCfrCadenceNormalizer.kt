@@ -78,6 +78,38 @@ internal object ExportCfrCadenceNormalizer {
         if (blendFrames) "minterpolate=fps=$targetFps:mi_mode=blend"
         else "fps=$targetFps"
 
+    /**
+     * Prince, 16 Dec: export sat at 90% for minutes ("91% hua lekin
+     * bohat late se"). The slow step was a full software re-encode
+     * of the whole video to repair 60 fps cadence. That now runs
+     * ONLY for the explicit Ultra Smooth blend opt-in; a plain
+     * cadence miss keeps the rendered file (fast metadata audit
+     * only) and finishes with a plain warning.
+     */
+    /**
+     * The software re-encode pass runs only when it is cheap or
+     * explicitly opted into: Ultra Smooth blend, a frame-rate cap
+     * below 60 (dropping frames is the requested output), or a short
+     * video (<=30s, re-encode finishes in seconds). A long plain
+     * 60 FPS export (Prince's 5:36) skips it and finishes fast with
+     * a plain warning instead of sitting at 90% for minutes.
+     */
+    internal fun shouldRunSlowNormalization(
+        config: ExportEngine.ExportConfig,
+        audit: EncodedFrameRateAudit
+    ): Boolean {
+        if (shouldBlendFrames(config, audit)) return true
+        if (effectiveExportFrameRate(config.fps) < 60) return true
+        val durationMs = audit.outputDurationMs ?: return true
+        return durationMs <= SHORT_NORMALIZATION_MAX_DURATION_MS
+    }
+
+    internal const val SHORT_NORMALIZATION_MAX_DURATION_MS = 30_000L
+
+    /** Hard cap for the opt-in blend pass: never hang at 90%. */
+    internal fun normalizationTimeoutMs(outputDurationMs: Long): Long =
+        (outputDurationMs / 2L).coerceIn(60_000L, 300_000L)
+
     internal fun shouldNormalize(
         config: ExportEngine.ExportConfig,
         audit: EncodedFrameRateAudit,

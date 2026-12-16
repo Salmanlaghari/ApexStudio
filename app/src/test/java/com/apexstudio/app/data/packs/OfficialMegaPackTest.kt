@@ -38,12 +38,12 @@ class OfficialMegaPackTest {
         assertEquals(OfficialMegaPack.PACK_SIZE_BYTES, pack.sizeBytes)
         assertEquals(OfficialMegaPack.PACK_URL, pack.url)
         assertEquals(OfficialMegaPack.PACK_SHA256, pack.sha256)
-        assertEquals(1, pack.minAppVersion)
+        assertEquals("1.0.0", pack.minAppVersion)
         assertEquals("pack.json", pack.entry)
         assertEquals(592, pack.itemCount)
         assertEquals(OfficialMegaPack.PAYLOAD_TYPE, pack.payloadType)
         assertEquals("", pack.entrySha256)
-        assertEquals("published", pack.status)
+        assertEquals("available", pack.status)
     }
 
     @Test

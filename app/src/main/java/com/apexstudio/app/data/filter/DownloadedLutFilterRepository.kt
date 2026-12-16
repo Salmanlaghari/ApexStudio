@@ -93,7 +93,11 @@ object DownloadedLutFilterRepository {
                     val fileForMeta = resolveUnder(root, relativePath)
                     val size = if (isMega) (fileForMeta?.length() ?: -1L) else item.optLong("sizeBytes", -1L)
                     val hash = if (isMega) {
-                        if (fileForMeta != null && size in 1L..MAX_CUBE_BYTES) sha256Streaming(fileForMeta, size) ?: "" else ""
+                        // Expected hash comes from the hash table embedded in
+                        // the APK (assets/packs/mega_filter_hashes.json), NOT
+                        // from the downloaded file itself; the existing check
+                        // below then verifies the file against it.
+                        megaExpectedHashes(context)[sourceId] ?: ""
                     } else item.optString("sha256").lowercase()
                     if (!SAFE_ID.matches(sourceId) || !seen.add(sourceId)) continue
                     if (name.isBlank() || name.length > 60 || !SAFE_CATEGORY.matches(category)) continue
@@ -119,6 +123,24 @@ object DownloadedLutFilterRepository {
             Log.w(TAG, "Invalid LUT pack entry: ${pack.id}/${pack.entry}", e)
             emptyList()
         }
+    }
+
+    @Volatile private var megaHashesCache: Map<String, String>? = null
+
+    /** Embedded expected SHA-256 per Mega Pack filter id (anti-tamper anchor). */
+    private fun megaExpectedHashes(context: Context): Map<String, String> {
+        megaHashesCache?.let { return it }
+        val parsed = try {
+            val text = context.assets.open("packs/mega_filter_hashes.json")
+                .bufferedReader().readText()
+            val obj = JSONObject(text)
+            buildMap { obj.keys().forEach { key -> put(key, obj.optString(key).lowercase()) } }
+        } catch (e: Exception) {
+            Log.w(TAG, "Mega hash table unreadable", e)
+            emptyMap()
+        }
+        megaHashesCache = parsed
+        return parsed
     }
 
     private fun parseAssetUri(uri: String): Pair<String, String>? {

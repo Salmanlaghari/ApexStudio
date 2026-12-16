@@ -1,6 +1,7 @@
 package com.apexstudio.app.data.packs
 
 import android.content.Context
+import android.util.Log
 import com.apexstudio.app.data.filter.DownloadedLutFilterRepository
 import com.apexstudio.app.data.megapack.MegaPreset
 import com.apexstudio.app.data.megapack.MegaPresetIO
@@ -80,18 +81,30 @@ object OfficialMegaPack {
                         lastPercent = 100
                         onProgress(100)
                     }
-                    val registered = DownloadedLutFilterRepository.refreshInstalled(context, catalog)
+                    // Full catalog (null) so other downloaded LUT packs stay
+                    // registered; refreshInstalled injects this pack itself.
+                    DownloadedLutFilterRepository.refreshInstalled(context, null)
+                    val registered = com.apexstudio.app.data.filter.FilterManifest
+                        .downloadedPresets().count { it.id.startsWith("dl_${PACK_ID}_") }
                     val templates = try {
                         withContext(Dispatchers.IO) { installTemplates(context) }
                     } catch (e: CancellationException) {
                         throw e
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        Log.w("OfficialMegaPack", "Template install failed", e)
                         0
                     }
-                    if (registered > 0 || templates > 0) {
+                    if (registered == FILTER_COUNT && templates == TEMPLATE_COUNT) {
                         null
                     } else {
-                        "Downloaded but no filters or templates could be registered."
+                        // Partial/corrupt install: clean up so the UI offers
+                        // a real retry instead of a broken "installed" pack.
+                        withContext(Dispatchers.IO) {
+                            PackManager.packDir(context, PACK_ID).deleteRecursively()
+                        }
+                        DownloadedLutFilterRepository.refreshInstalled(context, null)
+                        "Pack verification failed ($registered/$FILTER_COUNT filters, " +
+                            "$templates/$TEMPLATE_COUNT templates). Please retry download."
                     }
                 }
                 is PackManager.PackState.Failed -> state.reason.ifBlank { "Download failed." }
@@ -100,7 +113,8 @@ object OfficialMegaPack {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            e.message?.ifBlank { "Download failed." } ?: "Download failed."
+            Log.w("OfficialMegaPack", "Download failed", e)
+            "Download failed. Check your connection and retry."
         }
     }
 
@@ -124,6 +138,9 @@ object OfficialMegaPack {
 
         for (i in 0 until templates.length()) {
             val pathText = extractTemplatePath(templates.opt(i)) ?: continue
+            if (pathText.startsWith("/") || pathText.contains("\\") ||
+                pathText.split('/').any { it.isBlank() || it == "." || it == ".." }
+            ) continue
             val candidate = File(packDir, pathText).canonicalFile
             if (!candidate.path.startsWith(packCanonical.path + File.separator) &&
                 candidate.path != packCanonical.path
@@ -154,32 +171,36 @@ object OfficialMegaPack {
             }
         }
 
-        if (collected.isNotEmpty()) {
-            try {
-                UserPresetRepository(context).add(collected)
-            } catch (_: Exception) {
-                // Counting distinct decoded presets is still the specified return value.
-            }
+        if (collected.isEmpty()) return 0
+        return try {
+            UserPresetRepository(context).add(collected)
+            // Verify they are actually in the library now (added or already present).
+            val stored = UserPresetRepository(context).load().map { it.id }.toSet()
+            distinctIds.count { it in stored }
+        } catch (e: Exception) {
+            Log.w("OfficialMegaPack", "Saving templates failed", e)
+            0
         }
-        return distinctIds.size
     }
 
-    suspend fun registerIfInstalled(context: Context): Int {
-        return try {
-            if (!isInstalled(context)) {
+    suspend fun registerIfInstalled(context: Context): Int =
+        withContext(Dispatchers.IO) {
+            try {
+                if (!isInstalled(context)) {
+                    0
+                } else {
+                    // Retry template installation too (idempotent add).
+                    runCatching { installTemplates(context) }
+                        .onFailure { Log.w("OfficialMegaPack", "Template retry failed", it) }
+                    DownloadedLutFilterRepository.refreshInstalled(context, null)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("OfficialMegaPack", "Register failed", e)
                 0
-            } else {
-                DownloadedLutFilterRepository.refreshInstalled(
-                    context,
-                    PackManifestRepo.PackManifestFile(packs = listOf(remotePack()))
-                )
             }
-        } catch (e: CancellationException) {
-            0
-        } catch (_: Exception) {
-            0
         }
-    }
 
     fun sanitizeDisplay(text: String): String {
         var result = text

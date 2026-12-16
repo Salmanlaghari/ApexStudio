@@ -87,7 +87,8 @@ fun StickerPanel(
 
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf(ALL_CATEGORY) }
-    var showAnimated by remember { mutableStateOf(false) }
+    // 0 = Stickers (749 on-demand pack), 1 = Bundled, 2 = Animated.
+    var stickerTab by remember { mutableStateOf(0) }
     var onlineResults by remember { mutableStateOf<List<OnlineStickerRepository.Result>>(emptyList()) }
     var onlineLoading by remember { mutableStateOf(false) }
     var onlineError by remember { mutableStateOf<String?>(null) }
@@ -159,19 +160,19 @@ fun StickerPanel(
 
         Spacer(Modifier.height(6.dp))
 
-        // Stickers | Animated tabs (the animated pack has a separate scope).
+        // Stickers (749 pack) | Bundled | Animated tabs.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf(false to "Stickers", true to "Animated").forEach { (tab, label) ->
-                val isSel = showAnimated == tab
+            listOf(0 to "Stickers", 1 to "Bundled", 2 to "Animated").forEach { (tab, label) ->
+                val isSel = stickerTab == tab
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (isSel) ApexPalette.NeonCyan else ApexPalette.BgElevated)
-                        .clickable { showAnimated = tab }
+                        .clickable { stickerTab = tab }
                         .padding(vertical = 7.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -187,7 +188,13 @@ fun StickerPanel(
 
         Spacer(Modifier.height(4.dp))
 
-        if (showAnimated) {
+        if (stickerTab == 0) {
+            Sticker749Section(
+                onAddSticker = onAddSticker,
+                canAddStickers = canAddStickers,
+                modifier = Modifier.fillMaxWidth().weight(1f)
+            )
+        } else if (stickerTab == 2) {
             Text(
                 "Download animated packs on demand, or browse the small bundled library.",
                 color = ApexPalette.TextSecondary,

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import java.io.File
 
 /**
  * In-memory cache of decoded sticker images (512px RGBA each).
@@ -32,8 +33,20 @@ class StickerImageCache(context: Context) {
     fun get(assetPath: String): Bitmap? {
         cache.get(assetPath)?.let { return it }
         val bitmap = try {
-            appContext.assets.open(assetPath).use { input ->
-                BitmapFactory.decodeStream(input)
+            // Downloaded sticker packs (stickerpack://…) and downloaded
+            // online stickers (absolute file path) live on disk, not in
+            // assets. Preview (StickerCanvas) and export (StickerGlEffect)
+            // both decode through here, so resolving the file here is what
+            // makes a downloaded sticker appear in BOTH places.
+            val file = StickerAssetResolver.downloadedFile(appContext, assetPath)
+                ?: assetPath.takeIf { it.startsWith("/") }?.let { File(it) }
+                    ?.takeIf { it.isFile }
+            if (file != null) {
+                BitmapFactory.decodeFile(file.absolutePath)
+            } else {
+                appContext.assets.open(assetPath).use { input ->
+                    BitmapFactory.decodeStream(input)
+                }
             }
         } catch (_: Exception) {
             null

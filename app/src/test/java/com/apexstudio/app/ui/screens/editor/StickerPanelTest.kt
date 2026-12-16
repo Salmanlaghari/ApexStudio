@@ -33,6 +33,7 @@ class StickerPanelTest {
             )
         }
 
+        compose.onNodeWithText("Bundled").assertIsDisplayed().performClick()
         compose.onNodeWithText("3D look").assertIsDisplayed().performClick()
         compose.onNode(hasSetTextAction()).performTextInput("dil")
         compose.waitUntil(timeoutMillis = 10_000) {

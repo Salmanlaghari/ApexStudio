@@ -1422,10 +1422,25 @@ fun VideoTimeline(
     // is liye scroll par thumbnails/clips kabhi in ke neeche nahi aate aur
     // poori tarah visible/tappable rehte hain. Centric model only; legacy
     // model mein gutter nahi banta (mute/cover apne panels mein hain).
-    Row(
+    val supportScrollState = rememberScrollState()
+    // Main lane hamesha pinned/visible; overlay rows Main ke upar apne
+    // scroll area mein, compact height mein area limited (V5>V3>V2>Main
+    // order barqarar, V2 audio ke neeche kabhi nahi).
+    BoxWithConstraints(
         modifier = modifier.fillMaxWidth().fillMaxHeight()
             .background(EditorPalette.BgBase)
     ) {
+        val headerWithoutOverlayDp = fixedHeaderHeight - pinnedOverlayRowsTotal
+        val supportReserveDp = if (supportRowsTotal > 0) {
+            minOf(scrollableTotalDp, TIMELINE_ADD_ROW_HEIGHT_DP + 2 * TIMELINE_LANE_GAP_DP)
+        } else 0
+        val availableOverlayDp = if (maxHeight.value.isFinite()) {
+            (maxHeight.value - headerWithoutOverlayDp - supportReserveDp)
+                .toInt().coerceAtLeast(0)
+        } else pinnedOverlayRowsTotal
+        val overlayViewportHeightDp = minOf(pinnedOverlayRowsTotal, availableOverlayDp)
+        val effectiveHeaderHeightDp = headerWithoutOverlayDp + overlayViewportHeightDp
+        Row(modifier = Modifier.fillMaxSize().background(EditorPalette.BgBase)) {
         if (hasMainVideo && playheadCentric) {
             Column(
                 modifier = Modifier
@@ -1434,7 +1449,7 @@ fun VideoTimeline(
                     .background(EditorPalette.BgBase)
                     .padding(
                         top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp +
-                            pinnedOverlayRowsTotal.dp,
+                            overlayViewportHeightDp.dp,
                         start = 4.dp,
                         end = 4.dp
                     )
@@ -1464,8 +1479,8 @@ fun VideoTimeline(
             // (and every scroll derived from them) track the real viewport.
             .onSizeChanged { timelineViewportWidthPx = it.width }
     ) {
-        // In compact/landscape layouts let ALL rows scroll vertically,
-        // rather than letting a pinned V1 consume the whole track viewport.
+        // Compact/narrow height mein bhi Main pinned rehta hai; sirf
+        // overlay area (Main ke upar) aur support lanes scroll hoti hain.
         val viewportWidthDp = maxWidth.coerceAtLeast(1.dp)
         val rulerScrubAction = rememberUpdatedState<(Long) -> Unit>(
             newValue = { requestedMs ->
@@ -1498,24 +1513,21 @@ fun VideoTimeline(
                 }
             }
         )
-        val compactHeight = maxHeight < 240.dp
     // Staircase auto-scroll (Prince, 12 Dec 2026): template layers
-    // land one lane per clip; while playing, the timeline scrolls
-    // vertically so the lane the playhead is currently inside stays
-    // visible. Only overflow rows (below the pinned main strip)
-    // need scrolling; pinned rows are always on screen.
+    // land one lane per clip; while playing, the overlay scroll area
+    // above the pinned Main strip scrolls so the lane the playhead is
+    // currently inside stays visible.
     val staircaseBucketMs = playheadMs / 500L
-    LaunchedEffect(isPlaying, staircaseBucketMs, overflowOverlayRows) {
-        if (!isPlaying || overflowOverlayRows.isEmpty()) return@LaunchedEffect
-        val activeRow = overflowOverlayRows.indexOfFirst { (_, rowClips) ->
+    LaunchedEffect(isPlaying, staircaseBucketMs, pinnedOverlayRows) {
+        if (!isPlaying || pinnedOverlayRows.isEmpty()) return@LaunchedEffect
+        val activeRow = pinnedOverlayRows.indexOfFirst { (_, rowClips) ->
             rowClips.any { clip -> clip.isOverlayActiveAt(playheadMs) }
         }
         if (activeRow < 0) return@LaunchedEffect
         val rowPx = with(density) {
             (OVERLAY_LAYER_HEIGHT_DP + TIMELINE_LANE_GAP_DP).dp.roundToPx()
         }
-        val headerPx = if (compactHeight) with(density) { fixedHeaderHeight.dp.roundToPx() } else 0
-        val target = (headerPx + activeRow * rowPx).coerceIn(0, vScrollState.maxValue)
+        val target = (activeRow * rowPx).coerceIn(0, vScrollState.maxValue)
         if (kotlin.math.abs(vScrollState.value - target) > rowPx / 2) {
             vScrollState.animateScrollTo(target)
         }
@@ -1641,9 +1653,7 @@ fun VideoTimeline(
                     }
                 }
         ) {
-            Column(modifier = Modifier.fillMaxSize().then(
-                if (compactHeight) Modifier.verticalScroll(vScrollState) else Modifier
-            )) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 // PINNED HEADER: ruler + (when populated) V1 stay fixed while the other
                 // tracks scroll vertically. Horizontally synced with the scrolling content via
                 // translationX (no recomposition per scroll frame); clipped above scrolling rows.
@@ -1651,7 +1661,7 @@ fun VideoTimeline(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(fixedHeaderHeight.dp)
+                        .height(effectiveHeaderHeightDp.dp)
                         .clipToBounds()
                         .pointerInput(safeDurationMs, msToDp, scrollState, rulerHeight, leadingPadPx) {
                             val pointerScope = this
@@ -1847,7 +1857,7 @@ fun VideoTimeline(
                             // the viewport constraint BEFORE measuring the full-duration ruler.
                             .wrapContentWidth(Alignment.Start, unbounded = true)
                             .width(timelineWidthDp)
-                            .height(fixedHeaderHeight.dp)
+                            .height(effectiveHeaderHeightDp.dp)
                             .graphicsLayer { translationX = -scrollState.value.toFloat() }
                     ) {
                         // T1a: the leading pad is applied ONCE here (and
@@ -1889,6 +1899,19 @@ fun VideoTimeline(
                             // trackIndex). One row per populated layer;
                             // empty layers collapse to the slim
                             // "+ Add overlay" row below the main strip.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(overlayViewportHeightDp.dp)
+                                    .clipToBounds()
+                                    .then(
+                                        if (overlayViewportHeightDp < pinnedOverlayRowsTotal) {
+                                            Modifier.verticalScroll(vScrollState)
+                                        } else Modifier
+                                    )
+                                    .testTag("timeline-overlay-scroll-area")
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
                             pinnedOverlayRows.forEach { (layer, rowClips) ->
                                 TimelineVideoLayerRow(
                                     layerIndex = layer,
@@ -1941,6 +1964,8 @@ fun VideoTimeline(
                                         .testTag("timeline-overlay-lane-$layer")
                                 )
                                 Spacer(Modifier.height(TIMELINE_LANE_GAP_DP.dp))
+                            }
+                                }
                             }
 
                             // TRACK 1: V1 (Main Video + Photo Filmstrip Track,
@@ -2102,11 +2127,11 @@ fun VideoTimeline(
                 // a populated lane or a slim add row.
                 Box(
                     modifier = Modifier
-                        .then(if (compactHeight) Modifier.height(scrollableTotalDp.dp) else Modifier.weight(1f))
+                        .weight(1f)
                         .fillMaxWidth()
                         .background(EditorPalette.BgSurface)
                         .horizontalScroll(scrollState)
-                        .then(if (compactHeight) Modifier else Modifier.verticalScroll(vScrollState))
+                        .verticalScroll(supportScrollState)
                 ) {
                     Box(
                         modifier = Modifier
@@ -2621,6 +2646,7 @@ fun VideoTimeline(
         }
     }
 }
+    }
     }
     }
     }

@@ -79,6 +79,7 @@ import com.apexstudio.app.presentation.viewmodel.MediaClipPipScale
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.roundToInt
 
@@ -181,8 +182,14 @@ internal fun clampOverlayCenter(
         y.coerceIn(yBounds.first, yBounds.second)
 }
 
-/** Largest scale that keeps the rotated overlay inside the current viewport at a center. */
-private fun maxOverlayScaleAtCenter(
+/**
+ * Largest scale that keeps the rotated overlay fully inside the frame at
+ * a center. Analytic, not binary search: the old search accepted any
+ * scale whose center bounds collapsed to 0.5..0.5, so a portrait overlay
+ * taller than the landscape frame "fit" at any scale and drew above and
+ * below the video frame (Prince, 17 Dec 2026).
+ */
+internal fun maxOverlayScaleAtCenter(
     clip: MediaClip,
     canvasWpx: Float,
     canvasHpx: Float,
@@ -190,20 +197,25 @@ private fun maxOverlayScaleAtCenter(
     centerY: Float,
     rotationDeg: Float,
 ): Float {
-    var low = MediaClipPipScale.MIN
-    var high = MediaClipPipScale.MAX
-    repeat(14) {
-        val candidate = (low + high) / 2f
-        val (w, h) = pipBoxSizePx(clip, canvasWpx, candidate)
-        val (xBounds, yBounds) = overlayCenterBounds(canvasWpx, canvasHpx, w, h, rotationDeg)
-        if (centerX in xBounds.first..xBounds.second && centerY in yBounds.first..yBounds.second) {
-            low = candidate
-        } else {
-            high = candidate
-        }
-    }
-    return low
+    val aspect = croppedOverlayAspect(clip.overlayAspect, clip.videoCrop)
+        .takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
+    val radians = Math.toRadians(rotationDeg.toDouble())
+    val cosAbs = kotlin.math.abs(cos(radians).toFloat())
+    val sinAbs = kotlin.math.abs(sin(radians).toFloat())
+    // Box w = canvasW*scale, h = w/aspect. Rotated bbox half extents:
+    // halfW = w/2*(cos + sin/aspect), halfH = w/2*(sin + cos/aspect).
+    val halfWPerScale = canvasWpx / 2f * (cosAbs + sinAbs / aspect)
+    val halfHPerScale = canvasWpx / 2f * (sinAbs + cosAbs / aspect)
+    val roomX = minOf(centerX, 1f - centerX).coerceAtLeast(0f) * canvasWpx
+    val roomY = minOf(centerY, 1f - centerY).coerceAtLeast(0f) * canvasHpx
+    val byWidth = if (halfWPerScale > 0f) roomX / halfWPerScale else MediaClipPipScale.MAX
+    val byHeight = if (halfHPerScale > 0f) roomY / halfHPerScale else MediaClipPipScale.MAX
+    return minOf(byWidth, byHeight, MediaClipPipScale.MAX).coerceAtLeast(0.01f)
 }
+
+/** Scale clamped to the frame fit; fit may legitimately be below MIN. */
+internal fun frameFitScale(scale: Float, fitMax: Float): Float =
+    scale.coerceIn(minOf(MediaClipPipScale.MIN, fitMax), fitMax.coerceAtLeast(0.01f))
 
 private fun effectiveOverlayTransform(clip: MediaClip, timeMs: Long): EffOverlayTransform {
     val base = if (clip.keyframes.keyframes.isEmpty()) {
@@ -323,10 +335,247 @@ fun PipOverlayCanvas(
             )
         }
 
-        // Do not put pointerInput on this full-size parent: Compose hit-tests
-        // only the top sibling, so even an unconsumed miss would shield the V1
-        // preview. Each overlay item owns its own tap/transform recognition.
-        Box(modifier = Modifier.fillMaxSize()) {
+        // Canvas-level gesture (Prince, 17 Dec 2026): the old item-level
+        // detector only received pointers that went DOWN inside the small
+        // overlay box, so two-finger pinch/360-rotate died whenever the
+        // second finger landed outside the box, and pre-slop rotation was
+        // discarded. This detector owns the whole frame, hit-tests the
+        // overlay itself, captures a base transform when the second
+        // finger lands, and applies total pan/scale/rotation from that
+        // base (1:1 finger movement, nothing discarded). Misses are NOT
+        // consumed, so preview tap/controls keep working; handle touches
+        // on the selected overlay are left to the handle detectors.
+        val latestClips by rememberUpdatedState(activeClips)
+        val latestSelectedId by rememberUpdatedState(selectedId)
+        val latestTimeMs by rememberUpdatedState(currentTimeMs)
+        val latestOnSelect by rememberUpdatedState(onSelectOverlayClip)
+        val latestOnMove by rememberUpdatedState(onMoveOverlayClip)
+        val latestOnScale by rememberUpdatedState(onScaleOverlayClip)
+        val latestOnRotate by rememberUpdatedState(onRotateOverlayClip)
+        val latestOnGestureEnd by rememberUpdatedState(onOverlayGestureEnd)
+        val latestOnUpsertKeyframe by rememberUpdatedState(onUpsertOverlayKeyframe)
+
+        fun safeTransform(clip: MediaClip): Triple<EffOverlayTransform, Pair<Float, Float>, Pair<Float, Float>> {
+            val e = effectiveOverlayTransform(clip, latestTimeMs)
+            val safeScale = frameFitScale(
+                e.scale,
+                maxOverlayScaleAtCenter(clip, canvasWpx, canvasHpx, 0.5f, 0.5f, e.rotationDeg)
+            )
+            val box = pipBoxSizePx(clip, canvasWpx, safeScale)
+            val center = clampOverlayCenter(
+                e.x, e.y, canvasWpx, canvasHpx, box.first, box.second, e.rotationDeg
+            )
+            return Triple(e.copy(x = center.first, y = center.second, scale = safeScale), box, center)
+        }
+
+        fun hitTest(pos: Offset): Pair<MediaClip, Offset>? {
+            for (clip in latestClips.asReversed()) {
+                val (e, box, center) = safeTransform(clip)
+                val dx = pos.x - center.first * canvasWpx
+                val dy = pos.y - center.second * canvasHpx
+                val rad = Math.toRadians(e.rotationDeg.toDouble())
+                val cosR = cos(rad).toFloat()
+                val sinR = sin(rad).toFloat()
+                val lx = dx * cosR + dy * sinR
+                val ly = -dx * sinR + dy * cosR
+                if (kotlin.math.abs(lx) <= box.first / 2f &&
+                    kotlin.math.abs(ly) <= box.second / 2f
+                ) {
+                    return clip to Offset(lx + box.first / 2f, ly + box.second / 2f)
+                }
+            }
+            return null
+        }
+
+        fun applyTransform(
+            clipId: String,
+            x: Float,
+            y: Float,
+            scale: Float,
+            rotationDeg: Float,
+            persist: Boolean
+        ) {
+            val clip = latestClips.firstOrNull { it.id == clipId } ?: return
+            val e = effectiveOverlayTransform(clip, latestTimeMs)
+            val safeScale = frameFitScale(
+                scale,
+                maxOverlayScaleAtCenter(clip, canvasWpx, canvasHpx, 0.5f, 0.5f, rotationDeg)
+            )
+            val (boxW, boxH) = pipBoxSizePx(clip, canvasWpx, safeScale)
+            val (safeX, safeY) = clampOverlayCenter(
+                x, y, canvasWpx, canvasHpx, boxW, boxH, rotationDeg
+            )
+            if (clip.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
+                val t = latestTimeMs
+                val nearest = clip.keyframes.keyframes.minByOrNull {
+                    kotlin.math.abs(it.timeMs - t)
+                }
+                val upsertTime = if (nearest != null &&
+                    kotlin.math.abs(nearest.timeMs - t) <= 1000L
+                ) nearest.timeMs else t
+                latestOnUpsertKeyframe?.invoke(
+                    clipId, upsertTime, safeX, safeY, safeScale, rotationDeg,
+                    e.opacity, persist
+                )
+            } else {
+                if (safeX != e.x || safeY != e.y) {
+                    latestOnMove(clipId, safeX - e.x, safeY - e.y, persist)
+                }
+                if (safeScale != e.scale) latestOnScale(clipId, safeScale, persist)
+                var rotDelta = (rotationDeg - e.rotationDeg) % 360f
+                if (rotDelta > 180f) rotDelta -= 360f
+                if (rotDelta < -180f) rotDelta += 360f
+                if (rotDelta != 0f) latestOnRotate(clipId, rotDelta, persist)
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(canvasWpx, canvasHpx, density) {
+                    awaitEachGesture {
+                        // Main pass, not Initial: consuming drag moves
+                        // in Initial stopped the second finger's down
+                        // from ever reaching this detector, so
+                        // drag-then-pinch/rotate was dead (CI test
+                        // dragThenSecondFingerRotatesWithoutDivideByZero:
+                        // moves fired, scale/rotate never did). Handle
+                        // detectors are children, so they still win in
+                        // Main pass and are excluded above by hit-test.
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Main
+                        )
+                        val hit = hitTest(down.position)
+                        val selectedClip = latestClips.firstOrNull {
+                            it.id == latestSelectedId
+                        }
+                        // Selected overlay's handles own their touches.
+                        if (hit != null && hit.first.id == latestSelectedId) {
+                            val (e, box, _) = safeTransform(hit.first)
+                            if (pipHandleLocalHitTest(
+                                    hit.second, box.first, box.second, density.density
+                                )
+                            ) return@awaitEachGesture
+                        }
+                        var targetId = hit?.first?.id
+                        var claimed = false
+                        // 0 = undecided, 1 = one-finger drag,
+                        // 2 = two-finger transform. Re-seed the base
+                        // whenever the finger count changes category:
+                        // drag-then-second-finger left baseDistance
+                        // at 0 (divide by zero, Kilo #517).
+                        var gestureMode = 0
+                        var base: EffOverlayTransform? = null
+                        var baseCentroid = down.position
+                        var baseDistance = 0f
+                        var baseAngle = 0f
+                        var downPos = down.position
+                        try {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Main)
+                                val pressed = event.changes.filter { it.pressed }
+                                if (pressed.isEmpty()) {
+                                    // Tap on an overlay toggles selection;
+                                    // a miss was never consumed, so the
+                                    // preview tap handler already ran.
+                                    if (!claimed && hit != null) {
+                                        event.changes.forEach { it.consume() }
+                                        latestOnSelect(
+                                            if (hit.first.id == latestSelectedId) null
+                                            else hit.first.id
+                                        )
+                                    }
+                                    break
+                                }
+                                if (pressed.size >= 2) {
+                                    // Two fingers: transform the hit overlay,
+                                    // or the selected one when fingers land
+                                    // elsewhere in the frame.
+                                    if (targetId == null) targetId = selectedClip?.id
+                                    val id = targetId ?: continue
+                                    val p0 = pressed[0].position
+                                    val p1 = pressed[1].position
+                                    val centroid = Offset(
+                                        (p0.x + p1.x) / 2f, (p0.y + p1.y) / 2f
+                                    )
+                                    val distance = hypot(p1.x - p0.x, p1.y - p0.y)
+                                    val angle = atan2(p1.y - p0.y, p1.x - p0.x) *
+                                        (180f / Math.PI.toFloat())
+                                    if (gestureMode != 2) {
+                                        gestureMode = 2
+                                        claimed = true
+                                        if (id != latestSelectedId) latestOnSelect(id)
+                                        val clip = latestClips.firstOrNull { it.id == id }
+                                            ?: continue
+                                        base = safeTransform(clip).first
+                                        baseCentroid = centroid
+                                        baseDistance = distance.coerceAtLeast(1f)
+                                        baseAngle = angle
+                                    }
+                                    val b = base ?: continue
+                                    var angleDelta = angle - baseAngle
+                                    while (angleDelta <= -180f) angleDelta += 360f
+                                    while (angleDelta > 180f) angleDelta -= 360f
+                                    applyTransform(
+                                        id,
+                                        b.x + (centroid.x - baseCentroid.x) / canvasWpx,
+                                        b.y + (centroid.y - baseCentroid.y) / canvasHpx,
+                                        b.scale * (distance / baseDistance),
+                                        b.rotationDeg + angleDelta,
+                                        persist = false
+                                    )
+                                    event.changes.forEach { it.consume() }
+                                } else if (targetId != null) {
+                                    val pos = pressed[0].position
+                                    if (gestureMode == 2) {
+                                        // One finger lifted mid-transform:
+                                        // re-seed drag from the remaining
+                                        // finger so the overlay does not jump.
+                                        gestureMode = 1
+                                        val clip = latestClips.firstOrNull {
+                                            it.id == targetId
+                                        } ?: continue
+                                        base = safeTransform(clip).first
+                                        baseCentroid = pos
+                                    } else if (!claimed &&
+                                        (pos - downPos).getDistance() >
+                                        viewConfiguration.touchSlop
+                                    ) {
+                                        claimed = true
+                                        gestureMode = 1
+                                        if (targetId != latestSelectedId) {
+                                            latestOnSelect(targetId)
+                                        }
+                                        val clip = latestClips.firstOrNull {
+                                            it.id == targetId
+                                        } ?: continue
+                                        base = safeTransform(clip).first
+                                        // Base pan from the DOWN point so the
+                                        // pre-slop movement is not lost: the
+                                        // overlay follows the finger 1:1.
+                                        baseCentroid = downPos
+                                    }
+                                    if (claimed && base != null) {
+                                        val b = base!!
+                                        applyTransform(
+                                            targetId!!,
+                                            b.x + (pos.x - baseCentroid.x) / canvasWpx,
+                                            b.y + (pos.y - baseCentroid.y) / canvasHpx,
+                                            b.scale,
+                                            b.rotationDeg,
+                                            persist = false
+                                        )
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                }
+                            }
+                        } finally {
+                            if (claimed) targetId?.let { latestOnGestureEnd(it) }
+                        }
+                    }
+                }
+        ) {
             for (clip in activeClips) {
                 key(clip.id) {
                     PipOverlayItem(
@@ -353,7 +602,9 @@ fun PipOverlayCanvas(
 }
 
 private fun pipBoxSizePx(clip: MediaClip, canvasWpx: Float, scale: Float): Pair<Float, Float> {
-    val w = canvasWpx * scale.coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX)
+    // Lower bound is not MIN: a portrait overlay in a landscape frame
+    // must shrink below MIN or its height leaves the frame.
+    val w = canvasWpx * scale.coerceIn(0.01f, MediaClipPipScale.MAX)
     // Preserve the selected crop's aspect, not the original uncropped source. Otherwise a square
     // crop of a landscape overlay is stretched back into a landscape box. Export uses this too.
     val aspect = croppedOverlayAspect(clip.overlayAspect, clip.videoCrop)
@@ -457,8 +708,8 @@ private fun PipOverlayItem(
     fun scaleTo(scale: Float, persist: Boolean) {
         val c = latest
         val e = effectiveOverlayTransform(c, latestTimeMs)
-        val safeScale = scale.coerceIn(
-            MediaClipPipScale.MIN,
+        val safeScale = frameFitScale(
+            scale,
             maxOverlayScaleAtCenter(c, canvasWpx, canvasHpx, e.x, e.y, e.rotationDeg)
         )
         if (latest.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
@@ -474,19 +725,35 @@ private fun PipOverlayItem(
     }
     fun rotateBy(deltaDeg: Float, persist: Boolean) {
         val c = latest
+        val e = effectiveOverlayTransform(c, latestTimeMs)
+        val newRotation = e.rotationDeg + deltaDeg
+        // Rotating grows the bounding box: shrink/move so the whole
+        // rotated overlay stays inside the frame (360 rotate, Prince
+        // 17 Dec 2026), instead of corners leaving the video.
+        val safeScale = frameFitScale(
+            e.scale,
+            maxOverlayScaleAtCenter(c, canvasWpx, canvasHpx, 0.5f, 0.5f, newRotation)
+        )
+        val (boxW, boxH) = pipBoxSizePx(c, canvasWpx, safeScale)
+        val (safeX, safeY) = clampOverlayCenter(
+            e.x, e.y, canvasWpx, canvasHpx, boxW, boxH, newRotation
+        )
         if (latest.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
-            val e = effectiveOverlayTransform(c, latestTimeMs)
             latestOnUpsertKeyframe?.invoke(
                 c.id, upsertTimeMs(),
-                e.x, e.y, e.scale, e.rotationDeg + deltaDeg, e.opacity, persist
+                safeX, safeY, safeScale, newRotation, e.opacity, persist
             )
         } else {
+            if (safeX != e.x || safeY != e.y) {
+                latestOnMove(c.id, safeX - e.x, safeY - e.y, persist)
+            }
+            if (safeScale != e.scale) latestOnScale(c.id, safeScale, persist)
             latestOnRotate(c.id, deltaDeg, persist)
         }
     }
 
-    val safeScale = eff.scale.coerceIn(
-        MediaClipPipScale.MIN,
+    val safeScale = frameFitScale(
+        eff.scale,
         maxOverlayScaleAtCenter(clip, canvasWpx, canvasHpx, 0.5f, 0.5f, eff.rotationDeg)
     )
     val (boxWpx, boxHpx) = pipBoxSizePx(clip, canvasWpx, safeScale)
@@ -518,94 +785,6 @@ private fun PipOverlayItem(
                 // or fix it on screen (17 Dec 2026).
             }
             .testTag("pip-overlay-item-${clip.id}")
-            // Preview orientation/window resizing changes normalized drag coordinates.
-            // Restart only for viewport changes, not each live clip transform update.
-            .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
-                // detectTransformGestures never returns after a pointer-up;
-                // wrapping it in finally only saved on disposal. Track each
-                // gesture explicitly so a completed drag/pinch saves once and
-                // the next interaction gets its own undo entry.
-                awaitEachGesture {
-                    val down = awaitFirstDown(
-                        requireUnconsumed = false,
-                        pass = PointerEventPass.Initial
-                    )
-                    val startedOnHandle = latestIsSelected &&
-                            pipHandleLocalHitTest(
-                                down.position, size.width.toFloat(), size.height.toFloat(), density.density
-                            )
-                    var gestureActive = false
-                    var pastTouchSlop = false
-                    var accumulatedZoom = 1f
-                    var accumulatedRotation = 0f
-                    var accumulatedPan = Offset.Zero
-                    try {
-                        do {
-                            // Observe/claim before descendants in the Main
-                            // pass. In particular, a video overlay's native
-                            // PlayerView can consume AndroidView touch events;
-                            // reading only Main made selected video PiPs inert.
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val cancelled = event.changes.any { it.isConsumed }
-                            val up = event.changes.firstOrNull {
-                                it.id == down.id && !it.pressed
-                            }
-                            if (!cancelled && up != null && event.changes.none { it.pressed } &&
-                                !gestureActive && !startedOnHandle
-                            ) {
-                                // Item-local taps select/deselect; consuming
-                                // this up prevents the preview's screen-control
-                                // tap from firing. Misses never enter this node.
-                                up.consume()
-                                latestOnSelect(
-                                    if (latestIsSelected) null else latest.id
-                                )
-                            }
-                            if (!cancelled && !startedOnHandle) {
-                                val pan = event.calculatePan()
-                                val zoom = event.calculateZoom()
-                                val rotation = event.calculateRotation()
-                                if (!pastTouchSlop) {
-                                    accumulatedZoom *= zoom
-                                    accumulatedRotation += rotation
-                                    accumulatedPan += pan
-                                    val radius = event.calculateCentroidSize(useCurrent = false)
-                                    val zoomMotion = kotlin.math.abs(1f - accumulatedZoom) * radius
-                                    val rotationMotion = kotlin.math.abs(accumulatedRotation) *
-                                        kotlin.math.PI.toFloat() * radius / 180f
-                                    pastTouchSlop = maxOf(
-                                        zoomMotion, rotationMotion, accumulatedPan.getDistance()
-                                    ) > viewConfiguration.touchSlop
-                                }
-                                if (pastTouchSlop) {
-                                    if (!gestureActive) {
-                                        gestureActive = true
-                                        // Select when the gesture becomes an
-                                        // edit, before move callbacks reach the
-                                        // controller.
-                                        if (!latestIsSelected) latestOnSelect(latest.id)
-                                    }
-                                    if (pan != Offset.Zero) {
-                                        moveBy(pan.x / canvasWpx, pan.y / canvasHpx, false)
-                                    }
-                                    if (zoom != 1f) {
-                                        val e = effectiveOverlayTransform(latest, latestTimeMs)
-                                        scaleTo(e.scale * zoom, false)
-                                    }
-                                    if (rotation != 0f) rotateBy(rotation, false)
-                                    event.changes.forEach {
-                                        if (it.positionChanged()) it.consume()
-                                    }
-                                }
-                            }
-                        } while (!cancelled && event.changes.any { it.pressed })
-                    } finally {
-                        if (gestureActive) {
-                            latestOnGestureEnd(latest.id)
-                        }
-                    }
-                }
-            }
             .clip(RoundedCornerShape(8.dp))
     ) {
         // Soft drop shadow (properties panel): a blurred dark rect

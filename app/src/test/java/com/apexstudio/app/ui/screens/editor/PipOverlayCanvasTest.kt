@@ -535,4 +535,107 @@ class PipOverlayCanvasTest {
         }
     }
 
+
+    @Test
+    fun twoFingerRotateAndPinchWorkWithSecondFingerOutsideOverlayBox() {
+        // Prince, 17 Dec 2026: 360 rotate on two fingers did nothing when
+        // the second finger landed outside the small overlay box.
+        var lastRotationDelta = 0f
+        var lastScale = 0f
+        var gestureEndCount = 0
+        composeRule.setContent {
+            Box(Modifier.size(400.dp, 300.dp).testTag("pip-canvas-container")) {
+                PipOverlayCanvas(
+                    overlayClips = listOf(overlay()),
+                    selectedOverlayClipId = "pip-image",
+                    currentTimeMs = 1_000L,
+                    overlayPlayer = null,
+                    overlayPlayerClipId = null,
+                    onSelectOverlayClip = {},
+                    onMoveOverlayClip = { _, _, _, _ -> },
+                    onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
+                    onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
+                    onOverlayGestureEnd = { gestureEndCount++ },
+                    onRemoveOverlayClip = {},
+                    overlayIsVideo = mapOf("pip-image" to true),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pip-canvas-container").performTouchInput {
+            val c = center
+            down(0, c)
+            // Second finger well outside the overlay box (box half-width
+            // is 100dp at scale 0.5 on a 400dp canvas).
+            down(1, c + Offset(150f, 0f))
+            // Rotate 90 degrees around the centre while doubling the
+            // finger distance (pinch out x2).
+            moveTo(1, c + Offset(106f, 106f))
+            moveTo(1, c + Offset(0f, 300f))
+            up(1)
+            up(0)
+        }
+        composeRule.waitForIdle()
+
+        composeRule.runOnIdle {
+            assertTrue(
+                "expected ~90 degree rotation, got $lastRotationDelta",
+                kotlin.math.abs(lastRotationDelta - 90f) < 5f
+            )
+            assertTrue(
+                "expected pinch scale to grow from 0.5, got $lastScale",
+                lastScale > 0.8f
+            )
+            assertEquals(1, gestureEndCount)
+        }
+    }
+
+    @Test
+    fun dragThenSecondFingerRotatesWithoutDivideByZero() {
+        // Kilo #517: a claimed one-finger drag followed by a second
+        // finger must re-seed the transform base (baseDistance was 0).
+        var lastRotationDelta = Float.NaN
+        var lastScale = Float.NaN
+        var moveCount = 0
+        var endCount = 0
+        composeRule.setContent {
+            Box(Modifier.size(400.dp, 300.dp).testTag("pip-canvas-container-2")) {
+                PipOverlayCanvas(
+                    overlayClips = listOf(overlay()),
+                    selectedOverlayClipId = "pip-image",
+                    currentTimeMs = 1_000L,
+                    overlayPlayer = null,
+                    overlayPlayerClipId = null,
+                    onSelectOverlayClip = {},
+                    onMoveOverlayClip = { _, _, _, _ -> moveCount++ },
+                    onScaleOverlayClip = { _, scale, _ -> lastScale = scale },
+                    onRotateOverlayClip = { _, delta, _ -> lastRotationDelta = delta },
+                    onOverlayGestureEnd = { endCount++ },
+                    onRemoveOverlayClip = {},
+                    overlayIsVideo = mapOf("pip-image" to true),
+                )
+            }
+        }
+        composeRule.onNodeWithTag("pip-canvas-container-2").performTouchInput {
+            val c = center
+            // Canvas is 400x300px at density 1: keep every finger
+            // inside it or the test harness drops the pointer.
+            down(0, c)
+            moveTo(0, c + Offset(20f, 0f))
+            moveTo(0, c + Offset(40f, 0f))
+            down(1, c + Offset(120f, 0f))
+            moveTo(1, c + Offset(40f, 40f))
+            moveTo(1, c + Offset(40f, 80f))
+            up(1)
+            up(0)
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertTrue("rotation must be finite, got $lastRotationDelta moves=$moveCount ends=$endCount scale=$lastScale",
+                lastRotationDelta.isFinite())
+            assertTrue("expected ~90 degree rotation, got $lastRotationDelta",
+                kotlin.math.abs(lastRotationDelta - 90f) < 5f)
+            assertTrue("scale must be finite, got $lastScale", lastScale.isFinite())
+        }
+    }
 }

@@ -3,6 +3,8 @@ package com.apexstudio.app.ui.screens.editor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.MediaClip
 
 class PipOverlayCanvasBoundsTest {
     @Test
@@ -31,5 +33,30 @@ class PipOverlayCanvasBoundsTest {
         assertEquals(0.55f, bounds.first.second, 0.001f)
         assertEquals(0.5f, bounds.second.first, 0.001f)
         assertEquals(0.5f, bounds.second.second, 0.001f)
+    }
+
+    @Test
+    fun portraitOverlayScaleFitsInsideLandscapeFrameHeight() {
+        // Prince, 17 Dec 2026: portrait overlay taller than the landscape
+        // video frame drew above/below the frame. Frame-fit scale must
+        // keep the whole box height inside the frame.
+        val clip = MediaClip(
+            id = "portrait", name = "portrait", uri = "file:///x.mp4",
+            durationMs = 10_000L, trimEndMs = 10_000L,
+            type = ClipType.OVERLAY, trackIndex = 2,
+            overlayAspect = 9f / 16f,
+        )
+        val fit = maxOverlayScaleAtCenter(clip, 1600f, 900f, 0.5f, 0.5f, 0f)
+        val boxH = 1600f * fit / (9f / 16f)
+        assertTrue("box height $boxH must fit frame height 900", boxH <= 900.1f)
+        assertEquals(0.316f, fit, 0.01f)
+        // Rotated 90 degrees the same overlay may use the frame width.
+        val fitRotated = maxOverlayScaleAtCenter(clip, 1600f, 900f, 0.5f, 0.5f, 90f)
+        assertTrue(fitRotated > fit)
+    }
+
+    @Test
+    fun frameFitScaleMayGoBelowMinimumScale() {
+        assertEquals(0.316f, frameFitScale(0.5f, 0.316f), 0.001f)
     }
 }

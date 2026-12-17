@@ -208,16 +208,19 @@ android {
   testOptions {
     unitTests {
       isIncludeAndroidResources = true
-      // The suite (2,766 tests, mostly Robolectric) ran in a single fork on
-      // Gradle's default 512m test heap. Robolectric sandboxes and
-      // process-scoped caches accumulate for the life of the fork, so the
-      // heaviest test near the end (LUT thumbnail gallery: parses all 110
-      // .cube presets) OOM'd once the suite grew past the margin. Give the
-      // test JVM a real heap and recycle the fork periodically so retained
-      // state stays bounded as more tests are added.
+      // The suite (mostly Robolectric/Compose) accumulates Robolectric
+      // sandboxes, process-scoped caches and main-looper/animation state
+      // for the life of a fork. With forkEvery=1000 the second fork began
+      // failing Compose setContent with AppNotIdleException (60s each,
+      // varying test set per run, even Box-only content) 215-447 tests
+      // into the fork, so the Debug job hit its 60-minute timeout. Give
+      // the test JVM a real heap (LUT gallery OOM history) and recycle
+      // the fork every 25 tests so retained state stays bounded well
+      // below the observed contamination onset. No test is skipped or
+      // weakened; this only isolates JVM state between test batches.
       all { test ->
         test.maxHeapSize = "2g"
-        test.forkEvery = 1000L
+        test.forkEvery = 25L
       }
       if (System.getenv("CI") == "true") {
         all { test ->
@@ -472,3 +475,4 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
 }
+

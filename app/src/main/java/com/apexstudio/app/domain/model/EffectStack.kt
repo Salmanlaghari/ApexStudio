@@ -54,7 +54,8 @@ object EffectStack {
         entry(WorkspaceEffectPresets.SMOKE_FOG, GROUP_GLOW, "Moving fog, thicker near the bottom of the frame"),
         entry(WorkspaceEffectPresets.PORTRAIT_ENHANCE, GROUP_GLOW, "Soft skin-friendly smoothing and gentle highlight lift"),
         entry(WorkspaceEffectPresets.BACKGROUND_BLUR, GROUP_GLOW, "Focus blur: centre sharp, edges soft"),
-        entry(WorkspaceEffectPresets.DRAMATIC_LIGHTING, GROUP_GLOW, "Strong contrast lighting with dark vignette")
+        entry(WorkspaceEffectPresets.DRAMATIC_LIGHTING, GROUP_GLOW, "Strong contrast lighting with dark vignette"),
+        entry(WorkspaceEffectPresets.COLOUR_ADJUST, GROUP_COLOUR, "Sirf colour badlo: roshni, contrast, rang, garam-thanda")
     ) + WorkspaceFilterPresets.all.map {
         CatalogEntry(it.id, it.label, it.description, GROUP_COLOUR)
     }

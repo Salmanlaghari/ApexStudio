@@ -70,7 +70,11 @@ existing system instead.
 - GIF / image-sequence / audio-only export formats; frame-range export.
 - Urdu/Sindhi localisation (UI strings are hardcoded English today).
 - Asset boards / endless library feed; theme derived from a LUT palette.
-- Tracking-data JSON export; node-graph branching (effect stack is linear).
+- Tracking-data JSON export; node-graph branching/merging. A linear
+  node graph over the real per-clip chain (Clip -> effect/colour nodes
+  -> mask node -> Output, same list and order as "Effects on this
+  clip", preview = export) was built after this audit; branching
+  compositing is still not built and is not claimed.
 - 240 fps / 10-bit HDR export claims — current export options are the
   honest ceiling; no fake labels were added.
 - Everything above is device-unverified until tested on a phone;

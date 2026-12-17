@@ -107,3 +107,27 @@ internal fun transitionPreviewNoticeText(blocker: TransitionPreviewBlocker?): St
     null, TransitionPreviewBlocker.BEFORE_AFTER_COMPARE -> null
     else -> transitionPreviewBlockerMessage(blocker)
 }
+
+/**
+ * True when a ready transition preview has stopped advancing while the
+ * user is playing. The first-frame timeout only guards the build; a
+ * CompositionPlayer that stalls AFTER its first frame (long source,
+ * second decoder starved at the junction) froze the whole preview
+ * because the source player is paused while the transition player is
+ * ready (Prince, 17 Dec 2026: DISS add karte hi video stuck).
+ * The watchdog fails over to the source player, so playback continues
+ * with a hard cut and the saved transition still exports.
+ */
+internal fun transitionPlaybackStalled(
+    lastPositionMs: Long,
+    positionMs: Long,
+    lastAdvanceAtMs: Long,
+    nowMs: Long,
+    isPlaying: Boolean,
+    ended: Boolean,
+    thresholdMs: Long = 2_500L
+): Boolean {
+    if (!isPlaying || ended) return false
+    if (positionMs > lastPositionMs) return false
+    return nowMs - lastAdvanceAtMs >= thresholdMs
+}

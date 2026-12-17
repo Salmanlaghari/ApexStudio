@@ -60,7 +60,7 @@ fun EditorViewModel.selectOverlayClip(id: String?) =
             state.copy(
                 selectedOverlayClipId = null,
                 overlayPropsOpen = false,
-                selectedClipId = if (selectedClip?.type == ClipType.OVERLAY) null else state.selectedClipId
+                selectedClipId = if (selectedClip?.isOverlayLayerClip == true) null else state.selectedClipId
             )
         } else {
             // Universal tap-to-edit: canvas PiP tap clears text /
@@ -78,7 +78,7 @@ fun EditorViewModel.moveOverlayClip(
     dy: Float,
     persist: Boolean = true
 ) {
-    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.type != ClipType.OVERLAY) return
+    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.isOverlayLayerClip != true) return
     if (!persist) armOverlayUndo()
     updateClip(clipId, persist) { clip ->
         val x = clip.pipX.finiteOr(0.85f)
@@ -95,7 +95,7 @@ fun EditorViewModel.scaleOverlayClip(
     scale: Float,
     persist: Boolean = true
 ) {
-    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.type != ClipType.OVERLAY) return
+    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.isOverlayLayerClip != true) return
     if (!persist) armOverlayUndo()
     updateClip(clipId, persist) { clip ->
         clip.copy(
@@ -110,7 +110,7 @@ fun EditorViewModel.rotateOverlayClip(
     deltaDeg: Float,
     persist: Boolean = true
 ) {
-    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.type != ClipType.OVERLAY) return
+    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.isOverlayLayerClip != true) return
     if (!persist) armOverlayUndo()
     updateClip(clipId, persist) { clip ->
         // Reduce each operand before adding: two finite Floats can overflow to infinity.
@@ -122,7 +122,7 @@ fun EditorViewModel.rotateOverlayClip(
 
 fun EditorViewModel.setOverlayClipOpacity(clipId: String, opacity: Float) {
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId }
-    if (clip?.type != ClipType.OVERLAY) return
+    if (clip?.isOverlayLayerClip != true) return
     if (clip.keyframes.keyframes.isNotEmpty()) {
         // CapCut-style auto-keyframe: once the overlay has keyframes,
         // the Opacity slider pins opacity at the playhead (snapping to
@@ -160,6 +160,29 @@ fun EditorViewModel.removeOverlayClip(clipId: String) {
     }
 }
 
+
+/** Default overlay size: 60% of frame width, centred (CapCut-style). */
+internal const val DEFAULT_OVERLAY_SCALE = 0.6f
+
+/** One-tap rescue for a tiny corner overlay: centre, readable size, no rotation. */
+internal fun centeredOverlayClip(clip: MediaClip): MediaClip =
+    if (!clip.isOverlayLayerClip) clip else clip.copy(
+        type = ClipType.OVERLAY,
+        pipX = 0.5f,
+        pipY = 0.5f,
+        pipScale = DEFAULT_OVERLAY_SCALE,
+        pipRotationDeg = 0f
+    )
+
+fun EditorViewModel.centerSelectedOverlay() {
+    val id = _state.value.selectedClipId ?: return
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == id } ?: return
+    if (!clip.isOverlayLayerClip) return
+    pushUndo()
+    disarmOverlayUndo()
+    updateClip(id) { centeredOverlayClip(it) }
+}
+
 // ---- Properties panel setters (all undoable, one entry per drag) ----
 
 private inline fun EditorViewModel.updateOverlayProperties(
@@ -167,7 +190,7 @@ private inline fun EditorViewModel.updateOverlayProperties(
     transform: (MediaClip) -> MediaClip
 ) {
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId }
-        ?.takeIf { it.type == ClipType.OVERLAY } ?: return
+        ?.takeIf { it.isOverlayLayerClip } ?: return
     val updated = transform(clip)
     if (updated == clip) return
     armOverlayUndo()
@@ -235,7 +258,7 @@ fun EditorViewModel.upsertOverlayKeyframe(
     opacity: Float,
     persist: Boolean = true
 ) {
-    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.type != ClipType.OVERLAY) return
+    if (_state.value.project?.clips?.firstOrNull { it.id == clipId }?.isOverlayLayerClip != true) return
     armOverlayUndo()
     updateClip(clipId, persist = persist) { clip ->
         val kfs = clip.keyframes.keyframes
@@ -304,7 +327,7 @@ fun EditorViewModel.captureOverlayKeyframe(clipId: String, timeMs: Long) {
 /** Delete one overlay keyframe. */
 fun EditorViewModel.removeOverlayKeyframe(clipId: String, keyframeId: String) {
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId }
-        ?.takeIf { it.type == ClipType.OVERLAY } ?: return
+        ?.takeIf { it.isOverlayLayerClip } ?: return
     if (clip.keyframes.keyframes.none { it.id == keyframeId }) return
     pushUndo()
     updateClip(clipId) { clip ->

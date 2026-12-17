@@ -317,9 +317,10 @@ class ScreenshotClipToolbarTest {
 
         // Headline tools also sit on the clip bar above, so count
         // within the More bar itself: each appears exactly once there.
+        // 17 Dec 2026 dedupe: Mega Pack/Colour already in the easy
+        // primary row above, so More does not repeat them.
         listOf(
-            "Mega Pack", "Colour & CC", "Collections", "Banners",
-            "Stickers", "Effects", "Captions",
+            "Banners", "Stickers", "Effects", "Captions",
             "BG Remove", "Project tools", "History"
         ).forEach {
             composeRule.onAllNodes(
@@ -332,7 +333,6 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(1)
         listOf(
-            "Mega Pack" to "mega-pack",
             "Banners" to "banners",
             "Stickers" to "stickers",
             "Effects" to "effects",

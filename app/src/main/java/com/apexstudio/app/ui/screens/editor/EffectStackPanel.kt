@@ -75,7 +75,10 @@ internal fun EffectStackPanel(
     onDraftChange: (List<WorkspaceEffect>) -> Unit,
     onApply: () -> Boolean,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Playhead in this clip's source clock, for segment-style effects
+    // (Dash Magnifier lands at the playhead, not forced full-clip).
+    playheadSourceMs: () -> Long = { originalClip.trimStartMs }
 ) {
     var picking by remember(originalClip.id) { mutableStateOf(false) }
     var message by remember(originalClip.id) { mutableStateOf<String?>(null) }
@@ -97,10 +100,19 @@ internal fun EffectStackPanel(
                     val effectiveTrimEndMs = if (originalClip.trimEndMs == Long.MAX_VALUE) {
                         originalClip.durationMs
                     } else originalClip.trimEndMs
-                    val next = EffectStack.added(
-                        draft, id, originalClip.trimStartMs, effectiveTrimEndMs,
-                        durationMs = originalClip.durationMs
-                    )
+                    val next = if (id == WorkspaceEffectPresets.DASH_MAGNIFIER) {
+                        if (EffectStack.canAdd(draft)) {
+                            draft + com.apexstudio.app.domain.model.DashMagnifier
+                                .newEffectAtPlayhead(originalClip, playheadSourceMs())
+                        } else {
+                            draft
+                        }
+                    } else {
+                        EffectStack.added(
+                            draft, id, originalClip.trimStartMs, effectiveTrimEndMs,
+                            durationMs = originalClip.durationMs
+                        )
+                    }
                     if (next == draft) {
                         message = if (!EffectStack.canAdd(draft)) {
                             "This clip already has ${EffectStack.MAX_EFFECTS_PER_CLIP} " +
@@ -148,6 +160,11 @@ internal fun EffectStackPanel(
                         onToggle = { on -> onDraftChange(EffectStack.withEnabled(draft, index, on)) },
                         onIntensity = { value ->
                             onDraftChange(EffectStack.withIntensity(draft, index, value))
+                        },
+                        onEffectChange = { next ->
+                            onDraftChange(draft.mapIndexed { i, row ->
+                                if (i == index) next else row
+                            })
                         },
                         onMove = { to -> onDraftChange(EffectStack.moved(draft, index, to)) },
                         onRemove = {
@@ -207,7 +224,8 @@ private fun EffectStackRow(
     onToggle: (Boolean) -> Unit,
     onIntensity: (Float) -> Unit,
     onMove: (Int) -> Unit,
-    onRemove: () -> Unit
+    onRemove: () -> Unit,
+    onEffectChange: (WorkspaceEffect) -> Unit = {}
 ) {
     val label = WorkspaceEffectPresets.label(effect.id)
     var customizeOpen by remember(effect.id, index) { mutableStateOf(false) }
@@ -307,6 +325,18 @@ private fun EffectStackRow(
                 modifier = Modifier.padding(top = 4.dp).testTag("effect-stack-customize-$index")
             )
             IntensityChipsRow(effect.intensity, onIntensity)
+            if (effect.id == WorkspaceEffectPresets.DASH_MAGNIFIER) {
+                Text(
+                    "Dash Magnifier — Adjust",
+                    fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    color = EditorPalette.NeonCyan,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+                DashMagnifierSliders(
+                    effect = effect,
+                    onEffectChange = onEffectChange
+                )
+            }
             Text(
                 "Uper wali layer pehle apply hoti hai. ☰ drag ya ↑↓ se order badlo — preview aur export dono mein yahi order chalega.",
                 fontSize = 10.sp, color = EditorPalette.TextSecondary
@@ -376,7 +406,7 @@ private fun EffectStackCatalog(
 ) {
     var query by remember { mutableStateOf("") }
     var group by remember { mutableStateOf<String?>(null) }
-    val groups = listOf(null, EffectStack.GROUP_FUN, EffectStack.GROUP_GLOW, EffectStack.GROUP_COLOUR)
+    val groups = listOf(null, EffectStack.GROUP_LENS, EffectStack.GROUP_FUN, EffectStack.GROUP_GLOW, EffectStack.GROUP_COLOUR)
     val shown = remember(query, group) {
         EffectStack.catalog.filter { entry ->
             (group == null || entry.group == group) &&

@@ -82,7 +82,7 @@ def run():
         gl.glUniform2f(gl.glGetUniformLocation(program, "uTexel"), 1 / width, 1 / height)
         gl.glUniform1f(gl.glGetUniformLocation(program, "uAspect"), width / height)
         gl.glViewport(0, 0, width, height)
-        def render(kind, enabled=1., intensity=1., elapsed=.08, exposure=0., contrast=1., saturation=1., params=None):
+        def render(kind, enabled=1., intensity=1., elapsed=.08, exposure=0., contrast=1., saturation=1., params=None, dash=(.5, .5, .5, .35)):
             for name, value in [("uKind", kind), ("uEnabled", enabled), ("uIntensity", intensity), ("uElapsed", elapsed), ("uExposure", exposure), ("uContrast", contrast), ("uSaturation", saturation)]:
                 gl.glUniform1f(gl.glGetUniformLocation(program, name), value)
             gain = params[:3] if params else [1., 1., 1.]
@@ -90,6 +90,11 @@ def run():
             tone = params[6:9] if params else [1., 1., 1.]
             for name, values in [("uGain", gain), ("uOffset", offset), ("uTone", tone)]:
                 gl.glUniform3f(gl.glGetUniformLocation(program, name), *values)
+            for name, value in zip(
+                    ["uDashFactor", "uDashVertical", "uDashHorizontal", "uDashBlur"], dash):
+                gl.glUniform1f(gl.glGetUniformLocation(program, name), value)
+            for name in ["uBloom", "uGrain", "uTemperature"]:
+                gl.glUniform1f(gl.glGetUniformLocation(program, name), 0.)
             gl.glDrawArrays(gl.GL_TRIANGLE_STRIP, 0, 4)
             gl.glFinish()
             output = np.empty_like(pixels)
@@ -136,6 +141,36 @@ def run():
             if animated:
                 assert not np.array_equal(output, render(kind, elapsed=.67)), f"{vfx_id}: time parameter did not animate"
             result.append({"preset": vfx_id, "kind": kind, "changed_pixels": changed, "time_varying": animated})
+        # Dash Magnifier (kind 42): animated dashed lens, magnified inside,
+        # blurred outside. Must change pixels, animate with time, show a
+        # white dashed ring, never render black, and respect disabled /
+        # zero-intensity identity like every other kind.
+        assert np.array_equal(render(42, enabled=0), pixels), "dash_magnifier: disabled modified pixels"
+        assert np.array_equal(render(42, intensity=0), pixels), "dash_magnifier: zero intensity modified pixels"
+        dash_out = render(42, elapsed=.7)
+        dash_changed = int(np.count_nonzero(np.any(dash_out[:, :, :3] != pixels[:, :, :3], axis=-1)))
+        assert dash_changed > 200, f"dash_magnifier: only {dash_changed} pixels changed"
+        assert np.array_equal(dash_out[:, :, 3], pixels[:, :, 3]), "dash_magnifier: alpha changed"
+        assert not np.array_equal(dash_out, render(42, elapsed=1.9)), "dash_magnifier: wobble did not animate"
+        # White ring pixels: near-white output where the source was not.
+        near_white = np.all(dash_out[:, :, :3] >= 245, axis=-1)
+        source_white = np.all(pixels[:, :, :3] >= 245, axis=-1)
+        ring_pixels = int(np.count_nonzero(near_white & ~source_white))
+        assert ring_pixels > 20, f"dash_magnifier: dashed ring missing ({ring_pixels} white px)"
+        # Black-frame guard: mean brightness stays in the source's range
+        # for default and extreme parameter combinations.
+        source_mean = float(pixels[:, :, :3].mean())
+        for dash_params in [(0., 0., 0., 0.), (1., 1., 1., 1.), (1., 0., 1., 0.), (0., .5, .5, 1.)]:
+            extreme = render(42, elapsed=.7, dash=dash_params)
+            mean = float(extreme[:, :, :3].mean())
+            assert mean > source_mean * 0.45, f"dash_magnifier {dash_params}: frame too dark ({mean} vs {source_mean})"
+            assert np.array_equal(extreme[:, :, 3], pixels[:, :, 3]), "dash_magnifier extreme: alpha changed"
+        # Factor/position/blur controls each change the picture.
+        for dash_params in [(0., .5, .5, .35), (.5, .1, .5, .35), (.5, .5, .9, .35), (.5, .5, .5, 0.)]:
+            assert not np.array_equal(dash_out, render(42, elapsed=.7, dash=dash_params)), f"dash_magnifier control {dash_params} had no effect"
+        result.append({"preset": "dash_magnifier", "kind": 42, "changed_pixels": dash_changed,
+                       "ring_white_pixels": ring_pixels, "time_varying": True,
+                       "disabled_and_zero_intensity_identity": True, "black_frame_guard": True})
         custom_checks = []
         baseline = render(10)
         for parameter, value in [("exposure", .4), ("contrast", 1.4), ("saturation", 0.)]:

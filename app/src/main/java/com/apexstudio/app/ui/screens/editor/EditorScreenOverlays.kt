@@ -3340,6 +3340,15 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onSelectAdjustmentLayer = { id -> vm.selectAdjustmentLayer(id) },
         onMoveAdjustmentLayer = { id, offsetMs -> vm.moveAdjustmentLayer(id, offsetMs) },
         onTrimAdjustmentLayer = { id, offsetMs, durationMs -> vm.setAdjustmentLayerRange(id, offsetMs, durationMs) },
+        onSelectDashMagnifier = { clipId, effectIndex ->
+            vm.selectDashMagnifier(clipId, effectIndex)
+        },
+        onMoveDashMagnifier = { clipId, effectIndex, deltaSourceMs ->
+            vm.moveDashMagnifier(clipId, effectIndex, deltaSourceMs)
+        },
+        onTrimDashMagnifier = { clipId, effectIndex, startMs, endMs ->
+            vm.trimDashMagnifier(clipId, effectIndex, startMs, endMs)
+        },
         playerPositionFlow = vm.playerPositionFlow,
         onOpenSpeed = { vm.openSpeedPanel() },
         onOpenTrim = { vm.openTrimPanel() },

@@ -80,7 +80,11 @@ internal object StudioEffectsCatalog {
         StudioEffectChoice(WorkspaceEffectPresets.CINEMATIC_FILM, null, "Film wala teal-orange look + grain", 0xFF2E7D8A),
         StudioEffectChoice(WorkspaceEffectPresets.SOFT_BOKEH, null, "Soft blurred roshni, dreamy background", 0xFFF3C6D3),
         StudioEffectChoice(WorkspaceEffectPresets.CYBERPUNK_GLOW, null, "Magenta-cyan neon sheher look", 0xFFD946EF),
-        StudioEffectChoice(WorkspaceEffectPresets.SMOKE_FOG, null, "Chalti hui dhund, neeche zyada", 0xFF9AA3AD)
+        StudioEffectChoice(WorkspaceEffectPresets.SMOKE_FOG, null, "Chalti hui dhund, neeche zyada", 0xFF9AA3AD),
+        StudioEffectChoice(
+            WorkspaceEffectPresets.DASH_MAGNIFIER, "NEW",
+            "Animated dashed lens — andar zoom, bahar blur", 0xFF7C3AED
+        )
     )
     val smart: List<StudioEffectChoice> = listOf(
         StudioEffectChoice(WorkspaceEffectPresets.PORTRAIT_ENHANCE, "NEW", "Soft skin-friendly smoothing + halki roshni", 0xFFF0C9AB),
@@ -99,6 +103,9 @@ internal object StudioEffectsCatalog {
         StudioEffectChoice(WorkspaceEffectPresets.COOL_BLUE, null, "Thanda neela saaf look", 0xFF7FB2D9)
     )
     val studioIds: Set<String> = (featured + smart).map { it.id }.toSet()
+    // Dash Magnifier has its own four manual controls; the global
+    // Intensity/Bloom/Grain/Temperature block must not rewrite it.
+    val adjustableIds: Set<String> = studioIds - WorkspaceEffectPresets.DASH_MAGNIFIER
     val filterIds: Set<String> = filters.map { it.id }.toSet()
 }
 
@@ -159,12 +166,15 @@ internal fun FeaturedEffectsPanel(
     onDraftChange: (List<WorkspaceEffect>) -> Unit,
     onApply: () -> Boolean,
     onCancel: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Playhead in this clip's source clock; a new Dash Magnifier segment
+    // lands there (a few seconds, trimmable), never forced full-clip.
+    playheadSourceMs: () -> Long = { originalClip.trimStartMs }
 ) {
     val context = LocalContext.current
     var query by remember(originalClip.id) { mutableStateOf("") }
     var message by remember(originalClip.id) { mutableStateOf<String?>(null) }
-    val firstStudio = draft.firstOrNull { it.id in StudioEffectsCatalog.studioIds && it.enabled }
+    val firstStudio = draft.firstOrNull { it.id in StudioEffectsCatalog.adjustableIds && it.enabled }
     var intensity by remember(originalClip.id) {
         mutableFloatStateOf(firstStudio?.intensity ?: 0.60f)
     }
@@ -186,10 +196,10 @@ internal fun FeaturedEffectsPanel(
         nextGrain: Float = grain,
         nextTemperature: Float = temperature
     ) {
-        if (draft.none { it.id in StudioEffectsCatalog.studioIds && it.enabled }) return
+        if (draft.none { it.id in StudioEffectsCatalog.adjustableIds && it.enabled }) return
         onDraftChange(
             draft.map { effect ->
-                if (effect.id in StudioEffectsCatalog.studioIds && effect.enabled) {
+                if (effect.id in StudioEffectsCatalog.adjustableIds && effect.enabled) {
                     effect.copy(
                         intensity = nextIntensity,
                         bloom = nextBloom,
@@ -206,6 +216,26 @@ internal fun FeaturedEffectsPanel(
     fun toggle(choice: StudioEffectChoice, on: Boolean) {
         if (!on) {
             onDraftChange(draft.withStudioEffectOff(choice.id))
+            return
+        }
+        if (choice.id == WorkspaceEffectPresets.DASH_MAGNIFIER) {
+            // Segment at the playhead (manual duration via lane trim),
+            // with the centred-lens defaults the sliders below edit.
+            val existing = draft.indexOfFirst { it.id == choice.id }
+            if (existing >= 0) {
+                onDraftChange(draft.mapIndexed { index, effect ->
+                    if (index == existing) effect.copy(enabled = true) else effect
+                })
+            } else if (draft.size >= EffectStack.MAX_EFFECTS_PER_CLIP) {
+                message = "Is clip par ${EffectStack.MAX_EFFECTS_PER_CLIP} effects poore hain. " +
+                    "'On this clip' se ek hatao."
+            } else {
+                message = null
+                onDraftChange(
+                    draft + com.apexstudio.app.domain.model.DashMagnifier
+                        .newEffectAtPlayhead(originalClip, playheadSourceMs())
+                )
+            }
             return
         }
         val next = draft.withStudioEffectOn(
@@ -265,6 +295,27 @@ internal fun FeaturedEffectsPanel(
             Text("Koi effect nahi mila.", color = EditorPalette.TextSecondary, fontSize = 12.sp)
         }
 
+        val dashEffect = draft.firstOrNull {
+            it.id == WorkspaceEffectPresets.DASH_MAGNIFIER && it.enabled
+        }
+        if (dashEffect != null) {
+            Text("Dash Magnifier — Adjust", color = EditorPalette.TextPrimary,
+                fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(
+                "Segment playhead par bana hai; Apply ke baad timeline ki " +
+                    "purple patti se trim/move karo, tap karke yahi controls khulenge.",
+                color = EditorPalette.TextSecondary, fontSize = 10.sp
+            )
+            DashMagnifierSliders(
+                effect = dashEffect,
+                onEffectChange = { next ->
+                    onDraftChange(draft.map { effect ->
+                        if (effect.id == WorkspaceEffectPresets.DASH_MAGNIFIER) next else effect
+                    })
+                }
+            )
+        }
+
         Text("ADJUSTMENTS", color = EditorPalette.TextPrimary,
             fontWeight = FontWeight.Bold, fontSize = 13.sp)
         StudioSlider("Intensity", intensity, 0f..1f, "${(intensity * 100).roundToInt()}%",
@@ -310,7 +361,7 @@ internal fun FeaturedEffectsPanel(
                             .combinedClickable(
                                 onClick = {
                                     var next = draft.filter {
-                                        it.id !in StudioEffectsCatalog.studioIds
+                                        it.id !in StudioEffectsCatalog.adjustableIds
                                     }
                                     var failed = false
                                     for (row in preset.rows) {
@@ -357,7 +408,7 @@ internal fun FeaturedEffectsPanel(
         ) {
             OutlinedButton(
                 onClick = {
-                    onDraftChange(draft.filter { it.id !in StudioEffectsCatalog.studioIds })
+                    onDraftChange(draft.filter { it.id !in StudioEffectsCatalog.adjustableIds })
                     message = "Studio effects reset ho gaye."
                 },
                 modifier = Modifier.testTag("studio-reset")
@@ -366,7 +417,7 @@ internal fun FeaturedEffectsPanel(
             OutlinedButton(
                 onClick = {
                     val rows = draft.filter {
-                        it.id in StudioEffectsCatalog.studioIds && it.enabled
+                        it.id in StudioEffectsCatalog.adjustableIds && it.enabled
                     }
                     if (rows.isEmpty()) {
                         message = "Pehle koi effect on karo, phir preset save hoga."
@@ -415,16 +466,20 @@ private fun StudioEffectRow(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(choice.swatch), EditorPalette.NeonPurple)
+        if (choice.id == WorkspaceEffectPresets.DASH_MAGNIFIER) {
+            DashMagnifierThumbnail(Modifier.size(36.dp))
+        } else {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(choice.swatch), EditorPalette.NeonPurple)
+                        )
                     )
-                )
-        )
+            )
+        }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -501,7 +556,7 @@ private fun CompareHoldButton(
                         holding = true
                         latestOnDraftChange(
                             latestDraft.map { effect ->
-                                if (effect.id in StudioEffectsCatalog.studioIds) {
+                                if (effect.id in StudioEffectsCatalog.adjustableIds) {
                                     effect.copy(enabled = false)
                                 } else {
                                     effect

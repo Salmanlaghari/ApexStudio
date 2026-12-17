@@ -58,6 +58,11 @@ import com.apexstudio.app.presentation.viewmodel.seekTo
  */
 @Composable
 fun AdjustmentLayerInspectorOverlay(state: EditorState, vm: EditorViewModel) {
+    // Dash Magnifier segment inspector shares this always-composed host
+    // (managed in-editor panel; editor structure untouched). It renders
+    // only when a dash segment was tapped, and selection is mutually
+    // exclusive with adjustment layers, so the sheets never stack.
+    DashMagnifierInspectorOverlay(state, vm)
     // Selection and sheet visibility are separate: closing the sheet
     // keeps the layer selected (contextual bar stays); the bar's
     // Properties entry reopens this inspector.

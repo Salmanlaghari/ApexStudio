@@ -102,7 +102,8 @@ internal fun EffectWorkspacePanel(
             WorkspaceEffectPresets.HEARTBEAT, WorkspaceEffectPresets.ICE, WorkspaceEffectPresets.SPLIT_2,
             WorkspaceEffectPresets.SPLIT_3, WorkspaceEffectPresets.VFX_CHROMATIC_SPLIT,
             WorkspaceEffectPresets.VFX_SCAN_GLITCH, WorkspaceEffectPresets.VFX_LIGHT_LEAK,
-            WorkspaceEffectPresets.VFX_VIGNETTE, WorkspaceEffectPresets.VFX_EDGE_GLOW
+            WorkspaceEffectPresets.VFX_VIGNETTE, WorkspaceEffectPresets.VFX_EDGE_GLOW,
+            WorkspaceEffectPresets.DASH_MAGNIFIER
         ) + WorkspaceFilterPresets.all.map { it.id }
     }
     LaunchedEffect(originalClip.id, filterSampleSource) {
@@ -125,6 +126,14 @@ internal fun EffectWorkspacePanel(
     // switching tabs never loses it, and the Visual tab previews/applies on top
     // of the same list — one stack, one commit boundary.
     var stackDraft by remember(originalClip) { mutableStateOf(originalClip.workspaceEffects) }
+    // Dash Magnifier manual controls for the Visual-tab draft preview.
+    var dashDraft by remember(originalClip.id) {
+        mutableStateOf(
+            originalClip.workspaceEffects.firstOrNull {
+                it.id == WorkspaceEffectPresets.DASH_MAGNIFIER
+            } ?: WorkspaceEffect(WorkspaceEffectPresets.DASH_MAGNIFIER, 0L, 1L)
+        )
+    }
     // Draft of the clip mask, edited as the mask node in the node graph.
     // Hoisted beside stackDraft so tab switches keep one preview truth.
     var maskDraft by remember(originalClip) { mutableStateOf(originalClip.mask) }
@@ -156,7 +165,15 @@ internal fun EffectWorkspacePanel(
             id = selectedId,
             startMs = previewRange.startMs,
             endMs = previewRange.endMs,
-            intensity = previewIntensity
+            intensity = if (selectedId == WorkspaceEffectPresets.DASH_MAGNIFIER) {
+                1f
+            } else {
+                previewIntensity
+            },
+            dashFactor = dashDraft.dashFactor,
+            dashVertical = dashDraft.dashVertical,
+            dashHorizontal = dashDraft.dashHorizontal,
+            dashBlur = dashDraft.dashBlur
         ))
     } ?: originalClip.copy(workspaceEffects = stackDraft, mask = maskDraft)
 
@@ -176,21 +193,6 @@ internal fun EffectWorkspacePanel(
         onSeekSource(originalClip.trimStartMs)
     }
 
-    fun selectVisual(id: String) {
-        // Same live-preview rule as filters: play through the range
-        // so the effect is seen on moving video, not a stale frame.
-        vm.setPlaying(true)
-        playbackRangeStart = null
-        visualId = id
-        rendered = null
-        timeOperation = null
-        message = if (stackDraft.size >= com.apexstudio.app.domain.model.EffectStack.MAX_EFFECTS_PER_CLIP) {
-            "This clip already has 16 effects. Remove one in 'On this clip' to add another."
-        } else "Preview only · Apply saves this range effect"
-        onPreviewClip(visualPreview(id = id))
-        onSeekSource(range.startMs)
-    }
-
     fun sourceTimeAtPlayhead(): Long {
         val clips = editorState.project?.clips.orEmpty().ifEmpty { listOf(originalClip) }
         return sourceTimeAtProjectPlayhead(
@@ -199,6 +201,28 @@ internal fun EffectWorkspacePanel(
             liveProjectTimeMs = livePlayerPositionMs,
             fallbackProjectTimeMs = editorState.currentTimeMs,
         )
+    }
+
+    fun selectVisual(id: String) {
+        // Same live-preview rule as filters: play through the range
+        // so the effect is seen on moving video, not a stale frame.
+        vm.setPlaying(true)
+        playbackRangeStart = null
+        if (id == WorkspaceEffectPresets.DASH_MAGNIFIER) {
+            // Segment at the playhead, a few seconds, user-trimmable —
+            // never a forced full-clip default.
+            val (startMs, endMs) = com.apexstudio.app.domain.model.DashMagnifier
+                .rangeAtPlayhead(originalClip, sourceTimeAtPlayhead())
+            range = WorkspaceRange(startMs, endMs)
+        }
+        visualId = id
+        rendered = null
+        timeOperation = null
+        message = if (stackDraft.size >= com.apexstudio.app.domain.model.EffectStack.MAX_EFFECTS_PER_CLIP) {
+            "This clip already has 16 effects. Remove one in 'On this clip' to add another."
+        } else "Preview only · Apply saves this range effect"
+        onPreviewClip(visualPreview(id = id))
+        onSeekSource(range.startMs)
     }
 
     fun startHeldEffect(id: String) {
@@ -298,6 +322,10 @@ internal fun EffectWorkspacePanel(
     val foreground = EditorPalette.TextPrimary
     val visualPresets = remember {
         listOf(
+            WorkspacePresetChoice(
+                WorkspaceEffectPresets.DASH_MAGNIFIER, "Dash Magnifier",
+                "Animated dashed lens: magnified inside, blurred outside"
+            ),
             WorkspacePresetChoice(WorkspaceEffectPresets.MONO, "Monochrome", "Black-and-white tonal treatment"),
             WorkspacePresetChoice(WorkspaceEffectPresets.WARM, "Warm", "Warm highlights and softer color"),
             WorkspacePresetChoice(WorkspaceEffectPresets.PIXELATE, "Pixelate", "Blocky pixel mosaic"),
@@ -416,7 +444,8 @@ internal fun EffectWorkspacePanel(
                             onPreviewClip(originalClip)
                             onDismiss()
                         },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier.weight(1f),
+                        playheadSourceMs = { sourceTimeAtPlayhead() }
                     )
                 } else if (category == WorkspaceCategory.FILTERS) {
                     FiltersCollectionPanel(
@@ -490,7 +519,8 @@ internal fun EffectWorkspacePanel(
                         onPreviewClip(originalClip)
                         onDismiss()
                     },
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    playheadSourceMs = { sourceTimeAtPlayhead() }
                 )
             } else FlowRow(
                 Modifier.weight(1f).fillMaxWidth().then(
@@ -694,7 +724,18 @@ internal fun EffectWorkspacePanel(
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
                         Text(if (category == WorkspaceCategory.TIME) "Render status" else "Tuning & actions", fontSize = 13.sp)
-                        if (category != WorkspaceCategory.TIME) {
+                        if (category != WorkspaceCategory.TIME &&
+                            visualId == WorkspaceEffectPresets.DASH_MAGNIFIER
+                        ) {
+                            Text("Dash Magnifier — Adjust", fontSize = 12.sp)
+                            DashMagnifierSliders(
+                                effect = dashDraft,
+                                onEffectChange = { next ->
+                                    dashDraft = next
+                                    onPreviewClip(visualPreview())
+                                }
+                            )
+                        } else if (category != WorkspaceCategory.TIME) {
                             Text("Intensity  ${(intensity * 100).toInt()}%", fontSize = 11.sp)
                             Slider(
                                 value = intensity,

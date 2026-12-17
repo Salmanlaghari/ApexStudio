@@ -301,6 +301,9 @@ internal fun compactTimelineHeight(
     // lane below the main strip; it was missing from this height, so
     // the pane was sized short and the lane clipped into dead space.
     val adjustmentRowCount = adjustmentLaneRowCount(project?.adjustmentLayers.orEmpty())
+    val dashRowCount = dashLaneRowCount(
+        com.apexstudio.app.domain.model.DashMagnifier.segments(clips)
+    )
     val audioLanes = partitionAudioTracksForTimeline(project?.audioTracks.orEmpty())
     val originalAudioRows = audioLanes.originalVideoAudio.size
     val musicRows = audioLanes.music.size
@@ -333,6 +336,7 @@ internal fun compactTimelineHeight(
     val supportRows = overlayRows + (if (hasText) 1 else 0) +
         (if (hasStickers) 1 else 0) + (if (hasFx) 1 else 0) +
         (if (adjustmentRowCount > 0) 1 else 0) +
+        (if (dashRowCount > 0) 1 else 0) +
         (if (originalAudioRows > 0) 1 else 0) +
         (if (musicRows > 0) 1 else 0) + (if (voiceRows > 0) 1 else 0) +
         addRowCount
@@ -347,6 +351,9 @@ internal fun compactTimelineHeight(
     if (hasFx) height += FX_LANE_HEIGHT_DP + TIMELINE_LANE_GAP_DP
     if (adjustmentRowCount > 0) {
         height += adjustmentRowCount * ADJUSTMENT_LANE_ROW_HEIGHT_DP + 4 + TIMELINE_LANE_GAP_DP
+    }
+    if (dashRowCount > 0) {
+        height += dashRowCount * DASH_LANE_ROW_HEIGHT_DP + 4 + TIMELINE_LANE_GAP_DP
     }
     height += originalAudioRows * AUDIO_LANE_ROW_HEIGHT_DP +
         if (originalAudioRows > 0) TIMELINE_LANE_GAP_DP else 0
@@ -546,6 +553,14 @@ fun VideoTimeline(
     onSelectAdjustmentLayer: (String) -> Unit = {},
     onMoveAdjustmentLayer: (String, Long) -> Unit = { _, _ -> },
     onTrimAdjustmentLayer: (String, Long, Long) -> Unit = { _, _, _ -> },
+    // Dash Magnifier purple segment lane (derived from clips' dash rows).
+    selectedDashClipId: String? = null,
+    selectedDashEffectIndex: Int = -1,
+    onSelectDashMagnifier: (clipId: String, effectIndex: Int) -> Unit = { _, _ -> },
+    onMoveDashMagnifier: (clipId: String, effectIndex: Int, deltaSourceMs: Long) -> Unit =
+        { _, _, _ -> },
+    onTrimDashMagnifier: (clipId: String, effectIndex: Int, startMs: Long, endMs: Long) -> Unit =
+        { _, _, _, _ -> },
     fxIntensity: Float = 1f,
     onSelectTextOverlay: (clipId: String, overlayId: String) -> Unit = { _, _ -> },
     onSelectSticker: (String?) -> Unit = {},
@@ -1248,6 +1263,12 @@ fun VideoTimeline(
         ADJUSTMENT_LANE_ROW_HEIGHT_DP + 4
     val adjLaneTotal =
         if (adjustmentLayers.isNotEmpty()) adjLaneHeight + TIMELINE_LANE_GAP_DP else 0
+    val dashSegments = remember(clips) {
+        com.apexstudio.app.domain.model.DashMagnifier.segments(clips)
+    }
+    val dashLaneHeight = dashLaneRowCount(dashSegments) * DASH_LANE_ROW_HEIGHT_DP + 4
+    val dashLaneTotal =
+        if (dashSegments.isNotEmpty()) dashLaneHeight + TIMELINE_LANE_GAP_DP else 0
     // Same "something applied" test the FX lane itself uses for
     // its segments — the lane renders only when this is true.
     val hasFx = !activeFilterId.isNullOrBlank() || !activeFxId.isNullOrBlank() ||
@@ -1318,7 +1339,7 @@ fun VideoTimeline(
     val subLaneHeightDp = if (!keyframeSubLanesOpen || subLaneKeyframes.isEmpty()) 0
         else 26 + maxOf(4, varyingProperties(subLaneKeyframes).size) * 18
     val subLaneTotal = if (subLaneHeightDp == 0) 0 else subLaneHeightDp + TIMELINE_LANE_GAP_DP
-    val supportRowsTotal = adjLaneTotal + overflowOverlayRowsTotal + textLaneTotal + stickerLaneTotal +
+    val supportRowsTotal = adjLaneTotal + dashLaneTotal + overflowOverlayRowsTotal + textLaneTotal + stickerLaneTotal +
         fxLaneTotal + a0Total + a1Total + a2Total + addRowsTotal + subLaneTotal
     val timelineTotalDp = fixedHeaderHeight +
         (if (supportRowsTotal > 0) TIMELINE_LANE_GAP_DP else 0) +
@@ -2305,6 +2326,30 @@ fun VideoTimeline(
                                 )
                             }
 
+                            // DASH MAGNIFIER lane — purple trimmable segment
+                            // per dash effect row; tap opens its Adjust
+                            // inspector. Renders only when a segment exists.
+                            if (dashSegments.isNotEmpty()) {
+                                TimelineDashMagnifierLane(
+                                    segments = dashSegments,
+                                    selectedClipId = selectedDashClipId,
+                                    selectedEffectIndex = selectedDashEffectIndex,
+                                    msToDp = msToDp,
+                                    onSelectSegment = onSelectDashMagnifier,
+                                    onMoveSegment = onMoveDashMagnifier,
+                                    onTrimSegment = onTrimDashMagnifier,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(dashLaneHeight.dp)
+                                        .semantics(mergeDescendants = true) {
+                                            contentDescription = "Dash Magnifier"
+                                        }
+                                )
+                            }
+
                             // TRACKS A0 (source video audio), A1 (music), A2 (voice/SFX).
                             // Each renders only when it holds tracks.
                             if (originalVideoAudioTracks.isNotEmpty()) {
@@ -2668,6 +2713,11 @@ fun VideoTimeline(
     onSelectAdjustmentLayer: (String) -> Unit = {},
     onMoveAdjustmentLayer: (String, Long) -> Unit = { _, _ -> },
     onTrimAdjustmentLayer: (String, Long, Long) -> Unit = { _, _, _ -> },
+    onSelectDashMagnifier: (clipId: String, effectIndex: Int) -> Unit = { _, _ -> },
+    onMoveDashMagnifier: (clipId: String, effectIndex: Int, deltaSourceMs: Long) -> Unit =
+        { _, _, _ -> },
+    onTrimDashMagnifier: (clipId: String, effectIndex: Int, startMs: Long, endMs: Long) -> Unit =
+        { _, _, _, _ -> },
 ) {
     val project = state.project
     val autoCutAvailable = state.selectedAudioTrackId?.let { trackId ->
@@ -2711,6 +2761,11 @@ fun VideoTimeline(
         onSelectAdjustmentLayer = onSelectAdjustmentLayer,
         onMoveAdjustmentLayer = onMoveAdjustmentLayer,
         onTrimAdjustmentLayer = onTrimAdjustmentLayer,
+        selectedDashClipId = state.selectedDashClipId,
+        selectedDashEffectIndex = state.selectedDashEffectIndex,
+        onSelectDashMagnifier = onSelectDashMagnifier,
+        onMoveDashMagnifier = onMoveDashMagnifier,
+        onTrimDashMagnifier = onTrimDashMagnifier,
         fxIntensity = fxIntensity,
         onSelectTextOverlay = onSelectTextOverlay,
         onSelectSticker = onSelectSticker,
@@ -5169,7 +5224,10 @@ private fun TimelineVideoTrack(
                             clip.workspaceEffects.forEachIndexed { effectIndex, effect ->
                                 val visibleStart = maxOf(effect.startMs, effTrimStart)
                                 val visibleEnd = minOf(effect.endMs, effTrimEnd)
-                                if (effect.id in WorkspaceEffectPresets.all && visibleEnd > visibleStart) {
+                                if (effect.id in WorkspaceEffectPresets.all &&
+                                    effect.id != WorkspaceEffectPresets.DASH_MAGNIFIER &&
+                                    visibleEnd > visibleStart
+                                ) {
                                     val left = (ClipTimeMapping.mainOutputOffsetAtSourceMs(displayedClip, visibleStart) / outputSpan).coerceIn(0f, 1f)
                                     val right = (ClipTimeMapping.mainOutputOffsetAtSourceMs(displayedClip, visibleEnd) / outputSpan).coerceIn(left, 1f)
                                     val bandWidth = (maxWidth * (right - left)).coerceAtLeast(18.dp)

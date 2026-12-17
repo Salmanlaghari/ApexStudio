@@ -92,6 +92,12 @@ class WorkspaceEffectGlEffect(
                 program.setFloatUniform("uBloom", liveEffect.bloom.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f)
                 program.setFloatUniform("uGrain", liveEffect.grain.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f)
                 program.setFloatUniform("uTemperature", liveEffect.temperature.takeIf { it.isFinite() }?.coerceIn(-1f, 1f) ?: 0f)
+                // Dash Magnifier manual controls; non-finite persisted values
+                // fall back to the centred-lens defaults, never to a black frame.
+                program.setFloatUniform("uDashFactor", liveEffect.dashFactor.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f)
+                program.setFloatUniform("uDashVertical", liveEffect.dashVertical.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f)
+                program.setFloatUniform("uDashHorizontal", liveEffect.dashHorizontal.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.5f)
+                program.setFloatUniform("uDashBlur", liveEffect.dashBlur.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.35f)
                 program.setFloatUniform("uKind", kindFor(liveEffect.id).toFloat())
                 val presetParameters = WorkspaceFilterPresetAdditions.find(liveEffect.id)?.parameters
                 program.setFloatsUniform("uGain", presetParameters?.let { floatArrayOf(it.gainR, it.gainG, it.gainB) } ?: floatArrayOf(1f, 1f, 1f))
@@ -161,6 +167,7 @@ class WorkspaceEffectGlEffect(
                 id == WorkspaceEffectPresets.DREAMY_GLOW -> 39
                 id == WorkspaceEffectPresets.COOL_BLUE -> 40
                 id == WorkspaceEffectPresets.COLOUR_ADJUST -> 41
+                id == WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
                 else -> -1
             }
         }
@@ -196,6 +203,10 @@ class WorkspaceEffectGlEffect(
             uniform float uBloom;
             uniform float uGrain;
             uniform float uTemperature;
+            uniform float uDashFactor;
+            uniform float uDashVertical;
+            uniform float uDashHorizontal;
+            uniform float uDashBlur;
 
             float hash21(vec2 p) {
                 p = fract(p * vec2(123.34, 456.21));
@@ -269,6 +280,67 @@ class WorkspaceEffectGlEffect(
 
             float studioGrain(vec2 uv, float amount) {
                 return (hash21(uv * vec2(1920.0, 1080.0) + fract(uElapsed)) - 0.5) * amount;
+            }
+
+            // Dash Magnifier (original): an animated dashed lens. The ring
+            // boundary morphs like an elastic blob (angular harmonics over
+            // time), the inside is magnified with barrel warp toward the
+            // edge, and the outside is blurred for a spotlight look. Every
+            // sample is clamped and every divisor is bounded away from
+            // zero, so no parameter combination can produce a black frame.
+            vec3 dashMagnifierLook(vec2 uv) {
+                float factor = clamp(uDashFactor, 0.0, 1.0);
+                vec2 center = vec2(
+                    mix(0.15, 0.85, clamp(uDashHorizontal, 0.0, 1.0)),
+                    mix(0.15, 0.85, clamp(uDashVertical, 0.0, 1.0))
+                );
+                float aspect = max(uAspect, 0.05);
+                // Diameter is a fraction of frame WIDTH in both orientations:
+                // in aspect-corrected space the frame is `aspect` wide.
+                float radius = aspect * mix(0.10, 0.30, factor);
+                float magnification = mix(1.0, 2.0, factor);
+                vec2 delta = uv - center;
+                vec2 p = delta * vec2(aspect, 1.0);
+                float dist = length(p);
+                float angle = atan(p.y, p.x);
+                // Elastic boundary: 2nd harmonic makes ellipse/dome shapes,
+                // 3rd/5th add the wobble. Total amplitude stays under 12%
+                // so the ring never folds over itself.
+                // Wrapped clock: sin() argument precision stays clean on
+                // long segments; preview and export wrap identically.
+                float t = mod(uElapsed, 628.3185);
+                float wobble = 1.0
+                    + 0.045 * sin(2.0 * angle + t * 1.7)
+                    + 0.040 * sin(3.0 * angle - t * 2.3)
+                    + 0.025 * sin(5.0 * angle + t * 3.1);
+                float boundary = max(radius * wobble, 0.001);
+                float r = dist / boundary;
+                // Inside: sample scale 1/magnification at the centre rising
+                // toward ~0.95 at the edge (barrel warp, near-continuous
+                // with the outside so the ring hides the seam).
+                float warp = pow(clamp(r, 0.0, 1.0), 2.5);
+                float sampleScale = mix(1.0 / magnification, 0.95, warp * 0.9);
+                vec2 insideUv = clamp(center + delta * sampleScale, vec2(0.001), vec2(0.999));
+                vec3 inside = texture2D(uTexSampler, insideUv).rgb;
+                // Outside: spotlight blur, sharp inside.
+                float blurPx = mix(0.0, 18.0, clamp(uDashBlur, 0.0, 1.0));
+                vec3 outside = (blurPx > 0.05)
+                    ? studioBlur(uv, blurPx)
+                    : texture2D(uTexSampler, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+                vec3 color = mix(inside, outside, smoothstep(0.97, 1.05, r));
+                // Soft shadow just outside the ring so the lens lifts off
+                // bright backgrounds.
+                float shadow = smoothstep(1.0, 1.03, r) * (1.0 - smoothstep(1.03, 1.12, r));
+                color *= 1.0 - shadow * 0.22;
+                // White dashed ring riding the morphing boundary; dashes
+                // travel slowly around it. Ring half-width in r units.
+                float ringHalf = 0.026 + 0.010 * factor;
+                float ringBand = 1.0 - smoothstep(ringHalf * 0.55, ringHalf, abs(r - 1.0));
+                float dashPhase = fract(angle / 6.2831853 * 28.0 + t * 0.06);
+                float dash = smoothstep(0.03, 0.10, dashPhase)
+                    * (1.0 - smoothstep(0.52, 0.59, dashPhase));
+                color = mix(color, vec3(1.0), ringBand * dash * 0.96);
+                return color;
             }
 
             void main() {
@@ -518,6 +590,12 @@ class WorkspaceEffectGlEffect(
                     // params below (exposure/contrast/saturation/
                     // temperature/bloom/grain) change the picture.
                     effected = original.rgb;
+                } else if (uKind < 42.5) {
+                    // Dash Magnifier: animated dashed lens, magnified sharp
+                    // inside, blurred outside. Same branch in preview and
+                    // export; uElapsed is seconds since the segment start
+                    // in both, so the wobble phase matches frame for frame.
+                    effected = dashMagnifierLook(vTextureCoord);
                 } else {
                     effected = original.rgb;
                 }

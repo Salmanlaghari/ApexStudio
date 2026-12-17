@@ -125,4 +125,34 @@ class OverlayWiringTest {
         assertNull(ClipAnimationSampling.sample(settings, 1_000L, 5_000L, 3_000L))
         assertNotNull(ClipAnimationSampling.sample(settings, 1_000L, 5_000L, 1_500L))
     }
+
+    // Prince, 17 Dec 2026: "overlay video screen per nahin dekhayi de
+    // rahy" — a VIDEO clip sitting on V2 showed in the timeline
+    // overlay lane but preview/export filtered on type == OVERLAY.
+    @Test
+    fun `export configs include VIDEO clip on overlay track`() {
+        val videoOnV2 = overlay().copy(type = ClipType.VIDEO)
+        val configs = buildPipOverlayExportConfigs(listOf(videoOnV2), emptySet())
+        assertEquals(1, configs.size)
+        assertEquals("file:///pip.mp4", configs.single().uri)
+        // Hidden layer still excluded; main-track video never included.
+        assertTrue(buildPipOverlayExportConfigs(listOf(videoOnV2), setOf(1)).isEmpty())
+        assertTrue(
+            buildPipOverlayExportConfigs(
+                listOf(videoOnV2.copy(trackIndex = 0)), emptySet()
+            ).isEmpty()
+        )
+    }
+
+    @Test
+    fun `normalize promotes VIDEO on overlay track to OVERLAY`() {
+        val videoOnV2 = overlay().copy(type = ClipType.VIDEO)
+        val main = overlay().copy(id = "main", type = ClipType.VIDEO, trackIndex = 0)
+        val out = normalizeOverlayTrackIndices(listOf(videoOnV2, main))
+        assertEquals(ClipType.OVERLAY, out[0].type)
+        assertEquals(1, out[0].trackIndex)
+        assertEquals(ClipType.VIDEO, out[1].type)
+        // Idempotent.
+        assertEquals(out, normalizeOverlayTrackIndices(out))
+    }
 }

@@ -2422,7 +2422,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // edit them. Hidden layers are skipped.
         val overlayClips = remember(state.project?.clips, state.hiddenVideoLayers, megaPreview) {
             val overlays = state.project?.clips?.filter {
-                it.type == ClipType.OVERLAY && it.trackIndex !in state.hiddenVideoLayers
+                // isOverlayLayerClip, not type alone: a VIDEO/IMAGE clip
+                // on V2+ shows in the timeline overlay lane and must
+                // show in preview too (Prince, 17 Dec 2026).
+                it.isOverlayLayerClip && it.trackIndex !in state.hiddenVideoLayers
             } ?: emptyList()
             // Overlay-target grade preview: same gpuFilterConfig math
             // apply uses for overlays, on a copy — saved clip untouched.

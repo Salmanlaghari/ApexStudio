@@ -536,14 +536,27 @@ data class MediaClip(
     val isNestedClip: Boolean
         get() = type == ClipType.VIDEO && nestedRenderedFileName != null
     /**
-     * True when this overlay clip (type == [ClipType.OVERLAY]) should be
-     * visible at [timeMs] on the timeline: from its [timelineOffsetMs]
-     * for exactly its trimmed duration. The preview canvas and the
-     * export visibility check both use this single helper so they can
-     * never disagree.
+     * True when this clip lives on an overlay layer (V2..V10) and must
+     * composite PiP above the main track. Normally type ==
+     * [ClipType.OVERLAY], but legacy/template/import/restore paths can
+     * leave a VIDEO/IMAGE clip sitting on track 1..9: the timeline
+     * shows it in the overlay lane ("overlay · V2") while preview and
+     * export used to filter on type alone, so the overlay was
+     * invisible on screen and missing from the export (Prince,
+     * 17 Dec 2026). Every overlay consumer uses this one identity.
+     */
+    val isOverlayLayerClip: Boolean
+        get() = type == ClipType.OVERLAY ||
+            (trackIndex in 1..9 && (type == ClipType.VIDEO || type == ClipType.IMAGE))
+
+    /**
+     * True when this overlay clip should be visible at [timeMs] on the
+     * timeline: from its [timelineOffsetMs] for exactly its trimmed
+     * duration. The preview canvas and the export visibility check
+     * both use this single helper so they can never disagree.
      */
     fun isOverlayActiveAt(timeMs: Long): Boolean {
-        if (type != ClipType.OVERLAY) return false
+        if (!isOverlayLayerClip) return false
         val trimmedMs = if (hasSpeedCurve()) overlayTimelineDurationMs() else
             (trimEndMs - trimStartMs).coerceAtLeast(0L)
         val endMs = if ((trimEndMs == Long.MAX_VALUE && !hasSpeedCurve()) ||

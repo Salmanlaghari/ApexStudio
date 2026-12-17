@@ -141,17 +141,17 @@ def run():
             if animated:
                 assert not np.array_equal(output, render(kind, elapsed=.67)), f"{vfx_id}: time parameter did not animate"
             result.append({"preset": vfx_id, "kind": kind, "changed_pixels": changed, "time_varying": animated})
-        # Dash Magnifier (kind 41): animated dashed lens, magnified inside,
+        # Dash Magnifier (kind 42): animated dashed lens, magnified inside,
         # blurred outside. Must change pixels, animate with time, show a
         # white dashed ring, never render black, and respect disabled /
         # zero-intensity identity like every other kind.
-        assert np.array_equal(render(41, enabled=0), pixels), "dash_magnifier: disabled modified pixels"
-        assert np.array_equal(render(41, intensity=0), pixels), "dash_magnifier: zero intensity modified pixels"
-        dash_out = render(41, elapsed=.7)
+        assert np.array_equal(render(42, enabled=0), pixels), "dash_magnifier: disabled modified pixels"
+        assert np.array_equal(render(42, intensity=0), pixels), "dash_magnifier: zero intensity modified pixels"
+        dash_out = render(42, elapsed=.7)
         dash_changed = int(np.count_nonzero(np.any(dash_out[:, :, :3] != pixels[:, :, :3], axis=-1)))
         assert dash_changed > 200, f"dash_magnifier: only {dash_changed} pixels changed"
         assert np.array_equal(dash_out[:, :, 3], pixels[:, :, 3]), "dash_magnifier: alpha changed"
-        assert not np.array_equal(dash_out, render(41, elapsed=1.9)), "dash_magnifier: wobble did not animate"
+        assert not np.array_equal(dash_out, render(42, elapsed=1.9)), "dash_magnifier: wobble did not animate"
         # White ring pixels: near-white output where the source was not.
         near_white = np.all(dash_out[:, :, :3] >= 245, axis=-1)
         source_white = np.all(pixels[:, :, :3] >= 245, axis=-1)
@@ -161,14 +161,14 @@ def run():
         # for default and extreme parameter combinations.
         source_mean = float(pixels[:, :, :3].mean())
         for dash_params in [(0., 0., 0., 0.), (1., 1., 1., 1.), (1., 0., 1., 0.), (0., .5, .5, 1.)]:
-            extreme = render(41, elapsed=.7, dash=dash_params)
+            extreme = render(42, elapsed=.7, dash=dash_params)
             mean = float(extreme[:, :, :3].mean())
             assert mean > source_mean * 0.45, f"dash_magnifier {dash_params}: frame too dark ({mean} vs {source_mean})"
             assert np.array_equal(extreme[:, :, 3], pixels[:, :, 3]), "dash_magnifier extreme: alpha changed"
         # Factor/position/blur controls each change the picture.
         for dash_params in [(0., .5, .5, .35), (.5, .1, .5, .35), (.5, .5, .9, .35), (.5, .5, .5, 0.)]:
-            assert not np.array_equal(dash_out, render(41, elapsed=.7, dash=dash_params)), f"dash_magnifier control {dash_params} had no effect"
-        result.append({"preset": "dash_magnifier", "kind": 41, "changed_pixels": dash_changed,
+            assert not np.array_equal(dash_out, render(42, elapsed=.7, dash=dash_params)), f"dash_magnifier control {dash_params} had no effect"
+        result.append({"preset": "dash_magnifier", "kind": 42, "changed_pixels": dash_changed,
                        "ring_white_pixels": ring_pixels, "time_varying": True,
                        "disabled_and_zero_intensity_identity": True, "black_frame_guard": True})
         custom_checks = []

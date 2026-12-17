@@ -260,6 +260,21 @@ internal fun auditEncodedFrameTimestamps(
  * does not inspect source frame-rate metadata, independently decode the source, or compare its
  * sample cadence with the output.
  */
+/** Display size for coded dimensions + rotation metadata (90/270 swap). */
+internal fun displayVideoDimensions(
+    codedWidth: Int?,
+    codedHeight: Int?,
+    rotationDegrees: Int
+): Pair<Int?, Int?> {
+    val normalized = ((rotationDegrees % 360) + 360) % 360
+    // Only swap a complete pair; a lone dimension stays in its slot so
+    // missing metadata is never silently moved to the other axis.
+    return if ((normalized == 90 || normalized == 270) &&
+        codedWidth != null && codedHeight != null
+    ) codedHeight to codedWidth
+    else codedWidth to codedHeight
+}
+
 internal fun inspectEncodedVideo(
     context: Context,
     file: File,
@@ -285,10 +300,23 @@ internal fun inspectEncodedVideo(
             if (mime.startsWith("video/")) {
                 videoTrack = index
                 videoMimeType = mime
-                videoWidth = if (format.containsKey(MediaFormat.KEY_WIDTH))
+                val codedWidth = if (format.containsKey(MediaFormat.KEY_WIDTH))
                     runCatching { format.getInteger(MediaFormat.KEY_WIDTH) }.getOrNull() else null
-                videoHeight = if (format.containsKey(MediaFormat.KEY_HEIGHT))
+                val codedHeight = if (format.containsKey(MediaFormat.KEY_HEIGHT))
                     runCatching { format.getInteger(MediaFormat.KEY_HEIGHT) }.getOrNull() else null
+                // Report DISPLAY dimensions: a portrait export may be
+                // stored landscape with 90/270 rotation metadata. The
+                // CFR conversion (FFmpeg autorotate) bakes rotation into
+                // the pixels and clears the metadata, so comparing coded
+                // dimensions made every such conversion look like it
+                // "changed dimensions" and failed the whole export
+                // (Prince, 16 Dec 2026, 1080p/60FPS).
+                val rotation = if (format.containsKey(MediaFormat.KEY_ROTATION))
+                    runCatching { format.getInteger(MediaFormat.KEY_ROTATION) }.getOrNull() ?: 0
+                else 0
+                val display = displayVideoDimensions(codedWidth, codedHeight, rotation)
+                videoWidth = display.first
+                videoHeight = display.second
                 if (format.containsKey(MediaFormat.KEY_DURATION)) {
                     trackDurationMs = (format.getLong(MediaFormat.KEY_DURATION) / 1000L).takeIf { it > 0L }
                 }

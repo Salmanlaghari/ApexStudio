@@ -136,7 +136,7 @@ internal object WorkspaceFilterThumbnailGenerator {
             WorkspaceEffectPresets.VFX_LIGHT_LEAK -> 25
             WorkspaceEffectPresets.VFX_VIGNETTE -> 26
             WorkspaceEffectPresets.VFX_EDGE_GLOW -> 27
-            WorkspaceEffectPresets.DASH_MAGNIFIER -> 41
+            WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
             else -> error("Unsupported shader effect preview: $id")
         }
         val aspect = width.toFloat() / height.toFloat()

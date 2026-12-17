@@ -166,7 +166,8 @@ class WorkspaceEffectGlEffect(
                 id == WorkspaceEffectPresets.RETRO_35MM -> 38
                 id == WorkspaceEffectPresets.DREAMY_GLOW -> 39
                 id == WorkspaceEffectPresets.COOL_BLUE -> 40
-                id == WorkspaceEffectPresets.DASH_MAGNIFIER -> 41
+                id == WorkspaceEffectPresets.COLOUR_ADJUST -> 41
+                id == WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
                 else -> -1
             }
         }
@@ -585,6 +586,11 @@ class WorkspaceEffectGlEffect(
                     c += smoothstep(0.85, 1.0, l) * vec3(0.0, 0.02, 0.05);
                     effected = c;
                 } else if (uKind < 41.5) {
+                    // Colour adjust node: neutral stage, only the grade
+                    // params below (exposure/contrast/saturation/
+                    // temperature/bloom/grain) change the picture.
+                    effected = original.rgb;
+                } else if (uKind < 42.5) {
                     // Dash Magnifier: animated dashed lens, magnified sharp
                     // inside, blurred outside. Same branch in preview and
                     // export; uElapsed is seconds since the segment start

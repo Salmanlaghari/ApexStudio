@@ -157,7 +157,13 @@ object WorkspaceEffectPresets {
     const val DREAMY_GLOW = "studio_dreamy_glow"
     const val COOL_BLUE = "studio_cool_blue"
 
-    // Dash Magnifier: original animated dashed-lens magnifier (kind 41 in
+    // Node-graph "Colour adjust" node: a neutral stage whose picture is
+    // changed only by the WorkspaceEffect grade params (exposure /
+    // contrast / saturation / bloom / grain / temperature). Same shared
+    // preview/export shader, kind 41 = pass the input through, then grade.
+    const val COLOUR_ADJUST = "colour_adjust"
+
+    // Dash Magnifier: original animated dashed-lens magnifier (kind 42 in
     // the shared shader). A ranged stack row like every other workspace
     // effect, plus its own purple timeline segment; the four manual
     // controls live on WorkspaceEffect.dash* fields.
@@ -172,7 +178,7 @@ object WorkspaceEffectPresets {
         NEON_GLOW, CINEMATIC_FILM, SOFT_BOKEH, CYBERPUNK_GLOW, SMOKE_FOG,
         PORTRAIT_ENHANCE, BACKGROUND_BLUR, DRAMATIC_LIGHTING,
         CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE,
-        DASH_MAGNIFIER
+        COLOUR_ADJUST, DASH_MAGNIFIER
     ) + WorkspaceFilterPresetAdditions.ids
 
     val filterIds: Set<String> = setOf(
@@ -221,6 +227,7 @@ object WorkspaceEffectPresets {
         RETRO_35MM -> "Retro 35mm"
         DREAMY_GLOW -> "Dreamy Glow"
         COOL_BLUE -> "Cool Blue"
+        COLOUR_ADJUST -> "Colour adjust"
         DASH_MAGNIFIER -> "Dash Magnifier"
         else -> WorkspaceFilterPresetAdditions.find(id)?.preset?.label ?: "Unknown effect"
     }

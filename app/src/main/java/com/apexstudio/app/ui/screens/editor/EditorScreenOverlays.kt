@@ -1854,8 +1854,17 @@ internal fun isPreviewFrameReadyForSource(
     isImage: Boolean,
     hasPlayer: Boolean,
     isTransitionFrameRendered: Boolean = false,
+    playerReadyForSource: Boolean = false,
 ): Boolean = isTransitionFrameRendered || isImage ||
-    (hasPlayer && sourceId != null && renderedSourceId == sourceId && generation > generationAtBind)
+    (hasPlayer && sourceId != null && renderedSourceId == sourceId &&
+        (generation > generationAtBind || playerReadyForSource))
+// playerReadyForSource: a frame WAS rendered for this exact source and
+// the player is still bound to it in STATE_READY. The generation
+// baseline is captured in remember{} at bind time; when the
+// onRenderedFirstFrame callback beat that capture, generation could
+// never exceed the baseline, so "Loading preview..." latched forever
+// and the stall watchdog eventually showed "Video Load Error" over a
+// preview that was actually fine (Prince, 16 Dec 2026).
 
 internal const val PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS = 12_000L
 
@@ -1898,7 +1907,7 @@ internal fun shouldWatchForPreviewFrameStall(
 ): Boolean = clipType == ClipType.VIDEO && hasPlayer && isMainPlayer &&
     !firstFrameRendered && !isTransitionPreview && playerError == null
 
-internal enum class PreviewStallAction { NONE, FALLBACK_TO_RAW, SHOW_ERROR }
+internal enum class PreviewStallAction { NONE, FALLBACK_TO_RAW, REPREPARE, SHOW_ERROR }
 
 internal enum class PreviewErrorAction { RAW_FALLBACK, SHOW_PLAIN_ERROR }
 
@@ -1961,6 +1970,7 @@ internal class PreviewStallTracker(
     private var sourceId: String? = null
     private var waitStartedAtMs: Long = 0L
     private var fallbackUsed: Boolean = false
+    private var reprepareUsed: Boolean = false
 
     /** Starts (or keeps) waiting on [sourceId]; a new source resets the stage. */
     fun begin(sourceId: String, nowMs: Long) {
@@ -1968,6 +1978,7 @@ internal class PreviewStallTracker(
             this.sourceId = sourceId
             waitStartedAtMs = nowMs
             fallbackUsed = false
+            reprepareUsed = false
         }
     }
 
@@ -1978,13 +1989,25 @@ internal class PreviewStallTracker(
     fun evaluate(nowMs: Long, effectsActive: Boolean): PreviewStallAction {
         if (sourceId == null) return PreviewStallAction.NONE
         if (nowMs - waitStartedAtMs < timeoutMs) return PreviewStallAction.NONE
-        return if (effectsActive && !fallbackUsed) PreviewStallAction.FALLBACK_TO_RAW
-        else PreviewStallAction.SHOW_ERROR
+        return when {
+            effectsActive && !fallbackUsed -> PreviewStallAction.FALLBACK_TO_RAW
+            // One genuine re-prepare/seek retry before any error UI:
+            // the user must not be forced to tap Retry for a preview
+            // the app can restart itself (Prince, 16 Dec 2026).
+            !reprepareUsed -> PreviewStallAction.REPREPARE
+            else -> PreviewStallAction.SHOW_ERROR
+        }
     }
 
     /** Restarts the clock for the post-fallback wait on the same source. */
     fun onFallbackApplied(nowMs: Long) {
         fallbackUsed = true
+        waitStartedAtMs = nowMs
+    }
+
+    /** Restarts the clock for the post-reprepare wait on the same source. */
+    fun onReprepareApplied(nowMs: Long) {
+        reprepareUsed = true
         waitStartedAtMs = nowMs
     }
 }
@@ -2112,6 +2135,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // EditorScreen sets this only from the transition player's
         // onRenderedFirstFrame callback, never from STATE_READY.
         isTransitionFrameRendered = isTransitionPreview,
+        playerReadyForSource = previewPlayer?.currentMediaItem?.mediaId == mainPreviewClip?.id &&
+            previewPlayer?.playbackState == Player.STATE_READY,
     )
     val previewRawFallbackSourceId by vm.previewRawFallbackSourceId.collectAsStateWithLifecycle()
     val rawPreviewFallbackActive = previewRawFallbackSourceId != null &&
@@ -2208,6 +2233,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 generationAtBind = generationAtStart,
                 isImage = false,
                 hasPlayer = true,
+                playerReadyForSource = player.currentMediaItem?.mediaId == waitingForSourceId &&
+                    player.playbackState == Player.STATE_READY,
             )
             if (frameReadyNow) {
                 tracker.frameRendered(waitingForSourceId)
@@ -2239,6 +2266,22 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                         }
                     }
                     tracker.onFallbackApplied(android.os.SystemClock.uptimeMillis())
+                }
+                PreviewStallAction.REPREPARE -> {
+                    // Restart the preview ourselves instead of showing
+                    // "Video Load Error" and forcing a Retry tap.
+                    runCatching {
+                        val positionMs = player.currentPosition.coerceAtLeast(0L)
+                        if (player.playbackState == Player.STATE_IDLE &&
+                            player.mediaItemCount > 0
+                        ) {
+                            player.prepare()
+                        } else {
+                            player.seekTo(positionMs)
+                        }
+                        if (latestState.isPlaying) player.play()
+                    }
+                    tracker.onReprepareApplied(android.os.SystemClock.uptimeMillis())
                 }
                 PreviewStallAction.SHOW_ERROR -> {
                     vm.setPlayerError("The preview didn't start. Tap Retry.")

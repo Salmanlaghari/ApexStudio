@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Dash Magnifier: a real ranged stack effect (kind 41 in the shared
+ * Dash Magnifier: a real ranged stack effect (kind 42 in the shared
  * preview/export shader) with four manual controls and a purple timeline
  * segment. These tests pin the model, segment math and shader wiring;
  * pixel behaviour is covered by scripts/verify-workspace-shaders.py on
@@ -40,9 +40,9 @@ class DashMagnifierTest {
         assertEquals("dash_magnifier", id)
         assertEquals("Dash Magnifier", WorkspaceEffectPresets.label(id))
         assertTrue(id in WorkspaceEffectPresets.all)
-        assertEquals(41, WorkspaceEffectGlEffect.kindFor(id))
+        assertEquals(42, WorkspaceEffectGlEffect.kindFor(id))
         val shader = WorkspaceEffectGlEffect.fragmentShaderSource()
-        assertTrue(shader.contains("uKind < 41.5"))
+        assertTrue(shader.contains("uKind < 42.5"))
         assertTrue(shader.contains("dashMagnifierLook"))
         listOf(
             "uniform float uDashFactor", "uniform float uDashVertical",

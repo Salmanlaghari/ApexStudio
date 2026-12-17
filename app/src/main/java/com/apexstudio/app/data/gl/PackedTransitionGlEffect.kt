@@ -335,6 +335,13 @@ void main() {
     vec2 uv = vTexCoord;
     vec4 a = fromColor(uv);
     vec4 b = toColor(uv);
+    // Freeze-frame fallback: the compositor clears the packed texture to
+    // transparent black and drawn video is opaque, so alpha tells whether
+    // a half actually received a frame. If one clip's frame is not ready
+    // at the junction, show the other clip's real frame instead of
+    // blending toward black (Prince, 16 Dec 2026).
+    if (a.a < 0.5 && b.a >= 0.5) { fragColor = vec4(b.rgb, 1.0); return; }
+    if (b.a < 0.5 && a.a >= 0.5) { fragColor = vec4(a.rgb, 1.0); return; }
     if (uType == 0) {
         fragColor = mix(a, b, p);
     } else if (uType == 1 || uType == 7 || uType == 8 || uType == 9) {

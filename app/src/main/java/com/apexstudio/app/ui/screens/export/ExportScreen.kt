@@ -304,16 +304,21 @@ fun ExportScreen(
             confirmButton = {
                 TextButton(onClick = {
                     completionDialogUri = null
-                    shareError = runCatching { shareCompletedExport(context, completedUri) }
-                        .exceptionOrNull()?.let { it.message ?: "No sharing app is available. The export remains saved." }
+                    shareError = runCatching { playCompletedExport(context, completedUri) }
+                        .exceptionOrNull()?.let { it.message ?: "No video player is available on this phone." }
                 }) {
-                    Icon(Icons.Default.Share, contentDescription = null)
+                    Icon(Icons.Default.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Share export")
+                    Text("Play video")
                 }
             },
             dismissButton = {
                 Row {
+                    TextButton(onClick = {
+                        completionDialogUri = null
+                        shareError = runCatching { shareCompletedExport(context, completedUri) }
+                            .exceptionOrNull()?.let { it.message ?: "No sharing app is available. The export remains saved." }
+                    }) { Text("Share") }
                     TextButton(onClick = { showPremiumInfo = true }) { Text("Premium info") }
                     TextButton(onClick = { completionDialogUri = null }) { Text("Done") }
                 }
@@ -634,6 +639,111 @@ fun ExportScreen(
                 completed = export.outputUri != null && export.progress >= 1f,
                 stage = export.stage
             )
+            // Completed export: play it and share it right here. This
+            // card stays after the completion dialog is dismissed and
+            // when returning to this screen — previously only a
+            // one-shot dialog offered Share and there was no Play at
+            // all (Prince, 16 Dec 2026: "Ready hey likan play card
+            // Nahin show hua? Sharing platform card show nahjn hua?").
+            if (!export.isExporting && export.error == null && export.outputUri != null &&
+                !export.outputUri!!.toString().endsWith(".m4a", ignoreCase = true)
+            ) {
+                val completedUri = export.outputUri!!
+                val shareTargets by produceState(
+                    initialValue = emptyList<ExportShareTarget>(), context, completedUri
+                ) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        completedExportShareTargets(context, completedUri)
+                    }
+                }
+                GlassCard(modifier = Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "Your video is ready",
+                            color = ApexPalette.TextPrimary,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        export.warning?.let { warning ->
+                            Text(warning, color = ApexPalette.TextSecondary, fontSize = 11.sp)
+                        }
+                        Text(
+                            when (val measured = measuredOutputSize) {
+                                is ActualOutputSize.Measured -> "Saved on this phone · ${formatByteCount(measured.bytes)}"
+                                else -> "Saved on this phone"
+                            },
+                            color = ApexPalette.TextSecondary,
+                            fontSize = 11.sp
+                        )
+                        androidx.compose.material3.Button(
+                            onClick = {
+                                shareError = runCatching {
+                                    playCompletedExport(context, completedUri)
+                                }.exceptionOrNull()?.let {
+                                    it.message ?: "No video player is available on this phone."
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                                .testTag("export-play-completed")
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Play exported video", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            "Share to",
+                            color = ApexPalette.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            // Only platforms really installed on this
+                            // phone that can receive the video.
+                            shareTargets.forEach { target ->
+                                OutlinedButton(
+                                    onClick = {
+                                        shareError = runCatching {
+                                            shareCompletedExportTo(
+                                                context, completedUri, target.packageName
+                                            )
+                                        }.exceptionOrNull()?.let {
+                                            it.message ?: "Could not open ${target.label}."
+                                        }
+                                    },
+                                    modifier = Modifier.heightIn(min = 40.dp)
+                                ) {
+                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(5.dp))
+                                    Text(target.label, fontSize = 12.sp, maxLines = 1)
+                                }
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    shareError = runCatching {
+                                        shareCompletedExport(context, completedUri)
+                                    }.exceptionOrNull()?.let {
+                                        it.message ?: "No sharing app is available. The export remains saved."
+                                    }
+                                },
+                                modifier = Modifier.heightIn(min = 40.dp)
+                            ) {
+                                Icon(Icons.Default.MoreHoriz, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("More apps", fontSize = 12.sp, maxLines = 1)
+                            }
+                        }
+                        shareError?.let {
+                            Text(it, color = ApexPalette.Danger, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
             SectionLabel("EXPORT SETTINGS")
             ExportPrimarySettingsRows(
                 resolution = selectedResolution,

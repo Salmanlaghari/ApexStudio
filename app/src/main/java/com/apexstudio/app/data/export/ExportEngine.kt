@@ -505,7 +505,9 @@ class ExportEngine(private val context: Context) {
                     // Any failure degrades to no beauty node for that clip.
                     for (beautyClip in clips) {
                         if (beautyClip.gpuFilterConfig.beauty.isDefault &&
-                            config.arFilterId != "ar_sunglasses") continue
+                            config.arFilterId != "ar_sunglasses" &&
+                            !com.apexstudio.app.data.ar.AiArEffectsRegistry
+                                .isPackEffectId(config.arFilterId)) continue
                         if (com.apexstudio.app.data.ar.BeautyFaceCache
                                 .isPrepared(beautyClip.id, beautyClip.uri)
                         ) continue
@@ -1515,7 +1517,9 @@ class ExportEngine(private val context: Context) {
                 // export.
                 val beautyClipId = config.beautySourceClipId
                 if ((!config.beauty.isDefault ||
-                        config.arFilterId == "ar_sunglasses") && beautyClipId != null &&
+                        config.arFilterId == "ar_sunglasses" ||
+                        com.apexstudio.app.data.ar.AiArEffectsRegistry
+                            .isPackEffectId(config.arFilterId)) && beautyClipId != null &&
                     !com.apexstudio.app.data.ar.BeautyFaceCache.isPrepared(beautyClipId, inputUri)
                 ) {
                     val beautySpanMs = (config.trimEndMs - config.trimStartMs)
@@ -1816,13 +1820,17 @@ class ExportEngine(private val context: Context) {
 
                 // 3.5 AR Face filter: bake the graded look of the active AR
                 // Face card so the export matches the AR Face preview.
+                val aiArPackSpec = com.apexstudio.app.data.ar.AiArEffectsRegistry
+                    .byId(context, config.arFilterId)
                 if (config.arFilterId != null && config.arFilterIntensity > 0f &&
-                    ArFaceGlEffect.isKnownFilter(config.arFilterId)
+                    (ArFaceGlEffect.isKnownFilter(config.arFilterId) ||
+                        aiArPackSpec != null)
                 ) {
                     videoEffects.add(
                         ArFaceGlEffect(
                             config.arFilterId,
                             config.arFilterIntensity,
+                            packSpec = aiArPackSpec,
                             // Sunglasses anchor: same detected geometry
                             // the preview overlay draws from.
                             face = config.beautySourceClipId?.let {

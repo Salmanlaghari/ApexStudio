@@ -41,11 +41,16 @@ class ArFaceGlEffect(
     /** Detected face geometry (GL UV space) for landmark-pinned
      *  presets such as Sunglasses; null = centred default anchor,
      *  exactly what the preview overlay falls back to. */
-    private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null
+    private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null,
+    /** AI/AR 644 pack spec; when set, the generic pack shader renders
+     *  this effect's mode/variant/accent (same params as preview). */
+    private val packSpec: ArEffectSpec? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return ArFaceShaderProgram(arFilterId, intensity.coerceIn(0f, 1f), useHdr, face)
+        return ArFaceShaderProgram(
+            arFilterId, intensity.coerceIn(0f, 1f), useHdr, face, packSpec
+        )
     }
 
     @UnstableApi
@@ -53,7 +58,8 @@ class ArFaceGlEffect(
         private val arFilterId: String,
         private val intensity: Float,
         useHdr: Boolean,
-        private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null
+        private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null,
+        private val packSpec: ArEffectSpec? = null
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
 
         private val glProgram: GlProgram
@@ -62,7 +68,7 @@ class ArFaceGlEffect(
 
         init {
             glProgram = try {
-                GlProgram(VERTEX_SHADER, fragmentFor(arFilterId))
+                GlProgram(VERTEX_SHADER, fragmentFor(arFilterId, packSpec))
             } catch (e: Exception) {
                 throw androidx.media3.common.VideoFrameProcessingException(
                     "Failed to compile AR face shader for $arFilterId", e
@@ -112,6 +118,33 @@ class ArFaceGlEffect(
                         "uAspect",
                         inputWidth.coerceAtLeast(1).toFloat() /
                             inputHeight.coerceAtLeast(1).toFloat()
+                    )
+                    // AI/AR 644 pack params + face bounds (GL UV space).
+                    val params = packSpec?.let { AiArRenderMapper.paramsFor(it) }
+                    glProgram.setFloatUniform("uMode", params?.mode?.shaderValue ?: -1f)
+                    glProgram.setFloatUniform("uVariant", params?.variant?.toFloat() ?: 0f)
+                    glProgram.setFloatUniform("uGlow", params?.glow ?: 0.6f)
+                    glProgram.setFloatUniform(
+                        "uBlend",
+                        when (packSpec?.blend) {
+                            ArBlend.ADD -> 1f
+                            ArBlend.SCREEN -> 2f
+                            ArBlend.MULTIPLY -> 3f
+                            else -> 0f
+                        }
+                    )
+                    glProgram.setFloatsUniform(
+                        "uAccent",
+                        floatArrayOf(
+                            params?.accentR ?: 1f,
+                            params?.accentG ?: 0.8f,
+                            params?.accentB ?: 0.3f
+                        )
+                    )
+                    glProgram.setFloatsUniform(
+                        "uFace",
+                        face?.takeIf { it.present }?.bounds
+                            ?: floatArrayOf(0.2f, 0.15f, 0.8f, 0.85f)
                     )
                 }
                 glProgram.setFloatsUniform(
@@ -167,7 +200,12 @@ class ArFaceGlEffect(
             }
         """.trimIndent()
 
-        private fun fragmentFor(arFilterId: String): String = when (arFilterId) {
+        private fun fragmentFor(
+            arFilterId: String,
+            packSpec: ArEffectSpec? = null
+        ): String = if (packSpec != null) {
+            aiArPackShader()
+        } else when (arFilterId) {
             "ar_beauty_smooth" -> beautySmoothShader()
             "ar_skin_retouch" -> skinRetouchShader()
             "ar_face_slimming" -> faceSlimmingShader()
@@ -196,6 +234,12 @@ class ArFaceGlEffect(
             uniform vec2 uLeftEye;
             uniform vec2 uRightEye;
             uniform float uAspect;
+            uniform float uMode;
+            uniform float uVariant;
+            uniform float uGlow;
+            uniform float uBlend;
+            uniform vec3 uAccent;
+            uniform vec4 uFace;
         """.trimIndent()
 
         private fun identityShader(): String = """
@@ -275,7 +319,7 @@ class ArFaceGlEffect(
             void main() {
                 vec4 orig = texture2D(uTexSampler, vTextureCoord);
                 float bandY = fract(uTime * 0.35);
-                float band = smoothstep(0.06, 0.0, abs(vTextureCoord.y - bandY));
+                float band = 1.0 - smoothstep(0.0, 0.06, abs(vTextureCoord.y - bandY));
                 vec3 res = orig.rgb + vec3(0.0, 0.9, 1.0) * band * 0.5 * uIntensity;
                 float scan = 0.94 + 0.06 * sin(vTextureCoord.y / uTexel.y * 1.4);
                 gl_FragColor = vec4(res * mix(1.0, scan, uIntensity), orig.a);
@@ -314,7 +358,7 @@ class ArFaceGlEffect(
             $HEADER
             void main() {
                 vec4 orig = texture2D(uTexSampler, vTextureCoord);
-                float topGlow = smoothstep(0.16, 0.0, vTextureCoord.y);
+                float topGlow = 1.0 - smoothstep(0.0, 0.16, vTextureCoord.y);
                 float botGlow = smoothstep(0.84, 1.0, vTextureCoord.y);
                 vec3 gold = vec3(1.0, 0.72, 0.25);
                 vec3 res = orig.rgb + gold * (topGlow * 0.35 + botGlow * 0.30) * uIntensity;
@@ -331,7 +375,7 @@ class ArFaceGlEffect(
                 float flick = 0.85 + 0.15 * sin(uTime * 9.0 + vTextureCoord.x * 20.0);
                 float d1 = distance(vTextureCoord, vec2(0.08, 0.95));
                 float d2 = distance(vTextureCoord, vec2(0.92, 0.95));
-                float glow = (smoothstep(0.45, 0.0, d1) + smoothstep(0.45, 0.0, d2)) * flick;
+                float glow = ((1.0 - smoothstep(0.0, 0.45, d1)) + (1.0 - smoothstep(0.0, 0.45, d2))) * flick;
                 vec3 res = orig.rgb + vec3(1.0, 0.55, 0.15) * glow * 0.55 * uIntensity;
                 gl_FragColor = vec4(res, orig.a);
             }
@@ -343,7 +387,7 @@ class ArFaceGlEffect(
             void main() {
                 vec4 orig = texture2D(uTexSampler, vTextureCoord);
                 float d = distance(vTextureCoord, vec2(0.5, 0.38));
-                float aura = smoothstep(0.42, 0.05, d);
+                float aura = 1.0 - smoothstep(0.05, 0.42, d);
                 vec3 res = orig.rgb + vec3(1.0, 0.75, 0.3) * aura * 0.35 * uIntensity;
                 gl_FragColor = vec4(mix(orig.rgb, res, uIntensity), orig.a);
             }
@@ -379,6 +423,332 @@ class ArFaceGlEffect(
             }
         """.trimIndent()
 
+        /**
+         * Generic AI/AR 644 pack shader: one parametrized renderer for
+         * all 644 effects. Mode/variant/accent/glow come from
+         * [AiArRenderMapper] (same params the preview overlay draws),
+         * face geometry from the same detected anchor as preview.
+         * Drafted with the free agent chain, then corrected by hand:
+         * GLSL ES 1.00 array constructors removed, reversed smoothstep
+         * edges fixed, eye magnification direction and lens sizing
+         * fixed, chrome variant aligned with the mapper.
+         */
+        private fun aiArPackShader(): String = """
+            $HEADER
+            float arHash1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+            vec2 arRotate(vec2 p, float a) {
+                float s = sin(a); float c = cos(a);
+                return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+            }
+            float arBox(vec2 p, vec2 halfSize, float radius) {
+                vec2 q = abs(p) - halfSize + radius;
+                return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+            }
+            vec4 arSample(vec2 uv) {
+                return texture2D(uTexSampler, clamp(uv, 0.0, 1.0));
+            }
+            float arLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
+            // Falloff 1 at x<=0 to 0 at x>=edge (spec-safe smoothstep).
+            float arFall(float edge, float x) {
+                return 1.0 - smoothstep(0.0, edge, x);
+            }
+            void main() {
+                vec2 uv = vTextureCoord;
+                vec4 base = arSample(uv);
+                float inten = uIntensity;
+                vec3 accent = uAccent;
+                float variant = uVariant;
+                vec2 faceCenter = (uFace.xy + uFace.zw) * 0.5;
+                vec2 faceSize = max(uFace.zw - uFace.xy, vec2(0.05));
+                // Aspect-corrected space for round shapes.
+                vec2 auv = vec2(uv.x * uAspect, uv.y);
+                vec2 ale = vec2(uLeftEye.x * uAspect, uLeftEye.y);
+                vec2 are = vec2(uRightEye.x * uAspect, uRightEye.y);
+                float eyeDist = max(distance(ale, are), 0.05);
+                vec3 col = base.rgb;
+                int mode = int(uMode + 0.5);
+
+                if (mode == 0) {
+                    // Glasses pinned to the eye line; variant = frame style.
+                    vec2 halfLens = vec2(eyeDist * 0.46, eyeDist * 0.32);
+                    float sdf;
+                    if (variant < 0.5) {
+                        sdf = min(arBox(auv - ale, halfLens, halfLens.y * 0.7),
+                                  arBox(auv - are, halfLens, halfLens.y * 0.7));
+                    } else if (variant < 1.5) {
+                        sdf = min(length(auv - ale) - eyeDist * 0.34,
+                                  length(auv - are) - eyeDist * 0.34);
+                    } else if (variant < 2.5) {
+                        sdf = min(arBox(auv - ale, halfLens, halfLens.y * 0.15),
+                                  arBox(auv - are, halfLens, halfLens.y * 0.15));
+                    } else if (variant < 3.5) {
+                        vec2 c = (ale + are) * 0.5;
+                        sdf = arBox(auv - c, vec2(eyeDist * 0.95, eyeDist * 0.30),
+                                    eyeDist * 0.22);
+                    } else if (variant < 4.5) {
+                        vec2 c = (ale + are) * 0.5;
+                        sdf = arBox(auv - c, vec2(eyeDist * 0.90, eyeDist * 0.42),
+                                    eyeDist * 0.30);
+                    } else if (variant < 5.5) {
+                        sdf = min(abs(length(auv - ale) - eyeDist * 0.36),
+                                  abs(length(auv - are) - eyeDist * 0.36)) - 0.006;
+                    } else if (variant < 6.5) {
+                        sdf = min(
+                            arBox(arRotate(auv - ale, -0.28),
+                                  vec2(halfLens.x, halfLens.y * 0.8), halfLens.y * 0.4),
+                            arBox(arRotate(auv - are, 0.28),
+                                  vec2(halfLens.x, halfLens.y * 0.8), halfLens.y * 0.4));
+                    } else {
+                        sdf = min(
+                            min(length(auv - ale - vec2(-eyeDist * 0.14, eyeDist * 0.10)),
+                                length(auv - ale - vec2(eyeDist * 0.14, -eyeDist * 0.10))),
+                            min(length(auv - are - vec2(-eyeDist * 0.14, eyeDist * 0.10)),
+                                length(auv - are - vec2(eyeDist * 0.14, -eyeDist * 0.10))))
+                            - eyeDist * 0.30;
+                    }
+                    if (variant > 3.5 && variant < 4.5) {
+                        // shield already covers the bridge
+                    } else if (variant < 2.5 || variant > 5.5) {
+                        vec2 bridgeC = (ale + are) * 0.5 + vec2(0.0, halfLens.y * 0.35);
+                        sdf = min(sdf, arBox(auv - bridgeC,
+                            vec2(eyeDist * 0.30, eyeDist * 0.045), eyeDist * 0.04));
+                    }
+                    float mask = (1.0 - smoothstep(-0.004, 0.004, sdf));
+                    vec3 glass = mix(vec3(0.04, 0.05, 0.08), accent, 0.35);
+                    if (variant > 4.5 && variant < 5.5) glass = accent;
+                    col = mix(col, glass, mask * 0.88 * inten);
+                    float shine = mask * arFall(0.05,
+                        abs((auv.x - ale.x) * 0.7 + (auv.y - ale.y) - eyeDist * 0.05));
+                    col += vec3(1.0) * shine * 0.30 * inten;
+                    col = mix(col, col * (0.92 + accent * 0.16), 0.35 * inten);
+                } else if (mode == 1) {
+                    // Natural / Beauty & Glow: soft blur, accent grade, bloom.
+                    vec2 o = uTexel * 3.0;
+                    vec3 blur = (arSample(uv + vec2(o.x, 0.0)).rgb
+                               + arSample(uv - vec2(o.x, 0.0)).rgb
+                               + arSample(uv + vec2(0.0, o.y)).rgb
+                               + arSample(uv - vec2(0.0, o.y)).rgb) * 0.25;
+                    vec3 soft = mix(base.rgb, blur, 0.55);
+                    float lum = arLuma(soft);
+                    vec3 graded = mix(soft, soft * (0.85 + accent * 0.35), 0.45);
+                    graded += accent * uGlow * 0.18 * smoothstep(0.55, 1.0, lum);
+                    graded = mix(vec3(lum), graded, 1.08);
+                    float d = distance(uv, faceCenter);
+                    graded *= 1.0 - smoothstep(0.45, 0.95, d) * 0.18;
+                    col = mix(base.rgb, graded, inten);
+                } else if (mode == 2) {
+                    // Big Eyes: magnify around each detected eye + iris ring.
+                    vec2 warped = uv;
+                    float rad = eyeDist * (0.42 + variant * 0.045);
+                    for (int i = 0; i < 2; i++) {
+                        vec2 ec = (i == 0) ? uLeftEye : uRightEye;
+                        vec2 aec = (i == 0) ? ale : are;
+                        float d = distance(auv, aec);
+                        float fall = (1.0 - smoothstep(rad * 0.25, rad, d));
+                        warped = mix(warped, ec + (uv - ec) * (0.72 - variant * 0.03), fall * inten);
+                    }
+                    col = arSample(warped).rgb;
+                    float ring = 0.0;
+                    for (int i = 0; i < 2; i++) {
+                        vec2 aec = (i == 0) ? ale : are;
+                        ring += arFall(0.012,
+                            abs(distance(auv, aec) - eyeDist * 0.20));
+                    }
+                    col += accent * ring * 0.55 * inten;
+                    float sp = sin(uTime * 5.0 + uv.x * 90.0)
+                             * sin(uTime * 4.0 + uv.y * 90.0);
+                    col += vec3(1.0) * smoothstep(0.92, 1.0, sp) * 0.35 * inten;
+                } else if (mode == 3) {
+                    // Face & Eyes: iris ring, liner arc, under-eye glow.
+                    for (int i = 0; i < 2; i++) {
+                        vec2 aec = (i == 0) ? ale : are;
+                        float ring = arFall(0.010,
+                            abs(distance(auv, aec) - eyeDist * (0.14 + variant * 0.012)));
+                        col += accent * ring * 0.65 * inten;
+                        vec2 rel = auv - aec;
+                        float liner = arFall(0.012,
+                            abs(length(rel) - eyeDist * 0.24))
+                            * smoothstep(0.0, eyeDist * 0.08, rel.y);
+                        col = mix(col, accent * 0.35, liner * 0.8 * inten);
+                        vec2 ug = aec + vec2(0.0, -eyeDist * 0.30);
+                        float d = length((auv - ug) / vec2(eyeDist * 0.34, eyeDist * 0.16));
+                        col += accent * arFall(1.0, d) * 0.30 * uGlow * inten;
+                    }
+                } else if (mode == 4) {
+                    // Festival: garland, diya corner glows, frame glow.
+                    for (int i = 0; i < 14; i++) {
+                        float x = (float(i) + 0.5) / 14.0;
+                        float dotScale = 0.75 + variant * 0.09;
+                        float y = 0.955 + sin(uTime * 2.0 + float(i) * 0.9) * 0.006;
+                        float d = distance(auv, vec2(x * uAspect, y));
+                        float m = (1.0 - smoothstep(0.012 * dotScale, 0.028 * dotScale, d));
+                        vec3 c = (mod(float(i), 2.0) < 1.0)
+                            ? accent : vec3(1.0, 0.78, 0.25);
+                        col += c * m * 0.85 * inten;
+                    }
+                    for (int i = 0; i < 2; i++) {
+                        vec2 c = (i == 0) ? vec2(0.09, 0.07) : vec2(0.91, 0.07);
+                        float flick = 0.85 + 0.15 * sin(uTime * 9.0 + float(i) * 3.1);
+                        float d = distance(uv, c);
+                        col += vec3(1.0, 0.55, 0.15)
+                            * arFall(0.42, d) * 0.55 * flick * inten;
+                    }
+                    float edge = min(min(uv.x, uv.y), min(1.0 - uv.x, 1.0 - uv.y));
+                    col += accent * arFall(0.06, edge) * 0.45 * inten;
+                    col = mix(col, col * (0.90 + accent * 0.25), 0.40 * inten);
+                } else if (mode == 5) {
+                    // Masks & Morph: posterize, mesh grid on the face,
+                    // chrome variant desaturates with contrast.
+                    vec3 c = floor(base.rgb * 6.0) / 6.0;
+                    float lum = arLuma(c);
+                    if (variant > 0.5 && variant < 1.5) {
+                        c = mix(vec3(lum), c, 0.15);
+                        c = (c - 0.5) * 1.45 + 0.5;
+                    } else {
+                        c = mix(vec3(lum), c, 1.35);
+                        c = mix(c, c * (0.80 + accent * 0.45), 0.55);
+                    }
+                    vec2 nuv = (uv - faceCenter) / (faceSize * 0.5);
+                    float inFace = (1.0 - smoothstep(0.85, 1.05, length(nuv)));
+                    vec2 g = abs(fract(nuv * 4.0) - 0.5);
+                    float grid = smoothstep(0.46, 0.5, max(g.x, g.y));
+                    c = mix(c, accent, grid * inFace * 0.45);
+                    col = mix(base.rgb, c, inten);
+                } else if (mode == 6) {
+                    // Hair & Makeup: blush, lip tint, hair tint band.
+                    for (int i = 0; i < 2; i++) {
+                        float side = (i == 0) ? -1.0 : 1.0;
+                        vec2 cheek = faceCenter
+                            + vec2(side * faceSize.x * 0.28, -faceSize.y * 0.08);
+                        float d = length((uv - cheek)
+                            / vec2(faceSize.x * 0.22, faceSize.y * 0.14));
+                        col = mix(col, accent, arFall(1.0, d) * (variant > 0.5 && variant < 1.5 ? 0.55 : 0.34) * inten);
+                    }
+                    vec2 lipC = faceCenter + vec2(0.0, -faceSize.y * 0.32);
+                    float lipD = length((uv - lipC)
+                        / vec2(faceSize.x * 0.17, faceSize.y * 0.055));
+                    col = mix(col, accent * vec3(1.0, 0.45, 0.5),
+                        (1.0 - smoothstep(0.2, 1.0, lipD)) * (variant < 0.5 ? 0.80 : 0.55) * inten);
+                    float hair = smoothstep(uFace.w - 0.02, uFace.w + 0.10, uv.y)
+                        * (1.0 - smoothstep(uFace.w + 0.12, uFace.w + 0.34, uv.y));
+                    col = mix(col, accent, hair * (variant > 1.5 && variant < 2.5 ? 0.48 : 0.28) * inten);
+                    float sideShade = smoothstep(faceSize.x * 0.30, faceSize.x * 0.52,
+                        abs(uv.x - faceCenter.x));
+                    col *= 1.0 - sideShade * 0.14 * inten;
+                } else if (mode == 7) {
+                    // 3D & Depth: chromatic offset, floating ring, bokeh.
+                    vec2 off = (uv - faceCenter) * (0.018 + variant * 0.006) * inten;
+                    col.r = arSample(uv + off).r;
+                    col.g = base.g;
+                    col.b = arSample(uv - off).b;
+                    float ringR = faceSize.x * uAspect * (0.50 + variant * 0.045)
+                        * (1.0 + 0.06 * sin(uTime * 2.0));
+                    float ring = arFall(0.012,
+                        abs(distance(auv, vec2(faceCenter.x * uAspect, faceCenter.y))
+                            - ringR));
+                    col += accent * ring * 0.65 * inten;
+                    for (int i = 0; i < 12; i++) {
+                        vec2 p = vec2(arHash1(float(i) * 12.34),
+                                      arHash1(float(i) * 56.78));
+                        float sz = 0.02 + 0.035 * arHash1(float(i) * 99.99);
+                        float d = distance(uv, p) / sz;
+                        col += accent * arFall(1.0, d) * 0.22 * inten;
+                    }
+                } else if (mode == 8) {
+                    // Distortion Fun: variant picks the warp.
+                    vec2 v = uv - faceCenter;
+                    float d = length(v);
+                    vec2 nv = v;
+                    int vi = int(variant + 0.5);
+                    if (vi == 0) {
+                        nv = v * (1.0 - 0.45 * inten * arFall(0.55, d));
+                    } else if (vi == 1) {
+                        nv = v * (1.0 + 0.55 * inten * arFall(0.55, d));
+                    } else if (vi == 2) {
+                        nv = arRotate(v, inten * 1.6 * arFall(0.6, d)
+                            + 0.15 * sin(uTime * 2.0));
+                    } else if (vi == 3) {
+                        nv.x += sin(v.y * 42.0 + uTime * 5.0) * 0.012 * inten;
+                    } else if (vi == 4) {
+                        nv.y += sin(v.x * 30.0 + uTime * 3.0) * 0.018 * inten;
+                    } else if (vi == 5) {
+                        nv.x = mix(v.x, -v.x, inten);
+                    } else if (vi == 6) {
+                        float slice = 0.785398;
+                        float aa = mod(atan(v.y, v.x) + 3.14159, slice * 2.0) - slice;
+                        nv = mix(v, vec2(cos(aa), sin(aa)) * d, inten);
+                    } else {
+                        float f = 1.0 - 0.38 * inten * arFall(0.75, d);
+                        nv = v * f;
+                    }
+                    col = arSample(faceCenter + nv).rgb;
+                    col = mix(col, col * (0.90 + accent * 0.22), 0.30 * inten);
+                } else if (mode == 9) {
+                    // AR Overlay: falling particles, variant = shape.
+                    for (int i = 0; i < 22; i++) {
+                        float seed = arHash1(float(i) * 1.23);
+                        float speed = 0.05 + 0.10 * arHash1(float(i) * 7.89);
+                        float y = 1.0 - fract(seed + uTime * speed);
+                        float x = arHash1(float(i) * 4.56)
+                            + 0.015 * sin(uTime * 2.0 + float(i));
+                        vec2 p = vec2(x * uAspect, y);
+                        float sz = 0.014 + 0.016 * arHash1(float(i) * 3.21);
+                        vec2 rel = auv - p;
+                        float m = 0.0;
+                        if (variant < 0.5) {
+                            m = (1.0 - smoothstep(sz * 0.4, sz, length(rel)));
+                        } else if (variant < 1.5) {
+                            m = arFall(0.008, abs(length(rel) - sz));
+                        } else if (variant < 2.5) {
+                            float ang = atan(rel.y, rel.x);
+                            float starR = sz * (0.55 + 0.45 * cos(ang * 5.0));
+                            m = (1.0 - smoothstep(starR * 0.5, starR, length(rel)));
+                        } else if (variant < 3.5) {
+                            m = (1.0 - smoothstep(sz * 0.5, sz,
+                                max(abs(rel.x), abs(rel.y) * 1.8)));
+                        } else if (variant < 4.5) {
+                            m = (1.0 - smoothstep(0.0, sz * 0.8, length(rel)));
+                        } else {
+                            m = (1.0 - smoothstep(sz * 0.3, sz,
+                                abs(rel.x) + abs(rel.y)));
+                        }
+                        vec3 pc = (mod(float(i), 3.0) < 1.0)
+                            ? vec3(1.0) : accent;
+                        col += pc * m * 0.85 * inten;
+                    }
+                } else if (mode == 10) {
+                    // Motion Control: pulsing ring + burst. No per-frame
+                    // face tracking exists in the editor yet, so the
+                    // trigger pattern is time-based per motion variant.
+                    float pulse = 0.5 + 0.5 * sin(uTime * (2.0 + variant * 0.7));
+                    float ringR = faceSize.x * uAspect * (0.58 + 0.14 * pulse);
+                    float ring = arFall(0.014,
+                        abs(distance(auv, vec2(faceCenter.x * uAspect, faceCenter.y))
+                            - ringR));
+                    col += accent * ring * (0.35 + 0.55 * pulse) * inten;
+                    float burst = fract(uTime * 0.45 + variant * 0.13);
+                    for (int i = 0; i < 16; i++) {
+                        float ang = float(i) * 0.3927 + variant;
+                        vec2 p = faceCenter + vec2(cos(ang) / uAspect, sin(ang))
+                            * faceSize.x * (0.35 + burst * 0.75);
+                        float d = distance(auv, vec2(p.x * uAspect, p.y));
+                        col += accent * arFall(0.030, d)
+                            * (1.0 - burst) * inten;
+                    }
+                    col += accent * smoothstep(0.85, 1.0, pulse) * 0.16 * inten;
+                }
+                // Spec blend: 0 normal, 1 add, 2 screen, 3 multiply.
+                if (uBlend > 0.5 && uBlend < 1.5) {
+                    col = base.rgb + col * inten * 0.6;
+                } else if (uBlend > 1.5 && uBlend < 2.5) {
+                    col = 1.0 - (1.0 - base.rgb) * (1.0 - col * inten);
+                } else if (uBlend > 2.5) {
+                    col = mix(base.rgb, base.rgb * col * 1.6, inten);
+                }
+                gl_FragColor = vec4(clamp(col, 0.0, 1.0), base.a);
+            }
+        """.trimIndent()
+
         // Sunglasses: dark rounded lenses + bridge pinned to the eye
         // line (same geometry the preview overlay draws). Aspect-
         // corrected SDF so lenses stay round on any frame shape.
@@ -397,21 +767,21 @@ class ArFaceGlEffect(
                 vec2 halfLens = vec2(eyeDist * 0.46, eyeDist * 0.31);
                 float dLeft = roundedBox(uv - le, halfLens, halfLens.y * 0.75);
                 float dRight = roundedBox(uv - re, halfLens, halfLens.y * 0.75);
-                float lens = smoothstep(0.004, -0.004, min(dLeft, dRight));
+                float lens = 1.0 - smoothstep(-0.004, 0.004, min(dLeft, dRight));
                 // Bridge between the lenses.
                 vec2 bridgeC = (le + re) * 0.5 + vec2(0.0, halfLens.y * 0.36);
                 float dBridge = roundedBox(
                     uv - bridgeC, vec2(eyeDist * 0.30, eyeDist * 0.045), eyeDist * 0.04);
-                float bridge = smoothstep(0.004, -0.004, dBridge);
+                float bridge = 1.0 - smoothstep(-0.004, 0.004, dBridge);
                 float shade = max(lens, bridge) * uIntensity;
                 vec3 glass = mix(vec3(0.10, 0.13, 0.18), vec3(0.01, 0.02, 0.04),
                     clamp((vTextureCoord.y - (uLeftEye.y - halfLens.y)) /
                         max(halfLens.y * 2.0, 0.001), 0.0, 1.0));
                 // Diagonal shine streak inside each lens.
-                float shine = lens * smoothstep(0.05, 0.0,
-                    abs((uv.x - le.x) * 0.7 + (uv.y - le.y) - eyeDist * 0.05)) * 0.35
-                    + lens * smoothstep(0.05, 0.0,
-                    abs((uv.x - re.x) * 0.7 + (uv.y - re.y) - eyeDist * 0.05)) * 0.35;
+                float shine = lens * (1.0 - smoothstep(0.0, 0.05,
+                    abs((uv.x - le.x) * 0.7 + (uv.y - le.y) - eyeDist * 0.05))) * 0.35
+                    + lens * (1.0 - smoothstep(0.0, 0.05,
+                    abs((uv.x - re.x) * 0.7 + (uv.y - re.y) - eyeDist * 0.05))) * 0.35;
                 vec3 res = mix(orig.rgb, glass, shade * 0.94);
                 res += vec3(1.0) * shine * uIntensity;
                 // Slight cool grade so the look reads as one filter.

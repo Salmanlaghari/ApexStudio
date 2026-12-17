@@ -1,4 +1,5 @@
 package com.apexstudio.app.ui.screens.packs
+import com.apexstudio.app.ui.components.CircleDownloadProgress
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -242,22 +243,20 @@ private fun PackRow(
             val state = item.state
             if (state is PackManager.PackState.Downloading) {
                 Spacer(Modifier.height(8.dp))
-                if (state.fraction >= 0) {
-                    LinearProgressIndicator(
-                        progress = { state.fraction },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = ApexPalette.NeonCyan,
-                        trackColor = Color(0xFF1E293B)
+                // Circle progress — same easy logic as every pack (17 Dec 2026).
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircleDownloadProgress(
+                        percent = if (state.fraction >= 0) (state.fraction * 100).toInt() else null,
+                        size = 42.dp
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.width(10.dp))
                     Text(
-                        "${PackManifestRepo.formatSize(state.doneBytes)} / ${PackManifestRepo.formatSize(state.totalBytes)}",
+                        if (state.fraction >= 0)
+                            "${PackManifestRepo.formatSize(state.doneBytes)} / ${PackManifestRepo.formatSize(state.totalBytes)}"
+                        else "Downloading…",
                         color = ApexPalette.TextSecondary,
                         style = MaterialTheme.typography.bodySmall
                     )
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ApexPalette.NeonCyan)
-                    Text("Downloading…", color = ApexPalette.TextSecondary, style = MaterialTheme.typography.bodySmall)
                 }
             }
             if (state is PackManager.PackState.Failed) {

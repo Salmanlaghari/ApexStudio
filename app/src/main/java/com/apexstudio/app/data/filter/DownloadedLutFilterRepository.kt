@@ -37,7 +37,17 @@ object DownloadedLutFilterRepository {
             else fetched.copy(packs = fetched.packs + com.apexstudio.app.data.packs.OfficialMegaPack.remotePack())
         val installedIds = PackManager.installedPackIds(context)
         val presets = manifest.packs
-            .filter { SAFE_ID.matches(it.id) && it.category == "filters" && (it.payloadType == PAYLOAD_TYPE || it.payloadType == MEGA_PAYLOAD_TYPE) && it.id in installedIds }
+            .filter {
+                SAFE_ID.matches(it.id) && it.category == "filters" &&
+                    (it.payloadType == PAYLOAD_TYPE || it.payloadType == MEGA_PAYLOAD_TYPE) &&
+                    // Mega Pack also registers item-wise downloads: a partial
+                    // pack.json (only downloaded filters) is enough, because
+                    // every cube is verified against the embedded hash table
+                    // below before it can register or render.
+                    (it.id in installedIds ||
+                        (it.payloadType == MEGA_PAYLOAD_TYPE &&
+                            File(PackManager.packDir(context, it.id), "pack.json").isFile))
+            }
             .flatMap { pack -> loadPackPresets(context, pack) }
         FilterManifest.replaceDownloadedPresets(presets)
         presets.size
@@ -48,7 +58,11 @@ object DownloadedLutFilterRepository {
         return try {
             val (packId, relativePath) = parseAssetUri(preset.asset) ?: return null
             val root = safePackRoot(context, packId) ?: return null
-            if (!PackManager.isDownloaded(context, packId)) return null
+            // Mega item-wise downloads are not in the installed registry;
+            // the embedded-hash check below is their verification anchor.
+            if (!PackManager.isDownloaded(context, packId) &&
+                packId != com.apexstudio.app.data.packs.OfficialMegaPack.PACK_ID
+            ) return null
             val file = resolveUnder(root, relativePath) ?: return null
             val expectedSize = preset.assetSizeBytes ?: return null
             val expectedHash = preset.assetSha256?.lowercase() ?: return null
@@ -79,7 +93,9 @@ object DownloadedLutFilterRepository {
                 if (attribution.isBlank() || attribution.length > 300) return emptyList()
             }
             val items = document.optJSONArray("filters") ?: return emptyList()
-            if (pack.itemCount > 0 && items.length() != pack.itemCount) return emptyList()
+            // Mega Pack may be partial (item-wise downloads): each listed
+            // cube still must match the embedded SHA-256 table below.
+            if (!isMega && pack.itemCount > 0 && items.length() != pack.itemCount) return emptyList()
             val seen = mutableSetOf<String>()
             buildList {
                 for (index in 0 until items.length()) {

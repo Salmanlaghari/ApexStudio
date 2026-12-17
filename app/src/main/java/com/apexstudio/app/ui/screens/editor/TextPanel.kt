@@ -412,7 +412,7 @@ fun TextPanel(
             TextPackSection(
                 onAddItem = onAddTextPackItem,
                 canAdd = canAddTextPackItem,
-                modifier = Modifier.fillMaxWidth().height(300.dp)
+                modifier = Modifier.fillMaxWidth().height(520.dp)
             )
             return@Column
         }

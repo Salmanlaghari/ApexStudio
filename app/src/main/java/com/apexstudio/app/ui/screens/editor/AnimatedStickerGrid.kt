@@ -347,11 +347,11 @@ internal fun StickerPackDownloadCard(
         )
         if (downloading != null) {
             Spacer(Modifier.height(3.dp))
-            Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(50)).background(ApexPalette.BgDeep)) {
-                if (downloading.fraction >= 0f) {
-                    Box(Modifier.fillMaxWidth(downloading.fraction).fillMaxHeight().background(ApexPalette.NeonCyan))
-                }
-            }
+            // Circle progress — same easy logic as every pack (17 Dec 2026).
+            com.apexstudio.app.ui.components.CircleDownloadProgress(
+                percent = if (downloading.fraction >= 0f) (downloading.fraction * 100).toInt() else null,
+                size = 36.dp
+            )
             Text(
                 if (downloading.totalBytes > 0L) "${(downloading.fraction * 100).toInt()}% downloaded" else "Downloading…",
                 color = ApexPalette.TextSecondary,

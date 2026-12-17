@@ -443,6 +443,7 @@ class ContextualToolbarTest {
         val mainDispatcher = UnconfinedTestDispatcher()
         Dispatchers.setMain(mainDispatcher)
         val store = androidx.lifecycle.ViewModelStore()
+        var createdVm: EditorViewModel? = null
         try {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
             val original = videoClip().copy(uri = "file:///original.mp4")
@@ -450,7 +451,7 @@ class ContextualToolbarTest {
             kotlinx.coroutines.runBlocking {
                 com.apexstudio.app.data.repository.ProjectRepository(context).saveProject(project)
             }
-            val vm = EditorViewModel(context = context, projectId = project.id)
+            val vm = EditorViewModel(context = context, projectId = project.id).also { createdVm = it }
             store.put("fresh-media-regression", vm)
             kotlinx.coroutines.runBlocking {
                 kotlinx.coroutines.withTimeout(10_000L) {
@@ -481,6 +482,23 @@ class ContextualToolbarTest {
             assertEquals(original.uri, clips.first { it.id == original.id }.uri)
             assertTrue(clips.any { it.uri == picked.uri && it.id != original.id })
         } finally {
+            // onMediaPicked autosaves through DataStore: that IO write
+            // resumes on Main from a background thread, and resetting
+            // Main while the resume is in flight throws "Dispatchers.Main
+            // is used concurrently with setting it", masking the real
+            // result. Wait for the save to settle first (SAVING is set
+            // synchronously by persistProject, SAVED/ERROR when the
+            // write returns), then clear and reset.
+            createdVm?.let { settledVm ->
+                kotlinx.coroutines.runBlocking {
+                    kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                        settledVm.state.first {
+                            it.projectSaveStatus !=
+                                com.apexstudio.app.presentation.state.ProjectSaveStatus.SAVING
+                        }
+                    }
+                }
+            }
             store.clear()
             Dispatchers.resetMain()
         }

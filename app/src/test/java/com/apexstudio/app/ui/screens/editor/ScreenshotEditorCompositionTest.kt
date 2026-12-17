@@ -116,7 +116,13 @@ class ScreenshotEditorCompositionTest {
         // T3: More sits on the primary bar — back out of the clip bar first.
         compose.onNodeWithContentDescription("Deselect").performClick()
         compose.onNodeWithText("More").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Mega Pack").assertIsDisplayed()
+        // 17 Dec 2026 dedupe: Mega Pack already sits on the primary
+        // bar, so More does not repeat it; secondary tools stay here.
+        compose.onNodeWithText("Mega Pack").assertDoesNotExist()
         compose.onNodeWithText("SFX").performScrollTo().assertIsDisplayed()
+        // Back one level: Mega Pack dispatches from the primary bar.
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Mega Pack").performScrollTo().performClick()
+        compose.runOnIdle { assertTrue(vm.state.value.megaPackPanelOpen) }
     }
 }

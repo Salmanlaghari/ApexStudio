@@ -326,59 +326,73 @@ private fun CommunityContent(
         }
 
         when (tab) {
-            0 -> Column(modifier = Modifier.fillMaxSize()) {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    placeholder = { Text("Search templates, effects, colour…") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilterChip(selected = category == null, onClick = { category = null },
-                        label = { Text("All") })
-                    CommunityCategory.entries.forEach { c ->
-                        FilterChip(selected = category == c, onClick = { category = c },
-                            label = { Text(c.label) })
+            0 -> LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag("community-browse-list"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "search") {
+                    OutlinedTextField(
+                        value = query, onValueChange = { query = it },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        placeholder = { Text("Search templates, effects, colour…") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true
+                    )
+                }
+                item(key = "categories") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(selected = category == null, onClick = { category = null },
+                            label = { Text("All") })
+                        CommunityCategory.entries.forEach { c ->
+                            FilterChip(selected = category == c, onClick = { category = c },
+                                label = { Text(c.label) })
+                        }
                     }
                 }
-                OfficialPacksSection(
-                    requireSignIn = requireSignIn,
-                    onUseNow = onUseDownloaded,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
-                )
+                item(key = "official-packs") {
+                    OfficialPacksSection(
+                        requireSignIn = requireSignIn,
+                        onUseNow = onUseDownloaded,
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                    )
+                }
                 if (loading) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(top = 64.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator()
+                    item(key = "loading") {
+                        Box(
+                            Modifier.fillMaxWidth().padding(top = 64.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
                     }
                 } else if (browseError != null) {
-                    CommunityMessage(
-                        text = browseError!!,
-                        isError = true,
-                        onRetry = { refreshKey++ }
-                    )
+                    item {
+                        CommunityMessage(
+                            text = browseError!!,
+                            isError = true,
+                            onRetry = { refreshKey++ }
+                        )
+                    }
                 } else if (items.isEmpty()) {
-                    CommunityMessage(
-                        text = if (query.isNotBlank())
-                            "No matches for \"${query.trim()}\". Try another word."
-                        else
-                            "Nothing here yet. Be the first to share from the \"Share yours\" tab.",
-                        isError = false,
-                        onRetry = null
-                    )
+                    item {
+                        CommunityMessage(
+                            text = if (query.isNotBlank())
+                                "No matches for \"${query.trim()}\". Try another word."
+                            else
+                                "Nothing here yet. Be the first to share from the \"Share yours\" tab.",
+                            isError = false,
+                            onRetry = null
+                        )
+                    }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(items, key = { it.id }) { item ->
+                    items(items, key = { it.id }) { item ->
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                             CommunityCard(
                                 item = item,
                                 isLiked = item.id in liked,
@@ -386,7 +400,9 @@ private fun CommunityContent(
                                 onLike = { requireSignIn { act { repo.setLiked(item.id, item.id !in liked) } } }
                             )
                         }
-                        item { Spacer(Modifier.height(16.dp)) }
+                    }
+                    item(key = "bottom-spacer") {
+                        Spacer(Modifier.height(16.dp))
                     }
                 }
             }

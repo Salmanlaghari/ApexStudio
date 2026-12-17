@@ -25,6 +25,15 @@ object DownloadedLutFilterRepository {
     private val SAFE_HASH = Regex("[0-9a-f]{64}")
     private val SAFE_CATEGORY = Regex("[a-zA-Z0-9 &_-]{1,40}")
 
+    /**
+     * LUT Vol. 01 also downloads item-wise (Prince, 17 Dec 2026): its partial
+     * manifest.json is written by ManifestItemDownloads only after each cube's
+     * SHA-256 matched the bundled item catalog, so — like Mega — it registers
+     * without an installed-registry entry. Every cube is still re-verified
+     * against that hash before it can register or render.
+     */
+    private const val LUT_FILTERS_VOL_01_ID = "lut-filters-vol-01"
+
     /** Refreshes the global registry from installed packs present in the current trusted catalog. */
     suspend fun refreshInstalled(
         context: Context,
@@ -46,7 +55,9 @@ object DownloadedLutFilterRepository {
                     // below before it can register or render.
                     (it.id in installedIds ||
                         (it.payloadType == MEGA_PAYLOAD_TYPE &&
-                            File(PackManager.packDir(context, it.id), "pack.json").isFile))
+                            File(PackManager.packDir(context, it.id), "pack.json").isFile) ||
+                        (it.id == LUT_FILTERS_VOL_01_ID &&
+                            File(PackManager.packDir(context, it.id), "manifest.json").isFile))
             }
             .flatMap { pack -> loadPackPresets(context, pack) }
         FilterManifest.replaceDownloadedPresets(presets)
@@ -61,7 +72,8 @@ object DownloadedLutFilterRepository {
             // Mega item-wise downloads are not in the installed registry;
             // the embedded-hash check below is their verification anchor.
             if (!PackManager.isDownloaded(context, packId) &&
-                packId != com.apexstudio.app.data.packs.OfficialMegaPack.PACK_ID
+                packId != com.apexstudio.app.data.packs.OfficialMegaPack.PACK_ID &&
+                packId != LUT_FILTERS_VOL_01_ID
             ) return null
             val file = resolveUnder(root, relativePath) ?: return null
             val expectedSize = preset.assetSizeBytes ?: return null
@@ -93,9 +105,15 @@ object DownloadedLutFilterRepository {
                 if (attribution.isBlank() || attribution.length > 300) return emptyList()
             }
             val items = document.optJSONArray("filters") ?: return emptyList()
-            // Mega Pack may be partial (item-wise downloads): each listed
-            // cube still must match the embedded SHA-256 table below.
-            if (!isMega && pack.itemCount > 0 && items.length() != pack.itemCount) return emptyList()
+            // Mega Pack and LUT Vol. 01 may be partial (item-wise downloads):
+            // a manifest listing only the downloaded cubes is enough, because
+            // each listed cube still must match its SHA-256 below before it
+            // can register. Reject empty manifests and lists longer than the
+            // catalog declares; other packs keep the exact-count check.
+            val mayBePartial = isMega || pack.id == LUT_FILTERS_VOL_01_ID
+            if (mayBePartial && items.length() == 0) return emptyList()
+            if (pack.itemCount > 0 && items.length() > pack.itemCount) return emptyList()
+            if (!mayBePartial && pack.itemCount > 0 && items.length() != pack.itemCount) return emptyList()
             val seen = mutableSetOf<String>()
             buildList {
                 for (index in 0 until items.length()) {

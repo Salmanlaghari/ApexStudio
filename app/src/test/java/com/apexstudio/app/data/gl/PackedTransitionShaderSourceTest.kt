@@ -47,8 +47,8 @@ class PackedTransitionShaderSourceTest {
         val rewritten = PackedTransitionShaderSource.rewrite(source)
 
         assertNotNull(rewritten)
-        assertEquals(3, rewritten!!.split("texture(uPacked, packedFrom(").size - 1)
-        assertEquals(2, rewritten.split("texture(uPacked, packedTo(").size - 1)
+        assertEquals(4, rewritten!!.split("texture(uPacked, packedFrom(").size - 1)
+        assertEquals(3, rewritten.split("texture(uPacked, packedTo(").size - 1)
         assertFalse(rewritten.contains("texture(uFrom"))
         assertFalse(rewritten.contains("texture(uTo"))
     }
@@ -125,6 +125,18 @@ vec4 transition(vec2 uv) {"""
         )
     }
 
+    @Test
+    fun `rewrite wraps main with alpha coverage freeze fallback`() {
+        val rewritten = PackedTransitionShaderSource.rewrite(shader())!!
+
+        assertTrue(rewritten.contains("void packedTransitionMain()"))
+        assertTrue(rewritten.contains("packedTransitionMain();"))
+        assertTrue(rewritten.contains("packedA.a < 0.5"))
+        assertTrue(rewritten.contains("packedB.a < 0.5"))
+        assertTrue(rewritten.contains("fragColor.a = 1.0;"))
+        assertEquals(1, Regex("void main\\s*\\(").findAll(rewritten).count())
+    }
+
     private fun shader(): String = """
         #version 300 es
         uniform sampler2D uFrom;
@@ -138,5 +150,8 @@ vec4 transition(vec2 uv) {"""
         vec4 transition(vec2 uv) {
             return mix(getFromColor(uv), getToColor(uv), uProgress);
         }
+        in vec2 vTexCoord;
+        out vec4 fragColor;
+        void main() { fragColor = transition(vTexCoord); }
     """.trimIndent()
 }

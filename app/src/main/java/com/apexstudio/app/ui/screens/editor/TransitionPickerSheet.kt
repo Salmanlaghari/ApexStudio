@@ -111,15 +111,37 @@ fun TransitionPickerSheet(
     }
     var searchQuery by remember { mutableStateOf("") }
 
-    // The picker keeps a local draft; only the existing Apply callbacks persist it.
-    val pickerPreview = remember(fromClip, toClip, selectedTypeId, durationMs) {
-        if (selectedTypeId == "none") null else
-            com.apexstudio.app.data.export.buildBoundedTransitionPreviewSample(
-                fromClip ?: return@remember null,
-                toClip ?: return@remember null,
-                selectedTypeId,
-                durationMs
+    // Boundary frames load once and are shared by the live preview and
+    // every card thumbnail. The sample type is fixed: only the two
+    // frames matter here, the selected transition renders on them.
+    val pickerPreview = remember(fromClip, toClip, durationMs) {
+        com.apexstudio.app.data.export.buildBoundedTransitionPreviewSample(
+            fromClip ?: return@remember null,
+            toClip ?: return@remember null,
+            "cross_dissolve",
+            durationMs
+        )
+    }
+    var stillPreview by remember {
+        mutableStateOf<com.apexstudio.app.data.export.TransitionStillPreview?>(null)
+    }
+    var previewFramesFailed by remember { mutableStateOf(false) }
+    LaunchedEffect(pickerPreview) {
+        stillPreview = null
+        previewFramesFailed = false
+        val sample = pickerPreview
+        if (sample == null) {
+            previewFramesFailed = true
+        } else {
+            val loaded = com.apexstudio.app.data.export.loadTransitionStillPreview(
+                packContext.applicationContext, sample
             )
+            if (loaded != null) stillPreview = loaded else previewFramesFailed = true
+        }
+    }
+    DisposableEffect(stillPreview) {
+        val preview = stillPreview
+        onDispose { preview?.release() }
     }
 
     Column(
@@ -204,11 +226,10 @@ fun TransitionPickerSheet(
         // canvas is used only for pack (glpro_) shaders, which have no CPU
         // replica, and is labelled as such.
         PickerTransitionPreview(
-            fromClip = fromClip,
-            toClip = toClip,
             selectedType = selectedTypeId,
             durationMs = durationMs,
-            sample = pickerPreview,
+            stillPreview = stillPreview,
+            framesFailed = previewFramesFailed,
             modifier = Modifier.fillMaxWidth()
         )
 
@@ -381,6 +402,17 @@ fun TransitionPickerSheet(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
+                        // Demo thumbnail: this transition's midpoint
+                        // frame on the user's clips, rendered on demand.
+                        Box(Modifier.fillMaxWidth().weight(1f)) {
+                            TransitionCardThumbnail(
+                                transitionId = trans.id,
+                                stillPreview = stillPreview,
+                                framesFailed = previewFramesFailed,
+                                modifier = Modifier.fillMaxSize()
+                                    .clip(RoundedCornerShape(8.dp))
+                            )
+                        }
                         // Tag (e.g. Popular, Cinematic)
                         if (trans.tag != null) {
                             Box(
@@ -400,14 +432,6 @@ fun TransitionPickerSheet(
                         } else {
                             Spacer(Modifier.height(12.dp))
                         }
-
-                        // Icon
-                        Icon(
-                            imageVector = trans.icon,
-                            contentDescription = trans.name,
-                            tint = if (isSelected) ApexPalette.TextPrimary else ApexPalette.NeonCyan,
-                            modifier = Modifier.size(28.dp)
-                        )
 
                         // Name
                         Text(
@@ -605,86 +629,63 @@ private fun isAllBlackPreviewFrame(bitmap: android.graphics.Bitmap): Boolean {
 
 @Composable
 private fun PickerTransitionPreview(
-    fromClip: MediaClip?,
-    toClip: MediaClip?,
     selectedType: String,
     durationMs: Long,
-    sample: com.apexstudio.app.data.export.TransitionPreviewSample?,
+    stillPreview: com.apexstudio.app.data.export.TransitionStillPreview?,
+    framesFailed: Boolean,
     modifier: Modifier,
 ) {
     val context = LocalContext.current
     val builtinIndex = remember(selectedType) {
         com.apexstudio.app.data.gl.PackedTransitionGlEffect.builtinTypeIndex(selectedType)
     }
-    // Real preview for builtin transitions: the boundary frames are decoded
-    // once and composited on the CPU with the exact math of the export
-    // shader (TransitionCompositeMath). The previous implementation tried to
-    // spin up a full Media3 CompositionPlayer inside this sheet; any failure
-    // in that chain silently degraded the panel to the illustrative fallback
-    // below, which was also called without source frames.
-    var stillPreview by remember {
-        mutableStateOf<com.apexstudio.app.data.export.TransitionStillPreview?>(null)
+    val glId = remember(selectedType) {
+        selectedType.takeIf { it.startsWith("glpro_") }?.removePrefix("glpro_")
     }
-    var framesFailed by remember { mutableStateOf(false) }
-    // Keyed ONLY by sample: switching transition type must not reload or
-    // release the still preview while its last frame is on screen
-    // (recycled-bitmap crash / black preview, 13 Dec 2026).
-    // NOTE: currentFrame is deliberately NOT cleared here — the loading
-    // state keeps drawing the last good (non-black) frame until a valid
-    // replacement exists, instead of flashing/blacking out.
-    LaunchedEffect(sample) {
-        stillPreview = null
-        framesFailed = false
-        if (sample != null) {
-            val loaded = com.apexstudio.app.data.export.loadTransitionStillPreview(
-                context.applicationContext, sample
-            )
-            // loadTransitionStillPreview now refuses all-black source frames,
-            // so a non-null preview can still only be trusted after the
-            // per-frame black check below; a null load is a labelled failure.
-            if (loaded != null) stillPreview = loaded else framesFailed = true
-        }
+    // Real preview for EVERY transition: builtin via CPU composite of
+    // the export shader math, GL Pro via offscreen render of the exact
+    // export shader — both on the user's own boundary frames. When the
+    // frames cannot be decoded, bright demo frames go through the same
+    // transition instead of a dark static box (Prince, 16 Dec 2026).
+    val demoPreview = remember {
+        com.apexstudio.app.data.export.TransitionStillPreview.demo()
     }
-    DisposableEffect(stillPreview) {
-        val preview = stillPreview
-        onDispose { preview?.release() }
-    }
+    val effectivePreview = stillPreview ?: if (framesFailed) demoPreview else null
     var progress by remember(selectedType) { mutableStateOf(0f) }
     var scrubbing by remember(selectedType) { mutableStateOf(false) }
-    LaunchedEffect(stillPreview, selectedType, durationMs, scrubbing) {
-        if (stillPreview == null || scrubbing) return@LaunchedEffect
+    LaunchedEffect(effectivePreview, selectedType, durationMs, scrubbing) {
+        if (effectivePreview == null || scrubbing) return@LaunchedEffect
         val animMs = (durationMs * 2L).coerceIn(900L, 2200L)
         val cycleMs = animMs + 500L
+        // Play a few loops when a card is tapped, then hold the final
+        // frame: an endless loop recomposes forever (battery + the
+        // sheet never reaches idle). Tapping another card restarts it;
+        // the scrub slider can replay any point manually.
+        val totalMs = cycleMs * 3L
         val startMs = withFrameMillis { it }
         while (true) {
             val nowMs = withFrameMillis { it }
-            progress = (((nowMs - startMs) % cycleMs).toFloat() / animMs.toFloat()).coerceAtMost(1f)
+            val elapsed = nowMs - startMs
+            if (elapsed >= totalMs) {
+                progress = 1f
+                break
+            }
+            progress = ((elapsed % cycleMs).toFloat() / animMs.toFloat()).coerceAtMost(1f)
         }
     }
     var currentFrame by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(stillPreview, builtinIndex, progress) {
-        val preview = stillPreview
-        val index = builtinIndex
-        if (preview != null && index != null) {
-            val rendered = withContext(Dispatchers.Default) { preview.frameAt(index, progress) }
-            // Keep the last good frame until a valid new one exists —
-            // never clear to black on a type switch, and never install an
-            // all-black frame. Sole exception: fade/dip-to-black (type 5)
-            // at its midpoint, where black is the transition's actual
-            // output (alpha is still opaque) rather than a decode failure.
-            val intentionalBlack = index == 5 && progress in 0.35f..0.65f
-            if (!rendered.isRecycled && (intentionalBlack || !isAllBlackPreviewFrame(rendered))) {
-                currentFrame = rendered
-            } else if (!intentionalBlack) {
-                // An all-black render means the decoded sources were bad;
-                // treat exactly like a load failure (labelled sample), and
-                // keep the previous good frame on screen if there is one.
-                if (currentFrame == null || currentFrame?.isRecycled == true ||
-                    isAllBlackPreviewFrame(currentFrame!!)
-                ) {
-                    framesFailed = true
-                }
+    LaunchedEffect(effectivePreview, builtinIndex, glId, progress) {
+        val preview = effectivePreview ?: return@LaunchedEffect
+        val rendered = withContext(Dispatchers.Default) {
+            when {
+                builtinIndex != null -> preview.frameAt(builtinIndex, progress)
+                glId != null -> preview.glFrameAt(context.applicationContext, glId, progress)
+                else -> null
             }
+        } ?: return@LaunchedEffect
+        val intentionalBlack = builtinIndex == 5 && progress in 0.35f..0.65f
+        if (!rendered.isRecycled && (intentionalBlack || !isAllBlackPreviewFrame(rendered))) {
+            currentFrame = rendered
         }
     }
     Column(modifier) {
@@ -696,55 +697,39 @@ private fun PickerTransitionPreview(
             when {
                 selectedType == "none" -> {
                     Row(Modifier.fillMaxSize()) {
-                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF1E1B4B), Color(0xFF312E81)))))
-                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)))))
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFFEA580C), Color(0xFFF59E0B)))))
+                        Box(Modifier.weight(1f).fillMaxHeight().background(Brush.linearGradient(listOf(Color(0xFF0EA5A4), Color(0xFF0E7490)))))
                     }
-                    Text("No transition · straight cut", color = ApexPalette.TextPrimary, fontSize = 10.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
+                    Text("No transition · straight cut", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
                 }
-                builtinIndex != null -> {
-                    val intentionalBlack = builtinIndex == 5 && progress in 0.35f..0.65f
-                    val frame = currentFrame?.takeIf {
-                        !it.isRecycled && (intentionalBlack || !isAllBlackPreviewFrame(it))
-                    }
-                    when {
-                        frame != null -> {
-                            androidx.compose.foundation.Image(
-                                bitmap = frame.asImageBitmap(),
-                                contentDescription = "Transition preview",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = androidx.compose.ui.layout.ContentScale.Fit
-                            )
-                            TransitionPreviewLabels(progress)
-                        }
-                        // All-black currentFrame (or a failed load) -> labelled
-                        // illustrative fallback, NEVER a black box.
-                        framesFailed || (currentFrame != null && !intentionalBlack &&
-                            (currentFrame!!.isRecycled || isAllBlackPreviewFrame(currentFrame!!))) -> {
-                            IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
-                            Text("Couldn't load these clips — showing a sample instead", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
-                        }
-                        else -> Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .65f)), contentAlignment = Alignment.Center) {
-                            // Only reached with no frame ever loaded (currentFrame
-                            // == null and not failed): the translucent scrim over
-                            // the panel bg + spinner, with no bitmap drawn.
-                            // Once a good frame exists it is kept above instead
-                            // of falling through to this loading state.
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                CircularProgressIndicator(Modifier.size(22.dp), color = ApexPalette.NeonCyan, strokeWidth = 2.dp)
-                                Text("Loading preview…", color = ApexPalette.TextPrimary, fontSize = 10.sp)
-                            }
-                        }
-                    }
+                currentFrame != null && !currentFrame!!.isRecycled -> {
+                    androidx.compose.foundation.Image(
+                        bitmap = currentFrame!!.asImageBitmap(),
+                        contentDescription = "Transition preview",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                    )
+                    TransitionPreviewLabels(progress)
+                    Text(
+                        if (stillPreview != null) "Live preview on your clips"
+                        else "Demo preview — your clips will look like this",
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                            .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
                 }
-                else -> {
-                    // Pack (glpro_) shaders have no CPU replica; keep the
-                    // explicitly labelled illustrative fallback for those.
-                    IllustrativeTransitionFallback(selectedType, 0.5f, null, null, Modifier.fillMaxSize())
-                    Text("Sample preview — your clips will look different", color = ApexPalette.Warning, fontSize = 9.sp, modifier = Modifier.align(Alignment.TopStart).padding(6.dp))
+                else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(Modifier.size(22.dp), color = ApexPalette.NeonCyan, strokeWidth = 2.dp)
+                        Text("Loading preview…", color = ApexPalette.TextPrimary, fontSize = 10.sp)
+                    }
                 }
             }
         }
-        if (builtinIndex != null && stillPreview != null) {
+        if (effectivePreview != null && selectedType != "none") {
             Row(
                 Modifier.fillMaxWidth().padding(top = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -769,6 +754,67 @@ private fun PickerTransitionPreview(
                 )
             }
         }
+    }
+}
+
+/**
+ * Demo thumbnail for one transition card: the transition's midpoint
+ * frame, rendered on demand from the user's boundary frames (or the
+ * bright demo pair) and kept in a small memory cache. Nothing is
+ * bundled, so 254 thumbnails do not grow the APK (Prince, 16 Dec 2026:
+ * "Transition per image thumbnail Rakho demo ki turr per").
+ */
+private val transitionThumbnailCache =
+    android.util.LruCache<String, android.graphics.Bitmap>(64)
+
+@Composable
+private fun TransitionCardThumbnail(
+    transitionId: String,
+    stillPreview: com.apexstudio.app.data.export.TransitionStillPreview?,
+    framesFailed: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val demoPreview = remember {
+        com.apexstudio.app.data.export.TransitionStillPreview.demo()
+    }
+    val preview = stillPreview ?: if (framesFailed) demoPreview else null
+    val cacheKey = "${if (stillPreview != null) "real" else "demo"}:$transitionId"
+    var thumbnail by remember(cacheKey) {
+        mutableStateOf(transitionThumbnailCache.get(cacheKey))
+    }
+    LaunchedEffect(cacheKey, preview) {
+        if (thumbnail != null || preview == null) return@LaunchedEffect
+        val rendered = withContext(Dispatchers.Default) {
+            val builtinIndex =
+                com.apexstudio.app.data.gl.PackedTransitionGlEffect.builtinTypeIndex(transitionId)
+            val full = when {
+                builtinIndex != null -> preview.frameAt(builtinIndex, 0.5f)
+                transitionId.startsWith("glpro_") -> preview.glFrameAt(
+                    context.applicationContext,
+                    transitionId.removePrefix("glpro_"),
+                    0.5f
+                )
+                else -> null
+            } ?: return@withContext null
+            if (full.isRecycled || isAllBlackPreviewFrame(full)) return@withContext null
+            android.graphics.Bitmap.createScaledBitmap(full, 240, 135, true)
+        }
+        if (rendered != null) {
+            transitionThumbnailCache.put(cacheKey, rendered)
+            thumbnail = rendered
+        }
+    }
+    val bitmap = thumbnail
+    if (bitmap != null && !bitmap.isRecycled) {
+        androidx.compose.foundation.Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Transition demo thumbnail",
+            modifier = modifier,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+    } else {
+        Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF164E63), Color(0xFF155E75)))))
     }
 }
 
@@ -813,362 +859,5 @@ private fun TransitionPreviewLabels(progress: Float) {
         ) {
             Text("Shot B", color = Color(0xFF6EE7B7), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
-    }
-}
-
-/** Explicitly labelled illustrative fallback used only when real shader playback is unavailable. */
-@Composable
-private fun IllustrativeTransitionFallback(
-    selectedType: String,
-    progress: Float,
-    clipABitmap: android.graphics.Bitmap?,
-    clipBBitmap: android.graphics.Bitmap?,
-    modifier: Modifier = Modifier
-) {
-    val theme = ApexThemeTokens.current
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(ApexPalette.BgDeep)
-            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp))
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val p = progress.coerceIn(0f, 1f)
-
-            // Optional source frames make the fallback understandable; this is not the export shader.
-            val clipAImage = clipABitmap?.asImageBitmap()
-            val clipBImage = clipBBitmap?.asImageBitmap()
-            val clipABrush = Brush.linearGradient(
-                listOf(Color(0xFF1E1B4B), Color(0xFF312E81)),
-                start = Offset.Zero,
-                end = Offset(w, h)
-            )
-            val clipBBrush = Brush.linearGradient(
-                listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)),
-                start = Offset.Zero,
-                end = Offset(w, h)
-            )
-
-            fun drawClipA(alpha: Float = 1f, topLeft: Offset = Offset.Zero, size: Size = Size(w, h)) {
-                if (clipAImage != null) {
-                    drawImage(
-                        image = clipAImage,
-                        dstOffset = IntOffset(topLeft.x.toInt(), topLeft.y.toInt()),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                        alpha = alpha
-                    )
-                } else {
-                    drawRect(brush = clipABrush, alpha = alpha, topLeft = topLeft, size = size)
-                }
-            }
-            fun drawClipB(alpha: Float = 1f, topLeft: Offset = Offset.Zero, size: Size = Size(w, h)) {
-                if (clipBImage != null) {
-                    drawImage(
-                        image = clipBImage,
-                        dstOffset = IntOffset(topLeft.x.toInt(), topLeft.y.toInt()),
-                        dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-                        alpha = alpha
-                    )
-                } else {
-                    drawRect(brush = clipBBrush, alpha = alpha, topLeft = topLeft, size = size)
-                }
-            }
-
-            when (selectedType) {
-                "cross_dissolve", "cross" -> {
-                    drawClipA()
-                    drawClipB(alpha = p)
-                }
-
-                "fade_black" -> {
-                    if (p < 0.5f) {
-                        val fadeOut = 1f - (p * 2f)
-                        drawClipA(alpha = fadeOut)
-                    } else {
-                        val fadeIn = (p - 0.5f) * 2f
-                        drawClipB(alpha = fadeIn)
-                    }
-                }
-
-                "fade_white" -> {
-                    if (p < 0.5f) {
-                        val flash = p * 2f
-                        drawClipA()
-                        drawRect(color = theme.textPrimary, alpha = flash)
-                    } else {
-                        val flash = (1f - (p - 0.5f) * 2f)
-                        drawClipB()
-                        drawRect(color = theme.textPrimary, alpha = flash)
-                    }
-                }
-
-                "wipe_left", "wipe" -> {
-                    drawClipA()
-                    val splitX = w * (1f - p)
-                    clipRect(left = splitX, top = 0f, right = w, bottom = h) {
-                        drawClipB()
-                    }
-                    drawLine(
-                        color = Color(0xFF38BDF8),
-                        start = Offset(splitX, 0f),
-                        end = Offset(splitX, h),
-                        strokeWidth = 3f
-                    )
-                }
-
-                "wipe_right" -> {
-                    drawClipA()
-                    val splitX = w * p
-                    clipRect(left = 0f, top = 0f, right = splitX, bottom = h) {
-                        drawClipB()
-                    }
-                    drawLine(
-                        color = Color(0xFF38BDF8),
-                        start = Offset(splitX, 0f),
-                        end = Offset(splitX, h),
-                        strokeWidth = 3f
-                    )
-                }
-
-                "wipe_up" -> {
-                    drawClipA()
-                    val splitY = h * (1f - p)
-                    clipRect(left = 0f, top = splitY, right = w, bottom = h) {
-                        drawClipB()
-                    }
-                    drawLine(
-                        color = Color(0xFFEC4899),
-                        start = Offset(0f, splitY),
-                        end = Offset(w, splitY),
-                        strokeWidth = 3f
-                    )
-                }
-
-                "wipe_down" -> {
-                    drawClipA()
-                    val splitY = h * p
-                    clipRect(left = 0f, top = 0f, right = w, bottom = splitY) {
-                        drawClipB()
-                    }
-                    drawLine(
-                        color = Color(0xFFEC4899),
-                        start = Offset(0f, splitY),
-                        end = Offset(w, splitY),
-                        strokeWidth = 3f
-                    )
-                }
-
-                "clock_wipe" -> {
-                    drawClipA()
-                    val sweepAngle = p * 360f
-                    // Clip the real Clip B frame to the sweeping arc
-                    clipPath(
-                        Path().apply {
-                            moveTo(w / 2f, h / 2f)
-                            arcTo(
-                                rect = Rect(
-                                    offset = Offset(-w * 0.25f, -h * 0.25f),
-                                    size = Size(w * 1.5f, h * 1.5f)
-                                ),
-                                startAngleDegrees = -90f,
-                                sweepAngleDegrees = sweepAngle,
-                                forceMoveTo = false
-                            )
-                            close()
-                        }
-                    ) {
-                        drawClipB()
-                    }
-                }
-
-                "zoom_blur", "zoom" -> {
-                    val scaleA = 1f + p * 0.5f
-                    val scaleB = 1.5f - (1f - p) * 0.5f
-                    drawClipA(alpha = (1f - p))
-                    drawClipB(alpha = p)
-                }
-
-                "slide_left", "slide" -> {
-                    val offsetAX = -w * p
-                    val offsetBX = w * (1f - p)
-                    clipRect(left = 0f, top = 0f, right = w, bottom = h) {
-                        drawClipA(topLeft = Offset(offsetAX, 0f), size = Size(w, h))
-                        drawClipB(topLeft = Offset(offsetBX, 0f), size = Size(w, h))
-                    }
-                }
-
-                "slide_right" -> {
-                    val offsetAX = w * p
-                    val offsetBX = -w * (1f - p)
-                    clipRect(left = 0f, top = 0f, right = w, bottom = h) {
-                        drawClipA(topLeft = Offset(offsetAX, 0f), size = Size(w, h))
-                        drawClipB(topLeft = Offset(offsetBX, 0f), size = Size(w, h))
-                    }
-                }
-
-                "slide_up" -> {
-                    val offsetAY = -h * p
-                    val offsetBY = h * (1f - p)
-                    clipRect(left = 0f, top = 0f, right = w, bottom = h) {
-                        drawClipA(topLeft = Offset(0f, offsetAY), size = Size(w, h))
-                        drawClipB(topLeft = Offset(0f, offsetBY), size = Size(w, h))
-                    }
-                }
-
-                "glitch" -> {
-                    drawClipA()
-                    if (p > 0.1f) {
-                        // Render glitch scanlines & RGB offsets
-                        val sliceH = h / 8f
-                        for (i in 0 until 8) {
-                            val sliceY = i * sliceH
-                            val shift = ((i % 3) - 1) * 20f * (1f - kotlin.math.abs(p - 0.5f) * 2f)
-                            clipRect(left = 0f, top = sliceY, right = w, bottom = sliceY + sliceH) {
-                                if (i % 2 == 0) {
-                                    drawClipB(topLeft = Offset(shift, 0f), size = Size(w, h))
-                                } else {
-                                    drawClipA(topLeft = Offset(-shift, 0f), size = Size(w, h))
-                                }
-                            }
-                        }
-                    }
-                    if (p > 0.6f) {
-                        drawClipB(alpha = (p - 0.6f) * 2.5f)
-                    }
-                }
-
-                "light_leak" -> {
-                    drawClipA()
-                    drawClipB(alpha = p)
-                    val flare = kotlin.math.sin(p * PI.toFloat())
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            listOf(Color(0xFFFDE047).copy(alpha = 0.9f * flare), Color.Transparent),
-                            center = Offset(w * p, h * 0.5f),
-                            radius = w * 0.6f
-                        ),
-                        radius = w * 0.6f,
-                        center = Offset(w * p, h * 0.5f)
-                    )
-                }
-
-                "cross_blur" -> {
-                    // Defocus blend: crossfade + horizontal streaks suggesting blur
-                    drawClipA(alpha = 1f - p)
-                    drawClipB(alpha = p)
-                    val blurAmt = kotlin.math.sin(p * PI.toFloat())
-                    if (blurAmt > 0.05f) {
-                        for (i in 0 until 7) {
-                            val y = h * (i + 1) / 8f
-                            drawLine(
-                                color = theme.textPrimary.copy(alpha = 0.08f * blurAmt),
-                                start = Offset(0f, y),
-                                end = Offset(w, y),
-                                strokeWidth = 2f + 6f * blurAmt
-                            )
-                        }
-                    }
-                }
-
-                "doorway" -> {
-                    // B pushes in from behind, A shrinks toward center
-                    val openAmt = p.coerceIn(0f, 1f)
-                    val bScale = 1.3f - 0.3f * openAmt
-                    val bw = w * bScale
-                    val bh = h * bScale
-                    drawClipB(
-                        topLeft = Offset((w - bw) / 2f, (h - bh) / 2f),
-                        size = Size(bw, bh)
-                    )
-                    val aScale = (1f - openAmt * 0.94f).coerceAtLeast(0.02f)
-                    val aw = w * aScale
-                    val ah = h * aScale
-                    clipRect(left = 0f, top = 0f, right = w, bottom = h) {
-                        drawClipA(
-                            alpha = 1f - openAmt * openAmt,
-                            topLeft = Offset((w - aw) / 2f, (h - ah) / 2f),
-                            size = Size(aw, ah)
-                        )
-                    }
-                }
-
-                "pixelize" -> {
-                    // Mosaic: draw A/B then overlay a growing grid
-                    if (p < 0.5f) drawClipA() else drawClipB()
-                    val cells = (3 + (1f - kotlin.math.abs(p - 0.5f) * 2f) * 9).toInt()
-                    val cw = w / cells
-                    val ch = h / cells
-                    for (gx in 0 until cells) {
-                        drawLine(
-                            color = Color.Black.copy(alpha = 0.25f),
-                            start = Offset(gx * cw, 0f),
-                            end = Offset(gx * cw, h),
-                            strokeWidth = 1f
-                        )
-                    }
-                    for (gy in 0 until cells) {
-                        drawLine(
-                            color = Color.Black.copy(alpha = 0.25f),
-                            start = Offset(0f, gy * ch),
-                            end = Offset(w, gy * ch),
-                            strokeWidth = 1f
-                        )
-                    }
-                }
-
-                "crosswarp" -> {
-                    // Warp sweep: A slides right bowing, B enters from left
-                    val bow = kotlin.math.sin(p * PI.toFloat()) * h * 0.08f
-                    val sweep = w * p
-                    clipRect(left = 0f, top = 0f, right = w, bottom = h) {
-                        drawClipA(topLeft = Offset(sweep * 0.9f, bow * (1f - p)), size = Size(w, h))
-                        drawClipB(topLeft = Offset(-w * (1f - p) * 0.9f, -bow * p), size = Size(w, h))
-                    }
-                    // warp seam glow
-                    val seamX = w * (1f - p)
-                    drawLine(
-                        color = Color(0xFFF472B6).copy(alpha = 0.5f * kotlin.math.sin(p * PI.toFloat())),
-                        start = Offset(seamX, 0f),
-                        end = Offset(seamX, h),
-                        strokeWidth = 4f
-                    )
-                }
-
-                else -> {
-                    // Phase 4: GL Pro shaders — generic dip-through-black with
-                    // a push-zoom approximation (the export runs the real GLSL).
-                    if (selectedType.startsWith("glpro_")) {
-                        val dip = kotlin.math.sin(p * kotlin.math.PI).toFloat()
-                        val zoom = 1f + 0.12f * dip
-                        val dw = w * zoom
-                        val dh = h * zoom
-                        val off = Offset((w - dw) / 2f, (h - dh) / 2f)
-                        if (p < 0.5f) {
-                            drawClipA(
-                                alpha = 1f - dip,
-                                topLeft = off,
-                                size = Size(dw, dh)
-                            )
-                        } else {
-                            drawClipB(
-                                alpha = dip,
-                                topLeft = off,
-                                size = Size(dw, dh)
-                            )
-                        }
-                        // Black dip overlay at mid-transition.
-                        drawRect(color = Color.Black, alpha = dip * 0.55f)
-                    } else {
-                        // Default cut
-                        if (p < 0.5f) drawClipA()
-                        else drawClipB()
-                    }
-                }
-            }
-        }
-
-        TransitionPreviewLabels(progress)
     }
 }

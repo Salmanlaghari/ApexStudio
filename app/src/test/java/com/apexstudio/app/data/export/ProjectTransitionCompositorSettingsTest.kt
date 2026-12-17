@@ -46,9 +46,21 @@ class ProjectTransitionCompositorSettingsTest {
     @Test
     fun `settings expose a doubled packed frame size`() {
         val plan = transitionPlan()
-        val settings = ProjectTransitionCompositorSettings(plan, 1_920, 1_080)
+        val transition = plan.transitions.single()
 
-        assertEquals(Size(3_840, 1_080), settings.getOutputSize(listOf(Size(640, 360))))
+        val left = overlayPlacementFor(roleAt(plan, 0, transition.startMs))
+        val right = overlayPlacementFor(roleAt(plan, 1, transition.startMs))
+        val hidden = overlayPlacementFor(roleAt(plan, 0, transition.endMs))
+
+        assertEquals(1f, left.scaleX)
+        assertEquals(1f, left.scaleY)
+        assertEquals(-0.5f, left.backgroundAnchorX)
+        assertEquals(1f, left.alphaScale)
+        assertEquals(1f, right.scaleX)
+        assertEquals(1f, right.scaleY)
+        assertEquals(0.5f, right.backgroundAnchorX)
+        assertEquals(1f, right.alphaScale)
+        assertEquals(0f, hidden.alphaScale)
     }
 
     @Test

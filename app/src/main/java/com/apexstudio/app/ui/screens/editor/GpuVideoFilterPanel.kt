@@ -1266,11 +1266,14 @@ fun GpuVideoFilterPanel(
                     contentColor = ApexPalette.TextSecondary
                 ),
                 shape = RoundedCornerShape(10.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ApexPalette.BorderGlass)
+                border = androidx.compose.foundation.BorderStroke(1.dp, ApexPalette.BorderGlass),
+                // Default Button padding (24dp/side) starved the label
+                // into wrapping as "Re / se" (Prince, 16 Dec 2026).
+                contentPadding = PaddingValues(horizontal = 8.dp)
             ) {
                 Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("Reset", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("Reset", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
 
             // Apply to All Clips
@@ -1285,11 +1288,12 @@ fun GpuVideoFilterPanel(
                     contentColor = ApexPalette.NeonCyan
                 ),
                 shape = RoundedCornerShape(10.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.5f))
+                border = androidx.compose.foundation.BorderStroke(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.5f)),
+                contentPadding = PaddingValues(horizontal = 8.dp)
             ) {
                 Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text("All Clips", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("All Clips", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
             }
 
             // Done / Apply
@@ -1318,7 +1322,7 @@ fun GpuVideoFilterPanel(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Check, contentDescription = null, tint = ApexPalette.BgDeep, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Apply Grade", color = ApexPalette.BgDeep, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Apply Grade", color = ApexPalette.BgDeep, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
                     }
                 }
             }

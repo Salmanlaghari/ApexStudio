@@ -7,6 +7,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExportFrameRateValidationTest {
+    @Test fun displayDimensionsSwapForPortraitRotationMetadata() {
+        // Portrait stored landscape + rotation 90 displays as 1080x1920;
+        // the CFR candidate (autorotated, rotate=0) audits the same.
+        assertEquals(1080 to 1920, displayVideoDimensions(1920, 1080, 90))
+        assertEquals(1080 to 1920, displayVideoDimensions(1920, 1080, 270))
+        assertEquals(1080 to 1920, displayVideoDimensions(1920, 1080, -90))
+        assertEquals(1920 to 1080, displayVideoDimensions(1920, 1080, 0))
+        assertEquals(1920 to 1080, displayVideoDimensions(1920, 1080, 180))
+        assertEquals(null to 1080, displayVideoDimensions(null, 1080, 0))
+    }
+
     @Test fun sourceMetadataDoesNotInventCadenceWhenUnknown() {
         val unknown = SourceVideoFormatAudit(null, null, null).diagnosticSummary()
         assertTrue(unknown.contains("sourceReportedFps=unknown"))

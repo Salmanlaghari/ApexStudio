@@ -20,6 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import com.apexstudio.app.data.ar.AiArEffectsRegistry
+import com.apexstudio.app.data.ar.AiArRenderMapper
+import com.apexstudio.app.data.ar.AiArRenderMode
 import com.apexstudio.app.data.ar.ArFilterCatalog
 import com.apexstudio.app.data.ar.DetectedFaceData
 import kotlin.math.sin
@@ -41,7 +45,17 @@ fun ArFaceFilterOverlay(
 ) {
     if (filterId == null || intensity <= 0f) return
 
-    val filter = ArFilterCatalog.getFilterById(filterId) ?: return
+    val context = LocalContext.current
+    // AI/AR 644 pack effect: same render params the export shader uses.
+    val packSpec = remember(filterId) {
+        if (AiArEffectsRegistry.isPackEffectId(filterId)) {
+            AiArEffectsRegistry.byId(context, filterId)
+        } else {
+            null
+        }
+    }
+    val filter = ArFilterCatalog.getFilterById(filterId)
+    if (filter == null && packSpec == null) return
     val clampedIntensity = intensity.coerceIn(0f, 1f)
     val face = detectedFace ?: DetectedFaceData.DEFAULT
 
@@ -75,7 +89,20 @@ fun ArFaceFilterOverlay(
             val faceRadiusX = (face.normBoundsRight - face.normBoundsLeft) / 2f * w
             val faceRadiusY = (face.normBoundsBottom - face.normBoundsTop) / 2f * h
 
-            when (filter.id) {
+            if (packSpec != null) {
+                drawAiArPackEffect(
+                    params = AiArRenderMapper.paramsFor(packSpec),
+                    accent = Color(packSpec.accent),
+                    intensity = clampedIntensity,
+                    ticker = ticker,
+                    leftEye = Offset(leftEyeX, leftEyeY),
+                    rightEye = Offset(rightEyeX, rightEyeY),
+                    eyeDist = eyeDist,
+                    faceCenter = Offset(faceCenterX, faceCenterY),
+                    faceRadiusX = faceRadiusX,
+                    faceRadiusY = faceRadiusY
+                )
+            } else when (filter!!.id) {
                 // 1. Beauty Smoothing
                 "ar_beauty_smooth" -> {
                     // Soft porcelain skin glow centered on face
@@ -505,8 +532,8 @@ fun ArFaceFilterOverlay(
         }
 
         // --- FESTIVAL GREETING EDITABLE BANNER OVERLAY ---
-        if (filter.hasEditableText) {
-            val greeting = if (customText.isNotBlank()) customText else filter.defaultGreetingText
+        if (filter?.hasEditableText == true) {
+            val greeting = if (customText.isNotBlank()) customText else filter!!.defaultGreetingText
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -547,7 +574,7 @@ fun ArFaceFilterOverlay(
         }
 
         // Retro Date Stamp for Retro 35mm
-        if (filter.id == "ar_retro_grain") {
+        if (filter?.id == "ar_retro_grain") {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -826,4 +853,351 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTempleBell(
         radius = 3.5f,
         center = Offset(bellCenter.x - swingDeg * 0.3f, bellCenter.y + bellSize * 0.5f)
     )
+}
+
+/**
+ * Preview renderer for the AI/AR 644 pack. Draws the same mode /
+ * variant / accent / face geometry that [com.apexstudio.app.data.ar.ArFaceGlEffect]
+ * bakes into the export with GLSL, so the preview shows the real look
+ * of the tapped card (Canvas approximation of the shader, exactly
+ * like the 14 built-in AR presets above).
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
+    params: com.apexstudio.app.data.ar.AiArRenderParams,
+    accent: Color,
+    intensity: Float,
+    ticker: Float,
+    leftEye: Offset,
+    rightEye: Offset,
+    eyeDist: Float,
+    faceCenter: Offset,
+    faceRadiusX: Float,
+    faceRadiusY: Float
+) {
+    val w = size.width
+    val h = size.height
+    val a = intensity.coerceIn(0f, 1f)
+    val glowA = (0.25f + 0.55f * params.glow) * a
+    when (params.mode) {
+        AiArRenderMode.GLASSES -> {
+            val lensW = eyeDist * 0.92f
+            val lensH = eyeDist * 0.62f
+            val dark = Color(0xFF0B0F16).copy(alpha = 0.88f * a)
+            val tint = accent.copy(alpha = 0.45f * a)
+            if (params.variant == 3 || params.variant == 4) {
+                // Visor / shield: one band across both eyes.
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(listOf(dark, tint, dark)),
+                    topLeft = Offset(leftEye.x - lensW * 0.62f, leftEye.y - lensH * 0.55f),
+                    size = Size(eyeDist + lensW * 1.24f, lensH * 1.1f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(lensH * 0.5f)
+                )
+            } else {
+                listOf(leftEye, rightEye).forEach { eye ->
+                    if (params.variant == 5) {
+                        // Rimless: outline only.
+                        drawOval(
+                            color = accent.copy(alpha = 0.9f * a),
+                            topLeft = Offset(eye.x - lensW / 2f, eye.y - lensH / 2f),
+                            size = Size(lensW, lensH),
+                            style = Stroke(width = 3f)
+                        )
+                    } else if (params.variant == 1) {
+                        drawCircle(dark, radius = lensH * 0.62f, center = eye)
+                        drawCircle(tint, radius = lensH * 0.62f, center = eye)
+                    } else {
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(listOf(tint, dark)),
+                            topLeft = Offset(eye.x - lensW / 2f, eye.y - lensH / 2f),
+                            size = Size(lensW, lensH),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(
+                                if (params.variant == 2) lensH * 0.18f else lensH * 0.45f
+                            )
+                        )
+                    }
+                    // Shine streak.
+                    drawLine(
+                        Color.White.copy(alpha = 0.5f * a),
+                        Offset(eye.x - lensW * 0.28f, eye.y + lensH * 0.3f),
+                        Offset(eye.x + lensW * 0.05f, eye.y - lensH * 0.32f),
+                        strokeWidth = 4f
+                    )
+                }
+                // Bridge.
+                drawLine(
+                    dark,
+                    Offset(leftEye.x + lensW * 0.42f, leftEye.y - lensH * 0.18f),
+                    Offset(rightEye.x - lensW * 0.42f, rightEye.y - lensH * 0.18f),
+                    strokeWidth = eyeDist * 0.07f
+                )
+            }
+            // Soft accent grade so the look reads as one filter.
+            drawRect(accent.copy(alpha = 0.07f * a), size = Size(w, h), blendMode = BlendMode.Screen)
+        }
+        AiArRenderMode.BEAUTY -> {
+            drawOval(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        accent.copy(alpha = glowA * 0.55f),
+                        Color.White.copy(alpha = glowA * 0.28f),
+                        Color.Transparent
+                    ),
+                    center = faceCenter,
+                    radius = faceRadiusY * 1.25f
+                ),
+                topLeft = Offset(faceCenter.x - faceRadiusX * 1.25f, faceCenter.y - faceRadiusY * 1.25f),
+                size = Size(faceRadiusX * 2.5f, faceRadiusY * 2.5f),
+                blendMode = BlendMode.Screen
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.55f to Color.Transparent,
+                        1f to accent.copy(alpha = 0.22f * a)
+                    ),
+                    center = faceCenter,
+                    radius = w * 0.65f
+                ),
+                size = Size(w, h),
+                blendMode = BlendMode.Multiply
+            )
+        }
+        AiArRenderMode.BIG_EYES, AiArRenderMode.FACE_EYES -> {
+            val ringR = eyeDist * if (params.mode == AiArRenderMode.BIG_EYES) 0.34f else 0.27f
+            listOf(leftEye, rightEye).forEach { eye ->
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.35f * a),
+                            accent.copy(alpha = 0.30f * a),
+                            Color.Transparent
+                        ),
+                        center = eye,
+                        radius = ringR * 1.5f
+                    ),
+                    radius = ringR * 1.5f,
+                    center = eye,
+                    blendMode = BlendMode.Screen
+                )
+                drawCircle(
+                    color = accent.copy(alpha = 0.9f * a),
+                    radius = ringR,
+                    center = eye,
+                    style = Stroke(width = 3.5f)
+                )
+                drawSparkleStar(
+                    center = Offset(eye.x + ringR * 0.7f, eye.y - ringR * 0.7f),
+                    size = ringR * 0.45f,
+                    intensity = a
+                )
+            }
+            if (params.mode == AiArRenderMode.FACE_EYES) {
+                // Under-eye glow.
+                listOf(leftEye, rightEye).forEach { eye ->
+                    drawOval(
+                        color = accent.copy(alpha = 0.28f * a),
+                        topLeft = Offset(eye.x - ringR, eye.y + ringR * 0.55f),
+                        size = Size(ringR * 2f, ringR * 0.7f),
+                        blendMode = BlendMode.Screen
+                    )
+                }
+            }
+        }
+        AiArRenderMode.FESTIVAL -> {
+            // Garland of dots across the top.
+            val dots = 14
+            for (i in 0 until dots) {
+                val x = w * (i + 0.5f) / dots
+                val y = h * 0.045f + kotlin.math.sin(i * 0.9f + ticker * 6.28f) * h * 0.008f
+                drawCircle(
+                    color = if (i % 2 == 0) accent.copy(alpha = 0.95f * a)
+                    else Color(0xFFFFD54F).copy(alpha = 0.95f * a),
+                    radius = w * 0.016f,
+                    center = Offset(x, y)
+                )
+            }
+            // Diya glows in the bottom corners, flickering.
+            val flick = 0.8f + 0.2f * kotlin.math.sin(ticker * 6.28f * 3f)
+            listOf(Offset(w * 0.09f, h * 0.93f), Offset(w * 0.91f, h * 0.93f)).forEach { c ->
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFFFB74D).copy(alpha = 0.75f * a * flick),
+                            accent.copy(alpha = 0.30f * a),
+                            Color.Transparent
+                        ),
+                        center = c,
+                        radius = w * 0.22f
+                    ),
+                    radius = w * 0.22f,
+                    center = c,
+                    blendMode = BlendMode.Screen
+                )
+            }
+            // Frame glow.
+            drawRect(
+                color = accent.copy(alpha = 0.55f * a),
+                style = Stroke(width = 5f)
+            )
+            drawRect(accent.copy(alpha = 0.08f * a), size = Size(w, h), blendMode = BlendMode.Screen)
+        }
+        AiArRenderMode.MASKS -> {
+            // Mesh grid inside the face ellipse + accent tint.
+            drawOval(
+                color = accent.copy(alpha = 0.20f * a),
+                topLeft = Offset(faceCenter.x - faceRadiusX, faceCenter.y - faceRadiusY),
+                size = Size(faceRadiusX * 2f, faceRadiusY * 2f),
+                blendMode = BlendMode.Screen
+            )
+            val step = faceRadiusX / 4f
+            var gx = faceCenter.x - faceRadiusX
+            while (gx <= faceCenter.x + faceRadiusX) {
+                drawLine(
+                    accent.copy(alpha = 0.45f * a),
+                    Offset(gx, faceCenter.y - faceRadiusY),
+                    Offset(gx, faceCenter.y + faceRadiusY),
+                    strokeWidth = 1.6f
+                )
+                gx += step
+            }
+            var gy = faceCenter.y - faceRadiusY
+            while (gy <= faceCenter.y + faceRadiusY) {
+                drawLine(
+                    accent.copy(alpha = 0.45f * a),
+                    Offset(faceCenter.x - faceRadiusX, gy),
+                    Offset(faceCenter.x + faceRadiusX, gy),
+                    strokeWidth = 1.6f
+                )
+                gy += step
+            }
+            drawOval(
+                color = accent.copy(alpha = 0.8f * a),
+                topLeft = Offset(faceCenter.x - faceRadiusX, faceCenter.y - faceRadiusY),
+                size = Size(faceRadiusX * 2f, faceRadiusY * 2f),
+                style = Stroke(width = 3f)
+            )
+        }
+        AiArRenderMode.HAIR_MAKEUP -> {
+            // Blush on both cheeks.
+            listOf(-1f, 1f).forEach { side ->
+                val cheek = Offset(
+                    faceCenter.x + side * faceRadiusX * 0.55f,
+                    faceCenter.y + faceRadiusY * 0.28f
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.5f * a),
+                            Color.Transparent
+                        ),
+                        center = cheek,
+                        radius = faceRadiusX * 0.42f
+                    ),
+                    radius = faceRadiusX * 0.42f,
+                    center = cheek,
+                    blendMode = BlendMode.Screen
+                )
+            }
+            // Lip tint (mouth sits in the lower third of the face bounds).
+            val mouth = Offset(faceCenter.x, faceCenter.y + faceRadiusY * 0.62f)
+            drawOval(
+                color = accent.copy(alpha = 0.55f * a),
+                topLeft = Offset(mouth.x - faceRadiusX * 0.30f, mouth.y - faceRadiusY * 0.09f),
+                size = Size(faceRadiusX * 0.60f, faceRadiusY * 0.18f),
+                blendMode = BlendMode.Multiply
+            )
+            // Hair tint band above the face.
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(accent.copy(alpha = 0.35f * a), Color.Transparent),
+                    startY = (faceCenter.y - faceRadiusY * 1.5f).coerceAtLeast(0f),
+                    endY = faceCenter.y - faceRadiusY * 0.55f
+                ),
+                topLeft = Offset(0f, (faceCenter.y - faceRadiusY * 1.5f).coerceAtLeast(0f)),
+                size = Size(w, faceRadiusY * 0.95f),
+                blendMode = BlendMode.Screen
+            )
+        }
+        AiArRenderMode.DEPTH -> {
+            val ringR = faceRadiusX * (1.25f + 0.08f * kotlin.math.sin(ticker * 6.28f))
+            drawCircle(
+                color = accent.copy(alpha = 0.85f * a),
+                radius = ringR,
+                center = faceCenter,
+                style = Stroke(width = 4f)
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.5f * a),
+                radius = ringR * 1.18f,
+                center = faceCenter,
+                style = Stroke(width = 2f)
+            )
+            // Bokeh dots.
+            for (i in 0 until 12) {
+                val fx = ((i * 37) % 100) / 100f
+                val fy = ((i * 53 + 17) % 100) / 100f
+                drawCircle(
+                    color = accent.copy(alpha = 0.30f * a),
+                    radius = w * (0.02f + (i % 3) * 0.012f),
+                    center = Offset(w * fx, h * fy),
+                    blendMode = BlendMode.Screen
+                )
+            }
+        }
+        AiArRenderMode.DISTORTION -> {
+            // Concentric warp rings around the face (export warps pixels).
+            for (i in 1..4) {
+                val r = faceRadiusX * (0.45f + i * 0.32f) *
+                    (1f + 0.05f * kotlin.math.sin(ticker * 6.28f + i))
+                drawCircle(
+                    color = accent.copy(alpha = (0.65f - i * 0.11f) * a),
+                    radius = r,
+                    center = faceCenter,
+                    style = Stroke(width = 3.5f)
+                )
+            }
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(accent.copy(alpha = 0.25f * a), Color.Transparent),
+                    center = faceCenter,
+                    radius = faceRadiusX * 1.4f
+                ),
+                radius = faceRadiusX * 1.4f,
+                center = faceCenter,
+                blendMode = BlendMode.Screen
+            )
+        }
+        AiArRenderMode.OVERLAY, AiArRenderMode.MOTION -> {
+            if (params.mode == AiArRenderMode.MOTION) {
+                val pulse = 0.5f + 0.5f * kotlin.math.sin(ticker * 6.28f * 2f)
+                drawCircle(
+                    color = accent.copy(alpha = (0.35f + 0.5f * pulse) * a),
+                    radius = faceRadiusX * (1.15f + 0.25f * pulse),
+                    center = faceCenter,
+                    style = Stroke(width = 5f)
+                )
+            }
+            // Falling particles; shape follows the variant.
+            for (i in 0 until 22) {
+                val seedX = ((i * 41 + 13) % 100) / 100f
+                val speed = 0.10f + (i % 5) * 0.035f
+                val fy = (seedX + ticker * speed * 4f) % 1f
+                val cx = w * seedX + kotlin.math.sin(ticker * 6.28f + i) * w * 0.012f
+                val cy = h * fy
+                val r = w * (0.012f + (i % 3) * 0.008f)
+                val col = if (i % 3 == 0) Color.White.copy(alpha = 0.9f * a)
+                else accent.copy(alpha = 0.9f * a)
+                when (params.variant) {
+                    1 -> drawCircle(col, radius = r, center = Offset(cx, cy), style = Stroke(width = 2.5f))
+                    2 -> drawSparkleStar(center = Offset(cx, cy), size = r * 1.7f, intensity = a)
+                    3 -> drawRect(
+                        col,
+                        topLeft = Offset(cx - r, cy - r * 0.5f),
+                        size = Size(r * 2f, r)
+                    )
+                    else -> drawCircle(col, radius = r, center = Offset(cx, cy))
+                }
+            }
+        }
+    }
 }

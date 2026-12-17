@@ -471,9 +471,12 @@ fun EditorViewModel.selectArFilter(id: String?, intensity: Float = 0.85f) {
     _state.update {
         it.copy(activeArFilterId = id, arFilterIntensity = intensity.coerceIn(0f, 1f))
     }
-    // Sunglasses pin to the detected eye line: resolve face geometry
-    // for the main clip now so preview + export share one anchor.
-    if (id == "ar_sunglasses") {
+    // Sunglasses and the AI/AR 644 pack pin to the detected face:
+    // resolve face geometry for the main clip now so preview + export
+    // share one anchor.
+    if (id == "ar_sunglasses" ||
+        com.apexstudio.app.data.ar.AiArEffectsRegistry.isPackEffectId(id)
+    ) {
         val clip = _state.value.project?.clips
             ?.firstOrNull { it.id == _state.value.selectedClipId }
             ?: _state.value.project?.clips?.firstOrNull { it.trackIndex == 0 }

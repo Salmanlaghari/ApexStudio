@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.ar.ArFilterCatalog
 import com.apexstudio.app.data.ar.ArFilterCategory
 import com.apexstudio.app.data.ar.ArFilterPreset
+import com.apexstudio.app.ui.ar.AiArEffectsSection
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
@@ -53,6 +54,9 @@ fun ArFilterPanel(
     val activePreset = remember(activeFilterId) {
         ArFilterCatalog.getFilterById(activeFilterId)
     }
+    // Two managed sections in the same sheet: the 644 AI/AR pack
+    // (preview images + tap-to-download) and the built-in Studio set.
+    var showPack644 by remember { mutableStateOf(true) }
 
     Column(
         modifier = modifier
@@ -124,6 +128,48 @@ fun ArFilterPanel(
 
         Spacer(Modifier.height(10.dp))
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf(true to "AI/AR 644 Effects", false to "Studio Filters").forEach { (isPack, label) ->
+                val isSel = showPack644 == isPack
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (isSel) ApexPalette.NeonCyan.copy(alpha = 0.25f)
+                            else Color(0xFF1B1B2A)
+                        )
+                        .border(
+                            1.dp,
+                            if (isSel) ApexPalette.NeonCyan else Color(0xFF2C2C40),
+                            RoundedCornerShape(12.dp)
+                        )
+                        .clickable { showPack644 = isPack }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        color = if (isSel) Color.White else Color(0xFF9CA3AF),
+                        fontSize = 12.sp,
+                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+
+        if (showPack644) {
+            AiArEffectsSection(
+                activeFilterId = activeFilterId,
+                onFilterSelected = onFilterSelected,
+                onIntensityChange = onIntensityChange
+            )
+        } else {
         // Category Chips
         Row(
             modifier = Modifier
@@ -258,6 +304,8 @@ fun ArFilterPanel(
                         .clip(RoundedCornerShape(8.dp))
                 )
             }
+        }
+
         }
 
         // Intensity Slider

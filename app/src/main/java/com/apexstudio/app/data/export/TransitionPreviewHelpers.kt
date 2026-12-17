@@ -66,7 +66,11 @@ internal fun transitionPreviewBlocker(
     if (plan.entries.any { it.clip.type != ClipType.VIDEO }) return TransitionPreviewBlocker.NON_VIDEO_MAIN_TRACK
     if (!effectsRepresentable) return TransitionPreviewBlocker.NON_REPRESENTABLE_SPEED_OR_FILTER
     if (gpuFilterCompareMode || lutCompareMode) return TransitionPreviewBlocker.BEFORE_AFTER_COMPARE
-    if (activeArFilterId != null) return TransitionPreviewBlocker.AR_FILTER
+    // AR filter is NOT a blocker (Prince, 17 Dec 2026): the AR/lens
+    // overlay is a Compose Canvas drawn over whichever player surface
+    // is showing, so it rides the transition preview player exactly
+    // like the source player. [activeArFilterId] stays in the
+    // signature for call-site compatibility and is ignored.
     if (coverText.isNotBlank()) return TransitionPreviewBlocker.COVER_TITLE
     if (hasSignature || hasGlobalStickers || hasGlobalDrawings) return TransitionPreviewBlocker.GLOBAL_OVERLAYS
     if (plan.transitions.any { !PackedTransitionGlEffect.supportsTransitionType(it.transition.type) }) {

@@ -1285,13 +1285,14 @@ fun VideoTimeline(
     } else {
         SOURCE_WAVEFORM_SPACING_DP
     }
-    // Pin at most the two frontmost overlay rows above the main
-    // strip: pinning every layer would push the main strip out of
-    // the viewport in compact/landscape layouts (7 layers = 280dp of
-    // header). Remaining layers continue the same descending z-order
-    // at the top of the scrollable lanes below the main strip.
-    val pinnedOverlayRows = aboveMainRows.take(2)
-    val overflowOverlayRows = aboveMainRows.drop(2)
+    // ALL overlay rows pin above the main strip in descending
+    // z-order (V5 > V3 > V2 > Main V1, audio below Main) — Prince,
+    // 17 Dec 2026: the old take(2) pin dropped the 3rd overlay lane
+    // below the main strip and its audio waveform, reading as a
+    // broken stack. compactTimelineHeight already budgets every
+    // overlay row, so pinning all of them keeps heights in lockstep.
+    val pinnedOverlayRows = aboveMainRows
+    val overflowOverlayRows = emptyList<Pair<Int, List<MediaClip>>>()
     val pinnedOverlayRowsTotal =
         pinnedOverlayRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
     val overflowOverlayRowsTotal =
@@ -2123,10 +2124,12 @@ fun VideoTimeline(
                                 .padding(top = TIMELINE_LANE_GAP_DP.dp, start = leadingPadDp),
                             verticalArrangement = Arrangement.spacedBy(TIMELINE_LANE_GAP_DP.dp)
                         ) {
-                            // Overflow overlay layers (beyond the two
-                            // pinned frontmost rows) continue the
-                            // descending z-order here, directly below
-                            // the main strip.
+                            // No overflow overlay rows: every overlay
+                            // lane pins above the main strip (see
+                            // pinnedOverlayRows). This loop stays as a
+                            // no-op guard so the scrollable stack can
+                            // never re-acquire an overlay lane below
+                            // Main/audio.
                             overflowOverlayRows.forEach { (layer, rowClips) ->
                                 TimelineVideoLayerRow(
                                     layerIndex = layer,
@@ -4997,7 +5000,9 @@ private fun TimelineVideoTrack(
     }
     val junctionBadgeWidthsDp = remember(videoClips, transitions) {
         videoClips.zipWithNext().map { (fromClip, toClip) ->
-            48f
+            // Small chip (Prince, 17 Dec 2026): 48dp covered the clip
+            // thumbnails at the junction.
+            34f
         }
     }
     val junctionBadgeLayouts = remember(junctionTimesMs, junctionBadgeWidthsDp, msToDp) {
@@ -5632,9 +5637,9 @@ private fun TimelineVideoTrack(
                         TimelineTransitionBadgeLayout(compact = false, verticalLane = 1)
                     }
                     val normalBadgeWidthDp = junctionBadgeWidthsDp.getOrElse(index) {
-                        48f
+                        34f
                     }
-                    val badgeWidthDp = (if (badgeLayout.compact) 36f else normalBadgeWidthDp).dp
+                    val badgeWidthDp = (if (badgeLayout.compact) 26f else normalBadgeWidthDp).dp
                     val badgeVerticalOffset = when (badgeLayout.verticalLane) {
                         0 -> (-18).dp
                         2 -> 18.dp
@@ -7215,8 +7220,8 @@ private fun TimelineTransitionJunctionBadge(
     Box(
         modifier = modifier
             .size(
-                width = if (compact) 36.dp else 48.dp,
-                height = if (compact) 28.dp else 40.dp
+                width = if (compact) 26.dp else 34.dp,
+                height = if (compact) 24.dp else 30.dp
             )
             .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
             .clip(RoundedCornerShape(6.dp))
@@ -7238,7 +7243,7 @@ private fun TimelineTransitionJunctionBadge(
                 imageVector = if (hasTransition) transDef?.icon ?: Icons.Default.Transform else Icons.Default.Transform,
                 contentDescription = if (hasTransition) transDef?.name ?: "Transition" else "Add Transition",
                 tint = if (hasTransition) Color(0xFF007F76) else Color(0xFF0F172A),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(15.dp)
             )
         } else if (hasTransition) {
             Column(
@@ -7249,12 +7254,12 @@ private fun TimelineTransitionJunctionBadge(
                     imageVector = transDef?.icon ?: Icons.Default.Transform,
                     contentDescription = transDef?.name ?: "Transition",
                     tint = Color(0xFF007F76),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = transDef?.badgeText?.take(4) ?: "TRN",
                     color = Color(0xFF374151),
-                    fontSize = 9.sp,
+                    fontSize = 7.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
@@ -7267,7 +7272,7 @@ private fun TimelineTransitionJunctionBadge(
                 Text(
                     "+",
                     color = Color(0xFF0F172A),
-                    fontSize = 22.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
             }

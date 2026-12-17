@@ -1,7 +1,10 @@
 package com.apexstudio.app.ui.screens.editor
 
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -50,6 +54,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
@@ -878,21 +883,12 @@ private fun PipOverlayItem(
                     )
                 }
                 isVideo == true -> {
-                    // Video overlay whose turn for the shared player has
-                    // not come yet (another video overlay is bound):
-                    // loading placeholder, never a black box presented
-                    // as content.
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Movie,
-                            contentDescription = "Video overlay",
-                            tint = Color(0xFF00F0FF).copy(alpha = 0.7f),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
+                    // Video overlay not bound to the one live player
+                    // (another video overlay holds it): show its real
+                    // frame at the playhead, never a black box with a
+                    // clapper icon (Prince, 17 Dec 2026 — V5 sat black
+                    // in the corner while V3 played underneath).
+                    OverlayVideoStillFrame(clip = clip, currentTimeMs = currentTimeMs)
                 }
                 isVideo == null && !clip.hasKnownStillImageFilename() -> {
                     // Unknown media kind stays unresolved unless a trusted
@@ -1190,6 +1186,66 @@ private fun PipOverlayItem(
                     modifier = Modifier.size(16.dp)
                 )
             }
+        }
+    }
+}
+
+/**
+ * Still frame for a video overlay that does not hold the single live
+ * overlay player. Decoded off the main thread at the playhead's
+ * source position, re-decoded when the playhead crosses a 1-second
+ * bucket (scrub/play), bounded to 640px. While decoding (or if the
+ * frame cannot be read) a dark placeholder with a small clapper
+ * shows — never a pure-black box presented as content.
+ */
+@Composable
+private fun OverlayVideoStillFrame(clip: MediaClip, currentTimeMs: Long) {
+    val context = LocalContext.current
+    val bucketMs = currentTimeMs / 1_000L
+    val frame by produceState<Bitmap?>(
+        initialValue = null,
+        clip.id, clip.uri, clip.trimStartMs, clip.timelineOffsetMs, bucketMs
+    ) {
+        val relOutputMs = (bucketMs * 1_000L - clip.timelineOffsetMs).coerceAtLeast(0L)
+        val sourceMs = clip.trimStartMs.coerceAtLeast(0L) +
+            clip.overlaySourceOffsetMs(relOutputMs)
+        val decoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, Uri.parse(clip.uri))
+                com.apexstudio.app.ai.OfflineVideoFrameDecoder
+                    .decode(retriever, sourceMs.coerceAtLeast(0L) * 1_000L, 640)?.bitmap
+            } catch (_: Exception) {
+                null
+            } finally {
+                runCatching { retriever.release() }
+            }
+        }
+        // No explicit recycle: the previous bitmap may still be on
+        // screen until this value lands, and recycling a bitmap being
+        // drawn crashes. Frames are bounded (640px, 1/second bucket),
+        // so GC reclaims them safely.
+        value = decoded
+    }
+    val bitmap = frame
+    if (bitmap != null && !bitmap.isRecycled) {
+        Image(
+            bitmap = bitmap.asImageBitmap(),
+            contentDescription = "Video overlay",
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    } else {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color(0xFF10131A)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.Movie,
+                contentDescription = "Video overlay",
+                tint = Color(0xFF00F0FF).copy(alpha = 0.7f),
+                modifier = Modifier.size(28.dp)
+            )
         }
     }
 }

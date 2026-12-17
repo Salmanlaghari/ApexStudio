@@ -1693,7 +1693,9 @@ private fun EditorScreenContent(
         projectTransitionPlan.entries.all { it.clip.type == ClipType.VIDEO } &&
         transitionPreviewEffectsRepresentable &&
         !state.gpuFilterCompareMode && !state.lutCompareMode &&
-        state.activeArFilterId == null && state.coverText.isBlank() &&
+        // AR/lens overlay draws over the transition player too, so it
+        // never blocks transition preview (no false banner).
+        state.coverText.isBlank() &&
         state.project?.signature == null && state.project?.stickers.orEmpty().isEmpty() &&
         state.project?.videoDrawings.orEmpty().isEmpty() &&
         projectTransitionPlan.transitions.all {

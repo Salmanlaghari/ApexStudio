@@ -108,7 +108,7 @@ class FxFilterPanelTest {
         var intensityCommits = 0
         var speedCommits = 0
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = FxPreset.HUE_CYCLE.id,
                     intensity = intensity.value,
@@ -153,7 +153,7 @@ class FxFilterPanelTest {
         val profiles = mutableStateOf(emptyList<DownloadedFxEffect>())
         val packState = mutableStateOf<PackManager.PackState>(PackManager.PackState.NotDownloaded)
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = selectedFx.value,
                     intensity = 0.7f,
@@ -223,7 +223,7 @@ class FxFilterPanelTest {
     @Test
     fun `unsupported fx pack does not appear as a coming-soon editor action`() {
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = null,
                     intensity = 1f,

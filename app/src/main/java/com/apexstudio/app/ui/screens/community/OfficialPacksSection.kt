@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -818,7 +819,7 @@ private fun ManifestItemGrid(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                items(items, key = { it.id }) { item ->
+                itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
                     val downloaded = item.id in downloadedIds
                     val progressKey = "$packId:${item.id}"
                     val progress = itemProgress[progressKey]
@@ -841,7 +842,7 @@ private fun ManifestItemGrid(
                             if (sheetBitmap != null) {
                                 PackPreviewSprite(
                                     sheetBitmap = sheetBitmap,
-                                    index = items.indexOf(item),
+                                    index = index,
                                     cell = cell,
                                     cols = cols,
                                     modifier = Modifier.fillMaxSize().blurWhenLocked(!downloaded)

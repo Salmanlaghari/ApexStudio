@@ -353,9 +353,7 @@ object ManifestItemDownloads {
             if (downloadError != null) return@withContext downloadError
 
             // Verify SHA-256 of the written file against catalog
-            if (item.sha256.isBlank()) {
-                return@withContext "Item catalog is missing its checksum."
-            }
+            // (checksum presence was already checked before the download).
             val dest = File(PackManager.packDir(context, pack.id), item.file)
             val actualHash = sha256Streaming(dest, item.size)
             if (actualHash.lowercase() != item.sha256.lowercase()) {

@@ -92,7 +92,12 @@ object WallpaperCatalogRepository {
     suspend fun installedWallpapers(context: Context): List<InstalledWallpaper> = withContext(Dispatchers.IO) {
         runCatching {
             val catalog = bundledCatalog(context)
-            if (!PackManager.isDownloaded(context, catalog.packId)) return@withContext emptyList()
+            // Item-wise downloads (Prince, 17 Dec 2026) are not in the
+            // installed registry, so there is no registry gate here: the
+            // trust anchor is per-file size + SHA-256 + dimensions checked
+            // against the BUNDLED catalog (assets/backgrounds/wallpapers.json)
+            // in validateAssetFile — a file that does not match its pin is
+            // never returned, partial pack or full pack alike.
             val root = PackManager.packDir(context, catalog.packId)
             catalog.wallpapers.mapNotNull { asset ->
                 val file = safeEntryFile(root, asset.assetPath) ?: return@mapNotNull null
@@ -104,7 +109,8 @@ object WallpaperCatalogRepository {
     /** Resolve and re-hash one entry immediately before it is used for processing. */
     fun resolveInstalledWallpaper(context: Context, wallpaperId: String): InstalledWallpaper? = runCatching {
         val catalog = bundledCatalog(context)
-        if (!PackManager.isDownloaded(context, catalog.packId)) return null
+        // No registry gate (item-wise partial downloads) — see
+        // installedWallpapers: bundled-catalog SHA pin is the anchor.
         val asset = catalog.wallpapers.firstOrNull { it.id == wallpaperId } ?: return null
         val root = PackManager.packDir(context, catalog.packId)
         val file = safeEntryFile(root, asset.assetPath) ?: return null

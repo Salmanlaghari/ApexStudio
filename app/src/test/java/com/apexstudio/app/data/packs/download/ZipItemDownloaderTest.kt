@@ -61,4 +61,33 @@ class ZipItemDownloaderTest {
         assertTrue(catalog.items.size == 1)
         assertTrue(catalog.items[0].entry().off == 100L)
     }
+
+    @Test
+    fun storedAndVerify_returnsDataWhenSizeAndCrcMatch() {
+        val data = "ApexStudio stored entry verification".repeat(20).toByteArray()
+        val crc = CRC32().apply { update(data) }.value
+        val result = ZipItemDownloader.storedAndVerify(data, data.size.toLong(), crc)
+        assertArrayEquals(data, result!!)
+    }
+
+    @Test
+    fun storedAndVerify_returnsNullOnCrcMismatch() {
+        val data = ByteArray(256) { (it * 7 % 251).toByte() }
+        val crc = CRC32().apply { update(data) }.value
+        assertNull(ZipItemDownloader.storedAndVerify(data, data.size.toLong(), crc + 1))
+    }
+
+    @Test
+    fun storedAndVerify_returnsNullOnSizeMismatch() {
+        val data = "size mismatch test".toByteArray()
+        val crc = CRC32().apply { update(data) }.value
+        assertNull(ZipItemDownloader.storedAndVerify(data, data.size + 10L, crc))
+        assertNull(ZipItemDownloader.storedAndVerify(data, data.size - 5L, crc))
+    }
+
+    @Test
+    fun storedAndVerify_rejectsEmptyEntry() {
+        // A zero-size entry is never a real pack item.
+        assertNull(ZipItemDownloader.storedAndVerify(ByteArray(0), 0L, 0L))
+    }
 }

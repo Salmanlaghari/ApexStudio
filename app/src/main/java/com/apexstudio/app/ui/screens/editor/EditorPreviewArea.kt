@@ -60,6 +60,11 @@ internal const val LOCKED_EDITOR_PREVIEW_ASPECT = 16f / 9f
 fun VideoPreviewArea(
     exoPlayer: ExoPlayer? = null,
     previewPlayer: Player? = exoPlayer,
+    // Transition CompositionPlayer surface, attached (invisible) before
+    // its first frame so Media3 can actually render one; see
+    // shouldAttachTransitionSurface. Null when no transition preview.
+    transitionPlayer: Player? = null,
+    transitionPlayerVisible: Boolean = false,
     // PiP overlay clips (V2 track). Rendered by the interactive
     // PipOverlayCanvas: tap to select, drag to move, pinch to
     // scale/rotate, with delete + resize handles on the selection.
@@ -568,6 +573,29 @@ fun VideoPreviewArea(
                     },
                     modifier = Modifier.fillMaxSize()
                 )
+                if (transitionPlayer != null && transitionPlayer !== previewPlayer) {
+                    AndroidView(
+                        factory = { ctx ->
+                            val pv = android.view.LayoutInflater.from(ctx)
+                                .inflate(com.apexstudio.app.R.layout.view_player, null) as androidx.media3.ui.PlayerView
+                            pv.apply {
+                                useController = false
+                                resizeMode = currentResizeMode
+                                player = transitionPlayer
+                            }
+                            pv
+                        },
+                        update = { view ->
+                            view.player = transitionPlayer
+                            view.resizeMode = currentResizeMode
+                        },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                alpha = if (transitionPlayerVisible) 1f else 0f
+                            }
+                    )
+                }
             } else {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("No preview yet", color = ApexPalette.TextSecondary, fontSize = 12.sp)

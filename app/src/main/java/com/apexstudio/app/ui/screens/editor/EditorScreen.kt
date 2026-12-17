@@ -1864,9 +1864,10 @@ private fun EditorScreenContent(
 
     LaunchedEffect(transitionPreviewPlayer, transitionPreviewReady, state.isPlaying) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
-        if (!transitionPreviewReady) {
-            player.pause()
-        } else if (state.isPlaying) {
+        // Never pause the transition player just because its first frame
+        // has not rendered yet: paused + surfaceless was the deadlock
+        // that left black at the junction after Apply (17 Dec 2026).
+        if (state.isPlaying) {
             player.play()
         } else {
             player.pause()
@@ -2235,6 +2236,14 @@ private fun EditorScreenContent(
             exoPlayer = exoPlayer,
             previewPlayer = activePreviewPlayer,
             isTransitionPreview = transitionPreviewReady,
+            transitionPlayer = transitionPreviewPlayer.takeIf {
+                com.apexstudio.app.ui.screens.editor.shouldAttachTransitionSurface(
+                    eligible = transitionPreviewEligible,
+                    failed = transitionPreviewFailed,
+                    hasPlayer = it != null
+                )
+            },
+            transitionPlayerVisible = transitionPreviewReady,
             transitionPreviewNotice = transitionPreviewNotice,
             isCoverMode = isCoverMode,
             isTimelineFocusMode = isTimelineFocusMode,

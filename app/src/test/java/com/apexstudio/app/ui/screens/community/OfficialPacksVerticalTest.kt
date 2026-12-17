@@ -61,7 +61,7 @@ class OfficialPacksVerticalTest {
         assertTrue("Left edges should align for full-width cards",
             Math.abs(stickersBounds.left - megaBounds.left) <= 2f)
         assertTrue("Widths should be nearly equal (full-width)",
-            stickersBounds.width() >= megaBounds.width() * 0.9f)
+            stickersBounds.width >= megaBounds.width * 0.9f)
 
         // Verify "See all 717 items — download one by one" text is displayed
         composeRule.onNodeWithTag("official-pack-mega").performScrollTo()

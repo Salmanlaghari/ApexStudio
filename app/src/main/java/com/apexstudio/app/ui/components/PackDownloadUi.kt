@@ -145,7 +145,10 @@ fun loadPreviewSheet(context: Context, sheetName: String): ImageBitmap? {
 }
 
 /** Sheet file for a global catalog index (16 cols x 16 rows per sheet). */
-fun previewSheetIndex(index: Int, cols: Int = 16): Int = index / (cols * 16)
+fun previewSheetIndex(index: Int, cols: Int = 16): Int {
+    val safeCols = if (cols > 0) cols else 16
+    return index / (safeCols * 16)
+}
 
 /**
  * Draw one real thumbnail cell from a preview sprite sheet.
@@ -163,13 +166,15 @@ fun PackPreviewSprite(
     val elevated = EditorPalette.BgElevated
     Canvas(modifier = modifier.background(elevated)) {
         val bitmap = sheetBitmap ?: return@Canvas
-        val local = index % (cols * 16)
-        val col = local % cols
-        val row = local / cols
+        val safeCols = if (cols > 0) cols else 16
+        val safeCell = if (cell > 0) cell else 96
+        val local = index % (safeCols * 16)
+        val col = local % safeCols
+        val row = local / safeCols
         drawImage(
             image = bitmap,
-            srcOffset = IntOffset(col * cell, row * cell),
-            srcSize = IntSize(cell, cell),
+            srcOffset = IntOffset(col * safeCell, row * safeCell),
+            srcSize = IntSize(safeCell, safeCell),
             dstOffset = IntOffset.Zero,
             dstSize = IntSize(size.width.toInt().coerceAtLeast(1), size.height.toInt().coerceAtLeast(1))
         )

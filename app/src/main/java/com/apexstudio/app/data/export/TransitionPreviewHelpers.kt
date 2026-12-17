@@ -66,7 +66,11 @@ internal fun transitionPreviewBlocker(
     if (plan.entries.any { it.clip.type != ClipType.VIDEO }) return TransitionPreviewBlocker.NON_VIDEO_MAIN_TRACK
     if (!effectsRepresentable) return TransitionPreviewBlocker.NON_REPRESENTABLE_SPEED_OR_FILTER
     if (gpuFilterCompareMode || lutCompareMode) return TransitionPreviewBlocker.BEFORE_AFTER_COMPARE
-    if (activeArFilterId != null) return TransitionPreviewBlocker.AR_FILTER
+    // AR filter is NOT a blocker (Prince, 17 Dec 2026): the AR/lens
+    // overlay is a Compose Canvas drawn over whichever player surface
+    // is showing, so it rides the transition preview player exactly
+    // like the source player. [activeArFilterId] stays in the
+    // signature for call-site compatibility and is ignored.
     if (coverText.isNotBlank()) return TransitionPreviewBlocker.COVER_TITLE
     if (hasSignature || hasGlobalStickers || hasGlobalDrawings) return TransitionPreviewBlocker.GLOBAL_OVERLAYS
     if (plan.transitions.any { !PackedTransitionGlEffect.supportsTransitionType(it.transition.type) }) {
@@ -106,4 +110,29 @@ internal fun transitionPreviewBlockerMessage(blocker: TransitionPreviewBlocker):
 internal fun transitionPreviewNoticeText(blocker: TransitionPreviewBlocker?): String? = when (blocker) {
     null, TransitionPreviewBlocker.BEFORE_AFTER_COMPARE -> null
     else -> transitionPreviewBlockerMessage(blocker)
+}
+
+/**
+ * True when a ready transition preview has stopped advancing while the
+ * user is playing. The first-frame timeout only guards the build; a
+ * CompositionPlayer that stalls AFTER its first frame (long source,
+ * second decoder starved at the junction) froze the whole preview
+ * because the source player is paused while the transition player is
+ * ready (Prince, 17 Dec 2026: DISS add karte hi video stuck).
+ * The watchdog fails over to the source player, so playback continues
+ * with a hard cut and the saved transition still exports.
+ */
+internal fun transitionPlaybackStalled(
+    lastPositionMs: Long,
+    positionMs: Long,
+    // SystemClock.uptimeMillis() when positionMs last increased.
+    lastAdvanceAtMs: Long,
+    nowMs: Long,
+    isPlaying: Boolean,
+    ended: Boolean,
+    thresholdMs: Long = 2_500L
+): Boolean {
+    if (!isPlaying || ended) return false
+    if (positionMs > lastPositionMs) return false
+    return nowMs - lastAdvanceAtMs >= thresholdMs
 }

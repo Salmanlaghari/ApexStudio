@@ -232,6 +232,12 @@ fun VideoPreviewArea(
     // handle to resize. Null = outline is display-only.
     onHslAreaChange: ((com.apexstudio.app.domain.model.HslAreaMask) -> Unit)? = null,
     onHslAreaDragEnd: (() -> Unit)? = null,
+    // HSL area outline + drag handles show ONLY while the Colour/
+    // Adjust panel (where the HSL Area tool lives) is open. The
+    // colour effect itself stays applied when the panel closes, but
+    // the editing ellipse must not sit on the preview forever
+    // (Prince, 17 Dec 2026).
+    hslAreaEditMode: Boolean = false,
     // Main-track video crop; IMAGE clips use photoClip.photoEdit.crop instead.
     videoCrop: VideoCropSettings? = null,
     faceCropConfig: FaceCropRenderConfig? = null,
@@ -854,7 +860,7 @@ fun VideoPreviewArea(
                     // it on the video (corner handle = size). Feather
                     // shows as soft inner/outer rings; invert turns
                     // the outline orange with a clear label.
-                    if (adjustments.hslArea.enabled) {
+                    if (hslAreaEditMode && adjustments.hslArea.enabled) {
                         val area = adjustments.hslArea.sanitized()
                         val latestArea by rememberUpdatedState(area)
                         val outlineColor =

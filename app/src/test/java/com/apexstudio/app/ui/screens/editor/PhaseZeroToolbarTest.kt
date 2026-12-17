@@ -74,20 +74,31 @@ class PhaseZeroToolbarTest {
     fun `mobile quick tools dispatch project tools music text canvas effects stickers captions and filters`() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent {
-            testToolbar(ToolbarSelectionKind.NONE, calls)
+            var kind by remember { mutableStateOf(ToolbarSelectionKind.NONE) }
+            testToolbar(kind, calls, afterAction = { action ->
+                // A fresh Media pick lands selected, so its clip bar
+                // (which owns Filters) replaces the primary bar.
+                if (action == "media") kind = ToolbarSelectionKind.VIDEO
+            })
         }
 
         listOf("Text", "FX", "Mega Pack").forEach { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
         }
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
-        listOf("Captions", "Stickers", "Filters", "Music", "Project tools", "Canvas").forEach { label ->
+        listOf("Captions", "Stickers", "Music", "Project tools", "Canvas").forEach { label ->
             composeRule.onNodeWithText(label).performScrollTo().performClick()
         }
+        // 17 Dec 2026 dedupe: Filters is not duplicated in More; it
+        // lives on the selected clip's own bar (CapCut-style).
+        composeRule.onNodeWithText("Filters").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Media").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Filters").performScrollTo().performClick()
 
         listOf(
             "music", "text", "project-tools", "crop",
-            "effects", "stickers", "captions", "filters"
+            "effects", "stickers", "captions", "filters", "media"
         ).forEach { action -> assertEquals("$action callback", 1, calls[action] ?: 0) }
     }
 
@@ -193,15 +204,26 @@ class PhaseZeroToolbarTest {
 
     @Test fun approvedPrimaryDockAndOverlayChoicesDispatchRealRoutes() {
         val calls = mutableMapOf<String, Int>()
-        composeRule.setContent { testToolbar(ToolbarSelectionKind.NONE, calls) }
+        composeRule.setContent {
+            var kind by remember { mutableStateOf(ToolbarSelectionKind.NONE) }
+            testToolbar(kind, calls, afterAction = { action ->
+                // The added overlay clip lands selected; its clip bar
+                // (which owns Filters) replaces the primary bar.
+                if (action == "add-video") kind = ToolbarSelectionKind.VIDEO
+            })
+        }
         listOf("Media", "Audio", "FX", "Mega Pack").forEach {
             composeRule.onNodeWithText(it).assertIsDisplayed().performClick()
         }
+        // 17 Dec 2026 dedupe: primary-bar tools are not repeated in More.
+        composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Filters").assertDoesNotExist()
+        composeRule.onNodeWithText("Mega Pack").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("Back").performClick()
         composeRule.onNodeWithText("Overlay").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Image").performClick()
         composeRule.onNodeWithText("Overlay").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Video").performClick()
-        composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Filters").performScrollTo().performClick()
         listOf("media", "device-audio", "effects", "mega-pack", "filters", "add-image", "add-video").forEach {
             assertEquals(it, 1, calls[it] ?: 0)
@@ -315,10 +337,12 @@ class PhaseZeroToolbarTest {
         beforeAction: () -> Unit = {},
         deselectAction: () -> Unit = {},
         freezeEnabled: Boolean = false,
-        isOverlaySelected: Boolean = false
+        isOverlaySelected: Boolean = false,
+        afterAction: (String) -> Unit = {}
     ) {
         fun count(name: String) {
             calls[name] = (calls[name] ?: 0) + 1
+            afterAction(name)
         }
 
         ContextualBottomToolbar(

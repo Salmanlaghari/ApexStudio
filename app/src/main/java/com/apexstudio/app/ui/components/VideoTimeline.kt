@@ -1285,13 +1285,14 @@ fun VideoTimeline(
     } else {
         SOURCE_WAVEFORM_SPACING_DP
     }
-    // Pin at most the two frontmost overlay rows above the main
-    // strip: pinning every layer would push the main strip out of
-    // the viewport in compact/landscape layouts (7 layers = 280dp of
-    // header). Remaining layers continue the same descending z-order
-    // at the top of the scrollable lanes below the main strip.
-    val pinnedOverlayRows = aboveMainRows.take(2)
-    val overflowOverlayRows = aboveMainRows.drop(2)
+    // ALL overlay rows pin above the main strip in descending
+    // z-order (V5 > V3 > V2 > Main V1, audio below Main) — Prince,
+    // 17 Dec 2026: the old take(2) pin dropped the 3rd overlay lane
+    // below the main strip and its audio waveform, reading as a
+    // broken stack. compactTimelineHeight already budgets every
+    // overlay row, so pinning all of them keeps heights in lockstep.
+    val pinnedOverlayRows = aboveMainRows
+    val overflowOverlayRows = emptyList<Pair<Int, List<MediaClip>>>()
     val pinnedOverlayRowsTotal =
         pinnedOverlayRows.size * (overlayLayerHeight.value.toInt() + TIMELINE_LANE_GAP_DP)
     val overflowOverlayRowsTotal =
@@ -1421,10 +1422,25 @@ fun VideoTimeline(
     // is liye scroll par thumbnails/clips kabhi in ke neeche nahi aate aur
     // poori tarah visible/tappable rehte hain. Centric model only; legacy
     // model mein gutter nahi banta (mute/cover apne panels mein hain).
-    Row(
+    val supportScrollState = rememberScrollState()
+    // Main lane hamesha pinned/visible; overlay rows Main ke upar apne
+    // scroll area mein, compact height mein area limited (V5>V3>V2>Main
+    // order barqarar, V2 audio ke neeche kabhi nahi).
+    BoxWithConstraints(
         modifier = modifier.fillMaxWidth().fillMaxHeight()
             .background(EditorPalette.BgBase)
     ) {
+        val headerWithoutOverlayDp = fixedHeaderHeight - pinnedOverlayRowsTotal
+        val supportReserveDp = if (supportRowsTotal > 0) {
+            minOf(scrollableTotalDp, TIMELINE_ADD_ROW_HEIGHT_DP + 2 * TIMELINE_LANE_GAP_DP)
+        } else 0
+        val availableOverlayDp = if (maxHeight.value.isFinite()) {
+            (maxHeight.value - headerWithoutOverlayDp - supportReserveDp)
+                .toInt().coerceAtLeast(0)
+        } else pinnedOverlayRowsTotal
+        val overlayViewportHeightDp = minOf(pinnedOverlayRowsTotal, availableOverlayDp)
+        val effectiveHeaderHeightDp = headerWithoutOverlayDp + overlayViewportHeightDp
+        Row(modifier = Modifier.fillMaxSize().background(EditorPalette.BgBase)) {
         if (hasMainVideo && playheadCentric) {
             Column(
                 modifier = Modifier
@@ -1433,7 +1449,7 @@ fun VideoTimeline(
                     .background(EditorPalette.BgBase)
                     .padding(
                         top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp +
-                            pinnedOverlayRowsTotal.dp,
+                            overlayViewportHeightDp.dp,
                         start = 4.dp,
                         end = 4.dp
                     )
@@ -1463,8 +1479,8 @@ fun VideoTimeline(
             // (and every scroll derived from them) track the real viewport.
             .onSizeChanged { timelineViewportWidthPx = it.width }
     ) {
-        // In compact/landscape layouts let ALL rows scroll vertically,
-        // rather than letting a pinned V1 consume the whole track viewport.
+        // Compact/narrow height mein bhi Main pinned rehta hai; sirf
+        // overlay area (Main ke upar) aur support lanes scroll hoti hain.
         val viewportWidthDp = maxWidth.coerceAtLeast(1.dp)
         val rulerScrubAction = rememberUpdatedState<(Long) -> Unit>(
             newValue = { requestedMs ->
@@ -1497,24 +1513,21 @@ fun VideoTimeline(
                 }
             }
         )
-        val compactHeight = maxHeight < 240.dp
     // Staircase auto-scroll (Prince, 12 Dec 2026): template layers
-    // land one lane per clip; while playing, the timeline scrolls
-    // vertically so the lane the playhead is currently inside stays
-    // visible. Only overflow rows (below the pinned main strip)
-    // need scrolling; pinned rows are always on screen.
+    // land one lane per clip; while playing, the overlay scroll area
+    // above the pinned Main strip scrolls so the lane the playhead is
+    // currently inside stays visible.
     val staircaseBucketMs = playheadMs / 500L
-    LaunchedEffect(isPlaying, staircaseBucketMs, overflowOverlayRows) {
-        if (!isPlaying || overflowOverlayRows.isEmpty()) return@LaunchedEffect
-        val activeRow = overflowOverlayRows.indexOfFirst { (_, rowClips) ->
+    LaunchedEffect(isPlaying, staircaseBucketMs, pinnedOverlayRows) {
+        if (!isPlaying || pinnedOverlayRows.isEmpty()) return@LaunchedEffect
+        val activeRow = pinnedOverlayRows.indexOfFirst { (_, rowClips) ->
             rowClips.any { clip -> clip.isOverlayActiveAt(playheadMs) }
         }
         if (activeRow < 0) return@LaunchedEffect
         val rowPx = with(density) {
             (OVERLAY_LAYER_HEIGHT_DP + TIMELINE_LANE_GAP_DP).dp.roundToPx()
         }
-        val headerPx = if (compactHeight) with(density) { fixedHeaderHeight.dp.roundToPx() } else 0
-        val target = (headerPx + activeRow * rowPx).coerceIn(0, vScrollState.maxValue)
+        val target = (activeRow * rowPx).coerceIn(0, vScrollState.maxValue)
         if (kotlin.math.abs(vScrollState.value - target) > rowPx / 2) {
             vScrollState.animateScrollTo(target)
         }
@@ -1640,9 +1653,7 @@ fun VideoTimeline(
                     }
                 }
         ) {
-            Column(modifier = Modifier.fillMaxSize().then(
-                if (compactHeight) Modifier.verticalScroll(vScrollState) else Modifier
-            )) {
+            Column(modifier = Modifier.fillMaxSize()) {
                 // PINNED HEADER: ruler + (when populated) V1 stay fixed while the other
                 // tracks scroll vertically. Horizontally synced with the scrolling content via
                 // translationX (no recomposition per scroll frame); clipped above scrolling rows.
@@ -1650,7 +1661,7 @@ fun VideoTimeline(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(fixedHeaderHeight.dp)
+                        .height(effectiveHeaderHeightDp.dp)
                         .clipToBounds()
                         .pointerInput(safeDurationMs, msToDp, scrollState, rulerHeight, leadingPadPx) {
                             val pointerScope = this
@@ -1846,7 +1857,7 @@ fun VideoTimeline(
                             // the viewport constraint BEFORE measuring the full-duration ruler.
                             .wrapContentWidth(Alignment.Start, unbounded = true)
                             .width(timelineWidthDp)
-                            .height(fixedHeaderHeight.dp)
+                            .height(effectiveHeaderHeightDp.dp)
                             .graphicsLayer { translationX = -scrollState.value.toFloat() }
                     ) {
                         // T1a: the leading pad is applied ONCE here (and
@@ -1888,6 +1899,19 @@ fun VideoTimeline(
                             // trackIndex). One row per populated layer;
                             // empty layers collapse to the slim
                             // "+ Add overlay" row below the main strip.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(overlayViewportHeightDp.dp)
+                                    .clipToBounds()
+                                    .then(
+                                        if (overlayViewportHeightDp < pinnedOverlayRowsTotal) {
+                                            Modifier.verticalScroll(vScrollState)
+                                        } else Modifier
+                                    )
+                                    .testTag("timeline-overlay-scroll-area")
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
                             pinnedOverlayRows.forEach { (layer, rowClips) ->
                                 TimelineVideoLayerRow(
                                     layerIndex = layer,
@@ -1940,6 +1964,8 @@ fun VideoTimeline(
                                         .testTag("timeline-overlay-lane-$layer")
                                 )
                                 Spacer(Modifier.height(TIMELINE_LANE_GAP_DP.dp))
+                            }
+                                }
                             }
 
                             // TRACK 1: V1 (Main Video + Photo Filmstrip Track,
@@ -2101,11 +2127,11 @@ fun VideoTimeline(
                 // a populated lane or a slim add row.
                 Box(
                     modifier = Modifier
-                        .then(if (compactHeight) Modifier.height(scrollableTotalDp.dp) else Modifier.weight(1f))
+                        .weight(1f)
                         .fillMaxWidth()
                         .background(EditorPalette.BgSurface)
                         .horizontalScroll(scrollState)
-                        .then(if (compactHeight) Modifier else Modifier.verticalScroll(vScrollState))
+                        .verticalScroll(supportScrollState)
                 ) {
                     Box(
                         modifier = Modifier
@@ -2123,10 +2149,12 @@ fun VideoTimeline(
                                 .padding(top = TIMELINE_LANE_GAP_DP.dp, start = leadingPadDp),
                             verticalArrangement = Arrangement.spacedBy(TIMELINE_LANE_GAP_DP.dp)
                         ) {
-                            // Overflow overlay layers (beyond the two
-                            // pinned frontmost rows) continue the
-                            // descending z-order here, directly below
-                            // the main strip.
+                            // No overflow overlay rows: every overlay
+                            // lane pins above the main strip (see
+                            // pinnedOverlayRows). This loop stays as a
+                            // no-op guard so the scrollable stack can
+                            // never re-acquire an overlay lane below
+                            // Main/audio.
                             overflowOverlayRows.forEach { (layer, rowClips) ->
                                 TimelineVideoLayerRow(
                                     layerIndex = layer,
@@ -2618,6 +2646,7 @@ fun VideoTimeline(
         }
     }
 }
+    }
     }
     }
     }
@@ -4997,7 +5026,9 @@ private fun TimelineVideoTrack(
     }
     val junctionBadgeWidthsDp = remember(videoClips, transitions) {
         videoClips.zipWithNext().map { (fromClip, toClip) ->
-            48f
+            // Small chip (Prince, 17 Dec 2026): 48dp covered the clip
+            // thumbnails at the junction.
+            34f
         }
     }
     val junctionBadgeLayouts = remember(junctionTimesMs, junctionBadgeWidthsDp, msToDp) {
@@ -5632,9 +5663,9 @@ private fun TimelineVideoTrack(
                         TimelineTransitionBadgeLayout(compact = false, verticalLane = 1)
                     }
                     val normalBadgeWidthDp = junctionBadgeWidthsDp.getOrElse(index) {
-                        48f
+                        34f
                     }
-                    val badgeWidthDp = (if (badgeLayout.compact) 36f else normalBadgeWidthDp).dp
+                    val badgeWidthDp = (if (badgeLayout.compact) 26f else normalBadgeWidthDp).dp
                     val badgeVerticalOffset = when (badgeLayout.verticalLane) {
                         0 -> (-18).dp
                         2 -> 18.dp
@@ -7215,8 +7246,8 @@ private fun TimelineTransitionJunctionBadge(
     Box(
         modifier = modifier
             .size(
-                width = if (compact) 36.dp else 48.dp,
-                height = if (compact) 28.dp else 40.dp
+                width = if (compact) 26.dp else 34.dp,
+                height = if (compact) 24.dp else 30.dp
             )
             .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
             .clip(RoundedCornerShape(6.dp))
@@ -7238,7 +7269,7 @@ private fun TimelineTransitionJunctionBadge(
                 imageVector = if (hasTransition) transDef?.icon ?: Icons.Default.Transform else Icons.Default.Transform,
                 contentDescription = if (hasTransition) transDef?.name ?: "Transition" else "Add Transition",
                 tint = if (hasTransition) Color(0xFF007F76) else Color(0xFF0F172A),
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(15.dp)
             )
         } else if (hasTransition) {
             Column(
@@ -7249,12 +7280,12 @@ private fun TimelineTransitionJunctionBadge(
                     imageVector = transDef?.icon ?: Icons.Default.Transform,
                     contentDescription = transDef?.name ?: "Transition",
                     tint = Color(0xFF007F76),
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = transDef?.badgeText?.take(4) ?: "TRN",
                     color = Color(0xFF374151),
-                    fontSize = 9.sp,
+                    fontSize = 7.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
@@ -7267,7 +7298,7 @@ private fun TimelineTransitionJunctionBadge(
                 Text(
                     "+",
                     color = Color(0xFF0F172A),
-                    fontSize = 22.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
             }

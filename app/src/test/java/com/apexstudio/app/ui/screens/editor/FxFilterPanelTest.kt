@@ -196,7 +196,10 @@ class FxFilterPanelTest {
 
         compose.onNodeWithText("Original").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(null, selectedFx.value) }
-        compose.onNodeWithTag("fx-category-downloaded").performScrollTo().performClick()
+        compose.onNodeWithTag("fx-source-list").performScrollTo()
+        compose.onNodeWithTag("fx-source-list")
+            .performScrollToNode(hasTestTag("fx-category-downloaded"))
+        compose.onNodeWithTag("fx-category-downloaded").performClick()
         compose.onNodeWithTag("fx-preset-list").assertExists()
         compose.onNodeWithText("Prism Sample").assertExists().performClick()
         compose.runOnIdle { assertEquals(effect.id, selectedFx.value) }

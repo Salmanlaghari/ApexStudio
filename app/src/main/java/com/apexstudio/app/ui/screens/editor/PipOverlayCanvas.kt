@@ -496,7 +496,7 @@ private fun PipOverlayItem(
     val cxPx = safeX * canvasWpx
     val cyPx = safeY * canvasHpx
     val borderPx = clip.overlayBorderWidth.coerceIn(0f, 0.05f) * boxWpx
-    val shadowAlpha = clip.overlayShadow.coerceIn(0f, 1f) * 0.45f
+    val shadowAlpha = clip.overlayShadow.coerceIn(0f, 1f) * 0.45f * eff.opacity.coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -512,7 +512,10 @@ private fun PipOverlayItem(
             }
                 .graphicsLayer {
                 rotationZ = eff.rotationDeg
-                alpha = eff.opacity.coerceIn(0f, 1f)
+                // Alpha lives on the CONTENT box below, not here: with
+                // it on the outer box an opacity-0 overlay hid even its
+                // selection outline/handles, so Prince could not find
+                // or fix it on screen (17 Dec 2026).
             }
             .testTag("pip-overlay-item-${clip.id}")
             // Preview orientation/window resizing changes normalized drag coordinates.
@@ -604,7 +607,6 @@ private fun PipOverlayItem(
                 }
             }
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.Black)
     ) {
         // Soft drop shadow (properties panel): a blurred dark rect
         // behind the box. Drawn with a framework BlurMaskFilter so it
@@ -636,6 +638,11 @@ private fun PipOverlayItem(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // Media opacity (WYSIWYG with export) + the black box
+                // behind it fade together; selection chrome outside
+                // this box stays opaque.
+                .graphicsLayer { alpha = eff.opacity.coerceIn(0f, 1f) }
+                .background(Color.Black)
                 .then(
                     if (overlayMask != null) Modifier.videoMaskFeatheredClip(overlayMask)
                     else Modifier

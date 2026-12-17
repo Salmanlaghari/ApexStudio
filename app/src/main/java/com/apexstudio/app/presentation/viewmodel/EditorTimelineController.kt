@@ -135,10 +135,10 @@ fun EditorViewModel.selectClip(id: String?) = _state.update { state ->
         // Single selection: picking an OVERLAY clip on the timeline
         // also selects it on the preview canvas (so the transform box
         // shows); picking anything else clears the canvas selection.
-        selectedOverlayClipId = if (clip?.type == ClipType.OVERLAY) id else null,
+        selectedOverlayClipId = if (clip?.isOverlayLayerClip == true) id else null,
         // Preserve an already-open properties panel when tapping
         // another overlay (it retargets); never auto-open it on tap.
-        overlayPropsOpen = if (clip?.type == ClipType.OVERLAY) state.overlayPropsOpen else false,
+        overlayPropsOpen = if (clip?.isOverlayLayerClip == true) state.overlayPropsOpen else false,
         activeGpuFilterConfig = clip?.gpuFilterConfig ?: com.apexstudio.app.data.filter.GpuFilterConfig(),
         chromaKeySettings = clip?.chromaKeySettings ?: clip?.backgroundReplace?.chromaKeySettings
             ?: com.apexstudio.app.domain.model.ChromaKeySettings()

@@ -45,22 +45,37 @@ internal fun EditorViewModel.applyDetectedProjectVideoAspectRatio(ratio: Float) 
  * shows VIDEO/IMAGE, the OVL rows only show their own layer), which
  * reads as "overlay missing from the timeline" even though the clip
  * exists. On load, move those clips to the first free overlay layer.
- * In-memory only until the next persist; idempotent.
+ * The mirror image also happens: a VIDEO/IMAGE clip left on an
+ * overlay track (1..9) by legacy/template/import/restore paths
+ * shows in the timeline overlay lane but preview/export filtered on
+ * type == OVERLAY, so it was invisible on screen and in the export
+ * (Prince, 17 Dec 2026) — promote it to OVERLAY, keeping its PiP
+ * transform. In-memory only until the next persist; idempotent.
  */
 internal fun normalizeOverlayTrackIndices(clips: List<MediaClip>): List<MediaClip> {
     val used = clips.filter { it.type == ClipType.OVERLAY && it.trackIndex in 1..9 }
         .map { it.trackIndex }.toMutableSet()
     var changed = false
     val out = clips.map { clip ->
-        if (clip.type == ClipType.OVERLAY && clip.trackIndex !in 1..9) {
-            val layer = (1..9).firstOrNull { it !in used } ?: 1
-            used += layer
-            changed = true
-            clip.copy(trackIndex = layer)
-        } else clip
+        when {
+            clip.type == ClipType.OVERLAY && clip.trackIndex !in 1..9 -> {
+                val layer = (1..9).firstOrNull { it !in used } ?: 1
+                used += layer
+                changed = true
+                clip.copy(trackIndex = layer)
+            }
+            clip.isOverlayLayerClip && clip.type != ClipType.OVERLAY -> {
+                // Register the layer as occupied so a later
+                // invalid-track OVERLAY is not assigned onto it.
+                used += clip.trackIndex
+                changed = true
+                clip.copy(type = ClipType.OVERLAY)
+            }
+            else -> clip
+        }
     }
     if (changed) {
-        Log.w("EditorViewModel", "Normalized legacy overlay trackIndex values to free overlay layers")
+        runCatching { Log.w("EditorViewModel", "Normalized legacy overlay trackIndex values to free overlay layers") }
     }
     return out
 }

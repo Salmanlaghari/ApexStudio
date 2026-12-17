@@ -67,7 +67,10 @@ internal fun buildPipOverlayExportConfigs(
     lutPresetsById: Map<String, com.apexstudio.app.data.filter.FilterPreset> = emptyMap()
 ): List<ExportEngine.PipOverlayConfig> = clips
     .asSequence()
-    .filter { it.type == ClipType.OVERLAY && it.trackIndex !in hiddenVideoLayers }
+    // isOverlayLayerClip: a VIDEO/IMAGE clip on V2+ is an overlay in
+    // the timeline lane, so it must composite in export too — type
+    // alone dropped it silently (Prince, 17 Dec 2026).
+    .filter { it.isOverlayLayerClip && it.trackIndex !in hiddenVideoLayers }
     .map { overlay ->
         ExportEngine.PipOverlayConfig(
             uri = overlay.uri,

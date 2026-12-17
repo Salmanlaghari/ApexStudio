@@ -50,7 +50,7 @@ class FxFilterPanelTest {
         var selectedFx: String? = null
         var closed = false
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = selectedFx,
                     intensity = 0.7f,

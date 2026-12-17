@@ -26,6 +26,7 @@ import com.apexstudio.app.data.ar.ArFilterCatalog
 import com.apexstudio.app.data.ar.ArFilterCategory
 import com.apexstudio.app.data.ar.ArFilterPreset
 import com.apexstudio.app.ui.ar.AiArEffectsSection
+import com.apexstudio.app.ui.lens.LensBrowserSection
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
@@ -58,8 +59,16 @@ fun ArFilterPanel(
     // (preview images + tap-to-download) and the built-in Studio set.
     val activeIsPack =
         com.apexstudio.app.data.ar.AiArEffectsRegistry.isPackEffectId(activeFilterId)
-    var showPack644 by remember(activeIsPack) {
-        mutableStateOf(activeFilterId == null || activeIsPack)
+    val activeIsLens =
+        com.apexstudio.app.data.lens.LensRegistry.isLensId(activeFilterId)
+    var section by remember(activeIsLens, activeIsPack) {
+        mutableStateOf(
+            when {
+                activeIsLens -> 2
+                activeFilterId == null || activeIsPack -> 0
+                else -> 1
+            }
+        )
     }
 
     Column(
@@ -136,8 +145,8 @@ fun ArFilterPanel(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf(true to "AI/AR 644 Effects", false to "Studio Filters").forEach { (isPack, label) ->
-                val isSel = showPack644 == isPack
+            listOf(0 to "AI/AR 644", 2 to "Lens Browser 1632", 1 to "Studio").forEach { (isPack, label) ->
+                val isSel = section == isPack
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -151,7 +160,7 @@ fun ArFilterPanel(
                             if (isSel) ApexPalette.NeonCyan else Color(0xFF2C2C40),
                             RoundedCornerShape(12.dp)
                         )
-                        .clickable { showPack644 = isPack }
+                        .clickable { section = isPack }
                         .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
@@ -167,7 +176,13 @@ fun ArFilterPanel(
 
         Spacer(Modifier.height(10.dp))
 
-        if (showPack644) {
+        if (section == 2) {
+            LensBrowserSection(
+                activeFilterId = activeFilterId,
+                onFilterSelected = onFilterSelected,
+                onIntensityChange = onIntensityChange
+            )
+        } else if (section == 0) {
             AiArEffectsSection(
                 activeFilterId = activeFilterId,
                 onFilterSelected = onFilterSelected,

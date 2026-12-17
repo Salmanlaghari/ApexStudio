@@ -1844,15 +1844,18 @@ class ExportEngine(private val context: Context) {
                 // Face card so the export matches the AR Face preview.
                 val aiArPackSpec = com.apexstudio.app.data.ar.AiArEffectsRegistry
                     .byId(context, config.arFilterId)
+                val lensSpec = com.apexstudio.app.data.lens.LensRegistry
+                    .byId(context, config.arFilterId)
                 if (config.arFilterId != null && config.arFilterIntensity > 0f &&
                     (ArFaceGlEffect.isKnownFilter(config.arFilterId) ||
-                        aiArPackSpec != null)
+                        aiArPackSpec != null || lensSpec != null)
                 ) {
                     videoEffects.add(
                         ArFaceGlEffect(
                             config.arFilterId,
                             config.arFilterIntensity,
                             packSpec = aiArPackSpec,
+                            lensSpec = lensSpec,
                             // Sunglasses anchor: same detected geometry
                             // the preview overlay draws from.
                             face = config.beautySourceClipId?.let {

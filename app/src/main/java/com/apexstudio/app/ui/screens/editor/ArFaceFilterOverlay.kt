@@ -99,10 +99,11 @@ fun ArFaceFilterOverlay(
             val faceRadiusX = (face.normBoundsRight - face.normBoundsLeft) / 2f * w
             val faceRadiusY = (face.normBoundsBottom - face.normBoundsTop) / 2f * h
 
-            if (packSpec != null) {
+            val activePackSpec = packSpec
+            if (activePackSpec != null && packParams != null) {
                 drawAiArPackEffect(
-                    params = packParams!!,
-                    accent = Color(packSpec.accent),
+                    params = packParams,
+                    accent = Color(activePackSpec.accent),
                     intensity = clampedIntensity,
                     ticker = ticker,
                     leftEye = Offset(leftEyeX, leftEyeY),

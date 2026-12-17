@@ -83,7 +83,13 @@ internal fun buildProjectExportConfig(
     } else emptyMap(),
     adjustments = state.adjustments,
     fxPreset = FxPreset.byId(state.activeFxId),
-    downloadedFxEffectId = state.activeFxId?.takeIf { FxPreset.byId(it) == null },
+    downloadedFxEffectId = state.activeFxId?.takeIf {
+        FxPreset.byId(it) == null &&
+            !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+    },
+    packFxEffectId = state.activeFxId?.takeIf {
+        com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+    },
     fxIntensity = state.fxIntensity,
     fxSpeed = state.fxSpeed,
     pitchSemitones = audio.pitchSemitones,

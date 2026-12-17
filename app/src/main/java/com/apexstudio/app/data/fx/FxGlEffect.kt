@@ -31,9 +31,10 @@ import androidx.media3.effect.GlShaderProgram
 @UnstableApi
 class FxGlEffect private constructor(
     private val effectId: String,
-    private val shaderSource: String,
+    private val shaderSource: String?,
     private val intensity: Float,
-    private val speed: Float
+    private val speed: Float,
+    private val packSpec: com.apexstudio.app.data.effects.PackEffectSpec? = null
 ) : GlEffect {
 
     constructor(preset: FxPreset, intensity: Float, speed: Float = 1f) : this(
@@ -48,10 +49,22 @@ class FxGlEffect private constructor(
         speed
     )
 
+    /** 1632-library effect: shader resolved from the bundled manifest. */
+    constructor(
+        spec: com.apexstudio.app.data.effects.PackEffectSpec,
+        intensity: Float,
+        speed: Float = 1f
+    ) : this(
+        spec.id,
+        com.apexstudio.app.data.effects.PackEffectShader.toGles2(spec.glsl),
+        intensity, speed, packSpec = spec
+    )
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
         return FxShaderProgram(
-            effectId, shaderSource,
-            intensity.coerceIn(0f, 1f), speed.coerceIn(0.1f, 4f), useHdr
+            effectId, requireNotNull(shaderSource),
+            intensity.coerceIn(0f, 1f), speed.coerceIn(0.1f, 4f), useHdr,
+            packSpec = packSpec
         )
     }
 
@@ -61,7 +74,8 @@ class FxGlEffect private constructor(
         shaderSource: String,
         private val intensity: Float,
         private val speed: Float,
-        useHdr: Boolean
+        useHdr: Boolean,
+        private val packSpec: com.apexstudio.app.data.effects.PackEffectSpec? = null
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
 
         private val glProgram: GlProgram
@@ -78,7 +92,10 @@ class FxGlEffect private constructor(
             // A declared uniform may be optimized out (e.g. Lens Flare's uTexel).
             // GlProgram setters require active uniforms, unlike raw glUniform(-1).
             // Query once after linking; animation metadata cannot establish presence.
-            activeOptionalUniforms = setOf("uIntensity", "uTime", "uSpeed", "uTexel")
+            activeOptionalUniforms = setOf(
+                "uIntensity", "uTime", "uSpeed", "uTexel",
+                "uProgress", "uRatio", "uAudio", "uAmount", "uRadius", "uMix"
+            )
                 .filter { glProgram.getUniformLocation(it) >= 0 }
                 .toSet()
             glProgram.setBufferAttribute(
@@ -107,7 +124,14 @@ class FxGlEffect private constructor(
         override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
             try {
                 glProgram.use()
-                glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+                if (packSpec != null) {
+                    // Library shaders sample uTexture; uTexture2 is the
+                    // same input frame (no second clip in this slot).
+                    glProgram.setSamplerTexIdUniform("uTexture", inputTexId, 0)
+                    glProgram.setSamplerTexIdUniform("uTexture2", inputTexId, 1)
+                } else {
+                    glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
+                }
                 if ("uIntensity" in activeOptionalUniforms) {
                     glProgram.setFloatUniform("uIntensity", intensity)
                 }
@@ -116,6 +140,40 @@ class FxGlEffect private constructor(
                 }
                 if ("uSpeed" in activeOptionalUniforms) {
                     glProgram.setFloatUniform("uSpeed", speed)
+                }
+                if ("uProgress" in activeOptionalUniforms) {
+                    glProgram.setFloatUniform(
+                        "uProgress",
+                        com.apexstudio.app.data.effects.PackEffectShader
+                            .progressFor(presentationTimeUs, speed)
+                    )
+                }
+                if ("uRatio" in activeOptionalUniforms) {
+                    glProgram.setFloatUniform(
+                        "uRatio",
+                        inputWidth.coerceAtLeast(1).toFloat() /
+                            inputHeight.coerceAtLeast(1)
+                    )
+                }
+                if ("uAudio" in activeOptionalUniforms) {
+                    glProgram.setFloatUniform("uAudio", 0f)
+                }
+                if (packSpec != null) {
+                    if ("uAmount" in activeOptionalUniforms) {
+                        glProgram.setFloatUniform(
+                            "uAmount", packSpec.paramDefault("uAmount")
+                        )
+                    }
+                    if ("uRadius" in activeOptionalUniforms) {
+                        glProgram.setFloatUniform(
+                            "uRadius", packSpec.paramDefault("uRadius")
+                        )
+                    }
+                    if ("uMix" in activeOptionalUniforms) {
+                        glProgram.setFloatUniform(
+                            "uMix", packSpec.paramDefault("uMix")
+                        )
+                    }
                 }
                 if ("uTexel" in activeOptionalUniforms) {
                     glProgram.setFloatsUniform(

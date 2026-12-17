@@ -622,7 +622,12 @@ private fun EditorViewModel.selectFxAfterVerification(id: String?, intensity: Fl
     val request = ++activeFxSelectionRequest
     val projectId = _state.value.project?.id
     val preset = FxPreset.byId(id)
-    if (id == null || preset != null) {
+    if (id == null || preset != null ||
+        com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(id)
+    ) {
+        // 1632-library ids resolve from the bundled manifest in the
+        // preview/export GL chain; no download gate on selection
+        // (theme download happens on the browser card tap).
         commitFxSelection(id, downloaded = null, intensity = intensity)
         return
     }

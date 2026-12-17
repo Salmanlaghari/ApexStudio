@@ -52,14 +52,19 @@ internal data class GlobalFxPreviewBinding(
     val downloadedEffect: DownloadedFxEffect?,
     val intensity: Float,
     val speed: Float,
+    val packEffect: com.apexstudio.app.data.effects.PackEffectSpec? = null,
 ) {
     init {
-        require((preset != null) != (downloadedEffect != null)) { "Exactly one FX source is required" }
+        require(
+            listOf(preset != null, downloadedEffect != null, packEffect != null)
+                .count { it } == 1
+        ) { "Exactly one FX source is required" }
     }
 
     /** Each preview item owns its renderer; no GL effect instance is shared across items. */
     @OptIn(UnstableApi::class)
     fun createEffect(): GlEffect = preset?.let { FxGlEffect(it, intensity, speed) }
+        ?: packEffect?.let { FxGlEffect(it, intensity, speed) }
         ?: FxGlEffect(requireNotNull(downloadedEffect), intensity, speed)
 }
 
@@ -73,10 +78,12 @@ internal fun globalFxPreviewBinding(
     verifiedDownloadedEffect: DownloadedFxEffect?,
     intensity: Float,
     speed: Float,
+    packEffect: com.apexstudio.app.data.effects.PackEffectSpec? = null,
 ): GlobalFxPreviewBinding? {
     if (!(intensity > 0f)) return null
     val preset = FxPreset.byId(selectedId)
     val downloaded = verifiedDownloadedEffect?.takeIf { preset == null && it.id == selectedId }
-    if (preset == null && downloaded == null) return null
-    return GlobalFxPreviewBinding(preset, downloaded, intensity, speed)
+    val pack = packEffect?.takeIf { preset == null && downloaded == null && it.id == selectedId }
+    if (preset == null && downloaded == null && pack == null) return null
+    return GlobalFxPreviewBinding(preset, downloaded, intensity, speed, pack)
 }

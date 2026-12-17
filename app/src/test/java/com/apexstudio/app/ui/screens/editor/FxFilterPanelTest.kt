@@ -89,7 +89,7 @@ class FxFilterPanelTest {
             }
         }
         compose.onNodeWithTag("fx-browser-total").assertIsDisplayed()
-        compose.onNodeWithText("${FxPreset.values().size} effects").assertIsDisplayed()
+        compose.onNodeWithText("${FxPreset.values().size + 1632} effects").assertIsDisplayed()
         compose.onNodeWithTag("fx-category-list")
             .performScrollToNode(hasTestTag("fx-category-animated"))
         compose.onNodeWithTag("fx-category-animated").performClick()

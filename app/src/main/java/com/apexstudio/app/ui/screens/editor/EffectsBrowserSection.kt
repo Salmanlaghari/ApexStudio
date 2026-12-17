@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -66,6 +67,7 @@ import com.apexstudio.app.data.fx.DownloadedFxEffect
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.packs.download.PackManager
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
+import kotlinx.coroutines.launch
 
 /**
  * Premium Effects browser (Prince, 17 Dec 2026, NovaVision reference):
@@ -75,7 +77,7 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
  * the same [onFxSelected] path as before, so preview and export use
  * the existing shader chain — nothing here is a placeholder.
  */
-private enum class BrowserSource { ALL, BUILT_IN, DOWNLOADED, FAVOURITES }
+private enum class BrowserSource { ALL, BUILT_IN, LIBRARY, DOWNLOADED, FAVOURITES }
 
 private fun browserCategoryColors(category: EffectCategory): List<Color> = when (category) {
     EffectCategory.COLOUR -> listOf(Color(0xFF3B0764), Color(0xFFDB2777), Color(0xFF22D3EE))
@@ -122,7 +124,8 @@ fun EffectsBrowserSection(
         EffectsDiscoveryStore.saveFavourites(context, favourites)
     }
 
-    val total = EffectsSheetCatalog.browserTotal(downloadedEffects.size)
+    val total = EffectsSheetCatalog.browserTotal(downloadedEffects.size) +
+        com.apexstudio.app.data.effects.PackEffectsRegistry.EXPECTED_COUNT
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -187,6 +190,13 @@ fun EffectsBrowserSection(
             }
             item {
                 SourceChip(
+                    "Library",
+                    com.apexstudio.app.data.effects.PackEffectsRegistry.EXPECTED_COUNT,
+                    source == BrowserSource.LIBRARY, "fx-source-library"
+                ) { source = BrowserSource.LIBRARY; selectedCategory = null }
+            }
+            item {
+                SourceChip(
                     "Downloaded", downloadedEffects.size,
                     source == BrowserSource.DOWNLOADED, "fx-category-downloaded"
                 ) { source = BrowserSource.DOWNLOADED; selectedCategory = null }
@@ -201,6 +211,10 @@ fun EffectsBrowserSection(
         Spacer(Modifier.height(10.dp))
 
         when {
+            source == BrowserSource.LIBRARY -> PackLibraryBrowser(
+                activeFxId = activeFxId,
+                onFxSelected = onFxSelected
+            )
             source == BrowserSource.DOWNLOADED -> DownloadedBrowser(
                 activeFxId = activeFxId,
                 downloadedEffects = downloadedEffects,
@@ -757,6 +771,453 @@ private fun DownloadedBrowser(
                     onFxSelected(effect.id)
                 }
             }
+        }
+    }
+}
+
+/**
+ * 1632-effect library showcase: 23 big category cards, then effect
+ * cards with blurred accent preview + circle download. Tapping a
+ * not-yet-downloaded card downloads only that effect's theme PNG
+ * (~18 KB, Range request, SHA-256 verified) with a circular
+ * progress ring, then applies it; downloaded cards show the real
+ * theme image and apply instantly. Search + favourites included.
+ */
+@Composable
+private fun PackLibraryBrowser(
+    activeFxId: String?,
+    onFxSelected: (String?) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var items by remember {
+        mutableStateOf<List<com.apexstudio.app.data.effects.PackEffectSpec>?>(null)
+    }
+    var category by remember { mutableStateOf<String?>(null) }
+    var query by remember { mutableStateOf("") }
+    var onlyFavourites by remember { mutableStateOf(false) }
+    var favourites by remember {
+        mutableStateOf(
+            context.getSharedPreferences("effects_discovery_v1", 0)
+                .getStringSet("pack_favourite_fx_ids", emptySet())
+                ?.toSet() ?: emptySet()
+        )
+    }
+    var downloaded by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var progress by remember { mutableStateOf<Map<String, Float>>(emptyMap()) }
+    var message by remember { mutableStateOf<String?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val loaded = kotlinx.coroutines.withContext(
+            kotlinx.coroutines.Dispatchers.IO
+        ) {
+            val specs = com.apexstudio.app.data.effects
+                .PackEffectsRegistry.load(context)
+            val cached = com.apexstudio.app.data.effects
+                .PackEffectThemeDownloader.cachedIds(context)
+            specs to cached
+        }
+        items = loaded.first
+        downloaded = loaded.second
+    }
+
+    val all = items
+    if (all == null) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(vertical = 16.dp)
+        ) {
+            androidx.compose.material3.CircularProgressIndicator(
+                color = ApexPalette.NeonCyan,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                "Loading effect library…",
+                color = ApexPalette.TextSecondary,
+                fontSize = 12.sp
+            )
+        }
+        return
+    }
+
+    fun toggleFavourite(id: String) {
+        favourites = if (id in favourites) favourites - id else favourites + id
+        context.getSharedPreferences("effects_discovery_v1", 0).edit()
+            .putStringSet("pack_favourite_fx_ids", favourites).apply()
+    }
+
+    fun onCardTap(spec: com.apexstudio.app.data.effects.PackEffectSpec) {
+        if (spec.id in downloaded) {
+            onFxSelected(spec.id)
+            return
+        }
+        if (progress.containsKey(spec.id)) return
+        message = null
+        progress = progress + (spec.id to 0.02f)
+        scope.launch {
+            when (val result = com.apexstudio.app.data.effects
+                .PackEffectThemeDownloader.download(context, spec) { p ->
+                    progress = progress + (spec.id to p)
+                }
+            ) {
+                is com.apexstudio.app.data.effects
+                    .PackEffectThemeDownloader.Result.Ready -> {
+                    downloaded = downloaded + spec.id
+                    progress = progress - spec.id
+                    onFxSelected(spec.id)
+                }
+                is com.apexstudio.app.data.effects
+                    .PackEffectThemeDownloader.Result.Failed -> {
+                    progress = progress - spec.id
+                    message = result.message
+                }
+            }
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.weight(1f).testTag("fx-library-search"),
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                placeholder = { Text("Search ${all.size} effects") },
+                colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = ApexPalette.TextPrimary,
+                    unfocusedTextColor = ApexPalette.TextPrimary,
+                    focusedContainerColor = ApexPalette.BgElevated,
+                    unfocusedContainerColor = ApexPalette.BgElevated,
+                    focusedBorderColor = ApexPalette.NeonCyan,
+                    unfocusedBorderColor = ApexPalette.BorderGlass,
+                    cursorColor = ApexPalette.NeonCyan
+                )
+            )
+            IconButton(
+                onClick = { onlyFavourites = !onlyFavourites },
+                modifier = Modifier.size(44.dp).testTag("fx-library-favourites")
+            ) {
+                Icon(
+                    if (onlyFavourites) Icons.Default.Star
+                    else Icons.Default.StarBorder,
+                    contentDescription = "Show library favourites",
+                    tint = ApexPalette.NeonCyan,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
+        message?.let {
+            Text(
+                it,
+                color = ApexPalette.NeonPink,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 6.dp)
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+
+        val showCategories = category == null && query.isBlank() &&
+            !onlyFavourites
+        if (showCategories) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp)
+                    .testTag("fx-library-categories"),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                gridItems(
+                    com.apexstudio.app.data.effects.PackEffectsRegistry
+                        .categories(all),
+                    key = { it.label }
+                ) { cat ->
+                    val first = all.first { it.category == cat.label }
+                    val accent = Color(first.accentArgb)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(96.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(
+                                        Color(0xFF111827),
+                                        accent.copy(alpha = 0.85f),
+                                        accent.copy(alpha = 0.35f)
+                                    )
+                                )
+                            )
+                            .border(
+                                1.dp, Color.White.copy(alpha = 0.18f),
+                                RoundedCornerShape(16.dp)
+                            )
+                            .clickable(role = Role.Button) {
+                                category = cat.label
+                            }
+                            .semantics {
+                                contentDescription =
+                                    "${cat.label}, ${cat.count} effects"
+                            }
+                            .testTag(
+                                "fx-library-category-" +
+                                    cat.label.lowercase()
+                                        .replace(Regex("[^a-z0-9]+"), "-")
+                            )
+                            .padding(12.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                cat.label,
+                                color = Color.White,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                "${cat.count} effects",
+                                color = Color.White.copy(alpha = 0.9f),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                "Tap a category, then an effect. The first tap downloads " +
+                    "only that effect; after that it applies instantly.",
+                color = ApexPalette.TextTertiary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "‹ All categories",
+                    color = ApexPalette.NeonCyan,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable {
+                            category = null; query = ""
+                            onlyFavourites = false
+                        }
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                        .testTag("fx-library-back")
+                )
+                Text(
+                    category ?: if (onlyFavourites) "Favourites" else "Search",
+                    color = ApexPalette.TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            val visible = com.apexstudio.app.data.effects
+                .PackEffectsRegistry.search(
+                    all, query, category, favourites, onlyFavourites
+                )
+            Text(
+                "${visible.size} effects",
+                color = ApexPalette.TextTertiary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+            if (visible.isEmpty()) {
+                Text(
+                    "No effects match. Try another search.",
+                    color = ApexPalette.TextSecondary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp)
+                        .testTag("fx-library-grid"),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    gridItems(visible, key = { it.id }) { spec ->
+                        PackEffectCard(
+                            spec = spec,
+                            isSelected = spec.id == activeFxId,
+                            isDownloaded = spec.id in downloaded,
+                            downloadProgress = progress[spec.id],
+                            isFavourite = spec.id in favourites,
+                            onToggleFavourite = { toggleFavourite(spec.id) },
+                            onClick = { onCardTap(spec) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PackEffectCard(
+    spec: com.apexstudio.app.data.effects.PackEffectSpec,
+    isSelected: Boolean,
+    isDownloaded: Boolean,
+    downloadProgress: Float?,
+    isFavourite: Boolean,
+    onToggleFavourite: () -> Unit,
+    onClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val accent = Color(spec.accentArgb)
+    val themeBitmap = remember(spec.id, isDownloaded) {
+        if (!isDownloaded) {
+            null
+        } else {
+            runCatching {
+                val file = com.apexstudio.app.data.effects
+                    .PackEffectThemeDownloader.cachedFile(context, spec)
+                android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                    ?.asImageBitmap()
+            }.getOrNull()
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(ApexPalette.BgElevated)
+            .border(
+                if (isSelected) 2.dp else 1.dp,
+                if (isSelected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                RoundedCornerShape(12.dp)
+            )
+            .semantics { selected = isSelected }
+            .padding(6.dp)
+            .testTag("fx-library-${spec.id}"),
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(72.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(accent.copy(alpha = 0.9f), Color(0xFF111827))
+                    )
+                )
+                .clickable(role = Role.Button) { onClick() }
+                .semantics {
+                    contentDescription = if (isDownloaded) {
+                        "Apply ${spec.name}"
+                    } else {
+                        "Download and apply ${spec.name}"
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            if (themeBitmap != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = themeBitmap,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                // Blurred-preview look before download: soft accent
+                // artwork, never a fake screenshot of the effect.
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.35f),
+                        radius = size.minDimension * 0.45f,
+                        center = Offset(size.width * 0.72f, size.height * 0.28f)
+                    )
+                    drawCircle(
+                        color = accent.copy(alpha = 0.55f),
+                        radius = size.minDimension * 0.32f,
+                        center = Offset(size.width * 0.30f, size.height * 0.78f)
+                    )
+                }
+            }
+            when {
+                downloadProgress != null -> {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        progress = { downloadProgress.coerceIn(0.02f, 1f) },
+                        color = Color.White,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+                !isDownloaded -> {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Color.Black.copy(alpha = 0.45f))
+                            .border(
+                                1.5.dp, Color.White.copy(alpha = 0.9f),
+                                androidx.compose.foundation.shape.CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "↓",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                isSelected -> {
+                    Text(
+                        "PREVIEWING",
+                        color = ApexPalette.BgDeep,
+                        fontSize = 7.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 3.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(ApexPalette.NeonCyan)
+                            .padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                spec.name,
+                color = if (isSelected) {
+                    ApexPalette.NeonCyan
+                } else {
+                    ApexPalette.TextPrimary
+                },
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+                    .clickable(role = Role.Button) { onClick() }
+            )
+            Icon(
+                if (isFavourite) Icons.Default.Star else Icons.Default.StarBorder,
+                contentDescription = if (isFavourite) {
+                    "Remove ${spec.name} from favourites"
+                } else {
+                    "Add ${spec.name} to favourites"
+                },
+                tint = if (isFavourite) {
+                    ApexPalette.NeonCyan
+                } else {
+                    ApexPalette.TextTertiary
+                },
+                modifier = Modifier.size(20.dp)
+                    .clickable(role = Role.Button) { onToggleFavourite() }
+                    .testTag("fx-library-favourite-${spec.id}")
+            )
         }
     }
 }

@@ -221,7 +221,11 @@ fun EditorViewModel.startExport(
     _export.update { it.copy(isExporting = true, progress = 0f, stage = ExportProgressStage.PREPARING, error = null, outputUri = null) }
     val fxPreset = com.apexstudio.app.data.fx.FxPreset.byId(s.activeFxId)
     val downloadedFxEffectId = s.activeFxId?.takeIf {
-        com.apexstudio.app.data.fx.FxPreset.byId(it) == null
+        com.apexstudio.app.data.fx.FxPreset.byId(it) == null &&
+            !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+    }
+    val packFxEffectId = s.activeFxId?.takeIf {
+        com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
     }
     val speed = selected?.speedMultiplier ?: s.playbackSpeed
     val stickers = (s.project?.stickers ?: emptyList()) + (selected?.stickers ?: emptyList())
@@ -281,6 +285,7 @@ fun EditorViewModel.startExport(
             faceCropConfig = com.apexstudio.app.data.effect.FaceCropRenderConfig.forMainVideo(selected),
             fxPreset = fxPreset,
             downloadedFxEffectId = downloadedFxEffectId,
+            packFxEffectId = packFxEffectId,
             fxIntensity = s.fxIntensity,
             fxSpeed = s.fxSpeed,
             // AR Face parity: bake the active AR card's graded look +
@@ -692,7 +697,11 @@ internal fun buildPhotoExportConfig(
         keyframes = clip.keyframes,
         fxPreset = com.apexstudio.app.data.fx.FxPreset.byId(s.activeFxId),
         downloadedFxEffectId = s.activeFxId?.takeIf {
-            com.apexstudio.app.data.fx.FxPreset.byId(it) == null
+            com.apexstudio.app.data.fx.FxPreset.byId(it) == null &&
+                !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+        },
+        packFxEffectId = s.activeFxId?.takeIf {
+            com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
         },
         fxIntensity = s.fxIntensity,
         fxSpeed = s.fxSpeed,

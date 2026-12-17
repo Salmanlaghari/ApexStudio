@@ -75,7 +75,7 @@ internal fun normalizeOverlayTrackIndices(clips: List<MediaClip>): List<MediaCli
         }
     }
     if (changed) {
-        Log.w("EditorViewModel", "Normalized legacy overlay trackIndex values to free overlay layers")
+        runCatching { Log.w("EditorViewModel", "Normalized legacy overlay trackIndex values to free overlay layers") }
     }
     return out
 }

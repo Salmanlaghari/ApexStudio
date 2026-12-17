@@ -135,6 +135,7 @@ class BeautyGlEffect(
                 glProgram.setFloatUniform("uLips", live.lips.coerceIn(0f, 1f))
                 glProgram.setFloatUniform("uTeeth", live.teeth.coerceIn(0f, 1f))
                 glProgram.setFloatUniform("uWarmth", live.warmth.coerceIn(0f, 1f))
+                glProgram.setFloatUniform("uPortraitBlur", live.portraitBlur.coerceIn(0f, 1f))
                 glProgram.setFloatUniform("uFacePresent", if (face.present) 1f else 0f)
                 glProgram.setFloatsUniform("uFaceBounds", face.bounds)
                 glProgram.setFloatsUniform("uLeftEye", face.leftEye)
@@ -173,6 +174,7 @@ class BeautyGlEffect(
             uniform float uLips;
             uniform float uTeeth;
             uniform float uWarmth;
+            uniform float uPortraitBlur;
             uniform float uFacePresent;
             uniform vec4 uFaceBounds;
             uniform vec2 uLeftEye;
@@ -212,6 +214,50 @@ class BeautyGlEffect(
                 // Written as 1.0 - smoothstep(lo, hi, x): smoothstep with
                 // edge0 > edge1 is undefined behaviour in GLSL ES.
                 float faceMask = 1.0 - smoothstep(0.8, 1.05, faceDist);
+
+                // Prince Portrait background bokeh: an expanded subject
+                // ellipse (face widened for hair/shoulders, centre shifted
+                // down in GL y-up space) stays sharp; everything outside
+                // it gets a wide disc blur. This is face-ellipse portrait
+                // blur, NOT person segmentation: arms or a second person
+                // far from the face ellipse will blur too. Same shader in
+                // preview and export, so the result matches by construction.
+                if (uPortraitBlur > 0.001) {
+                    vec2 subjectCenter = vec2(faceCenter.x, faceCenter.y - faceRadii.y * 0.55);
+                    vec2 subjectRadii = vec2(
+                        max(faceRadii.x * 2.1, 0.10),
+                        max(faceRadii.y * 2.0, 0.12)
+                    );
+                    float subjectDist = length((vTextureCoord - subjectCenter) / subjectRadii);
+                    float subjectMask = 1.0 - smoothstep(0.82, 1.12, subjectDist);
+                    float blurMix = (1.0 - subjectMask) * uPortraitBlur;
+                    if (blurMix > 0.001) {
+                        // Perf: 8 taps only for fragments outside the
+                        // subject ellipse and only while portraitBlur > 0;
+                        // subject/interior fragments skip it via blurMix.
+                        // 8-tap disc: two rings (4 + 4) at radii scaled by
+                        // strength. Radius in UV so it is resolution
+                        // independent; ~0.028 UV at full strength is a
+                        // strong daylight bokeh on a portrait frame.
+                        float radius = 0.006 + 0.022 * uPortraitBlur;
+                        vec3 blurred = src.rgb;
+                        float wsum = 1.0;
+                        for (int i = 0; i < 4; i++) {
+                            float a = float(i) * 1.5707963 + 0.3926991;
+                            vec2 dir = vec2(cos(a), sin(a));
+                            blurred += texture2D(uTexSampler, vTextureCoord + dir * radius).rgb;
+                            blurred += texture2D(uTexSampler, vTextureCoord + dir * radius * 0.55).rgb;
+                            wsum += 2.0;
+                        }
+                        blurred /= wsum;
+                        // Bokeh lift: blurred background slightly brighter
+                        // and more saturated, like bright daylight behind
+                        // the subject; subject pixels are untouched.
+                        float bl = luma(blurred);
+                        blurred = clamp(mix(vec3(bl), blurred, 1.18) * 1.06 + 0.015, 0.0, 1.0);
+                        color = mix(color, blurred, clamp(blurMix, 0.0, 1.0));
+                    }
+                }
 
                 // Skin chroma mask so hair and background inside the ellipse
                 // are never smoothed. The box is a feathered hull around the

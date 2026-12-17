@@ -1822,7 +1822,12 @@ private fun EditorScreenContent(
         }
     }
 
-    val activePreviewPlayer: Player? = if (transitionPreviewReady) transitionPreviewPlayer else exoPlayer
+    // The preview section's main PlayerView is TextureView-backed and
+    // Media3 CompositionPlayer throws on TextureView (editor-open
+    // crash, 17 Dec 2026), so previewPlayer is ALWAYS the source
+    // ExoPlayer. The transition CompositionPlayer gets its own
+    // SurfaceView underneath (transitionPlayer below) and is revealed
+    // by hiding the source once its first frame renders.
 
     DisposableEffect(transitionPreviewPlayer) {
         val player = transitionPreviewPlayer
@@ -2234,7 +2239,7 @@ private fun EditorScreenContent(
             state = state,
             vm = vm,
             exoPlayer = exoPlayer,
-            previewPlayer = activePreviewPlayer,
+            previewPlayer = exoPlayer,
             isTransitionPreview = transitionPreviewReady,
             transitionPlayer = transitionPreviewPlayer.takeIf {
                 com.apexstudio.app.ui.screens.editor.shouldAttachTransitionSurface(

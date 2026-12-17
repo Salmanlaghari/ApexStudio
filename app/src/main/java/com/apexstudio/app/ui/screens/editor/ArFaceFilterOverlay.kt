@@ -977,7 +977,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
             )
         }
         AiArRenderMode.BIG_EYES, AiArRenderMode.FACE_EYES -> {
-            val ringR = eyeDist * (if (params.mode == AiArRenderMode.BIG_EYES) 0.30f else 0.24f) * (1f + params.variant * 0.045f)
+            val ringR = eyeDist * (if (params.mode == AiArRenderMode.BIG_EYES) 0.30f else 0.24f) * (1f + params.variant.toFloat() * 0.045f)
             listOf(leftEye, rightEye).forEach { eye ->
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -1026,7 +1026,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
                 drawCircle(
                     color = if (i % 2 == 0) accent.copy(alpha = 0.95f * a)
                     else Color(0xFFFFD54F).copy(alpha = 0.95f * a),
-                    radius = w * (0.012f + params.variant * 0.0016f),
+                    radius = w * (0.012f + params.variant.toFloat() * 0.0016f),
                     center = Offset(x, y)
                 )
             }
@@ -1133,7 +1133,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
             )
         }
         AiArRenderMode.DEPTH -> {
-            val ringR = faceRadiusX * (1.08f + params.variant * 0.07f + 0.08f * kotlin.math.sin(ticker * 6.28f))
+            val ringR = faceRadiusX * (1.08f + params.variant.toFloat() * 0.07f + 0.08f * kotlin.math.sin(ticker * 6.28f))
             drawCircle(
                 color = accent.copy(alpha = 0.85f * a),
                 radius = ringR,

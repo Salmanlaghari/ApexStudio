@@ -44,6 +44,7 @@
     "ff_lakha_vivid_hdr",
     "ff_lakha_fields_hdr",
     "ff_vivid_hdr_pop",
+    "ff_prince_portrait",
     "ff_beauty_glow",
     "ff_hdr_pop",
     "ff_golden_sunset",
@@ -405,6 +406,12 @@
    "name": "Vivid HDR Pop",
    "category": "Face & Fun",
    "asset": "luts/ff_vivid_hdr_pop.cube"
+  },
+  {
+   "id": "ff_prince_portrait",
+   "name": "Prince Portrait",
+   "category": "Face & Fun",
+   "asset": "luts/ff_prince_portrait.cube"
   },
   {
    "id": "ff_beauty_glow",

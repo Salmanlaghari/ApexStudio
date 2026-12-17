@@ -59,9 +59,6 @@ fun ArFilterPanel(
     // (preview images + tap-to-download) and the built-in Studio set.
     val activeIsPack =
         com.apexstudio.app.data.ar.AiArEffectsRegistry.isPackEffectId(activeFilterId)
-    var showPack644 by remember(activeIsPack) {
-        mutableStateOf(activeFilterId == null || activeIsPack)
-    }
     val activeIsLens =
         com.apexstudio.app.data.lens.LensRegistry.isLensId(activeFilterId)
     var section by remember(activeIsLens, activeIsPack) {

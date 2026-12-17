@@ -73,7 +73,7 @@ fun ArFaceFilterOverlay(
     ) {
         value = if (com.apexstudio.app.data.lens.LensRegistry.isLensId(filterId)) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                com.apexstudio.app.data.lens.LensRegistry.byId(context, filterId)
+                runCatching { com.apexstudio.app.data.lens.LensRegistry.byId(context, filterId) }.getOrNull()
             }
         } else {
             null

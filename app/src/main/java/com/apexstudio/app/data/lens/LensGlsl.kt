@@ -5,12 +5,12 @@ object LensGlsl {
     fun toEs100(glsl: String): String = glsl
         .replace(Regex("(?m)^#version.*$"), "")
         .replace("in vec2 vTexCoord;", "varying vec2 vTextureCoord;")
-        .replace("vTexCoord", "vTextureCoord")
+        .replace(Regex("\\bvTexCoord\\b"), "vTextureCoord")
         .replace("out vec4 fragColor;", "")
         .replace("uniform sampler2D uTexture2;", "")
         .replace("uniform sampler2D uTexture;", "uniform sampler2D uTexSampler;")
-        .replace("uTexture2", "uTexSampler")
-        .replace("uTexture", "uTexSampler")
-        .replace("texture(", "texture2D(")
-        .replace("fragColor", "gl_FragColor")
+        .replace(Regex("\\buTexture2\\b"), "uTexSampler")
+        .replace(Regex("\\buTexture\\b"), "uTexSampler")
+        .replace(Regex("\\btexture\\s*\\("), "texture2D(")
+        .replace(Regex("\\bfragColor\\b"), "gl_FragColor")
 }

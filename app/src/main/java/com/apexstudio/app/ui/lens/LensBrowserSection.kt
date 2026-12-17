@@ -65,11 +65,13 @@ fun LensBrowserSection(
     var loadAttempt by remember { mutableStateOf(0) }
     LaunchedEffect(loadAttempt) {
         loadFailed = false
-        val loaded = withContext(Dispatchers.IO) {
-            val specs = LensRegistry.loadCached(context)
-            specs to specs.filter { LensThemeDownloader.isCached(context, it) }
-                .map { it.id }.toSet()
-        }
+        val loaded = runCatching {
+            withContext(Dispatchers.IO) {
+                val specs = LensRegistry.loadCached(context)
+                specs to specs.filter { LensThemeDownloader.isCached(context, it) }
+                    .map { it.id }.toSet()
+            }
+        }.getOrDefault(emptyList<LensSpec>() to emptySet())
         all = loaded.first
         downloaded = loaded.second
         loadFailed = loaded.first.isEmpty()

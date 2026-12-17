@@ -7,6 +7,7 @@ import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.timeline.animationTransformAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.presentation.state.EditorState
+import com.apexstudio.app.ui.screens.editor.shouldAttachTransitionSurface
 import com.apexstudio.app.ui.screens.editor.shouldShowRenderingPreviewOverlay
 import com.apexstudio.app.ui.screens.editor.transitionPreviewFirstFrameTimeoutMs
 import kotlin.math.abs
@@ -158,6 +159,16 @@ class MegaPackPreviewTest {
         assertEquals(12_000L, transitionPreviewFirstFrameTimeoutMs(0))
         assertTrue(transitionPreviewFirstFrameTimeoutMs(4) > 12_000L)
         assertEquals(30_000L, transitionPreviewFirstFrameTimeoutMs(100))
+    }
+
+    @Test
+    fun transitionSurfaceAttachesBeforeFirstFrame() {
+        // Surface must attach as soon as the player exists, before any
+        // first-frame callback can fire (black-after-Apply regression).
+        assertTrue(shouldAttachTransitionSurface(eligible = true, failed = false, hasPlayer = true))
+        assertFalse(shouldAttachTransitionSurface(eligible = false, failed = false, hasPlayer = true))
+        assertFalse(shouldAttachTransitionSurface(eligible = true, failed = true, hasPlayer = true))
+        assertFalse(shouldAttachTransitionSurface(eligible = true, failed = false, hasPlayer = false))
     }
 
     @Test

@@ -1879,6 +1879,24 @@ internal fun transitionPreviewFirstFrameTimeoutMs(entryCount: Int): Long =
         .coerceAtMost(30_000L)
 
 /**
+ * The transition CompositionPlayer must own a video surface BEFORE its
+ * first frame can render: Media3 only fires onRenderedFirstFrame for a
+ * frame actually presented to a surface, and the multi-input graph does
+ * not process frames without an output surface. Gating the surface on
+ * that callback (the old activePreviewPlayer switch) was a deadlock —
+ * no surface, no first frame, timeout, fallback to the source player,
+ * which then rebinds at the junction and shows black after Apply
+ * (Prince, 17 Dec 2026). Attach the surface (invisibly, under the
+ * source preview) as soon as the player exists; reveal it only once
+ * the first frame has rendered.
+ */
+internal fun shouldAttachTransitionSurface(
+    eligible: Boolean,
+    failed: Boolean,
+    hasPlayer: Boolean
+): Boolean = eligible && !failed && hasPlayer
+
+/**
  * The "Rendering preview…" scrim is for the initial bind / paused
  * seek. During playback across a clip boundary the previous frame
  * stays up briefly; covering it with a black scrim reads as a stall.
@@ -2019,6 +2037,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     exoPlayer: ExoPlayer?,
     previewPlayer: Player? = exoPlayer,
     isTransitionPreview: Boolean = false,
+    transitionPlayer: Player? = null,
+    transitionPlayerVisible: Boolean = false,
     transitionPreviewNotice: String? = null,
     isCoverMode: Boolean,
     isTimelineFocusMode: Boolean = false,
@@ -2564,6 +2584,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             showFrame = false,
             exoPlayer = exoPlayer,
             previewPlayer = previewPlayer,
+            transitionPlayer = transitionPlayer,
+            transitionPlayerVisible = transitionPlayerVisible,
             videoWidth = sourceVideoWidth,
             videoHeight = sourceVideoHeight,
             rotationDegrees = sourceRotationDegrees,

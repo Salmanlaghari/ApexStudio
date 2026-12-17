@@ -104,6 +104,7 @@ fun ArFaceFilterOverlay(
                 drawAiArPackEffect(
                     params = packParams,
                     accent = Color(activePackSpec.accent),
+                    blend = activePackSpec.blend,
                     intensity = clampedIntensity,
                     ticker = ticker,
                     leftEye = Offset(leftEyeX, leftEyeY),
@@ -876,6 +877,8 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTempleBell(
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
     params: com.apexstudio.app.data.ar.AiArRenderParams,
     accent: Color,
+    blend: com.apexstudio.app.data.ar.ArBlend =
+        com.apexstudio.app.data.ar.ArBlend.NORMAL,
     intensity: Float,
     ticker: Float,
     leftEye: Offset,
@@ -1210,5 +1213,15 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
                 }
             }
         }
+    }
+    // Spec blend approximation, mirroring the export shader post-pass.
+    when (blend) {
+        com.apexstudio.app.data.ar.ArBlend.ADD ->
+            drawRect(accent.copy(alpha = 0.14f * a), size = Size(w, h), blendMode = BlendMode.Plus)
+        com.apexstudio.app.data.ar.ArBlend.SCREEN ->
+            drawRect(accent.copy(alpha = 0.12f * a), size = Size(w, h), blendMode = BlendMode.Screen)
+        com.apexstudio.app.data.ar.ArBlend.MULTIPLY ->
+            drawRect(accent.copy(alpha = 0.16f * a), size = Size(w, h), blendMode = BlendMode.Multiply)
+        com.apexstudio.app.data.ar.ArBlend.NORMAL -> Unit
     }
 }

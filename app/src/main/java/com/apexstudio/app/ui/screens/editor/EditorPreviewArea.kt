@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.Player
 import androidx.media3.ui.PlayerView
+import androidx.media3.transformer.CompositionPlayer
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoCropSettings
 import com.apexstudio.app.domain.model.WorkspaceEffect
@@ -55,6 +56,38 @@ import com.apexstudio.app.data.ar.toDetectedFaceData
 // === 2. VIDEO PREVIEW AREA ===
 internal const val DEFAULT_PREVIEW_COVER_MODE = false
 internal const val LOCKED_EDITOR_PREVIEW_ASPECT = 16f / 9f
+
+/**
+ * Transition preview surface factory. The transition player is a
+ * Media3 CompositionPlayer, which REJECTS TextureView
+ * (UnsupportedOperationException: "class android.view.TextureView.
+ * Use CompositionPlayer.setVideoSurface() for Surface output" —
+ * Prince crash, 17 Dec 2026, editor khulte hi). It only accepts a
+ * Surface/SurfaceView, so this inflates view_player_surface.xml
+ * (surface_type=surface_view), NEVER the TextureView-backed
+ * view_player.xml the source preview uses.
+ */
+internal fun createTransitionPlayerView(
+    context: android.content.Context,
+    player: Player?
+): PlayerView = (android.view.LayoutInflater.from(context)
+    .inflate(com.apexstudio.app.R.layout.view_player_surface, null) as PlayerView).apply {
+    useController = false
+    resizeMode = androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+    this.player = player
+}
+
+/**
+ * The main preview PlayerView is TextureView-backed (matte capture
+ * reads its TextureView), so a CompositionPlayer must never be bound
+ * to it — that is the 17 Dec 2026 crash. If a caller ever passes the
+ * transition CompositionPlayer as the preview player again, fall back
+ * to the source ExoPlayer instead of crashing.
+ */
+internal fun sourcePreviewPlayerForTextureView(
+    previewPlayer: Player?,
+    exoPlayer: Player?
+): Player? = previewPlayer?.takeUnless { it is CompositionPlayer } ?: exoPlayer
 
 @Composable
 fun VideoPreviewArea(
@@ -418,16 +451,21 @@ fun VideoPreviewArea(
         }
     }
     var photoAspectRatio by remember(photoClip?.id) { mutableStateOf<Float?>(null) }
+    // Pixel aspect of whichever surface is actually on screen: the
+    // transition composition once revealed, else the source preview.
+    val surfacePixelAspect =
+        (if (transitionPlayerVisible) transitionPlayer else previewPlayer)
+            ?.videoSize?.pixelWidthHeightRatio ?: 1f
     val mediaAspectRatio = when {
         photoClip != null -> photoAspectRatio
         else -> previewContentAspect(
             videoWidth = videoWidth,
             videoHeight = videoHeight,
-            pixelAspect = previewPlayer?.videoSize?.pixelWidthHeightRatio ?: 1f,
+            pixelAspect = surfacePixelAspect,
             rotationDegrees = rotationDegrees,
             effectOutputAspect = faceCropConfig?.track?.outputAspectRatio
                 ?: videoCropOutputAspect(videoWidth, videoHeight,
-                    previewPlayer?.videoSize?.pixelWidthHeightRatio ?: 1f, videoCrop)
+                    surfacePixelAspect, videoCrop)
         )
     }
     // Photo crop handles and dynamic face output force FIT regardless of COVER.
@@ -537,43 +575,40 @@ fun VideoPreviewArea(
                     projectHslArea = adjustments.hslArea,
                     onImageAspectRatioChange = { photoAspectRatio = it }
                 )
-            } else if (previewPlayer != null) {
-                AndroidView(
-                    factory = { ctx ->
-                        val pv = android.view.LayoutInflater.from(ctx)
-                            .inflate(com.apexstudio.app.R.layout.view_player, null) as androidx.media3.ui.PlayerView
-                        pv.apply {
-                            useController = false
-                            resizeMode = currentResizeMode
-                            player = previewPlayer
-                        }
-                        val textureView =
-                            pv.videoSurfaceView as? android.view.TextureView
-                        if (textureView == null) {
-                            // view_player.xml pins surface_type to
-                            // texture_view; if a device/ROM ever gives
-                            // another surface, BG-remove preview falls
-                            // back to paced retriever grabs (slower,
-                            // still correct) — log so it's diagnosable.
-                            android.util.Log.w(
-                                "EditorPreviewArea",
-                                "Preview surface is not a TextureView; " +
-                                    "background-removal preview uses retriever grabs"
-                            )
-                        }
-                        matteFrameSource.register(textureView)
-                        pv
-                    },
-                    update = { view ->
-                        view.player = previewPlayer
-                        view.resizeMode = currentResizeMode
-                        matteFrameSource.register(
-                            view.videoSurfaceView as? android.view.TextureView
-                        )
-                    },
-                    modifier = Modifier.fillMaxSize()
-                )
-                if (transitionPlayer != null && transitionPlayer !== previewPlayer) {
+            } else if (previewPlayer != null || transitionPlayer != null) {
+                // Source player for the TextureView-backed main view;
+                // never the CompositionPlayer (see
+                // sourcePreviewPlayerForTextureView).
+                val sourcePlayer =
+                    sourcePreviewPlayerForTextureView(previewPlayer, exoPlayer)
+                val showTransition = transitionPlayer != null && transitionPlayerVisible
+                // Transition CompositionPlayer surface FIRST (below the
+                // source preview): attached as soon as the player
+                // exists, before its first frame, so Media3 can render
+                // one (surface-after-first-frame deadlocked and showed
+                // black after Apply, 17 Dec 2026). It must be a
+                // SurfaceView — CompositionPlayer throws on TextureView
+                // (editor-open crash, same day). A SurfaceView does not
+                // honour Compose alpha, so it sits UNDER the opaque
+                // source preview pre-reveal instead of fading in.
+                if (transitionPlayer != null) {
+                    AndroidView(
+                        factory = { ctx ->
+                            createTransitionPlayerView(ctx, transitionPlayer).apply {
+                                resizeMode = currentResizeMode
+                            }
+                        },
+                        update = { view ->
+                            view.player = transitionPlayer
+                            view.resizeMode = currentResizeMode
+                        },
+                        onRelease = { view ->
+                            runCatching { view.player = null }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (sourcePlayer != null) {
                     AndroidView(
                         factory = { ctx ->
                             val pv = android.view.LayoutInflater.from(ctx)
@@ -581,18 +616,45 @@ fun VideoPreviewArea(
                             pv.apply {
                                 useController = false
                                 resizeMode = currentResizeMode
-                                player = transitionPlayer
+                                player = sourcePlayer
                             }
+                            val textureView =
+                                pv.videoSurfaceView as? android.view.TextureView
+                            if (textureView == null) {
+                                // view_player.xml pins surface_type to
+                                // texture_view; if a device/ROM ever gives
+                                // another surface, BG-remove preview falls
+                                // back to paced retriever grabs (slower,
+                                // still correct) — log so it's diagnosable.
+                                android.util.Log.w(
+                                    "EditorPreviewArea",
+                                    "Preview surface is not a TextureView; " +
+                                        "background-removal preview uses retriever grabs"
+                                )
+                            }
+                            matteFrameSource.register(textureView)
                             pv
                         },
                         update = { view ->
-                            view.player = transitionPlayer
+                            view.player = sourcePlayer
                             view.resizeMode = currentResizeMode
+                            matteFrameSource.register(
+                                view.videoSurfaceView as? android.view.TextureView
+                            )
                         },
+                        onRelease = { view ->
+                            matteFrameSource.register(null)
+                            runCatching { view.player = null }
+                        },
+                        // Reveal = hide the SOURCE TextureView (alpha
+                        // works on TextureView) once the transition
+                        // player's first frame has rendered; the
+                        // SurfaceView underneath is already presenting
+                        // it, so no black frame at the junction.
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer {
-                                alpha = if (transitionPlayerVisible) 1f else 0f
+                                alpha = if (showTransition) 0f else 1f
                             }
                     )
                 }

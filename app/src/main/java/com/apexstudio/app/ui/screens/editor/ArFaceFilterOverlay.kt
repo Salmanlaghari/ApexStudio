@@ -149,7 +149,7 @@ fun ArFaceFilterOverlay(
                     )
                 }
             } else if (packSpec != null && packParams != null) {
-                val activePackSpec = packSpec
+                val activePackSpec = packSpec!!
                 drawAiArPackEffect(
                     params = packParams,
                     accent = Color(activePackSpec.accent),

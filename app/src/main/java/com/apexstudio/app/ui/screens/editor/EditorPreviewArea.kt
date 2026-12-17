@@ -514,8 +514,12 @@ fun VideoPreviewArea(
                     onDoubleTap = { canvasZoom = 1f; canvasPanX = 0f; canvasPanY = 0f }
                 )
             }
-            .pointerInput(drawingEnabled) {
-                if (drawingEnabled) return@pointerInput
+            .pointerInput(drawingEnabled, selectedOverlayClipId) {
+                // Overlay selected ho to two-finger gesture overlay ka hai
+                // (pinch/rotate), preview canvas zoom ka nahi — warna
+                // video zoom hota tha aur overlay apni jagah, dono ka
+                // hisaab alag ho jata tha (Prince, 17 Dec 2026).
+                if (drawingEnabled || selectedOverlayClipId != null) return@pointerInput
                 detectTransformGestures { _, pan, zoom, _ ->
                     if (zoom != 1f) {
                         canvasZoom = (canvasZoom * zoom).coerceIn(0.5f, 4f)
@@ -1104,7 +1108,12 @@ fun VideoPreviewArea(
         // delete + resize handles on the selection. Replaces the old
         // fixed bottom-end box, which could not be edited at all.
         if (overlayClips.isNotEmpty()) {
-            PreviewContentCanvas(compositionAspectRatio, isCoverMode = false) {
+            // Overlay canvas = visible video frame (FIT letterbox rect),
+            // stage nahi: stage aspect project/export ka ho sakta hai aur
+            // overlay video frame se bahar black hisse mein chala jata
+            // tha (Prince, 17 Dec 2026). Mask/drawing bhi yahi bounds
+            // use karte hain.
+            PreviewContentCanvas(mediaAspectRatio ?: compositionAspectRatio, contentCoverMode) {
                 PipOverlayCanvas(
                     overlayClips = overlayClips,
                     selectedOverlayClipId = selectedOverlayClipId,

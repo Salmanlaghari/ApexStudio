@@ -840,7 +840,11 @@ fun ContextualBottomToolbar(
         onBeforeToolAction()
         item.onClick()
     })
-    val showClipBar = hasSelection && !isPlaying && !referenceToolMode
+    // Prince, 17 Dec 2026: overlay select karke play karte hue us ke
+    // apne features (Properties/Opacity/Blend/Mask/Duplicate/Delete)
+    // ghayab ho jate thay kyunke clip bar playback par hide tha.
+    // Selected item ke tools playing mein bhi dikhne chahiye.
+    val showClipBar = hasSelection && !referenceToolMode
     // A selected video already has a contextual Filters action; avoid showing
     // the same callback again in the persistent dock while that row is visible.
     val globalItems = if (showClipBar && selectionKind == ToolbarSelectionKind.VIDEO) {

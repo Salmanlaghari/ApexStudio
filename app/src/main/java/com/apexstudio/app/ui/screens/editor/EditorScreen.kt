@@ -229,6 +229,7 @@ private fun EditorScreenContent(
     var transitionPreviewPlayer by remember(projectId) { mutableStateOf<CompositionPlayer?>(null) }
     var transitionPreviewReady by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewFailed by remember(projectId) { mutableStateOf(false) }
+    var transitionPreviewRetryCount by remember(projectId) { mutableStateOf(0) }
     val editorExportState by vm.export.collectAsStateWithLifecycle()
     val sourceAspectForLayout = previewContentAspect(
         videoWidth = state.videoWidth.takeIf { it > 0 } ?: exoPlayer?.videoSize?.width ?: 0,
@@ -1693,7 +1694,32 @@ private fun EditorScreenContent(
             ?: if (state.gpuFilterCompareMode || state.lutCompareMode) null
             else "The transition won't play in preview. It will still be in your exported video."
     } else null
-    LaunchedEffect(projectId, previewPlaybackSuspended, transitionPreviewEligible) {
+    // Prince, 17 Dec 2026: transition Apply ke baad junction par wahi
+    // black screen. Ek first-frame timeout/error par failed flag latch
+    // ho jata tha aur poori session source player har junction par naya
+    // MediaItem bind karke black gap deta tha — transition dobara Apply
+    // karne par bhi retry nahi hota tha. Ab: transition signature
+    // badle to retry, aur failure ke baad limited auto-retry.
+    val transitionSignature = projectTransitionPlan.transitions.map {
+        Triple(it.from.clip.id, it.to.clip.id, it.transition.type + it.durationMs)
+    }
+    LaunchedEffect(transitionSignature) {
+        transitionPreviewRetryCount = 0
+        if (transitionPreviewPlayer == null) transitionPreviewFailed = false
+    }
+    LaunchedEffect(transitionPreviewFailed, transitionPreviewEligible) {
+        if (transitionPreviewFailed && transitionPreviewEligible &&
+            transitionPreviewRetryCount < 3
+        ) {
+            kotlinx.coroutines.delay(4_000L)
+            transitionPreviewRetryCount++
+            transitionPreviewFailed = false
+        }
+    }
+    LaunchedEffect(
+        projectId, previewPlaybackSuspended, transitionPreviewEligible,
+        transitionPreviewFailed
+    ) {
         if (previewPlaybackSuspended || !transitionPreviewEligible) {
             vm.setPreviewOnlyError(null)
             transitionPreviewPlayer = null
@@ -1787,8 +1813,24 @@ private fun EditorScreenContent(
             player.setComposition(composition)
             player.prepare()
             val lastFrameMs = (projectTransitionPlan.durationMs - 1L).coerceAtLeast(0L)
-            player.seekTo(state.playerPositionMs.coerceIn(0L, lastFrameMs))
-            if (state.isPlaying) player.play() else player.pause()
+            val seekTargetMs = state.playerPositionMs.coerceIn(0L, lastFrameMs)
+            player.seekTo(seekTargetMs)
+            if (state.isPlaying || wasReady) {
+                if (state.isPlaying) player.play() else player.pause()
+            } else {
+                // Paused first build: play until the first frame actually
+                // renders, then pause back at the seek target. A paused
+                // CompositionPlayer may never present that frame, which
+                // timed out into the black-junction source fallback.
+                player.play()
+                val rendered = kotlinx.coroutines.withTimeoutOrNull(3_000L) {
+                    snapshotFlow { transitionPreviewReady }.first { it }
+                }
+                if (rendered != null && !vm.state.value.isPlaying) {
+                    player.pause()
+                    player.seekTo(seekTargetMs)
+                }
+            }
             // A CompositionPlayer whose GL graph stalls never raises a
             // PlaybackException — it simply never renders. Bound the wait for
             // its first frame; on timeout fail over to the source player

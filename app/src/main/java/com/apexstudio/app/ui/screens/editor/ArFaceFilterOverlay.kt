@@ -64,8 +64,23 @@ fun ArFaceFilterOverlay(
     val packParams = remember(packSpec) {
         packSpec?.let { AiArRenderMapper.paramsFor(it) }
     }
+    // Lens Browser 1632: preview approximates the lens look from its
+    // accent/category/params (same approach as the 644 pack); export
+    // runs the lens's own GLSL exactly.
+    val lensSpec by produceState<com.apexstudio.app.data.lens.LensSpec?>(
+        initialValue = null,
+        key1 = filterId
+    ) {
+        value = if (com.apexstudio.app.data.lens.LensRegistry.isLensId(filterId)) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.apexstudio.app.data.lens.LensRegistry.byId(context, filterId)
+            }
+        } else {
+            null
+        }
+    }
     val filter = ArFilterCatalog.getFilterById(filterId)
-    if (filter == null && packSpec == null) return
+    if (filter == null && packSpec == null && lensSpec == null) return
     val clampedIntensity = intensity.coerceIn(0f, 1f)
     val face = detectedFace ?: DetectedFaceData.DEFAULT
 
@@ -99,8 +114,42 @@ fun ArFaceFilterOverlay(
             val faceRadiusX = (face.normBoundsRight - face.normBoundsLeft) / 2f * w
             val faceRadiusY = (face.normBoundsBottom - face.normBoundsTop) / 2f * h
 
-            val activePackSpec = packSpec
-            if (activePackSpec != null && packParams != null) {
+            val activeLens = lensSpec
+            if (activeLens != null) {
+                val accent = Color(activeLens.accent)
+                val pulse = 0.75f + 0.25f * sin(ticker * 6.28318f)
+                // Full-frame lens grade wash + vignette ring + face glow,
+                // strength from the manual intensity slider.
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            accent.copy(alpha = 0.28f * clampedIntensity * pulse),
+                            accent.copy(alpha = 0.10f * clampedIntensity),
+                            Color.Transparent
+                        ),
+                        center = Offset(faceCenterX, faceCenterY),
+                        radius = maxOf(w, h) * 0.75f
+                    ),
+                    size = Size(w, h),
+                    blendMode = BlendMode.Screen
+                )
+                drawOval(
+                    color = accent.copy(alpha = 0.55f * clampedIntensity),
+                    topLeft = Offset(faceCenterX - faceRadiusX * 1.25f, faceCenterY - faceRadiusY * 1.25f),
+                    size = Size(faceRadiusX * 2.5f, faceRadiusY * 2.5f),
+                    style = Stroke(width = 3f + 5f * clampedIntensity)
+                )
+                // Eye sparkles pinned to detected eyes.
+                listOf(Offset(leftEyeX, leftEyeY), Offset(rightEyeX, rightEyeY)).forEach { eye ->
+                    drawCircle(
+                        color = accent.copy(alpha = 0.8f * clampedIntensity),
+                        radius = eyeRadius * 0.22f * pulse,
+                        center = eye,
+                        blendMode = BlendMode.Screen
+                    )
+                }
+            } else if (packSpec != null && packParams != null) {
+                val activePackSpec = packSpec
                 drawAiArPackEffect(
                     params = packParams,
                     accent = Color(activePackSpec.accent),

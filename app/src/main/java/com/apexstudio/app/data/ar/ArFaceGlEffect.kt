@@ -44,12 +44,14 @@ class ArFaceGlEffect(
     private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null,
     /** AI/AR 644 pack spec; when set, the generic pack shader renders
      *  this effect's mode/variant/accent (same params as preview). */
-    private val packSpec: ArEffectSpec? = null
+    private val packSpec: ArEffectSpec? = null,
+    /** Lens Browser 1632 spec; its own GLSL renders in export. */
+    private val lensSpec: com.apexstudio.app.data.lens.LensSpec? = null
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
         return ArFaceShaderProgram(
-            arFilterId, intensity.coerceIn(0f, 1f), useHdr, face, packSpec
+            arFilterId, intensity.coerceIn(0f, 1f), useHdr, face, packSpec, lensSpec
         )
     }
 
@@ -59,7 +61,8 @@ class ArFaceGlEffect(
         private val intensity: Float,
         useHdr: Boolean,
         private val face: com.apexstudio.app.data.filter.BeautyFaceUniforms? = null,
-        private val packSpec: ArEffectSpec? = null
+        private val packSpec: ArEffectSpec? = null,
+        private val lensSpec: com.apexstudio.app.data.lens.LensSpec? = null
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
 
         private val glProgram: GlProgram
@@ -68,7 +71,7 @@ class ArFaceGlEffect(
 
         init {
             glProgram = try {
-                GlProgram(VERTEX_SHADER, fragmentFor(arFilterId, packSpec))
+                GlProgram(VERTEX_SHADER, fragmentFor(arFilterId, packSpec, lensSpec))
             } catch (e: Exception) {
                 throw androidx.media3.common.VideoFrameProcessingException(
                     "Failed to compile AR face shader for $arFilterId", e
@@ -120,6 +123,23 @@ class ArFaceGlEffect(
                             inputHeight.coerceAtLeast(1).toFloat()
                     )
                     // AI/AR 644 pack params + face bounds (GL UV space).
+                    // Lens Browser uniforms (same names the pack GLSL uses).
+                    lensSpec?.let { lens ->
+                        val t = presentationTimeUs / 1_000_000f
+                        glProgram.setFloatUniform("uProgress", (t % 4f) / 4f)
+                        glProgram.setFloatUniform(
+                            "uRatio",
+                            inputWidth.coerceAtLeast(1).toFloat() /
+                                inputHeight.coerceAtLeast(1).toFloat()
+                        )
+                        glProgram.setFloatUniform("uAudio", 0f)
+                        lens.params.forEach { param ->
+                            glProgram.setFloatUniform(
+                                param.name,
+                                param.default.coerceIn(param.min, param.max)
+                            )
+                        }
+                    }
                     val params = packSpec?.let { AiArRenderMapper.paramsFor(it) }
                     glProgram.setFloatUniform("uMode", params?.mode?.shaderValue ?: -1f)
                     glProgram.setFloatUniform("uVariant", params?.variant?.toFloat() ?: 0f)
@@ -202,8 +222,11 @@ class ArFaceGlEffect(
 
         private fun fragmentFor(
             arFilterId: String,
-            packSpec: ArEffectSpec? = null
-        ): String = if (packSpec != null) {
+            packSpec: ArEffectSpec? = null,
+            lensSpec: com.apexstudio.app.data.lens.LensSpec? = null
+        ): String = if (lensSpec != null) {
+            com.apexstudio.app.data.lens.LensGlsl.toEs100(lensSpec.glsl)
+        } else if (packSpec != null) {
             aiArPackShader()
         } else when (arFilterId) {
             "ar_beauty_smooth" -> beautySmoothShader()

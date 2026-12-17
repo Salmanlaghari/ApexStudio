@@ -3813,7 +3813,12 @@ private fun TimelineVideoLayerRow(
                         )
                         Box(Modifier.fillMaxSize().background(Color(0xFF00C7D9).copy(alpha = 0.16f)))
                         Text(
-                            "${clip.name} overlay · V${clipLayerIndex + 1}",
+                            // Lane identity first (Prince, 17 Dec 2026:
+                            // "main clip neeche, overlay upar kiyun?" —
+                            // CapCut stack: overlay lane sits above the
+                            // main lane because it composites above it
+                            // on the video; label says so plainly).
+                            "Overlay · V${clipLayerIndex + 1} · ${clip.name}",
                             color = Color.White,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -5256,7 +5261,7 @@ private fun TimelineVideoTrack(
                         }
                     }
 
-                    Text(clip.name, color = Color.White, fontSize = 9.sp, maxLines = 1,
+                    Text("Main · V1 · ${clip.name}", color = Color.White, fontSize = 9.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 4.dp)
                             .background(Color(0xBB111B28), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp))

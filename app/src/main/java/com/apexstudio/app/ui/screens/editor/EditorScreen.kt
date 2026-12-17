@@ -834,7 +834,7 @@ private fun EditorScreenContent(
     // layers included) so a selected clip always resolves.
     var overlayIsVideo by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
     val allOverlayClips = remember(state.project?.clips) {
-        state.project?.clips?.filter { it.type == ClipType.OVERLAY } ?: emptyList()
+        state.project?.clips?.filter { it.isOverlayLayerClip } ?: emptyList()
     }
     LaunchedEffect(allOverlayClips.map { Triple(it.id, it.uri, it.name) }) {
         allOverlayClips.forEach { clip ->

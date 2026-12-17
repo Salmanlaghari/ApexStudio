@@ -1613,16 +1613,11 @@ private fun DownloadableFilterPackRow(
             val st = item.state
             if (st is com.apexstudio.app.data.packs.download.PackManager.PackState.Downloading) {
                 Spacer(Modifier.height(6.dp))
-                if (st.fraction >= 0) {
-                    LinearProgressIndicator(
-                        progress = { st.fraction },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = ApexPalette.NeonCyan,
-                        trackColor = ApexPalette.BgBase
-                    )
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = ApexPalette.NeonCyan)
-                }
+                // Circle progress — same easy logic as every pack (17 Dec 2026).
+                com.apexstudio.app.ui.components.CircleDownloadProgress(
+                    percent = if (st.fraction >= 0) (st.fraction * 100).toInt() else null,
+                    size = 40.dp
+                )
             }
             if (st is com.apexstudio.app.data.packs.download.PackManager.PackState.Failed) {
                 Text(st.reason, color = ApexPalette.Danger, fontSize = 10.sp)

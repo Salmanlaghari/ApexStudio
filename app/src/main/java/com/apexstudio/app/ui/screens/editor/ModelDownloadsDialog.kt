@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -85,9 +84,11 @@ fun ModelDownloadsDialog(onDismiss: () -> Unit) {
                         val state = progress[pack.id]
                         if (job?.isActive == true && state != null) {
                             Spacer(Modifier.height(6.dp))
-                            LinearProgressIndicator(
-                                progress = { (state.completedBytes.toFloat() / state.totalBytes.coerceAtLeast(1L)).coerceIn(0f, 1f) },
-                                modifier = Modifier.fillMaxWidth()
+                            // Circle progress — same easy logic as every pack.
+                            com.apexstudio.app.ui.components.CircleDownloadProgress(
+                                percent = ((state.completedBytes * 100L) /
+                                    state.totalBytes.coerceAtLeast(1L)).toInt().coerceIn(0, 100),
+                                size = 42.dp
                             )
                             Text("${formatBytes(state.completedBytes)} / ${formatBytes(state.totalBytes)}", style = MaterialTheme.typography.bodySmall)
                         }

@@ -1589,7 +1589,7 @@ fun EditorBottomToolbarSection(
                 start, start + selectedClip.effectiveDurationMs(), state.playerPositionMs
             )
         }
-        selectedClip != null && selectedClip.type == ClipType.OVERLAY ->
+        selectedClip != null && selectedClip.isOverlayLayerClip ->
             com.apexstudio.app.ui.components.canSplitAtPlayhead(
                 selectedClip.timelineOffsetMs,
                 selectedClip.timelineOffsetMs +
@@ -1780,7 +1780,7 @@ fun EditorBottomToolbarSection(
                     val clip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
                     if (clip != null) {
                         vm.setPendingReplaceClip(clip.id)
-                        val request = if (clip.type == ClipType.OVERLAY) {
+                        val request = if (clip.isOverlayLayerClip) {
                             androidx.activity.result.PickVisualMediaRequest(
                                 androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo
                             )

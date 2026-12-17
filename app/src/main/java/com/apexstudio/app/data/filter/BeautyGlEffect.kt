@@ -232,18 +232,18 @@ class BeautyGlEffect(
                     float subjectMask = 1.0 - smoothstep(0.82, 1.12, subjectDist);
                     float blurMix = (1.0 - subjectMask) * uPortraitBlur;
                     if (blurMix > 0.001) {
-                        // Perf: 12 taps only for fragments outside the
+                        // Perf: 8 taps only for fragments outside the
                         // subject ellipse and only while portraitBlur > 0;
                         // subject/interior fragments skip it via blurMix.
-                        // 12-tap disc: two rings (6 + 6) at radii scaled by
+                        // 8-tap disc: two rings (4 + 4) at radii scaled by
                         // strength. Radius in UV so it is resolution
                         // independent; ~0.028 UV at full strength is a
                         // strong daylight bokeh on a portrait frame.
                         float radius = 0.006 + 0.022 * uPortraitBlur;
                         vec3 blurred = src.rgb;
                         float wsum = 1.0;
-                        for (int i = 0; i < 6; i++) {
-                            float a = float(i) * 1.0471976;
+                        for (int i = 0; i < 4; i++) {
+                            float a = float(i) * 1.5707963 + 0.3926991;
                             vec2 dir = vec2(cos(a), sin(a));
                             blurred += texture2D(uTexSampler, vTextureCoord + dir * radius).rgb;
                             blurred += texture2D(uTexSampler, vTextureCoord + dir * radius * 0.55).rgb;

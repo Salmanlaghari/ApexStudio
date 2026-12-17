@@ -143,6 +143,7 @@ object OneTapLooks {
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
         else if (config.activeProfileId == HdrSmoothScan.ID) HdrSmoothScan.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
+        // profileIntensity re-checked here for parity with every other branch below.
         else if (config.activeProfileId == PrincePortrait.ID) PrincePortrait.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
         else if (config.activeProfileId == SoftGelPinkHd.ID) SoftGelPinkHd.isValidConfig(config) &&

@@ -46,13 +46,23 @@ fun ArFaceFilterOverlay(
     if (filterId == null || intensity <= 0f) return
 
     val context = LocalContext.current
-    // AI/AR 644 pack effect: same render params the export shader uses.
-    val packSpec = remember(filterId) {
-        if (AiArEffectsRegistry.isPackEffectId(filterId)) {
-            AiArEffectsRegistry.byId(context, filterId)
+    // AI/AR 644 pack effect: same render params the export shader
+    // uses. Manifest parse happens off the main thread; params are
+    // computed once per effect, never per frame.
+    val packSpec by produceState<com.apexstudio.app.data.ar.ArEffectSpec?>(
+        initialValue = null,
+        key1 = filterId
+    ) {
+        value = if (AiArEffectsRegistry.isPackEffectId(filterId)) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                AiArEffectsRegistry.byId(context, filterId)
+            }
         } else {
             null
         }
+    }
+    val packParams = remember(packSpec) {
+        packSpec?.let { AiArRenderMapper.paramsFor(it) }
     }
     val filter = ArFilterCatalog.getFilterById(filterId)
     if (filter == null && packSpec == null) return
@@ -91,7 +101,7 @@ fun ArFaceFilterOverlay(
 
             if (packSpec != null) {
                 drawAiArPackEffect(
-                    params = AiArRenderMapper.paramsFor(packSpec),
+                    params = packParams!!,
                     accent = Color(packSpec.accent),
                     intensity = clampedIntensity,
                     ticker = ticker,
@@ -963,7 +973,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
             )
         }
         AiArRenderMode.BIG_EYES, AiArRenderMode.FACE_EYES -> {
-            val ringR = eyeDist * if (params.mode == AiArRenderMode.BIG_EYES) 0.34f else 0.27f
+            val ringR = eyeDist * (if (params.mode == AiArRenderMode.BIG_EYES) 0.30f else 0.24f) * (1f + params.variant * 0.045f)
             listOf(leftEye, rightEye).forEach { eye ->
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -1005,14 +1015,14 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
         }
         AiArRenderMode.FESTIVAL -> {
             // Garland of dots across the top.
-            val dots = 14
+            val dots = 10 + params.variant
             for (i in 0 until dots) {
                 val x = w * (i + 0.5f) / dots
                 val y = h * 0.045f + kotlin.math.sin(i * 0.9f + ticker * 6.28f) * h * 0.008f
                 drawCircle(
                     color = if (i % 2 == 0) accent.copy(alpha = 0.95f * a)
                     else Color(0xFFFFD54F).copy(alpha = 0.95f * a),
-                    radius = w * 0.016f,
+                    radius = w * (0.012f + params.variant * 0.0016f),
                     center = Offset(x, y)
                 )
             }
@@ -1036,7 +1046,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
             }
             // Frame glow.
             drawRect(
-                color = accent.copy(alpha = 0.55f * a),
+                color = accent.copy(alpha = (if (params.variant == 0) 0.75f else 0.45f) * a),
                 style = Stroke(width = 5f)
             )
             drawRect(accent.copy(alpha = 0.08f * a), size = Size(w, h), blendMode = BlendMode.Screen)
@@ -1087,7 +1097,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            accent.copy(alpha = 0.5f * a),
+                            accent.copy(alpha = (if (params.variant == 1) 0.65f else 0.38f) * a),
                             Color.Transparent
                         ),
                         center = cheek,
@@ -1101,7 +1111,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
             // Lip tint (mouth sits in the lower third of the face bounds).
             val mouth = Offset(faceCenter.x, faceCenter.y + faceRadiusY * 0.62f)
             drawOval(
-                color = accent.copy(alpha = 0.55f * a),
+                color = accent.copy(alpha = (if (params.variant == 0) 0.75f else 0.45f) * a),
                 topLeft = Offset(mouth.x - faceRadiusX * 0.30f, mouth.y - faceRadiusY * 0.09f),
                 size = Size(faceRadiusX * 0.60f, faceRadiusY * 0.18f),
                 blendMode = BlendMode.Multiply
@@ -1119,7 +1129,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawAiArPackEffect(
             )
         }
         AiArRenderMode.DEPTH -> {
-            val ringR = faceRadiusX * (1.25f + 0.08f * kotlin.math.sin(ticker * 6.28f))
+            val ringR = faceRadiusX * (1.08f + params.variant * 0.07f + 0.08f * kotlin.math.sin(ticker * 6.28f))
             drawCircle(
                 color = accent.copy(alpha = 0.85f * a),
                 radius = ringR,

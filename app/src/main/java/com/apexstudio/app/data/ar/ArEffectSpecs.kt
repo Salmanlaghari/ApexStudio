@@ -67,7 +67,13 @@ object AiArEffectsRegistry {
         require(root.optString("schema") == SCHEMA) { "unsupported AR effect schema" }
         require(root.optInt("version", 0) == 1) { "unsupported AR effect version" }
         val arr = root.optJSONArray("items") ?: JSONArray()
-        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { item(it) } }
+        val items = (0 until arr.length())
+            .mapNotNull { i -> arr.optJSONObject(i)?.let { item(it) } }
+        val declared = root.optInt("count", items.size)
+        require(items.size == declared) {
+            "AR manifest corrupt: $declared declared, ${items.size} parsed"
+        }
+        return items
     }
 
     private fun item(o: JSONObject): ArEffectSpec? {

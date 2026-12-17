@@ -72,6 +72,15 @@ object AiArThemeDownloader {
                 // 206 = exactly this effect's bytes. A 200 would mean the
                 // server ignored Range and is sending the whole pack —
                 // refuse it instead of silently downloading 37 MB.
+                val rangeTotal = conn.getHeaderField("Content-Range")
+                    ?.substringAfter('/', "")?.toLongOrNull()
+                if (rangeTotal != null &&
+                    rangeTotal != AiArEffectsRegistry.THEMES_PACK_SIZE_BYTES
+                ) {
+                    return@withContext Result.Failed(
+                        "Effect pack purana ho gaya hai. App update karke dobara try karein."
+                    )
+                }
                 if (conn.responseCode != HttpURLConnection.HTTP_PARTIAL) {
                     return@withContext Result.Failed(
                         "Download nahi ho saka. Internet check karke dobara tap karein."

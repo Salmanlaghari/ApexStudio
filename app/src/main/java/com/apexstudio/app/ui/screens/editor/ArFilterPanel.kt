@@ -56,7 +56,12 @@ fun ArFilterPanel(
     }
     // Two managed sections in the same sheet: the 644 AI/AR pack
     // (preview images + tap-to-download) and the built-in Studio set.
-    var showPack644 by remember { mutableStateOf(true) }
+    var showPack644 by remember {
+        mutableStateOf(
+            activeFilterId == null ||
+                com.apexstudio.app.data.ar.AiArEffectsRegistry.isPackEffectId(activeFilterId)
+        )
+    }
 
     Column(
         modifier = modifier

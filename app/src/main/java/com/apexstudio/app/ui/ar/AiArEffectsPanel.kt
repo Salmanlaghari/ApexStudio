@@ -80,13 +80,20 @@ fun AiArEffectsSection(
 
     var all by remember { mutableStateOf<List<ArEffectSpec>>(emptyList()) }
     var downloaded by remember { mutableStateOf<Set<String>>(emptySet()) }
-    LaunchedEffect(Unit) {
+    var loadFailed by remember { mutableStateOf(false) }
+    var loadAttempt by remember { mutableStateOf(0) }
+    LaunchedEffect(loadAttempt) {
+        loadFailed = false
         val loaded = withContext(Dispatchers.IO) {
-            AiArEffectsRegistry.loadCached(context) to
-                AiArThemeDownloader.cachedIds(context)
+            val specs = AiArEffectsRegistry.loadCached(context)
+            // Verified cache: length must match the manifest entry, a
+            // stray/truncated file never shows as downloaded.
+            specs to specs.filter { AiArThemeDownloader.isCached(context, it) }
+                .map { it.id }.toSet()
         }
         all = loaded.first
         downloaded = loaded.second
+        loadFailed = loaded.first.isEmpty()
     }
 
     var category by remember { mutableStateOf<String?>(null) }
@@ -174,7 +181,27 @@ fun AiArEffectsSection(
 
         Spacer(Modifier.height(12.dp))
 
-        if (all.isEmpty()) {
+        if (loadFailed) {
+            Column(
+                Modifier.fillMaxWidth().height(132.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    "Effects load nahi ho sakay.",
+                    color = Color(0xFFFF8A8A),
+                    fontSize = 13.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Dobara try karein",
+                    color = Color(0xFF49E0C0),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clickable { loadAttempt++ }.padding(6.dp)
+                )
+            }
+        } else if (all.isEmpty()) {
             Box(
                 Modifier.fillMaxWidth().height(132.dp),
                 contentAlignment = Alignment.Center
@@ -280,14 +307,24 @@ private fun EffectCard(
     onClick: () -> Unit
 ) {
     val context = LocalContext.current
+    // Preview image: bundled thumbnail instantly; once downloaded,
+    // the card shows the full 512px theme that was fetched for this
+    // effect (the download's consumer), decoded down to card size.
     val thumb by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
         initialValue = null,
-        key1 = spec.id
+        key1 = spec.id,
+        key2 = isDownloaded
     ) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                context.assets.open(AiArEffectsRegistry.thumbAsset(spec)).use { input ->
-                    BitmapFactory.decodeStream(input)?.asImageBitmap()
+                if (isDownloaded) {
+                    val file = AiArThemeDownloader.cachedFile(context, spec)
+                    val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                    BitmapFactory.decodeFile(file.absolutePath, opts)?.asImageBitmap()
+                } else {
+                    context.assets.open(AiArEffectsRegistry.thumbAsset(spec)).use { input ->
+                        BitmapFactory.decodeStream(input)?.asImageBitmap()
+                    }
                 }
             }.getOrNull()
         }

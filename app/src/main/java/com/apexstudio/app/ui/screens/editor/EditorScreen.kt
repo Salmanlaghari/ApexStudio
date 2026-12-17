@@ -1948,15 +1948,16 @@ private fun EditorScreenContent(
     // video hamesha ke liye atak jata tha. Ab position 2.5s na barhe to
     // source player par failover: video hard-cut se chalti rahegi,
     // saved transition export mein phir bhi jayega, aur retry hoga.
+    val watchdogIsPlaying by rememberUpdatedState(state.isPlaying)
     LaunchedEffect(transitionPreviewPlayer, transitionPreviewReady, state.isPlaying) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
-        if (!transitionPreviewReady || !state.isPlaying) return@LaunchedEffect
+        if (!transitionPreviewReady || !watchdogIsPlaying) return@LaunchedEffect
         var lastPositionMs = player.currentPosition.coerceAtLeast(0L)
         var lastAdvanceAtMs = android.os.SystemClock.uptimeMillis()
         while (true) {
             kotlinx.coroutines.delay(500L)
             if (transitionPreviewPlayer !== player || !transitionPreviewReady ||
-                !vm.state.value.isPlaying
+                !watchdogIsPlaying
             ) return@LaunchedEffect
             val positionMs = player.currentPosition.coerceAtLeast(0L)
             val nowMs = android.os.SystemClock.uptimeMillis()

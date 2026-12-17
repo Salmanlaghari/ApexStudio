@@ -121,6 +121,7 @@ internal fun transitionPreviewNoticeText(blocker: TransitionPreviewBlocker?): St
 internal fun transitionPlaybackStalled(
     lastPositionMs: Long,
     positionMs: Long,
+    // SystemClock.uptimeMillis() when positionMs last increased.
     lastAdvanceAtMs: Long,
     nowMs: Long,
     isPlaying: Boolean,

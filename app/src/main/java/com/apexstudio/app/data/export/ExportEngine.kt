@@ -281,6 +281,8 @@ class ExportEngine(private val context: Context) {
         val downloadedFxEffectId: String? = null,
         /** Optional profile snapshot; the exporter revalidates it before use. */
         val downloadedFxEffect: com.apexstudio.app.data.fx.DownloadedFxEffect? = null,
+        /** 1632-library effect id; resolved from the bundled manifest. */
+        val packFxEffectId: String? = null,
         val fxIntensity: Float = 1f,
         val fxSpeed: Float = 1f,
         // AR Face filter (previewed via ArFaceFilterOverlay): the graded
@@ -552,6 +554,14 @@ class ExportEngine(private val context: Context) {
                             config.downloadedFxEffectId,
                             config.downloadedFxEffect
                         )
+                    val packFxEffect = config.packFxEffectId?.let { packId ->
+                        com.apexstudio.app.data.effects.PackEffectsRegistry
+                            .byId(context, packId)
+                            ?: throw IllegalStateException(
+                                "Selected library effect is unavailable; " +
+                                    "export stopped rather than dropping the edit."
+                            )
+                    }
                     // Default destination is the user-visible exports
                     // folder; compound-clip nesting passes its own
                     // app-private directory (filesDir/projects/<id>/nested)
@@ -880,6 +890,8 @@ class ExportEngine(private val context: Context) {
                             addGpuFilterEffects(context, clip.gpuFilterConfig, this, renderGenericGrade = false)
                             if (config.fxIntensity > 0f) {
                                 val fxEffect = config.fxPreset?.let {
+                                    com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
+                                } ?: packFxEffect?.let {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                                 } ?: verifiedDownloadedFxEffect?.let {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
@@ -1500,6 +1512,14 @@ class ExportEngine(private val context: Context) {
                         config.downloadedFxEffectId,
                         config.downloadedFxEffect
                     )
+                val packFxEffect = config.packFxEffectId?.let { packId ->
+                    com.apexstudio.app.data.effects.PackEffectsRegistry
+                        .byId(context, packId)
+                        ?: throw IllegalStateException(
+                            "Selected library effect is unavailable; " +
+                                "export stopped rather than dropping the edit."
+                        )
+                }
                 require(config.projectVideoEffectId == null ||
                     com.apexstudio.app.data.template.ProjectVideoPresets.effect(config.projectVideoEffectId) != null) {
                     "Unknown project-video effect; export stopped rather than dropping the edit."
@@ -1811,6 +1831,8 @@ class ExportEngine(private val context: Context) {
                 // 3. Dynamic Visual Effects (Glitch, RGB Split, VHS)
                 if (config.fxIntensity > 0f) {
                     val fxEffect = config.fxPreset?.let {
+                        FxGlEffect(it, config.fxIntensity, config.fxSpeed)
+                    } ?: packFxEffect?.let {
                         FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                     } ?: verifiedDownloadedFxEffect?.let {
                         FxGlEffect(it, config.fxIntensity, config.fxSpeed)

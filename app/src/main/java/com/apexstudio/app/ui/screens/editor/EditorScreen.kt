@@ -1051,8 +1051,28 @@ private fun EditorScreenContent(
     val effectiveFxId = megaPreview?.preset?.fxId ?: state.activeFxId
     val effectiveFxIntensity = megaPreview?.preset?.fxId
         ?.let { megaPreview.preset.fxIntensity } ?: state.fxIntensity
-    val globalFxBinding = remember(effectiveFxId, activeDownloadedFx, effectiveFxIntensity, state.fxSpeed) {
-        globalFxPreviewBinding(effectiveFxId, activeDownloadedFx, effectiveFxIntensity, state.fxSpeed)
+    val activePackFx by produceState<com.apexstudio.app.data.effects.PackEffectSpec?>(
+        initialValue = null,
+        key1 = effectiveFxId
+    ) {
+        value = null
+        if (com.apexstudio.app.data.effects.PackEffectsRegistry
+                .isPackEffectId(effectiveFxId)
+        ) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.apexstudio.app.data.effects.PackEffectsRegistry
+                    .byId(context, effectiveFxId)
+            }
+        }
+    }
+    val globalFxBinding = remember(
+        effectiveFxId, activeDownloadedFx, activePackFx,
+        effectiveFxIntensity, state.fxSpeed
+    ) {
+        globalFxPreviewBinding(
+            effectiveFxId, activeDownloadedFx, effectiveFxIntensity,
+            state.fxSpeed, activePackFx
+        )
     }
     val projectColorGrade = state.project?.colorStudioGrade
     var colorPreviewFailureNotified by rememberSaveable(projectId, projectColorGrade) { mutableStateOf(false) }

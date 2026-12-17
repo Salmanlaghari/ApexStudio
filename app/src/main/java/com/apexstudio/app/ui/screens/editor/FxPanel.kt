@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
@@ -88,7 +87,6 @@ fun FxPanel(
     val keyboardController = LocalSoftwareKeyboardController.current
     var searchOpen by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    var activeCategory by remember { mutableStateOf("All") }
     var recentSearches by remember(context) {
         mutableStateOf(FxSearchCatalog.loadRecent(context))
     }
@@ -108,7 +106,7 @@ fun FxPanel(
         modifier = Modifier
             .fillMaxWidth()
             // Keep the preview visible; FX presets and categories are already horizontal.
-            .heightIn(max = if (searchOpen) 520.dp else 240.dp)
+            .heightIn(max = if (searchOpen) 560.dp else 540.dp)
             .navigationBarsPadding()
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)
@@ -133,7 +131,7 @@ fun FxPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "FX",
+                "Effects browser",
                 color = ApexPalette.TextPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
@@ -197,161 +195,14 @@ fun FxPanel(
                 onDownloadEffectsPack = onDownloadEffectsPack,
             )
         } else {
-        if (activeCategory == "Downloaded") {
-            val state = effectsPackState
-            val damagedInstalledPack = state == PackManager.PackState.Downloaded && downloadedEffects.isEmpty()
-            val canDownload = state == PackManager.PackState.NotDownloaded ||
-                state == PackManager.PackState.UpdateAvailable || state is PackManager.PackState.Failed ||
-                damagedInstalledPack
-            val status: String? = when (state) {
-                PackManager.PackState.NotDownloaded -> "Download 30 effects · 5.2 KB"
-                PackManager.PackState.UpdateAvailable -> "Update FX pack · 5.2 KB"
-                is PackManager.PackState.Downloading -> {
-                    val percent = if (state.fraction >= 0f) " · ${(state.fraction * 100).toInt()}%" else ""
-                    "Downloading FX pack$percent"
-                }
-                PackManager.PackState.Downloaded -> if (downloadedEffects.isEmpty()) {
-                    "No verified FX profiles · tap to reinstall"
-                } else "${downloadedEffects.size} verified effects ready"
-                is PackManager.PackState.Failed -> "Retry FX pack download · ${state.reason.take(90)}"
-                PackManager.PackState.ComingSoon -> null
-                null -> "Checking downloadable FX…"
-            }
-            if (status != null) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(ApexPalette.BgElevated)
-                        .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
-                        .clickable(enabled = canDownload && onDownloadEffectsPack != null) {
-                            onDownloadEffectsPack?.invoke()
-                        }
-                        .padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        status,
-                        color = if (canDownload) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-            }
+        EffectsBrowserSection(
+            activeFxId = activeFxId,
+            downloadedEffects = uniqueDownloadedEffects,
+            effectsPackState = effectsPackState,
+            onDownloadEffectsPack = onDownloadEffectsPack,
+            onFxSelected = onFxSelected
+        )
         }
-
-        // Category pills: plain-language taxonomy with honest live
-        // counts computed from the real catalog (see
-        // EffectsSheetCatalog.plainCategoryFor). "All" and
-        // "Downloaded" also count the verified downloaded pack.
-        val categoryPills = remember(uniqueDownloadedEffects) {
-            buildList {
-                add("All" to "All · ${FxPreset.values().size + uniqueDownloadedEffects.size}")
-                EffectsSheetCatalog.categoriesWithCounts().forEach { (category, count) ->
-                    add(category.name to "${category.label} · $count")
-                }
-                add("Downloaded" to "Downloaded · ${uniqueDownloadedEffects.size}")
-            }
-        }
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth().testTag("fx-category-list")
-        ) {
-            items(categoryPills, key = { it.first }) { (key, label) ->
-                val selected = key == activeCategory
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            if (selected) ApexPalette.NeonCyan.copy(alpha = 0.2f)
-                            else ApexPalette.BgElevated
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
-                            RoundedCornerShape(10.dp)
-                        )
-                        .selectable(selected = selected, role = Role.Tab) { activeCategory = key }
-                        .testTag("fx-category-${key.lowercase().replace("_", "-")}")
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        label,
-                        color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
-        // One-line plain explanation of the chosen category.
-        EffectCategory.values().firstOrNull { it.name == activeCategory }?.let { category ->
-            Text(
-                category.description,
-                color = ApexPalette.TextTertiary,
-                fontSize = 11.sp,
-                modifier = Modifier.padding(top = 6.dp)
-                    .testTag("fx-category-description")
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-
-        val displayedPresets = remember(activeCategory) {
-            when (activeCategory) {
-                "All" -> FxPreset.values().toList()
-                "Downloaded" -> emptyList()
-                else -> EffectCategory.values()
-                    .firstOrNull { it.name == activeCategory }
-                    ?.let { EffectsSheetCatalog.effectsIn(it) }
-                    ?: FxPreset.values().toList()
-            }
-        }
-        val displayedDownloadedEffects = remember(activeCategory, downloadedEffects) {
-            if (activeCategory == "Downloaded" || activeCategory == "All") {
-                uniqueDownloadedFxEffects(downloadedEffects)
-            } else emptyList()
-        }
-
-        key(activeCategory) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().testTag("fx-preset-list")
-            ) {
-                item {
-                    FxChip(
-                        label = "Original",
-                        icon = null,
-                        colors = listOf(ApexPalette.BgElevated, ApexPalette.BgDeep),
-                        selected = activeFxId == null,
-                        onClick = { onFxSelected(null) }
-                    )
-                }
-                items(
-                    displayedDownloadedEffects,
-                    key = { it.id }
-                ) { effect ->
-                    FxChip(
-                        label = effect.label,
-                        icon = Icons.Default.Layers,
-                        colors = colorsForFamily(effect.family),
-                        selected = activeFxId == effect.id,
-                        onClick = { onFxSelected(effect.id) }
-                    )
-                }
-                items(displayedPresets, key = { it.id }) { preset ->
-                    FxChip(
-                        label = preset.label,
-                        icon = iconFor(preset),
-                        colors = colorsFor(preset),
-                        selected = activeFxId == preset.id,
-                        onClick = { onFxSelected(preset.id) }
-                    )
-                }
-            }
-        }
-        }
-
         Spacer(Modifier.height(16.dp))
 
         Text(
@@ -714,12 +565,12 @@ private fun FxDownloadPackCard(
     val detail: String
     when (state) {
         PackManager.PackState.NotDownloaded -> {
-            title = "Explore 30 more effects"
-            detail = "On-demand verified profile pack · 5.2 KB"
+            title = "Explore more effects"
+            detail = "On-demand verified profile pack"
         }
         PackManager.PackState.UpdateAvailable -> {
             title = "Update effect pack"
-            detail = "Downloads only when tapped · 5.2 KB"
+            detail = "Downloads only when tapped"
         }
         is PackManager.PackState.Downloading -> {
             val progress = if (state.fraction >= 0f) " · ${(state.fraction * 100).toInt()}%" else ""
@@ -792,65 +643,7 @@ private fun uniqueDownloadedFxEffects(downloadedEffects: List<DownloadedFxEffect
     return visible
 }
 
-@Composable
-private fun FxChip(
-    label: String,
-    icon: ImageVector?,
-    colors: List<Color>,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(76.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                if (selected) ApexPalette.NeonCyan.copy(alpha = 0.12f)
-                else Color.Transparent
-            )
-            .border(
-                1.5.dp,
-                if (selected) ApexPalette.NeonCyan else Color.Transparent,
-                RoundedCornerShape(12.dp)
-            )
-            .clickable(onClick = onClick)
-            .padding(vertical = 6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Brush.linearGradient(colors))
-                .border(1.dp, ApexPalette.BorderGlass.copy(alpha = 0.6f), RoundedCornerShape(10.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (icon != null) {
-                Icon(
-                    icon, null,
-                    tint = Color.White.copy(alpha = 0.9f),
-                    modifier = Modifier.size(22.dp)
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(14.dp)
-                        .border(1.5.dp, Color.White.copy(alpha = 0.8f), CircleShape)
-                )
-            }
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            label,
-            color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
-            fontSize = 9.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
-    }
-}
-
-private fun iconFor(preset: FxPreset): ImageVector = when (preset) {
+internal fun iconFor(preset: FxPreset): ImageVector = when (preset) {
     FxPreset.VIGNETTE, FxPreset.BLOOM, FxPreset.ZOOM_BLUR, FxPreset.LENS_FLARE,
     FxPreset.LIGHT_LEAK, FxPreset.ANAMORPHIC, FxPreset.BOKEH_OVERLAY, FxPreset.SUN_BEAM -> Icons.Default.CenterFocusWeak
 
@@ -893,7 +686,7 @@ private fun iconFor(preset: FxPreset): ImageVector = when (preset) {
 }
 
 @Composable
-private fun colorsForFamily(family: String): List<Color> = when (family) {
+internal fun colorsForFamily(family: String): List<Color> = when (family) {
     "PRISM" -> listOf(Color(0xFF00E5FF), Color(0xFFFF4FA3))
     "SPLIT_TONE" -> listOf(Color(0xFFFF9E65), Color(0xFF4AD3C8))
     "RIPPLE" -> listOf(Color(0xFF1665A8), Color(0xFF61E3DB))
@@ -907,7 +700,7 @@ private fun colorsForFamily(family: String): List<Color> = when (family) {
     else -> listOf(ApexPalette.BgElevated, ApexPalette.BgDeep)
 }
 
-private fun colorsFor(preset: FxPreset): List<Color> = when (preset) {
+internal fun colorsFor(preset: FxPreset): List<Color> = when (preset) {
     FxPreset.VIGNETTE -> listOf(Color(0xFF3A3A3A), Color(0xFF0B0B0B))
     FxPreset.BLOOM -> listOf(Color(0xFFFFD54F), Color(0xFFFF6F00))
     FxPreset.PRISM -> listOf(Color(0xFF00E5FF), Color(0xFFFF007F))

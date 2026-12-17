@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -19,7 +18,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.fx.DownloadedFxEffect
@@ -52,7 +50,7 @@ class FxFilterPanelTest {
         var selectedFx: String? = null
         var closed = false
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = selectedFx,
                     intensity = 0.7f,
@@ -75,6 +73,34 @@ class FxFilterPanelTest {
         compose.runOnIdle { assertTrue(closed) }
     }
 
+
+    @Test
+    fun `effects browser shows honest total and favourite star works`() {
+        var selectedFx: String? = null
+        compose.setContent {
+            Box(Modifier.width(375.dp).height(700.dp)) {
+                FxPanel(
+                    activeFxId = selectedFx,
+                    intensity = 0.7f,
+                    onFxSelected = { selectedFx = it },
+                    onIntensityChange = {},
+                    onClose = {}
+                )
+            }
+        }
+        compose.onNodeWithTag("fx-browser-total").assertIsDisplayed()
+        compose.onNodeWithText("${FxPreset.values().size + 1632} effects").assertIsDisplayed()
+        compose.onNodeWithTag("fx-category-list")
+            .performScrollToNode(hasTestTag("fx-category-animated"))
+        compose.onNodeWithTag("fx-category-animated").performClick()
+        compose.onNodeWithTag("fx-favourite-hue_cycle").performScrollTo().performClick()
+        compose.onNodeWithTag("fx-browser-favourites").performClick()
+        compose.onNodeWithText("Hue Cycle").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertEquals("hue_cycle", selectedFx) }
+        // Clean up so other tests start with no favourites.
+        compose.onNodeWithTag("fx-favourite-hue_cycle").performClick()
+    }
+
     @Test
     fun `intensity and animated speed sliders commit when gestures finish`() {
         val intensity = mutableStateOf(0.5f)
@@ -82,7 +108,7 @@ class FxFilterPanelTest {
         var intensityCommits = 0
         var speedCommits = 0
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = FxPreset.HUE_CYCLE.id,
                     intensity = intensity.value,
@@ -127,7 +153,7 @@ class FxFilterPanelTest {
         val profiles = mutableStateOf(emptyList<DownloadedFxEffect>())
         val packState = mutableStateOf<PackManager.PackState>(PackManager.PackState.NotDownloaded)
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = selectedFx.value,
                     intensity = 0.7f,
@@ -154,17 +180,13 @@ class FxFilterPanelTest {
             }
         }
 
-        repeat(5) {
-            compose.onNodeWithTag("fx-category-list").performTouchInput { swipeLeft() }
-        }
         compose.onNodeWithTag("fx-category-downloaded").performClick()
-        compose.onNodeWithText("Download 30 effects · 5.2 KB").performScrollTo().performClick()
+        compose.onNodeWithText("Download effect pack").performScrollTo().performClick()
 
-        compose.onNodeWithTag("fx-category-list")
-            .performScrollToNode(hasTestTag("fx-category-all"))
         compose.onNodeWithTag("fx-category-all").performClick()
-        compose.onNodeWithTag("fx-preset-list").performScrollTo()
-        compose.onNodeWithText("Prism Sample").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("fx-downloaded-row").performScrollTo()
+        compose.onNodeWithText("Prism Sample").performScrollTo()
+            .assertIsDisplayed().performClick()
         compose.onAllNodesWithText("Duplicate Prism").assertCountEquals(0)
         compose.onAllNodesWithText("Built-in ID collision").assertCountEquals(0)
         compose.runOnIdle {
@@ -172,16 +194,18 @@ class FxFilterPanelTest {
             assertEquals(effect.id, selectedFx.value)
         }
 
-        compose.onNodeWithText("Original").performClick()
+        compose.onNodeWithText("Original").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(null, selectedFx.value) }
-        compose.onNodeWithTag("fx-category-list")
+        compose.onNodeWithTag("fx-source-list").performScrollTo()
+        compose.onNodeWithTag("fx-source-list")
             .performScrollToNode(hasTestTag("fx-category-downloaded"))
         compose.onNodeWithTag("fx-category-downloaded").performClick()
-        compose.onNodeWithTag("fx-preset-list").performScrollTo()
-        compose.onNodeWithText("Prism Sample").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("fx-preset-list").assertExists()
+        compose.onNodeWithText("Prism Sample").assertExists().performClick()
         compose.runOnIdle { assertEquals(effect.id, selectedFx.value) }
         compose.onNodeWithText("1.2x").performScrollTo().assertIsDisplayed()
 
+        compose.onNodeWithTag("fx-category-all").performScrollTo().performClick()
         val categoryList = compose.onNodeWithTag("fx-category-list")
         categoryList.performScrollTo()
         categoryList.performScrollToNode(hasTestTag("fx-category-animated"))
@@ -193,7 +217,7 @@ class FxFilterPanelTest {
         )
         animatedCategory.performClick()
         compose.waitForIdle()
-        animatedCategory.assertIsSelected()
+        compose.onNodeWithTag("fx-category-description").assertIsDisplayed()
         compose.onNodeWithTag("fx-preset-list").performScrollTo()
         compose.onNodeWithText("Hue Cycle").performScrollTo().assertIsDisplayed()
         compose.onAllNodesWithText("Prism Sample").assertCountEquals(0)
@@ -203,7 +227,7 @@ class FxFilterPanelTest {
     @Test
     fun `unsupported fx pack does not appear as a coming-soon editor action`() {
         compose.setContent {
-            Box(Modifier.width(375.dp).height(240.dp)) {
+            Box(Modifier.width(375.dp).height(760.dp)) {
                 FxPanel(
                     activeFxId = null,
                     intensity = 1f,
@@ -215,10 +239,9 @@ class FxFilterPanelTest {
             }
         }
 
-        compose.onNodeWithTag("fx-category-list")
-            .performScrollToNode(hasTestTag("fx-category-downloaded"))
         compose.onNodeWithTag("fx-category-downloaded").performClick()
         compose.onAllNodesWithText("Effect pack coming soon").assertCountEquals(0)
+        compose.onAllNodesWithText("Download effect pack").assertCountEquals(0)
     }
 
     @Test

@@ -47,6 +47,7 @@ class EffectsTaxonomyTest {
         assertEquals(EffectCategory.OLD_FILM, categoryOf("film_grain"))
         assertEquals(EffectCategory.ANIMATED, categoryOf("hue_cycle"))
         assertEquals(EffectCategory.NATURE_PORTRAIT, categoryOf("rain"))
+        assertEquals(EffectCategory.PARTICLES, categoryOf("gold_dust"))
         // Creator Pack variants sit with their look, not a pack silo.
         assertEquals(EffectCategory.COLOUR, categoryOf("creator_tone_teal"))
         assertEquals(EffectCategory.GLITCH, categoryOf("creator_crt_amber"))
@@ -70,6 +71,24 @@ class EffectsTaxonomyTest {
         assertEquals(
             EffectsSheetCatalog.smartEffects.size,
             EffectsSheetCatalog.groupCount(EffectsGroup.SMART)
+        )
+    }
+}
+
+class EffectsBrowserCountTest {
+    @org.junit.Test
+    fun `browser total is built-ins plus installed downloads only`() {
+        assertEquals(
+            FxPreset.values().size,
+            EffectsSheetCatalog.browserTotal(0)
+        )
+        assertEquals(
+            FxPreset.values().size + 3,
+            EffectsSheetCatalog.browserTotal(3)
+        )
+        assertEquals(
+            FxPreset.values().size,
+            EffectsSheetCatalog.browserTotal(-5)
         )
     }
 }

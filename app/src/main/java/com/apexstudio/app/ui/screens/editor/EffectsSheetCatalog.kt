@@ -29,6 +29,7 @@ enum class EffectCategory(val label: String, val description: String) {
     GLITCH("Glitch", "Digital breaks and signal errors"),
     OLD_FILM("Old film", "Grain and old-camera looks"),
     ANIMATED("Animated colour", "Colours that move on their own"),
+    PARTICLES("Particles & sparkle", "Dust, snow, embers and confetti"),
     NATURE_PORTRAIT("Nature & portrait", "Rain, petals and soft portraits")
 }
 
@@ -212,6 +213,7 @@ object EffectsSheetCatalog {
         val id = preset.id
         return when {
             id in setOf("rain", "cherry_blossom", "wedding_glow") -> EffectCategory.NATURE_PORTRAIT
+            preset.category == "Particles" -> EffectCategory.PARTICLES
             preset.category == "Animated" || id == "heart_beat" ->
                 EffectCategory.ANIMATED
             id.contains("ripple") || id.contains("mirror") || id.contains("warp") ||
@@ -252,6 +254,14 @@ object EffectsSheetCatalog {
         EffectCategory.values()
             .map { it to effectsIn(it).size }
             .filter { it.second > 0 }
+
+    /**
+     * Honest Effects-browser total: every built-in shader preset
+     * plus the verified downloaded profiles actually installed.
+     * Never a hardcoded marketing number.
+     */
+    fun browserTotal(downloadedCount: Int): Int =
+        videoEffects.size + downloadedCount.coerceAtLeast(0)
 
     /** Honest live count for a top-level group chip. */
     fun groupCount(group: EffectsGroup): Int = when (group) {

@@ -65,6 +65,9 @@ internal fun normalizeOverlayTrackIndices(clips: List<MediaClip>): List<MediaCli
                 clip.copy(trackIndex = layer)
             }
             clip.isOverlayLayerClip && clip.type != ClipType.OVERLAY -> {
+                // Register the layer as occupied so a later
+                // invalid-track OVERLAY is not assigned onto it.
+                used += clip.trackIndex
                 changed = true
                 clip.copy(type = ClipType.OVERLAY)
             }

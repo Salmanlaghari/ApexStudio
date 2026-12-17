@@ -20,6 +20,9 @@ data class GpuColorProfile(
 ) {
     /**
      * Blends this profile's settings against the default baseline according to [intensity] (0.0 .. 1.0).
+     * Beauty settings (skin, glow, portraitBlur, ...) scale with the same
+     * intensity for EVERY profile that carries them, not only Prince
+     * Portrait — profile authors should set beauty at full-strength values.
      */
     fun applyWithIntensity(intensity: Float): GpuFilterConfig {
         val clamped = intensity.coerceIn(0f, 1f)

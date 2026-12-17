@@ -232,6 +232,9 @@ class BeautyGlEffect(
                     float subjectMask = 1.0 - smoothstep(0.82, 1.12, subjectDist);
                     float blurMix = (1.0 - subjectMask) * uPortraitBlur;
                     if (blurMix > 0.001) {
+                        // Perf: 12 taps only for fragments outside the
+                        // subject ellipse and only while portraitBlur > 0;
+                        // subject/interior fragments skip it via blurMix.
                         // 12-tap disc: two rings (6 + 6) at radii scaled by
                         // strength. Radius in UV so it is resolution
                         // independent; ~0.028 UV at full strength is a

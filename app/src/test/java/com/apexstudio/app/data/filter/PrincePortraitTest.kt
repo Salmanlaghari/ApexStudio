@@ -58,6 +58,16 @@ class PrincePortraitTest {
     }
 
     @Test
+    fun nanIntensityRejectedAndInfinityClamps() {
+        val nan = PrincePortrait.PROFILE.applyWithIntensity(Float.NaN)
+        assertFalse(PrincePortrait.isValidConfig(nan))
+        assertFalse(OneTapLooks.isValidRenderConfig(nan))
+        val inf = PrincePortrait.PROFILE.applyWithIntensity(Float.POSITIVE_INFINITY)
+        assertEquals(1f, inf.profileIntensity, 0.0001f)
+        assertTrue(PrincePortrait.isValidConfig(inf))
+    }
+
+    @Test
     fun portraitBlurAloneIsNonDefaultBeauty() {
         assertTrue(BeautySettings().isDefault)
         assertFalse(BeautySettings(portraitBlur = 0.5f).isDefault)

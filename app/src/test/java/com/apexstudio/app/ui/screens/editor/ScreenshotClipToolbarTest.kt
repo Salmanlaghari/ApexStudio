@@ -317,29 +317,32 @@ class ScreenshotClipToolbarTest {
 
         // Headline tools also sit on the clip bar above, so count
         // within the More bar itself: each appears exactly once there.
+        // 17 Dec 2026 dedupe: Mega Pack/Colour already in the easy
+        // primary row above, so More does not repeat them. AI is not
+        // on the primary row, so easy More carries it once (the old
+        // repeated-labels filter used to hide it here).
         listOf(
-            "Mega Pack", "Colour & CC", "Collections", "Banners",
-            "Stickers", "Effects", "Captions",
-            "BG Remove", "Project tools", "History"
+            "Banners", "Stickers", "Effects", "Captions",
+            "BG Remove", "Project tools", "History", "AI"
         ).forEach {
             composeRule.onAllNodes(
                 hasText(it).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))
             ).assertCountEquals(1)
         }
-        listOf("AI", "Subtitles", "Enhance", "Templates").forEach {
+        listOf("Subtitles", "Enhance", "Templates").forEach {
             composeRule.onNodeWithText(it).assertDoesNotExist()
         }
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(1)
         listOf(
-            "Mega Pack" to "mega-pack",
             "Banners" to "banners",
             "Stickers" to "stickers",
             "Effects" to "effects",
             "Captions" to "captions",
             "BG Remove" to "bg-remover",
-            "Project tools" to "project-tools",
-            "History" to "history"
+            "History" to "history",
+            "AI" to "ai",
+            "Project tools" to "project-tools"
         ).forEach { (label, action) ->
             composeRule.onNode(
                 hasText(label).and(hasAnyAncestor(hasTestTag("mobile-editor-more-tools")))

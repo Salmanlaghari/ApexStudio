@@ -27,7 +27,7 @@ class ColorGradingLutPanelFunctionalControlsTest {
     @Test
     fun `unsupported fine tune controls are absent and LUT comparison remains interactive`() {
         var compareToggled = false
-        compose.setContent {
+        compose.setContentSettled {
             ColorGradingLutPanel(
                 manifest = FilterManifest(categories = emptyList(), filters = emptyList()),
                 activeFilterId = null,
@@ -50,7 +50,7 @@ class ColorGradingLutPanelFunctionalControlsTest {
 
         compose.onNodeWithText("Color Grading & Filters").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("White Balance & Tone").assertCountEquals(0)
-        compose.onNodeWithContentDescription("Compare Before/After").performClick()
+        compose.onNodeWithContentDescription("Compare Before/After").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertTrue(compareToggled) }
     }
 }

@@ -86,17 +86,44 @@ class ContextualToolbarTest {
 
     @Test
     fun `More retains the supported secondary tool routes`() {
-        assertEquals("Mega Pack", CONTEXTUAL_MORE_TOOL_ORDER.first())
+        // 17 Dec 2026: primary-bar duplicates removed from More so the
+        // editor reads simple; audio tools grouped together.
         assertEquals(CONTEXTUAL_MORE_TOOL_ORDER.size, CONTEXTUAL_MORE_TOOL_ORDER.distinct().size)
-        // HSL Area apna button Colour & CC ke bilkul saath (Prince, 14 Dec 2026).
+        assertFalse(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(listOf("Mega Pack")))
+        assertTrue("Mega Pack" !in CONTEXTUAL_MORE_TOOL_ORDER)
+        assertTrue("Colour & CC" !in CONTEXTUAL_MORE_TOOL_ORDER)
+        assertTrue("Collections" !in CONTEXTUAL_MORE_TOOL_ORDER)
+        assertTrue("Device Music" !in CONTEXTUAL_MORE_TOOL_ORDER)
         assertEquals(
-            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Colour & CC") + 1,
-            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("HSL Area")
+            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Audio Mix") + 1,
+            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Voiceover")
+        )
+        assertEquals(
+            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Voiceover") + 1,
+            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("TTS Voice")
         )
         assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(listOf(
             "Draw", "AI", "Canvas", "Mask", "Add Image", "Add Video", "Transition", "HSL",
-            "SFX", "Device Music", "Audio Mix", "Voiceover", "History", "Project tools", "Scopes", "BG Remove", "Info"
+            "SFX", "Audio Mix", "Voiceover", "History", "Project tools", "Scopes", "BG Remove", "Help"
         )))
+    }
+
+    @Test
+    fun `image on overlay lane resolves to VIDEO not PHOTO`() {
+        // Prince 17 Dec 2026 screenshot: Overlay V2 image selected but
+        // the PHOTO bar (Crop/Split/Trim/Adjust/Filters) showed.
+        val overlayImage = videoClip(id = "ov1").copy(
+            name = "102814.jpg", uri = "content://ov", type = ClipType.IMAGE, trackIndex = 1
+        )
+        assertEquals(
+            ToolbarSelectionKind.VIDEO,
+            resolveToolbarSelection(stateWith(clips = listOf(overlayImage), selectedClipId = "ov1"))
+        )
+        val centered = centeredOverlayClip(overlayImage.copy(pipX = 0.85f, pipY = 0.85f, pipScale = 0.25f))
+        assertEquals(ClipType.OVERLAY, centered.type)
+        assertEquals(0.5f, centered.pipX, 0.001f)
+        assertEquals(0.5f, centered.pipY, 0.001f)
+        assertEquals(0.6f, centered.pipScale, 0.001f)
     }
 
     // --- resolveToolbarSelection ---
@@ -416,6 +443,7 @@ class ContextualToolbarTest {
         val mainDispatcher = UnconfinedTestDispatcher()
         Dispatchers.setMain(mainDispatcher)
         val store = androidx.lifecycle.ViewModelStore()
+        var createdVm: EditorViewModel? = null
         try {
             val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
             val original = videoClip().copy(uri = "file:///original.mp4")
@@ -423,7 +451,7 @@ class ContextualToolbarTest {
             kotlinx.coroutines.runBlocking {
                 com.apexstudio.app.data.repository.ProjectRepository(context).saveProject(project)
             }
-            val vm = EditorViewModel(context = context, projectId = project.id)
+            val vm = EditorViewModel(context = context, projectId = project.id).also { createdVm = it }
             store.put("fresh-media-regression", vm)
             kotlinx.coroutines.runBlocking {
                 kotlinx.coroutines.withTimeout(10_000L) {
@@ -454,6 +482,23 @@ class ContextualToolbarTest {
             assertEquals(original.uri, clips.first { it.id == original.id }.uri)
             assertTrue(clips.any { it.uri == picked.uri && it.id != original.id })
         } finally {
+            // onMediaPicked autosaves through DataStore: that IO write
+            // resumes on Main from a background thread, and resetting
+            // Main while the resume is in flight throws "Dispatchers.Main
+            // is used concurrently with setting it", masking the real
+            // result. Wait for the save to settle first (SAVING is set
+            // synchronously by persistProject, SAVED/ERROR when the
+            // write returns), then clear and reset.
+            createdVm?.let { settledVm ->
+                kotlinx.coroutines.runBlocking {
+                    kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+                        settledVm.state.first {
+                            it.projectSaveStatus !=
+                                com.apexstudio.app.presentation.state.ProjectSaveStatus.SAVING
+                        }
+                    }
+                }
+            }
             store.clear()
             Dispatchers.resetMain()
         }

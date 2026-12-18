@@ -20,6 +20,9 @@ data class GpuColorProfile(
 ) {
     /**
      * Blends this profile's settings against the default baseline according to [intensity] (0.0 .. 1.0).
+     * Beauty settings (skin, glow, portraitBlur, ...) scale with the same
+     * intensity for EVERY profile that carries them, not only Prince
+     * Portrait — profile authors should set beauty at full-strength values.
      */
     fun applyWithIntensity(intensity: Float): GpuFilterConfig {
         val clamped = intensity.coerceIn(0f, 1f)
@@ -49,7 +52,21 @@ data class GpuColorProfile(
             denoise = config.denoise * clamped,
             sharpness = config.sharpness * clamped,
             activeProfileId = id,
-            profileIntensity = clamped
+            profileIntensity = clamped,
+            // Beauty (incl. Prince Portrait background blur) scales with
+            // the same manual strength slider as the grade; previously
+            // applyWithIntensity silently dropped it, so a profile could
+            // never carry skin/background work.
+            beauty = config.beauty.copy(
+                skinSmooth = config.beauty.skinSmooth * clamped,
+                whiten = config.beauty.whiten * clamped,
+                eyeSharpen = config.beauty.eyeSharpen * clamped,
+                glow = config.beauty.glow * clamped,
+                lips = config.beauty.lips * clamped,
+                teeth = config.beauty.teeth * clamped,
+                warmth = config.beauty.warmth * clamped,
+                portraitBlur = config.beauty.portraitBlur * clamped
+            )
         )
     }
 }
@@ -115,15 +132,19 @@ object OneTapLooks {
     val LAKHA_FIELDS_HDR: GpuColorProfile = LakhaFieldsHdr.PROFILE
     val LAKHA_VIVID_HDR: GpuColorProfile = LakhaVividHdr.PROFILE
     val SOFT_GEL_PINK_HD: GpuColorProfile = SoftGelPinkHd.PROFILE
+    val PRINCE_PORTRAIT: GpuColorProfile = PrincePortrait.PROFILE
     val HDR_SMOOTH_SCAN: GpuColorProfile = HdrSmoothScan.PROFILE
-    val ALL: List<GpuColorProfile> = Laghari078.ALL + listOf(LAKHA_CREAMY_HD, LAKHA_SUNLIT, LAKHA_FIELDS_HDR, LAKHA_VIVID_HDR, HDR_SMOOTH_SCAN, SOFT_GEL_PINK_HD, VIVID_HDR_POP, VIRAL_HDR)
+    val ALL: List<GpuColorProfile> = listOf(PRINCE_PORTRAIT) + Laghari078.ALL + listOf(LAKHA_CREAMY_HD, LAKHA_SUNLIT, LAKHA_FIELDS_HDR, LAKHA_VIVID_HDR, HDR_SMOOTH_SCAN, SOFT_GEL_PINK_HD, VIVID_HDR_POP, VIRAL_HDR)
 
-    fun isOneTapId(id: String?): Boolean = Laghari078.isId(id) || id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID || id == LakhaCreamyHd.ID || id == LakhaSunlit.ID || id == LakhaFieldsHdr.ID || id == LakhaVividHdr.ID || id == SoftGelPinkHd.ID || id == HdrSmoothScan.ID
+    fun isOneTapId(id: String?): Boolean = Laghari078.isId(id) || id == VIRAL_HDR_ID || id == VIVID_HDR_POP_ID || id == LakhaCreamyHd.ID || id == LakhaSunlit.ID || id == LakhaFieldsHdr.ID || id == LakhaVividHdr.ID || id == SoftGelPinkHd.ID || id == HdrSmoothScan.ID || id == PrincePortrait.ID
 
     fun isValidRenderConfig(config: GpuFilterConfig): Boolean =
         if (Laghari078.isId(config.activeProfileId)) Laghari078.isValidRenderConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
         else if (config.activeProfileId == HdrSmoothScan.ID) HdrSmoothScan.isValidConfig(config) &&
+            config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
+        // profileIntensity re-checked here for parity with every other branch below.
+        else if (config.activeProfileId == PrincePortrait.ID) PrincePortrait.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f
         else if (config.activeProfileId == SoftGelPinkHd.ID) SoftGelPinkHd.isValidConfig(config) &&
             config.profileIntensity.isFinite() && config.profileIntensity in 0f..1f

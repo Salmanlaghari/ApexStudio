@@ -133,14 +133,16 @@ fun ArFaceFilterOverlay(
                     size = Size(w, h),
                     blendMode = BlendMode.Screen
                 )
-                drawOval(
-                    color = accent.copy(alpha = 0.55f * clampedIntensity),
-                    topLeft = Offset(faceCenterX - faceRadiusX * 1.25f, faceCenterY - faceRadiusY * 1.25f),
-                    size = Size(faceRadiusX * 2.5f, faceRadiusY * 2.5f),
-                    style = Stroke(width = 3f + 5f * clampedIntensity)
-                )
-                // Eye sparkles pinned to detected eyes.
-                listOf(Offset(leftEyeX, leftEyeY), Offset(rightEyeX, rightEyeY)).forEach { eye ->
+                // No face-oval stroke (Prince, 17 Dec 2026): with no
+                // detected face the DEFAULT bounds (0.2..0.8 x
+                // 0.2..0.9) drew a huge cyan ellipse over the whole
+                // preview in every screenshot, and the ring is not in
+                // the export GLSL either — preview must equal export.
+                // Eye sparkles only on a REAL detected face, never on
+                // the centred default anchor.
+                if (detectedFace != null) listOf(
+                    Offset(leftEyeX, leftEyeY), Offset(rightEyeX, rightEyeY)
+                ).forEach { eye ->
                     drawCircle(
                         color = accent.copy(alpha = 0.8f * clampedIntensity),
                         radius = eyeRadius * 0.22f * pulse,

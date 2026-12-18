@@ -2466,9 +2466,19 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // as an empty black box (Coil cannot decode video).
         // The video overlay clip the shared muted player is bound to:
         // the first VIDEO overlay active at the playhead.
-        val activeOverlayVideoClip = overlayClips.firstOrNull {
+        // Binding priority (Prince, 17 Dec 2026): the SELECTED video
+        // overlay gets the one live player first — it was binding the
+        // first clip in list order, so the overlay Prince had just
+        // tapped/added (V5) sat black with a clapper icon while an
+        // older overlay played underneath. No selection: frontmost
+        // (highest trackIndex) wins. Unbound video overlays render a
+        // still frame at the playhead (PipOverlayCanvas), never black.
+        val activeVideoOverlays = overlayClips.filter {
             overlayIsVideo[it.id] == true && it.isOverlayActiveAt(state.playerPositionMs)
         }
+        val activeOverlayVideoClip =
+            activeVideoOverlays.firstOrNull { it.id == state.selectedOverlayClipId }
+                ?: activeVideoOverlays.maxByOrNull { it.trackIndex }
 
         // Bind the overlay player to the active video overlay clip
         // (trimmed range, looping, muted). Re-binds when the active
@@ -2601,6 +2611,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             onDrawingLayerChange = vm::updateVideoDrawingLayer,
             onHslAreaChange = { area -> vm.updateHslAreaLive(area) },
             onHslAreaDragEnd = { vm.commitHslAreaDrag() },
+            hslAreaEditMode = state.adjustmentsPanelOpen,
             backgroundRemovalClip = if (isTransitionPreview) null else
                 mainPreviewClip?.takeIf {
                     it.type == ClipType.VIDEO &&
@@ -2674,11 +2685,14 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             gpuFilterSplitPosition = state.gpuFilterSplitPosition,
             lutCompareMode = if (isTransitionPreview) false else state.lutCompareMode,
             lutCompareSplitPosition = state.lutCompareSplitPosition,
-            activeArFilterId = if (isTransitionPreview) null else state.activeArFilterId,
-            arFilterIntensity = if (isTransitionPreview) 0f else state.arFilterIntensity,
+            // AR/lens Canvas rides over the transition preview player
+            // as well — passing it through keeps preview = export and
+            // lets the transition actually play with AR on.
+            activeArFilterId = state.activeArFilterId,
+            arFilterIntensity = state.arFilterIntensity,
             arFaceClipId = mainPreviewClip?.id,
             arFaceClipUri = mainPreviewClip?.uri,
-            arFilterCustomText = if (isTransitionPreview) "" else state.arFilterCustomText,
+            arFilterCustomText = state.arFilterCustomText,
             playerError = state.playerError,
             transitionPreviewNotice = displayedPreviewNotice,
             activeFxId = if (isTransitionPreview) null else (megaPreview?.preset?.fxId ?: state.activeFxId),

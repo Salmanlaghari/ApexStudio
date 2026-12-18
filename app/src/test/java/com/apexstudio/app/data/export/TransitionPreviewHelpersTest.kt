@@ -87,8 +87,10 @@ class TransitionPreviewHelpersTest {
             TransitionPreviewBlocker.NON_REPRESENTABLE_SPEED_OR_FILTER,
             transitionPreviewBlocker(plan, false, false, false, null, "", false, false, false)
         )
-        assertEquals(
-            TransitionPreviewBlocker.AR_FILTER,
+        // AR filter does NOT block transition preview any more: the
+        // AR/lens Canvas draws over the transition player too
+        // (Prince, 17 Dec 2026 — false banner, transition never played).
+        assertNull(
             transitionPreviewBlocker(plan, true, false, false, "ar_filter", "", false, false, false)
         )
         assertEquals(

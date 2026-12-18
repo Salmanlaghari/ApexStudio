@@ -208,16 +208,31 @@ android {
   testOptions {
     unitTests {
       isIncludeAndroidResources = true
-      // The suite (2,766 tests, mostly Robolectric) ran in a single fork on
-      // Gradle's default 512m test heap. Robolectric sandboxes and
-      // process-scoped caches accumulate for the life of the fork, so the
-      // heaviest test near the end (LUT thumbnail gallery: parses all 110
-      // .cube presets) OOM'd once the suite grew past the margin. Give the
-      // test JVM a real heap and recycle the fork periodically so retained
-      // state stays bounded as more tests are added.
+      // The suite (mostly Robolectric/Compose) accumulates Robolectric
+      // sandboxes, process-scoped caches and main-looper/animation state
+      // for the life of a fork. CI evidence on PR #523 (18 Dec 2026):
+      // forkEvery=1000 and forkEvery=100 both produced deterministic
+      // AppNotIdleException failures at Compose setContent (60s each)
+      // in editor panel classes (PhaseZeroToolbarTest 15, AiToolsPanelTest
+      // 8, MaskPanelTest 5, EditorChromeTest 4, ...), even for content
+      // with only finite animations, while neighbouring tests passed;
+      // the Debug job then hit its 60-minute timeout. A manual test
+      // clock fixed some classes but broke modal/lazy interactions in
+      // others, so it is kept only where CI proved it (Adaptive,
+      // ColorGrading, TextDuration; see ManualClockSettle.kt).
+      // forkEvery=1 gives every test a fresh JVM so leaked frame
+      // callbacks / looper state from an earlier test can never poison
+      // a later one; maxParallelForks keeps the wall time bounded.
+      // Measured 18 Dec 2026: Debug job green in ~33 minutes with
+      // this configuration (previously 60-minute timeout/cancelled);
+      // a Maven Central 429 flake can still fail dependency resolve,
+      // and VFR emulator tests (LUT pixel threshold, portrait lock)
+      // are known flakes under parallel CI load.
+      // No test is skipped or weakened; this only isolates JVM state.
       all { test ->
         test.maxHeapSize = "2g"
-        test.forkEvery = 1000L
+        test.forkEvery = 1L
+        test.maxParallelForks = 4
       }
       if (System.getenv("CI") == "true") {
         all { test ->

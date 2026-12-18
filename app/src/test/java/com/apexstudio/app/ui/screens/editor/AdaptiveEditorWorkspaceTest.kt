@@ -31,7 +31,7 @@ class AdaptiveEditorWorkspaceTest {
         previewAspectRatio: Float? = null,
         workspaceHeight: Dp = 400.dp,
     ) {
-        compose.setContent {
+        compose.setContentSettled {
             Column(Modifier.requiredSize(if (landscape) 840.dp else 375.dp, workspaceHeight)) {
                 AdaptiveEditorWorkspace(landscape, focused = focused, fullscreen = fullscreen,
                     preview = { Box(Modifier.fillMaxWidth().height(180.dp).testTag("preview-content")) },
@@ -57,11 +57,11 @@ class AdaptiveEditorWorkspaceTest {
         assertTrue(timeline.height > preview.height)
         assertEquals(840f, timeline.width, 1f)
         compose.onNodeWithText("Real properties").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Hide video properties").assertHasClickAction().performClick()
+        compose.onNodeWithContentDescription("Hide video properties").assertHasClickAction().performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.onNodeWithText("Real properties").assertDoesNotExist()
         val expanded = compose.onNodeWithTag("landscape-preview").fetchSemanticsNode().boundsInRoot
         assertTrue("Collapsing properties must enlarge preview", expanded.width > preview.width)
-        compose.onNodeWithContentDescription("Show video properties").assertHasClickAction().performClick()
+        compose.onNodeWithContentDescription("Show video properties").assertHasClickAction().performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.onNodeWithText("Real properties").assertIsDisplayed()
     }
 
@@ -87,7 +87,7 @@ class AdaptiveEditorWorkspaceTest {
     }
 
     @Test fun portraitTimelineCanBeDraggedUpAndDownAndResetToCompact() {
-        compose.setContent {
+        compose.setContentSettled {
             var manualHeight by remember { mutableStateOf<Dp?>(null) }
             Column(Modifier.requiredSize(375.dp, 600.dp)) {
                 AdaptiveEditorWorkspace(
@@ -118,7 +118,7 @@ class AdaptiveEditorWorkspaceTest {
             down(start)
             moveTo(start.copy(y = start.y - 100f), delayMillis = 120)
             up()
-        }
+        }.also { compose.mainClock.advanceTimeBy(1_000) }
 
         val expandedPreview = paneHeight("portrait-preview-pane")
         val expandedTimeline = paneHeight("portrait-timeline-pane")
@@ -131,7 +131,7 @@ class AdaptiveEditorWorkspaceTest {
             down(start)
             moveTo(start.copy(y = start.y + 200f), delayMillis = 120)
             up()
-        }
+        }.also { compose.mainClock.advanceTimeBy(1_000) }
         assertEquals("Dragging down clamps back to the content-bounded timeline", compactTimeline,
             paneHeight("portrait-timeline-pane"), 1f)
 
@@ -140,8 +140,8 @@ class AdaptiveEditorWorkspaceTest {
             down(start)
             moveTo(start.copy(y = start.y - 100f), delayMillis = 120)
             up()
-        }
-        compose.onNodeWithTag("timeline-resize-handle").performClick()
+        }.also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithTag("timeline-resize-handle").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         assertEquals("Tapping the grip restores compact height", compactTimeline, paneHeight("portrait-timeline-pane"), 1f)
     }
 

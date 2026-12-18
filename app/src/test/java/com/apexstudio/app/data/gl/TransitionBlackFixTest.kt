@@ -63,6 +63,8 @@ class TransitionBlackFixTest {
         assertTrue(PackedFrameGuard.isLegacyDipToBlack("fade_black"))
         assertTrue(PackedFrameGuard.isLegacyDipToBlack("SimpleBlackFade"))
         assertTrue(PackedFrameGuard.isLegacyDipToBlack("glpro_fadecolor"))
+        assertFalse(PackedFrameGuard.isLegacyDipToBlack("dip_white"))
+        assertFalse(PackedFrameGuard.isLegacyDipToBlack("black_hole"))
         assertFalse(PackedFrameGuard.isLegacyDipToBlack("crosswarp"))
         assertFalse(PackedFrameGuard.isLegacyDipToBlack("lk_heart"))
     }

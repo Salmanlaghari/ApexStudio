@@ -91,10 +91,16 @@ internal object PackedFrameGuard {
      * degrades to a hard cut (pass-through), which is honest and never black.
      */
     fun isLegacyDipToBlack(glId: String): Boolean {
+        // Exact allowlist only: substring matching admitted dip_white
+        // (a WHITE design) and would admit future ids like black_hole.
+        // fadecolor defaults to a black uColor, so it is included.
         val id = glId.lowercase().removePrefix("glpro_")
-        // fadecolor defaults to a black uColor (TransitionWindowMath
-        // classifies it BLACK), so it keeps dip-to-black semantics too.
-        return id == "fadecolor" || id.contains("dip") || id.contains("fadeblack") ||
-            id.contains("fade_black") || id.contains("black")
+            .replace("_", "").replace("-", "")
+        return id in LEGACY_DIP_TO_BLACK_IDS
     }
+
+    private val LEGACY_DIP_TO_BLACK_IDS = setOf(
+        "fadecolor", "dipblack", "fadeblack", "diptoblack",
+        "simpleblackfade", "blackfade"
+    )
 }

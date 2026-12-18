@@ -109,7 +109,8 @@ object TimeFormat {
                 }
             }
         } catch (e: Exception) {
-            android.util.Log.w("ApexUtils", "Timecode parse failed", e)
+            // Guarded: plain JVM unit tests have no android.util.Log mock.
+            runCatching { android.util.Log.w("ApexUtils", "Timecode parse failed", e) }
         }
         return null
     }

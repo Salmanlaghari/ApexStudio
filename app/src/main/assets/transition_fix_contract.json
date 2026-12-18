@@ -49,9 +49,11 @@
     "others": "PassthroughFallback (hard cut)"
   },
   "stallRecovery": {
-    "maxReseeks": 2,
-    "first": "RESEEK",
-    "then": "FAILOVER"
+    "maxReseeks": 0,
+    "first": "FAILOVER",
+    "then": "FAILOVER",
+    "tracker": "TransitionStallTracker rate-based: below half realtime for 1500ms = stall (creep included); tiny advances never reset stall count",
+    "note": "RESEEK to same frozen junction position removed 18 Dec 2026 (black+hang loop); explicit bounded reseek only via transitionStallRecovery(maxReseeks=...)"
   },
   "previewAndExportShare": [
     "ProjectTransitionTimeline.Plan",

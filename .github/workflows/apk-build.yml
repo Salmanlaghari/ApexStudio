@@ -76,7 +76,7 @@ jobs:
           check "$B/data/export/TransitionStillPreview.kt"      'frameAtSafe'
           check "$B/data/export/TransitionPreviewHelpers.kt"    'transitionStallRecovery'
           check "$B/ui/screens/editor/EditorPlaybackBinding.kt" 'setMediaItem(item, startPositionMs)'
-          check "$B/ui/screens/editor/EditorScreen.kt"          'transitionStallRecovery'
+          check "$B/ui/screens/editor/EditorScreen.kt"          'TransitionStallTracker'
           check "$B/ui/screens/editor/TransitionPickerSheet.kt" 'frameAtSafe'
           check app/src/test/java/com/apexstudio/app/data/gl/TransitionBlackFixTest.kt 'class TransitionBlackFixTest'
           if [ "$missing" -ne 0 ]; then

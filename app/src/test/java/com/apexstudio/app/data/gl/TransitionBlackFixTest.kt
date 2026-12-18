@@ -74,6 +74,11 @@ class TransitionBlackFixTest {
         assertTrue(rewritten.contains("uniform sampler2D uLastFrame;"))
         assertTrue(rewritten.contains("vec4(texture(uLastFrame, vTexCoord).rgb, 1.0)"))
         assertTrue(rewritten.contains("fragColor.a = 1.0;"))
+        // BOTH_MISSING guard is real code, and BOTH_PRESENT keeps the
+        // transition result (never the retained last frame).
+        assertTrue("Shader must guard uLastFrame with both alphas < 0.5",
+            rewritten.contains("packedA.a < 0.5 && packedB.a < 0.5"))
+        assertTrue(rewritten.contains("packedA.a >= 0.5 && packedB.a >= 0.5"))
     }
 
     @Test fun `builtin shader guards the both-missing junction`() {
@@ -89,11 +94,16 @@ class TransitionBlackFixTest {
         assertTrue(src.contains("glCopyTexSubImage2D"))
     }
 
-    @Test fun `stall recovery reseeks the same player before failing over`() {
+    @Test fun `stall recovery fails over immediately by default and reseeks only when explicitly bounded`() {
+        // Default maxReseeks=0: first stall = FAILOVER (Prince 18 Dec 2026
+        // black+hang: reseek to the same frozen junction position looped).
         assertEquals(TransitionStallRecovery.NONE, transitionStallRecovery(false, 5))
-        assertEquals(TransitionStallRecovery.RESEEK, transitionStallRecovery(true, 1))
-        assertEquals(TransitionStallRecovery.RESEEK, transitionStallRecovery(true, 2))
+        assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 1))
         assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 3))
+        // Explicit maxReseeks=2 preserves the old bounded reseek behaviour.
+        assertEquals(TransitionStallRecovery.RESEEK, transitionStallRecovery(true, 1, maxReseeks = 2))
+        assertEquals(TransitionStallRecovery.RESEEK, transitionStallRecovery(true, 2, maxReseeks = 2))
+        assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 3, maxReseeks = 2))
     }
 
     private fun glProShader(): String = """

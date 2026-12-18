@@ -81,17 +81,20 @@ void main() {
     packedTransitionMain();
     vec4 packedA = texture(uPacked, packedFrom(vTexCoord));
     vec4 packedB = texture(uPacked, packedTo(vTexCoord));
-    if (packedA.a < 0.5 && packedB.a >= 0.5) {
+    if (packedA.a >= 0.5 && packedB.a >= 0.5) {
+        // BOTH_PRESENT: keep the transition result from packedTransitionMain()
+        fragColor.a = 1.0;
+    } else if (packedA.a < 0.5 && packedB.a >= 0.5) {
+        // ONLY_B: A missing, B present
         fragColor = vec4(packedB.rgb, 1.0);
     } else if (packedB.a < 0.5 && packedA.a >= 0.5) {
+        // ONLY_A: B missing, A present
         fragColor = vec4(packedA.rgb, 1.0);
-    } else {
-        // Both halves empty at the junction: repeat the last real output
-        // frame instead of blending two transparent-black halves. See
-        // PackedFrameGuard.State.BOTH_MISSING.
+    } else if (packedA.a < 0.5 && packedB.a < 0.5) {
+        // BOTH_MISSING: repeat last frame
         fragColor = vec4(texture(uLastFrame, vTexCoord).rgb, 1.0);
-        fragColor.a = 1.0;
     }
+    fragColor.a = 1.0;
 }
 """
         val rewrittenTokens = lex(rewritten)

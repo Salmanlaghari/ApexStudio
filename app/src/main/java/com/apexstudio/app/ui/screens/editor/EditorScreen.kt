@@ -1729,13 +1729,25 @@ private fun EditorScreenContent(
         transitionPreviewRetryCount = 0
         if (transitionPreviewPlayer == null) transitionPreviewFailed = false
     }
-    LaunchedEffect(transitionPreviewFailed, transitionPreviewEligible) {
+    LaunchedEffect(transitionPreviewFailed, transitionPreviewEligible, projectTransitionPlan) {
         if (transitionPreviewFailed && transitionPreviewEligible &&
             transitionPreviewRetryCount < 3
         ) {
             kotlinx.coroutines.delay(4_000L)
-            transitionPreviewRetryCount++
-            transitionPreviewFailed = false
+            // Wait until playhead leaves the transition window that just
+            // stalled, so retry never seeks back into the same junction.
+            while (true) {
+                if (!transitionPreviewFailed || !transitionPreviewEligible ||
+                    transitionPreviewRetryCount >= 3) break
+                val pos = vm.playerPositionFlow.value
+                if (projectTransitionPlan.transitionAt(pos) == null) break
+                kotlinx.coroutines.delay(1_000L)
+            }
+            if (transitionPreviewFailed && transitionPreviewEligible &&
+                transitionPreviewRetryCount < 3) {
+                transitionPreviewRetryCount++
+                transitionPreviewFailed = false
+            }
         }
     }
     LaunchedEffect(
@@ -1954,57 +1966,41 @@ private fun EditorScreenContent(
     LaunchedEffect(transitionPreviewPlayer, transitionPreviewReady, state.isPlaying) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
         if (!transitionPreviewReady || !watchdogIsPlaying) return@LaunchedEffect
-        var lastPositionMs = player.currentPosition.coerceAtLeast(0L)
-        var lastAdvanceAtMs = android.os.SystemClock.uptimeMillis()
-        var stallCount = 0
+        val tracker = com.apexstudio.app.data.export.TransitionStallTracker()
         while (true) {
-            kotlinx.coroutines.delay(500L)
+            kotlinx.coroutines.delay(250L)
             if (transitionPreviewPlayer !== player || !transitionPreviewReady ||
                 !watchdogIsPlaying
             ) return@LaunchedEffect
             val positionMs = player.currentPosition.coerceAtLeast(0L)
             val nowMs = android.os.SystemClock.uptimeMillis()
-            if (positionMs > lastPositionMs) {
-                lastPositionMs = positionMs
-                lastAdvanceAtMs = nowMs
-                stallCount = 0
-            } else if (
-                com.apexstudio.app.data.export.transitionPlaybackStalled(
-                    lastPositionMs = lastPositionMs,
-                    positionMs = positionMs,
-                    lastAdvanceAtMs = lastAdvanceAtMs,
-                    nowMs = nowMs,
-                    isPlaying = true,
-                    ended = player.playbackState == Player.STATE_ENDED
-                )
-            ) {
-                // RealFix stall recovery: pehle 2 stall par SAME
-                // CompositionPlayer ko re-seek (surface/GL bacha rahe,
-                // player swap ka black gap na bane), 3rd par failover.
-                when (
-                    com.apexstudio.app.data.export.transitionStallRecovery(
-                        stalled = true,
-                        consecutiveStalls = ++stallCount
-                    )
-                ) {
-                    com.apexstudio.app.data.export.TransitionStallRecovery.RESEEK -> {
-                        Log.w("EditorScreen", "Transition preview stalled at $positionMs ms; re-seeking same player ($stallCount)")
-                        player.seekTo(positionMs)
-                        // Re-seek recovery confirm sirf ~1s mein: poora
-                        // 2.5s threshold dobara wait karne se failover
-                        // ~7.5s tak late ho jata tha.
-                        lastAdvanceAtMs = nowMs - 1_500L
-                    }
-                    com.apexstudio.app.data.export.TransitionStallRecovery.FAILOVER -> {
-                        Log.e("EditorScreen", "Transition preview stalled at $positionMs ms; using source player")
-                        transitionPreviewReady = false
-                        transitionPreviewFailed = true
-                        transitionPreviewPlayer = null
-                        vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
-                        return@LaunchedEffect
-                    }
-                    com.apexstudio.app.data.export.TransitionStallRecovery.NONE -> Unit
+            val recovery = tracker.onSample(
+                positionMs = positionMs,
+                nowMs = nowMs,
+                isPlaying = watchdogIsPlaying,
+                ended = player.playbackState == Player.STATE_ENDED
+            )
+            when (recovery) {
+                com.apexstudio.app.data.export.TransitionStallRecovery.FAILOVER -> {
+                    Log.e("EditorScreen", "Transition preview stalled at $positionMs ms; using source player")
+                    transitionPreviewReady = false
+                    transitionPreviewFailed = true
+                    transitionPreviewPlayer = null
+                    vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                    return@LaunchedEffect
                 }
+                com.apexstudio.app.data.export.TransitionStallRecovery.RESEEK -> {
+                    // RESEEK to the same frozen position re-starves the graph.
+                    // Treat as FAILOVER (default maxReseeks=0 makes this
+                    // branch unreachable, but keep for explicit overrides).
+                    Log.w("EditorScreen", "Transition preview stalled at $positionMs ms; RESEEK requested but failing over")
+                    transitionPreviewReady = false
+                    transitionPreviewFailed = true
+                    transitionPreviewPlayer = null
+                    vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                    return@LaunchedEffect
+                }
+                com.apexstudio.app.data.export.TransitionStallRecovery.NONE -> Unit
             }
         }
     }

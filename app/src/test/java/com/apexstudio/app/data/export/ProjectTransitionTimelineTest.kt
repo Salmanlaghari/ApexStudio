@@ -110,15 +110,33 @@ class ProjectTransitionTimelineTest {
     }
 
     @Test
-    fun `transition duration clamps to half of both short adjacent clips`() {
+    fun `short handles under minimum degrade to hard cut with no gap`() {
         val plan = ProjectTransitionTimeline.build(
             listOf(video("a", trimEnd = 300L), video("b", trimEnd = 100L)),
             listOf(transition("a", "b", 1_000L))
         )
 
-        assertEquals(50L, plan.transitions.single().durationMs)
-        assertEquals(350L, plan.durationMs)
-        assertEquals(250L, plan.transitions.single().startMs)
+        // 50ms of real overlap is under the 80ms minimum: hard cut,
+        // never a black junction window (Transition Fix pack,
+        // 18 Dec 2026). Entries stay contiguous — no gap opens.
+        assertTrue(plan.transitions.isEmpty())
+        assertEquals(400L, plan.durationMs)
+        assertEquals(plan.entries[0].timelineEndMs, plan.entries[1].timelineStartMs)
+    }
+
+
+    @Test
+    fun `transition duration clamps to three second maximum`() {
+        val plan = ProjectTransitionTimeline.build(
+            listOf(
+                video("a", trimEnd = 10_000L, duration = 10_000L),
+                video("b", trimEnd = 10_000L, duration = 10_000L)
+            ),
+            listOf(transition("a", "b", 5_000L))
+        )
+
+        assertEquals(3_000L, plan.transitions.single().durationMs)
+        assertEquals(17_000L, plan.durationMs)
     }
 
     @Test

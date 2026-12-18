@@ -107,12 +107,20 @@ void main() {
         var outputTexture = 0
         try {
             packedTexture = uploadPacked(fromFrame, toFrame, width, height)
+            // Texture 0 is never sampled (Transition Fix pack): a failed
+            // upload returns null so the picker keeps its demo/labelled
+            // fallback instead of rendering a sampled-black thumbnail.
+            if (!TransitionWindowMath.isSampleableTexture(packedTexture)) return null
             val fboIds = IntArray(1)
             GLES30.glGenFramebuffers(1, fboIds, 0)
             fbo = fboIds[0]
             val texIds = IntArray(1)
             GLES30.glGenTextures(1, texIds, 0)
             outputTexture = texIds[0]
+            if (fbo == 0 || !TransitionWindowMath.isSampleableTexture(outputTexture)) {
+                Log.w(TAG, "Picker GL framebuffer/texture allocation failed")
+                return null
+            }
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, outputTexture)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
@@ -226,6 +234,7 @@ void main() {
             canvas.drawBitmap(toFrame, null, Rect(width, 0, width * 2, height), paint)
             val ids = IntArray(1)
             GLES30.glGenTextures(1, ids, 0)
+            if (!TransitionWindowMath.isSampleableTexture(ids[0])) return 0
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
@@ -319,6 +328,7 @@ void main() {
         try {
             val ids = IntArray(1)
             GLES30.glGenTextures(1, ids, 0)
+            if (!TransitionWindowMath.isSampleableTexture(ids[0])) return 0
             GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, ids[0])
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
             GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)

@@ -127,7 +127,13 @@ object TextAnimEngine {
         )
         val intro = computeIntro(overlay, timeMs, forExport, fittedIntroMs)
         val outro = computeOutro(overlay, timeMs, fittedOutroMs)
-        val combined = intro + outro
+        // Text & Overlay Fix Pack v1.2 smooth-add: a plain layer with no
+        // intro fades in over 250ms instead of hard-cutting at startMs.
+        // Caption/karaoke slices are exempt. Same math preview + export.
+        val smooth = TextAnimationEngine.smoothAddAlpha(overlay, timeMs)
+        val combined = (intro + outro).let {
+            if (smooth >= 1f) it else it.copy(alpha = (it.alpha * smooth).coerceIn(0f, 1f))
+        }
         if (overlay.staggerMode.uppercase() == "WHOLE") return combined
         val dur = if (fittedIntroMs > 0L) fittedIntroMs else overlay.animationDurationMs.coerceAtLeast(200L)
         val start = overlay.animationWindowStartMs ?: overlay.startMs
@@ -144,6 +150,8 @@ object TextAnimEngine {
         if (!normalizeIntro(overlay.animationType).equals("NONE", ignoreCase = true)) return true
         if (!normalizeOutro(overlay.outroAnimationType).equals("NONE", ignoreCase = true)) return true
         if (overlay.staggerMode.uppercase() != "WHOLE") return true
+        // Smooth-add fade must re-evaluate per frame during its 250ms.
+        if (TextAnimationEngine.isSmoothAdd(overlay)) return true
         if (overlay.keyframes.keyframes.isNotEmpty()) return true
         // A keyframed mask (travelling wipe) must re-rasterise per frame
         // too — otherwise the export would bake one static wipe.
@@ -364,6 +372,30 @@ object TextAnimEngine {
                 )
                 State(transYFrac = -0.02f * loop)
             }
+            // Text & Overlay Fix Pack v1.2 additions (21 animations total).
+            "SPIN_IN" -> State(
+                alpha = p,
+                rotZDeg = (1f - easeOutCubic(p)) * 360f,
+                scaleX = 0.5f + 0.5f * easeOutCubic(p),
+                scaleY = 0.5f + 0.5f * easeOutCubic(p)
+            )
+            "GLITCH_IN" -> {
+                // Deterministic frame-seeded jitter (never random), so
+                // preview and export produce identical frames.
+                val seed = ((timeMs / 40L) % 7L).toFloat()
+                val decay = 1f - p
+                State(
+                    alpha = p,
+                    transXFrac = (seed - 3f) * 0.004f * decay,
+                    transYFrac = (3f - seed) * 0.002f * decay,
+                    rotZDeg = (seed - 3f) * 1.5f * decay
+                )
+            }
+            "WAVE_IN" -> State(
+                alpha = easeOutCubic(p),
+                transYFrac = kotlin.math.sin(p * kotlin.math.PI.toFloat()) * -0.03f,
+                staggerProgress = p
+            )
             // Legacy 3D presets: full perspective rotation in the
             // Compose preview; 2D squash/tilt analogues in export so
             // the MP4 still visibly animates with the same timing.

@@ -225,7 +225,8 @@ android {
       // a later one; maxParallelForks keeps the wall time bounded.
       // Measured 18 Dec 2026: Debug job green in ~33 minutes with
       // this configuration (previously 60-minute timeout/cancelled);
-      // a Maven Central 429 flake can still fail dependency resolve.
+      // a Maven Central 429 flake can still fail dependency resolve,
+      // and the VFR LUT pixel threshold is a known emulator flake.
       // No test is skipped or weakened; this only isolates JVM state.
       all { test ->
         test.maxHeapSize = "2g"

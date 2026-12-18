@@ -1,7 +1,6 @@
 package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -40,7 +39,9 @@ internal fun SemanticsNodeInteraction.scrollToAndSettle(
 ): SemanticsNodeInteraction {
     repeat(MAX_SCROLL_STEPS) {
         val node = fetchSemanticsNode()
-        val root = node.root.boundsInRoot
+        var top = node
+        while (top.parent != null) top = top.parent!!
+        val root = top.boundsInRoot
         val bounds = node.boundsInRoot
         val visible = bounds.width > 0f && bounds.height > 0f &&
             bounds.left < root.right && bounds.right > root.left &&
@@ -63,7 +64,7 @@ internal fun SemanticsNodeInteraction.scrollToAndSettle(
             else -> 0f
         }
         if (dx == 0f && dy == 0f) return this
-        scrollBy(Offset(dx, dy))
+        scrollBy(dx, dy)
         rule.mainClock.advanceTimeBy(SETTLE_MS)
     }
     return this

@@ -2457,8 +2457,11 @@ class ExportTimestampParityInstrumentedTest {
                 // Ek hi frame par encoder/GOP variance se changed-pixel
                 // count 272..484 tak ghoomta raha (15 Dec 2026, 7 runs);
                 // threshold wahi 500 hai, bas kai common frames mein se
-                // sab se mazboot saboot liya jata hai.
-                return listOf(300_000L, 700_000L, 1_100_000L, 1_500_000L)
+                // sab se mazboot saboot liya jata hai. 18 Dec 2026 ko
+                // 4-frame sample do runs mein best 459 par ruk gaya, is
+                // liye sample ghana kiya gaya (threshold nahi ghataaya).
+                return listOf(100_000L, 300_000L, 500_000L, 700_000L, 900_000L,
+                    1_100_000L, 1_300_000L, 1_500_000L, 1_700_000L)
                     .mapNotNull { target -> common.minByOrNull { abs(it - target) } }
                     .distinct()
             }

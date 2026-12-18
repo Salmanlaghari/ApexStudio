@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.presentation.state.LutTargetTrack
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,6 +24,12 @@ import org.robolectric.annotation.GraphicsMode
 class ColorGradingLutPanelFunctionalControlsTest {
     @get:Rule
     val compose = createComposeRule()
+
+    // Deterministic clock: these panels contain infinite/shimmer
+    // animations, so auto-advancing waitForIdle in setContent never
+    // idles (AppNotIdleException, 60s per test). Freeze the main clock;
+    // assertions and gestures still run, time only moves explicitly.
+    @Before fun freezeMainClock() { compose.mainClock.autoAdvance = false }
 
     @Test
     fun `unsupported fine tune controls are absent and LUT comparison remains interactive`() {

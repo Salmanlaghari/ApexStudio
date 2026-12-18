@@ -20,6 +20,7 @@ import com.apexstudio.app.domain.model.OverlayBlend
 import com.apexstudio.app.presentation.state.AudioStudioState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,12 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "w375dp-h830dp")
 class AudioOverlayStickerCompactPanelsTest {
     @get:Rule val compose = createComposeRule()
+
+    // Deterministic clock: these panels contain infinite/shimmer
+    // animations, so auto-advancing waitForIdle in setContent never
+    // idles (AppNotIdleException, 60s per test). Freeze the main clock;
+    // assertions and gestures still run, time only moves explicitly.
+    @Before fun freezeMainClock() { compose.mainClock.autoAdvance = false }
 
     @Test
     fun audioMixerKeepsClosePinnedAndQuickActionsWorkInCompactPanel() {

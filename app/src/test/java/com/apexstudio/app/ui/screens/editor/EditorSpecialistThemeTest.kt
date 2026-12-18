@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.ceil
 import kotlin.math.floor
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,6 +44,12 @@ private const val MIN_MATCHING_SURFACE_PIXELS = 500
 class EditorSpecialistThemeTest {
     @get:Rule
     val compose = createComposeRule()
+
+    // Deterministic clock: these panels contain infinite/shimmer
+    // animations, so auto-advancing waitForIdle in setContent never
+    // idles (AppNotIdleException, 60s per test). Freeze the main clock;
+    // assertions and gestures still run, time only moves explicitly.
+    @Before fun freezeMainClock() { compose.mainClock.autoAdvance = false }
 
     @Test
     fun wallpaperChromaPanelUsesSelectedThemeSurfaces() {

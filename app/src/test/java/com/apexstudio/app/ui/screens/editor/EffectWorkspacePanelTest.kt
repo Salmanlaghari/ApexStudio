@@ -20,6 +20,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +32,12 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class EffectWorkspacePanelTest {
     @get:Rule val compose = createComposeRule()
+
+    // Deterministic clock: these panels contain infinite/shimmer
+    // animations, so auto-advancing waitForIdle in setContent never
+    // idles (AppNotIdleException, 60s per test). Freeze the main clock;
+    // assertions and gestures still run, time only moves explicitly.
+    @Before fun freezeMainClock() { compose.mainClock.autoAdvance = false }
     private val clip = MediaClip("video", "Video", "file:///source.mp4", 2_000L, trimEndMs = 2_000L)
     private fun editor() = EditorViewModel().also { vm ->
         vm._state.value = vm.state.value.copy(project = Project("project", "Project", 2_000L, clips = listOf(clip)), selectedClipId = clip.id)

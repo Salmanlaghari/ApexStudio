@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
-import com.apexstudio.app.ui.screens.editor.premium.premiumGlass
 import com.apexstudio.app.ui.theme.EditorPalette
 import com.apexstudio.app.util.TimeFormat
 import kotlinx.coroutines.delay
@@ -83,7 +82,11 @@ fun PlaybackControlBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(EditorLayoutMetrics.PlaybackBarHeight)
-            .premiumGlass(shape = RoundedCornerShape(topStart = PremiumTokens.RadiusCard, topEnd = PremiumTokens.RadiusCard))
+            // No clip layer on the BoxWithConstraints root: a clip here
+            // swallowed transport clicks in Robolectric (5 tests). Shaped
+            // background + aurora border give the same glass look.
+            .background(PremiumTokens.GlassFill, RoundedCornerShape(topStart = PremiumTokens.RadiusCard, topEnd = PremiumTokens.RadiusCard))
+            .border(1.dp, PremiumTokens.Aurora, RoundedCornerShape(topStart = PremiumTokens.RadiusCard, topEnd = PremiumTokens.RadiusCard))
             .testTag("editor-playback-controls")
     ) {
         val compact = maxWidth < 360.dp

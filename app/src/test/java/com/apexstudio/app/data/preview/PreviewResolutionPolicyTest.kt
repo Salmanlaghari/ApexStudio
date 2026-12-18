@@ -96,4 +96,35 @@ class PreviewResolutionPolicyTest {
         // Steps are relative to the base tier.
         assertEquals(PreviewTier.TIER_360, PreviewResolutionPolicy.resolve(inputs(tracks = 2), downgradeSteps = 1).tier)
     }
+
+    @Test
+    fun `previewPresentationSize returns tier when source larger`() {
+        val size = previewPresentationSize(960, 540, 1920, 1080)
+        assertEquals(960, size?.first)
+        assertEquals(540, size?.second)
+    }
+
+    @Test
+    fun `previewPresentationSize returns null when source fits tier`() {
+        assertNull(previewPresentationSize(960, 540, 800, 450))
+        assertNull(previewPresentationSize(960, 540, 960, 540))
+    }
+
+    @Test
+    fun `previewPresentationSize returns null for zero dims`() {
+        assertNull(previewPresentationSize(0, 540, 1920, 1080))
+        assertNull(previewPresentationSize(960, 0, 1920, 1080))
+        assertNull(previewPresentationSize(960, 540, 0, 1080))
+        assertNull(previewPresentationSize(960, 540, 1920, 0))
+    }
+
+    @Test
+    fun `previewPresentationSize forces even dims min 2`() {
+        val size = previewPresentationSize(961, 541, 1920, 1080)
+        assertEquals(960, size?.first)
+        assertEquals(540, size?.second)
+        val minSize = previewPresentationSize(1, 1, 1920, 1080)
+        assertEquals(2, minSize?.first)
+        assertEquals(2, minSize?.second)
+    }
 }

@@ -351,4 +351,28 @@ class EditorReviewPlaybackRegressionTest {
         assertNull(selectedKeyframeVideo(overlayState.copy(playerPositionMs = 2_000L, hiddenVideoLayers = setOf(1))))
         assertNull(selectedKeyframeVideo(overlayState.copy(playerPositionMs = 2_000L, selectedTextOverlayId = "text")))
     }
+
+    @Test
+    fun `shouldAutoRetryRawFallback false when playing even retries zero`() {
+        assertFalse(shouldAutoRetryRawFallback(true, 0, true))
+        assertFalse(shouldAutoRetryRawFallback(true, 1, true))
+    }
+
+    @Test
+    fun `shouldAutoRetryRawFallback true when paused retries less than two`() {
+        assertTrue(shouldAutoRetryRawFallback(true, 0, false))
+        assertTrue(shouldAutoRetryRawFallback(true, 1, false))
+    }
+
+    @Test
+    fun `shouldAutoRetryRawFallback false when retries exhausted`() {
+        assertFalse(shouldAutoRetryRawFallback(true, 2, false))
+        assertFalse(shouldAutoRetryRawFallback(true, 5, false))
+    }
+
+    @Test
+    fun `shouldAutoRetryRawFallback false when raw inactive`() {
+        assertFalse(shouldAutoRetryRawFallback(false, 0, false))
+        assertFalse(shouldAutoRetryRawFallback(false, 0, true))
+    }
 }

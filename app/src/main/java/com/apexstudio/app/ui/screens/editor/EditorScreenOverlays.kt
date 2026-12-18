@@ -1933,6 +1933,20 @@ internal enum class PreviewStallAction { NONE, FALLBACK_TO_RAW, REPREPARE, SHOW_
 internal enum class PreviewErrorAction { RAW_FALLBACK, SHOW_PLAIN_ERROR }
 
 /**
+ * Auto-retry of the full effect chain after a raw fallback only happens
+ * while paused. While playing, reinstalling the chain that just failed
+ * repeats the black frame / Video Load Error cycle (Ultra Smooth HDR,
+ * Prince 19 Dec 2026); the raw original frame keeps playing instead and
+ * the effect still renders in export. A grade change also retries via
+ * the signature effect, and pausing re-arms this retry.
+ */
+internal fun shouldAutoRetryRawFallback(
+    rawActive: Boolean,
+    retries: Int,
+    isPlaying: Boolean
+): Boolean = rawActive && retries < 2 && !isPlaying
+
+/**
  * What the main preview does when ExoPlayer reports an error.
  *
  * Frame-processing failures (the GL grade/effect chain) and decoder
@@ -2048,6 +2062,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     isFullscreenPreview: Boolean = false,
     onFullscreenToggle: () -> Unit = {},
     currentSelectedClip: MediaClip?,
+    previewTierWidth: Int = 0,
+    previewTierHeight: Int = 0,
     seekPlayerAndState: (Long) -> Unit,
     onOpenAddMediaMenu: () -> Unit,
     // Dedicated muted player for the live video PiP overlay. Created and
@@ -2196,12 +2212,22 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     var fallbackRetries by remember(mainPreviewClip?.id, gradeSignature) {
         mutableStateOf(0)
     }
-    LaunchedEffect(rawPreviewFallbackActive, gradeSignature) {
-        if (rawPreviewFallbackActive && fallbackRetries < 2) {
+    LaunchedEffect(rawPreviewFallbackActive, gradeSignature, state.isPlaying) {
+        if (shouldAutoRetryRawFallback(
+                rawPreviewFallbackActive, fallbackRetries, state.isPlaying
+            )
+        ) {
             kotlinx.coroutines.delay(2_500L)
             fallbackRetries++
             vm.setPreviewRawFallbackSourceId(null)
             vm.setPreviewOnlyError(null)
+        } else if (rawPreviewFallbackActive && state.isPlaying) {
+            // Graceful fallback while playing: raw original frame, no
+            // black/error cycle; effect still renders in export.
+            vm.setPreviewOnlyError(
+                "Effect preview is paused while playing on this phone. " +
+                    "It will still be in your exported video."
+            )
         }
     }
     LaunchedEffect(
@@ -2605,6 +2631,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             videoWidth = sourceVideoWidth,
             videoHeight = sourceVideoHeight,
             rotationDegrees = sourceRotationDegrees,
+            previewTierWidth = previewTierWidth,
+            previewTierHeight = previewTierHeight,
             drawingLayers = state.project?.videoDrawings.orEmpty(),
             drawingClipId = mainPreviewClip?.id,
             drawingEnabled = drawingEnabled,
@@ -2804,10 +2832,19 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     try {
                         val clip = mainPreviewClip ?: error("No project video is available")
                         val sourceUri = MediaUriResolver.resolvePlayableUri(context, clip.uri)
-                        player.setMediaItem(MediaItem.Builder().setUri(sourceUri).setMediaId(clip.id).build())
+                        // Atomic bind: start position travels into
+                        // prepare(), no decoder start at 0 followed by a
+                        // seek restart (black/error on Retry).
+                        val startMs = com.apexstudio.app.domain.model.ClipTimeMapping
+                            .sourceAtProjectTime(
+                                state.project?.clips.orEmpty(), clip,
+                                vm.playerPositionFlow.value
+                            )
+                        player.setMediaItem(
+                            MediaItem.Builder().setUri(sourceUri).setMediaId(clip.id).build(),
+                            startMs
+                        )
                         player.prepare()
-                        player.seekTo(com.apexstudio.app.domain.model.ClipTimeMapping.sourceAtProjectTime(
-                            state.project?.clips.orEmpty(), clip, vm.playerPositionFlow.value))
                         player.playWhenReady = state.isPlaying
                     } catch (e: Exception) {
                         vm.setPlayerError("The video couldn't be reloaded. Tap Retry.")

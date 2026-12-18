@@ -2384,6 +2384,8 @@ private fun EditorScreenContent(
             isFullscreenPreview = state.isFullscreenPreview,
             onFullscreenToggle = { vm.toggleFullscreenPreview() },
             currentSelectedClip = currentSelectedClip,
+            previewTierWidth = previewTierSize.width,
+            previewTierHeight = previewTierSize.height,
             seekPlayerAndState = seekPlayerAndState,
             onOpenAddMediaMenu = {
                 showAddMediaMenu = true

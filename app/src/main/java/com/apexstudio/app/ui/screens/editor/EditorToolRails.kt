@@ -14,10 +14,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.theme.EditorPalette
+import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
+import com.apexstudio.app.ui.screens.editor.premium.premiumGlass
 
 // Left Tool Rail floating over video preview
 @Composable
@@ -33,8 +38,7 @@ fun LeftToolRail(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(EditorPalette.BgSurface.copy(alpha = 0.96f))
+            .premiumGlass(RoundedCornerShape(PremiumTokens.RadiusPanel))
             .padding(vertical = 8.dp, horizontal = 6.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -60,8 +64,7 @@ fun RightToolRail(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(EditorPalette.BgSurface.copy(alpha = 0.96f))
+            .premiumGlass(RoundedCornerShape(PremiumTokens.RadiusPanel))
             .padding(vertical = 8.dp, horizontal = 6.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -82,12 +85,13 @@ private fun RailItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(44.dp)
-            .clickable(onClick = onClick)
+            .clickable(onClick = onClick, role = Role.Button)
+            .semantics { contentDescription = label }
             .padding(vertical = 2.dp)
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
+            contentDescription = null,
             tint = EditorPalette.TextPrimary,
             modifier = Modifier.size(18.dp)
         )

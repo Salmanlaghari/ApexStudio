@@ -72,6 +72,7 @@ import com.apexstudio.app.domain.model.KeyframeCurveMath
 import com.apexstudio.app.domain.model.KeyframeParam
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.AnimatedTransform
+import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeTokens
 import com.apexstudio.app.util.TimeFormat
@@ -137,10 +138,14 @@ fun KeyframePanel(
     onCurveEditorDismiss: () -> Unit = {},
     initialPropertyFilter: KeyframePropertyFilter = KeyframePropertyFilter.ALL,
     onPreviewCurve: (Keyframe) -> Unit = {},
-    onCommitCurve: ((Keyframe, Keyframe) -> Unit)? = null
+    onCommitCurve: ((Keyframe, Keyframe) -> Unit)? = null,
+    onDragStart: () -> Unit = {}
 ) {
     val theme = ApexThemeTokens.current
     val sorted = remember(track) { track.sorted().keyframes }
+    // Latest diamonds for drag gestures: pointerInput closures outlive a
+    // drag, so reading the captured kf would restart from a stale time.
+    val latestSorted by rememberUpdatedState(sorted)
     var copiedKeyframe by remember { mutableStateOf<Keyframe?>(null) }
     var selectedKeyframeId by remember(sorted, selectedKeyframeTimeMs) {
         val anchorMs = selectedKeyframeTimeMs ?: playheadMs
@@ -260,12 +265,45 @@ fun KeyframePanel(
                                 IntOffset((kfXPx - 14.dp.toPx()).toInt(), ((rulerHeightPx - 28.dp.toPx()) / 2f).toInt())
                             }.size(28.dp)
                                 .pointerInput(kf.id, effectiveDuration, rulerWidthPx) {
-                                    detectHorizontalDragGestures { change, dragAmount ->
-                                        change.consume()
-                                        val deltaMs = (dragAmount / rulerWidthPx.coerceAtLeast(1f) * effectiveDuration).toLong()
-                                        selectedKeyframeId = kf.id
-                                        onUpdate(kf.copy(timeMs = (kf.timeMs + deltaMs).coerceIn(0L, effectiveDuration)))
-                                    }
+                                    // Keyframe Fix Pack: accumulate the TOTAL
+                                    // drag from the gesture start (the old
+                                    // code applied each event's delta to the
+                                    // original time, so the diamond jumped
+                                    // back), snap magnetically to the
+                                    // playhead / other diamonds / bounds,
+                                    // and record one undo entry per drag.
+                                    var totalDragPx = 0f
+                                    var startTimeMs = kf.timeMs
+                                    detectHorizontalDragGestures(
+                                        onDragStart = {
+                                            totalDragPx = 0f
+                                            startTimeMs = latestSorted
+                                                .firstOrNull { it.id == kf.id }?.timeMs
+                                                ?: kf.timeMs
+                                            selectedKeyframeId = kf.id
+                                            onDragStart()
+                                        },
+                                        onHorizontalDrag = { change, dragAmount ->
+                                            change.consume()
+                                            totalDragPx += dragAmount
+                                            selectedKeyframeId = kf.id
+                                            val rawMs = KeyframeRuntime.dragTargetMs(
+                                                startTimeMs, totalDragPx,
+                                                rulerWidthPx, effectiveDuration
+                                            )
+                                            val snappedMs = KeyframeRuntime.snapMs(
+                                                rawMs,
+                                                KeyframeRuntime.snapCandidates(
+                                                    track, playheadMs, 0L,
+                                                    effectiveDuration, kf.id
+                                                ),
+                                                thresholdMs = 120L
+                                            )
+                                            val latest = latestSorted
+                                                .firstOrNull { it.id == kf.id } ?: kf
+                                            onUpdate(latest.copy(timeMs = snappedMs))
+                                        }
+                                    )
                                 }.clickable {
                                     selectedKeyframeId = kf.id
                                     curveEditorOpen = true

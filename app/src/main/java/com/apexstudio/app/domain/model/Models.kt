@@ -885,7 +885,12 @@ data class TextOverlay(
     // LOWER/TITLE. Defaults reproduce legacy rendering; old JSONs
     // deserialise flat/as-typed.
     val curveAmount: Float = 0f,
-    val textCase: String = "NONE"
+    val textCase: String = "NONE",
+    // Text & Overlay Fix Pack v1.2: karaoke word timings persisted with
+    // the overlay (project snapshot), so save/load no longer drops them.
+    // Default empty: older project JSONs deserialise unchanged, and the
+    // renderer falls back to splitIntoWords over the visible window.
+    val captionWords: List<CaptionWord> = emptyList()
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs

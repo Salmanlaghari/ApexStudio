@@ -589,9 +589,9 @@ internal fun Project.moveVideoClipsWithKeyframes(clipIds: Set<String>, deltaMs: 
     val shiftedClips = clips.map { clip ->
         if (clip.id !in clipIds) clip else clip.copy(
             timelineOffsetMs = shiftProjectTimelineTime(clip.timelineOffsetMs, deltaMs),
-            keyframes = clip.keyframes.copy(keyframes = clip.keyframes.keyframes
-                .map { it.copy(timeMs = shiftProjectTimelineTime(it.timeMs, deltaMs)) }
-                .sortedBy { it.timeMs })
+            // Keyframe Fix Pack: shifting by the clip delta keeps every
+            // key's clip-local offset (storage stays project-absolute).
+            keyframes = KeyframeRuntime.shiftTrack(clip.keyframes, deltaMs)
         )
     }
     val shiftedTracks = timeline.tracks.map { track ->

@@ -132,7 +132,10 @@ class TextAnimEngineTest {
 
     @Test
     fun `isAnimated distinguishes static from animated overlays`() {
-        assertFalse(TextAnimEngine.isAnimated(overlay()))
+        // Smooth-add (Text & Overlay Fix Pack v1.2): a plain NONE layer
+        // fades in over 250ms, so it is animated; caption slices are not.
+        assertTrue(TextAnimEngine.isAnimated(overlay()))
+        assertFalse(TextAnimEngine.isAnimated(overlay().copy(captionStyleId = "karaoke")))
         assertTrue(TextAnimEngine.isAnimated(overlay(animationType = "FADE_IN")))
         assertTrue(TextAnimEngine.isAnimated(overlay(outroAnimationType = "SHRINK")))
         assertTrue(TextAnimEngine.isAnimated(overlay(animationType = "PULSE")))

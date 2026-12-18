@@ -24,6 +24,8 @@ internal object TextOverlayFramePlanner {
     )
 
     fun plan(overlays: List<TextOverlay>, timeMs: Long): Plan {
+        // Z-order is source-list order (later over earlier), matching
+        // preview stacking and OverlayCompositor.resolvedOverlays.
         val active = overlays.filter { it.text.isNotBlank() && it.isActiveAt(timeMs) }
         if (active.isEmpty()) return Plan(emptyList(), null)
 

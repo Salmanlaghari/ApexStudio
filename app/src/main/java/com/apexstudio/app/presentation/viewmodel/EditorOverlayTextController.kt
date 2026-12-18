@@ -328,6 +328,11 @@ fun EditorViewModel.addTextOverlay(clipId: String, text: String = "Text", x: Flo
     pushUndo()
     val overlay = com.apexstudio.app.domain.model.TextOverlay.of(
         text = text, x = placedX, y = placedY, startMs = startMs, endMs = endMs
+    ).copy(
+        // Text & Overlay Fix Pack v1.2: persist karaoke word timings
+        // with the overlay so save/load keeps them.
+        captionWords = com.apexstudio.app.data.text.TextAnimationEngine
+            .splitIntoWords(text, startMs, (endMs - startMs).coerceAtLeast(0L))
     )
     updateClip(clipId) { it.copy(textOverlays = it.textOverlays + overlay) }
     _state.update { it.copy(selectedTextOverlayId = overlay.id) }
@@ -454,7 +459,15 @@ fun EditorViewModel.setTextOverlayText(clipId: String, overlayId: String, text: 
     val initialOwner = resolveTextOverlayOwner(initialProject.clips, clipId, overlayId) ?: return
     val groupId = initialOwner.overlay.karaokePhraseGroupId?.takeIf { it.isNotBlank() }
     if (groupId == null) {
-        updateTextOverlay(clipId, overlayId) { it.copy(text = text) }
+        updateTextOverlay(clipId, overlayId) { ov ->
+            ov.copy(
+                text = text,
+                captionWords = if (ov.endMs == Long.MAX_VALUE) emptyList()
+                else com.apexstudio.app.data.text.TextAnimationEngine.splitIntoWords(
+                    text, ov.startMs, (ov.endMs - ov.startMs).coerceAtLeast(0L)
+                )
+            )
+        }
         return
     }
 

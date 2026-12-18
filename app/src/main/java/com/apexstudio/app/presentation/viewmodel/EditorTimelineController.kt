@@ -7,6 +7,7 @@ import com.apexstudio.app.presentation.state.*
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import com.apexstudio.app.domain.model.timeline.Curve
+import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
 import com.apexstudio.app.domain.model.timeline.VideoAnimationProperty
 import com.apexstudio.app.domain.model.timeline.addAnimationKeyframe
 import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
@@ -433,9 +434,13 @@ fun EditorViewModel.upsertKeyframeParam(
         KeyframeParam.FILTER_INTENSITY -> VideoAnimationProperty.FILTER_INTENSITY
         KeyframeParam.SATURATION -> VideoAnimationProperty.SATURATION
     }
-    val near = times.minByOrNull { kotlin.math.abs(it - timeMs) }
-    val nearEnough = near != null && kotlin.math.abs(near - timeMs) <= 150L
-    val targetTime = if (nearEnough) near!! else timeMs.coerceIn(0L, project.durationMs.coerceAtLeast(0L))
+    // Keyframe Fix Pack: auto-key decision/target from KeyframeRuntime
+    // (first key manual, near key updates, elsewhere inserts at playhead).
+    val legacyTrack = KeyframeTrack(times.map { Keyframe(id = "t-$it", timeMs = it) })
+    val autoTarget = KeyframeRuntime.autoKeyTargetMs(legacyTrack, timeMs) ?: return false
+    val nearEnough = KeyframeRuntime.autoKeyDecision(legacyTrack, timeMs) ==
+        KeyframeRuntime.AutoKeyDecision.UPDATE_NEAR
+    val targetTime = autoTarget.coerceIn(0L, project.durationMs.coerceAtLeast(0L))
     if (!nearEnough) pushUndo()
     val updated = project.updateSharedKeyframeTrack(clipId) { current ->
         val seeded = if (nearEnough) current else current.addAnimationKeyframe(targetTime, Curve.SMOOTH)
@@ -485,6 +490,17 @@ private fun Keyframe.copy(param: KeyframeParam, value: Float): Keyframe = when (
     KeyframeParam.SATURATION -> copy(saturation = value)
 }
 
+
+/**
+ * Keyframe Fix Pack: one undo entry per diamond-drag gesture. Time drags
+ * stream through [updateKeyframe] with no undo entry of their own, so the
+ * panel calls this on drag start — otherwise a drag could not be undone.
+ */
+fun EditorViewModel.beginKeyframeDrag(clipId: String) {
+    val project = _state.value.project ?: return
+    if (project.clips.none { it.id == clipId }) return
+    pushUndo()
+}
 
 fun EditorViewModel.updateKeyframe(clipId: String, keyframeId: String, transform: (Keyframe) -> Keyframe) {
     val original = _state.value.project ?: return

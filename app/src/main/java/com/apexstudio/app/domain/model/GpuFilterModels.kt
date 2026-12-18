@@ -51,7 +51,11 @@ data class BeautySettings(
     val glow: Float = 0f,
     val lips: Float = 0f,
     val teeth: Float = 0f,
-    val warmth: Float = 0f
+    val warmth: Float = 0f,
+    // Prince Portrait (17 Dec 2026): portrait background bokeh blur.
+    // 0 = off (legacy projects), 1 = strongest. Rendered inside
+    // BeautyGlEffect from the face ellipse, so preview == export.
+    val portraitBlur: Float = 0f
 ) {
     // Epsilon comparison (unlike the exact comparisons used by the rest of
     // GpuFilterConfig): beauty values pass through slider/coercion math, and
@@ -62,7 +66,8 @@ data class BeautySettings(
             abs(whiten) < BEAUTY_EPSILON &&
             abs(eyeSharpen) < BEAUTY_EPSILON &&
             abs(glow) < BEAUTY_EPSILON && abs(lips) < BEAUTY_EPSILON &&
-            abs(teeth) < BEAUTY_EPSILON && abs(warmth) < BEAUTY_EPSILON
+            abs(teeth) < BEAUTY_EPSILON && abs(warmth) < BEAUTY_EPSILON &&
+            abs(portraitBlur) < BEAUTY_EPSILON
 }
 
 private const val BEAUTY_EPSILON = 1e-6f

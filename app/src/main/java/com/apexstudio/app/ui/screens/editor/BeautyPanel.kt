@@ -175,6 +175,14 @@ fun BeautyPanel(
             onReset = { onBeautyChange(beauty.copy(warmth = 0f)) }
         )
         BeautySlider(
+            title = "Portrait Background Blur (bokeh)",
+            value = beauty.portraitBlur,
+            accentColor = ApexPalette.NeonCyan,
+            testTag = "beauty_portrait_blur",
+            onValueChange = { onBeautyChange(beauty.copy(portraitBlur = it)) },
+            onReset = { onBeautyChange(beauty.copy(portraitBlur = 0f)) }
+        )
+        BeautySlider(
             title = "Eye Sharpening",
             value = beauty.eyeSharpen,
             accentColor = ApexPalette.NeonCyan,

@@ -612,19 +612,22 @@ class TimelineWorkspaceLayoutTest {
                 })
         }
         composeRule.waitForIdle()
-        // CapCut stack: the frontmost overlay row (V5) pins above the
-        // main strip and is visible without scrolling; overflow layers
-        // scroll into view below it.
+        // Overlay rows scroll in their own area above the pinned Main
+        // lane (V5 frontmost on top); Main stays visible at all times
+        // and the bottom of the overlay scroll shows V2, the lowest
+        // overlay row, directly above Main.
         val rail = composeRule.onNodeWithContentDescription("V5 overlay").fetchSemanticsNode().boundsInRoot
         val chip = composeRule.onNodeWithTag("timeline-overlay-clip-overlay-4", useUnmergedTree = true)
             .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Lane identity follows its clip: rail=$rail chip=$chip", kotlin.math.abs(rail.center.y - chip.center.y) < 12f * composeRule.density.density)
+        composeRule.onNodeWithContentDescription("Main video track").assertIsDisplayed()
         composeRule.runOnIdle {
             assertTrue("Compact timeline must retain a vertical scroll range", vertical.maxValue > 0)
             vertical.dispatchRawDelta(vertical.maxValue.toFloat())
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("timeline-overlay-clip-overlay-2", useUnmergedTree = true)
+        composeRule.onNodeWithContentDescription("Main video track").assertIsDisplayed()
+        composeRule.onNodeWithTag("timeline-overlay-clip-overlay-1", useUnmergedTree = true)
             .assertIsDisplayed()
     }
 

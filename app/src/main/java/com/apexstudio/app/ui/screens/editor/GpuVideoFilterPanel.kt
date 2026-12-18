@@ -46,6 +46,7 @@ import com.apexstudio.app.data.filter.LakhaCreamyHd
 import com.apexstudio.app.data.filter.LakhaSunlit
 import com.apexstudio.app.data.filter.LakhaVividHdr
 import com.apexstudio.app.data.filter.SoftGelPinkHd
+import com.apexstudio.app.data.filter.PrincePortrait
 import com.apexstudio.app.data.filter.HdrSmoothScan
 import com.apexstudio.app.data.filter.OneTapLooks
 import com.apexstudio.app.data.filter.StylisticEffectType
@@ -296,6 +297,16 @@ fun GpuVideoFilterPanel(
             fontWeight = FontWeight.Bold
         )
         Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Prince Portrait FIRST card (17 Dec reference): portrait
+            // background bokeh + warm daylight + clean skin, strength
+            // slider in the Customize card below (50% default).
+            Box(Modifier.width(150.dp)) {
+                OneTapLookCard(
+                    profile = OneTapLooks.PRINCE_PORTRAIT,
+                    selected = config.activeProfileId == PrincePortrait.ID,
+                    onClick = { onApplyOneTapLook(PrincePortrait.ID) }
+                )
+            }
             Box(Modifier.width(150.dp)) {
                 OneTapLookCard(
                     profile = OneTapLooks.LAKHA_SUNLIT,

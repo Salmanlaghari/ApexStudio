@@ -1693,7 +1693,9 @@ private fun EditorScreenContent(
         projectTransitionPlan.entries.all { it.clip.type == ClipType.VIDEO } &&
         transitionPreviewEffectsRepresentable &&
         !state.gpuFilterCompareMode && !state.lutCompareMode &&
-        state.activeArFilterId == null && state.coverText.isBlank() &&
+        // AR/lens overlay draws over the transition player too, so it
+        // never blocks transition preview (no false banner).
+        state.coverText.isBlank() &&
         state.project?.signature == null && state.project?.stickers.orEmpty().isEmpty() &&
         state.project?.videoDrawings.orEmpty().isEmpty() &&
         projectTransitionPlan.transitions.all {
@@ -1833,7 +1835,7 @@ private fun EditorScreenContent(
             player.setComposition(composition)
             player.prepare()
             val lastFrameMs = (projectTransitionPlan.durationMs - 1L).coerceAtLeast(0L)
-            val seekTargetMs = state.playerPositionMs.coerceIn(0L, lastFrameMs)
+            val seekTargetMs = vm.livePlayheadMs().coerceIn(0L, lastFrameMs)
             player.seekTo(seekTargetMs)
             if (state.isPlaying || wasReady) {
                 if (state.isPlaying) player.play() else player.pause()
@@ -1938,6 +1940,49 @@ private fun EditorScreenContent(
             player.play()
         } else {
             player.pause()
+        }
+    }
+
+    // Stall watchdog (Prince, 17 Dec 2026: DISS transition add karte hi
+    // video stuck). First-frame timeout sirf build ko guard karta tha;
+    // ready hone ke baad CompositionPlayer ruk jaye to source player
+    // paused rehta tha aur clock bhi wahi frozen position parhta tha —
+    // video hamesha ke liye atak jata tha. Ab position 2.5s na barhe to
+    // source player par failover: video hard-cut se chalti rahegi,
+    // saved transition export mein phir bhi jayega, aur retry hoga.
+    val watchdogIsPlaying by rememberUpdatedState(state.isPlaying)
+    LaunchedEffect(transitionPreviewPlayer, transitionPreviewReady, state.isPlaying) {
+        val player = transitionPreviewPlayer ?: return@LaunchedEffect
+        if (!transitionPreviewReady || !watchdogIsPlaying) return@LaunchedEffect
+        var lastPositionMs = player.currentPosition.coerceAtLeast(0L)
+        var lastAdvanceAtMs = android.os.SystemClock.uptimeMillis()
+        while (true) {
+            kotlinx.coroutines.delay(500L)
+            if (transitionPreviewPlayer !== player || !transitionPreviewReady ||
+                !watchdogIsPlaying
+            ) return@LaunchedEffect
+            val positionMs = player.currentPosition.coerceAtLeast(0L)
+            val nowMs = android.os.SystemClock.uptimeMillis()
+            if (positionMs > lastPositionMs) {
+                lastPositionMs = positionMs
+                lastAdvanceAtMs = nowMs
+            } else if (
+                com.apexstudio.app.data.export.transitionPlaybackStalled(
+                    lastPositionMs = lastPositionMs,
+                    positionMs = positionMs,
+                    lastAdvanceAtMs = lastAdvanceAtMs,
+                    nowMs = nowMs,
+                    isPlaying = true,
+                    ended = player.playbackState == Player.STATE_ENDED
+                )
+            ) {
+                Log.e("EditorScreen", "Transition preview stalled at $positionMs ms; using source player")
+                transitionPreviewReady = false
+                transitionPreviewFailed = true
+                transitionPreviewPlayer = null
+                vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                return@LaunchedEffect
+            }
         }
     }
 

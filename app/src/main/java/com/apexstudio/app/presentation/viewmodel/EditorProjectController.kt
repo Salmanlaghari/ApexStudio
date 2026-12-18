@@ -433,7 +433,11 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
                     // box under the transport/timeline chrome and the
                     // user saw no overlay at all.
                     pipX = 0.5f,
-                    pipY = 0.5f
+                    pipY = 0.5f,
+                    // Readable default size, not the legacy 25% corner
+                    // thumbnail (Prince, 17 Dec 2026: overlay chhota
+                    // cyan box corner mein dikh raha tha).
+                    pipScale = DEFAULT_OVERLAY_SCALE
                 )
             } else if (created != null) {
                 // Main-track videos start edge-to-edge in the composition frame.

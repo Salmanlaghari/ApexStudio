@@ -26,6 +26,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -37,6 +38,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 import com.apexstudio.app.ui.theme.EditorPalette
 import com.apexstudio.app.util.TimeFormat
 import kotlinx.coroutines.delay
@@ -80,7 +82,11 @@ fun PlaybackControlBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(EditorLayoutMetrics.PlaybackBarHeight)
-            .background(EditorPalette.BgBase)
+            // No clip layer on the BoxWithConstraints root: a clip here
+            // swallowed transport clicks in Robolectric (5 tests). Shaped
+            // background + aurora border give the same glass look.
+            .background(PremiumTokens.GlassFill, RoundedCornerShape(topStart = PremiumTokens.RadiusCard, topEnd = PremiumTokens.RadiusCard))
+            .border(1.dp, PremiumTokens.Aurora, RoundedCornerShape(topStart = PremiumTokens.RadiusCard, topEnd = PremiumTokens.RadiusCard))
             .testTag("editor-playback-controls")
     ) {
         val compact = maxWidth < 360.dp
@@ -137,7 +143,7 @@ fun PlaybackControlBar(
                 .padding(top = 2.dp)
                 .clip(RoundedCornerShape(7.dp))
                 .background(EditorPalette.BgSurface)
-                .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(7.dp))
+                .border(1.dp, PremiumTokens.Aurora, RoundedCornerShape(7.dp))
                 .padding(horizontal = 6.dp, vertical = 1.dp)
                 .testTag("playback-timecode")
         )
@@ -229,8 +235,8 @@ private fun TransportIconButton(
             .padding(2.dp)
             .clip(if (prominent) CircleShape else RoundedCornerShape(8.dp))
             .then(if (prominent) Modifier
-                .background(EditorPalette.GradientPrimary, CircleShape)
-                .border(1.dp, EditorPalette.NeonCyan.copy(alpha = 0.82f), CircleShape) else Modifier),
+                .background(PremiumTokens.Aurora, CircleShape)
+                .border(1.dp, PremiumTokens.HairlineStrong, CircleShape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         Icon(
@@ -238,7 +244,7 @@ private fun TransportIconButton(
             contentDescription = null,
             tint = when {
                 !enabled -> EditorPalette.TextMuted
-                prominent -> EditorPalette.TextPrimary
+                prominent -> PremiumTokens.OnGradient
                 else -> EditorPalette.TextSecondary
             },
             modifier = Modifier.size(if (prominent) 21.dp else 19.dp)
@@ -304,8 +310,8 @@ private fun FrameStepButton(
             .semantics { contentDescription = description }
             .padding(vertical = 6.dp, horizontal = 1.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(EditorPalette.BgSurface)
-            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(8.dp)),
+            .background(Color.White.copy(alpha = 0.035f))
+            .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
         Text(

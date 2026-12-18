@@ -2279,6 +2279,7 @@ private fun EditorScreenContent(
             .statusBarsPadding()
             .navigationBarsPadding()
             .background(ApexPalette.BgBase)
+            .background(com.apexstudio.app.ui.screens.editor.premium.PremiumTokens.AuroraGlow)
     ) {
     Column(Modifier.fillMaxSize()) {
         if (editorChromeVisible(state.isFullscreenPreview)) {

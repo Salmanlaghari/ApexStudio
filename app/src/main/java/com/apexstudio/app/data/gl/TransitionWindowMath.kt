@@ -89,7 +89,12 @@ internal object TransitionWindowMath {
      * renders without rejecting fade-to-black itself.
      */
     fun isIntentionalSolidFrame(transitionTypeId: String, progress: Float): Boolean =
-        solidKind(transitionTypeId) != SolidKind.NONE && progress in 0.35f..0.65f
+        // Weight >= 0.69 is the midpoint window (progress ~0.35..0.65)
+        // where a solid design is at/near full black or white. This is
+        // the production consumer of [solidWeight]: the builtin shader
+        // branches 5/6 implement the same triangle in GLSL, and the
+        // picker guard reads it here so both agree on the midpoint.
+        solidWeight(transitionTypeId, progress) >= 0.69f
 
     /** Texture 0 is never a valid sampler; sampling it returns black. */
     fun isSampleableTexture(textureId: Int): Boolean = textureId != 0

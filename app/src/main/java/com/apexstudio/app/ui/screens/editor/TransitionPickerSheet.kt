@@ -409,6 +409,9 @@ fun TransitionPickerSheet(
                                 transitionId = trans.id,
                                 stillPreview = stillPreview,
                                 framesFailed = previewFramesFailed,
+                                boundaryKey = "${fromClip?.id}:${fromClip?.trimStartMs}:" +
+                                    "${fromClip?.trimEndMs}->${toClip?.id}:" +
+                                    "${toClip?.trimStartMs}:${toClip?.trimEndMs}",
                                 modifier = Modifier.fillMaxSize()
                                     .clip(RoundedCornerShape(8.dp))
                             )
@@ -784,6 +787,9 @@ private fun TransitionCardThumbnail(
     transitionId: String,
     stillPreview: com.apexstudio.app.data.export.TransitionStillPreview?,
     framesFailed: Boolean,
+    // Stable clip-pair identity (ids + trims) for the thumbnail cache:
+    // instance identity hashes can collide across clip pairs.
+    boundaryKey: String,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -791,10 +797,10 @@ private fun TransitionCardThumbnail(
         com.apexstudio.app.data.export.TransitionStillPreview.demo()
     }
     val preview = stillPreview ?: if (framesFailed) demoPreview else null
-    // Cache per boundary-frame instance: thumbnails rendered on one
-    // clip pair must never be reused for a different pair.
+    // Cache per clip pair: thumbnails rendered on one boundary must
+    // never be reused for a different pair.
     val cacheKey = "${if (stillPreview != null) "real" else "demo"}:" +
-        "${preview?.let { System.identityHashCode(it) } ?: 0}:$transitionId"
+        "$boundaryKey:$transitionId"
     var thumbnail by remember(cacheKey) {
         mutableStateOf(transitionThumbnailCache.get(cacheKey))
     }

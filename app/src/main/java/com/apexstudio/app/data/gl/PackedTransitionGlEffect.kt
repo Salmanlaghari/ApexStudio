@@ -2,6 +2,7 @@ package com.apexstudio.app.data.gl
 
 import android.content.Context
 import android.opengl.GLES20
+import android.opengl.GLES30
 import android.util.Log
 import androidx.media3.common.VideoFrameProcessingException
 import androidx.media3.common.util.GlProgram
@@ -189,28 +190,103 @@ private class PackedTransitionProgram(
     private val lumaTexture = TransitionGlSupport.createLumaTexture()
     private var aspectRatio = 16f / 9f
 
+    // Retained last OUTPUT frame. When both packed halves are empty at a
+    // junction (gap/padding frames from every sequence while the real
+    // decoders catch up), the shader repeats this frame instead of
+    // mixing two transparent-black halves into an opaque black frame.
+    private var lastFrameTexture = 0
+    private var lastFrameReady = false
+    private val lastFrameProgram = GlProgram(VERTEX_SHADER, LAST_FRAME_FRAGMENT_SHADER).apply {
+        setBufferAttribute(
+            "aFramePosition",
+            GlUtil.getNormalizedCoordinateBounds(),
+            GlUtil.HOMOGENEOUS_COORDINATE_VECTOR_SIZE
+        )
+    }
+    private var outWidth = 0
+    private var outHeight = 0
+
     override fun configure(inputWidth: Int, inputHeight: Int): Size {
         if (inputHeight > 0 && inputWidth > 1) {
             aspectRatio = inputWidth.toFloat() / 2f / inputHeight.toFloat()
         }
-        return Size((inputWidth / 2).coerceAtLeast(1), inputHeight.coerceAtLeast(1))
+        val newWidth = (inputWidth / 2).coerceAtLeast(1)
+        val newHeight = inputHeight.coerceAtLeast(1)
+        if (newWidth != outWidth || newHeight != outHeight || lastFrameTexture == 0) {
+            outWidth = newWidth
+            outHeight = newHeight
+            ensureLastFrameTexture()
+        }
+        return Size(outWidth, outHeight)
+    }
+
+    private fun ensureLastFrameTexture() {
+        if (lastFrameTexture == 0) {
+            val ids = IntArray(1)
+            GLES30.glGenTextures(1, ids, 0)
+            lastFrameTexture = ids[0]
+        }
+        if (lastFrameTexture == 0 || outWidth <= 0 || outHeight <= 0) return
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, lastFrameTexture)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_LINEAR)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
+        // Neutral grey, opaque: even the very first guarded frame is never black.
+        val bytes = ByteArray(outWidth * outHeight * 4)
+        for (i in bytes.indices step 4) {
+            bytes[i] = 128.toByte(); bytes[i + 1] = 128.toByte()
+            bytes[i + 2] = 128.toByte(); bytes[i + 3] = 0xFF.toByte()
+        }
+        val buffer = ByteBuffer.allocateDirect(bytes.size).apply { put(bytes); position(0) }
+        GLES30.glTexImage2D(
+            GLES30.GL_TEXTURE_2D, 0, GLES30.GL_RGBA, outWidth, outHeight, 0,
+            GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buffer
+        )
+        lastFrameReady = false
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
+    }
+
+    /** Copies the just-rendered output framebuffer into [lastFrameTexture]. */
+    private fun retainOutputFrame() {
+        if (lastFrameTexture == 0 || outWidth <= 0 || outHeight <= 0) return
+        val prevRead = IntArray(1)
+        val prevDraw = IntArray(1)
+        GLES30.glGetIntegerv(GLES30.GL_READ_FRAMEBUFFER_BINDING, prevRead, 0)
+        GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, prevDraw, 0)
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, prevDraw[0])
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + LAST_FRAME_UNIT)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, lastFrameTexture)
+        GLES30.glCopyTexSubImage2D(
+            GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, outWidth, outHeight
+        )
+        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, prevRead[0])
+        lastFrameReady = true
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
         if (!TransitionWindowMath.isSampleableTexture(inputTexId)) {
-            // Texture 0 is never sampled (Transition Fix pack, 18 Dec
-            // 2026): sampling it is undefined and renders black at the
-            // junction. No real A/B pixels exist in this frame at all,
-            // so clear the output and let the next queued frame draw
-            // normally instead of blending toward a sampled black.
-            GLES20.glClearColor(0f, 0f, 0f, 0f)
-            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            // Texture 0 is never sampled (PR #525 guard, RealFix adapt):
+            // repeat the retained real frame, or neutral grey before the
+            // first real frame — never black at the junction.
+            if (lastFrameTexture != 0 && (lastFrameReady || outWidth > 0)) {
+                lastFrameProgram.use()
+                lastFrameProgram.setSamplerTexIdUniform("uLastFrame", lastFrameTexture, 0)
+                lastFrameProgram.bindAttributesAndUniforms()
+                GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+            } else {
+                GLES20.glClearColor(0.5f, 0.5f, 0.5f, 1f)
+                GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            }
             return
         }
-        val transition = timeline.transitionAt(presentationTimeUs / 1_000L)
+        val projectTimeMs = presentationTimeUs / 1_000L
+        val transition = timeline.transitionAt(projectTimeMs)
+        var drawn = false
         try {
             if (transition == null) {
                 drawBuiltin(inputTexId, progress = 0f, type = 0)
+                drawn = true
                 return
             }
             val type = transition.transition.type
@@ -219,10 +295,12 @@ private class PackedTransitionProgram(
             } else {
                 val builtinType = builtinType(type)
                     ?: throw IllegalArgumentException("Unsupported project transition '$type'")
-                val progress = ((presentationTimeUs / 1_000L - transition.startMs).toFloat() /
-                    transition.durationMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+                val progress = PackedFrameGuard.progressAt(
+                    projectTimeMs, transition.startMs, transition.durationMs.coerceAtLeast(1L)
+                )
                 drawBuiltin(inputTexId, progress, builtinType)
             }
+            drawn = true
         } catch (e: VideoFrameProcessingException) {
             throw e
         } catch (e: Exception) {
@@ -230,6 +308,9 @@ private class PackedTransitionProgram(
                 "Could not render project transition at ${presentationTimeUs}us: ${e.message}",
                 e
             )
+        } finally {
+            // Only retain real output; on error the previous frame stays valid.
+            if (drawn) retainOutputFrame()
         }
     }
 
@@ -240,11 +321,15 @@ private class PackedTransitionProgram(
         glId: String
     ) {
         val entry = programFor(glId)
-        val progress = ((presentationTimeUs / 1_000L - transition.startMs).toFloat() /
-            transition.durationMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+        val progress = PackedFrameGuard.progressAt(
+            presentationTimeUs / 1_000L, transition.startMs, transition.durationMs.coerceAtLeast(1L)
+        )
         val program = entry.program
         program.use()
         program.setSamplerTexIdUniform("uPacked", inputTexId, 0)
+        program.setSamplerTexIdUniform(
+            "uLastFrame", if (lastFrameTexture != 0) lastFrameTexture else inputTexId, LAST_FRAME_UNIT
+        )
         program.setFloatsUniformIfPresent("uProgress", floatArrayOf(progress))
         program.setFloatsUniformIfPresent("uRatio", floatArrayOf(aspectRatio))
         TransitionGlSupport.bindManifestParameters(
@@ -288,6 +373,9 @@ private class PackedTransitionProgram(
     private fun drawBuiltin(inputTexId: Int, progress: Float, type: Int) {
         builtinProgram.use()
         builtinProgram.setSamplerTexIdUniform("uPacked", inputTexId, 0)
+        builtinProgram.setSamplerTexIdUniform(
+            "uLastFrame", if (lastFrameTexture != 0) lastFrameTexture else inputTexId, LAST_FRAME_UNIT
+        )
         builtinProgram.setFloatUniform("uProgress", progress)
         builtinProgram.setFloatUniform("uRatio", aspectRatio)
         builtinProgram.setIntUniform("uType", type)
@@ -300,8 +388,13 @@ private class PackedTransitionProgram(
         programCache.values.forEach { it.program.delete() }
         programCache.clear()
         builtinProgram.delete()
+        lastFrameProgram.delete()
         TransitionGlSupport.deleteTexture(displacementTexture)
         TransitionGlSupport.deleteTexture(lumaTexture)
+        if (lastFrameTexture != 0) {
+            GLES30.glDeleteTextures(1, intArrayOf(lastFrameTexture), 0)
+            lastFrameTexture = 0
+        }
     }
 
     private data class ProgramEntry(
@@ -311,6 +404,17 @@ private class PackedTransitionProgram(
 
     companion object {
         private const val MAX_CACHED_PROGRAMS = 3
+        /** Kept clear of uPacked (0) and every manifest sampler (1..k). */
+        private const val LAST_FRAME_UNIT = 7
+        private const val LAST_FRAME_FRAGMENT_SHADER = """#version 300 es
+precision highp float;
+in vec2 vTexCoord;
+out vec4 fragColor;
+uniform sampler2D uLastFrame;
+void main() {
+    fragColor = vec4(texture(uLastFrame, vTexCoord).rgb, 1.0);
+}
+"""
         private const val VERTEX_SHADER = """#version 300 es
 in vec4 aFramePosition;
 out vec2 vTexCoord;
@@ -324,6 +428,7 @@ precision highp float;
 in vec2 vTexCoord;
 out vec4 fragColor;
 uniform sampler2D uPacked;
+uniform sampler2D uLastFrame;
 uniform float uProgress;
 uniform float uRatio;
 uniform int uType;
@@ -352,6 +457,12 @@ void main() {
     // blending toward black (Prince, 16 Dec 2026).
     if (a.a < 0.5 && b.a >= 0.5) { fragColor = vec4(b.rgb, 1.0); return; }
     if (b.a < 0.5 && a.a >= 0.5) { fragColor = vec4(a.rgb, 1.0); return; }
+    // PackedFrameGuard.State.BOTH_MISSING: never blend two transparent-black
+    // halves. Repeat the retained real frame for the whole starved window.
+    if (a.a < 0.5 && b.a < 0.5) {
+        fragColor = vec4(texture(uLastFrame, vTexCoord).rgb, 1.0);
+        return;
+    }
     if (uType == 0) {
         fragColor = mix(a, b, p);
     } else if (uType == 1 || uType == 7 || uType == 8 || uType == 9) {

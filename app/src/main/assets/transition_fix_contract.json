@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "packedFrame": {
+    "width": "2 * outputWidth",
+    "height": "outputHeight",
+    "fromHalf": [
+      0.0,
+      0.5
+    ],
+    "toHalf": [
+      0.5,
+      1.0
+    ],
+    "clearColor": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "frameAlphaThreshold": 0.5,
+    "states": [
+      "BOTH_PRESENT",
+      "ONLY_A",
+      "ONLY_B",
+      "BOTH_MISSING"
+    ],
+    "bothMissingOutput": "uLastFrame (last real output frame), never black"
+  },
+  "lastFrame": {
+    "textureUnit": 7,
+    "initColor": [
+      0.5,
+      0.5,
+      0.5,
+      1.0
+    ],
+    "copy": "glCopyTexSubImage2D from GL_DRAW_FRAMEBUFFER_BINDING after every successful drawFrame"
+  },
+  "solidMidpointTypes": {
+    "5": "fade_black/dip_black",
+    "6": "fade_white/flash/dip_white"
+  },
+  "solidMidpointIsDesign": true,
+  "progress": "PackedFrameGuard.progressAt(projectTimeMs, startMs, durationMs)",
+  "clockUs": "presentationTimeUs / 1000",
+  "overlapClamp": "min(requested, 3000, from.durationMs / 2, to.durationMs / 2); under 80ms effective = hard cut (PR #525, barqarar)",
+  "legacySingleItem": {
+    "blackUtoOnlyFor": "dip / black shader ids",
+    "others": "PassthroughFallback (hard cut)"
+  },
+  "stallRecovery": {
+    "maxReseeks": 2,
+    "first": "RESEEK",
+    "then": "FAILOVER"
+  },
+  "previewAndExportShare": [
+    "ProjectTransitionTimeline.Plan",
+    "PackedTransitionGlEffect",
+    "PackedTransitionShaderSource.rewrite",
+    "TransitionCompositeMath (CPU picker replica)"
+  ],
+  "textureZero": "never sampled; retained last frame blit or neutral grey"
+}

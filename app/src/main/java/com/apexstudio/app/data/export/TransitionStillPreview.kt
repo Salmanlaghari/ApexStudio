@@ -76,6 +76,47 @@ internal class TransitionStillPreview private constructor(
         }
         return rendered
     }
+    /**
+     * Picker frame that can NEVER be black unless a solid-midpoint
+     * design is selected (RealFix): GL Pro offscreen rendering failing
+     * (EGL not current, uninitialised packed texture) used to hand a
+     * black bitmap to Compose. Fall back through the SAME A/B boundary
+     * stills with the exact export CPU math, then to the plain A frame.
+     * Fade-to-black / flash-to-white midpoints stay by design: an
+     * intentional solid frame is returned as rendered, not replaced.
+     */
+    fun frameAtSafe(
+        context: Context,
+        typeIndex: Int?,
+        glId: String?,
+        progress: Float,
+    ): Bitmap {
+        val p = progress.coerceIn(0f, 1f)
+        val rendered = if (glId != null) {
+            glFrameAt(context, glId, p)
+        } else {
+            typeIndex?.let { frameAt(it, p) }
+        }
+        val intentionalSolid = when {
+            typeIndex == 5 ->
+                com.apexstudio.app.data.gl.TransitionWindowMath
+                    .isIntentionalSolidFrame("fade_black", p)
+            typeIndex == 6 ->
+                com.apexstudio.app.data.gl.TransitionWindowMath
+                    .isIntentionalSolidFrame("fade_white", p)
+            glId != null ->
+                com.apexstudio.app.data.gl.TransitionWindowMath
+                    .isIntentionalSolidFrame("glpro_$glId", p)
+            else -> false
+        }
+        if (rendered != null && !rendered.isRecycled &&
+            (intentionalSolid || !isMostlyBlack(rendered))
+        ) return rendered
+        val cpu = frameAt(0, p) // exact export crossfade math on the same A/B frames
+        if (!cpu.isRecycled && !isMostlyBlack(cpu)) return cpu
+        return frameAt(0, 0f)  // the verified, non-black outgoing still
+    }
+
     private var blurType = -1
     private var aBlur: IntArray? = null
     private var bBlur: IntArray? = null

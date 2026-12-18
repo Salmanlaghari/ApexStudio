@@ -121,8 +121,9 @@ object GlTransitionManifest {
  *
  * gl-transitions shaders are two-texture (`uFrom`/`uTo`); the export
  * pipeline here is single-texture, so `uFrom` = the current video frame and
- * `uTo` = a 1x1 black texture (dip-to-black semantics, matching the app's
- * existing transition behaviour). `uProgress` is driven by frame time,
+ * `uTo` = a 1x1 black texture (dip-to-black semantics). This path is
+ * therefore restricted to explicit dip/black shaders; all other shaders
+ * degrade to a pass-through hard cut instead of dipping to black. `uProgress` is driven by frame time,
  * `uRatio` by the video aspect, and every declared param is set to its
  * manifest default.
  *
@@ -137,6 +138,14 @@ class GlTransitionAdapterEffect(
 ) : GlEffect {
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
+        // The legacy single-item export path has only ONE decoded frame; the
+        // adapter's uTo is a 1x1 opaque BLACK texture. Running a normal
+        // two-input gl-transitions shader against black produced a black
+        // junction at every transition (not a designed fade). Only explicit
+        // dip/black shaders keep that semantics; everything else is a hard
+        // cut (pass-through). Real A/B transitions go through the packed
+        // composition (PackedTransitionGlEffect) instead.
+        if (!PackedFrameGuard.isLegacyDipToBlack(glId)) return PassthroughFallback(useHdr)
         val params = try {
             GlTransitionManifest.load(context).firstOrNull { it.id == glId }?.params
                 ?: emptyList()

@@ -4,6 +4,7 @@ package com.apexstudio.app.data.gl
 object PackedTransitionShaderSource {
     private val PACKED_DECLARATION = """
 uniform sampler2D uPacked;
+uniform sampler2D uLastFrame;
 vec2 packedFrom(vec2 uv) {
     vec2 c = clamp(uv, vec2(0.0), vec2(1.0));
     return vec2(c.x * 0.5, c.y);
@@ -85,6 +86,10 @@ void main() {
     } else if (packedB.a < 0.5 && packedA.a >= 0.5) {
         fragColor = vec4(packedA.rgb, 1.0);
     } else {
+        // Both halves empty at the junction: repeat the last real output
+        // frame instead of blending two transparent-black halves. See
+        // PackedFrameGuard.State.BOTH_MISSING.
+        fragColor = vec4(texture(uLastFrame, vTexCoord).rgb, 1.0);
         fragColor.a = 1.0;
     }
 }

@@ -1956,6 +1956,7 @@ private fun EditorScreenContent(
         if (!transitionPreviewReady || !watchdogIsPlaying) return@LaunchedEffect
         var lastPositionMs = player.currentPosition.coerceAtLeast(0L)
         var lastAdvanceAtMs = android.os.SystemClock.uptimeMillis()
+        var stallCount = 0
         while (true) {
             kotlinx.coroutines.delay(500L)
             if (transitionPreviewPlayer !== player || !transitionPreviewReady ||
@@ -1966,6 +1967,7 @@ private fun EditorScreenContent(
             if (positionMs > lastPositionMs) {
                 lastPositionMs = positionMs
                 lastAdvanceAtMs = nowMs
+                stallCount = 0
             } else if (
                 com.apexstudio.app.data.export.transitionPlaybackStalled(
                     lastPositionMs = lastPositionMs,
@@ -1976,12 +1978,33 @@ private fun EditorScreenContent(
                     ended = player.playbackState == Player.STATE_ENDED
                 )
             ) {
-                Log.e("EditorScreen", "Transition preview stalled at $positionMs ms; using source player")
-                transitionPreviewReady = false
-                transitionPreviewFailed = true
-                transitionPreviewPlayer = null
-                vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
-                return@LaunchedEffect
+                // RealFix stall recovery: pehle 2 stall par SAME
+                // CompositionPlayer ko re-seek (surface/GL bacha rahe,
+                // player swap ka black gap na bane), 3rd par failover.
+                when (
+                    com.apexstudio.app.data.export.transitionStallRecovery(
+                        stalled = true,
+                        consecutiveStalls = ++stallCount
+                    )
+                ) {
+                    com.apexstudio.app.data.export.TransitionStallRecovery.RESEEK -> {
+                        Log.w("EditorScreen", "Transition preview stalled at $positionMs ms; re-seeking same player ($stallCount)")
+                        player.seekTo(positionMs)
+                        // Re-seek recovery confirm sirf ~1s mein: poora
+                        // 2.5s threshold dobara wait karne se failover
+                        // ~7.5s tak late ho jata tha.
+                        lastAdvanceAtMs = nowMs - 1_500L
+                    }
+                    com.apexstudio.app.data.export.TransitionStallRecovery.FAILOVER -> {
+                        Log.e("EditorScreen", "Transition preview stalled at $positionMs ms; using source player")
+                        transitionPreviewReady = false
+                        transitionPreviewFailed = true
+                        transitionPreviewPlayer = null
+                        vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                        return@LaunchedEffect
+                    }
+                    com.apexstudio.app.data.export.TransitionStallRecovery.NONE -> Unit
+                }
             }
         }
     }

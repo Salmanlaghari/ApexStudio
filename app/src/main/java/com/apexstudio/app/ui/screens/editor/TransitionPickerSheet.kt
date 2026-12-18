@@ -684,13 +684,13 @@ private fun PickerTransitionPreview(
     }
     LaunchedEffect(effectivePreview, builtinIndex, glId, progress) {
         val preview = effectivePreview ?: return@LaunchedEffect
+        val ctx = context.applicationContext
         val rendered = withContext(Dispatchers.Default) {
-            when {
-                builtinIndex != null -> preview.frameAt(builtinIndex, progress)
-                glId != null -> preview.glFrameAt(context.applicationContext, glId, progress)
-                else -> null
-            }
-        } ?: return@LaunchedEffect
+            // frameAtSafe (RealFix): GL failure/black bitmap falls back
+            // to CPU crossfade on the same A/B frames, never black —
+            // intentional fade/flash midpoint design still shows.
+            preview.frameAtSafe(ctx, builtinIndex, glId, progress)
+        }
         // Solid black/white is design only at fade/flash midpoints
         // (Transition Fix pack): builtin fade_black AND glpro_fadecolor
         // pass the black-frame guard there; every other transition's
@@ -818,15 +818,11 @@ private fun TransitionCardThumbnail(
                 com.apexstudio.app.data.gl.TransitionWindowMath.solidKind(transitionId) !=
                 com.apexstudio.app.data.gl.TransitionWindowMath.SolidKind.NONE
             ) 0.25f else 0.5f
-            val full = when {
-                builtinIndex != null -> preview.frameAt(builtinIndex, thumbProgress)
-                transitionId.startsWith("glpro_") -> preview.glFrameAt(
-                    context.applicationContext,
-                    transitionId.removePrefix("glpro_"),
-                    thumbProgress
-                )
-                else -> null
-            } ?: return@withContext null
+            val thumbGlId = transitionId.takeIf { it.startsWith("glpro_") }
+                ?.removePrefix("glpro_")
+            val full = preview.frameAtSafe(
+                context.applicationContext, builtinIndex, thumbGlId, thumbProgress
+            )
             val intentionalSolid =
                 com.apexstudio.app.data.gl.TransitionWindowMath.isIntentionalSolidFrame(
                     transitionId, thumbProgress

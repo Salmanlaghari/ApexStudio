@@ -136,3 +136,29 @@ internal fun transitionPlaybackStalled(
     if (positionMs > lastPositionMs) return false
     return nowMs - lastAdvanceAtMs >= thresholdMs
 }
+
+
+/**
+ * What to do when the transition CompositionPlayer stalls mid-playback.
+ *
+ * The old watchdog tore the player down immediately on the first 2.5s stall
+ * (transitionPlayer = null), which handed the clock back to the source
+ * ExoPlayer. That player re-binds a fresh MediaItem at every junction, so the
+ * failover itself produced the exact "black for a few seconds, then fine"
+ * behaviour and could look like a stuck transition.
+ *
+ * RESEEK keeps the SAME multi-input player (and therefore the same GL surface
+ * and packed compositor) and restarts its decoders at the current position.
+ * Only repeated stalls on the same junction fall back to the source player.
+ */
+internal enum class TransitionStallRecovery { NONE, RESEEK, FAILOVER }
+
+internal fun transitionStallRecovery(
+    stalled: Boolean,
+    consecutiveStalls: Int,
+    maxReseeks: Int = 2,
+): TransitionStallRecovery = when {
+    !stalled -> TransitionStallRecovery.NONE
+    consecutiveStalls <= maxReseeks -> TransitionStallRecovery.RESEEK
+    else -> TransitionStallRecovery.FAILOVER
+}

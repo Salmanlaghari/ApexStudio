@@ -177,6 +177,15 @@ void main() {
                 }
             }
 
+            // The rewritten wrapper declares uLastFrame for the
+            // BOTH_MISSING guard (RealFix). In the picker both packed
+            // halves always come from real decoded bitmaps, so binding
+            // the packed texture here makes the guarded branch show a
+            // real frame (never black) instead of an unbound sampler.
+            GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + nextUnit)
+            GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, packedTexture)
+            uniform1i(program, "uLastFrame", nextUnit)
+
             val attrib = GLES30.glGetAttribLocation(program, "aFramePosition")
             if (attrib < 0) return null
             val buffer = ByteBuffer.allocateDirect(QUAD.size * 4)

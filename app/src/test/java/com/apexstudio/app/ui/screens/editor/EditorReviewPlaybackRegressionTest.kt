@@ -29,9 +29,14 @@ class EditorReviewPlaybackRegressionTest {
         var playbackState = Player.STATE_ENDED
         val calls = mutableListOf<String>()
         var seek: Long? = null
+        var itemStartPositionMs: Long? = null
         val player = Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) { _, method, args ->
             when (method.name) {
-                "setMediaItem" -> { item = args!![0] as MediaItem; calls += "item"; null }
+                "setMediaItem" -> {
+                    item = args!![0] as MediaItem
+                    itemStartPositionMs = args.getOrNull(1) as? Long
+                    calls += "item"; null
+                }
                 "prepare" -> { calls += "prepare"; null }
                 "setPlaybackParameters" -> { rate = args!![0] as PlaybackParameters; calls += "rate"; null }
                 "seekTo" -> { seek = args!![0] as Long; calls += "seek"; null }
@@ -204,8 +209,11 @@ class EditorReviewPlaybackRegressionTest {
         bindEditorPreviewItem(recorder.player, MediaItem.Builder().setUri(next.uri).setMediaId(next.id).build(),
             next, listOf(first, next), 6_000L, true)
         assertEquals(1f, recorder.rate.speed, 0f)
-        assertEquals(2_000L, recorder.seek)
-        assertEquals(listOf("item", "prepare", "rate", "seek", "ready:true"), recorder.calls)
+        // Atomic bind (RealFix): start position travels with the item,
+        // no separate seekTo decoder restart at the junction.
+        assertEquals(2_000L, recorder.itemStartPositionMs)
+        assertNull(recorder.seek)
+        assertEquals(listOf("item", "prepare", "rate", "ready:true"), recorder.calls)
         val bad = next.copy(speedMultiplier = Float.NaN)
         bindEditorPreviewItem(recorder.player, MediaItem.fromUri(bad.uri), bad, listOf(bad), 0L, false)
         assertEquals(SpeedCurveMath.sanitizeConstantSpeed(Float.NaN), recorder.rate.speed, 0f)

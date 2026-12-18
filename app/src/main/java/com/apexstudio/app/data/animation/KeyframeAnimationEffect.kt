@@ -14,6 +14,7 @@ import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.SpeedCurveMath
 import com.apexstudio.app.domain.model.SpeedPoint
 
+import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
 import com.apexstudio.app.domain.model.timeline.VideoClip as SharedVideoClip
 import com.apexstudio.app.domain.model.timeline.animationAt
 import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
@@ -185,13 +186,10 @@ class KeyframeAnimationEffect(
             presentationTimeUs: Long,
             timeMsAtPresentationTimeUs: (Long) -> Long = { it.coerceAtLeast(0L) / 1_000L }
         ): KeyframeAnimationSample {
-            val legacyOnlyCurve = track.keyframes.any { keyframe ->
-                keyframe.curve == com.apexstudio.app.domain.model.KeyframeCurve.EASE_IN_OUT ||
-                    keyframe.curve == com.apexstudio.app.domain.model.KeyframeCurve.BEZIER ||
-                    keyframe.curve == com.apexstudio.app.domain.model.KeyframeCurve.HOLD ||
-                    keyframe.curve == com.apexstudio.app.domain.model.KeyframeCurve.SPRING ||
-                    keyframe.curve == com.apexstudio.app.domain.model.KeyframeCurve.OVERSHOOT
-            }
+            // Keyframe Fix Pack: single curve-parity decision. BOUNCE and
+            // ELASTIC were missing here, so the typed-timeline branch
+            // (4 curves only) silently rendered them as SMOOTH.
+            val legacyOnlyCurve = KeyframeRuntime.trackRequiresLegacyCurvePath(track)
             val base = if (sharedClip != null && !legacyOnlyCurve) {
                 sampleSharedAtPresentationTimeUs(sharedClip, presentationTimeUs, timeMsAtPresentationTimeUs)
             } else {

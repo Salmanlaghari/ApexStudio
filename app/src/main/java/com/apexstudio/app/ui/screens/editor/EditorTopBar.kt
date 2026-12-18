@@ -110,6 +110,7 @@ fun TopAppBarSection(
             .height(EditorLayoutMetrics.TopBarHeight)
             .padding(horizontal = EditorLayoutMetrics.TopBarHorizontalPadding, vertical = 4.dp)
     ) {
+        val headerMaxWidth = maxWidth
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -188,7 +189,7 @@ fun TopAppBarSection(
                 }
             }
 
-            if (maxWidth >= 380.dp) {
+            if (headerMaxWidth >= 380.dp) {
                 PremiumViewModeBox(
                     isCoverMode = isCoverMode,
                     onSelectFit = { if (isCoverMode) onToggleCoverMode() },

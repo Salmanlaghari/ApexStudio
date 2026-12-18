@@ -46,13 +46,13 @@ fun PremiumViewModeBox(
         ViewModeSegment(
             label = "Fit",
             isActive = !isCoverMode,
-            contentDescription = "Preview fit mode",
+            description = "Preview fit mode",
             onClick = onSelectFit
         )
         ViewModeSegment(
             label = "Cover",
             isActive = isCoverMode,
-            contentDescription = "Preview cover mode",
+            description = "Preview cover mode",
             onClick = onSelectCover
         )
         Box(
@@ -78,7 +78,7 @@ fun PremiumViewModeBox(
 private fun ViewModeSegment(
     label: String,
     isActive: Boolean,
-    contentDescription: String,
+    description: String,
     onClick: () -> Unit
 ) {
     Box(
@@ -92,7 +92,7 @@ private fun ViewModeSegment(
                 shape = RoundedCornerShape(10.dp)
             )
             .clickable(onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = contentDescription }
+            .semantics { contentDescription = description }
             .padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center
     ) {

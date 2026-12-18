@@ -1,0 +1,265 @@
+name: ApexStudio — APK Build (Transition Fix)
+
+# Focused APK pipeline: no emulator job, no host-GLES container, no bundletool
+# size report. The existing android-build.yml still runs the full CI regression;
+# this workflow only answers "give me an installable APK that contains the fix".
+#
+# Runner has unrestricted access to dl.google.com / repo1.maven.org /
+# services.gradle.org, which is the part the local sandbox could not do.
+
+permissions:
+  contents: write   # required only for the optional GitHub Release upload
+  actions: read
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'APK build type'
+        type: choice
+        options: [debug, release]
+        default: debug
+      publish_release:
+        description: 'Attach the APK to a GitHub Release'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag when publishing (e.g. v1.0.2-transition-fix)'
+        required: false
+        default: ''
+  push:
+    branches: ['apk/**']
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: apk-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx4g"
+  # Optional: blank on forks / unconfigured repos. The app then shows its
+  # offline / setup states instead of the Jamendo Discover and Camera Kit lanes.
+  SNAP_CAMERA_KIT_TOKEN: ${{ secrets.SNAP_CAMERA_KIT_TOKEN }}
+  JAMENDO_CLIENT_ID: ${{ secrets.JAMENDO_CLIENT_ID }}
+
+jobs:
+  apk:
+    name: Build installable APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+
+      # Guard against building a clean upstream tree that is missing the fix.
+      # A green APK from unfixed code would be worse than an obvious failure.
+      - name: Verify transition fix is applied
+        run: |
+          set -e
+          missing=0
+          check() {
+            if grep -q "$2" "$1" 2>/dev/null; then echo "OK       $1"
+            else echo "MISSING  $1  (expected: $2)"; missing=1; fi
+          }
+          B=app/src/main/java/com/apexstudio/app
+          check "$B/data/gl/PackedFrameGuard.kt"                 'object PackedFrameGuard'
+          check "$B/data/gl/PackedTransitionGlEffect.kt"         'glCopyTexSubImage2D'
+          check "$B/data/gl/PackedTransitionShaderSource.kt"     'uLastFrame'
+          check "$B/data/gl/TransitionPickerGlRenderer.kt"      'uLastFrame'
+          check "$B/data/gl/GlTransitionPro.kt"                 'isLegacyDipToBlack'
+          check "$B/data/export/TransitionStillPreview.kt"      'frameAtSafe'
+          check "$B/data/export/TransitionPreviewHelpers.kt"    'transitionStallRecovery'
+          check "$B/ui/screens/editor/EditorPlaybackBinding.kt" 'setMediaItem(item, startPositionMs)'
+          check "$B/ui/screens/editor/EditorScreen.kt"          'transitionStallRecovery'
+          check "$B/ui/screens/editor/TransitionPickerSheet.kt" 'frameAtSafe'
+          check app/src/test/java/com/apexstudio/app/data/gl/TransitionBlackFixTest.kt 'class TransitionBlackFixTest'
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Transition fix is not in this checkout. Unzip ApexStudio_Complete_Fix.zip at the repo root, commit and re-run."
+            exit 1
+          fi
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Cache Gradle and Android dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.android/build-cache
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-36 build-tools;36.0.0 cmdline-tools;latest ndk;28.2.13676358 cmake;3.22.1'
+
+      - name: Accept SDK licenses
+        run: |
+          mkdir -p "$ANDROID_HOME/licenses"
+          cat <<EOF > "$ANDROID_HOME/licenses/android-sdk-license"
+          24333f8a63b6825ea9c5514f83c2829b004d1fee
+          d56f5187479451eabf01fb78af6dfcb131a6481e
+          8933bad161af4178b1185d1a37fbf41ea5269c55
+          EOF
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: Ensure Gradle wrapper is executable
+        run: |
+          if [ ! -f gradlew ]; then
+            gradle wrapper --gradle-version 8.11.1 --distribution-type bin
+          fi
+          chmod +x gradlew
+
+      # debug.keystore is committed with a stable debug identity; this is only
+      # a safety net for a checkout where the file was removed.
+      - name: Generate debug keystore if missing
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkey -v -keystore debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: JVM regression suite (includes transition black-screen tests)
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --no-daemon 2>&1 | tee gradle-test.log
+
+      - name: Confirm the transition-fix tests passed
+        run: |
+          XML=app/build/test-results/testDebugUnitTest/TEST-com.apexstudio.app.data.gl.TransitionBlackFixTest.xml
+          test -f "$XML" || { echo "::error::$XML not found"; exit 1; }
+          COUNT=$(grep -o 'tests="[0-9]*"' "$XML" | head -1 | grep -o '[0-9]*')
+          test -n "$COUNT" && test "$COUNT" -ge 1 || { echo "::error::no tests reported in $XML"; exit 1; }
+          grep -q 'failures="0"' "$XML" && grep -q 'errors="0"' "$XML"
+          echo "TransitionBlackFixTest: $COUNT passed, 0 failures" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish build error digest
+        if: failure()
+        run: |
+          LOG=gradle-test.log
+          if [ -f "$LOG" ]; then
+            { grep -E "^e: |Execution failed|What went wrong" -A4 "$LOG" | head -30; \
+              grep -E "FAILED$" -A4 "$LOG" | head -30; } \
+              | awk '{ printf "%s ~ ", $0 }' > digest.txt
+            echo "::error::$(cut -c1-3000 digest.txt)"
+          fi
+
+      # On tag/push triggers inputs are empty: a v* tag must build release,
+      # never ship a debug APK as a GitHub Release.
+      - name: Resolve build type
+        id: resolve
+        run: |
+          TYPE="${{ inputs.build_type }}"
+          if [ -z "$TYPE" ]; then
+            case "$GITHUB_REF" in
+              refs/tags/v*) TYPE=release ;;
+              *) TYPE=debug ;;
+            esac
+          fi
+          echo "type=$TYPE" >> "$GITHUB_OUTPUT"
+          echo "Resolved build type: $TYPE"
+
+      # Release signing needs an ephemeral key. Never reuse a CI release APK
+      # over an older install: the key is regenerated on every run.
+      - name: Generate throwaway release keystore
+        if: ${{ steps.resolve.outputs.type == 'release' }}
+        run: |
+          PASS=$(openssl rand -hex 16)
+          echo "::add-mask::$PASS"
+          echo "CI_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          keytool -genkey -v -keystore ci-release.keystore -storepass "$PASS" \
+            -alias upload -keypass "$PASS" -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=ApexStudio CI,O=TEAM PK AI,C=PK"
+
+      - name: Build debug APK (lean arm64 phone build)
+        if: ${{ steps.resolve.outputs.type != 'release' }}
+        run: ./gradlew :app:assembleDebug -PapexPhoneBuild=true --stacktrace --no-daemon
+
+      - name: Build release APK
+        if: ${{ steps.resolve.outputs.type == 'release' }}
+        run: |
+          export KEYSTORE_PATH="${{ github.workspace }}/ci-release.keystore"
+          export STORE_PASSWORD="$CI_KEYSTORE_PASSWORD"
+          export KEY_PASSWORD="$CI_KEYSTORE_PASSWORD"
+          ./gradlew :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Verify and package the APK
+        run: |
+          set -e
+          if [ "${{ steps.resolve.outputs.type }}" = "release" ]; then
+            SRC=app/build/outputs/apk/release/app-release.apk
+            NAME=ApexStudio-release.apk
+          else
+            SRC=app/build/outputs/apk/debug/app-debug.apk
+            NAME=ApexStudio-debug.apk
+          fi
+          test -f "$SRC" || { echo "::error::APK not produced: $SRC"; exit 1; }
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -P 16 4 "$SRC"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$SRC"
+          mkdir -p dist
+          cp "$SRC" "dist/$NAME"
+          sha256sum "dist/$NAME" > dist/SHA256SUMS.txt
+          {
+            echo "### APK ready — \`$(git rev-parse --short HEAD)\`"
+            echo ""
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| File | $NAME |"
+            echo "| Type | ${{ steps.resolve.outputs.type }} |"
+            echo "| Size | $(du -h "dist/$NAME" | cut -f1) |"
+            echo "| SHA-256 | $(cut -d' ' -f1 dist/SHA256SUMS.txt) |"
+            echo ""
+            echo "Download from **Artifacts → apexstudio-apk** on this run."
+            echo "Install the **debug** APK on the phone (stable committed debug key)."
+            echo "arm64 phone build: optional AI weights download on demand; Camera Kit needs Play feature delivery."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apexstudio-apk
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload JUnit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-results
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Makes the README's "GitHub Releases — Latest APK" link real.
+      - name: Publish GitHub Release with APK
+        if: ${{ inputs.publish_release || startsWith(github.ref, 'refs/tags/v') }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || format('v1.0.2-fix-{0}', github.run_number) }}
+          name: ApexStudio ${{ inputs.release_tag || format('v1.0.2-fix-{0}', github.run_number) }}
+          files: dist/*.apk
+          generate_release_notes: true

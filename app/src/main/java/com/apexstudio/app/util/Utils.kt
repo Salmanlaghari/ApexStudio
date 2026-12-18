@@ -108,7 +108,10 @@ object TimeFormat {
                     return (h * 3600_000L) + (m * 60_000L) + (s * 1000L) + (f * 1000L / 60L)
                 }
             }
-        } catch (ignored: Exception) {}
+        } catch (e: Exception) {
+            // Guarded: plain JVM unit tests have no android.util.Log mock.
+            runCatching { android.util.Log.w("ApexUtils", "Timecode parse failed", e) }
+        }
         return null
     }
 }

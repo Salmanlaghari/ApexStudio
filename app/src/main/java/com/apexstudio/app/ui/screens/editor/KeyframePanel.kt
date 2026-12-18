@@ -297,7 +297,7 @@ fun KeyframePanel(
                                                     track, playheadMs, 0L,
                                                     effectiveDuration, kf.id
                                                 ),
-                                                snapThresholdMs = 120L
+                                                thresholdMs = 120L
                                             )
                                             val latest = latestSorted
                                                 .firstOrNull { it.id == kf.id } ?: kf

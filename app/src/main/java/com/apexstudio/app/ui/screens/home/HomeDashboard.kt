@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.FaceRetouchingNatural
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.PlayArrow
@@ -178,7 +181,7 @@ private fun homeToolColors(toolId: String): Pair<Color, Color> = when (toolId) {
  * the single obvious way to start.
  */
 @Composable
-internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, onFreeStock: () -> Unit = {}) {
+internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -228,7 +231,7 @@ internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, on
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "Create something\nworth watching",
+                "Turn your ideas\ninto reality.",
                 color = HomePalette.onAccent,
                 fontSize = if (compactPhone) 24.sp else 30.sp,
                 lineHeight = if (compactPhone) 28.sp else 34.sp,
@@ -236,7 +239,7 @@ internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, on
             )
             Spacer(Modifier.height(5.dp))
             Text(
-                "Pro editing, made simple.",
+                "Pro editing in your pocket.",
                 color = Color(0xFFE3E8FF),
                 fontSize = 13.sp
             )
@@ -252,22 +255,7 @@ internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, on
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(7.dp))
-                Text("New video", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xFF0E3A45))
-                    .border(1.dp, Color(0xFF5FD3F3), RoundedCornerShape(50))
-                    .clickable(role = Role.Button, onClick = onFreeStock)
-                    .testTag("home-free-stock-store")
-                    .padding(horizontal = 18.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Collections, contentDescription = null, tint = Color(0xFF5FD3F3), modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("Free Stock / Store", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("New project", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -280,7 +268,7 @@ internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, on
 @Composable
 internal fun HomeQuickCards(
     projectCount: Int,
-    onSmartTools: () -> Unit,
+    onAiLab: () -> Unit,
     onProjects: () -> Unit,
     compactPhone: Boolean
 ) {
@@ -290,14 +278,14 @@ internal fun HomeQuickCards(
     ) {
         HomeQuickCard(
             modifier = Modifier.weight(1f),
-            icon = Icons.Default.AutoFixHigh,
+            icon = Icons.Default.Science,
             iconTint = Color(0xFFB79CFF),
             chipBg = Color(0xFF2A2145),
-            title = "Smart Tools",
-            subtitle = "Background removal, HD enhance, captions and more",
-            testTag = "home-smart-tools",
+            title = "AI Lab",
+            subtitle = "Advanced tools to take your edits further.",
+            testTag = "home-ai-lab",
             compactPhone = compactPhone,
-            onClick = onSmartTools
+            onClick = onAiLab
         )
         HomeQuickCard(
             modifier = Modifier.weight(1f),
@@ -305,8 +293,7 @@ internal fun HomeQuickCards(
             iconTint = Color(0xFF5FD3F3),
             chipBg = Color(0xFF17303C),
             title = "Projects",
-            subtitle = if (projectCount == 1) "1 project on this device"
-                else "$projectCount projects on this device",
+            subtitle = "Open, organize and keep editing.",
             testTag = "home-projects-card",
             compactPhone = compactPhone,
             onClick = onProjects
@@ -337,93 +324,117 @@ private fun HomeQuickCard(
             .padding(16.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(chipBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(21.dp))
-            }
-            Spacer(Modifier.weight(1f))
-            Icon(
-                Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = HomePalette.inkTertiary,
-                modifier = Modifier.size(20.dp)
-            )
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(chipBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(21.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = HomePalette.ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    subtitle,
+                    color = HomePalette.inkSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 15.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = HomePalette.inkTertiary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+}
+
+/** One-line honest subtitle per Home tool, shown on AI tool cards and in AI Lab. */
+internal fun homeToolSubtitle(toolId: String): String = when (toolId) {
+    "free-stock" -> "Free clips and photos for your edit"
+    "templates" -> "Ready-made Shorts templates"
+    "mega-pack" -> "Effects, stickers and presets in one pack"
+    "clean-hd" -> "Clean, clear colour looks in one tap"
+    "auto-captions" -> "Captions from the voice, on your phone"
+    "music" -> "Add music to your project"
+    "bg-removal" -> "Remove the background from a clip"
+    "hd-enhance" -> "Make a small video look sharper in HD"
+    "voiceover" -> "Record or type a voice for your video"
+    "beauty" -> "Soft, natural skin smoothing"
+    "text-styles" -> "Styled text presets for titles"
+    "import" -> "Open a project file from another editor"
+    "packs" -> "Downloadable filters, effects and models"
+    else -> "Open in your project"
+}
+
+/**
+ * "AI tools" horizontal card row (Prince, 18 Dec 2026): every card is a
+ * real shipped tool and tap dispatches the same [onTool] as AI Lab.
+ * A scrollable Row (not LazyRow) keeps all 13 cards composed.
+ */
+@Composable
+internal fun HomeAiToolsRow(onTool: (HomeTool) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .testTag("home-ai-tools-row"),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        HOME_TOOLS.forEach { tool ->
+            HomeAiToolCard(tool = tool, onClick = { onTool(tool) })
+        }
+    }
+}
+
+@Composable
+private fun HomeAiToolCard(tool: HomeTool, onClick: () -> Unit) {
+    val (chipBg, iconTint) = homeToolColors(tool.id)
+    Column(
+        modifier = Modifier
+            .width(148.dp)
+            .height(132.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(HomePalette.surface)
+            .border(1.dp, HomePalette.border, RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag(tool.testTag)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Box(
+            modifier = Modifier
+                .size(42.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(chipBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(homeToolIcon(tool.id), contentDescription = null, tint = iconTint, modifier = Modifier.size(23.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                subtitle,
+                tool.label,
+                color = HomePalette.ink,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                homeToolSubtitle(tool.id),
                 color = HomePalette.inkSecondary,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-/** Four-column quick-tools grid; every tile resolves to a real destination. */
-@Composable
-internal fun HomeToolsGrid(onTool: (HomeTool) -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(HomePalette.surface)
-            .border(1.dp, HomePalette.border, RoundedCornerShape(20.dp))
-            .testTag("home-tools-grid")
-            .padding(horizontal = 8.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        HOME_TOOLS.chunked(4).forEach { rowTools ->
-            Row(modifier = Modifier.fillMaxWidth()) {
-                rowTools.forEach { tool ->
-                    HomeToolTile(tool = tool, onClick = { onTool(tool) }, modifier = Modifier.weight(1f))
-                }
-                repeat(4 - rowTools.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HomeToolTile(tool: HomeTool, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val (chipBg, iconTint) = homeToolColors(tool.id)
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .testTag(tool.testTag)
-            .padding(vertical = 2.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(chipBg),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(homeToolIcon(tool.id), contentDescription = null, tint = iconTint, modifier = Modifier.size(26.dp))
-        }
-        Text(
-            tool.label,
-            color = HomePalette.ink,
-            fontSize = 11.sp,
-            lineHeight = 13.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp)
-        )
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.ui.components.BottomNavBar
@@ -67,11 +68,11 @@ class HomeDashboardWiringTest {
         val clicked = mutableListOf<String>()
         compose.setContent {
             Box(Modifier.requiredSize(375.dp, 700.dp)) {
-                HomeToolsGrid(onTool = { clicked += it.id })
+                HomeAiToolsRow(onTool = { clicked += it.id })
             }
         }
         for (tool in HOME_TOOLS) {
-            compose.onNodeWithTag(tool.testTag).performClick()
+            compose.onNodeWithTag(tool.testTag).performScrollTo().performClick()
         }
         compose.runOnIdle {
             assertEquals(HOME_TOOLS.map { it.id }, clicked)
@@ -89,7 +90,7 @@ class HomeDashboardWiringTest {
                     HomeHeroBanner(onCreateVideo = { videos++ }, compactPhone = true)
                     HomeQuickCards(
                         projectCount = 2,
-                        onSmartTools = { smartTools++ },
+                        onAiLab = { smartTools++ },
                         onProjects = { projects++ },
                         compactPhone = true
                     )
@@ -97,7 +98,7 @@ class HomeDashboardWiringTest {
             }
         }
         compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("home-smart-tools").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("home-ai-lab").assertIsDisplayed().performClick()
         compose.onNodeWithTag("home-projects-card").assertIsDisplayed().performClick()
         compose.runOnIdle {
             assertEquals(1, videos)
@@ -113,6 +114,9 @@ class HomeDashboardWiringTest {
             resolution = "1080p", fps = 30, videoAspectRatio = 9f / 16f
         )
         assertEquals("9:16 · 1080p · 30fps", homeProjectMetaLine(project))
+        assertEquals("00:00:16", homeDurationBadge(16_000L))
+        assertEquals("01:02:03", homeDurationBadge(3_723_000L))
+        assertEquals("00:00:00", homeDurationBadge(-5L))
         assertEquals("16:9", homeAspectLabel(null))
         assertEquals("1:1", homeAspectLabel(1f))
     }
@@ -143,7 +147,7 @@ class HomeDashboardWiringTest {
         }
         compose.onNodeWithText("Library").assertExists()
         compose.onNodeWithTag("home-recent-project-lib-1").assertExists()
-        compose.onNodeWithTag("home-tools-grid").assertDoesNotExist()
+        compose.onNodeWithTag("home-ai-tools-row").assertDoesNotExist()
         compose.onNodeWithTag("home-hero-new-video").assertDoesNotExist()
     }
 

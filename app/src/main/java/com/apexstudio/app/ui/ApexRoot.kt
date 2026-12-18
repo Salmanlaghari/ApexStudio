@@ -16,7 +16,6 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoLibrary
@@ -81,6 +80,14 @@ fun ApexRoot() {
                 when (overlay) {
                     is Overlay.Settings -> SettingsScreen(
                         onBack = { overlay = null },
+                        onOpenCommunity = {
+                            // Community bottom nav se hata (18 Dec layout:
+                            // Home/Projects/+/Presets/Profile) — Profile
+                            // (Settings) se real Community screen khulta hai.
+                            overlay = null
+                            communityAutoSignIn = false
+                            currentTab = "community"
+                        },
                         onOpenDiagnostics = { overlay = Overlay.Diagnostics },
                         onOpenPacks = {
                             packsReturnToSettings = true
@@ -255,14 +262,13 @@ fun ApexRoot() {
                 BottomNavItem("library", "Projects", Icons.Default.Folder),
                 BottomNavItem("create", "Create", Icons.Default.Add, centreAction = true),
                 BottomNavItem("presets", "Presets", Icons.Default.Storefront),
-                BottomNavItem("community", "Community", Icons.Default.Groups),
-                BottomNavItem("me", "Me", Icons.Default.Person)
+                BottomNavItem("me", "Profile", Icons.Default.Person)
             )
             else -> defaultNavItems(currentTab)
         }
         if (overlay == null && (showExportSettings || currentTab !in setOf("export", "edit", "color", "audio"))) {
             BottomNavBar(
-                current = if (showExportSettings) "export" else currentTab,
+                current = if (showExportSettings) "export" else if (currentTab == "community") "me" else currentTab,
                 items = navItems,
                 referenceStyle = currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" || showExportSettings,
                 lightStyle = false,

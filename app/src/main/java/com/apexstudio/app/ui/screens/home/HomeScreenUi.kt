@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -66,7 +67,6 @@ import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.ui.screens.settings.LocalCreatorProfile
 import com.apexstudio.app.ui.screens.settings.SettingsPreferences
 import com.apexstudio.app.ui.theme.ApexThemeTokens
-import com.apexstudio.app.util.TimeFormat
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
@@ -122,7 +122,7 @@ internal fun ApexHomeContent(
     }
     val showProjectList = libraryMode || showAllProjects || searchText.isNotBlank()
     var showCreateChooser by remember { mutableStateOf(false) }
-    var showSmartTools by remember { mutableStateOf(false) }
+    var showAiLab by remember { mutableStateOf(false) }
     // Centre "+" in the bottom nav asks Home to open the create chooser.
     LaunchedEffect(createRequest) {
         if (createRequest > 0) {
@@ -197,16 +197,13 @@ internal fun ApexHomeContent(
             item {
                 HomeHeroBanner(
                     onCreateVideo = onCreateVideo,
-                    compactPhone = compactPhone,
-                    onFreeStock = {
-                        onTool(HOME_TOOLS.first { it.id == "free-stock" })
-                    }
+                    compactPhone = compactPhone
                 )
             }
             item {
                 HomeQuickCards(
                     projectCount = projects.size,
-                    onSmartTools = { showSmartTools = true },
+                    onAiLab = { showAiLab = true },
                     onProjects = onOpenProjects,
                     compactPhone = compactPhone
                 )
@@ -222,8 +219,8 @@ internal fun ApexHomeContent(
                             else -> "Your projects"
                         },
                         color = HomePalette.ink,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     if (searchText.isNotBlank()) {
                         Text("${filteredProjects.size} matching projects", color = HomePalette.inkSecondary, fontSize = 12.sp)
@@ -232,16 +229,16 @@ internal fun ApexHomeContent(
                 TextButton(onClick = onImportProject, modifier = Modifier.testTag("home-import-project")) {
                     Text("Import", color = HomePalette.violet, fontWeight = FontWeight.SemiBold)
                 }
-                if (!libraryMode && filteredProjects.size > 3 && searchText.isBlank()) {
-                    TextButton(onClick = onShowAll, modifier = Modifier.testTag("home-see-all")) {
-                        Text(if (showAllProjects) "Show less" else "See all ›", color = HomePalette.violet, fontWeight = FontWeight.SemiBold)
+                if (!libraryMode && searchText.isBlank()) {
+                    TextButton(onClick = onOpenProjects, modifier = Modifier.testTag("home-see-all")) {
+                        Text("See all ›", color = HomePalette.inkSecondary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
         }
         if (filteredProjects.isEmpty()) {
             item {
-                HomeEmptyProjects(searching = searchText.isNotBlank())
+                HomeEmptyProjects(searching = searchText.isNotBlank(), onCreateVideo = onCreateVideo)
             }
         } else if (showProjectList) {
             items(filteredProjects, key = { it.id }) { project ->
@@ -277,18 +274,19 @@ internal fun ApexHomeContent(
         if (!libraryMode && searchText.isBlank()) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        "Smart tools",
-                        color = HomePalette.ink,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "One tap opens the real tool in your project. No fake AI — these run on your phone.",
-                        color = HomePalette.inkSecondary,
-                        fontSize = 12.sp
-                    )
-                    HomeToolsGrid(onTool = onTool)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "AI tools",
+                            color = HomePalette.ink,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { showAiLab = true }, modifier = Modifier.testTag("home-ai-tools-see-all")) {
+                            Text("See all ›", color = HomePalette.inkSecondary, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    HomeAiToolsRow(onTool = onTool)
                 }
             }
         }
@@ -303,10 +301,10 @@ internal fun ApexHomeContent(
             onImportProject = { showCreateChooser = false; onImportProject() }
         )
     }
-    if (showSmartTools) {
-        HomeSmartToolsDialog(
-            onDismiss = { showSmartTools = false },
-            onTool = { tool -> showSmartTools = false; onTool(tool) }
+    if (showAiLab) {
+        HomeAiLabDialog(
+            onDismiss = { showAiLab = false },
+            onTool = { tool -> showAiLab = false; onTool(tool) }
         )
     }
 
@@ -457,8 +455,8 @@ private fun ProjectThumbnail(project: Project, modifier: Modifier = Modifier) {
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomEnd).clip(RoundedCornerShape(topStart = 7.dp)).background(HomePalette.ink.copy(alpha = .82f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
-            Text(TimeFormat.msToShort(project.durationMs), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+        Box(Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .78f)).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Text(homeDurationBadge(project.durationMs), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -498,7 +496,7 @@ private fun HomeRecentProjectCard(
 ) {
     Column(
         modifier = Modifier
-            .width(172.dp)
+            .width(198.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(HomePalette.surface)
             .border(1.dp, HomePalette.border, RoundedCornerShape(16.dp))
@@ -510,7 +508,7 @@ private fun HomeRecentProjectCard(
         Box {
             ProjectThumbnail(
                 project = project,
-                modifier = Modifier.fillMaxWidth().height(98.dp).clip(RoundedCornerShape(11.dp))
+                modifier = Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(11.dp))
             )
             if (canManage) {
                 ProjectManageMenu(
@@ -602,7 +600,7 @@ private fun homeEditedLabel(lastEditedMs: Long): String {
 }
 
 @Composable
-private fun HomeEmptyProjects(searching: Boolean) {
+private fun HomeEmptyProjects(searching: Boolean, onCreateVideo: () -> Unit = {}) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(HomePalette.surface)
             .border(1.dp, HomePalette.border, RoundedCornerShape(18.dp)).padding(18.dp),
@@ -611,6 +609,20 @@ private fun HomeEmptyProjects(searching: Boolean) {
         Icon(if (searching) Icons.Default.Search else Icons.Default.Folder, contentDescription = null, tint = HomePalette.violet)
         Text(if (searching) "No projects found" else "Your next story starts here", color = HomePalette.ink, fontWeight = FontWeight.Bold)
         Text(if (searching) "Try another project or clip name." else "Choose a video or photo to start editing.", color = HomePalette.inkSecondary, fontSize = 12.sp)
+        if (!searching) {
+            Spacer(Modifier.height(6.dp))
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .background(HomePalette.violet)
+                    .clickable(role = Role.Button, onClick = onCreateVideo)
+                    .testTag("home-empty-new-project")
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("+  New project", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
     }
 }
 
@@ -627,7 +639,13 @@ internal fun homeAspectLabel(videoAspectRatio: Float?): String {
         ?: "16:9"
 }
 
-/** Nova-style meta line from real project data: "9:16 · 1080p · 30fps". */
+/** Duration badge from real project data, HH:MM:SS (e.g. "00:00:16"). */
+internal fun homeDurationBadge(durationMs: Long): String {
+    val totalSec = (durationMs.coerceAtLeast(0L) / 1000L)
+    return "%02d:%02d:%02d".format(totalSec / 3600, (totalSec % 3600) / 60, totalSec % 60)
+}
+
+/** Meta line from real project data: "9:16 · 1080p · 30fps". */
 internal fun homeProjectMetaLine(project: Project): String =
     "${homeAspectLabel(project.videoAspectRatio)} · ${project.resolution.lowercase()} · ${project.fps}fps"
 
@@ -674,31 +692,32 @@ private fun HomeChooserRow(title: String, subtitle: String, tag: String, onClick
     }
 }
 
-/** Smart Tools card destination: the deterministic tools, honestly named. */
+/** AI Lab destination: every real Home tool, honestly described. */
 @Composable
-private fun HomeSmartToolsDialog(onDismiss: () -> Unit, onTool: (HomeTool) -> Unit) {
-    val smartToolIds = listOf("bg-removal", "hd-enhance", "auto-captions", "voiceover", "clean-hd", "beauty")
+private fun HomeAiLabDialog(onDismiss: () -> Unit, onTool: (HomeTool) -> Unit) {
     AlertDialog(
-        modifier = Modifier.testTag("home-smart-tools-dialog"),
+        modifier = Modifier.testTag("home-ai-lab-dialog"),
         onDismissRequest = onDismiss,
         containerColor = HomePalette.surface,
-        title = { Text("Smart Tools", color = HomePalette.ink, fontWeight = FontWeight.Bold) },
+        title = { Text("AI Lab", color = HomePalette.ink, fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
                 Text(
-                    "Real tools that run on your phone — tap one, pick a video, and it starts a new project.",
+                    "Advanced tools that run on your phone — tap one and it opens the real tool in a new project.",
                     color = HomePalette.inkSecondary,
                     fontSize = 12.sp
                 )
-                smartToolIds.mapNotNull { id -> HOME_TOOLS.firstOrNull { it.id == id } }
-                    .forEach { tool ->
-                        HomeChooserRow(
-                            title = tool.label,
-                            subtitle = smartToolSubtitle(tool.id),
-                            tag = "home-smart-tool-${tool.id}",
-                            onClick = { onTool(tool) }
-                        )
-                    }
+                HOME_TOOLS.forEach { tool ->
+                    HomeChooserRow(
+                        title = tool.label,
+                        subtitle = homeToolSubtitle(tool.id),
+                        tag = "home-ai-lab-tool-${tool.id}",
+                        onClick = { onTool(tool) }
+                    )
+                }
             }
         },
         confirmButton = {},
@@ -706,16 +725,6 @@ private fun HomeSmartToolsDialog(onDismiss: () -> Unit, onTool: (HomeTool) -> Un
             TextButton(onClick = onDismiss) { Text("Close", color = HomePalette.inkSecondary) }
         }
     )
-}
-
-private fun smartToolSubtitle(toolId: String): String = when (toolId) {
-    "bg-removal" -> "Remove the background from a clip"
-    "hd-enhance" -> "Make a small video look sharper in HD"
-    "auto-captions" -> "Captions from the voice, on your phone"
-    "voiceover" -> "Record or type a voice for your video"
-    "clean-hd" -> "Clean, clear colour looks in one tap"
-    "beauty" -> "Soft, natural skin smoothing"
-    else -> "Open in your project"
 }
 
 @Composable

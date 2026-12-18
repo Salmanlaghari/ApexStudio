@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -97,12 +98,12 @@ class DashboardEditorEntriesTest {
         val clicked = mutableListOf<String>()
         compose.setContent {
             Box(Modifier.width(375.dp)) {
-                HomeToolsGrid(onTool = { clicked += it.id })
+                HomeAiToolsRow(onTool = { clicked += it.id })
             }
         }
         compose.onNodeWithTag("home-tool-templates").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("home-tool-auto-captions").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("home-tool-import").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("home-tool-auto-captions").performScrollTo().performClick()
+        compose.onNodeWithTag("home-tool-import").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(listOf("templates", "auto-captions", "import"), clicked)
         }

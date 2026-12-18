@@ -56,6 +56,10 @@ fun BottomNavBar(
                     )
                 )
             ))
+            // Prince, 17 Dec 2026: nav buttons system navigation buttons
+            // se UPAR — background inset area tak jata hai, asal buttons
+            // aur labels navigation bar ke upar poori dikhte hain.
+            .navigationBarsPadding()
             .padding(horizontal = if (referenceStyle) 0.dp else 10.dp, vertical = if (referenceStyle) 2.dp else 8.dp)
     ) {
         Row(
@@ -66,7 +70,7 @@ fun BottomNavBar(
                     .clip(RoundedCornerShape(22.dp))
                     .background(colors.surface.copy(alpha = 0.94f))
                     .border(1.dp, colors.outline, RoundedCornerShape(22.dp)))
-                .padding(vertical = if (referenceStyle) 3.dp else 8.dp, horizontal = 4.dp),
+                .padding(top = if (referenceStyle) 10.dp else 8.dp, bottom = if (referenceStyle) 3.dp else 8.dp, start = 4.dp, end = 4.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -147,14 +151,15 @@ private fun BottomNavCentreAction(item: BottomNavItem, onSelect: () -> Unit) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(54.dp)
+            .offset(y = (-14).dp)
+            .size(60.dp)
             .shadow(8.dp, RoundedCornerShape(50))
             .clip(RoundedCornerShape(50))
             .background(Brush.linearGradient(listOf(Color(0xFF7C4DFF), Color(0xFF5B2EE5))))
             .clickable(onClick = onSelect)
             .testTag("bottom-nav-centre-${item.id}")
     ) {
-        Icon(item.icon, contentDescription = item.label, tint = Color.White, modifier = Modifier.size(28.dp))
+        Icon(item.icon, contentDescription = item.label, tint = Color.White, modifier = Modifier.size(30.dp))
     }
 }
 

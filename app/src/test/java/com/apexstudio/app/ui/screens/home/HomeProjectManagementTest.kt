@@ -56,10 +56,10 @@ class HomeProjectManagementTest {
 
         compose.onNodeWithTag("home-hero-banner").assertIsDisplayed()
         compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
-        compose.onNodeWithTag("home-smart-tools").assertIsDisplayed()
+        compose.onNodeWithTag("home-ai-lab").assertIsDisplayed()
         compose.onNodeWithTag("home-projects-card").assertIsDisplayed()
-        // Smart-tools grid sits below Your projects; existence proves wiring.
-        compose.onNodeWithTag("home-tools-grid").assertExists()
+        // AI tools row sits below Your projects; existence proves wiring.
+        compose.onNodeWithTag("home-ai-tools-row").assertExists()
         // Recent row sits below the fold on a phone; existence proves wiring.
         compose.onNodeWithTag("home-recent-project-phone-project").assertExists()
     }

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Palette
@@ -86,7 +87,8 @@ private enum class ContactTopic(val title: String, val subject: String, val prom
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenDiagnostics: () -> Unit,
-    onOpenPacks: () -> Unit = {}
+    onOpenPacks: () -> Unit = {},
+    onOpenCommunity: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -206,6 +208,16 @@ fun SettingsScreen(
             cornerRadius = 22.dp
         ) {
             Column {
+                SettingsSectionTitle("Community")
+                Spacer(Modifier.height(8.dp))
+                SettingsRow(
+                    icon = Icons.Default.Groups,
+                    title = "Community",
+                    subtitle = "Presets, packs and creators",
+                    tint = MaterialTheme.colorScheme.primary,
+                    onClick = onOpenCommunity
+                )
+                Spacer(Modifier.height(14.dp))
                 SettingsSectionTitle("Diagnostics & storage")
                 Spacer(Modifier.height(8.dp))
                 SettingsRow(

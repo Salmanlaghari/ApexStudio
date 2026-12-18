@@ -213,14 +213,21 @@ android {
       // for the life of a fork. With forkEvery=1000 the second fork began
       // failing Compose setContent with AppNotIdleException (60s each,
       // varying test set per run, even Box-only content) 215-447 tests
-      // into the fork, so the Debug job hit its 60-minute timeout. Give
-      // the test JVM a real heap (LUT gallery OOM history) and recycle
-      // the fork every 25 tests so retained state stays bounded well
-      // below the observed contamination onset. No test is skipped or
-      // weakened; this only isolates JVM state between test batches.
+      // into the fork, so the Debug job hit its 60-minute timeout.
+      // Chosen forkEvery=100: safely below the observed contamination
+      // onset (215-447 tests into a fork) with margin; ~3170 tests /
+      // 100 is about 32 forks. Measured evidence: even at the aggressive
+      // forkEvery=25, 2690 tests finished in ~3.3 min before one test
+      // hung, so fork overhead is negligible. The clock-freeze
+      // experiment (compose.mainClock.autoAdvance=false in 8 classes)
+      // caused performScrollTo/assertExists failures and one indefinite
+      // hang (AudioOverlayStickerCompactPanelsTest), so no global clock
+      // freeze is used. Give the test JVM a real heap (LUT gallery OOM
+      // history). No test is skipped or weakened; this only isolates
+      // JVM state between test batches.
       all { test ->
         test.maxHeapSize = "2g"
-        test.forkEvery = 25L
+        test.forkEvery = 100L
       }
       if (System.getenv("CI") == "true") {
         all { test ->
@@ -475,4 +482,3 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
 }
-

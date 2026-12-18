@@ -224,7 +224,8 @@ android {
       // callbacks / looper state from an earlier test can never poison
       // a later one; maxParallelForks keeps the wall time bounded.
       // Measured 18 Dec 2026: Debug job green in ~33 minutes with
-      // this configuration (previously 60-minute timeout/cancelled).
+      // this configuration (previously 60-minute timeout/cancelled);
+      // a Maven Central 429 flake can still fail dependency resolve.
       // No test is skipped or weakened; this only isolates JVM state.
       all { test ->
         test.maxHeapSize = "2g"

@@ -56,6 +56,14 @@ fun BottomNavBar(
                     )
                 )
             ))
+            // Prince, 17 Dec 2026: neeche wale buttons mobile ke system
+            // navigation buttons se UPAR rakho. enableEdgeToEdge() ki wajah
+            // se bar system bar ke peeche chala jata tha aur labels kat
+            // rahe thay. Background pehle lagta hai taake bar ka rang
+            // system-bar wali jagah tak jaye, phir navigationBarsPadding
+            // asal buttons ko system bar (3-button aur gesture dono) se
+            // upar utha deta hai. (CI retrigger: Maven plugin-resolve flake.)
+            .navigationBarsPadding()
             .padding(horizontal = if (referenceStyle) 0.dp else 10.dp, vertical = if (referenceStyle) 2.dp else 8.dp)
     ) {
         Row(

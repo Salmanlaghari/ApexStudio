@@ -113,7 +113,9 @@ object TextAnimationEngine {
                 (overlay.endMs - overlay.startMs).coerceAtLeast(0L)
             overlay.animationWindowStartMs != null && overlay.animationWindowEndMs != null ->
                 (overlay.animationWindowEndMs - overlay.animationWindowStartMs).coerceAtLeast(0L)
-            else -> overlay.animationDurationMs.coerceAtLeast(1L)
+            // Open-ended layer with no real window: no karaoke schedule
+            // is invented (activeWord stays -1 until words are persisted).
+            else -> 0L
         }
         val words = overlay.captionWords.ifEmpty {
             splitIntoWords(overlay.text, overlay.startMs, windowMs)

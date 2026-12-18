@@ -31,7 +31,7 @@ sealed interface OverlayCommand {
         override fun apply(overlays: List<TextOverlay>): List<TextOverlay> {
             val source = overlays.firstOrNull { it.id == overlayId } ?: return overlays
             if (overlays.any { it.id == newId }) return overlays
-            return overlays + OverlayCompositor.duplicateText(source, newId)
+            return overlays + OverlayCompositor.duplicateText(source, newId).withCaptionWords()
         }
     }
 

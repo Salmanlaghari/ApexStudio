@@ -37,7 +37,7 @@ class AiToolsPanelTest {
         var captionsOpens = 0
         var backgroundOpens = 0
         var upscaleOpens = 0
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory,
                 message = "Availability checked",
@@ -84,7 +84,7 @@ class AiToolsPanelTest {
 
     @Test
     fun actionsStayDisabledUntilAProjectMainTrackVideoIsSelected() {
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory,
                 message = "",
@@ -117,7 +117,7 @@ class AiToolsPanelTest {
 
     @Test
     fun missingRouteIsNotRenderedAsAnAction() {
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory,
                 message = "",
@@ -139,7 +139,7 @@ class AiToolsPanelTest {
 
     @Test
     fun availabilityDetailsFocusOnProjectRoutesWithoutListingFutureFeatures() {
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory,
                 message = "Availability checked",
@@ -164,7 +164,7 @@ class AiToolsPanelTest {
     @Test
     fun downloadIconOpensExplicitModelChooserWithoutEnablingAI() {
         var requests = 0
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory,
                 message = "",
@@ -188,7 +188,7 @@ class AiToolsPanelTest {
         var submitted: AiContentReportReason? = null
         val reportState = mutableStateOf(AiContentReportUiState())
         val target = AiContentReportTarget("project", "clip", "VIDEO")
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory, message = "", onClose = {}, reportTarget = target,
                 reportState = reportState.value, onSubmitReport = { _, reason ->
@@ -223,7 +223,7 @@ class AiToolsPanelTest {
         var drafts = 0
         var localFlags = 0
         val target = AiContentReportTarget("project", "clip", "VIDEO")
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory, message = "", onClose = {}, reportTarget = target,
                 reportState = AiContentReportUiState(), onSubmitReport = { _, _ -> localFlags++ },
@@ -248,7 +248,7 @@ class AiToolsPanelTest {
         var drafts = 0
         var localFlags = 0
         val target = AiContentReportTarget("project", "clip", "VIDEO")
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory, message = "", onClose = {}, reportTarget = target,
                 reportState = AiContentReportUiState(),
@@ -272,7 +272,7 @@ class AiToolsPanelTest {
         val newSelection = AiContentReportTarget("project", "clip-b", "VIDEO")
         val activeTarget = mutableStateOf(originalTarget)
         var emailTarget: AiContentReportTarget? = null
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory, message = "", onClose = {}, reportTarget = activeTarget.value,
                 reportState = AiContentReportUiState(), onSubmitReport = { _, _ -> },
@@ -292,7 +292,7 @@ class AiToolsPanelTest {
     fun reportStateFailureIsShownWithoutClaimingTheTargetChanged() {
         val reportState = mutableStateOf(AiContentReportUiState())
         val target = AiContentReportTarget("project", "clip", "VIDEO")
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory, message = "", onClose = {}, reportTarget = target,
                 reportState = reportState.value,
@@ -314,7 +314,7 @@ class AiToolsPanelTest {
     @Test
     fun submissionCallbackExceptionShowsFailureWithoutClaimingStaleOrSaved() {
         val target = AiContentReportTarget("project", "clip", "VIDEO")
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory, message = "", onClose = {}, reportTarget = target,
                 reportState = AiContentReportUiState(),
@@ -336,7 +336,7 @@ class AiToolsPanelTest {
     fun emailComposerExceptionDoesNotClaimDraftOpenedOrStartLocalSave() {
         var localSaves = 0
         val target = AiContentReportTarget("project", "clip", "VIDEO")
-        compose.setContent { MaterialTheme {
+        compose.setContentSettled { MaterialTheme {
             AiToolsPanel(
                 tools = inventory, message = "", onClose = {}, reportTarget = target,
                 reportState = AiContentReportUiState(), onSubmitReport = { _, _ -> localSaves++ },
@@ -363,7 +363,7 @@ class AiToolsPanelTest {
             compose.waitForIdle()
         }
         assertIsDisplayed()
-        performSemanticsAction(SemanticsActions.OnClick) { action -> action() }
+        performSemanticsAction(SemanticsActions.OnClick) { action -> action() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.waitForIdle()
     }
 

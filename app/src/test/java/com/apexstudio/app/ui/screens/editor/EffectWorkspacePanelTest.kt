@@ -35,10 +35,10 @@ class EffectWorkspacePanelTest {
     private fun editor() = EditorViewModel().also { vm ->
         vm._state.value = vm.state.value.copy(project = Project("project", "Project", 2_000L, clips = listOf(clip)), selectedClipId = clip.id)
     }
-    private fun showPresets() = compose.onNodeWithTag("workspace-presets-card").performScrollTo()
+    private fun showPresets() = compose.onNodeWithTag("workspace-presets-card").scrollToAndSettle(compose)
     private fun choosePreset(label: String) {
         showPresets()
-        compose.onNodeWithText(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText(label).scrollToAndSettle(compose).performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
     }
 
     @Test fun `compact portrait effect cards stack at 320dp`() = assertCompactPortraitCardsStack(320)
@@ -48,15 +48,15 @@ class EffectWorkspacePanelTest {
     private fun assertCompactPortraitCardsStack(widthDp: Int) {
         val width = widthDp.dp
         val vm = editor()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.requiredSize(width, 700.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, {}, {}, {}, {})
             }
         }
         compose.waitForIdle()
-        val source = compose.onNodeWithTag("workspace-source-card").performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val presets = compose.onNodeWithTag("workspace-presets-card").performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val tuning = compose.onNodeWithTag("workspace-tuning-card").performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val source = compose.onNodeWithTag("workspace-source-card").scrollToAndSettle(compose).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val presets = compose.onNodeWithTag("workspace-presets-card").scrollToAndSettle(compose).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val tuning = compose.onNodeWithTag("workspace-tuning-card").scrollToAndSettle(compose).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertEquals("Compact cards share one portrait column at ${widthDp}dp", source.left, presets.left, 1f)
         assertEquals("Tuning/actions stays in that portrait column at ${widthDp}dp", source.left, tuning.left, 1f)
         assertTrue("Source card uses nearly the available phone width at ${widthDp}dp: $source",
@@ -69,7 +69,7 @@ class EffectWorkspacePanelTest {
 
     @Test fun `wide effect cards remain in one horizontal row`() {
         val wideVm = editor()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.requiredSize(920.dp, 700.dp)) {
                 EffectWorkspacePanel("project", clip, wideVm, false, {}, {}, {}, {})
             }
@@ -95,7 +95,7 @@ class EffectWorkspacePanelTest {
         val vm = editor()
         val previews = mutableListOf<MediaClip>()
         var closed = 0
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, previews::add, {}, {}, { closed++ })
             }
@@ -118,7 +118,7 @@ class EffectWorkspacePanelTest {
             assertFalse(vm.state.value.canUndo)
             assertEquals("mono", previews.last().workspaceEffects.single().id)
         }
-        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle {
             assertEquals(1, closed)
             assertEquals("mono", vm.state.value.project!!.clips.single().workspaceEffects.single().id)
@@ -129,21 +129,21 @@ class EffectWorkspacePanelTest {
     @Test fun `intensity slider is reflected in preview and saved effect`() {
         val vm = editor()
         val previews = mutableListOf<MediaClip>()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, previews::add, {}, {}, {})
             }
         }
         choosePreset("Warm")
-        compose.onNodeWithTag("workspace-tuning-card").performScrollTo()
-        compose.onNodeWithTag("workspace-effect-intensity").performScrollTo()
+        compose.onNodeWithTag("workspace-tuning-card").scrollToAndSettle(compose)
+        compose.onNodeWithTag("workspace-effect-intensity").scrollToAndSettle(compose)
         val previewCountBeforeIntensityChange = compose.runOnIdle { previews.size }
         compose.onNodeWithTag("workspace-effect-intensity").performSemanticsAction(SemanticsActions.SetProgress) { it(0.35f) }
         compose.runOnIdle {
             assertTrue("Intensity changes must immediately emit a live-preview draft", previews.size > previewCountBeforeIntensityChange)
             assertEquals(0.35f, previews[previewCountBeforeIntensityChange].workspaceEffects.single().intensity, 0.02f)
         }
-        compose.onNodeWithTag("workspace-apply").performClick()
+        compose.onNodeWithTag("workspace-apply").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle {
             assertEquals(0.35f, vm.state.value.project!!.clips.single().workspaceEffects.single().intensity, 0.02f)
         }
@@ -153,19 +153,19 @@ class EffectWorkspacePanelTest {
         val vm = editor()
         val previews = mutableListOf<MediaClip>()
         var closed = 0
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, previews::add, {}, {}, { closed++ })
             }
         }
         showPresets()
-        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.onNodeWithText("2 tiles").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("2 tiles").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertEquals("split2", previews.last().workspaceEffects.single().id) }
-        compose.onNodeWithTag("workspace-source-range").performScrollTo()
-        compose.onNodeWithContentDescription("Undo effect preview").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithTag("workspace-source-range").scrollToAndSettle(compose)
+        compose.onNodeWithContentDescription("Undo effect preview").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertEquals(clip, previews.last()) }
-        compose.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle {
             assertEquals(1, closed)
             assertEquals(clip, vm.state.value.project!!.clips.single())
@@ -176,7 +176,7 @@ class EffectWorkspacePanelTest {
     @Test fun `holding play at two playback positions records a source range`() {
         val vm = editor()
         val previews = mutableListOf<MediaClip>()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, previews::add, {}, {}, {})
             }
@@ -200,7 +200,7 @@ class EffectWorkspacePanelTest {
 
     @Test fun `preview error is a warning and Apply saves the selected effect for export`() {
         val vm = editor()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, {}, {}, {}, {})
             }
@@ -208,7 +208,7 @@ class EffectWorkspacePanelTest {
         choosePreset("Monochrome")
         compose.runOnIdle { vm._state.value = vm.state.value.copy(previewOnlyError = "Transition preview unavailable") }
         compose.onNodeWithText("Transition preview unavailable", substring = true).assertExists()
-        compose.onNodeWithText("Apply").assertIsEnabled().performClick()
+        compose.onNodeWithText("Apply").assertIsEnabled().performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle {
             val savedProject = vm.state.value.project!!
             val saved = savedProject.clips.single()
@@ -224,7 +224,7 @@ class EffectWorkspacePanelTest {
 
     @Test fun `effect Apply disables when the captured target is no longer selected`() {
         val vm = editor()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, {}, {}, {}, {})
             }
@@ -241,7 +241,7 @@ class EffectWorkspacePanelTest {
 
     @Test fun `source playback error remains blocking after selecting an effect`() {
         val vm = editor()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, {}, {}, {}, {})
             }
@@ -256,14 +256,14 @@ class EffectWorkspacePanelTest {
     @Test fun `holding a preset records playback until release without saving early`() {
         val vm = editor()
         val previews = mutableListOf<MediaClip>()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, previews::add, {}, {}, {})
             }
         }
         compose.runOnIdle { vm.setPlayerPosition(400L, forceStateSync = true) }
         showPresets()
-        compose.onNodeWithText("Monochrome").performScrollTo().performTouchInput { longClick(durationMillis = 700L) }
+        compose.onNodeWithText("Monochrome").scrollToAndSettle(compose).performTouchInput { longClick(durationMillis = 700L) }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle {
             val effect = previews.last().workspaceEffects.single()
             assertTrue(effect.startMs <= 400L)
@@ -272,13 +272,13 @@ class EffectWorkspacePanelTest {
             assertFalse(vm.state.value.isPlaying)
             assertTrue(vm.undoStack.isEmpty())
         }
-        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertEquals(1, vm.undoStack.size) }
     }
 
     @Test fun `Edit Pack entry opens the range render actions category`() {
         val vm = editor()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, {}, {}, {}, {}, openTimeActions = true)
             }
@@ -294,7 +294,7 @@ class EffectWorkspacePanelTest {
         vm._state.value = vm.state.value.copy(
             project = vm.state.value.project!!.copy(clips = listOf(clip, next))
         )
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, {}, {}, {}, {})
             }
@@ -305,8 +305,8 @@ class EffectWorkspacePanelTest {
         assertTrue(WorkspaceEffectPresets.all.size >= 100)
         showPresets()
         compose.onNodeWithTag("workspace-category-TRANSITIONS")
-            .performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.onNodeWithTag("workspace-open-transitions").performClick()
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithTag("workspace-open-transitions").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle {
             assertTrue(vm.state.value.transitionPickerOpen)
             assertEquals(clip.id, vm.state.value.transitionPickerFromClipId)
@@ -316,19 +316,19 @@ class EffectWorkspacePanelTest {
 
     @Test fun `visual VFX and split cards expose generated image preview tags`() {
         val vm = editor()
-        compose.setContent {
+        compose.setContentSettled {
             Box(Modifier.width(400.dp)) {
                 EffectWorkspacePanel("project", clip, vm, false, {}, {}, {}, {})
             }
         }
         showPresets()
-        compose.onNodeWithText("Monochrome").performScrollTo()
+        compose.onNodeWithText("Monochrome").scrollToAndSettle(compose)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-mono", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("workspace-effect-sample-mono", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("VFX 5").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("VFX 5").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-vfx_chromatic_split", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("workspace-effect-sample-vfx_chromatic_split", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-split2", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("workspace-effect-sample-split2", useUnmergedTree = true).assertExists()
     }

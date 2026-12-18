@@ -218,13 +218,13 @@ android {
       // onset (215-447 tests into a fork) with margin; ~3170 tests /
       // 100 is about 32 forks. Measured evidence: even at the aggressive
       // forkEvery=25, 2690 tests finished in ~3.3 min before one test
-      // hung, so fork overhead is negligible. The clock-freeze
-      // experiment (compose.mainClock.autoAdvance=false in 8 classes)
-      // caused performScrollTo/assertExists failures and one indefinite
-      // hang (AudioOverlayStickerCompactPanelsTest), so no global clock
-      // freeze is used. Give the test JVM a real heap (LUT gallery OOM
-      // history). No test is skipped or weakened; this only isolates
-      // JVM state between test batches.
+      // hung, so fork overhead is negligible. The 30 AppNotIdle tests
+      // in 8 editor panel classes are fixed at the source with a
+      // deterministic manual test clock (see ManualClockSettle.kt):
+      // leaked frame callbacks from earlier tests in the fork keep the
+      // auto-advancing clock busy forever at setContent. Give the test
+      // JVM a real heap (LUT gallery OOM history). No test is skipped
+      // or weakened; this only isolates JVM state between batches.
       all { test ->
         test.maxHeapSize = "2g"
         test.forkEvery = 100L

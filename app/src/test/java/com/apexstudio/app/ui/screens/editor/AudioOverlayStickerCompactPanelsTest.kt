@@ -11,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToKey
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.AudioTrack
@@ -38,7 +37,7 @@ class AudioOverlayStickerCompactPanelsTest {
         var closed = false
         var soloedTrackId: String? = null
         var densityScale = 1f
-        compose.setContent {
+        compose.setContentSettled {
             densityScale = LocalDensity.current.density
             Box(Modifier.width(375.dp).height(830.dp)) {
                 AudioMixerPanel(
@@ -63,12 +62,12 @@ class AudioOverlayStickerCompactPanelsTest {
         compose.onNodeWithTag("audio-mixer-panel-root").assertHeightAtMost280Dp(densityScale)
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithTag("audio-mixer-panel-cards").assertIsDisplayed()
-        compose.onNodeWithText("Local Audio").performClick()
+        compose.onNodeWithText("Local Audio").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertTrue(imported) }
-        compose.onNodeWithTag("audio-mixer-panel-cards").performScrollToKey("music-1")
-        compose.onNodeWithTag("audio-track-solo").performScrollTo().performClick()
+        compose.onNodeWithTag("audio-mixer-panel-cards").performScrollToKey("music-1").also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithTag("audio-track-solo").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertEquals("music-1", soloedTrackId) }
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertTrue(closed) }
     }
 
@@ -77,7 +76,7 @@ class AudioOverlayStickerCompactPanelsTest {
         var closed = false
         var blend: OverlayBlend? = null
         var densityScale = 1f
-        compose.setContent {
+        compose.setContentSettled {
             densityScale = LocalDensity.current.density
             Box(Modifier.width(375.dp).height(830.dp)) {
                 OverlayPropertiesPanel(
@@ -106,9 +105,9 @@ class AudioOverlayStickerCompactPanelsTest {
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithTag("overlay-properties-panel-content").assertIsDisplayed()
         compose.onNodeWithText("Position X").assertIsDisplayed()
-        compose.onNodeWithText("Screen").performScrollTo().performClick()
+        compose.onNodeWithText("Screen").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertEquals(OverlayBlend.SCREEN, blend) }
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertTrue(closed) }
     }
 
@@ -116,7 +115,7 @@ class AudioOverlayStickerCompactPanelsTest {
     fun stickerPickerShowsGridRowsAndHidesPropertiesUntilAStickerIsSelected() {
         var closed = false
         var densityScale = 1f
-        compose.setContent {
+        compose.setContentSettled {
             densityScale = LocalDensity.current.density
             Box(Modifier.width(375.dp).height(830.dp)) {
                 StickerPanel(onAddSticker = { _, _, _ -> }, onClose = { closed = true })
@@ -130,7 +129,7 @@ class AudioOverlayStickerCompactPanelsTest {
         compose.onNodeWithTag("sticker-panel-root").assertHeightAtMostDp(560f, densityScale)
         compose.onNodeWithText("Sticker Library").assertIsDisplayed()
         compose.onNodeWithTag("sticker-properties-strip").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Close").performClick()
+        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
         compose.runOnIdle { assertTrue(closed) }
     }
 }

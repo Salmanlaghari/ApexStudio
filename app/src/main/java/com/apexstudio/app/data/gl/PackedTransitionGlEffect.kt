@@ -283,6 +283,7 @@ private class PackedTransitionProgram(
         val projectTimeMs = presentationTimeUs / 1_000L
         val transition = timeline.transitionAt(projectTimeMs)
         var drawn = false
+        var retain = true
         try {
             if (transition == null) {
                 drawBuiltin(inputTexId, progress = 0f, type = 0)
@@ -290,6 +291,15 @@ private class PackedTransitionProgram(
                 return
             }
             val type = transition.transition.type
+            // Never retain an intentional solid midpoint (fade_black /
+            // flash): a later both-missing junction repeating it would
+            // reintroduce black. The previous real frame stays retained.
+            val frameProgress = PackedFrameGuard.progressAt(
+                projectTimeMs, transition.startMs, transition.durationMs.coerceAtLeast(1L)
+            )
+            if (TransitionWindowMath.isIntentionalSolidFrame(type, frameProgress)) {
+                retain = false
+            }
             if (type.startsWith(GlTransitionAdapterEffect.ID_PREFIX)) {
                 drawGlPro(inputTexId, presentationTimeUs, transition, type.removePrefix(GlTransitionAdapterEffect.ID_PREFIX))
             } else {
@@ -309,8 +319,9 @@ private class PackedTransitionProgram(
                 e
             )
         } finally {
-            // Only retain real output; on error the previous frame stays valid.
-            if (drawn) retainOutputFrame()
+            // Only retain real output; on error (or an intentional solid
+            // midpoint) the previous frame stays valid.
+            if (drawn && retain) retainOutputFrame()
         }
     }
 

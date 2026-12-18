@@ -1990,7 +1990,10 @@ private fun EditorScreenContent(
                     com.apexstudio.app.data.export.TransitionStallRecovery.RESEEK -> {
                         Log.w("EditorScreen", "Transition preview stalled at $positionMs ms; re-seeking same player ($stallCount)")
                         player.seekTo(positionMs)
-                        lastAdvanceAtMs = nowMs
+                        // Re-seek recovery confirm sirf ~1s mein: poora
+                        // 2.5s threshold dobara wait karne se failover
+                        // ~7.5s tak late ho jata tha.
+                        lastAdvanceAtMs = nowMs - 1_500L
                     }
                     com.apexstudio.app.data.export.TransitionStallRecovery.FAILOVER -> {
                         Log.e("EditorScreen", "Transition preview stalled at $positionMs ms; using source player")

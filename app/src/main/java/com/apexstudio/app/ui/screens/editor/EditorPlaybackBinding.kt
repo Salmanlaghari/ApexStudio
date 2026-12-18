@@ -29,7 +29,8 @@ internal fun previewSourcePosition(
  * frame at the cut point.
  *
  * "A new item must not inherit the preceding item's instantaneous speed-curve
- * rate" is preserved: playbackParameters is set before prepare().
+ * rate" is preserved: playbackParameters is set after setMediaItem/prepare
+ * (a media-item swap can reset player parameters), still with no seek.
  */
 internal fun bindEditorPreviewItem(
     player: Player,
@@ -41,9 +42,9 @@ internal fun bindEditorPreviewItem(
     transitionPlan: ProjectTransitionTimeline.Plan? = null,
 ) {
     val startPositionMs = previewSourcePosition(clip, clips, projectPositionMs, transitionPlan)
-    player.playbackParameters = PlaybackParameters(SpeedCurveMath.sanitizeConstantSpeed(clip.speedMultiplier))
     player.setMediaItem(item, startPositionMs)
     player.prepare()
+    player.playbackParameters = PlaybackParameters(SpeedCurveMath.sanitizeConstantSpeed(clip.speedMultiplier))
     player.playWhenReady = playing
 }
 

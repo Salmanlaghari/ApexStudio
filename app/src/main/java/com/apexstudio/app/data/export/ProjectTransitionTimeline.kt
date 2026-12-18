@@ -1,5 +1,6 @@
 package com.apexstudio.app.data.export
 
+import com.apexstudio.app.data.gl.TransitionWindowMath
 import com.apexstudio.app.domain.model.ClipTransition
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
@@ -139,9 +140,16 @@ internal object ProjectTransitionTimeline {
             if (from.clip.type != ClipType.VIDEO || to.clip.type != ClipType.VIDEO) continue
             val requested = requestedByPair[from.clip.id to to.clip.id]?.durationMs ?: 0L
             if (requested <= 0L) continue
-            val halfFrom = from.durationMs / 2L
-            val halfTo = to.durationMs / 2L
-            durations[index] = minOf(requested, halfFrom, halfTo)
+            // One resolver for preview + export (Transition Fix pack,
+            // 18 Dec 2026): clamp to both clips' real handles and to
+            // MAX_DURATION_MS; under MIN_DURATION_MS of real overlap the
+            // result is 0 = hard cut, never a black junction window.
+            // Entries below stay contiguous, so no gap window can open.
+            durations[index] = TransitionWindowMath.resolveDurationMs(
+                requestedMs = requested,
+                fromDurationMs = from.durationMs,
+                toDurationMs = to.durationMs
+            )
         }
 
         val entries = ArrayList<Entry>(base.entries.size)

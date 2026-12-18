@@ -409,6 +409,9 @@ fun TransitionPickerSheet(
                                 transitionId = trans.id,
                                 stillPreview = stillPreview,
                                 framesFailed = previewFramesFailed,
+                                boundaryKey = "${fromClip?.id}:${fromClip?.trimStartMs}:" +
+                                    "${fromClip?.trimEndMs}->${toClip?.id}:" +
+                                    "${toClip?.trimStartMs}:${toClip?.trimEndMs}",
                                 modifier = Modifier.fillMaxSize()
                                     .clip(RoundedCornerShape(8.dp))
                             )
@@ -673,7 +676,12 @@ private fun PickerTransitionPreview(
             progress = ((elapsed % cycleMs).toFloat() / animMs.toFloat()).coerceAtMost(1f)
         }
     }
-    var currentFrame by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
+    // Reset on transition/preview change: a stale frame from the
+    // previous transition (or previous clip pair) must never stay on
+    // screen when the new render is rejected as black.
+    var currentFrame by remember(selectedType, effectivePreview) {
+        mutableStateOf<android.graphics.Bitmap?>(null)
+    }
     LaunchedEffect(effectivePreview, builtinIndex, glId, progress) {
         val preview = effectivePreview ?: return@LaunchedEffect
         val rendered = withContext(Dispatchers.Default) {
@@ -683,8 +691,15 @@ private fun PickerTransitionPreview(
                 else -> null
             }
         } ?: return@LaunchedEffect
-        val intentionalBlack = builtinIndex == 5 && progress in 0.35f..0.65f
-        if (!rendered.isRecycled && (intentionalBlack || !isAllBlackPreviewFrame(rendered))) {
+        // Solid black/white is design only at fade/flash midpoints
+        // (Transition Fix pack): builtin fade_black AND glpro_fadecolor
+        // pass the black-frame guard there; every other transition's
+        // all-black frame is a broken render and stays rejected.
+        val intentionalSolid =
+            com.apexstudio.app.data.gl.TransitionWindowMath.isIntentionalSolidFrame(
+                selectedType, progress
+            )
+        if (!rendered.isRecycled && (intentionalSolid || !isAllBlackPreviewFrame(rendered))) {
             currentFrame = rendered
         }
     }
@@ -772,6 +787,9 @@ private fun TransitionCardThumbnail(
     transitionId: String,
     stillPreview: com.apexstudio.app.data.export.TransitionStillPreview?,
     framesFailed: Boolean,
+    // Stable clip-pair identity (ids + trims) for the thumbnail cache:
+    // instance identity hashes can collide across clip pairs.
+    boundaryKey: String,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -779,7 +797,10 @@ private fun TransitionCardThumbnail(
         com.apexstudio.app.data.export.TransitionStillPreview.demo()
     }
     val preview = stillPreview ?: if (framesFailed) demoPreview else null
-    val cacheKey = "${if (stillPreview != null) "real" else "demo"}:$transitionId"
+    // Cache per clip pair: thumbnails rendered on one boundary must
+    // never be reused for a different pair.
+    val cacheKey = "${if (stillPreview != null) "real" else "demo"}:" +
+        "$boundaryKey:$transitionId"
     var thumbnail by remember(cacheKey) {
         mutableStateOf(transitionThumbnailCache.get(cacheKey))
     }
@@ -788,16 +809,31 @@ private fun TransitionCardThumbnail(
         val rendered = withContext(Dispatchers.Default) {
             val builtinIndex =
                 com.apexstudio.app.data.gl.PackedTransitionGlEffect.builtinTypeIndex(transitionId)
+            // Solid-midpoint designs (fade-to-black / flash-to-white)
+            // are pure black/white at 0.5 by design, so their card
+            // thumbnail renders at 0.25 — clip A still visible, halfway
+            // into the dip — instead of a black box or placeholder.
+            // Every other transition thumbnails at its midpoint.
+            val thumbProgress = if (
+                com.apexstudio.app.data.gl.TransitionWindowMath.solidKind(transitionId) !=
+                com.apexstudio.app.data.gl.TransitionWindowMath.SolidKind.NONE
+            ) 0.25f else 0.5f
             val full = when {
-                builtinIndex != null -> preview.frameAt(builtinIndex, 0.5f)
+                builtinIndex != null -> preview.frameAt(builtinIndex, thumbProgress)
                 transitionId.startsWith("glpro_") -> preview.glFrameAt(
                     context.applicationContext,
                     transitionId.removePrefix("glpro_"),
-                    0.5f
+                    thumbProgress
                 )
                 else -> null
             } ?: return@withContext null
-            if (full.isRecycled || isAllBlackPreviewFrame(full)) return@withContext null
+            val intentionalSolid =
+                com.apexstudio.app.data.gl.TransitionWindowMath.isIntentionalSolidFrame(
+                    transitionId, thumbProgress
+                )
+            if (full.isRecycled ||
+                (!intentionalSolid && isAllBlackPreviewFrame(full))
+            ) return@withContext null
             android.graphics.Bitmap.createScaledBitmap(full, 240, 135, true)
         }
         if (rendered != null) {

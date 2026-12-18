@@ -310,7 +310,8 @@ object BackgroundReplaceEngine {
                 { r ->
                     try {
                         r.acquireNextImage()?.let { imageQueue.offer(it) }
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        android.util.Log.w(TAG, "Decoder image acquisition failed", e)
                     }
                 },
                 Handler(frames.looper)

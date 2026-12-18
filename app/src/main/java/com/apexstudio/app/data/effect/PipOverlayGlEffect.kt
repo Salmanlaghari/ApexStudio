@@ -685,7 +685,9 @@ class PipOverlayGlEffect(
                     glProgram.setFloatsUniform("uPipEnabled", floatArrayOf(0f))
                     glProgram.bindAttributesAndUniforms()
                     GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    android.util.Log.w(TAG, "PiP clear-pass draw failed", e)
+                }
             }
         }
 

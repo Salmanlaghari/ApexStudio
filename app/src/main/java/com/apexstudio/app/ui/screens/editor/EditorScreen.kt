@@ -2098,7 +2098,8 @@ private fun EditorScreenContent(
                                 player.playbackParameters =
                                     androidx.media3.common.PlaybackParameters(curveSpeed)
                                 lastCurveSpeedApplied = curveSpeed
-                            } catch (_: Exception) {
+                            } catch (e: Exception) {
+                                Log.w("EditorScreen", "Playback parameter update failed", e)
                             }
                         }
                         val clips = state.project?.clips ?: emptyList()
@@ -2115,7 +2116,8 @@ private fun EditorScreenContent(
                                             timedClip?.speedMultiplier ?: state.playbackSpeed
                                         )
                                     )
-                            } catch (_: Exception) {
+                            } catch (e: Exception) {
+                                Log.w("EditorScreen", "Playback parameter update failed", e)
                             }
                             lastCurveSpeedApplied = null
                         }

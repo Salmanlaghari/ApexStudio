@@ -23,7 +23,8 @@ object CrashMarker {
         try {
             val ts = SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault()).format(Date())
             File(context.filesDir, FILENAME).writeText("[$ts] $step")
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            android.util.Log.w("CrashMarker", "Could not write crash marker", e)
         }
     }
 

@@ -102,7 +102,9 @@ fun UpcomingFramesPreviewOverlay(
                     if (frame != null) {
                         map[targetTime] = frame
                     }
-                } catch (_: Exception) {}
+                } catch (e: Exception) {
+                    android.util.Log.w("UpcomingFrames", "Frame extraction failed at $targetTime ms", e)
+                }
             }
             if (map.isEmpty()) {
                 val fallbacks = ThumbnailExtractor.generateFilmstripFrames(4, 120, 80, currentTimeMs)

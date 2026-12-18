@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "auditDate": "2026-12-19",
+  "head": "1ede839",
+  "headNote": "earlier summaries said 74692d8; that was the 15 Dec GitHub page snapshot",
+  "counts": {
+    "files": 4923,
+    "kotlin": 1244,
+    "mainKotlin": 678,
+    "glsl": 293,
+    "cube": 270,
+    "webp": 2492,
+    "docs": 26,
+    "scripts": 31
+  },
+  "verification": {
+    "pythonRegressionTests": "48/48 OK",
+    "pinnedAiModels": "13/13 SHA-256 OK",
+    "workflowFixGuards": "11/11 OK",
+    "yaml": "valid, 1 job, 19 steps",
+    "packagePathMismatch": 0,
+    "duplicateTopLevelTypes": 0,
+    "silentNonCleanupCatchesBefore": 10,
+    "silentNonCleanupCatchesAfter": 0,
+    "gradleCompile": "not run: Gradle 8.11.1 zip HTTP 403, no Android SDK, JDK 11, 437MB disk, no NDK",
+    "deviceValidation": "not run"
+  },
+  "findings": [
+    {"id": "B01", "severity": "high", "status": "fixed-earlier", "area": "transitions", "summary": "Packed compositor clear (0,0,0,0) + gap-padding frames produced opaque black at the junction; picker and legacy path had the same hole", "evidence": ["PackedTransitionGlEffect.kt:338-344", "PackedTransitionShaderSource.kt:79-90", "GlTransitionPro.kt:186-200"], "fix": "PackedFrameGuard, uLastFrame unit 7, glCopyTexSubImage2D, frameAtSafe, atomic setMediaItem, RESEEK x2 -> FAILOVER, 10 JVM tests, transition_fix_contract.json"},
+    {"id": "B02", "severity": "medium", "status": "fixed-now", "area": "code-health", "summary": "10 silent-failure catches swallowed real errors (GL configure/draw, decoder image acquire, frame extraction, playback parameters, timecode parse, crash marker)", "evidence": ["CrashMarker.kt:26", "BackgroundReplaceEngine.kt:313", "MatteClipBaker.kt:218", "MaskGlEffect.kt:329", "PinSwayGlEffect.kt:178", "PipOverlayGlEffect.kt:688", "EditorScreen.kt:2097", "EditorScreen.kt:2114", "UpcomingFramesPreviewOverlay.kt:105", "Utils.kt:111"], "fix": "Log.w diagnostics with message + throwable, behavior unchanged"},
+    {"id": "B03", "severity": "medium", "status": "fixed-now", "area": "docs", "summary": "6 stale/contradictory README claims: COMING SOON banners vs shipped install, zero-cloud vs INTERNET/Firebase/on-demand packs, unverified 40MB APK, wrong toolchain, dead Latest APK link, build command without phone flag", "evidence": ["README.md:7-19", "README.md:28", "README.md:109-110", "README.md:132", "README.md:179", "README.md:226", "README.md:233"], "fix": "honest status line, precise on-device wording, exact versions, lean-build wording, Actions/Releases download, SDK/JDK requirement"},
+    {"id": "B04", "severity": "medium", "status": "fixed-now", "area": "integration", "summary": "delivered workflow and premium Compose code zips were never applied into the clone", "evidence": ["github/workflows/apk-build.yml", "ui/screens/editor/premium/*.kt"], "fix": "copied .github/workflows/apk-build.yml, docs/APK_WORKFLOW.md, 4 premium .kt, docs/PREMIUM_UI_CODE.md, docs/premium_mockup.html"},
+    {"id": "B05", "severity": "low", "status": "corrected", "area": "docs", "summary": "earlier summary quoted wrong clone HEAD", "evidence": ["git log -1"], "fix": "report documents 1ede839"},
+    {"id": "B06", "severity": "low", "status": "flagged", "area": "docs", "summary": "README 134 Animated 3D Stickers vs current manifests: 263 bundled stickers, 6 packs, 22 animated Lottie, 644 AR effects; docs/AUDIT_2026-10-23.md also says 134 Lottie (possibly on-demand combined count)", "evidence": ["README.md:85,122,165", "stickers/manifest.json", "stickers/animated/manifest.json", "ar_effects/ai_ar_effects_manifest.json"], "fix": "not changed: owner must confirm the intended count; changing by guess would be a fake fix"},
+    {"id": "B07", "severity": "low", "status": "flagged", "area": "docs", "summary": "unverifiable marketing claims (3x faster, better than CapCut, free forever)", "evidence": ["README.md:115-129"], "fix": "not changed (audit note only)"},
+    {"id": "B08", "severity": "info", "status": "verified-not-broken", "area": "code-health", "summary": "132 !! in main source, 152 empty catches (142 cleanup-only), 0 GlobalScope, 2 Thread.sleep on IO with interrupt handling, 4 runBlocking (one unused loadAllNow), 1 TODO comment, 0 NotImplementedError/TODO()", "evidence": ["static scan over 1244 .kt"], "fix": "none needed"},
+    {"id": "B09", "severity": "info", "status": "verified-not-broken", "area": "architecture", "summary": "INTERNET permission, app/google-services.json, firestore.rules and on-demand packs mean zero-cloud wording needed precision; editing/export itself stays on-device", "evidence": ["app/src/main/AndroidManifest.xml", "app/google-services.json", "firestore.rules"], "fix": "README wording only"},
+    {"id": "B10", "severity": "open", "status": "documented-limit", "area": "experience", "summary": "import-to-preview latency unproven, Cover/Fit runtime unverified, enlarged preview not measured, no generic Next action, no social/auth screen, legacy More tools not fully horizontal", "evidence": ["docs/remaining-requests-audit.md:19-31", "docs/editor-approved-layout-device-check.md"], "fix": "device + product decisions; not code bugs"},
+    {"id": "B11", "severity": "info", "status": "documented-limit", "area": "build", "summary": "TODO.md unchecked item about local Gradle blocked by Java 21 without javac; this sandbox blocked differently (JDK 11, Gradle 403, no SDK)", "evidence": ["TODO.md", "plan.md"], "fix": "CI remains authoritative"}
+  ],
+  "features": {
+    "themes": ["NEON", "LIGHT", "VIOLET", "EMBER"],
+    "filters": {"offlineWorkspaceLooks": 62, "cubeAssets": 270, "lutDesignPack": 30},
+    "effects": {"packEffects": 25, "glslAssets": 293, "vfx": 5},
+    "transitions": {"bundled": 123, "separatePack": 131, "solidMidpointTypes": [5, 6]},
+    "stickers": {"bundledManifest": 263, "packs": 6, "animatedLocal": 22, "animatedRemotePacks": 4, "arEffects": 644},
+    "permissions": ["INTERNET", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "CAMERA"]
+  },
+  "remainingFuture": [
+    "GIF / image-sequence / audio-only / frame-range export",
+    "Urdu/Sindhi localisation",
+    "theme derived from LUT palette",
+    "tracking-data JSON export / node-graph branching",
+    "240 fps / 10-bit HDR export",
+    "social/auth screens and generic Next action",
+    "full horizontal migration of legacy More tools",
+    "device verification of every source-only claim"
+  ]
+}

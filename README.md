@@ -4,19 +4,9 @@
   <img src="https://img.shields.io/badge/ApexStudio-Professional%20Video%20Editor-7F52FF?style=for-the-badge&logo=android&logoColor=white" alt="ApexStudio"/>
 </p>
 
-# 🚀 COMING SOON 🚀
-
-## ⏳ APEXSTUDIO IS COMING SOON ⏳
-
-### 🔥 SOMETHING BIG IS COMING 🔥
-
-<p align="center">
-  <strong><font size="6">🚀 COMING SOON 🚀</font></strong>
-</p>
-
-> ## ⚡ **APEXSTUDIO IS COMING SOON** ⚡
-> ### 🎬 **Professional Video Editor — Launching Soon!** 🎬
-> #### 📱 **Stay Tuned — Best Video Editor is Coming!** 📱
+> **Status:** source-available and buildable now. See [Installation](#-installation)
+> and the [APK build workflow](docs/APK_WORKFLOW.md). Play-store style launch
+> messaging is intentionally not mixed into build/download instructions.
 
 ---
 
@@ -25,7 +15,7 @@
 
 <p align="center">
   <strong>High-end & Powerful On-Device Video Editor for Android</strong><br>
-  <em>Professional editing. Zero cloud. Zero watermark. 100% on your phone.</em>
+  <em>Professional editing and export on your phone. Zero watermark.</em>
 </p>
 
 <p align="center">
@@ -106,8 +96,8 @@
 
 ## 💎 Why ApexStudio?
 
-### 🚀 100% On-Device — No Cloud, No Waiting
-Everything happens on your phone. No uploads, no waiting, no internet needed. Your data stays with you — privacy guaranteed.
+### 🚀 On-Device Editing — No Uploads, No Waiting
+Editing, effects, colour and export run on the phone; your project media is not uploaded for processing. Optional network features are explicit: on-demand asset packs, Jamendo Discover, stock/AR sticker search, community/AI-reporting routes and Play feature delivery for Camera Kit. Offline editing works without an account or a network connection.
 
 ### 🎬 Professional Quality — Beyond CapCut
 20+ professional LUTs for Hollywood-style grading. Frame-accurate trimming. Multi-layer timeline. This is not a toy — it's a professional tool.
@@ -129,7 +119,7 @@ Original designs, Lottie-powered, 60fps smooth. Hearts, stars, fire, confetti, a
 - ✅ No hidden costs
 
 ### 📱 Mobile-First Design
-Built for phone, by phone users. Touch-optimized — drag, pinch, swipe to edit. Lightweight 40MB APK, installs in seconds.
+Built for phone, by phone users. Touch-optimized — drag, pinch, swipe to edit. CI produces a lean arm64 debug APK (`-PapexPhoneBuild=true`); optional AI weights and asset packs are downloaded on demand rather than baked into every build, so installed size varies.
 
 ---
 
@@ -176,7 +166,7 @@ Built for phone, by phone users. Touch-optimized — drag, pinch, swipe to edit.
 | **Colour** | GPUImage 3D-LUT | CapCut-style filters, real-time |
 | **Engine** | Hybrid | Media3 + FFmpeg + GStreamer |
 | **Storage** | DataStore | kotlinx-serialization JSON codec |
-| **Build** | Gradle 8.x | AGP 8.7 · Kotlin 2.1 · JDK 17 |
+| **Build** | Gradle 8.11.1 | AGP 8.7.3 · Kotlin 2.1.0 · JDK 21 on CI (Java 17 source/target) |
 | **Min SDK** | API 26 | Android 8.0+ · Target SDK 36 |
 
 ---
@@ -222,15 +212,18 @@ app/src/main/java/com/apexstudio/app/
 git clone https://github.com/Salmanlaghari/ApexStudio.git
 cd ApexStudio
 
-# Build debug APK
+# Build debug APK (add -PapexPhoneBuild=true for a lean arm64 phone build)
 ./gradlew :app:assembleDebug
 
 # Install on device
 ./gradlew :app:installDebug
 ```
 
+Requires Android SDK 36 + NDK and a JDK with Java 17+ compilation support (CI uses JDK 21).
+
 ### Download
-- **GitHub Releases** — [Latest APK](https://github.com/Salmanlaghari/ApexStudio/releases)
+- **GitHub Actions (recommended)** — run [ApexStudio — APK Build](docs/APK_WORKFLOW.md), then download `apexstudio-apk` from the run's Artifacts.
+- **GitHub Releases** — [Releases](https://github.com/Salmanlaghari/ApexStudio/releases) (APK appears when a release is published by that workflow or a `v*` tag).
 
 ---
 

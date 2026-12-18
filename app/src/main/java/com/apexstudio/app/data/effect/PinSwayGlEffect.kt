@@ -175,7 +175,8 @@ class PinSwayGlEffect(
             try {
                 glProgram.use()
                 glProgram.setFloatUniform("uAspect", aspect)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                android.util.Log.w("PinSwayGlEffect", "PinSway GL configure failed; aspect uniform not applied", e)
             }
             return Size(inputWidth, inputHeight)
         }

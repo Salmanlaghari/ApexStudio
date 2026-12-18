@@ -215,7 +215,8 @@ object MatteClipBaker {
                 { r ->
                     try {
                         r.acquireNextImage()?.let { imageQueue.offer(it) }
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        android.util.Log.w(TAG, "Matte decoder image acquisition failed", e)
                     }
                 },
                 Handler(frames.looper)

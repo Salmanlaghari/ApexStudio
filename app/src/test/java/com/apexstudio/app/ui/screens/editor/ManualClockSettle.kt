@@ -1,6 +1,7 @@
 package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -62,7 +63,7 @@ internal fun SemanticsNodeInteraction.scrollToAndSettle(
             else -> 0f
         }
         if (dx == 0f && dy == 0f) return this
-        scrollBy(dx, dy)
+        scrollBy(Offset(dx, dy))
         rule.mainClock.advanceTimeBy(SETTLE_MS)
     }
     return this

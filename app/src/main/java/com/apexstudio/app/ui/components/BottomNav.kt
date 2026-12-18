@@ -62,7 +62,7 @@ fun BottomNavBar(
             // rahe thay. Background pehle lagta hai taake bar ka rang
             // system-bar wali jagah tak jaye, phir navigationBarsPadding
             // asal buttons ko system bar (3-button aur gesture dono) se
-            // upar utha deta hai.
+            // upar utha deta hai. (CI retrigger: Maven plugin-resolve flake.)
             .navigationBarsPadding()
             .padding(horizontal = if (referenceStyle) 0.dp else 10.dp, vertical = if (referenceStyle) 2.dp else 8.dp)
     ) {

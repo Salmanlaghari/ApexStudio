@@ -37,7 +37,7 @@ class TransitionPlaybackStallTest {
 
 class TransitionStallTrackerTest {
     @Test
-    fun `frozen while playing -> FAILOVER at or after 1500ms first non-NONE`() {
+    fun `frozen while playing gives FAILOVER at or after 1500ms first non-NONE`() {
         val tracker = TransitionStallTracker()
         // First sample at t=0, pos=1000
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
@@ -56,7 +56,7 @@ class TransitionStallTrackerTest {
     }
 
     @Test
-    fun `creep 1ms per 250ms for 10s -> FAILOVER bounded by 2000ms`() {
+    fun `creep 1ms per 250ms for 10s gives FAILOVER bounded by 2000ms`() {
         val tracker = TransitionStallTracker()
         var pos = 1000L
         var now = 0L
@@ -76,7 +76,7 @@ class TransitionStallTrackerTest {
     }
 
     @Test
-    fun `bounded reseek: maxReseeks=1 stall->RESEEK, tiny advance then frozen->FAILOVER`() {
+    fun `bounded reseek maxReseeks 1 stall reseeks then tiny advance frozen fails over`() {
         val tracker = TransitionStallTracker(maxReseeks = 1)
         // First sample
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
@@ -98,7 +98,7 @@ class TransitionStallTrackerTest {
     }
 
     @Test
-    fun `healthy resets episode: maxReseeks=1 stall->RESEEK, healthy advance->RESEEK again not FAILOVER`() {
+    fun `healthy resets episode maxReseeks 1 stall reseeks healthy advance reseeks again not failover`() {
         val tracker = TransitionStallTracker(maxReseeks = 1)
         // First sample
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
@@ -149,7 +149,7 @@ class TransitionStallTrackerTest {
     }
 
     @Test
-    fun `termination loop: maxReseeks=2, frozen 60s -> RESEEK ≤2 then FAILOVER`() {
+    fun `termination loop maxReseeks 2 frozen 60s reseeks at most twice then fails over`() {
         val tracker = TransitionStallTracker(maxReseeks = 2)
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
         var reseekCount = 0

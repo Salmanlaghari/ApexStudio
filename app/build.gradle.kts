@@ -210,24 +210,24 @@ android {
       isIncludeAndroidResources = true
       // The suite (mostly Robolectric/Compose) accumulates Robolectric
       // sandboxes, process-scoped caches and main-looper/animation state
-      // for the life of a fork. With forkEvery=1000 the second fork began
-      // failing Compose setContent with AppNotIdleException (60s each,
-      // varying test set per run, even Box-only content) 215-447 tests
-      // into the fork, so the Debug job hit its 60-minute timeout.
-      // Chosen forkEvery=100: safely below the observed contamination
-      // onset (215-447 tests into a fork) with margin; ~3170 tests /
-      // 100 is about 32 forks. Measured evidence: even at the aggressive
-      // forkEvery=25, 2690 tests finished in ~3.3 min before one test
-      // hung, so fork overhead is negligible. The 30 AppNotIdle tests
-      // in 8 editor panel classes are fixed at the source with a
-      // deterministic manual test clock (see ManualClockSettle.kt):
-      // leaked frame callbacks from earlier tests in the fork keep the
-      // auto-advancing clock busy forever at setContent. Give the test
-      // JVM a real heap (LUT gallery OOM history). No test is skipped
-      // or weakened; this only isolates JVM state between batches.
+      // for the life of a fork. CI evidence on PR #523 (18 Dec 2026):
+      // forkEvery=1000 and forkEvery=100 both produced deterministic
+      // AppNotIdleException failures at Compose setContent (60s each)
+      // in editor panel classes (PhaseZeroToolbarTest 15, AiToolsPanelTest
+      // 8, MaskPanelTest 5, EditorChromeTest 4, ...), even for content
+      // with only finite animations, while neighbouring tests passed;
+      // the Debug job then hit its 60-minute timeout. A manual test
+      // clock fixed some classes but broke modal/lazy interactions in
+      // others, so it is kept only where CI proved it (Adaptive,
+      // ColorGrading, TextDuration; see ManualClockSettle.kt).
+      // forkEvery=1 gives every test a fresh JVM so leaked frame
+      // callbacks / looper state from an earlier test can never poison
+      // a later one; maxParallelForks keeps the wall time bounded.
+      // No test is skipped or weakened; this only isolates JVM state.
       all { test ->
         test.maxHeapSize = "2g"
-        test.forkEvery = 100L
+        test.forkEvery = 1L
+        test.maxParallelForks = 4
       }
       if (System.getenv("CI") == "true") {
         all { test ->

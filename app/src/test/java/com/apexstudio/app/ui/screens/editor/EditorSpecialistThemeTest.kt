@@ -48,7 +48,7 @@ class EditorSpecialistThemeTest {
     fun wallpaperChromaPanelUsesSelectedThemeSurfaces() {
         val selectedTheme = mutableStateOf(ApexThemeOption.NEON)
         val rootView = AtomicReference<View?>()
-        compose.setContentSettled {
+        compose.setContent {
             ApexTheme(option = selectedTheme.value) {
                 val composeView = LocalView.current
                 SideEffect { rootView.set(composeView) }
@@ -83,7 +83,7 @@ class EditorSpecialistThemeTest {
     fun maskPanelUsesSelectedThemeSurfaces() {
         val selectedTheme = mutableStateOf(ApexThemeOption.NEON)
         val rootView = AtomicReference<View?>()
-        compose.setContentSettled {
+        compose.setContent {
             ApexTheme(option = selectedTheme.value) {
                 val composeView = LocalView.current
                 SideEffect { rootView.set(composeView) }
@@ -104,7 +104,7 @@ class EditorSpecialistThemeTest {
     fun transitionPickerUsesSelectedThemeSurfaces() {
         val selectedTheme = mutableStateOf(ApexThemeOption.NEON)
         val rootView = AtomicReference<View?>()
-        compose.setContentSettled {
+        compose.setContent {
             ApexTheme(option = selectedTheme.value) {
                 val composeView = LocalView.current
                 SideEffect { rootView.set(composeView) }
@@ -136,7 +136,7 @@ class EditorSpecialistThemeTest {
             durationMs = 10_000L,
             trimEndMs = 10_000L
         )
-        compose.setContentSettled {
+        compose.setContent {
             ApexTheme(option = selectedTheme.value) {
                 val composeView = LocalView.current
                 SideEffect { rootView.set(composeView) }

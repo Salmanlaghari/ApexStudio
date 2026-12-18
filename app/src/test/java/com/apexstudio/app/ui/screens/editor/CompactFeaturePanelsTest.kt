@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.platform.LocalDensity
@@ -36,15 +37,15 @@ class CompactFeaturePanelsTest {
         val pin = Keyframe.identity(100L, "source").copy(scale = 2f, opacity = .4f)
         var pasted: Pair<Keyframe, Long>? = null
         var reset: Keyframe? = null
-        compose.setContentSettled {
+        compose.setContent {
             KeyframePanel(track = KeyframeTrack(listOf(pin)), playheadMs = 900L,
                 onAdd = {}, onUpdate = { reset = it }, onRemove = {}, onClear = {},
                 onClose = {}, onUpsertParam = { _, _ -> }, onPaste = { kf, time -> pasted = kf to time })
         }
-        compose.onNodeWithText("Copy selected").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
-        compose.onNodeWithText("Paste at playhead").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithText("Copy selected").performScrollTo().performClick()
+        compose.onNodeWithText("Paste at playhead").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(pin to 900L, pasted) }
-        compose.onNodeWithText("Reset selected").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithText("Reset selected").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(Keyframe.identity(100L, "source").copy(saturation = 1f), reset) }
     }
 
@@ -52,7 +53,7 @@ class CompactFeaturePanelsTest {
     fun keyframePanelIsBoundedCloseStaysReachableAndGroupsScrollHorizontally() {
         var addedAt: Long? = null
         var densityScale = 1f
-        compose.setContentSettled {
+        compose.setContent {
             densityScale = LocalDensity.current.density
             Box(Modifier.width(375.dp).height(830.dp)) {
                 KeyframePanel(
@@ -71,13 +72,13 @@ class CompactFeaturePanelsTest {
         compose.onNodeWithTag("keyframe-panel-root").assertHeightAtMost300Dp(densityScale)
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithText("Timeline · 1 pins").assertIsDisplayed()
-        compose.onNodeWithText("Add @", substring = true).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithText("Add @", substring = true).performClick()
         compose.runOnIdle { assertEquals(500L, addedAt) }
-        compose.onNodeWithText("Effects").scrollToAndSettle(compose).assertIsDisplayed()
-        compose.onNodeWithText("Interpolation curve").scrollToAndSettle(compose).assertIsDisplayed()
+        compose.onNodeWithText("Effects").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Interpolation curve").performScrollTo().assertIsDisplayed()
 
         // The always-visible timeline card remains a working way to add a pin.
-        compose.onNodeWithTag("keyframe-panel-cards").performTouchInput { repeat(7) { swipeLeft() } }.also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithTag("keyframe-panel-cards").performTouchInput { repeat(7) { swipeLeft() } }
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
     }
 
@@ -85,7 +86,7 @@ class CompactFeaturePanelsTest {
     fun speedPanelIsBoundedAndMotionBlurControlsAreReachableByHorizontalScroll() {
         var closed = false
         var densityScale = 1f
-        compose.setContentSettled {
+        compose.setContent {
             densityScale = LocalDensity.current.density
             Box(Modifier.width(375.dp).height(830.dp)) {
                 SpeedRampPanel(
@@ -105,9 +106,9 @@ class CompactFeaturePanelsTest {
 
         compose.onNodeWithTag("speed-ramp-panel-root").assertHeightAtMost300Dp(densityScale)
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
-        compose.onNodeWithText("Optical Flow Motion Blur").scrollToAndSettle(compose).assertIsDisplayed()
+        compose.onNodeWithText("Optical Flow Motion Blur").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Blur intensity · 50%").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithContentDescription("Close").performClick()
         compose.runOnIdle { assertTrue(closed) }
     }
 }

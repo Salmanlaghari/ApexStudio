@@ -96,3 +96,31 @@ object PreviewResolutionPolicy {
         return PreviewVideoSize(width = w, height = h, maxFrameRate = fpsCap, tier = tier)
     }
 }
+
+/**
+ * Presentation size for the preview effect graph, or null when no
+ * downscale is needed. Null when any dimension is unknown (<= 0) or the
+ * source already fits the tier: no upscale and no no-op GL graph.
+ * Otherwise the tier dimensions, forced even (GL texture paths) with a
+ * minimum of 2. Prepending a Presentation effect of this size makes
+ * every downstream GL stage (Ultra Smooth HDR adjustments shader, LUT,
+ * beauty) run at the capped tier instead of full source resolution on
+ * mid-range phones (Prince, 19 Dec 2026: Ultra Smooth HDR preview black
+ * + playback hang on Helio G200). Export never uses this.
+ */
+fun previewPresentationSize(
+    tierWidth: Int,
+    tierHeight: Int,
+    sourceWidth: Int,
+    sourceHeight: Int
+): Pair<Int, Int>? {
+    if (tierWidth <= 0 || tierHeight <= 0 || sourceWidth <= 0 || sourceHeight <= 0) {
+        return null
+    }
+    if (sourceWidth <= tierWidth && sourceHeight <= tierHeight) {
+        return null
+    }
+    val w = (tierWidth - tierWidth % 2).coerceAtLeast(2)
+    val h = (tierHeight - tierHeight % 2).coerceAtLeast(2)
+    return w to h
+}

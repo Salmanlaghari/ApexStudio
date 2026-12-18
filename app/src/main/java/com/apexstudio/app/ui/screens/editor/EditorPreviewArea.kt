@@ -220,6 +220,11 @@ fun VideoPreviewArea(
     videoWidth: Int = 0,
     videoHeight: Int = 0,
     rotationDegrees: Int = 0,
+    // Preview tier cap (PreviewResolutionPolicy): the GL effect graph is
+    // downscaled to this size before any grade stage runs, so Ultra
+    // Smooth HDR / LUT / beauty never process full-res frames in preview.
+    previewTierWidth: Int = 0,
+    previewTierHeight: Int = 0,
     drawingLayers: List<VideoDrawingLayer> = emptyList(),
     drawingClipId: String? = null,
     drawingEnabled: Boolean = false,
@@ -295,6 +300,7 @@ fun VideoPreviewArea(
     LaunchedEffect(
         exoPlayer, videoCrop, faceCropConfig, projectVideoEffectId,
         workspaceEffectBinding.renderStageIds, pausedWorkspaceEffectSnapshot, editorGradeEffects, photoClip?.id,
+        previewTierWidth, previewTierHeight,
         gpuFilterStageKey, gpuFilterPreset, rawPreviewFallback
     ) {
         val player = exoPlayer ?: return@LaunchedEffect
@@ -315,9 +321,18 @@ fun VideoPreviewArea(
                 kotlinx.coroutines.delay(if (rawPreviewFallback) 300L else 150L)
             }
             if (photoClip == null) {
+                // Coalesce rapid structural flips while playing (Ultra
+                // Smooth HDR apply, Prince 19 Dec 2026: preview went
+                // black then Video Load Error). Without this delay every
+                // flip immediately rebuilt the GL graph via
+                // setVideoEffects; cancellation during the delay merges
+                // rapid flips into one install. Paused delays above stay.
+                if (player.playWhenReady) {
+                    kotlinx.coroutines.delay(250L)
+                }
                 // Raw fallback (stall watchdog): install no effects at all so
                 // a stalled effect graph cannot keep the preview black.
-                val previewEffects = if (rawPreviewFallback) emptyList() else {
+                val mergedPreviewEffects = if (rawPreviewFallback) emptyList() else {
                     val dynamicCrop = faceCropConfig?.let { FaceCropGlEffect.forPreview(it.previewConfig()) }
                     val viralHdrEffects = if (usesViralHdrPipeline) {
                         buildList<androidx.media3.common.Effect> {
@@ -341,6 +356,25 @@ fun VideoPreviewArea(
                         geometryAndWorkspaceEffects,
                         viralHdrEffects + editorGradeEffects
                     )
+                }
+                // Downscale FIRST so every GL stage runs at the preview
+                // tier, not full source resolution (playback smoothness
+                // + Ultra Smooth HDR cost on mid-range phones). Raw
+                // fallback and no-effect preview stay graph-free.
+                val presentationSize = if (mergedPreviewEffects.isEmpty()) null else
+                    com.apexstudio.app.data.preview.previewPresentationSize(
+                        previewTierWidth, previewTierHeight, videoWidth, videoHeight
+                    )
+                val previewEffects = if (presentationSize == null) {
+                    mergedPreviewEffects
+                } else {
+                    listOf<androidx.media3.common.Effect>(
+                        androidx.media3.effect.Presentation.createForWidthAndHeight(
+                            presentationSize.first,
+                            presentationSize.second,
+                            androidx.media3.effect.Presentation.LAYOUT_SCALE_TO_FIT
+                        )
+                    ) + mergedPreviewEffects
                 }
                 if (player.playbackState == androidx.media3.common.Player.STATE_IDLE && player.mediaItemCount > 0) {
                     player.setVideoEffects(previewEffects)

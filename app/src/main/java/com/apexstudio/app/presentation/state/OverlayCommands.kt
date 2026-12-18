@@ -1,6 +1,7 @@
 package com.apexstudio.app.presentation.state
 
 import com.apexstudio.app.data.text.OverlayCompositor
+import com.apexstudio.app.data.text.TextAnimationEngine
 import com.apexstudio.app.domain.model.TextOverlay
 
 /**
@@ -17,7 +18,8 @@ sealed interface OverlayCommand {
 
     data class Add(val overlay: TextOverlay) : OverlayCommand {
         override fun apply(overlays: List<TextOverlay>): List<TextOverlay> =
-            if (overlays.any { it.id == overlay.id }) overlays else overlays + overlay
+            if (overlays.any { it.id == overlay.id }) overlays
+            else overlays + overlay.withCaptionWords()
     }
 
     data class Remove(val overlayId: String) : OverlayCommand {
@@ -47,7 +49,11 @@ sealed interface OverlayCommand {
 
     data class SetText(val overlayId: String, val text: String) : OverlayCommand {
         override fun apply(overlays: List<TextOverlay>): List<TextOverlay> =
-            overlays.map { if (it.id == overlayId) it.copy(text = text) else it }
+            overlays.map {
+                if (it.id == overlayId) it.copy(text = text, captionWords = emptyList())
+                    .withCaptionWords()
+                else it
+            }
     }
 
     data class SetAnimation(
@@ -101,3 +107,12 @@ class OverlayUndoStack(private val maxDepth: Int = 50) {
         return next
     }
 }
+
+/** Populate persisted karaoke words from the visible window when absent. */
+internal fun TextOverlay.withCaptionWords(): TextOverlay =
+    if (captionWords.isNotEmpty() || endMs == Long.MAX_VALUE) this
+    else copy(
+        captionWords = TextAnimationEngine.splitIntoWords(
+            text, startMs, (endMs - startMs).coerceAtLeast(0L)
+        )
+    )

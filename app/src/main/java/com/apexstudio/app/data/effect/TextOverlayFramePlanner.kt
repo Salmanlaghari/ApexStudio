@@ -1,6 +1,5 @@
 package com.apexstudio.app.data.effect
 
-import com.apexstudio.app.data.text.OverlayCompositor
 import com.apexstudio.app.data.text.TextAnimEngine
 import com.apexstudio.app.data.captions.CaptionStyleEngine
 import com.apexstudio.app.domain.model.TextOverlay
@@ -25,14 +24,9 @@ internal object TextOverlayFramePlanner {
     )
 
     fun plan(overlays: List<TextOverlay>, timeMs: Long): Plan {
-        // Text & Overlay Fix Pack v1.2: deterministic z-order from the
-        // compositor (list order = paint order, later over earlier),
-        // matching the preview stacking.
-        val zOrder = OverlayCompositor.resolvedOverlays(overlays, emptyList(), timeMs)
-            .associate { it.id to it.zIndex }
-        val active = overlays
-            .filter { it.text.isNotBlank() && it.isActiveAt(timeMs) }
-            .sortedBy { zOrder[it.id] ?: Int.MAX_VALUE }
+        // Z-order is source-list order (later over earlier), matching
+        // preview stacking and OverlayCompositor.resolvedOverlays.
+        val active = overlays.filter { it.text.isNotBlank() && it.isActiveAt(timeMs) }
         if (active.isEmpty()) return Plan(emptyList(), null)
 
         // Full state covers intro/outro animation and keyframes. The evaluated

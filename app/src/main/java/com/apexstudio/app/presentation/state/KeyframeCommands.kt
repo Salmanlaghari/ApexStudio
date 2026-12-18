@@ -17,12 +17,13 @@ import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
 sealed interface KeyframeCommand {
     fun apply(track: KeyframeTrack): KeyframeTrack
 
-    /** Insert [keyframe], replacing any key with the same id or time. */
+    /** Insert [keyframe]; same id replaces, an occupied time is rejected. */
     data class Add(val keyframe: Keyframe) : KeyframeCommand {
-        override fun apply(track: KeyframeTrack): KeyframeTrack = KeyframeTrack(
-            track.keyframes.filterNot { it.id == keyframe.id || it.timeMs == keyframe.timeMs } +
-                keyframe
-        ).sorted()
+        override fun apply(track: KeyframeTrack): KeyframeTrack =
+            if (track.keyframes.any { it.id != keyframe.id && it.timeMs == keyframe.timeMs }) track
+            else KeyframeTrack(
+                track.keyframes.filterNot { it.id == keyframe.id } + keyframe
+            ).sorted()
     }
 
     data class Remove(val keyframeId: String) : KeyframeCommand {
@@ -42,6 +43,8 @@ sealed interface KeyframeCommand {
             val target = track.keyframes.firstOrNull { it.id == keyframeId } ?: return track
             val finalMs = KeyframeRuntime.snapMs(toMs, snapCandidates, snapThresholdMs)
             if (target.timeMs == finalMs) return track
+            // Never land on another key's time (duplicate timestamps).
+            if (track.keyframes.any { it.id != keyframeId && it.timeMs == finalMs }) return track
             return KeyframeTrack(
                 track.keyframes.filterNot { it.id == keyframeId } +
                     target.copy(timeMs = finalMs)

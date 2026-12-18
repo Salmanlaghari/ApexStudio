@@ -108,8 +108,13 @@ object TextAnimationEngine {
     fun resolve(overlay: TextOverlay, timeMs: Long, forExport: Boolean = false): TextFrameState {
         val state = TextAnimEngine.fullState(overlay, timeMs, forExport)
         val textLen = overlay.text.length
-        val windowMs = if (overlay.endMs == Long.MAX_VALUE) 3000L
-        else (overlay.endMs - overlay.startMs).coerceAtLeast(0L)
+        val windowMs = when {
+            overlay.endMs != Long.MAX_VALUE ->
+                (overlay.endMs - overlay.startMs).coerceAtLeast(0L)
+            overlay.animationWindowStartMs != null && overlay.animationWindowEndMs != null ->
+                (overlay.animationWindowEndMs - overlay.animationWindowStartMs).coerceAtLeast(0L)
+            else -> overlay.animationDurationMs.coerceAtLeast(1L)
+        }
         val words = overlay.captionWords.ifEmpty {
             splitIntoWords(overlay.text, overlay.startMs, windowMs)
         }

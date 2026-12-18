@@ -26,8 +26,8 @@ class TextOverlayLogicTest {
     )
 
     @Test
-    fun `twenty one animations map to engine ids`() {
-        assertEquals(21, TextAnim21.values().size)
+    fun `twenty two animations map to engine ids`() {
+        assertEquals(22, TextAnim21.values().size)
         assertEquals(TextAnim21.SPIN_IN, TextAnim21.fromEngineId("SPIN_IN"))
         assertEquals(TextAnim21.FLIP_3D_X, TextAnim21.fromEngineId("3D_FLIP_X"))
     }

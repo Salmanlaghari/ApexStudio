@@ -30,7 +30,8 @@ enum class TextAnim21(val engineId: String, val label: String) {
     ROTATE_3D_Y("3D_ROTATE_Y", "Rotate 3D Y"),
     DEPTH_WARP("3D_DEPTH_WARP", "Depth Warp"),
     SWING_3D("3D_SWING", "Swing 3D"),
-    TUMBLE_3D("3D_TUMBLE", "Tumble 3D");
+    TUMBLE_3D("3D_TUMBLE", "Tumble 3D"),
+    ISOMETRIC_3D("3D_ISOMETRIC", "Isometric 3D");
 
     companion object {
         fun fromEngineId(id: String): TextAnim21? =

@@ -128,7 +128,7 @@ val TEXT_ANIMATIONS = listOf(
     TextAnimationOption("SLIDE_RIGHT", "Slide Right", "Enters from the left, moving right"),
     TextAnimationOption("ZOOM_IN", "Zoom In", "Scales up while fading in"),
     TextAnimationOption("DROP_IN", "Drop In", "Drops from above with a bounce settle"),
-    // Text & Overlay Fix Pack v1.2 (21 animations with None).
+    // Text & Overlay Fix Pack v1.2 (22 animations with None).
     TextAnimationOption("SPIN_IN", "Spin In", "Full turn spin while zooming in"),
     TextAnimationOption("GLITCH_IN", "Glitch In", "Deterministic glitch jitter settle"),
     TextAnimationOption("WAVE_IN", "Wave In", "Per-letter wave rise")

@@ -126,7 +126,12 @@ object KeyframeRuntime {
 
     // ------------------------------------------------------------------ snap
 
-    /** Magnetic snap targets: playhead, clip bounds and the other diamonds. */
+    /**
+     * Magnetic snap targets: playhead and clip bounds only. Other
+     * diamonds are deliberately NOT targets: dropping a key exactly on
+     * another key's time deletes that key in the shared track and leaves
+     * the legacy mirror stale (Kilo #524).
+     */
     fun snapCandidates(
         track: KeyframeTrack,
         playheadMs: Long,
@@ -136,13 +141,7 @@ object KeyframeRuntime {
     ): List<Long> {
         val start = clipStartMs.coerceAtLeast(0L)
         val end = clipEndMs.coerceAtLeast(start)
-        val result = sortedSetOf(start, end, playheadMs.coerceIn(start, end))
-        track.keyframes
-            .filter { it.id != excludeKeyframeId }
-            .map { it.timeMs }
-            .filter { it in start..end }
-            .forEach { result.add(it) }
-        return result.toList()
+        return sortedSetOf(start, end, playheadMs.coerceIn(start, end)).toList()
     }
 
     /** Nearest candidate within [thresholdMs], else [candidateMs] unchanged. */

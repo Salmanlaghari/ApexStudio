@@ -11,6 +11,7 @@ data class ResolvedOverlay(
     val anchorXFrac: Float,
     val anchorYFrac: Float,
     val scale: Float,
+    val scaleY: Float,
     val rotationDeg: Float,
     val hasMask: Boolean,
 )
@@ -50,7 +51,8 @@ object OverlayCompositor {
                 anchorXFrac = safeArea.clampX(tx),
                 anchorYFrac = safeArea.clampY(ty),
                 scale = state.scaleX,
-                rotationDeg = state.rotationDeg,
+                scaleY = state.scaleY,
+                rotationDeg = state.rotationDeg + t.rotationDeg,
                 hasMask = t.mask != null,
             )
         }
@@ -65,6 +67,7 @@ object OverlayCompositor {
                 anchorXFrac = safeArea.clampX(s.x + tr.translateX),
                 anchorYFrac = safeArea.clampY(s.y + tr.translateY),
                 scale = tr.scale * s.sizeScale,
+                scaleY = tr.scale * s.sizeScale,
                 rotationDeg = tr.rotationDeg + s.rotationDeg,
                 hasMask = false,
             )

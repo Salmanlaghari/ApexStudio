@@ -72,11 +72,11 @@ class KeyframeLogicTest {
     }
 
     @Test
-    fun `snap candidates include playhead bounds and other diamonds`() {
+    fun `snap candidates are playhead and bounds never other diamonds`() {
         val t = track(LegacyKeyframe("a", 1000L), LegacyKeyframe("b", 2000L))
         val candidates = KeyframeRuntime.snapCandidates(t, 1500L, 0L, 4000L, "a")
-        assertEquals(listOf(0L, 1500L, 2000L, 4000L), candidates)
-        assertEquals(2000L, KeyframeRuntime.snapMs(1950L, candidates, 120L))
+        assertEquals(listOf(0L, 1500L, 4000L), candidates)
+        assertEquals(1500L, KeyframeRuntime.snapMs(1450L, candidates, 120L))
         assertEquals(1800L, KeyframeRuntime.snapMs(1800L, candidates, 120L))
     }
 
@@ -123,13 +123,16 @@ class KeyframeLogicTest {
         t = KeyframeCommand.Add(LegacyKeyframe("a", 1000L)).apply(t)
         t = KeyframeCommand.Add(LegacyKeyframe("b", 2000L)).apply(t)
         assertEquals(2, t.keyframes.size)
-        // Same-time add replaces instead of duplicating.
+        // Same-time add with a different id is rejected (no duplicates).
         t = KeyframeCommand.Add(LegacyKeyframe("c", 2000L, scale = 2f)).apply(t)
         assertEquals(2, t.keyframes.size)
-        assertEquals(2f, t.keyframes.first { it.timeMs == 2000L }.scale, 0f)
+        assertEquals(1f, t.keyframes.first { it.timeMs == 2000L }.scale, 0f)
 
-        t = KeyframeCommand.Move("a", 1950L, listOf(2000L), 120L).apply(t)
-        assertEquals(2000L, t.keyframes.first { it.id == "a" }.timeMs)
+        // Move onto an occupied time is rejected; snap to playhead works.
+        t = KeyframeCommand.Move("a", 2000L).apply(t)
+        assertEquals(1000L, t.keyframes.first { it.id == "a" }.timeMs)
+        t = KeyframeCommand.Move("a", 1450L, listOf(1500L), 120L).apply(t)
+        assertEquals(1500L, t.keyframes.first { it.id == "a" }.timeMs)
 
         t = KeyframeCommand.SetCurve("a", KeyframeCurve.SPRING).apply(t)
         assertEquals(KeyframeCurve.SPRING, t.keyframes.first { it.id == "a" }.curve)

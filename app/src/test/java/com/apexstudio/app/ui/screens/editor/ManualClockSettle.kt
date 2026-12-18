@@ -7,10 +7,11 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
 
 /**
  * Deterministic manual-clock rendering for the editor panel tests that
- * otherwise die with AppNotIdleException at setContent (60s each, 30
- * tests in 8 classes; CI evidence on PR #523). Frame callbacks leaked
- * from earlier tests in the same fork keep the auto-advancing test
- * clock busy forever, so waitForIdle inside setContent never returns.
+ * otherwise die with AppNotIdleException at setContent (60s each; CI
+ * evidence on PR #523). Kept only in the classes where CI proved it
+ * (AdaptiveEditorWorkspaceTest, ColorGradingLutPanelFunctionalControlsTest,
+ * TextDurationRangeCardTest); modal/lazy panel classes stay on the
+ * auto-advancing clock with forkEvery=1 isolation (see build.gradle.kts).
  *
  * Freezing the clock alone is not enough: enter animations and layout
  * then never run and assertions see a half-rendered panel. So render

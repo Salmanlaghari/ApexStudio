@@ -197,6 +197,16 @@ private class PackedTransitionProgram(
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {
+        if (!TransitionWindowMath.isSampleableTexture(inputTexId)) {
+            // Texture 0 is never sampled (Transition Fix pack, 18 Dec
+            // 2026): sampling it is undefined and renders black at the
+            // junction. No real A/B pixels exist in this frame at all,
+            // so clear the output and let the next queued frame draw
+            // normally instead of blending toward a sampled black.
+            GLES20.glClearColor(0f, 0f, 0f, 0f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            return
+        }
         val transition = timeline.transitionAt(presentationTimeUs / 1_000L)
         try {
             if (transition == null) {

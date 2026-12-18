@@ -363,7 +363,7 @@ class AiToolsPanelTest {
             compose.waitForIdle()
         }
         assertIsDisplayed()
-        performSemanticsAction(SemanticsActions.OnClick) { action -> action() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        performSemanticsAction(SemanticsActions.OnClick) { action -> action() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.waitForIdle()
     }
 

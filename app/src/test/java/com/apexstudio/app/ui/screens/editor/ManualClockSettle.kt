@@ -15,7 +15,7 @@ import androidx.compose.ui.test.junit4.ComposeContentTestRule
  * Freezing the clock alone is not enough: enter animations and layout
  * then never run and assertions see a half-rendered panel. So render
  * with a manual clock and advance it explicitly past every finite
- * animation (5s of frame time) before the test body runs. The clock
+ * animation (1s of frame time) before the test body runs. The clock
  * stays manual for the whole test; interactions that animate must
  * advance it again (clicks do so at their call sites, scrolling uses
  * [scrollToAndSettle]).
@@ -70,6 +70,6 @@ internal fun SemanticsNodeInteraction.scrollToAndSettle(
     return this
 }
 
-private const val SETTLE_MS = 5_000L
+private const val SETTLE_MS = 1_000L
 private const val SCROLL_STEP_PX = 800f
 private const val MAX_SCROLL_STEPS = 30

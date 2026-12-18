@@ -62,12 +62,12 @@ class AudioOverlayStickerCompactPanelsTest {
         compose.onNodeWithTag("audio-mixer-panel-root").assertHeightAtMost280Dp(densityScale)
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithTag("audio-mixer-panel-cards").assertIsDisplayed()
-        compose.onNodeWithText("Local Audio").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Local Audio").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertTrue(imported) }
-        compose.onNodeWithTag("audio-mixer-panel-cards").performScrollToKey("music-1").also { compose.mainClock.advanceTimeBy(5_000) }
-        compose.onNodeWithTag("audio-track-solo").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithTag("audio-mixer-panel-cards").performScrollToKey("music-1").also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithTag("audio-track-solo").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals("music-1", soloedTrackId) }
-        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertTrue(closed) }
     }
 
@@ -105,9 +105,9 @@ class AudioOverlayStickerCompactPanelsTest {
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithTag("overlay-properties-panel-content").assertIsDisplayed()
         compose.onNodeWithText("Position X").assertIsDisplayed()
-        compose.onNodeWithText("Screen").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Screen").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(OverlayBlend.SCREEN, blend) }
-        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertTrue(closed) }
     }
 
@@ -129,7 +129,7 @@ class AudioOverlayStickerCompactPanelsTest {
         compose.onNodeWithTag("sticker-panel-root").assertHeightAtMostDp(560f, densityScale)
         compose.onNodeWithText("Sticker Library").assertIsDisplayed()
         compose.onNodeWithTag("sticker-properties-strip").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertTrue(closed) }
     }
 }

@@ -41,10 +41,10 @@ class CompactFeaturePanelsTest {
                 onAdd = {}, onUpdate = { reset = it }, onRemove = {}, onClear = {},
                 onClose = {}, onUpsertParam = { _, _ -> }, onPaste = { kf, time -> pasted = kf to time })
         }
-        compose.onNodeWithText("Copy selected").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
-        compose.onNodeWithText("Paste at playhead").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Copy selected").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithText("Paste at playhead").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(pin to 900L, pasted) }
-        compose.onNodeWithText("Reset selected").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Reset selected").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(Keyframe.identity(100L, "source").copy(saturation = 1f), reset) }
     }
 
@@ -71,13 +71,13 @@ class CompactFeaturePanelsTest {
         compose.onNodeWithTag("keyframe-panel-root").assertHeightAtMost300Dp(densityScale)
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithText("Timeline · 1 pins").assertIsDisplayed()
-        compose.onNodeWithText("Add @", substring = true).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Add @", substring = true).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(500L, addedAt) }
         compose.onNodeWithText("Effects").scrollToAndSettle(compose).assertIsDisplayed()
         compose.onNodeWithText("Interpolation curve").scrollToAndSettle(compose).assertIsDisplayed()
 
         // The always-visible timeline card remains a working way to add a pin.
-        compose.onNodeWithTag("keyframe-panel-cards").performTouchInput { repeat(7) { swipeLeft() } }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithTag("keyframe-panel-cards").performTouchInput { repeat(7) { swipeLeft() } }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
     }
 
@@ -107,7 +107,7 @@ class CompactFeaturePanelsTest {
         compose.onNodeWithContentDescription("Close").assertIsDisplayed()
         compose.onNodeWithText("Optical Flow Motion Blur").scrollToAndSettle(compose).assertIsDisplayed()
         compose.onNodeWithText("Blur intensity · 50%").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithContentDescription("Close").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertTrue(closed) }
     }
 }

@@ -29,7 +29,7 @@ class TextDurationRangeCardTest {
                     listOf("First" to 5000L, "Second" to 12000L)) { a, b -> range = a to b }
             }
         }
-        compose.onNodeWithText("Whole project").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Whole project").scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(0L to 12000L, range) }
         compose.onNodeWithText("When this text appears").assertIsDisplayed()
         compose.onNodeWithText("Times are for the whole project", substring = true).assertIsDisplayed()
@@ -43,7 +43,7 @@ class TextDurationRangeCardTest {
                     listOf("First" to 5000L, "Second" to 12000L)) { a, b -> range = a to b }
             }
         }
-        compose.onNodeWithText("Through clip 2", substring = true).scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Through clip 2", substring = true).scrollToAndSettle(compose).performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(1000L to 12000L, range) }
         compose.onNodeWithTag("text-selected-duration").assertTextContains("00:11", substring = true)
     }

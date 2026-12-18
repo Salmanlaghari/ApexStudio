@@ -38,7 +38,7 @@ class EffectWorkspacePanelTest {
     private fun showPresets() = compose.onNodeWithTag("workspace-presets-card").scrollToAndSettle(compose)
     private fun choosePreset(label: String) {
         showPresets()
-        compose.onNodeWithText(label).scrollToAndSettle(compose).performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText(label).scrollToAndSettle(compose).performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
     }
 
     @Test fun `compact portrait effect cards stack at 320dp`() = assertCompactPortraitCardsStack(320)
@@ -118,7 +118,7 @@ class EffectWorkspacePanelTest {
             assertFalse(vm.state.value.canUndo)
             assertEquals("mono", previews.last().workspaceEffects.single().id)
         }
-        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle {
             assertEquals(1, closed)
             assertEquals("mono", vm.state.value.project!!.clips.single().workspaceEffects.single().id)
@@ -143,7 +143,7 @@ class EffectWorkspacePanelTest {
             assertTrue("Intensity changes must immediately emit a live-preview draft", previews.size > previewCountBeforeIntensityChange)
             assertEquals(0.35f, previews[previewCountBeforeIntensityChange].workspaceEffects.single().intensity, 0.02f)
         }
-        compose.onNodeWithTag("workspace-apply").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithTag("workspace-apply").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle {
             assertEquals(0.35f, vm.state.value.project!!.clips.single().workspaceEffects.single().intensity, 0.02f)
         }
@@ -159,13 +159,13 @@ class EffectWorkspacePanelTest {
             }
         }
         showPresets()
-        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
-        compose.onNodeWithText("2 tiles").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithText("2 tiles").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals("split2", previews.last().workspaceEffects.single().id) }
         compose.onNodeWithTag("workspace-source-range").scrollToAndSettle(compose)
-        compose.onNodeWithContentDescription("Undo effect preview").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithContentDescription("Undo effect preview").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(clip, previews.last()) }
-        compose.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle {
             assertEquals(1, closed)
             assertEquals(clip, vm.state.value.project!!.clips.single())
@@ -208,7 +208,7 @@ class EffectWorkspacePanelTest {
         choosePreset("Monochrome")
         compose.runOnIdle { vm._state.value = vm.state.value.copy(previewOnlyError = "Transition preview unavailable") }
         compose.onNodeWithText("Transition preview unavailable", substring = true).assertExists()
-        compose.onNodeWithText("Apply").assertIsEnabled().performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Apply").assertIsEnabled().performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle {
             val savedProject = vm.state.value.project!!
             val saved = savedProject.clips.single()
@@ -263,7 +263,7 @@ class EffectWorkspacePanelTest {
         }
         compose.runOnIdle { vm.setPlayerPosition(400L, forceStateSync = true) }
         showPresets()
-        compose.onNodeWithText("Monochrome").scrollToAndSettle(compose).performTouchInput { longClick(durationMillis = 700L) }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Monochrome").scrollToAndSettle(compose).performTouchInput { longClick(durationMillis = 700L) }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle {
             val effect = previews.last().workspaceEffects.single()
             assertTrue(effect.startMs <= 400L)
@@ -272,7 +272,7 @@ class EffectWorkspacePanelTest {
             assertFalse(vm.state.value.isPlaying)
             assertTrue(vm.undoStack.isEmpty())
         }
-        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Apply").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertEquals(1, vm.undoStack.size) }
     }
 
@@ -305,8 +305,8 @@ class EffectWorkspacePanelTest {
         assertTrue(WorkspaceEffectPresets.all.size >= 100)
         showPresets()
         compose.onNodeWithTag("workspace-category-TRANSITIONS")
-            .performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
-        compose.onNodeWithTag("workspace-open-transitions").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
+        compose.onNodeWithTag("workspace-open-transitions").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle {
             assertTrue(vm.state.value.transitionPickerOpen)
             assertEquals(clip.id, vm.state.value.transitionPickerFromClipId)
@@ -325,10 +325,10 @@ class EffectWorkspacePanelTest {
         compose.onNodeWithText("Monochrome").scrollToAndSettle(compose)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-mono", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("workspace-effect-sample-mono", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("VFX 5").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("VFX 5").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-vfx_chromatic_split", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("workspace-effect-sample-vfx_chromatic_split", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }.also { compose.mainClock.advanceTimeBy(1_000) }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-split2", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("workspace-effect-sample-split2", useUnmergedTree = true).assertExists()
     }

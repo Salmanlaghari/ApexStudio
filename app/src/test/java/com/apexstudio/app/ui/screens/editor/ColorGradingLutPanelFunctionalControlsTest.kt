@@ -50,7 +50,7 @@ class ColorGradingLutPanelFunctionalControlsTest {
 
         compose.onNodeWithText("Color Grading & Filters").assertIsDisplayed()
         compose.onAllNodesWithContentDescription("White Balance & Tone").assertCountEquals(0)
-        compose.onNodeWithContentDescription("Compare Before/After").performClick().also { compose.mainClock.advanceTimeBy(5_000) }
+        compose.onNodeWithContentDescription("Compare Before/After").performClick().also { compose.mainClock.advanceTimeBy(1_000) }
         compose.runOnIdle { assertTrue(compareToggled) }
     }
 }

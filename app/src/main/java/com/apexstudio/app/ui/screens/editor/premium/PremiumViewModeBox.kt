@@ -44,13 +44,13 @@ fun PremiumViewModeBox(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ViewModeSegment(
-            label = "Fit",
+            label = PremiumViewMode.FIT.label,
             isActive = !isCoverMode,
             description = "Preview fit mode",
             onClick = onSelectFit
         )
         ViewModeSegment(
-            label = "Cover",
+            label = PremiumViewMode.COVER.label,
             isActive = isCoverMode,
             description = "Preview cover mode",
             onClick = onSelectCover

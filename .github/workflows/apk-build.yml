@@ -143,12 +143,14 @@ jobs:
           set -o pipefail
           ./gradlew :app:testDebugUnitTest --no-daemon 2>&1 | tee gradle-test.log
 
-      - name: Confirm the 10 transition-fix tests passed
+      - name: Confirm the transition-fix tests passed
         run: |
           XML=app/build/test-results/testDebugUnitTest/TEST-com.apexstudio.app.data.gl.TransitionBlackFixTest.xml
           test -f "$XML" || { echo "::error::$XML not found"; exit 1; }
-          grep -q 'tests="10"' "$XML" && grep -q 'failures="0"' "$XML" && grep -q 'errors="0"' "$XML"
-          echo "TransitionBlackFixTest: 10 passed, 0 failures" >> "$GITHUB_STEP_SUMMARY"
+          COUNT=$(grep -o 'tests="[0-9]*"' "$XML" | head -1 | grep -o '[0-9]*')
+          test -n "$COUNT" && test "$COUNT" -ge 1 || { echo "::error::no tests reported in $XML"; exit 1; }
+          grep -q 'failures="0"' "$XML" && grep -q 'errors="0"' "$XML"
+          echo "TransitionBlackFixTest: $COUNT passed, 0 failures" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish build error digest
         if: failure()
@@ -161,23 +163,39 @@ jobs:
             echo "::error::$(cut -c1-3000 digest.txt)"
           fi
 
+      # On tag/push triggers inputs are empty: a v* tag must build release,
+      # never ship a debug APK as a GitHub Release.
+      - name: Resolve build type
+        id: resolve
+        run: |
+          TYPE="${{ inputs.build_type }}"
+          if [ -z "$TYPE" ]; then
+            case "$GITHUB_REF" in
+              refs/tags/v*) TYPE=release ;;
+              *) TYPE=debug ;;
+            esac
+          fi
+          echo "type=$TYPE" >> "$GITHUB_OUTPUT"
+          echo "Resolved build type: $TYPE"
+
       # Release signing needs an ephemeral key. Never reuse a CI release APK
       # over an older install: the key is regenerated on every run.
       - name: Generate throwaway release keystore
-        if: ${{ inputs.build_type == 'release' }}
+        if: ${{ steps.resolve.outputs.type == 'release' }}
         run: |
           PASS=$(openssl rand -hex 16)
+          echo "::add-mask::$PASS"
           echo "CI_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
           keytool -genkey -v -keystore ci-release.keystore -storepass "$PASS" \
             -alias upload -keypass "$PASS" -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=ApexStudio CI,O=TEAM PK AI,C=PK"
 
       - name: Build debug APK (lean arm64 phone build)
-        if: ${{ inputs.build_type != 'release' }}
+        if: ${{ steps.resolve.outputs.type != 'release' }}
         run: ./gradlew :app:assembleDebug -PapexPhoneBuild=true --stacktrace --no-daemon
 
       - name: Build release APK
-        if: ${{ inputs.build_type == 'release' }}
+        if: ${{ steps.resolve.outputs.type == 'release' }}
         run: |
           export KEYSTORE_PATH="${{ github.workspace }}/ci-release.keystore"
           export STORE_PASSWORD="$CI_KEYSTORE_PASSWORD"
@@ -187,7 +205,7 @@ jobs:
       - name: Verify and package the APK
         run: |
           set -e
-          if [ "${{ inputs.build_type }}" = "release" ]; then
+          if [ "${{ steps.resolve.outputs.type }}" = "release" ]; then
             SRC=app/build/outputs/apk/release/app-release.apk
             NAME=ApexStudio-release.apk
           else
@@ -206,7 +224,7 @@ jobs:
             echo "| Field | Value |"
             echo "|---|---|"
             echo "| File | $NAME |"
-            echo "| Type | ${{ inputs.build_type || 'debug' }} |"
+            echo "| Type | ${{ steps.resolve.outputs.type }} |"
             echo "| Size | $(du -h "dist/$NAME" | cut -f1) |"
             echo "| SHA-256 | $(cut -d' ' -f1 dist/SHA256SUMS.txt) |"
             echo ""

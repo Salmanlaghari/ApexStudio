@@ -156,9 +156,119 @@ internal enum class TransitionStallRecovery { NONE, RESEEK, FAILOVER }
 internal fun transitionStallRecovery(
     stalled: Boolean,
     consecutiveStalls: Int,
-    maxReseeks: Int = 2,
+    maxReseeks: Int = 0,
 ): TransitionStallRecovery = when {
     !stalled -> TransitionStallRecovery.NONE
     consecutiveStalls <= maxReseeks -> TransitionStallRecovery.RESEEK
     else -> TransitionStallRecovery.FAILOVER
+}
+
+/**
+ * Tracks playback stalls for a transition CompositionPlayer with bounded
+ * failover semantics.
+ *
+ * Prince 18 Dec 2026: at a DISS junction the incoming decoder cold-starts,
+ * MultipleInputVideoGraph waits for every input, no frame reaches
+ * PackedTransitionGlEffect.drawFrame, SurfaceView stays black and the
+ * player clock freezes. The old watchdog treated any 1ms creep as "advance",
+ * never triggered, or reset its stall counter on tiny advances, causing
+ * unbounded RESEEK loops that re-seek to the identical frozen position and
+ * re-starve the graph.
+ *
+ * This tracker:
+ * - Uses a 1.5s wall-clock threshold (not 2.5s) so the hang is detected
+ *   before the user perceives it.
+ * - Requires ≥ half real-time progress (advance*2 ≥ elapsed) to count as
+ *   healthy; 1ms creeps every 250ms are correctly classified as stalls.
+ * - Only a sustained healthy advance of 3s beyond the stall position clears
+ *   the consecutive-stall counter. Tiny advances never reset it.
+ * - Default maxReseeks = 0: the first confirmed stall triggers FAILOVER
+ *   immediately (hard-cut to source player, clock keeps moving). Callers
+ *   may override for explicit reseek policies.
+ * - Reseek-to-same-position is removed: RESEEK decisions are treated as
+ *   FAILOVER by the watchdog because seeking to the identical frozen
+ *   timestamp flushes decoders into the same starved window.
+ */
+internal class TransitionStallTracker(
+    private val thresholdMs: Long = 1_500L,
+    private val healthyResetAdvanceMs: Long = 3_000L,
+    private val maxReseeks: Int = 0,
+) {
+    private var windowStartPositionMs: Long? = null
+    private var windowStartAtMs: Long? = null
+    private var consecutiveStalls = 0
+    private var stallPositionMs: Long? = null
+    private var inStallEpisode = false
+
+    fun onSample(
+        positionMs: Long,
+        nowMs: Long,
+        isPlaying: Boolean,
+        ended: Boolean
+    ): TransitionStallRecovery {
+        // First sample / after reset: record window start
+        if (windowStartPositionMs == null) {
+            windowStartPositionMs = positionMs
+            windowStartAtMs = nowMs
+            return TransitionStallRecovery.NONE
+        }
+
+        // Paused or ended: reset window to current sample, return NONE.
+        // Do NOT reset consecutive stall count (pause/resume must not
+        // forgive a stall episode; the watchdog recreates the tracker on
+        // pause→play so the first stall after resume fails over immediately).
+        if (!isPlaying || ended) {
+            windowStartPositionMs = positionMs
+            windowStartAtMs = nowMs
+            return TransitionStallRecovery.NONE
+        }
+
+        // User seek backwards: reset window AND consecutive stall count.
+        if (positionMs < windowStartPositionMs!!) {
+            windowStartPositionMs = positionMs
+            windowStartAtMs = nowMs
+            consecutiveStalls = 0
+            inStallEpisode = false
+            stallPositionMs = null
+            return TransitionStallRecovery.NONE
+        }
+
+        val elapsed = nowMs - windowStartAtMs!!
+        val advance = positionMs - windowStartPositionMs!!
+
+        if (elapsed < thresholdMs) {
+            return TransitionStallRecovery.NONE
+        }
+
+        // Healthy: at least half real-time progress.
+        if (advance * 2 >= elapsed) {
+            // If we were in a stall episode and have made real progress
+            // beyond the original stall position, clear the episode.
+            if (inStallEpisode && stallPositionMs != null &&
+                positionMs >= stallPositionMs!! + healthyResetAdvanceMs) {
+                consecutiveStalls = 0
+                inStallEpisode = false
+                stallPositionMs = null
+            }
+            // Reset window to current sample.
+            windowStartPositionMs = positionMs
+            windowStartAtMs = nowMs
+            return TransitionStallRecovery.NONE
+        }
+
+        // Stall: frozen or creeping below half real-time for ≥ thresholdMs.
+        consecutiveStalls++
+        if (!inStallEpisode) {
+            stallPositionMs = positionMs
+            inStallEpisode = true
+        }
+        // Reset window to current sample.
+        windowStartPositionMs = positionMs
+        windowStartAtMs = nowMs
+        return transitionStallRecovery(
+            stalled = true,
+            consecutiveStalls = consecutiveStalls,
+            maxReseeks = maxReseeks
+        )
+    }
 }

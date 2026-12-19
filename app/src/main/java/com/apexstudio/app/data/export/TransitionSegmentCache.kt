@@ -10,6 +10,7 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import java.io.File
 import java.security.MessageDigest
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -379,6 +380,151 @@ internal object TransitionSegmentPlanner {
         }
         return digest.digest(payload.toByteArray(Charsets.UTF_8))
             .joinToString("") { "%02x".format(it) }
+    }
+
+
+    /**
+     * Hard-cut fallback tiling: same partition, but every bridge window is
+     * covered by two plain Source halves split at the window midpoint
+     * (from-entry tail, then to-entry head — the same midpoint hard cut
+     * the bridge audio uses). This playlist can be installed IMMEDIATELY
+     * on Apply with no render wait, so playback never hangs while a
+     * bridge MP4 renders in the background; the finished bridge then
+     * replaces only its two fallback items. Contiguous over
+     * [0, plan.durationMs), no Bridge segments.
+     */
+    fun fallbackSegments(plan: ProjectTransitionTimeline.Plan): List<TransitionPreviewSegment> {
+        val segments = partition(plan)
+        if (segments.none { it is TransitionPreviewSegment.Bridge }) return segments
+        val out = ArrayList<TransitionPreviewSegment>(segments.size + plan.transitions.size)
+        for (seg in segments) {
+            when (seg) {
+                is TransitionPreviewSegment.Source -> out.add(seg)
+                is TransitionPreviewSegment.Bridge -> {
+                    val t = seg.transition
+                    val duration = seg.durationMs
+                    val mid = seg.projectStartMs + duration / 2L
+                    val windows = bridgeWindows(t)
+                    if (mid > seg.projectStartMs) {
+                        out.add(
+                            TransitionPreviewSegment.Source(
+                                entry = t.from,
+                                projectStartMs = seg.projectStartMs,
+                                projectEndMs = mid,
+                                sourceStartMs = windows.fromSourceStartMs,
+                                sourceEndMs = t.from.sourceTimeAtOutputOffset(
+                                    (t.from.durationMs - duration).coerceAtLeast(0L) + duration / 2L
+                                )
+                            )
+                        )
+                    }
+                    if (seg.projectEndMs > mid) {
+                        out.add(
+                            TransitionPreviewSegment.Source(
+                                entry = t.to,
+                                projectStartMs = mid,
+                                projectEndMs = seg.projectEndMs,
+                                sourceStartMs = t.to.sourceTimeAtOutputOffset(duration / 2L),
+                                sourceEndMs = windows.toSourceEndMs
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        return out.filter { it.projectEndMs > it.projectStartMs }
+    }
+
+    /**
+     * Which bridges to render, nearest to the playhead first, and only
+     * those near the playhead. Rendering EVERY junction serially after
+     * Apply (or after any effects tweak) starved playback on device —
+     * the encoder competed with the preview decoder for seconds. Far
+     * junctions stay on the hard-cut fallback until the playhead nears
+     * them. With <= 2 bridges all render (the common case).
+     */
+    fun bridgeRenderOrder(
+        segments: List<TransitionPreviewSegment>,
+        playheadMs: Long,
+        windowAheadMs: Long = 20_000L,
+        windowBehindMs: Long = 10_000L
+    ): List<TransitionPreviewSegment.Bridge> {
+        val bridges = segments.filterIsInstance<TransitionPreviewSegment.Bridge>()
+        fun distance(b: TransitionPreviewSegment.Bridge): Long = when {
+            playheadMs in b.projectStartMs until b.projectEndMs -> 0L
+            playheadMs < b.projectStartMs -> b.projectStartMs - playheadMs
+            else -> (playheadMs - b.projectEndMs) + 1L // passed: after upcoming at same distance
+        }
+        val sorted = bridges.sortedWith(compareBy({ distance(it) }, { it.projectStartMs }))
+        if (bridges.size <= 2) return sorted
+        val lower = playheadMs - windowBehindMs
+        val upper = playheadMs + windowAheadMs
+        return sorted.filter { it.projectEndMs > lower && it.projectStartMs < upper }
+    }
+
+    /**
+     * Quantize a float for the bridge cache fingerprint. Slider
+     * micro-tweaks (filter intensity 0.51 -> 0.52) used to change the
+     * fingerprint and re-render every bridge; on a 0.05 grid they share
+     * the cached bridge. Non-finite and -0.0 normalize to "0.00".
+     */
+    fun quantizedFingerprintPart(value: Float, step: Float = 0.05f): String {
+        if (!value.isFinite() || !step.isFinite() || step <= 0f) return "0.00"
+        val q = Math.round(value.toDouble() / step.toDouble()) * step.toDouble()
+        val normalized = if (q == 0.0) 0.0 else q
+        return String.format(Locale.US, "%.2f", normalized)
+    }
+
+    enum class BridgeSwapDecision { APPLY_NOW, DEFER_UNTIL_LEFT }
+
+    /**
+     * Swapping a finished bridge into the playlist must never rebuffer
+     * the item currently playing: if the playhead is inside that
+     * junction's fallback halves while playing, defer the swap until
+     * playback leaves the junction. Paused swaps apply immediately
+     * (caller re-seeks to the same project position).
+     */
+    fun bridgeSwapDecision(
+        currentMediaItemIndex: Int,
+        fallbackStartIndex: Int,
+        fallbackItemCount: Int,
+        isPlaying: Boolean
+    ): BridgeSwapDecision {
+        if (!isPlaying || fallbackItemCount <= 0) return BridgeSwapDecision.APPLY_NOW
+        val end = fallbackStartIndex + fallbackItemCount
+        return if (currentMediaItemIndex in fallbackStartIndex until end) {
+            BridgeSwapDecision.DEFER_UNTIL_LEFT
+        } else {
+            BridgeSwapDecision.APPLY_NOW
+        }
+    }
+
+    /**
+     * Index range of the fallback Source half/halves covering exactly
+     * [bridge]'s window in a [fallbackSegments] list, or null when the
+     * bridge is already installed there / not present.
+     */
+    fun fallbackRangeFor(
+        segments: List<TransitionPreviewSegment>,
+        bridge: TransitionPreviewSegment.Bridge
+    ): IntRange? {
+        if (bridge.projectEndMs <= bridge.projectStartMs) return null
+        val first = segments.indexOfFirst {
+            it is TransitionPreviewSegment.Source && it.projectStartMs == bridge.projectStartMs
+        }
+        if (first < 0) return null
+        var last = first
+        var cursor = bridge.projectStartMs
+        while (last < segments.size) {
+            val seg = segments[last]
+            if (seg !is TransitionPreviewSegment.Source) return null
+            if (seg.projectStartMs != cursor) return null
+            cursor = seg.projectEndMs
+            if (cursor == bridge.projectEndMs) return first..last
+            if (cursor > bridge.projectEndMs) return null
+            last++
+        }
+        return null
     }
 
     /**

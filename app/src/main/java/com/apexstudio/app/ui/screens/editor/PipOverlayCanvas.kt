@@ -37,11 +37,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +56,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
@@ -68,6 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -645,6 +649,139 @@ private fun OverlayBlend.toComposeBlendMode(): BlendMode = when (this) {
     OverlayBlend.HARD_LIGHT -> BlendMode.Hardlight
 }
 
+/**
+ * Preview alphas for splice/blend, matching export semantics
+ * (PipOverlayGlEffect: blended = mix(pip, blendFn(video, pip),
+ * strength); out = blended * opacity + video * (1 - opacity)).
+ * Compose cannot mix in one draw, so preview draws the overlay
+ * SrcOver at opacity*(1-strength) first, then blended at
+ * opacity*strength. At strength 1 this is a single blended draw
+ * (CapCut splice: black background disappears under Screen).
+ */
+internal fun splicePreviewAlphas(strength: Float, opacity: Float): Pair<Float, Float> {
+    val s = strength.coerceIn(0f, 1f)
+    val o = opacity.coerceIn(0f, 1f)
+    return (o * (1f - s)) to (o * s)
+}
+
+private class BlendedFrameHolder {
+    var bitmap: Bitmap? = null
+}
+
+/**
+ * Live VIDEO overlay with splice/blend in preview (Prince,
+ * 19 Dec 2026). AndroidView/PlayerView is not drawn through the
+ * Compose draw phase, so the saveLayer blend used for image
+ * overlays had NO effect on video and the black box stayed —
+ * splice looked missing. Here the player keeps playing into its
+ * TextureView (invisible, alpha 0, full size so frames render),
+ * each frame is captured into a reused bitmap (capped 720px wide)
+ * and drawn in a Compose Canvas with the real blend mode against
+ * the main video below. Preview then matches export blend maths.
+ */
+@Composable
+private fun BlendedVideoOverlay(
+    player: ExoPlayer,
+    blend: OverlayBlend,
+    strength: Float,
+    opacity: Float,
+    flipH: Boolean,
+    flipV: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val blendRef = rememberUpdatedState(blend.toComposeBlendMode())
+    val strengthRef = rememberUpdatedState(strength)
+    val opacityRef = rememberUpdatedState(opacity)
+    val flipHRef = rememberUpdatedState(flipH)
+    val flipVRef = rememberUpdatedState(flipV)
+    val holder = remember { BlendedFrameHolder() }
+    val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
+    var frame by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(player) {
+        while (true) {
+            withFrameMillis {
+                val tv = playerViewRef.value?.videoSurfaceView
+                    as? android.view.TextureView ?: return@withFrameMillis
+                if (!tv.isAvailable || tv.width <= 0 || tv.height <= 0) {
+                    return@withFrameMillis
+                }
+                val targetW = minOf(720, tv.width)
+                val targetH = maxOf(
+                    1, (tv.height.toFloat() * targetW / tv.width).roundToInt()
+                )
+                val existing = holder.bitmap
+                val bitmap = if (existing == null ||
+                    existing.width != targetW || existing.height != targetH
+                ) {
+                    Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+                        .also { holder.bitmap = it }
+                } else {
+                    existing
+                }
+                val captured = runCatching { tv.getBitmap(bitmap) }.getOrNull()
+                if (captured != null) frame++
+            }
+        }
+    }
+
+    Box(modifier = modifier.testTag("pip-overlay-video-blended")) {
+        AndroidView(
+            factory = { ctx ->
+                createOverlayPlayerView(ctx, player).apply {
+                    alpha = 0f
+                    playerViewRef.value = this
+                }
+            },
+            update = { view ->
+                view.player = player
+                view.alpha = 0f
+                playerViewRef.value = view
+            },
+            modifier = Modifier.fillMaxSize()
+        )
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            // Read frame so every captured frame redraws.
+            @Suppress("UNUSED_EXPRESSION") frame
+            val bitmap = holder.bitmap ?: return@Canvas
+            val (srcOverAlpha, blendAlpha) =
+                splicePreviewAlphas(strengthRef.value, opacityRef.value)
+            if (srcOverAlpha <= 0f && blendAlpha <= 0f) return@Canvas
+            val dstSize = IntSize(
+                size.width.roundToInt().coerceAtLeast(1),
+                size.height.roundToInt().coerceAtLeast(1)
+            )
+            val image = bitmap.asImageBitmap()
+            withTransform({
+                scale(
+                    scaleX = if (flipHRef.value) -1f else 1f,
+                    scaleY = if (flipVRef.value) -1f else 1f,
+                    pivot = center
+                )
+            }) {
+                if (srcOverAlpha > 0f) {
+                    drawImage(
+                        image = image,
+                        dstOffset = IntOffset.Zero,
+                        dstSize = dstSize,
+                        alpha = srcOverAlpha,
+                        blendMode = BlendMode.SrcOver
+                    )
+                }
+                if (blendAlpha > 0f) {
+                    drawImage(
+                        image = image,
+                        dstOffset = IntOffset.Zero,
+                        dstSize = dstSize,
+                        alpha = blendAlpha,
+                        blendMode = blendRef.value
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun PipOverlayItem(
     clip: MediaClip,
@@ -790,7 +927,13 @@ private fun PipOverlayItem(
                 // or fix it on screen (17 Dec 2026).
             }
             .testTag("pip-overlay-item-${clip.id}")
-            .clip(RoundedCornerShape(8.dp))
+            // No clip layer when spliced/blended: an offscreen clip
+            // layer isolates the blend from the main video backdrop.
+            .then(
+                if (clip.overlayBlend == OverlayBlend.NORMAL) {
+                    Modifier.clip(RoundedCornerShape(8.dp))
+                } else Modifier
+            )
     ) {
         // Soft drop shadow (properties panel): a blurred dark rect
         // behind the box. Drawn with a framework BlurMaskFilter so it
@@ -819,46 +962,70 @@ private fun PipOverlayItem(
         // per-pixel opacity, WYSIWYG with the export shader
         // (PipOverlayGlEffect composites maskFactor * opacity).
         val overlayMask = clip.mask?.takeIf { it.enabled && it.opacity > 0.001f }
+        val isBlended = clip.overlayBlend != OverlayBlend.NORMAL
+        val isLiveVideo = isVideo == true && overlayPlayer != null &&
+            overlayPlayerClipId == clip.id
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 // Media opacity (WYSIWYG with export) + the black box
                 // behind it fade together; selection chrome outside
-                // this box stays opaque.
-                .graphicsLayer { alpha = eff.opacity.coerceIn(0f, 1f) }
-                .background(Color.Black)
+                // this box stays opaque. When spliced/blended there
+                // is NO alpha layer and NO black box: both isolated
+                // the blend from V1 / kept the black dabba visible
+                // (Prince, 19 Dec 2026). Opacity rides the blend
+                // draw itself (splicePreviewAlphas / saveLayer alpha).
+                .then(
+                    if (isBlended) Modifier
+                    else Modifier.graphicsLayer {
+                        alpha = eff.opacity.coerceIn(0f, 1f)
+                    }
+                )
+                .then(
+                    if (isBlended) Modifier
+                    else Modifier.background(Color.Black)
+                )
                 .then(
                     if (overlayMask != null) Modifier.videoMaskFeatheredClip(overlayMask)
                     else Modifier
                 )
-                // Blend mode (properties panel): the content is drawn
-                // into an offscreen layer whose Paint carries the
-                // blend mode, so the whole overlay composites with
-                // Normal / Screen / Multiply / Overlay against V1.
-                // Note: blend has no visible effect on the AndroidView
-                // (PlayerView) video path — platform limitation
-                // (AndroidView is not drawn through the Compose draw
-                // phase).
-                .drawWithContent {
-                    drawIntoCanvas { canvas ->
-                        val paint = Paint().apply {
-                            blendMode = clip.overlayBlend.toComposeBlendMode()
-                            alpha = clip.overlayBlendStrength.coerceIn(0f, 1f)
+                // Blend mode (properties panel): image/still content
+                // is drawn into an offscreen layer whose Paint carries
+                // the blend mode, compositing against V1. Live VIDEO
+                // cannot use this (AndroidView is not drawn through
+                // the Compose draw phase) — BlendedVideoOverlay draws
+                // captured TextureView frames with the blend instead.
+                .then(
+                    if (isBlended && isLiveVideo) Modifier
+                    else Modifier.drawWithContent {
+                        drawIntoCanvas { canvas ->
+                            val paint = Paint().apply {
+                                blendMode = clip.overlayBlend.toComposeBlendMode()
+                                alpha = if (isBlended) {
+                                    clip.overlayBlendStrength.coerceIn(0f, 1f) *
+                                        eff.opacity.coerceIn(0f, 1f)
+                                } else {
+                                    clip.overlayBlendStrength.coerceIn(0f, 1f)
+                                }
+                            }
+                            canvas.saveLayer(
+                                Rect(Offset.Zero, size), paint
+                            )
+                            drawContent()
+                            canvas.restore()
                         }
-                        canvas.saveLayer(
-                            Rect(Offset.Zero, size), paint
-                        )
-                        drawContent()
-                        canvas.restore()
                     }
-                }
-                .graphicsLayer {
+                )
+                .then(
                     // Mirror the content (properties panel flip).
-                    // Applied here, not on the outer box, so the
-                    // handles keep their positions.
-                    scaleX = if (clip.overlayFlipH) -1f else 1f
-                    scaleY = if (clip.overlayFlipV) -1f else 1f
-                }
+                    // Blended live video flips inside its Canvas draw;
+                    // a graphicsLayer here would isolate its blend.
+                    if (isBlended && isLiveVideo) Modifier
+                    else Modifier.graphicsLayer {
+                        scaleX = if (clip.overlayFlipH) -1f else 1f
+                        scaleY = if (clip.overlayFlipV) -1f else 1f
+                    }
+                )
                 // Border (properties panel): drawn inside the box so
                 // it never changes the box layout.
                 .then(
@@ -870,6 +1037,19 @@ private fun PipOverlayItem(
         ) {
             when {
                 // Live video overlay through the dedicated player.
+                isVideo == true && overlayPlayer != null &&
+                        overlayPlayerClipId == clip.id &&
+                        clip.overlayBlend != OverlayBlend.NORMAL -> {
+                    BlendedVideoOverlay(
+                        player = overlayPlayer,
+                        blend = clip.overlayBlend,
+                        strength = clip.overlayBlendStrength,
+                        opacity = eff.opacity,
+                        flipH = clip.overlayFlipH,
+                        flipV = clip.overlayFlipV,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
                 isVideo == true && overlayPlayer != null &&
                         overlayPlayerClipId == clip.id -> {
                     AndroidView(

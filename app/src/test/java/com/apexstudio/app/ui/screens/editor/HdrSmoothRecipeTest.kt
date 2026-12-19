@@ -28,6 +28,7 @@ class HdrSmoothRecipeTest {
     @Test
     fun `full strength exact`() {
         val result = hdrSmoothAdjustments(neutral, 1f)
+        assertEquals(fullRecipe(), result)
         assertEquals(0.55f, result.hdr, 0.001f)
         assertEquals(0.30f, result.brilliance, 0.001f)
         assertEquals(1.08f, result.contrast, 0.001f)
@@ -87,5 +88,22 @@ class HdrSmoothRecipeTest {
         assertEquals(0.6f, s!!, 0.001f)
         assertNull(hdrSmoothStrengthOf(neutral))
         assertNull(hdrSmoothStrengthOf(applied.copy(vibrance = 0.99f)))
+    }
+
+    @Test
+    fun `strengthOf round trip keeps unrelated fields`() {
+        val base = VideoAdjustments(brightness = 0.2f, temperature = -0.1f)
+        val s = hdrSmoothStrengthOf(hdrSmoothAdjustments(base, 0.6f))
+        assertTrue(s != null)
+        assertEquals(0.6f, s!!, 0.001f)
+    }
+
+    @Test
+    fun `low strength threshold pinned`() {
+        // ~2% se neeche look effectively off hai: strengthOf null.
+        assertNull(hdrSmoothStrengthOf(hdrSmoothAdjustments(neutral, 0.005f)))
+        val s = hdrSmoothStrengthOf(hdrSmoothAdjustments(neutral, 0.05f))
+        assertTrue(s != null)
+        assertEquals(0.05f, s!!, 0.001f)
     }
 }

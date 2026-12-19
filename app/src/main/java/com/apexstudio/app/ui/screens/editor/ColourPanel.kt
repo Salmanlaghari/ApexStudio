@@ -1023,15 +1023,19 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
             valueText = "%.0f%%".format(strength * 100),
             value = strength,
             range = 0f..1f,
+            // Live write unconditional hai (isOn gate nahi): strength
+            // drag karna hi look lagana hai, 0% ke paas OFF flip hone
+            // par bhi slider dead nahi hota — wapas upar drag karne
+            // se look dobara ON ho jata hai (Kilo CRITICAL fix).
             onChange = { v ->
                 strength = v
-                if (isOn && !overlayTarget) {
+                if (!overlayTarget) {
                     vm.updateColourAdjustments { hdrSmoothAdjustments(it, v) }
                 }
             },
             onReset = {
                 strength = 1f
-                if (isOn && !overlayTarget) {
+                if (!overlayTarget) {
                     vm.updateColourAdjustments { hdrSmoothAdjustments(it, 1f) }
                 }
             },

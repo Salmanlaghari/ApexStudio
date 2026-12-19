@@ -44,7 +44,7 @@ class AutoTemplatePlannerTest {
     @Test
     fun slomoPlanExpandsClips() {
         val template = AutoTemplateCatalog.byId("auto_slomo_blur")!!
-        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 20000)))
+        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 20000)))!!
         assertNotNull(plan)
         val clips = plan.clips
 
@@ -66,7 +66,7 @@ class AutoTemplatePlannerTest {
     @Test
     fun beatCutsPlan() {
         val template = AutoTemplateCatalog.byId("auto_beat_cuts")!!
-        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 4000)))
+        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 4000)))!!
         assertNotNull(plan)
 
         assertEquals("beat clip count", 8, plan.clips.size)
@@ -86,7 +86,7 @@ class AutoTemplatePlannerTest {
         val plan = AutoTemplatePlanner.plan(
             template,
             listOf(AutoTemplateSource("a", 0, 3000), AutoTemplateSource("b", 0, 3000))
-        )
+        )!!
         assertNotNull(plan)
 
         val sourceIds = plan.clips.map { it.sourceClipId }.toSet()
@@ -99,7 +99,7 @@ class AutoTemplatePlannerTest {
     @Test
     fun cinematicPlan() {
         val template = AutoTemplateCatalog.byId("auto_cinematic")!!
-        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 1000)))
+        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 1000)))!!
         assertNotNull(plan)
 
         assertEquals("cinematic clip count", 1, plan.clips.size)
@@ -119,7 +119,7 @@ class AutoTemplatePlannerTest {
     @Test
     fun beatCutsLongSourceScales() {
         val template = AutoTemplateCatalog.byId("auto_beat_cuts")!!
-        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 600000)))
+        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 600000)))!!
         assertNotNull(plan)
 
         assertTrue("slotScale > 1", plan.slotScale > 1)
@@ -130,7 +130,7 @@ class AutoTemplatePlannerTest {
     @Test
     fun slomoMappingFormula() {
         val template = AutoTemplateCatalog.byId("auto_slomo_blur")!!
-        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 20000)))
+        val plan = AutoTemplatePlanner.plan(template, listOf(AutoTemplateSource("src", 0, 20000)))!!
         assertNotNull(plan)
 
         for (clip in plan.clips) {

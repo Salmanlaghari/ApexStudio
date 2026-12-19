@@ -138,7 +138,7 @@ class AutoTemplateViewModelTest {
         val vm = EditorViewModel()
         vm._state.update { it.copy(project = project(listOf(video("v1", 8000)), 8000), durationMs = 8000, selectedClipId = "v1") }
 
-        val summary = vm.autoTemplateSummary("auto_beat_cuts")
+        val summary = vm.autoTemplateSummary("auto_beat_cuts")!!
         assertNotNull(summary)
         assertEquals("clip count", 16, summary.clipCount)
         assertEquals("total output", 8000L, summary.totalOutputMs)

@@ -6,6 +6,8 @@ import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.domain.model.AnimatedTransform
 import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.StylisticEffectType
+import com.apexstudio.app.data.adjust.AdjustmentsGlEffect
+import com.apexstudio.app.domain.model.VideoAdjustments
 import com.apexstudio.app.domain.model.toVideoAdjustments
 
 /** Effects built from the editor's active LUT, adjustments, FX and keyframe state. */
@@ -205,3 +207,52 @@ internal fun fittedPreviewStageSize(
         PreviewStageSize(maxWidth, maxWidth / aspect)
     }
 }
+
+
+/**
+ * Live per-clip grade values for AdjustmentsGlEffect providers.
+ * Kept outside EditorScreenContent: that composable is at the DEX
+ * verifier register limit (VerifyError copy1 v1<-v349 on device),
+ * so new state/effect construction must live in helper functions.
+ */
+internal class LiveGpuAdjustments(
+    private val liveConfig: java.util.concurrent.atomic.AtomicReference<GpuFilterConfig>,
+) {
+    @Volatile private var cachedFor: GpuFilterConfig? = null
+    @Volatile private var cached: VideoAdjustments = VideoAdjustments()
+
+    fun get(): VideoAdjustments {
+        val config = liveConfig.get()
+        if (config !== cachedFor) {
+            cachedFor = config
+            cached = config.toVideoAdjustments()
+        }
+        return cached
+    }
+}
+
+/** Adjustments effect whose providers read live slider values per frame. */
+internal fun liveAdjustmentsGlEffect(
+    base: VideoAdjustments,
+    live: LiveGpuAdjustments,
+): AdjustmentsGlEffect = AdjustmentsGlEffect(
+    adjustments = base,
+    brightnessProvider = { live.get().brightness },
+    contrastProvider = { live.get().contrast },
+    saturationProvider = { live.get().saturation },
+    exposureProvider = { live.get().exposure },
+    temperatureProvider = { live.get().temperature },
+    tintProvider = { live.get().tint },
+    highlightsProvider = { live.get().highlights },
+    shadowsProvider = { live.get().shadows },
+    vibranceProvider = { live.get().vibrance },
+    clarityProvider = { live.get().clarity },
+    denoiseProvider = { live.get().denoise },
+    sharpnessProvider = { live.get().sharpness },
+    vignetteProvider = { live.get().vignette },
+    grainProvider = { live.get().grain },
+    lightnessProvider = { live.get().lightness },
+    whitesProvider = { live.get().whites },
+    blacksProvider = { live.get().blacks },
+    hueProvider = { live.get().hue },
+)

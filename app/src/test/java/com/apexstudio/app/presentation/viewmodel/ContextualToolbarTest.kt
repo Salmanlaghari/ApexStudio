@@ -79,7 +79,7 @@ class ContextualToolbarTest {
     @Test
     fun `primary tools follow approved compact order`() {
         assertEquals(
-            listOf("Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Colour", "Mega Pack", "More"),
+            listOf("Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Mega Pack", "More"),
             CONTEXTUAL_PRIMARY_TOOL_ORDER
         )
     }

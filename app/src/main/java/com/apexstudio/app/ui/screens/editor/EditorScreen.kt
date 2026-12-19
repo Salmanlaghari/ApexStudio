@@ -2256,6 +2256,7 @@ private fun EditorScreenContent(
     // No design-only callbacks. Every entry calls the exact same ViewModel /
     // picker / workspace route already used by TopAppBarSection,
     // EditorTransportSection and EditorBottomToolbarSection.
+    var premiumActiveDockTool by remember(projectId) { mutableStateOf(PremiumDockTool.MEDIA) }
     val premiumChromeActions = PremiumChromeActions(
         onBack = { if (entryWorkspace == "edit") onBack() else onCloseWorkspace() },
         onExport = { if (isColorWorkspace) colorExportRequest++ else onExport() },
@@ -2284,6 +2285,16 @@ private fun EditorScreenContent(
         onFullscreen = { vm.toggleFullscreenPreview() },
         onKeyframe = { vm.openKeyframeAnimationPanel() },
         onDockAction = { action ->
+            premiumActiveDockTool = when (action) {
+                PremiumDockAction.MEDIA -> PremiumDockTool.MEDIA
+                PremiumDockAction.AUDIO -> PremiumDockTool.AUDIO
+                PremiumDockAction.TEXT -> PremiumDockTool.TEXT
+                PremiumDockAction.OVERLAY -> PremiumDockTool.OVERLAY
+                PremiumDockAction.STICKERS -> PremiumDockTool.STICKERS
+                PremiumDockAction.FX -> PremiumDockTool.FX
+                PremiumDockAction.FILTERS -> PremiumDockTool.FILTERS
+                PremiumDockAction.MORE -> PremiumDockTool.MORE
+            }
             when (action) {
                 PremiumDockAction.MEDIA -> {
                     showAddMediaMenu = true
@@ -2336,7 +2347,7 @@ private fun EditorScreenContent(
             isCoverMode -> PremiumViewMode.COVER
             else -> PremiumViewMode.FIT
         },
-        activeDockTool = PremiumDockTool.MEDIA,
+        activeDockTool = premiumActiveDockTool,
         isPlaying = state.isPlaying,
         canUndo = state.canUndo,
         canRedo = state.canRedo,

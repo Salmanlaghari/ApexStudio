@@ -39,6 +39,34 @@ class StabilizationSerializationTest {
     }
 
     @Test
+    fun legacyJsonWithoutModeLoadsGyroDefault() {
+        val legacyJson = """{"id":"c1","name":"clip.mp4","uri":"file:///clip.mp4",""" +
+            """"durationMs":10000,"trimEndMs":10000,""" +
+            """"stabilization":{"enabled":true,"smoothness":0.7}}"""
+        val decoded = json.decodeFromString<MediaClip>(legacyJson)
+        assertEquals(StabilizationMode.GYRO, decoded.stabilization.mode)
+        assertTrue(decoded.stabilization.enabled)
+    }
+
+    @Test
+    fun softwareModeRoundTripsAndSanitizes() {
+        val settings = StabilizationSettings(
+            enabled = true,
+            smoothness = 0.6f,
+            mode = StabilizationMode.SOFTWARE
+        )
+        val decoded = json.decodeFromString<StabilizationSettings>(
+            json.encodeToString(settings)
+        )
+        assertEquals(settings, decoded)
+        assertEquals(
+            StabilizationMode.SOFTWARE,
+            settings.copy(smoothness = 2f).sanitized().mode
+        )
+        assertEquals(StabilizationSettings(), StabilizationSettings().sanitized())
+    }
+
+    @Test
     fun sanitizedClampsAndRepairs() {
         assertEquals(1f, StabilizationSettings(smoothness = 1.5f).sanitized().smoothness)
         assertEquals(0f, StabilizationSettings(smoothness = -1f).sanitized().smoothness)

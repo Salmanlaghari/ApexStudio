@@ -1210,20 +1210,28 @@ fun BodyEffectSettings.sanitized(): BodyEffectSettings = copy(
 )
 
 /**
- * Per-clip video stabilization settings (Wave 3, gyro path).
+ * How a clip's stabilization track is computed. [GYRO] uses motion
+ * metadata embedded in the source (GoPro GPMF today); [SOFTWARE]
+ * estimates camera motion from the frames themselves, so it works on
+ * every video — translation-only, no rotation correction.
+ */
+@Serializable
+enum class StabilizationMode { GYRO, SOFTWARE }
+
+/**
+ * Per-clip video stabilization settings (Wave 3 gyro + software path).
  * Persisted on [MediaClip.stabilization].
  *
- * Stabilization is computed from gyro/motion metadata embedded in the
- * source video (GoPro GPMF today). A clip whose source has no usable
- * gyro data can never be stabilized — the UI disables the toggle for
- * such clips and export fails closed if it is somehow enabled.
  * [smoothness] 0..1 controls the smoothing window of the camera path
  * (higher = smoother/slower path, more crop headroom consumed).
+ * [mode] defaults to [StabilizationMode.GYRO] so projects saved before
+ * software stabilization load unchanged.
  */
 @Serializable
 data class StabilizationSettings(
     val enabled: Boolean = false,
-    val smoothness: Float = 0.5f
+    val smoothness: Float = 0.5f,
+    val mode: StabilizationMode = StabilizationMode.GYRO
 ) {
     /** Clamped copy: smoothness is finite 0..1 (NaN falls back to the default). */
     fun sanitized(): StabilizationSettings = copy(

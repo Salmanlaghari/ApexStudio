@@ -187,7 +187,13 @@ fun EditorViewModel.setGpuFilterSelectedTab(tab: Int) = _state.update { it.copy(
 
 fun EditorViewModel.applyGpuFilterToSelectedClip() {
     val activeConfig = _state.value.activeGpuFilterConfig
-    val selectedId = _state.value.selectedClipId ?: _state.value.project?.clips?.firstOrNull()?.id
+    // Apply Grade saves onto the same VIDEO clip the sliders edited
+    // and the preview renders — never a selected adjustment/photo
+    // layer, which silently swallowed the grade (Prince, 19 Dec 2026).
+    val selectedId = resolveGpuFilterTargetClip(
+        _state.value.project?.clips.orEmpty(),
+        _state.value.selectedClipId
+    )?.id
     if (selectedId != null) {
         _state.update { state ->
             val updatedClips = state.project?.clips?.map { clip ->

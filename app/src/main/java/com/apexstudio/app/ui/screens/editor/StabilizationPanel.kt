@@ -24,20 +24,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.stabilization.AndroidSoftwareStabilization
 import com.apexstudio.app.data.stabilization.AndroidStabilizationSource
 import com.apexstudio.app.data.stabilization.StabilizationAvailability
 import com.apexstudio.app.data.stabilization.StabilizationCache
 import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.StabilizationMode
 import com.apexstudio.app.domain.model.StabilizationSettings
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
  * Stabilization section (Wave 3) embedded in the GPU filter panel.
  *
- * Gyro-based only: the toggle is enabled only when analysis found
- * usable gyro metadata in this clip's source. When there is none, the
- * panel says so plainly and the toggle stays disabled — stabilization
- * is never faked.
+ * Gyro mode uses motion metadata embedded in the source. When there
+ * is none, the panel offers software stabilization instead: real
+ * frame analysis (translation-only, slight crop) that works on every
+ * video (Prince, 19 Dec 2026). Nothing is faked — the toggle only
+ * applies a track computed from the frames themselves.
  */
 @Composable
 fun StabilizationPanel(
@@ -70,6 +73,33 @@ fun StabilizationPanel(
         }
     }
 
+    val softwareAvailability = if (clip == null) {
+        StabilizationAvailability.UNKNOWN
+    } else {
+        @Suppress("UNUSED_EXPRESSION")
+        cacheVersion
+        StabilizationCache.softwareAvailability(clip.id, clip.uri)
+    }
+    val softwareOn = settings.enabled && settings.mode == StabilizationMode.SOFTWARE
+
+    // Software analysis starts when the user turns it on (and resumes
+    // if the panel reopens with it already enabled but unanalyzed).
+    LaunchedEffect(clip?.id, clip?.uri, softwareOn) {
+        val target = clip ?: return@LaunchedEffect
+        if (!softwareOn) return@LaunchedEffect
+        if (StabilizationCache.isSoftwarePrepared(target.id, target.uri)) {
+            return@LaunchedEffect
+        }
+        if (StabilizationCache.softwareAvailability(target.id, target.uri) ==
+            StabilizationAvailability.ANALYZING
+        ) return@LaunchedEffect
+        StabilizationCache.prepareSoftware(target.id, target.uri) {
+            AndroidSoftwareStabilization.analyzePath(
+                context, target.uri, target.trimStartMs, target.trimEndMs
+            )
+        }
+    }
+
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -86,9 +116,15 @@ fun StabilizationPanel(
                 fontWeight = FontWeight.ExtraBold
             )
             Switch(
-                checked = settings.enabled && availability == StabilizationAvailability.AVAILABLE,
-                onCheckedChange = { onSettingsChange(settings.copy(enabled = it)) },
-                enabled = availability == StabilizationAvailability.AVAILABLE,
+                checked = settings.enabled &&
+                    (availability == StabilizationAvailability.AVAILABLE || softwareOn),
+                onCheckedChange = {
+                    onSettingsChange(
+                        if (softwareOn) settings.copy(enabled = it)
+                        else settings.copy(enabled = it, mode = StabilizationMode.GYRO)
+                    )
+                },
+                enabled = availability == StabilizationAvailability.AVAILABLE || softwareOn,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = ApexPalette.NeonCyan,
                     checkedTrackColor = ApexPalette.BgGlass
@@ -114,57 +150,95 @@ fun StabilizationPanel(
                     )
                 }
             }
-            StabilizationAvailability.NO_GYRO -> {
-                Text(
-                    "No gyro data in this video — stabilization unavailable",
-                    color = ApexPalette.TextTertiary,
-                    fontSize = 11.sp,
-                    modifier = Modifier.testTag("stabilization_status")
-                )
-            }
+            StabilizationAvailability.NO_GYRO,
             StabilizationAvailability.FAILED -> {
                 Text(
-                    "Couldn't read gyro data from this video.",
+                    if (availability == StabilizationAvailability.NO_GYRO) {
+                        "Is video mein gyro data nahi hai. Software stabilization " +
+                            "frames analyze karke shake kam karega — har video par chalta hai."
+                    } else {
+                        "Gyro data read nahi ho saka. Software stabilization " +
+                            "frames analyze karke shake kam karega."
+                    },
                     color = ApexPalette.TextTertiary,
                     fontSize = 11.sp,
                     modifier = Modifier.testTag("stabilization_status")
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Software stabilization",
+                        color = ApexPalette.TextPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Switch(
+                        checked = softwareOn,
+                        onCheckedChange = {
+                            onSettingsChange(
+                                settings.copy(
+                                    enabled = it,
+                                    mode = StabilizationMode.SOFTWARE
+                                )
+                            )
+                        },
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = ApexPalette.NeonCyan,
+                            checkedTrackColor = ApexPalette.BgGlass
+                        ),
+                        modifier = Modifier.testTag("stabilization_software_toggle")
+                    )
+                }
+                if (softwareOn) {
+                    when (softwareAvailability) {
+                        StabilizationAvailability.ANALYZING,
+                        StabilizationAvailability.UNKNOWN -> Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(
+                                color = ApexPalette.NeonCyan,
+                                modifier = Modifier.height(14.dp).width(14.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "Frames analyze ho rahe hain…",
+                                color = ApexPalette.TextTertiary,
+                                fontSize = 11.sp,
+                                modifier = Modifier.testTag("stabilization_software_status")
+                            )
+                        }
+                        StabilizationAvailability.FAILED -> Text(
+                            "Frame analysis fail ho gaya — is video par software " +
+                                "stabilization nahi lag sakta.",
+                            color = ApexPalette.TextTertiary,
+                            fontSize = 11.sp,
+                            modifier = Modifier.testTag("stabilization_software_status")
+                        )
+                        else -> Text(
+                            "Software stabilization ready hai. Preview mein " +
+                                "stabilized frame dikhega, export mein bhi wahi lagega.",
+                            color = ApexPalette.TextTertiary,
+                            fontSize = 11.sp,
+                            modifier = Modifier.testTag("stabilization_software_status")
+                        )
+                    }
+                    SmoothnessSlider(settings, onSettingsChange)
+                    Text(
+                        "Note: software mode sirf left-right/up-down shake kam " +
+                            "karta hai (rotation nahi), aur frame halka sa crop " +
+                            "hota hai (auto-zoom).",
+                        color = ApexPalette.TextTertiary,
+                        fontSize = 10.sp
+                    )
+                }
             }
             StabilizationAvailability.AVAILABLE -> {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Smoothness",
-                            color = ApexPalette.TextPrimary,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            "${(settings.smoothness * 100).toInt()}%",
-                            color = ApexPalette.NeonCyan,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                    Slider(
-                        value = settings.smoothness,
-                        onValueChange = { onSettingsChange(settings.copy(smoothness = it)) },
-                        valueRange = 0f..1f,
-                        enabled = settings.enabled,
-                        colors = SliderDefaults.colors(
-                            thumbColor = ApexPalette.NeonCyan,
-                            activeTrackColor = ApexPalette.NeonCyan,
-                            inactiveTrackColor = ApexPalette.BgBase
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(24.dp)
-                            .testTag("stabilization_smoothness")
-                    )
+                    SmoothnessSlider(settings, onSettingsChange)
                     Text(
                         "Stabilization crops the frame slightly (auto-zoom). The preview shows the exported framing.",
                         color = ApexPalette.TextTertiary,
@@ -174,5 +248,47 @@ fun StabilizationPanel(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SmoothnessSlider(
+    settings: StabilizationSettings,
+    onSettingsChange: (StabilizationSettings) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Smoothness",
+                color = ApexPalette.TextPrimary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                "${(settings.smoothness * 100).toInt()}%",
+                color = ApexPalette.NeonCyan,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        Slider(
+            value = settings.smoothness,
+            onValueChange = { onSettingsChange(settings.copy(smoothness = it)) },
+            valueRange = 0f..1f,
+            enabled = settings.enabled,
+            colors = SliderDefaults.colors(
+                thumbColor = ApexPalette.NeonCyan,
+                activeTrackColor = ApexPalette.NeonCyan,
+                inactiveTrackColor = ApexPalette.BgBase
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(24.dp)
+                .testTag("stabilization_smoothness")
+        )
     }
 }

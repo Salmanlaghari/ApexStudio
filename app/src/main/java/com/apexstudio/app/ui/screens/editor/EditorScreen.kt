@@ -49,6 +49,7 @@ import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.resolveMaskAt
+import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
 import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.presentation.viewmodel.*
@@ -1021,6 +1022,36 @@ private fun EditorScreenContent(
         java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.beauty)
     }
     SideEffect { liveBeautySettings.set(previewGpuFilterConfig.beauty) }
+    // Live grade slider values (Temperature/Tint/Exposure/Contrast/
+    // Saturation/...), read per frame by AdjustmentsGlEffect providers
+    // so dragging a Colour slider changes the preview immediately
+    // without a GL chain reinstall (Prince, 19 Dec 2026: sliders
+    // looked dead). The adjustments mapping is cached by config
+    // instance so providers do not allocate per frame.
+    val liveGpuFilterConfig = remember {
+        java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig)
+    }
+    SideEffect { liveGpuFilterConfig.set(previewGpuFilterConfig) }
+    val liveGpuAdjustments = remember {
+        object {
+            @Volatile var cachedFor: com.apexstudio.app.domain.model.GpuFilterConfig? = null
+            @Volatile var cached: com.apexstudio.app.domain.model.VideoAdjustments =
+                com.apexstudio.app.domain.model.VideoAdjustments()
+            fun get(): com.apexstudio.app.domain.model.VideoAdjustments {
+                val config = liveGpuFilterConfig.get()
+                if (config !== cachedFor) {
+                    cachedFor = config
+                    cached = config.toVideoAdjustments()
+                }
+                return cached
+            }
+        }
+    }
+    // Stabilization analysis finishing (gyro or software) must rebuild
+    // the preview chain so the correction node appears without the
+    // user touching another control.
+    val stabilizationCacheVersion by
+        com.apexstudio.app.data.stabilization.StabilizationCache.version.collectAsState()
     val globalFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(state.filterIntensity)
     }
@@ -1235,6 +1266,8 @@ private fun EditorScreenContent(
         activePreset,
         downloadedFilterRegistryVersion,
         previewGpuFilterStageConfig,
+        mainPreviewClip?.stabilization,
+        stabilizationCacheVersion,
         state.gpuFilterCompareMode,
         state.lutCompareMode,
         globalFxBinding,
@@ -1250,10 +1283,24 @@ private fun EditorScreenContent(
             // Match project export's per-clip LUT/adjustment stages when the
             // config is entirely representable by Media3. Keep profile-only
             // and GPU-only stylists on their explicit Compose fallback path.
-            if (!state.gpuFilterCompareMode && gpuFilterConfigUsesMedia3(previewGpuFilterConfig) &&
-                !previewGpuFilterConfig.isDefault
+            // Grade/beauty/stabilization stages install for every
+            // non-default config, profile configs included: export
+            // renders them regardless of activeProfileId, and gating
+            // preview on gpuFilterConfigUsesMedia3 left Colour and
+            // Beauty Glow sliders with no live preview after any
+            // one-tap look (Prince, 19 Dec 2026). Stabilization-only
+            // clips (default grade) still get their node.
+            if (!state.gpuFilterCompareMode &&
+                (!previewGpuFilterConfig.isDefault ||
+                    mainPreviewClip?.stabilization?.enabled == true)
             ) {
-                previewGpuFilterConfig.filterPresetId
+                // OneTap viral looks render LUT+grade in
+                // EditorPreviewArea's viral pipeline; adding them here
+                // too would double-apply. Beauty/stabilization below
+                // are not in that pipeline and always install here.
+                val viralOwnsGrade = com.apexstudio.app.data.filter.OneTapLooks
+                    .isOneTapId(previewGpuFilterConfig.activeProfileId)
+                if (!viralOwnsGrade) previewGpuFilterConfig.filterPresetId
                     ?.let { com.apexstudio.app.data.filter.FilterManifest.presetById(it) }
                     ?.let { preset ->
                         add(com.apexstudio.app.data.filter.LutFilterGlEffect(
@@ -1280,8 +1327,31 @@ private fun EditorScreenContent(
                         ))
                     }
                 val perClipAdjustments = previewGpuFilterConfig.toProjectExportAdjustments()
-                if (!perClipAdjustments.isDefault) {
-                    add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
+                if (!viralOwnsGrade && !perClipAdjustments.isDefault) {
+                    // Live providers: slider ticks only change uniforms,
+                    // never reinstall the chain (stage key is normalized
+                    // to an on/off marker in gpuFilterConfigPreviewKey).
+                    add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
+                        adjustments = perClipAdjustments,
+                        brightnessProvider = { liveGpuAdjustments.get().brightness },
+                        contrastProvider = { liveGpuAdjustments.get().contrast },
+                        saturationProvider = { liveGpuAdjustments.get().saturation },
+                        exposureProvider = { liveGpuAdjustments.get().exposure },
+                        temperatureProvider = { liveGpuAdjustments.get().temperature },
+                        tintProvider = { liveGpuAdjustments.get().tint },
+                        highlightsProvider = { liveGpuAdjustments.get().highlights },
+                        shadowsProvider = { liveGpuAdjustments.get().shadows },
+                        vibranceProvider = { liveGpuAdjustments.get().vibrance },
+                        clarityProvider = { liveGpuAdjustments.get().clarity },
+                        denoiseProvider = { liveGpuAdjustments.get().denoise },
+                        sharpnessProvider = { liveGpuAdjustments.get().sharpness },
+                        vignetteProvider = { liveGpuAdjustments.get().vignette },
+                        grainProvider = { liveGpuAdjustments.get().grain },
+                        lightnessProvider = { liveGpuAdjustments.get().lightness },
+                        whitesProvider = { liveGpuAdjustments.get().whites },
+                        blacksProvider = { liveGpuAdjustments.get().blacks },
+                        hueProvider = { liveGpuAdjustments.get().hue }
+                    ))
                 }
                 // Stabilization: same factory call as export (parity by
                 // construction); contributes no node unless an analyzed
@@ -1575,8 +1645,8 @@ private fun EditorScreenContent(
                         { timeUs -> typed.effectIntensityAt(projectTimeAtPresentationTimeUs(timeUs)) }
                     }
                 ))
-                if (!state.gpuFilterCompareMode && gpuFilterConfigUsesMedia3(clipGpuConfig) &&
-                    !clipGpuConfig.isDefault
+                if (!state.gpuFilterCompareMode &&
+                    (!clipGpuConfig.isDefault || clip.stabilization.enabled)
                 ) {
                     clipGpuConfig.filterPresetId
                         ?.let { com.apexstudio.app.data.filter.FilterManifest.presetById(it) }
@@ -1729,7 +1799,7 @@ private fun EditorScreenContent(
     val transitionPreviewEffectsRepresentable = projectTransitionPlan.entries.all { entry ->
         val clip = entry.clip
         clip.speedMultiplier == 1f && clip.speedPoints.isEmpty() &&
-            (clip.gpuFilterConfig.isDefault || gpuFilterConfigUsesMedia3(clip.gpuFilterConfig))
+            gpuFilterConfigTransitionRepresentable(clip.gpuFilterConfig)
     }
     val transitionPreviewEligible = projectTransitionPlan.transitions.isNotEmpty() &&
         projectTransitionPlan.entries.all { it.clip.type == ClipType.VIDEO } &&

@@ -112,6 +112,10 @@ class PixelHdLookTest {
         val s = pixelHdStrengthOf(pixelHdAdjustments(neutral, 0.05f))
         assertTrue(s != null)
         assertEquals(0.05f, s!!, 0.001f)
+
+        val low = pixelHdStrengthOf(pixelHdAdjustments(neutral, 0.02f))
+        assertTrue(low != null)
+        assertEquals(0.02f, low!!, 0.001f)
     }
 
     @Test

@@ -972,14 +972,21 @@ internal fun pixelHdReset(base: VideoAdjustments): VideoAdjustments =
     pixelHdAdjustments(base, 0f)
 
 /**
- * The Pixel HD Look strength when [adjustments] still match the recipe
- * scaled by some s > 0.01 (every recipe field within 0.02), else
- * null — a manual slider change in Adjust turns the look "modified"
- * (OFF) instead of pretending it is still the one-tap recipe.
+ * Returns the pixel-HD strength [s] implied by [adjustments.hdr], or
+ * `null` when the look should be treated as OFF. Detection: finite
+ * positive hdr and normalized strength `s = hdr / 0.35f` greater than
+ * `0.01f` and at most `1f`, every recipe field within 0.02.
+ *
+ * pixelHdStrengthOf checks these 11 recipe fields: brilliance,
+ * contrast, saturation, vibrance, highlights, shadows, blacks,
+ * whites, denoise, clarity, sharpness (plus hdr for strength).
+ * Changing any of those manually turns the Pixel HD Look OFF.
+ * Non-recipe fields brightness, temperature, tint, grain are
+ * preserved and do NOT turn it OFF.
  */
 internal fun pixelHdStrengthOf(adjustments: VideoAdjustments): Float? {
     val hdr = adjustments.hdr
-    if (!hdr.isFinite() || hdr <= 0.01f) return null
+    if (!hdr.isFinite() || hdr <= 0f) return null
     val s = hdr / 0.35f
     if (!s.isFinite() || s <= 0.01f || s > 1f) return null
     fun close(expected: Float, actual: Float) =

@@ -92,7 +92,8 @@ per step and every visible card thumbnail rendered in parallel.
 Fix: hard-cut fallback playlist (midpoint Source halves) or cached
 bridges install immediately on Apply; missing bridges render in the
 background nearest-junction-first, windowed around the playhead
-(far junctions stay hard-cut until approached), and swap in one
+(with more than two bridges, far junctions stay hard-cut until
+approached; with <= 2 bridges all render nearest-first), and swap in one
 junction at a time via `replaceMediaItems` with position preserved.
 A swap defers while playback is inside that junction. Fingerprint
 intensities are quantized (0.05 grid) and a stale bridge stays playing

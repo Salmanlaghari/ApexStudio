@@ -646,6 +646,10 @@ fun TransitionPickerSheet(
             }
         }
 
+        val isNoChange = currentTransition != null &&
+            selectedTypeId == currentTransition.type &&
+            durationMs == currentTransition.durationMs
+
         // Bottom Action Buttons
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -697,10 +701,7 @@ fun TransitionPickerSheet(
                     containerColor = ApexPalette.NeonCyan,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                enabled = canApplySelectedTransition &&
-                    !(currentTransition != null &&
-                        selectedTypeId == currentTransition.type &&
-                        durationMs == currentTransition.durationMs),
+                enabled = canApplySelectedTransition && !isNoChange,
                 modifier = Modifier
                     .weight(1f)
                     .height(44.dp)
@@ -712,10 +713,7 @@ fun TransitionPickerSheet(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    if (currentTransition != null &&
-                        selectedTypeId == currentTransition.type &&
-                        durationMs == currentTransition.durationMs
-                    ) "Applied \u2713" else "Apply",
+                    if (isNoChange) "Applied \u2713" else "Apply",
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )

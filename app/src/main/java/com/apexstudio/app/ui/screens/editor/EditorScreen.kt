@@ -2080,6 +2080,7 @@ private fun EditorScreenContent(
             kotlinx.coroutines.delay(600L)
             val pendingSwaps = ArrayList<Pair<
                 com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge, java.io.File>>()
+            var pendingSinceMs = 0L
             fun trySwap(
                 bridge: com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge,
                 file: java.io.File
@@ -2149,7 +2150,7 @@ private fun EditorScreenContent(
                 var renderedAny = false
                 for (bridge in ordered) {
                     if (!isActive || transitionPreviewPlayer !== player) break
-                    val failKey = bridgeMediaIdPrefix(bridge) + effectsFingerprint.hashCode()
+                    val failKey = bridgeMediaIdPrefix(bridge) + effectsFingerprint
                     if (failKey in transitionBridgeFailedKeys) continue
                     transitionBridgeRendering = true
                     val file = transitionSegmentCache.bridgeFile(
@@ -2177,8 +2178,28 @@ private fun EditorScreenContent(
                         if (!trySwap(bridge, file)) pendingSwaps += bridge to file
                     }
                 }
+                if (pendingSwaps.isEmpty()) {
+                    pendingSinceMs = 0L
+                } else if (pendingSinceMs == 0L) {
+                    pendingSinceMs = android.os.SystemClock.uptimeMillis()
+                } else if (android.os.SystemClock.uptimeMillis() - pendingSinceMs > 30_000L) {
+                    // Playhead never left the junction (e.g. looped
+                    // preview): drop the swap; the next plan/effects
+                    // restart re-renders from cache and retries. The
+                    // notice must not stick forever.
+                    pendingSwaps.clear()
+                    pendingSinceMs = 0L
+                }
                 transitionBridgeRendering = pendingSwaps.isNotEmpty()
                 if (missingBridges.isEmpty() && pendingSwaps.isEmpty()) break
+                // No progress possible: every remaining bridge failed
+                // for this fingerprint. Hard-cut preview stays; exit
+                // instead of polling forever.
+                if (pendingSwaps.isEmpty() && missingBridges.all {
+                        (bridgeMediaIdPrefix(it) + effectsFingerprint) in
+                            transitionBridgeFailedKeys
+                    }
+                ) break
                 // Far junctions render when the playhead nears them;
                 // deferred swaps apply once playback leaves the junction.
                 kotlinx.coroutines.delay(if (renderedAny) 500L else 3_000L)

@@ -37,26 +37,28 @@ class TransitionPlaybackStallTest {
 
 class TransitionStallTrackerTest {
     @Test
-    fun `frozen while playing gives FAILOVER at or after 1500ms first non-NONE`() {
+    fun `frozen while playing gives RESEEK at 1250ms then FAILOVER at 2500ms`() {
         val tracker = TransitionStallTracker()
         // First sample at t=0, pos=1000
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
-        // Frozen, 250ms increments
+        // Frozen, 250ms increments, threshold 1200ms
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 250, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 500, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 750, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 1000, true, false))
-        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 1250, true, false))
-        // At 1500ms elapsed, first stall decision = FAILOVER (maxReseeks=0)
-        assertEquals(TransitionStallRecovery.FAILOVER, tracker.onSample(1000, 1500, true, false))
-        // Window resets after FAILOVER; next sample at 1750 elapsed=250 < threshold -> NONE
+        // At 1250ms elapsed, first stall = RESEEK (maxReseeks=1)
+        assertEquals(TransitionStallRecovery.RESEEK, tracker.onSample(1000, 1250, true, false))
+        // Window resets after RESEEK; elapsed < 1200 -> NONE
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 1500, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 1750, true, false))
-        // At 3000ms elapsed (1500 since reset) -> FAILOVER again
-        assertEquals(TransitionStallRecovery.FAILOVER, tracker.onSample(1000, 3000, true, false))
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 2000, true, false))
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 2250, true, false))
+        // At 2500ms (1250 since reset) -> FAILOVER (consecutiveStalls=1 not < maxReseeks)
+        assertEquals(TransitionStallRecovery.FAILOVER, tracker.onSample(1000, 2500, true, false))
     }
 
     @Test
-    fun `creep 1ms per 250ms for 10s gives FAILOVER bounded by 2000ms`() {
+    fun `creep 1ms per 250ms for 10s gives FAILOVER bounded by 2500ms`() {
         val tracker = TransitionStallTracker()
         var pos = 1000L
         var now = 0L
@@ -72,7 +74,7 @@ class TransitionStallTrackerTest {
             }
         }
         assertTrue("FAILOVER must occur", failoverAt != -1L)
-        assertTrue("FAILOVER must be bounded (≤2000ms)", failoverAt <= 2000)
+        assertTrue("FAILOVER must be bounded (≤2500ms)", failoverAt <= 2500)
     }
 
     @Test
@@ -80,21 +82,19 @@ class TransitionStallTrackerTest {
         val tracker = TransitionStallTracker(maxReseeks = 1)
         // First sample
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
-        // Frozen for 1500ms -> first stall = RESEEK (consecutiveStalls=1 ≤ 1)
+        // Frozen, threshold 1200ms -> first stall = RESEEK at 1250ms
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 250, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 500, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 750, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 1000, true, false))
-        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 1250, true, false))
-        assertEquals(TransitionStallRecovery.RESEEK, tracker.onSample(1000, 1500, true, false))
-        // Tiny advance +10ms, then frozen again
+        assertEquals(TransitionStallRecovery.RESEEK, tracker.onSample(1000, 1250, true, false))
+        // Tiny advance +10ms, then frozen again; window resets at 1250
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1010, 1500, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1010, 1750, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1010, 2000, true, false))
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1010, 2250, true, false))
-        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1010, 2500, true, false))
-        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1010, 2750, true, false))
-        // At now=3000, elapsed=1500 (since window reset at 1500), advance=10 -> stall
-        assertEquals(TransitionStallRecovery.FAILOVER, tracker.onSample(1010, 3000, true, false))
+        // At now=2500, elapsed=1250 (since window reset at 1250), advance=0 -> FAILOVER
+        assertEquals(TransitionStallRecovery.FAILOVER, tracker.onSample(1010, 2500, true, false))
     }
 
     @Test
@@ -102,31 +102,43 @@ class TransitionStallTrackerTest {
         val tracker = TransitionStallTracker(maxReseeks = 1)
         // First sample
         assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
-        // Frozen for 1250ms -> NONE
-        for (t in 250..1250 step 250) {
+        // Frozen, threshold 1200ms -> NONE until 1000ms
+        for (t in 250..1000 step 250) {
             assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, t.toLong(), true, false))
         }
-        // At 1500ms elapsed -> RESEEK
-        assertEquals(TransitionStallRecovery.RESEEK, tracker.onSample(1000, 1500, true, false))
-        // Healthy realtime advance: need to reach stallPosition+3000 = 4000 over ≥3000ms
-        // Simulate 3000ms advancing at realtime (1ms per 1ms)
+        // At 1250ms elapsed -> RESEEK
+        assertEquals(TransitionStallRecovery.RESEEK, tracker.onSample(1000, 1250, true, false))
+        // Healthy realtime advance: 16 steps of +250ms/+250pos (pos 1000->5000, now 1250->5250)
         var pos = 1000L
-        var now = 1500L
-        for (i in 1..12) { // 12 * 250ms = 3000ms
+        var now = 1250L
+        for (i in 1..16) { // 16 * 250ms = 4000ms
             now += 250
             pos += 250 // realtime advance
             assertEquals(TransitionStallRecovery.NONE, tracker.onSample(pos, now, true, false))
         }
-        // Now at pos=4000, now=4500. Healthy reset should have cleared episode.
-        // Freeze again -> should be RESEEK (not FAILOVER)
-        for (t in 4750..6250 step 250) {
-            val r = tracker.onSample(4000, t.toLong(), true, false)
+        // Now at pos=5000, now=5250. Episode cleared. Freeze again -> RESEEK (not FAILOVER)
+        for (t in 5500..7000 step 250) {
+            val r = tracker.onSample(5000, t.toLong(), true, false)
             if (r != TransitionStallRecovery.NONE) {
                 assertEquals(TransitionStallRecovery.RESEEK, r)
                 return
             }
         }
         fail("Expected RESEEK after healthy reset")
+    }
+
+    @Test
+    fun `resetWindow preserves consecutive stalls so second stall fails over`() {
+        val tracker = TransitionStallTracker(maxReseeks = 1)
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 0, true, false))
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1000, 1000, true, false))
+        assertEquals(TransitionStallRecovery.RESEEK, tracker.onSample(1000, 1250, true, false))
+        tracker.resetWindow()
+        // Fresh window; consecutive stalls preserved (1)
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1250, 1500, true, false))
+        assertEquals(TransitionStallRecovery.NONE, tracker.onSample(1250, 2500, true, false))
+        // Elapsed 1250 >= threshold; consecutiveStalls=1 not < maxReseeks -> FAILOVER
+        assertEquals(TransitionStallRecovery.FAILOVER, tracker.onSample(1250, 2750, true, false))
     }
 
     @Test

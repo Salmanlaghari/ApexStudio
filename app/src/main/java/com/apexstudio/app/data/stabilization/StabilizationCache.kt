@@ -126,7 +126,23 @@ object StabilizationCache {
         while (true) {
             val state = softwareAvailability(clipId, sourceKey)
             if (state != StabilizationAvailability.ANALYZING) break
-            if (waitedMs >= SOFTWARE_WAIT_TIMEOUT_MS) return
+            if (waitedMs >= SOFTWARE_WAIT_TIMEOUT_MS) {
+                // Stale ANALYZING with no owner: mark terminal so
+                // callers fail fast instead of paying another full
+                // timeout. If the original analysis later finishes
+                // it overwrites this entry (Kilo SUGGESTION, #543).
+                val stale = entries[clipId]?.takeIf { it.sourceKey == sourceKey }
+                if (stale != null &&
+                    stale.softwareAvailability == StabilizationAvailability.ANALYZING
+                ) {
+                    entries[clipId] = stale.copy(
+                        softwareAvailability = StabilizationAvailability.FAILED,
+                        softwarePath = null
+                    )
+                    bump()
+                }
+                return
+            }
             kotlinx.coroutines.delay(SOFTWARE_WAIT_POLL_MS)
             waitedMs += SOFTWARE_WAIT_POLL_MS
         }

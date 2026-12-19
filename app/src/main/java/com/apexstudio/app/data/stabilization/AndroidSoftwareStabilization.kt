@@ -70,6 +70,12 @@ object AndroidSoftwareStabilization {
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            // OOM is an Error, not an Exception: keep the
+            // never-a-crash contract at the analyzePath level too
+            // (Kilo SUGGESTION, PR #543).
+            Log.w(TAG, "Software stabilization analysis out of memory", e)
+            null
         } catch (e: Exception) {
             Log.w(TAG, "Software stabilization analysis failed", e)
             null

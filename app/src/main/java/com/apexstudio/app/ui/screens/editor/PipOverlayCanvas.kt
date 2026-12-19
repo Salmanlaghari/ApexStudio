@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -697,6 +698,12 @@ private fun BlendedVideoOverlay(
     val holder = remember { BlendedFrameHolder() }
     val playerViewRef = remember { mutableStateOf<PlayerView?>(null) }
     var frame by remember { mutableIntStateOf(0) }
+    DisposableEffect(Unit) {
+        onDispose {
+            holder.bitmap?.recycle()
+            holder.bitmap = null
+        }
+    }
 
     LaunchedEffect(player) {
         while (true) {
@@ -714,8 +721,12 @@ private fun BlendedVideoOverlay(
                 val bitmap = if (existing == null ||
                     existing.width != targetW || existing.height != targetH
                 ) {
-                    Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
-                        .also { holder.bitmap = it }
+                    runCatching {
+                        Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+                    }.getOrNull()?.also {
+                        holder.bitmap = it
+                        existing?.recycle()
+                    } ?: return@withFrameMillis
                 } else {
                     existing
                 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.presentation.state.EditorState
@@ -69,7 +70,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Mega Pack", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -252,6 +253,9 @@ fun ContextualBottomToolbar(
     onSignature: () -> Unit = {},
     onEditPack: () -> Unit,
     onMegaPack: () -> Unit = {},
+    // TikTok-style auto-templates: opens the template strip panel
+    // (live preview, Apply/Cancel). See AutoTemplatesPanel.
+    onAutoTemplates: () -> Unit = {},
     // Animated Banners pack (204 templates) — direct entry, not buried
     // inside Text > Templates.
     onBanners: () -> Unit = onText,
@@ -432,6 +436,7 @@ fun ContextualBottomToolbar(
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
         ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
+        CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem(
@@ -1230,6 +1235,7 @@ private fun ToolbarBarRow(
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.width(targetWidth),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
@@ -1767,6 +1773,7 @@ fun EditorBottomToolbarSection(
         onSignature = onSignature,
         onEditPack = { vm.openEditPackPanel() },
         onMegaPack = { vm.openMegaPackPanel() },
+        onAutoTemplates = { vm.openAutoTemplatePanel() },
         onBanners = { vm.openTextPanel("BANNERS") },
         onTextDuration = { vm.setSelectedTextOverlayDuration(it) },
         onStickerDuration = { vm.setSelectedStickerDuration(it) },

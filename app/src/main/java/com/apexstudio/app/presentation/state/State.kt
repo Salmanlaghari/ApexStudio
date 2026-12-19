@@ -173,6 +173,12 @@ data class EditorState(
     // intensity state, which the preview GL pipeline re-reads on the
     // next recomposition.
     val transmissionPanelOpen: Boolean = false,
+    // TikTok-style auto-template picker bottom sheet. Tapping a
+    // template live-previews it (clips rebuilt by slot); Apply
+    // commits with one Undo back to the pre-template project,
+    // Cancel/close restores it exactly. See
+    // EditorAutoTemplateController.
+    val autoTemplatePanelOpen: Boolean = false,
     // Phase C: when non-null, the clip action menu ModalBottomSheet is
     // open with this clip as the target. Cleared by closeClipActionMenu
     // (scrim tap, back press, or any menu option). The companion

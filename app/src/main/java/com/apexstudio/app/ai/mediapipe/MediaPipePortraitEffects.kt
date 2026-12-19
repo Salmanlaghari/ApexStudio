@@ -196,7 +196,13 @@ class MediaPipePortraitEffects internal constructor(private val segmenter: Portr
                 .setOutputCategoryMask(false)
                 .setOutputConfidenceMasks(true)
                 .build()
-            return MediaPipePortraitEffects(MediaPipeImageSegmenter(ImageSegmenter.createFromOptions(context.applicationContext, options)))
+            return MediaPipePortraitEffects(
+                MediaPipeImageSegmenter(
+                    MediaPipeCreateGuard.create("Portrait segmenter") {
+                        ImageSegmenter.createFromOptions(context.applicationContext, options)
+                    }
+                )
+            )
         }
 
         private fun requireLiveBitmap(bitmap: Bitmap, label: String) {

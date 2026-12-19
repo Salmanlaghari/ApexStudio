@@ -91,15 +91,21 @@ rules = RULES.read_text(encoding="utf-8")
 config = normalize(CONFIG.read_text(encoding="utf-8"))
 mapping = MAPPING.read_text(encoding="utf-8")
 
-flogger_rule = "-keep class com.google.common.flogger.FluentLogger { *; }"
+flogger_rule = "-keep class com.google.common.flogger.** { *; }"
+flogger_dontwarn = "-dontwarn com.google.common.flogger.**"
+flogger_single_class_rule = "-keep class com.google.common.flogger.FluentLogger { *; }"
 proto_fields_rule = (
     "-keepclassmembers class * extends "
     "com.google.protobuf.GeneratedMessageLite { <fields>; }"
 )
 
 for label, text in (("source rules", normalize(rules)), ("merged R8 configuration", config)):
+    if flogger_single_class_rule in text:
+        fail(f"single-class Flogger keep is insufficient (19 Dec 2026 crash) in {label}")
     if flogger_rule not in text:
-        fail(f"Flogger caller-frame keep rule is missing from {label}")
+        fail(f"Flogger package keep rule is missing from {label}")
+    if flogger_dontwarn not in text:
+        fail(f"Flogger dontwarn rule is missing from {label}")
     if proto_fields_rule not in text:
         fail(f"protobuf-lite generated-field keep rule is missing from {label}")
     print(f"PASS: Flogger and generated-protobuf rules are present in {label}")
@@ -108,12 +114,25 @@ if "-keep class com.google.protobuf.** { *; }" in normalize(rules):
     fail("protobuf runtime blanket keep found; keep only generated-message fields")
 print("PASS: protobuf keep scope is limited to generated-message fields")
 
-require(
-    r"^com\.google\.common\.flogger\.FluentLogger -> "
-    r"com\.google\.common\.flogger\.FluentLogger:$",
-    mapping,
-    "FluentLogger remains unrenamed in the release mapping",
-)
+# Flogger's caller finder skips stack frames by package prefix, so EVERY
+# flogger class (not just FluentLogger) must keep its original name.
+renamed_flogger = []
+for line in mapping.splitlines():
+    if not line.startswith("com.google.common.flogger."):
+        continue
+    if not line.rstrip().endswith(":") or " -> " not in line:
+        continue
+    old_name, new_name = line.split(" -> ", 1)
+    if old_name != new_name.rstrip(":"):
+        renamed_flogger.append(line)
+if renamed_flogger:
+    fail(f"Flogger classes renamed in release mapping: {renamed_flogger[:3]}")
+if not any(
+    line.startswith("com.google.common.flogger.FluentLogger -> ")
+    for line in mapping.splitlines()
+):
+    fail("FluentLogger is missing from the release mapping")
+print("PASS: every Flogger class remains unrenamed in the release mapping")
 require(
     r"^com\.google\.mediapipe\.calculator\.proto\."
     r"FlowLimiterCalculatorProto\$FlowLimiterCalculatorOptions -> "

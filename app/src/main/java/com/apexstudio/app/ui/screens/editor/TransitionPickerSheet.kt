@@ -682,14 +682,22 @@ private fun PickerTransitionPreview(
     var currentFrame by remember(selectedType, effectivePreview) {
         mutableStateOf<android.graphics.Bitmap?>(null)
     }
-    LaunchedEffect(effectivePreview, builtinIndex, glId, progress) {
+    // Quantized progress: the animation loop ticks every frame
+    // (~16ms) and each tick used to restart this effect, cancelling
+    // the in-flight frame render before it could land — the picker
+    // preview could stay black/stale. Rendering on a 1/24 grid lets
+    // each frame finish; [currentFrame] keeps the previous frame
+    // until a valid new one arrives (never blanked to null here).
+    val quantizedProgress = com.apexstudio.app.data.export.TransitionSegmentPlanner
+        .quantizedPickerProgress(progress)
+    LaunchedEffect(effectivePreview, builtinIndex, glId, quantizedProgress) {
         val preview = effectivePreview ?: return@LaunchedEffect
         val ctx = context.applicationContext
         val rendered = withContext(Dispatchers.Default) {
             // frameAtSafe (RealFix): GL failure/black bitmap falls back
             // to CPU crossfade on the same A/B frames, never black —
             // intentional fade/flash midpoint design still shows.
-            preview.frameAtSafe(ctx, builtinIndex, glId, progress)
+            preview.frameAtSafe(ctx, builtinIndex, glId, quantizedProgress)
         }
         // Solid black/white is design only at fade/flash midpoints
         // (Transition Fix pack): builtin fade_black AND glpro_fadecolor
@@ -697,7 +705,7 @@ private fun PickerTransitionPreview(
         // all-black frame is a broken render and stays rejected.
         val intentionalSolid =
             com.apexstudio.app.data.gl.TransitionWindowMath.isIntentionalSolidFrame(
-                selectedType, progress
+                selectedType, quantizedProgress
             )
         if (!rendered.isRecycled && (intentionalSolid || !isAllBlackPreviewFrame(rendered))) {
             currentFrame = rendered

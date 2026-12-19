@@ -99,8 +99,8 @@ object StabilizationCache {
         clipId: String,
         sourceKey: String,
         parser: GyroTrackParser = GpmfGyroTrackParser(),
-        sourceProvider: suspend () -> ByteSource?,
-        softwareFallback: (suspend () -> List<MotionPathPoint>?)? = null
+        softwareFallback: (suspend () -> List<MotionPathPoint>?)? = null,
+        sourceProvider: suspend () -> ByteSource?
     ) {
         val current = entries[clipId]
         if (current != null && current.sourceKey == sourceKey &&

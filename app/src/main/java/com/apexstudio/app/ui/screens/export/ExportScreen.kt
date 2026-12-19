@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apexstudio.app.domain.model.ExportResolution
+import com.apexstudio.app.domain.model.ExportSettings
 import com.apexstudio.app.data.engine.AudioPlaybackMix
 import com.apexstudio.app.data.export.ExportEngine
 import com.apexstudio.app.data.export.FramePngExporter
@@ -415,6 +416,16 @@ fun ExportScreen(
                                 CompactResolutionPill(label, sub, selectedAspect == label, !export.isExporting, { vm.updateExport { it.copy(aspectRatio = label) } }, Modifier.weight(1f))
                             }
                         }
+                        Box(
+                            modifier = Modifier.fillMaxWidth().testTag("export-tiktok-preset")
+                        ) {
+                            CompactExportChoice(
+                                label = "TikTok 1080×1920 • 16 Mbps",
+                                selected = isTikTokExportPreset(export.settings),
+                                enabled = !export.isExporting,
+                                onClick = { vm.updateExport { tiktokExportPreset(it) } }
+                            )
+                        }
                         Text("OUTPUT FPS • ${selectedFps.toInt()} fps", color = ApexPalette.TextSecondary, fontSize = 10.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             for (fps in exportFrameRateOptionsForScope(wholeProject)) {
@@ -753,6 +764,13 @@ fun ExportScreen(
                 onFrameRateSelected = { value -> vm.updateExport { it.copy(frameRate = value, ultraSmooth = it.ultraSmooth && value == 60) } },
                 resolutionUnavailableReason = eightKResolutionUnavailableReason,
                 ultraSmooth = export.settings.ultraSmooth
+            )
+            FilterChip(
+                selected = isTikTokExportPreset(export.settings),
+                onClick = { vm.updateExport { tiktokExportPreset(it) } },
+                enabled = !export.isExporting,
+                label = { Text("TikTok 1080×1920 • 16 Mbps") },
+                modifier = Modifier.testTag("export-tiktok-preset-full")
             )
             if (selectedResolution == "8K" && eightKResolutionUnavailableReason == null) {
                 Text(
@@ -1355,6 +1373,18 @@ private fun HdVideoOptionContent(
         }
     }
 }
+
+internal fun tiktokExportPreset(settings: ExportSettings): ExportSettings =
+    settings.copy(
+        resolution = "1080P",
+        aspectRatio = "9:16",
+        bitrateMbps = 16
+    )
+
+internal fun isTikTokExportPreset(settings: ExportSettings): Boolean =
+    settings.resolution == "1080P" &&
+        settings.aspectRatio == "9:16" &&
+        settings.bitrateMbps == 16
 
 @Composable
 private fun CompactExportChoice(

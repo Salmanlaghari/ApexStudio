@@ -269,7 +269,13 @@ fun VideoPreviewArea(
     }
     val usesViralHdrPipeline =
         com.apexstudio.app.data.filter.OneTapLooks.isOneTapId(gpuFilterConfig.activeProfileId)
-    val gpuFilterStageKey = gpuFilterConfigPreviewKey(gpuFilterConfig)
+    // Structural key: slider values live uniforms hain, chain sirf
+    // stage appear/disappear par reinstall hoti hai (19 Dec 2026).
+    val gpuFilterStageKey = gpuFilterConfigStructuralKey(gpuFilterConfig)
+    val liveGpuAdjustments = remember {
+        java.util.concurrent.atomic.AtomicReference(gpuFilterConfig.toVideoAdjustments())
+    }
+    SideEffect { liveGpuAdjustments.set(gpuFilterConfig.toVideoAdjustments()) }
     val liveGpuFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(gpuFilterConfig.filterIntensity)
     }
@@ -343,7 +349,29 @@ fun VideoPreviewArea(
                                 ))
                             }
                             if (!gpuVideoAdjustments.isDefault) {
-                                add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(gpuVideoAdjustments))
+                                add(
+                                    com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
+                                        adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
+                                        brightnessProvider = { liveGpuAdjustments.get().brightness },
+                                        contrastProvider = { liveGpuAdjustments.get().contrast },
+                                        saturationProvider = { liveGpuAdjustments.get().saturation },
+                                        exposureProvider = { liveGpuAdjustments.get().exposure },
+                                        temperatureProvider = { liveGpuAdjustments.get().temperature },
+                                        tintProvider = { liveGpuAdjustments.get().tint },
+                                        highlightsProvider = { liveGpuAdjustments.get().highlights },
+                                        shadowsProvider = { liveGpuAdjustments.get().shadows },
+                                        sharpnessProvider = { liveGpuAdjustments.get().sharpness },
+                                        vignetteProvider = { liveGpuAdjustments.get().vignette },
+                                        grainProvider = { liveGpuAdjustments.get().grain },
+                                        lightnessProvider = { liveGpuAdjustments.get().lightness },
+                                        whitesProvider = { liveGpuAdjustments.get().whites },
+                                        blacksProvider = { liveGpuAdjustments.get().blacks },
+                                        hueProvider = { liveGpuAdjustments.get().hue },
+                                        clarityProvider = { liveGpuAdjustments.get().clarity },
+                                        denoiseProvider = { liveGpuAdjustments.get().denoise },
+                                        vibranceProvider = { liveGpuAdjustments.get().vibrance }
+                                    )
+                                )
                             }
                         }
                     } else emptyList()
@@ -469,6 +497,20 @@ fun VideoPreviewArea(
         val player = exoPlayer ?: return@LaunchedEffect
         if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
         if (gpuFilterConfig.beauty.isDefault) return@LaunchedEffect
+        kotlinx.coroutines.delay(120L)
+        if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
+            player.playbackState == androidx.media3.common.Player.STATE_BUFFERING
+        ) {
+            runCatching { player.seekTo(player.currentPosition.coerceAtLeast(0L)) }
+        }
+    }
+    // Colour/Beauty sliders live uniforms hain; paused preview par
+    // naya frame khud nahi aata, is liye slider ghumate hi frame
+    // purana dikhta tha (Prince, 19 Dec 2026). Beauty/adjustments
+    // wala hi debounce seek redraw — koi stop/prepare nahi.
+    LaunchedEffect(gpuFilterConfig, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
+        val player = exoPlayer ?: return@LaunchedEffect
+        if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
         kotlinx.coroutines.delay(120L)
         if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
             player.playbackState == androidx.media3.common.Player.STATE_BUFFERING

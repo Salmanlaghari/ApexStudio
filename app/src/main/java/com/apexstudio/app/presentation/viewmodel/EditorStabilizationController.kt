@@ -2,6 +2,7 @@ package com.apexstudio.app.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.apexstudio.app.data.stabilization.AndroidStabilizationSource
+import com.apexstudio.app.data.stabilization.SoftwareStabilizationAnalyzer
 import com.apexstudio.app.data.stabilization.StabilizationAvailability
 import com.apexstudio.app.data.stabilization.StabilizationCache
 import com.apexstudio.app.domain.model.MediaClip
@@ -14,9 +15,10 @@ import kotlinx.coroutines.launch
  * EditorBackgroundRemovalController / updateBeauty pattern).
  *
  * Settings live on the clip; analysis results live in
- * [StabilizationCache]. Enabling stabilization on a clip whose gyro
- * availability is NO_GYRO is refused here as well as in the UI, so a
- * persisted enabled flag can never survive onto a gyro-less clip.
+ * [StabilizationCache]. Gyro metadata na mile to software
+ * frame-motion analysis chalti hai (Prince, 19 Dec 2026), is liye
+ * enabling kabhi refuse nahi hoti — analysis fail ho jaye to panel
+ * saaf status + Retry dikhata hai aur effect node nahi banta.
  */
 
 /** Sets the stabilization settings of one clip, keeping everything else. */
@@ -26,9 +28,6 @@ fun EditorViewModel.updateStabilization(
 ) {
     val targetClip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val clean = settings.sanitized()
-    if (clean.enabled &&
-        StabilizationCache.availability(clipId, targetClip.uri) == StabilizationAvailability.NO_GYRO
-    ) return
     if (targetClip.stabilization == clean) return
     _state.update { state ->
         val updatedClips = state.project?.clips?.map { clip ->
@@ -46,8 +45,20 @@ fun EditorViewModel.prepareStabilizationAnalysis(clip: MediaClip) {
     if (StabilizationCache.isPrepared(clip.id, clip.uri)) return
     if (StabilizationCache.availability(clip.id, clip.uri) == StabilizationAvailability.ANALYZING) return
     viewModelScope.launch {
-        StabilizationCache.prepare(clip.id, clip.uri) {
-            AndroidStabilizationSource.open(ctx, clip.uri)
-        }
+        StabilizationCache.prepare(
+            clip.id, clip.uri,
+            sourceProvider = { AndroidStabilizationSource.open(ctx, clip.uri) },
+            softwareFallback = {
+                SoftwareStabilizationAnalyzer.analyze(
+                    ctx, clip.uri, clip.trimStartMs, clip.trimEndMs
+                )
+            }
+        )
     }
+}
+
+/** Clears a failed analysis and runs it again (panel Retry). */
+fun EditorViewModel.retryStabilizationAnalysis(clip: MediaClip) {
+    StabilizationCache.invalidate(clip.id)
+    prepareStabilizationAnalysis(clip)
 }

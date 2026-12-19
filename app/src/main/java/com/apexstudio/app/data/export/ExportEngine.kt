@@ -524,28 +524,38 @@ class ExportEngine(private val context: Context) {
                                 .decode(playableUri, beautyClip.trimStartMs + beautySpanMs / 2L)
                         }
                     }
-                    // Stabilization: run gyro analysis for every
+                    // Stabilization: run gyro (or software fallback) analysis for every
                     // stabilization-enabled clip before effect lists are
                     // built (prepare() is awaited sequentially in this
                     // coroutine, like beauty above). Unlike beauty,
-                    // stabilization FAILS CLOSED: an enabled clip with no
-                    // usable gyro data stops the export rather than
+                    // stabilization FAILS CLOSED: an enabled clip that
+                    // cannot be analyzed stops the export rather than
                     // silently exporting unstabilized footage.
                     for (stabClip in clips) {
                         if (!stabClip.stabilization.enabled) continue
                         com.apexstudio.app.data.stabilization.StabilizationCache.prepare(
-                            stabClip.id, stabClip.uri
-                        ) {
-                            com.apexstudio.app.data.stabilization.AndroidStabilizationSource
-                                .open(context, stabClip.uri)
-                        }
+                            stabClip.id, stabClip.uri,
+                            sourceProvider = {
+                                com.apexstudio.app.data.stabilization.AndroidStabilizationSource
+                                    .open(context, stabClip.uri)
+                            },
+                            // Gyro na ho to software frame-motion —
+                            // preview wala hi track export mein bhi.
+                            softwareFallback = {
+                                com.apexstudio.app.data.stabilization
+                                    .SoftwareStabilizationAnalyzer.analyze(
+                                        context, stabClip.uri,
+                                        stabClip.trimStartMs, stabClip.trimEndMs
+                                    )
+                            }
+                        )
                         if (com.apexstudio.app.data.stabilization.StabilizationCache
                                 .availability(stabClip.id, stabClip.uri) !=
                             com.apexstudio.app.data.stabilization.StabilizationAvailability.AVAILABLE
                         ) {
                             throw IllegalStateException(
-                                "Stabilization is enabled on '${stabClip.name}' but the video has " +
-                                    "no usable gyro data; disable stabilization on that clip to export."
+                                "Stabilization is enabled on '${stabClip.name}' but the video " +
+                                    "could not be analyzed; disable stabilization on that clip to export."
                             )
                         }
                     }
@@ -1556,17 +1566,25 @@ class ExportEngine(private val context: Context) {
                 val stabClipId = config.stabilizationSourceClipId
                 if (config.stabilization.enabled && stabClipId != null) {
                     com.apexstudio.app.data.stabilization.StabilizationCache.prepare(
-                        stabClipId, inputUri
-                    ) {
-                        com.apexstudio.app.data.stabilization.AndroidStabilizationSource
-                            .open(context, inputUri)
-                    }
+                        stabClipId, inputUri,
+                        sourceProvider = {
+                            com.apexstudio.app.data.stabilization.AndroidStabilizationSource
+                                .open(context, inputUri)
+                        },
+                        softwareFallback = {
+                            com.apexstudio.app.data.stabilization
+                                .SoftwareStabilizationAnalyzer.analyze(
+                                    context, inputUri,
+                                    config.trimStartMs, config.trimEndMs
+                                )
+                        }
+                    )
                     require(
                         com.apexstudio.app.data.stabilization.StabilizationCache
                             .availability(stabClipId, inputUri) ==
                             com.apexstudio.app.data.stabilization.StabilizationAvailability.AVAILABLE
                     ) {
-                        "Stabilization is enabled but this video has no usable gyro data; " +
+                        "Stabilization is enabled but this video could not be analyzed; " +
                             "export stopped rather than exporting unstabilized footage."
                     }
                 }

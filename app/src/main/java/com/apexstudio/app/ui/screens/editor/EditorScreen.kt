@@ -1028,7 +1028,22 @@ private fun EditorScreenContent(
         previewGpuFilterIntensity.set(previewGpuFilterConfig.filterIntensity)
         globalFilterIntensity.set(state.filterIntensity)
     }
-    val previewGpuFilterStageConfig = gpuFilterConfigPreviewKey(previewGpuFilterConfig)
+    // Live per-clip grade values (Prince, 19 Dec 2026: Colour/Beauty
+    // sliders ka live preview nahi dikh raha tha). Slider tick par
+    // poori GL chain rebuild + stop/prepare hoti thi; ab values
+    // AtomicReference se har frame uniforms mein jati hain aur chain
+    // sirf structural change par rebuild hoti hai.
+    val livePerClipAdjustments = remember {
+        java.util.concurrent.atomic.AtomicReference(
+            previewGpuFilterConfig.toProjectExportAdjustments()
+        )
+    }
+    SideEffect {
+        livePerClipAdjustments.set(previewGpuFilterConfig.toProjectExportAdjustments())
+    }
+    val previewGpuFilterStageConfig = gpuFilterConfigStructuralKey(previewGpuFilterConfig)
+    val stabilizationCacheVersion by
+        com.apexstudio.app.data.stabilization.StabilizationCache.version.collectAsState()
     val sharedPreviewClip = mainPreviewClip?.let { clip -> state.project?.sharedVideoClip(clip.id) }
     val selectedKeyframes = mainPreviewClip?.keyframes
     // Mega preview grade/FX substitution (main-track target): the
@@ -1244,7 +1259,9 @@ private fun EditorScreenContent(
         selectedKeyframes,
         sharedPreviewClip,
         projectColorEffects,
-        megaPreviewOnMain
+        megaPreviewOnMain,
+        mainPreviewClip?.stabilization,
+        stabilizationCacheVersion
     ) {
         buildList<androidx.media3.common.Effect> {
             // Match project export's per-clip LUT/adjustment stages when the
@@ -1281,13 +1298,32 @@ private fun EditorScreenContent(
                     }
                 val perClipAdjustments = previewGpuFilterConfig.toProjectExportAdjustments()
                 if (!perClipAdjustments.isDefault) {
-                    add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(perClipAdjustments))
+                    // Live uniforms: slider drag sirf values badalta
+                    // hai, chain reinstall nahi hoti (19 Dec 2026).
+                    add(
+                        com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
+                            adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
+                            brightnessProvider = { livePerClipAdjustments.get().brightness },
+                            contrastProvider = { livePerClipAdjustments.get().contrast },
+                            saturationProvider = { livePerClipAdjustments.get().saturation },
+                            exposureProvider = { livePerClipAdjustments.get().exposure },
+                            temperatureProvider = { livePerClipAdjustments.get().temperature },
+                            tintProvider = { livePerClipAdjustments.get().tint },
+                            highlightsProvider = { livePerClipAdjustments.get().highlights },
+                            shadowsProvider = { livePerClipAdjustments.get().shadows },
+                            sharpnessProvider = { livePerClipAdjustments.get().sharpness },
+                            vignetteProvider = { livePerClipAdjustments.get().vignette },
+                            grainProvider = { livePerClipAdjustments.get().grain },
+                            lightnessProvider = { livePerClipAdjustments.get().lightness },
+                            whitesProvider = { livePerClipAdjustments.get().whites },
+                            blacksProvider = { livePerClipAdjustments.get().blacks },
+                            hueProvider = { livePerClipAdjustments.get().hue },
+                            clarityProvider = { livePerClipAdjustments.get().clarity },
+                            denoiseProvider = { livePerClipAdjustments.get().denoise },
+                            vibranceProvider = { livePerClipAdjustments.get().vibrance }
+                        )
+                    )
                 }
-                // Stabilization: same factory call as export (parity by
-                // construction); contributes no node unless an analyzed
-                // gyro track is cached for this clip.
-                com.apexstudio.app.data.effect.StabilizationGlEffectFactory
-                    .createForPreview(mainPreviewClip)?.let { add(it) }
                 // Beauty: same factory call as export (parity by construction),
                 // with the same source-checked cache lookup as export.
                 com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
@@ -1298,6 +1334,13 @@ private fun EditorScreenContent(
                     settingsProvider = { liveBeautySettings.get() }
                 )?.let { add(it) }
             }
+            // Stabilization grade config se alag hai: export mein ye
+            // node config gate ke BAHAR banta hai, preview mein bhi
+            // waisa hi — warna default grade par stabilization
+            // preview mein gayab aur export mein maujood hoti.
+            // Gyro ya software, jo track cache mein hai wahi chalega.
+            com.apexstudio.app.data.effect.StabilizationGlEffectFactory
+                .createForPreview(mainPreviewClip)?.let { add(it) }
             if (!state.lutCompareMode && activePreset != null) {
                 add(
                     com.apexstudio.app.data.filter.LutFilterGlEffect(

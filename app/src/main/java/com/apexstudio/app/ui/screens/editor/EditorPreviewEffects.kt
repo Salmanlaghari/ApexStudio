@@ -6,6 +6,7 @@ import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.domain.model.AnimatedTransform
 import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.StylisticEffectType
+import com.apexstudio.app.domain.model.toVideoAdjustments
 
 /** Effects built from the editor's active LUT, adjustments, FX and keyframe state. */
 internal val LocalEditorPreviewEffects = staticCompositionLocalOf<List<Effect>> { emptyList() }
@@ -53,6 +54,29 @@ internal fun gpuFilterConfigPreviewKey(config: GpuFilterConfig): GpuFilterConfig
             com.apexstudio.app.domain.model.BeautySettings(skinSmooth = 1f)
         }
     )
+
+/**
+ * Structural shape of the per-clip grade chain (Prince, 19 Dec 2026:
+ * "yeh apply nahi ho rahe, live preview nahi dikh raha").
+ *
+ * [gpuFilterConfigPreviewKey] contains every slider value, so using
+ * it as the effect-list / reinstall key rebuilt the whole GL chain
+ * (paused: stop/seek/prepare) on EVERY slider tick — continuous
+ * drags cancelled the reinstall repeatedly and the preview never
+ * moved. Slider values are live uniforms now (providers reading an
+ * AtomicReference, the adjustments/beauty pattern); the chain only
+ * rebuilds when a stage appears/disappears or the look identity
+ * changes, which is exactly what this key captures.
+ */
+internal fun gpuFilterConfigStructuralKey(config: GpuFilterConfig): List<Any?> = listOf(
+    config.filterPresetId,
+    config.activeProfileId,
+    config.stylisticEffect,
+    config.gamma == 1f,
+    !config.toVideoAdjustments().isDefault,
+    !config.beauty.isDefault,
+    config.isDefault
+)
 
 /** Keep the legacy visual fallback for photos, A/B compare, and GPU-only profile/shader modes. */
 internal fun shouldRenderComposeGpuFilter(

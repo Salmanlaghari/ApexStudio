@@ -8,9 +8,19 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-/** Availability of gyro-based stabilization for one clip source. */
+/**
+ * Availability of stabilization for one clip source. NO_GYRO is the
+ * legacy terminal value for "analysis found nothing usable" — since
+ * the software fallback landed it means gyro AND frame-motion
+ * analysis both failed, not merely that gyro metadata is absent.
+ */
 enum class StabilizationAvailability {
     UNKNOWN, ANALYZING, AVAILABLE, NO_GYRO, FAILED
+}
+
+/** Which analysis produced the cached track. */
+enum class StabilizationMode {
+    GYRO, SOFTWARE
 }
 
 /**
@@ -31,7 +41,9 @@ object StabilizationCache {
     private data class Entry(
         val sourceKey: String,
         val availability: StabilizationAvailability,
-        val path: List<CameraOrientation>? = null
+        val path: List<CameraOrientation>? = null,
+        val mode: StabilizationMode? = null,
+        val motionPath: List<MotionPathPoint>? = null
     )
 
     private val entries = ConcurrentHashMap<String, Entry>()
@@ -56,13 +68,25 @@ object StabilizationCache {
             a == StabilizationAvailability.FAILED
     }
 
+    /** Which analysis produced the cached track, or null unless AVAILABLE. */
+    fun modeFor(clipId: String, sourceKey: String): StabilizationMode? {
+        val entry = entries[clipId] ?: return null
+        if (entry.sourceKey != sourceKey) return null
+        if (entry.availability != StabilizationAvailability.AVAILABLE) return null
+        return entry.mode
+    }
+
     /** The correction track for [smoothness], or null unless AVAILABLE. */
     fun trackFor(clipId: String, sourceKey: String, smoothness: Float): StabilizationTrack? {
         val entry = entries[clipId] ?: return null
         if (entry.sourceKey != sourceKey) return null
         if (entry.availability != StabilizationAvailability.AVAILABLE) return null
-        val path = entry.path ?: return null
-        return StabilizationAnalyzer.trackFromPath(path, smoothness)
+        return when (entry.mode) {
+            StabilizationMode.SOFTWARE -> entry.motionPath?.let {
+                MotionStabilizationAnalyzer.trackFromPath(it, smoothness)
+            }
+            else -> entry.path?.let { StabilizationAnalyzer.trackFromPath(it, smoothness) }
+        }
     }
 
     /**
@@ -75,7 +99,8 @@ object StabilizationCache {
         clipId: String,
         sourceKey: String,
         parser: GyroTrackParser = GpmfGyroTrackParser(),
-        sourceProvider: suspend () -> ByteSource?
+        sourceProvider: suspend () -> ByteSource?,
+        softwareFallback: (suspend () -> List<MotionPathPoint>?)? = null
     ) {
         val current = entries[clipId]
         if (current != null && current.sourceKey == sourceKey &&
@@ -102,9 +127,29 @@ object StabilizationCache {
                 }
             }
             entries[clipId] = if (path != null) {
-                Entry(sourceKey, StabilizationAvailability.AVAILABLE, path)
+                Entry(
+                    sourceKey, StabilizationAvailability.AVAILABLE, path,
+                    mode = StabilizationMode.GYRO
+                )
             } else {
-                Entry(sourceKey, StabilizationAvailability.NO_GYRO)
+                // Gyro metadata nahi mila (aam phone video) — software
+                // frame-motion analysis chalao taake stabilization har
+                // video par kaam kare (Prince, 19 Dec 2026).
+                val motionPath = try {
+                    softwareFallback?.invoke()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                if (motionPath != null && motionPath.size >= 2) {
+                    Entry(
+                        sourceKey, StabilizationAvailability.AVAILABLE,
+                        mode = StabilizationMode.SOFTWARE, motionPath = motionPath
+                    )
+                } else {
+                    Entry(sourceKey, StabilizationAvailability.NO_GYRO)
+                }
             }
         } catch (e: CancellationException) {
             entries[clipId] = Entry(sourceKey, StabilizationAvailability.UNKNOWN)
@@ -126,9 +171,11 @@ object StabilizationCache {
         clipId: String,
         sourceKey: String,
         availability: StabilizationAvailability,
-        path: List<CameraOrientation>? = null
+        path: List<CameraOrientation>? = null,
+        mode: StabilizationMode? = null,
+        motionPath: List<MotionPathPoint>? = null
     ) {
-        entries[clipId] = Entry(sourceKey, availability, path)
+        entries[clipId] = Entry(sourceKey, availability, path, mode, motionPath)
         bump()
     }
 

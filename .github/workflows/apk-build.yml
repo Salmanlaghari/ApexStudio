@@ -145,6 +145,7 @@ jobs:
 
       - name: Confirm the transition-fix tests passed
         run: |
+          set -e
           XML=app/build/test-results/testDebugUnitTest/TEST-com.apexstudio.app.data.gl.TransitionBlackFixTest.xml
           test -f "$XML" || { echo "::error::$XML not found"; exit 1; }
           python3 - "$XML" <<'PY'

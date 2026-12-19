@@ -104,6 +104,12 @@ object AndroidSoftwareStabilization {
             if (small !== full) full.recycle()
             small
         }
+    } catch (e: OutOfMemoryError) {
+        // Pre-API 27 has no scaled-frame decode; a 4K full frame can
+        // OOM on low-memory devices. Fail this frame, not the app
+        // (Kilo SUGGESTION, PR #543).
+        Log.w(TAG, "Frame decode at ${timeMs}ms out of memory", e)
+        null
     } catch (e: Exception) {
         Log.w(TAG, "Frame decode at ${timeMs}ms failed", e)
         null

@@ -117,11 +117,23 @@ object StabilizationCache {
         sourceKey: String,
         analyzer: suspend () -> List<SoftwarePathSample>?
     ) {
+        // If another caller (panel) already started analysis, wait
+        // for it instead of returning early: export checks
+        // availability right after prepareSoftware and would fail
+        // closed on ANALYZING (Kilo WARNING, PR #543). Bounded wait;
+        // if it ends UNKNOWN (cancelled), fall through and run here.
+        var waitedMs = 0L
+        while (true) {
+            val state = softwareAvailability(clipId, sourceKey)
+            if (state != StabilizationAvailability.ANALYZING) break
+            if (waitedMs >= SOFTWARE_WAIT_TIMEOUT_MS) return
+            kotlinx.coroutines.delay(SOFTWARE_WAIT_POLL_MS)
+            waitedMs += SOFTWARE_WAIT_POLL_MS
+        }
         val current = entries[clipId]
         if (current != null && current.sourceKey == sourceKey &&
             (current.softwareAvailability == StabilizationAvailability.AVAILABLE ||
-                current.softwareAvailability == StabilizationAvailability.FAILED ||
-                current.softwareAvailability == StabilizationAvailability.ANALYZING)
+                current.softwareAvailability == StabilizationAvailability.FAILED)
         ) return
         val base = current?.takeIf { it.sourceKey == sourceKey }
             ?: Entry(sourceKey, StabilizationAvailability.UNKNOWN)
@@ -257,4 +269,7 @@ object StabilizationCache {
         entries.clear()
         bump()
     }
+
+    private const val SOFTWARE_WAIT_POLL_MS = 100L
+    private const val SOFTWARE_WAIT_TIMEOUT_MS = 180_000L
 }

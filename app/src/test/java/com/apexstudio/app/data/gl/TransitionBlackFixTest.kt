@@ -1,6 +1,7 @@
 package com.apexstudio.app.data.gl
 
 import com.apexstudio.app.data.export.TRANSITION_RECOVERY_GRACE_MS
+import com.apexstudio.app.data.export.TRANSITION_RECOVERY_MIN_SUSTAIN_MS
 import com.apexstudio.app.data.export.TRANSITION_RESEEK_NUDGE_MS
 import com.apexstudio.app.data.export.TransitionStallRecovery
 import com.apexstudio.app.data.export.transitionPlaybackStalled
@@ -125,10 +126,39 @@ class TransitionBlackFixTest {
         )
     }
 
-    @Test fun `recovery only succeeds on real clock advance`() {
-        assertFalse(transitionRecoverySucceeded(5_000L, 5_040L))
-        assertFalse(transitionRecoverySucceeded(5_000L, 5_000L))
-        assertTrue(transitionRecoverySucceeded(5_000L, 5_250L))
+    @Test fun `recovery only succeeds on real clock advance past the seek target`() {
+        val seekTarget = 5_000L
+        assertFalse(transitionRecoverySucceeded(seekTarget, 5_040L))
+        assertFalse(transitionRecoverySucceeded(seekTarget, 5_000L))
+        assertTrue(transitionRecoverySucceeded(seekTarget, 5_250L))
+    }
+
+    @Test fun `a bare seek jump is not a recovered transition preview`() {
+        // 19 Dec 2026 device regression: stalled at 12500, seekTo(12750).
+        // The very next watchdog sample reads 12750. The OLD check used the
+        // STALLED position as base, so 12750-12500 >= 100 was "recovered"
+        // even though no frame had rendered — hiding the source again.
+        val stalled = 12_500L
+        val target = transitionReseekTargetMs(stalled)
+        assertFalse("seek jump alone must not re-hide the source surface",
+            transitionRecoverySucceeded(target, target))
+        assertFalse("no recovery without the minimum sustain window",
+            com.apexstudio.app.data.export.transitionRecoverySustained(
+                seekTargetMs = target,
+                positionMs = target + 400L,
+                recoveryStartedAtMs = 10_000L,
+                nowMs = 10_100L
+            )
+        )
+        assertTrue(
+            com.apexstudio.app.data.export.transitionRecoverySustained(
+                seekTargetMs = target,
+                positionMs = target + 400L,
+                recoveryStartedAtMs = 10_000L,
+                nowMs = 10_000L + TRANSITION_RECOVERY_MIN_SUSTAIN_MS
+            )
+        )
+        assertTrue(TRANSITION_RECOVERY_MIN_SUSTAIN_MS < TRANSITION_RECOVERY_GRACE_MS)
     }
 
     @Test fun `stall detection is short enough to keep playback smooth`() {

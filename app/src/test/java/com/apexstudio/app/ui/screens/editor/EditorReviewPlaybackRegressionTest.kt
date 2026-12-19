@@ -27,6 +27,7 @@ class EditorReviewPlaybackRegressionTest {
         var item: MediaItem? = null
         var rate = PlaybackParameters(1.7f)
         var playbackState = Player.STATE_ENDED
+        var positionMs = 0L
         val calls = mutableListOf<String>()
         var seek: Long? = null
         var itemStartPositionMs: Long? = null
@@ -43,6 +44,7 @@ class EditorReviewPlaybackRegressionTest {
                 "setPlayWhenReady" -> { calls += "ready:${args!![0]}"; null }
                 "getCurrentMediaItem" -> item
                 "getPlaybackState" -> playbackState
+                "getCurrentPosition" -> positionMs
                 "play" -> { calls += "play"; null }
                 "pause" -> { calls += "pause"; null }
                 else -> error("Unexpected Player call ${method.name}")
@@ -239,6 +241,41 @@ class EditorReviewPlaybackRegressionTest {
         resumeEditorPreview(recorder.player, clips, 6_000L)
         assertEquals(3_000L, recorder.seek)
         assertEquals(listOf("seek", "play"), recorder.calls)
+    }
+
+    @Test fun revealAfterTransitionFailoverAlignsSourceClockToLiveProjectTime() {
+        // 1.0.3 / 98da9d7a device regression: while transitionPreviewReady
+        // was true the source ExoPlayer sat paused at 1000ms while the
+        // composition drove the project to 6000ms. Revealing it without a
+        // seek made the project clock jump back -> "video hung".
+        val recorder = RecordingPlayer()
+        recorder.item = MediaItem.Builder().setMediaId(second.id).build()
+        recorder.playbackState = Player.STATE_READY
+        recorder.positionMs = 1_000L
+        assertTrue(
+            reconcileSourcePreviewPosition(
+                recorder.player, clips, 6_000L, playing = true
+            )
+        )
+        assertEquals(3_000L, recorder.seek)
+        assertEquals(listOf("seek", "ready:true"), recorder.calls)
+    }
+
+    @Test fun revealWithoutDriftDoesNotRestartDecoder() {
+        val recorder = RecordingPlayer()
+        recorder.item = MediaItem.Builder().setMediaId(first.id).build()
+        recorder.playbackState = Player.STATE_READY
+        recorder.positionMs = 1_000L
+        assertTrue(reconcileSourcePreviewPosition(recorder.player, clips, 0L, playing = true))
+        assertNull(recorder.seek)
+    }
+
+    @Test fun revealLeavesGenuineRebindToTheBindingEffect() {
+        val recorder = RecordingPlayer()
+        recorder.item = MediaItem.Builder().setMediaId(first.id).build()
+        recorder.playbackState = Player.STATE_READY
+        assertFalse(reconcileSourcePreviewPosition(recorder.player, clips, 6_000L, playing = true))
+        assertEquals(emptyList<String>(), recorder.calls)
     }
 
     @Test fun photoAtProjectStartDoesNotReplayAnOldVideo() {

@@ -44,6 +44,7 @@ import com.apexstudio.app.ui.theme.ApexThemeTokens
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /**
@@ -114,12 +115,15 @@ fun TransitionPickerSheet(
     // Boundary frames load once and are shared by the live preview and
     // every card thumbnail. The sample type is fixed: only the two
     // frames matter here, the selected transition renders on them.
-    val pickerPreview = remember(fromClip, toClip, durationMs) {
+    // Keyed by clip pair ONLY: keying by durationMs re-decoded both
+    // boundary frames on every slider step (picker hang, 19 Dec 2026).
+    // The stills represent the junction; duration drives animation speed.
+    val pickerPreview = remember(fromClip, toClip) {
         com.apexstudio.app.data.export.buildBoundedTransitionPreviewSample(
             fromClip ?: return@remember null,
             toClip ?: return@remember null,
             "cross_dissolve",
-            durationMs
+            500L
         )
     }
     var stillPreview by remember {
@@ -194,6 +198,18 @@ fun TransitionPickerSheet(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                     modifier = Modifier.padding(top = 2.dp)
+                )
+                Text(
+                    text = if (currentTransition != null) {
+                        "Current: ${currentTransition.type.replace('_', ' ')} \u00B7 " +
+                            TransitionLibrary.formatDuration(currentTransition.durationMs)
+                    } else {
+                        "No transition yet \u2014 pick one and tap Apply"
+                    },
+                    color = ApexPalette.NeonCyan,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 4.dp)
                 )
                 Text(
                     "This plays where the two clips meet, and it will be in your exported video.",
@@ -445,6 +461,41 @@ fun TransitionPickerSheet(
                             maxLines = 1
                         )
                     }
+                    // Applied (already on timeline) vs Selected (tapped
+                    // in picker) must read differently at a glance.
+                    if (currentTransition?.type == trans.id) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopStart)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(ApexPalette.NeonCyan)
+                                .padding(horizontal = 4.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                "Applied",
+                                color = Color.Black,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    if (isSelected) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(ApexPalette.NeonCyan),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = "Selected",
+                                tint = Color.Black,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -471,12 +522,40 @@ fun TransitionPickerSheet(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
-                Text(
-                    TransitionLibrary.formatDuration(durationMs),
-                    color = ApexPalette.NeonCyan,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { durationMs = (durationMs - 100L).coerceIn(100L, 2000L) },
+                        enabled = durationMs > 100L,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Remove,
+                            contentDescription = "Shorter transition",
+                            tint = if (durationMs > 100L) ApexPalette.NeonCyan
+                            else ApexPalette.TextMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                    Text(
+                        TransitionLibrary.formatDuration(durationMs),
+                        color = ApexPalette.NeonCyan,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(
+                        onClick = { durationMs = (durationMs + 100L).coerceIn(100L, 2000L) },
+                        enabled = durationMs < 2000L,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Add,
+                            contentDescription = "Longer transition",
+                            tint = if (durationMs < 2000L) ApexPalette.NeonCyan
+                            else ApexPalette.TextMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
 
             Slider(
@@ -543,6 +622,30 @@ fun TransitionPickerSheet(
             )
         }
 
+        if (currentTransition != null) {
+            TextButton(
+                onClick = {
+                    onRemoveTransition()
+                    onClose()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = null,
+                    tint = Color(0xFFFF6B6B),
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Remove transition",
+                    color = Color(0xFFFF6B6B),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+
         // Bottom Action Buttons
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -594,7 +697,10 @@ fun TransitionPickerSheet(
                     containerColor = ApexPalette.NeonCyan,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                enabled = canApplySelectedTransition,
+                enabled = canApplySelectedTransition &&
+                    !(currentTransition != null &&
+                        selectedTypeId == currentTransition.type &&
+                        durationMs == currentTransition.durationMs),
                 modifier = Modifier
                     .weight(1f)
                     .height(44.dp)
@@ -605,7 +711,14 @@ fun TransitionPickerSheet(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text("Apply", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (currentTransition != null &&
+                        selectedTypeId == currentTransition.type &&
+                        durationMs == currentTransition.durationMs
+                    ) "Applied \u2713" else "Apply",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }
@@ -790,6 +903,11 @@ private fun PickerTransitionPreview(
 private val transitionThumbnailCache =
     android.util.LruCache<String, android.graphics.Bitmap>(64)
 
+// At most two card thumbnails render at once: every visible card used
+// to render on Dispatchers.Default in parallel and starve the playing
+// preview behind the sheet (picker hang, 19 Dec 2026).
+private val transitionThumbnailSemaphore = kotlinx.coroutines.sync.Semaphore(2)
+
 @Composable
 private fun TransitionCardThumbnail(
     transitionId: String,
@@ -814,7 +932,8 @@ private fun TransitionCardThumbnail(
     }
     LaunchedEffect(cacheKey, preview) {
         if (thumbnail != null || preview == null) return@LaunchedEffect
-        val rendered = withContext(Dispatchers.Default) {
+        val rendered = transitionThumbnailSemaphore.withPermit {
+            withContext(Dispatchers.Default) {
             val builtinIndex =
                 com.apexstudio.app.data.gl.PackedTransitionGlEffect.builtinTypeIndex(transitionId)
             // Solid-midpoint designs (fade-to-black / flash-to-white)
@@ -839,6 +958,7 @@ private fun TransitionCardThumbnail(
                 (!intentionalSolid && isAllBlackPreviewFrame(full))
             ) return@withContext null
             android.graphics.Bitmap.createScaledBitmap(full, 240, 135, true)
+            }
         }
         if (rendered != null) {
             transitionThumbnailCache.put(cacheKey, rendered)

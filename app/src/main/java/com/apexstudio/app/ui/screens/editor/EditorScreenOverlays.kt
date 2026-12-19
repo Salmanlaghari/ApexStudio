@@ -1900,15 +1900,22 @@ internal fun shouldAttachTransitionSurface(
 ): Boolean = eligible && !failed && hasPlayer
 
 /**
- * The "Rendering preview…" scrim is for the initial bind / paused
- * seek. During playback across a clip boundary the previous frame
- * stays up briefly; covering it with a black scrim reads as a stall.
+ * The "Rendering preview…" scrim is shown only for the genuine
+ * first-ever bind of a preview. Once any frame has been rendered
+ * ([everRenderedFrame] == true) the scrim must stay hidden, playing
+ * or paused: ExoPlayer does not re-fire onRenderedFirstFrame after a
+ * same-item seek, so [firstFrameRendered] can remain false on a
+ * paused seek/scrub while a frame is already on screen, and covering
+ * it with the black scrim latches "Loading preview…" over the video.
+ * [isPlaying] is retained in the signature for call-site stability;
+ * the rule no longer depends on it.
  */
+@Suppress("UNUSED_PARAMETER")
 internal fun shouldShowRenderingPreviewOverlay(
     firstFrameRendered: Boolean,
     isPlaying: Boolean,
     everRenderedFrame: Boolean
-): Boolean = !firstFrameRendered && !(isPlaying && everRenderedFrame)
+): Boolean = !firstFrameRendered && !everRenderedFrame
 
 /**
  * Whether the first-frame stall watchdog applies to the current binding.
@@ -2241,13 +2248,12 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 clipType = mainPreviewClip?.type,
                 hasPlayer = previewPlayer != null,
                 isMainPlayer = previewPlayer === exoPlayer,
-                // Boundary crossing during playback keeps the last frame
-            // up instead of the black "Rendering preview…" scrim.
-            firstFrameRendered = !shouldShowRenderingPreviewOverlay(
+                // The stall watchdog is deliberately decoupled from
+                // scrim visibility: it watches the RAW first-frame
+                // state, so hiding the scrim on a paused seek (or a
+                // playback boundary crossing) never disables the
+                // fallback/reprepare/error recovery for a genuine stall.
                 firstFrameRendered = firstFrameRendered,
-                isPlaying = state.isPlaying,
-                everRenderedFrame = previewFrameGeneration > 0L || isTransitionPreview
-            ),
                 isTransitionPreview = isTransitionPreview,
                 playerError = state.playerError,
             )

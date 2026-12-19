@@ -177,5 +177,8 @@ class MegaPackPreviewTest {
         assertTrue(shouldShowRenderingPreviewOverlay(false, isPlaying = true, everRenderedFrame = false))
         assertFalse(shouldShowRenderingPreviewOverlay(false, isPlaying = true, everRenderedFrame = true))
         assertFalse(shouldShowRenderingPreviewOverlay(true, isPlaying = false, everRenderedFrame = true))
+        // Paused seek after a frame was already rendered: ExoPlayer may not
+        // re-fire onRenderedFirstFrame, so the scrim must not latch on.
+        assertFalse(shouldShowRenderingPreviewOverlay(false, isPlaying = false, everRenderedFrame = true))
     }
 }

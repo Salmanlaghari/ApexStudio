@@ -1948,7 +1948,11 @@ private fun EditorScreenContent(
                 player,
                 state.project?.clips.orEmpty(),
                 vm.playerPositionFlow.value,
-                projectTransitionPlan
+                projectTransitionPlan,
+                // Reveal after transition preview: source sat paused at a
+                // stale position; align to the live project clock or the
+                // playhead jumps back ("video hung", 19 Dec device report).
+                alignToProjectPosition = true
             )
         } else {
             player.pause()
@@ -1982,28 +1986,51 @@ private fun EditorScreenContent(
         if (!watchdogIsPlaying) return@LaunchedEffect
         val tracker = com.apexstudio.app.data.export.TransitionStallTracker(maxReseeks = 1)
         var recoveryStartedAtMs = 0L
-        var recoveryBaseMs = 0L
+        var recoverySeekTargetMs = 0L
+        var recoveryStalledAtMs = 0L
         var recovering = false
+        // Both reveal paths must put the SOURCE player on the LIVE project
+        // clock. Without this, resumeEditorPreview only calls play() and the
+        // project clock jumps back to the stale paused source position —
+        // the "video hung" half of the 19 Dec device regression.
+        fun revealSourceAtLiveClock() {
+            exoPlayer?.let { source ->
+                reconcileSourcePreviewPosition(
+                    player = source,
+                    clips = state.project?.clips.orEmpty(),
+                    projectPositionMs = vm.playerPositionFlow.value,
+                    playing = watchdogIsPlaying,
+                    transitionPlan = projectTransitionPlan
+                )
+            }
+        }
         while (true) {
             kotlinx.coroutines.delay(250L)
             if (transitionPreviewPlayer !== player || !watchdogIsPlaying) return@LaunchedEffect
             val positionMs = player.currentPosition.coerceAtLeast(0L)
             val nowMs = android.os.SystemClock.uptimeMillis()
             if (recovering) {
-                if (com.apexstudio.app.data.export.transitionRecoverySucceeded(recoveryBaseMs, positionMs)) {
-                    // Re-seek actually restarted the graph: show the dissolve again.
+                if (com.apexstudio.app.data.export.transitionRecoverySustained(
+                        seekTargetMs = recoverySeekTargetMs,
+                        positionMs = positionMs,
+                        recoveryStartedAtMs = recoveryStartedAtMs,
+                        nowMs = nowMs
+                    )
+                ) {
+                    // Real playback past the seek target, sustained: show the dissolve again.
                     Log.i("EditorScreen", "Transition preview recovered at $positionMs ms")
                     recovering = false
                     tracker.resetWindow()
                     transitionPreviewReady = true
                 } else if (com.apexstudio.app.data.export.transitionRecoveryExpired(recoveryStartedAtMs, nowMs)) {
                     // Bounded: one attempt only. Latched failover, no rebuild loop.
-                    Log.e("EditorScreen", "Transition preview stalled at $recoveryBaseMs ms; using source player")
+                    Log.e("EditorScreen", "Transition preview stalled at $recoveryStalledAtMs ms; using source player")
                     recovering = false
                     transitionPreviewReady = false
                     transitionPreviewFailed = true
                     transitionPreviewPlayer = null
                     vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                    revealSourceAtLiveClock()
                     return@LaunchedEffect
                 }
                 continue
@@ -2026,18 +2053,21 @@ private fun EditorScreenContent(
                     transitionPreviewFailed = true
                     transitionPreviewPlayer = null
                     vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                    revealSourceAtLiveClock()
                     return@LaunchedEffect
                 }
                 com.apexstudio.app.data.export.TransitionStallRecovery.RESEEK -> {
-                    // Step one: reveal the source TextureView FIRST. The source
-                    // player resumes via the audio/playback effect, so the
-                    // screen never sits on a frozen/black GL surface.
+                    // Step one: reveal the source TextureView FIRST and align
+                    // the source clock, so the screen never sits on a frozen
+                    // black GL surface and the playhead never jumps back.
                     Log.w("EditorScreen", "Transition preview stalled at $positionMs ms; revealing source, one bounded re-seek")
                     transitionPreviewReady = false
+                    revealSourceAtLiveClock()
                     // Step two: A REAL seek (forward nudge), not seekTo(same).
                     val target = com.apexstudio.app.data.export.transitionReseekTargetMs(positionMs)
                     player.seekTo(target)
-                    recoveryBaseMs = positionMs
+                    recoverySeekTargetMs = target
+                    recoveryStalledAtMs = positionMs
                     recoveryStartedAtMs = nowMs
                     recovering = true
                 }

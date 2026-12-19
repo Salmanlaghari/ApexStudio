@@ -63,7 +63,11 @@ internal fun resumeEditorPreview(
     }
     val target = previewSourcePosition(clip, clips, projectPositionMs, transitionPlan)
     if (alignToProjectPosition) {
-        if (kotlin.math.abs(player.currentPosition - target) > SOURCE_POSITION_RECONCILE_TOLERANCE_MS) {
+        // ENDED must seek even inside tolerance: play() alone does not
+        // restart an ended player (Kilo review, PR #536).
+        if (kotlin.math.abs(player.currentPosition - target) > SOURCE_POSITION_RECONCILE_TOLERANCE_MS ||
+            player.playbackState == Player.STATE_ENDED
+        ) {
             player.seekTo(target)
         }
     } else if (player.playbackState == Player.STATE_ENDED) {

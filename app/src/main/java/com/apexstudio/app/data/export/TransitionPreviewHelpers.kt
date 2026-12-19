@@ -130,7 +130,7 @@ internal fun transitionPlaybackStalled(
     nowMs: Long,
     isPlaying: Boolean,
     ended: Boolean,
-    thresholdMs: Long = 2_500L
+    thresholdMs: Long = 1_200L
 ): Boolean {
     if (!isPlaying || ended) return false
     if (positionMs > lastPositionMs) return false
@@ -141,27 +141,70 @@ internal fun transitionPlaybackStalled(
 /**
  * What to do when the transition CompositionPlayer stalls mid-playback.
  *
- * The old watchdog tore the player down immediately on the first 2.5s stall
- * (transitionPlayer = null), which handed the clock back to the source
- * ExoPlayer. That player re-binds a fresh MediaItem at every junction, so the
- * failover itself produced the exact "black for a few seconds, then fine"
- * behaviour and could look like a stuck transition.
+ * The earlier RESEEK policy was the actual hang (19 Dec 2026 regression):
+ * it called `player.seekTo(positionMs)` — the SAME position — which Media3
+ * treats as a no-op, so the starved multi-input graph never restarted; then
+ * it reset `lastAdvanceAtMs`, granting a fresh 2.5s freeze per attempt. Three
+ * attempts plus the 4s auto-retry rebuild loop meant ~35s of black/hung
+ * video, with the source TextureView hidden (alpha 0) the whole time.
  *
- * RESEEK keeps the SAME multi-input player (and therefore the same GL surface
- * and packed compositor) and restarts its decoders at the current position.
- * Only repeated stalls on the same junction fall back to the source player.
+ * Policy now: exactly ONE bounded re-seek attempt (with a forward nudge so
+ * the seek is real), while the source surface is revealed immediately so
+ * playback never freezes. Anything beyond that fails over and LATCHES the
+ * failure for the session — no rebuild/stall/rebuild loop.
  */
 internal enum class TransitionStallRecovery { NONE, RESEEK, FAILOVER }
 
+internal const val TRANSITION_RESEEK_NUDGE_MS = 250L
+internal const val TRANSITION_RECOVERY_GRACE_MS = 900L
+internal const val TRANSITION_RECOVERY_MIN_ADVANCE_MS = 100L
+
+/** A real seek: same-position seeks do not restart a starved decoder chain. */
+internal fun transitionReseekTargetMs(
+    positionMs: Long,
+    nudgeMs: Long = TRANSITION_RESEEK_NUDGE_MS
+): Long = if (positionMs < 0) 0L else (positionMs + nudgeMs).coerceAtLeast(0L)
+
+/** True once the re-seek moved the player clock forward again. */
+internal fun transitionRecoverySucceeded(
+    stalledPositionMs: Long,
+    positionMs: Long,
+    minAdvanceMs: Long = TRANSITION_RECOVERY_MIN_ADVANCE_MS
+): Boolean = positionMs - stalledPositionMs >= minAdvanceMs
+
+/** Bounded grace for the single attempt; no infinite "wait another threshold". */
+internal fun transitionRecoveryExpired(
+    recoveryStartedAtMs: Long,
+    nowMs: Long,
+    graceMs: Long = TRANSITION_RECOVERY_GRACE_MS
+): Boolean = nowMs - recoveryStartedAtMs >= graceMs
+
+/**
+ * Stall-recovery policy for a transition CompositionPlayer stall.
+ *
+ * A same-position seek is a Media3 no-op: it never restarts a starved
+ * multi-input decoder chain, so the old "re-seek to the identical frozen
+ * timestamp" policy just granted repeated freezes. This policy allows
+ * exactly one bounded re-seek (stall position + 250ms nudge) while the
+ * source surface is revealed so playback never freezes; the watchdog
+ * confirms forward progress with transitionRecoverySucceeded and bounds
+ * the attempt with transitionRecoveryExpired. A second confirmed stall
+ * triggers FAILOVER and latches the failure for the session — no
+ * rebuild/stall/rebuild loop.
+ */
 internal fun transitionStallRecovery(
     stalled: Boolean,
     consecutiveStalls: Int,
-    maxReseeks: Int = 0,
+    maxReseeks: Int = 1,
 ): TransitionStallRecovery = when {
     !stalled -> TransitionStallRecovery.NONE
     consecutiveStalls <= maxReseeks -> TransitionStallRecovery.RESEEK
     else -> TransitionStallRecovery.FAILOVER
 }
+
+/** Once a session latches the failure, do not rebuild the composition again. */
+internal fun transitionRetryBudgetExhausted(retryCount: Int, maxRetries: Int = 3): Boolean =
+    retryCount >= maxRetries
 
 /**
  * Tracks playback stalls for a transition CompositionPlayer with bounded
@@ -176,23 +219,24 @@ internal fun transitionStallRecovery(
  * re-starve the graph.
  *
  * This tracker:
- * - Uses a 1.5s wall-clock threshold (not 2.5s) so the hang is detected
- *   before the user perceives it.
+ * - Uses a 1.2s wall-clock threshold so the hang is detected before the
+ *   user perceives it.
  * - Requires ≥ half real-time progress (advance*2 ≥ elapsed) to count as
  *   healthy; 1ms creeps every 250ms are correctly classified as stalls.
  * - Only a sustained healthy advance of 3s beyond the stall position clears
  *   the consecutive-stall counter. Tiny advances never reset it.
- * - Default maxReseeks = 0: the first confirmed stall triggers FAILOVER
- *   immediately (hard-cut to source player, clock keeps moving). Callers
- *   may override for explicit reseek policies.
- * - Reseek-to-same-position is removed: RESEEK decisions are treated as
- *   FAILOVER by the watchdog because seeking to the identical frozen
- *   timestamp flushes decoders into the same starved window.
+ * - Default maxReseeks = 1: exactly one bounded forward-nudge reseek
+ *   (stall position + 250ms) is attempted on the first confirmed stall;
+ *   a second confirmed stall triggers FAILOVER (hard-cut to the source
+ *   player, clock keeps moving).
+ * - RESEEK targets stallPositionMs + 250ms so the seek is real; a
+ *   same-position seek is a Media3 no-op and never restarts a starved
+ *   decoder graph.
  */
 internal class TransitionStallTracker(
-    private val thresholdMs: Long = 1_500L,
+    private val thresholdMs: Long = 1_200L,
     private val healthyResetAdvanceMs: Long = 3_000L,
-    private val maxReseeks: Int = 0,
+    private val maxReseeks: Int = 1,
 ) {
     private var windowStartPositionMs: Long? = null
     private var windowStartAtMs: Long? = null
@@ -270,5 +314,14 @@ internal class TransitionStallTracker(
             consecutiveStalls = consecutiveStalls,
             maxReseeks = maxReseeks
         )
+    }
+
+    /** Clears the stall-detection window only; preserves consecutiveStalls and the
+     * stall episode. Used during source-surface reveal/recovery so the reveal's
+     * elapsed time cannot trigger a false second stall, and the first
+     * post-recovery sample starts a fresh window. */
+    fun resetWindow() {
+        windowStartPositionMs = null
+        windowStartAtMs = null
     }
 }

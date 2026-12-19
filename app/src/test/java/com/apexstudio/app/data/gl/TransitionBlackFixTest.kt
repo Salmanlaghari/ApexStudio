@@ -1,6 +1,13 @@
 package com.apexstudio.app.data.gl
 
+import com.apexstudio.app.data.export.TRANSITION_RECOVERY_GRACE_MS
+import com.apexstudio.app.data.export.TRANSITION_RESEEK_NUDGE_MS
 import com.apexstudio.app.data.export.TransitionStallRecovery
+import com.apexstudio.app.data.export.transitionPlaybackStalled
+import com.apexstudio.app.data.export.transitionRecoveryExpired
+import com.apexstudio.app.data.export.transitionRecoverySucceeded
+import com.apexstudio.app.data.export.transitionReseekTargetMs
+import com.apexstudio.app.data.export.transitionRetryBudgetExhausted
 import com.apexstudio.app.data.export.transitionStallRecovery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -94,16 +101,70 @@ class TransitionBlackFixTest {
         assertTrue(src.contains("glCopyTexSubImage2D"))
     }
 
-    @Test fun `stall recovery fails over immediately by default and reseeks only when explicitly bounded`() {
-        // Default maxReseeks=0: first stall = FAILOVER (Prince 18 Dec 2026
-        // black+hang: reseek to the same frozen junction position looped).
+    @Test fun `stall recovery reseeks once then latches failover`() {
         assertEquals(TransitionStallRecovery.NONE, transitionStallRecovery(false, 5))
-        assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 1))
-        assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 3))
-        // Explicit maxReseeks=2 preserves the old bounded reseek behaviour.
-        assertEquals(TransitionStallRecovery.RESEEK, transitionStallRecovery(true, 1, maxReseeks = 2))
-        assertEquals(TransitionStallRecovery.RESEEK, transitionStallRecovery(true, 2, maxReseeks = 2))
-        assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 3, maxReseeks = 2))
+        assertEquals(TransitionStallRecovery.RESEEK, transitionStallRecovery(true, 1))
+        assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 2))
+        assertEquals(TransitionStallRecovery.FAILOVER, transitionStallRecovery(true, 9))
+    }
+
+    @Test fun `reseek target is a real forward seek not the same position`() {
+        val stalled = 12_500L
+        val target = transitionReseekTargetMs(stalled)
+        assertTrue("same-position seek never restarts a starved decoder", target > stalled)
+        assertEquals(stalled + TRANSITION_RESEEK_NUDGE_MS, target)
+        assertEquals(0L, transitionReseekTargetMs(-10L))
+    }
+
+    @Test fun `recovery is bounded by a short grace not another full stall threshold`() {
+        val start = 1_000L
+        assertFalse(transitionRecoveryExpired(start, start + 200L))
+        assertTrue(transitionRecoveryExpired(start, start + TRANSITION_RECOVERY_GRACE_MS))
+        assertTrue("grace must be shorter than the stall threshold",
+            TRANSITION_RECOVERY_GRACE_MS < 1_200L
+        )
+    }
+
+    @Test fun `recovery only succeeds on real clock advance`() {
+        assertFalse(transitionRecoverySucceeded(5_000L, 5_040L))
+        assertFalse(transitionRecoverySucceeded(5_000L, 5_000L))
+        assertTrue(transitionRecoverySucceeded(5_000L, 5_250L))
+    }
+
+    @Test fun `stall detection is short enough to keep playback smooth`() {
+        val now = 10_000L
+        assertTrue(transitionPlaybackStalled(8_000L, 8_000L, now - 1_300L, now, true, false))
+        assertFalse(transitionPlaybackStalled(8_000L, 8_000L, now - 300L, now, true, false))
+        assertFalse("frozen position while paused is not a stall",
+            transitionPlaybackStalled(8_000L, 8_000L, now - 9_000L, now, false, false)
+        )
+        assertFalse("ended playback is not a stall",
+            transitionPlaybackStalled(8_000L, 8_000L, now - 9_000L, now, true, true)
+        )
+    }
+
+    @Test fun `failover latches the retry budget so the rebuild loop cannot repeat`() {
+        assertTrue(transitionRetryBudgetExhausted(3))
+        assertTrue(transitionRetryBudgetExhausted(4))
+        assertFalse(transitionRetryBudgetExhausted(0))
+    }
+
+    @Test fun `gl retention uses es2-compatible calls and drains errors`() {
+        val roots = listOf(
+            File("app/src/main/java/com/apexstudio/app/data/gl/PackedTransitionGlEffect.kt"),
+            File("src/main/java/com/apexstudio/app/data/gl/PackedTransitionGlEffect.kt"),
+        )
+        val file = roots.firstOrNull { it.isFile }
+        assumeTrue("Source file needed for retention contract check", file != null)
+        val src = file!!.readText()
+        assertFalse("ES2 contexts reject split READ/DRAW framebuffer bindings",
+            src.contains("GL_READ_FRAMEBUFFER_BINDING")
+        )
+        assertTrue(src.contains("glCopyTexSubImage2D"))
+        assertTrue("one-shot error drain prevents per-frame GL error flood",
+            src.contains("val error = GLES20.glGetError()")
+        )
+        assertTrue(src.contains("glActiveTexture(prevActive[0])"))
     }
 
     private fun glProShader(): String = """

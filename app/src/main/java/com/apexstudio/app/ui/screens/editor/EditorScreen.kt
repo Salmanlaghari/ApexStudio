@@ -51,8 +51,20 @@ import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.resolveMaskAt
 import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
+import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.ui.screens.editor.premium.PremiumChromeActions
+import com.apexstudio.app.ui.screens.editor.premium.PremiumChromeState
+import com.apexstudio.app.ui.screens.editor.premium.PremiumDockAction
+import com.apexstudio.app.ui.screens.editor.premium.PremiumDockChrome
+import com.apexstudio.app.ui.screens.editor.premium.PremiumDockTool
+import com.apexstudio.app.ui.screens.editor.premium.PremiumHeaderChrome
+import com.apexstudio.app.ui.screens.editor.premium.PremiumStatusChrome
+import com.apexstudio.app.ui.screens.editor.premium.PremiumTransportChrome
+import com.apexstudio.app.ui.screens.editor.premium.PremiumViewIntent
+import com.apexstudio.app.ui.screens.editor.premium.PremiumViewMode
+import com.apexstudio.app.ui.screens.editor.premium.premiumViewIntent
 import com.apexstudio.app.presentation.viewmodel.EditorViewModelFactory
 import com.apexstudio.app.ui.components.compactTimelineHeight
 import com.apexstudio.app.ui.screens.settings.SettingsPreferences
@@ -144,6 +156,11 @@ private fun EditorScreenContent(
     val isColorWorkspace = entryWorkspace == "color"
     val isExportWorkspace = entryWorkspace == "export"
     val previewPlaybackSuspended = isColorWorkspace || isExportWorkspace
+    // Opt-in premium chrome (Settings → Premium editor layout). The flag only
+    // swaps header / transport / dock visuals; every callback below is the
+    // same real EditorViewModel action used by the shipped chrome, and the
+    // real EditorPreviewSection + VideoTimeline + transition watchdog are
+    // never replaced.
     var colorExportRequest by remember(projectId, isColorWorkspace) { mutableIntStateOf(0) }
     val colorSaveableState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val workspacePreviewActive by rememberUpdatedState(workspaceTarget != null)
@@ -200,6 +217,8 @@ private fun EditorScreenContent(
     // quality read this live; export defaults + the Ultra Smooth HDR
     // default look are applied once per editor entry below.
     val videoSettingsFlow = remember(context) { SettingsPreferences.videoSettings(context) }
+    val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
+    val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
     val videoSettingsPrefs by videoSettingsFlow.collectAsStateWithLifecycle(
         initialValue = VideoSettingsPrefs()
     )
@@ -2233,6 +2252,100 @@ private fun EditorScreenContent(
             android.widget.Toast.makeText(context, "Select a video on the main timeline first", android.widget.Toast.LENGTH_SHORT).show()
         }
     }
+    // ---------------- Premium chrome = REAL EditorScreenContent actions ----------------
+    // No design-only callbacks. Every entry calls the exact same ViewModel /
+    // picker / workspace route already used by TopAppBarSection,
+    // EditorTransportSection and EditorBottomToolbarSection.
+    val premiumChromeActions = PremiumChromeActions(
+        onBack = { if (entryWorkspace == "edit") onBack() else onCloseWorkspace() },
+        onExport = { if (isColorWorkspace) colorExportRequest++ else onExport() },
+        onSelectResolution = { resolution -> vm.setSelectedResolution(resolution) },
+        onViewMode = { mode ->
+            when (premiumViewIntent(mode)) {
+                PremiumViewIntent.FIT, PremiumViewIntent.COVER -> {
+                    val clip = framingVideo
+                    if (clip != null) {
+                        vm.setVideoFitMode(
+                            clip.id,
+                            if (mode == PremiumViewMode.COVER) VideoFitMode.COVER else VideoFitMode.FIT
+                        )
+                    } else {
+                        nonVideoCoverMode = toggleCoverFitMode(nonVideoCoverMode)
+                    }
+                }
+                PremiumViewIntent.COMPARE -> vm.toggleGpuFilterCompareMode()
+                PremiumViewIntent.FULLSCREEN -> vm.toggleFullscreenPreview()
+            }
+        },
+        onTogglePlay = { vm.togglePlay() },
+        onStepFrame = { forward -> vm.stepFrame(forward) },
+        onUndo = { vm.undo() },
+        onRedo = { vm.redo() },
+        onFullscreen = { vm.toggleFullscreenPreview() },
+        onKeyframe = { vm.openKeyframeAnimationPanel() },
+        onDockAction = { action ->
+            when (action) {
+                PremiumDockAction.MEDIA -> {
+                    showAddMediaMenu = true
+                    activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
+                }
+                PremiumDockAction.AUDIO -> importPhoneMusic()
+                PremiumDockAction.TEXT -> vm.openTextHub()
+                PremiumDockAction.OVERLAY -> {
+                    if (state.project?.clips?.any {
+                            it.type == ClipType.VIDEO || it.type == ClipType.IMAGE
+                        } == true) {
+                        vm.setPendingAddAsOverlay(true)
+                        vm.setPendingAddAsAudio(false)
+                        prepareMainMediaPickerLaunch(vm)
+                        mediaPicker.pickMultipleMedia.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+                        )
+                    } else {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Overlay: add a video/image first, then add overlay on top",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                PremiumDockAction.STICKERS -> vm.openStickerPanel()
+                PremiumDockAction.FX -> {
+                    vm.openFxPanel()
+                    activeEditorPanel = EditorPanelKey.FX
+                }
+                PremiumDockAction.FILTERS -> {
+                    workspaceIsFilters = true
+                    workspaceDiagnostic("premium_filters project=$projectId")
+                    openEffectsWorkspace(false)
+                }
+                PremiumDockAction.MORE -> vm.openAdvancedSettings()
+            }
+        }
+    )
+    val premiumChromeState = PremiumChromeState(
+        timecode = TimeFormat.msToTimecode(
+            state.playerPositionMs, includeFrames = true, fps = state.project?.fps ?: 60
+        ),
+        resolutionLabel = "${state.selectedResolution} · ${state.project?.fps ?: 60}",
+        resolutionOptions = listOf("720P", "1080P", "1440P", "4K"),
+        saved = state.projectSaveStatus == ProjectSaveStatus.SAVED,
+        viewMode = when {
+            state.gpuFilterCompareMode || state.lutCompareMode -> PremiumViewMode.COMPARE
+            state.isFullscreenPreview -> PremiumViewMode.FULLSCREEN
+            isCoverMode -> PremiumViewMode.COVER
+            else -> PremiumViewMode.FIT
+        },
+        activeDockTool = PremiumDockTool.MEDIA,
+        isPlaying = state.isPlaying,
+        canUndo = state.canUndo,
+        canRedo = state.canRedo,
+        transitionCount = projectTransitionPlan.transitions.size,
+        transitionPreviewEligible = transitionPreviewEligible,
+        transitionPreviewReady = transitionPreviewReady,
+        transitionPreviewFailed = transitionPreviewFailed
+    )
+
     LaunchedEffect(projectId, savedState.project?.clips, entryWorkspace, horizontalProjectLayout) {
         workspaceDiagnostic(
             "opening_effect project=$projectId entry=$entryWorkspace horizontal=$horizontalProjectLayout " +
@@ -2281,6 +2394,9 @@ private fun EditorScreenContent(
     ) {
     Column(Modifier.fillMaxSize()) {
         if (editorChromeVisible(state.isFullscreenPreview)) {
+            if (premiumChrome) {
+                PremiumHeaderChrome(premiumChromeState, premiumChromeActions)
+            } else {
             TopAppBarSection(
                 title = state.project?.name ?: "Untitled project",
                 projectId = projectId,
@@ -2307,6 +2423,7 @@ private fun EditorScreenContent(
                 projectSaveError = state.projectSaveError,
                 onRetrySave = { vm.flushProject() }
             )
+            }
 
         }
 
@@ -2407,6 +2524,10 @@ private fun EditorScreenContent(
             },
             timeline = { timelinePaneResized ->
         if (editorChromeVisible(state.isFullscreenPreview) && !previewPlaybackSuspended) {
+            if (premiumChrome) {
+                PremiumStatusChrome(premiumChromeState, Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+                PremiumTransportChrome(premiumChromeState, premiumChromeActions)
+            } else {
             EditorTransportSection(
                 compactLandscape = false,
                 state = state,
@@ -2444,6 +2565,7 @@ private fun EditorScreenContent(
                     }
                 }
             )
+            }
         }
 
             },
@@ -2459,6 +2581,13 @@ private fun EditorScreenContent(
             )
         }
         if (editorChromeVisible(state.isFullscreenPreview)) {
+            if (premiumChrome) {
+                PremiumDockChrome(
+                    premiumChromeState,
+                    premiumChromeActions,
+                    Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                )
+            } else {
             // New contextual bottom toolbar — extracted to EditorBottomToolbarSection
             // to keep this composable under the JVM 64KB method limit.
             EditorBottomToolbarSection(
@@ -2568,6 +2697,7 @@ private fun EditorScreenContent(
                     scope.launch { SettingsPreferences.toggleShowTransformBox(context) }
                 }
             )
+            }
             if (localAudioImporting) {
                 androidx.compose.material3.LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 Text("Importing phone music…", color = ApexPalette.TextSecondary, modifier = Modifier.padding(6.dp))

@@ -74,8 +74,18 @@ object PremiumTokens {
 
 /** View modes that live in the small box beside Export. */
 enum class PremiumViewMode(val label: String) {
-    FIT("Fit"),
-    COVER("Cover")
+    FIT("Fit"), COVER("Cover"), COMPARE("Compare"), FULLSCREEN("Fullscreen")
+}
+
+/** Dock entries of the primary horizontally scrollable tool rail. */
+enum class PremiumDockTool(val label: String) {
+    MEDIA("Media"), AUDIO("Audio"), TEXT("Text"), OVERLAY("Overlay"),
+    STICKERS("Stickers"), FX("FX"), FILTERS("Filters"), MORE("More")
+}
+
+/** Selected-clip actions below the timeline. */
+enum class PremiumClipTool(val label: String) {
+    SPLIT("Split"), TRIM("Trim"), SPEED("Speed"), VOLUME("Volume"), ANIMATION("Animation")
 }
 
 /**

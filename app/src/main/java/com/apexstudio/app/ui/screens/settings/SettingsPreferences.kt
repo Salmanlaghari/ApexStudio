@@ -71,6 +71,7 @@ object SettingsPreferences {
     private val slideshowZoomKey = booleanPreferencesKey("video_slideshow_zoom")
     private val timelinePaneHeightKey = floatPreferencesKey("editor_timeline_pane_height_dp")
     private val showTransformBoxKey = booleanPreferencesKey("editor_show_transform_box")
+    private val premiumChromeKey = booleanPreferencesKey("editor_premium_chrome")
 
     fun localCreatorProfile(context: Context): Flow<LocalCreatorProfile> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
@@ -297,6 +298,23 @@ object SettingsPreferences {
             slideshowPhotoSec = prefs.slideshowPhotoSec
                 .takeIf { it in VIDEO_SLIDESHOW_PHOTO_SEC } ?: 2
         )
+
+    /**
+     * Premium editor chrome (aurora header, glass transport, status chips,
+     * compact dock). Default OFF: the shipped editor layout stays unchanged.
+     * The flag only swaps chrome; the real preview player, VideoTimeline,
+     * panels and Media3/export machinery are never replaced.
+     */
+    fun premiumChrome(context: Context): Flow<Boolean> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> preferences[premiumChromeKey] ?: false }
+
+    suspend fun setPremiumChrome(context: Context, enabled: Boolean) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[premiumChromeKey] = enabled
+        }
+    }
 
     private val VIDEO_EXPORT_RESOLUTIONS = setOf("720P", "1080P", "1440P", "4K")
     private val VIDEO_EXPORT_FPS = setOf(24, 30, 60)

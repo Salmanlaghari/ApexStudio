@@ -23,6 +23,11 @@ class ColorVideoExporterTest {
             "format=yuv420p,lut3d=file=/tmp/grade.cube:interp=trilinear",
             ColorVideoExporter.buildVideoFilter("/tmp/grade.cube", ColorStudioGrade())
         )
+        // Already yuv420p: no no-op conversion step (Kilo suggestion).
+        assertEquals(
+            "lut3d=file=/tmp/grade.cube:interp=trilinear",
+            ColorVideoExporter.buildVideoFilter("/tmp/grade.cube", ColorStudioGrade(), "yuv420p")
+        )
         assertEquals(
             "format=yuv420p,lut3d=file=/tmp/grade.cube:interp=trilinear,format=gbrp," +
                 "convolution=0m='0 -0.240 0 -0.240 1.960 -0.240 0 -0.240 0':" +

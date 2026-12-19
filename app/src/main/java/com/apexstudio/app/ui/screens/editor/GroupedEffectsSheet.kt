@@ -108,7 +108,9 @@ fun GroupedEffectsSheet(
     vm: EditorViewModel,
     overlayIsVideo: Map<String, Boolean> = emptyMap(),
     onOpenClipWorkspace: () -> Unit = {},
-    panelMaxHeight: Dp = 420.dp,
+    // No default: every host must pass the screen-height cap so a
+    // future reuse cannot cover the preview frame (Kilo suggestion).
+    panelMaxHeight: Dp,
     videoGroupContent: @Composable () -> Unit
 ) {
     var group by remember { mutableStateOf(EffectsGroup.VIDEO) }

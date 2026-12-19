@@ -380,7 +380,8 @@ internal fun hdrSmoothColorStrengthOf(grade: ColorStudioGrade): Float? {
     val s = grade.hdr / 0.55f
     if (!s.isFinite() || s <= 0.01f || s > 1f) return null
     fun close(expected: Float, actual: Float) = abs(actual - expected) <= 0.02f
-    val expectedCurve = hdrSmoothColorGrade(ColorStudioGrade(), s).lumaCurve
+    // Inline expected curve: no grade/list allocation beyond the curve itself.
+    val expectedCurve = listOf(0f, 0.25f + 0.04f * s, 0.5f, 0.75f - 0.03f * s, 1f)
     return if (
         close(1f + 0.08f * s, grade.contrast) &&
         close(1f + 0.18f * s, grade.saturation) &&
@@ -395,9 +396,15 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
     val derivedStrength = hdrSmoothColorStrengthOf(grade)
     val isOn = derivedStrength != null
     var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
+    var previousDerived by remember { mutableStateOf(derivedStrength) }
     LaunchedEffect(derivedStrength) {
         val d = derivedStrength
         if (d != null && abs(d - strength) > 0.02f) strength = d
+        // Manual edit turned the look OFF: reset to fresh 100% so Apply
+        // does not reuse a stale strength. Slider drag to ~0 keeps its
+        // value (strength <= 0.02 there), so no fight while dragging.
+        if (d == null && previousDerived != null && strength > 0.02f) strength = 1f
+        previousDerived = d
     }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))

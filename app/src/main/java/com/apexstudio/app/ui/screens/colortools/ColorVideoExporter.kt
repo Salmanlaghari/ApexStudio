@@ -133,7 +133,7 @@ internal object ColorVideoExporter {
             currentCoroutineContext().ensureActive()
             // executeWithArgumentsAsync keeps native encoding off the caller/main thread.
             // Paths remain separate arguments; no shell interpolation is performed.
-            val filter = buildVideoFilter(cubeFile.absolutePath, grade)
+            val filter = buildVideoFilter(cubeFile.absolutePath, grade, info.pixelFormat)
             val args = arrayOf(
                 "-y", "-i", input.absolutePath,
                 "-map", "0:v:0", "-map", "0:a?",
@@ -198,11 +198,18 @@ internal object ColorVideoExporter {
         return candidate
     }
 
-    internal fun buildVideoFilter(cubePath: String, grade: ColorStudioGrade): String {
+    internal fun buildVideoFilter(
+        cubePath: String,
+        grade: ColorStudioGrade,
+        sourcePixelFormat: String = ""
+    ): String {
         require(grade.hasValidRenderParameters()) { "Color adjustment values are outside the supported range." }
-        // Convert first: 10-bit / 4:2:2 / 4:4:4 sources (incl. assumed-SDR
-        // metadata-less videos) become 8-bit SDR before the LUT.
-        val filters = mutableListOf("format=yuv420p", "lut3d=file=$cubePath:interp=trilinear")
+        // Convert first unless already yuv420p: 10-bit / 4:2:2 / 4:4:4
+        // sources (incl. assumed-SDR metadata-less videos) become
+        // 8-bit SDR before the LUT (Kilo suggestion: skip no-op step).
+        val filters = mutableListOf<String>()
+        if (sourcePixelFormat.trim().lowercase(Locale.ROOT) != "yuv420p") filters += "format=yuv420p"
+        filters += "lut3d=file=$cubePath:interp=trilinear"
         if (grade.sharpness > 0f) {
             val amount = grade.sharpness * 1.6f
             val edge = String.format(Locale.US, "%.3f", -0.15f * amount)

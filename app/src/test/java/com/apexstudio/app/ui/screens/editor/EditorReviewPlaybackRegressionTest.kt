@@ -243,6 +243,19 @@ class EditorReviewPlaybackRegressionTest {
         assertEquals(listOf("seek", "play"), recorder.calls)
     }
 
+    @Test fun alignedResumeSeeksEndedSourceEvenInsideTolerance() {
+        // Kilo PR #536: align branch must not skip the ENDED seek when the
+        // stale position happens to sit inside the 250ms tolerance —
+        // play() alone does not restart an ended player.
+        val recorder = RecordingPlayer()
+        recorder.item = MediaItem.Builder().setMediaId(second.id).build()
+        recorder.playbackState = Player.STATE_ENDED
+        recorder.positionMs = 3_000L
+        resumeEditorPreview(recorder.player, clips, 6_000L, alignToProjectPosition = true)
+        assertEquals(3_000L, recorder.seek)
+        assertEquals(listOf("seek", "play"), recorder.calls)
+    }
+
     @Test fun revealAfterTransitionFailoverAlignsSourceClockToLiveProjectTime() {
         // 1.0.3 / 98da9d7a device regression: while transitionPreviewReady
         // was true the source ExoPlayer sat paused at 1000ms while the

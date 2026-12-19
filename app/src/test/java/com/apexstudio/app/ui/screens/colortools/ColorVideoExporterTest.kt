@@ -13,17 +13,18 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ColorVideoExporterTest {
     @Test fun sharedLutAndSharpnessAreComposedIntoTheStandaloneVideoFilter() {
         assertEquals(
-            "lut3d=file=/tmp/grade.cube:interp=trilinear",
+            "format=yuv420p,lut3d=file=/tmp/grade.cube:interp=trilinear",
             ColorVideoExporter.buildVideoFilter("/tmp/grade.cube", ColorStudioGrade())
         )
         assertEquals(
-            "lut3d=file=/tmp/grade.cube:interp=trilinear,format=gbrp," +
+            "format=yuv420p,lut3d=file=/tmp/grade.cube:interp=trilinear,format=gbrp," +
                 "convolution=0m='0 -0.240 0 -0.240 1.960 -0.240 0 -0.240 0':" +
                 "1m='0 -0.240 0 -0.240 1.960 -0.240 0 -0.240 0':" +
                 "2m='0 -0.240 0 -0.240 1.960 -0.240 0 -0.240 0':" +
@@ -109,6 +110,55 @@ class ColorVideoExporterTest {
             lease.requestCleanup()
             stagedInput.delete()
         }
+    }
+
+    @Test fun missingTransferMetadataIsTreatedAsSdrNotBlocked() {
+        // Prince 19 Dec: phone video without color_transfer -> black preview + red error.
+        val unknown = ColorVideoExporter.classifySource(1920, 1080, 10.0, "yuv420p", "unknown")
+        assertTrue(unknown.supported); assertTrue(unknown.assumedSdr); assertNotNull(unknown.warning)
+        val missing = ColorVideoExporter.classifySource(1280, 720, 5.0, "nv12", "")
+        assertTrue(missing.supported); assertTrue(missing.assumedSdr)
+        val tenBit = ColorVideoExporter.classifySource(1920, 1080, 8.0, "yuv420p10le", "unspecified")
+        assertTrue(tenBit.supported); assertTrue(tenBit.assumedSdr)
+    }
+
+    @Test fun knownSdrAndBt2020GammaAreSupportedWithoutAssumption() {
+        val bt709 = ColorVideoExporter.classifySource(1920, 1080, 8.0, "yuv420p", "bt709")
+        assertTrue(bt709.supported); assertFalse(bt709.assumedSdr); assertNull(bt709.warning)
+        val bt2020 = ColorVideoExporter.classifySource(1920, 1080, 8.0, "yuv420p10le", "bt2020-10")
+        assertTrue(bt2020.supported); assertFalse(bt2020.assumedSdr)
+    }
+
+    @Test fun trueHdrAndWeirdFormatsStayBlocked() {
+        assertFalse(ColorVideoExporter.classifySource(1920, 1080, 8.0, "yuv420p10le", "smpte2084").supported)
+        assertFalse(ColorVideoExporter.classifySource(1920, 1080, 8.0, "yuv420p10le", "arib-std-b67").supported)
+        assertFalse(ColorVideoExporter.classifySource(1920, 1080, 8.0, "yuv410p", "").supported)
+        assertFalse(ColorVideoExporter.classifySource(0, 1080, 8.0, "yuv420p", "").supported)
+        assertFalse(ColorVideoExporter.classifySource(1920, 1080, 0.0, "yuv420p", "").supported)
+        assertFalse(ColorVideoExporter.classifySource(5000, 1080, 8.0, "yuv420p", "").supported)
+    }
+
+    @Test fun hdrSmoothColorGradeRecipeResetAndStrengthOf() {
+        val full = hdrSmoothColorGrade(ColorStudioGrade(), 1f)
+        assertEquals(0.55f, full.hdr, 0.001f)
+        assertEquals(1.08f, full.contrast, 0.001f)
+        assertEquals(1.18f, full.saturation, 0.001f)
+        assertEquals(0.20f, full.sharpness, 0.001f)
+        assertEquals(5, full.lumaCurve.size)
+        assertEquals(0f, full.lumaCurve.first(), 0.001f)
+        assertEquals(1f, full.lumaCurve.last(), 0.001f)
+        for (i in 1 until full.lumaCurve.size) assertTrue(full.lumaCurve[i] >= full.lumaCurve[i - 1])
+        val reset = hdrSmoothColorGrade(full, 0f)
+        assertEquals(0f, reset.hdr, 0.001f)
+        assertEquals(1f, reset.contrast, 0.001f)
+        assertEquals(ColorStudioGrade().lumaCurve, reset.lumaCurve)
+        assertEquals(0.7f, hdrSmoothColorStrengthOf(hdrSmoothColorGrade(ColorStudioGrade(), 0.7f))!!, 0.01f)
+        assertNull(hdrSmoothColorStrengthOf(ColorStudioGrade(contrast = 1.3f)))
+        assertNull(hdrSmoothColorStrengthOf(ColorStudioGrade()))
+        // Unrelated fields preserved; strength clamped.
+        val preserved = hdrSmoothColorGrade(ColorStudioGrade(brightness = 0.2f), 2f)
+        assertEquals(0.2f, preserved.brightness, 0.001f)
+        assertEquals(0.55f, preserved.hdr, 0.001f)
     }
 
     @Test fun publishesCompletedColorOutputWithTheExistingFinalNamePrefix() {

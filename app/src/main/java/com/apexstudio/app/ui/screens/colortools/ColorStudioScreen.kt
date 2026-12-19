@@ -65,7 +65,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.abs
 
-private data class SourceFrame(val bitmap: Bitmap, val timeMs: Long)
+private data class SourceFrame(val bitmap: Bitmap, val timeMs: Long, val warning: String? = null)
 
 internal fun colorPreviewSplitPosition(widthPx: Float, split: Float): Float =
     widthPx.coerceAtLeast(0f) * split.coerceIn(0f, 1f)
@@ -134,7 +134,7 @@ fun ColorStudioScreen(
             value = try {
                 Result.success(withContext(Dispatchers.IO) {
                     val decoded = ColorMediaIO.decodePreview(context, clip, frameTime)
-                    SourceFrame(decoded.bitmap, decoded.sourceTimeMs)
+                    SourceFrame(decoded.bitmap, decoded.sourceTimeMs, decoded.warning)
                 })
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -198,6 +198,11 @@ fun ColorStudioScreen(
                 }
                 Text("Paused preview. Apply saves this colour look for all videos on the main timeline and returns to Edit so you can watch it play.",
                     color = ApexPalette.TextTertiary, fontSize = 9.sp)
+                sourceFrame?.warning?.let { warning ->
+                    Text(warning, color = ApexPalette.NeonCyan, fontSize = 10.sp,
+                        modifier = Modifier.testTag("color_assumed_sdr_note"))
+                }
+                HdrSmoothColorCard(grade = grade, onGradeChange = { grade = it })
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     if (maxWidth >= 600.dp) {
                         LazyRow(Modifier.fillMaxWidth().height(if (embedded) 154.dp else 170.dp)
@@ -345,6 +350,93 @@ fun ColorStudioScreen(
 
 }
 
+
+/* ---------------- HDR Smooth one-tap (Color screen) ---------------- */
+
+/**
+ * HDR Smooth recipe on [ColorStudioGrade], mirroring the editor Colour
+ * panel look (PR #540) so the card is present whichever Colour entry
+ * Prince taps. Scaled by [strength] 0..1: hdr tone-map .55, contrast
+ * 1.08, saturation 1.18, sharpness .20, luma S-curve (shadow lift +
+ * highlight roll-off, monotonic, endpoints fixed). Only these fields
+ * are written; wheels/RGB curves/brightness are preserved and stay
+ * adjustable below. Preview (ColorStudioLut) and Apply/export share
+ * this same grade, so preview = export. HDR-style SDR look, not HDR10.
+ */
+internal fun hdrSmoothColorGrade(base: ColorStudioGrade, strength: Float): ColorStudioGrade {
+    val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    return base.copy(
+        contrast = 1f + 0.08f * s,
+        saturation = 1f + 0.18f * s,
+        lumaCurve = listOf(0f, 0.25f + 0.04f * s, 0.5f, 0.75f - 0.03f * s, 1f),
+        hdr = 0.55f * s,
+        sharpness = 0.20f * s
+    )
+}
+
+/** Strength when [grade] still matches the recipe, else null (manual edit = OFF). */
+internal fun hdrSmoothColorStrengthOf(grade: ColorStudioGrade): Float? {
+    if (!grade.hdr.isFinite() || grade.hdr <= 0.01f) return null
+    val s = grade.hdr / 0.55f
+    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
+    fun close(expected: Float, actual: Float) = abs(actual - expected) <= 0.02f
+    val expectedCurve = hdrSmoothColorGrade(ColorStudioGrade(), s).lumaCurve
+    return if (
+        close(1f + 0.08f * s, grade.contrast) &&
+        close(1f + 0.18f * s, grade.saturation) &&
+        close(0.20f * s, grade.sharpness) &&
+        grade.lumaCurve.size == expectedCurve.size &&
+        grade.lumaCurve.indices.all { close(expectedCurve[it], grade.lumaCurve[it]) }
+    ) s else null
+}
+
+@Composable
+private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStudioGrade) -> Unit) {
+    val derivedStrength = hdrSmoothColorStrengthOf(grade)
+    val isOn = derivedStrength != null
+    var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
+    LaunchedEffect(derivedStrength) {
+        val d = derivedStrength
+        if (d != null && abs(d - strength) > 0.02f) strength = d
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(Brush.horizontalGradient(listOf(
+                ApexPalette.NeonCyan.copy(alpha = 0.16f),
+                ApexPalette.NeonPink.copy(alpha = 0.12f))))
+            .border(1.dp, if (isOn) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag("color_hdr_smooth_card")
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("HDR Smooth", color = ApexPalette.TextPrimary, fontWeight = FontWeight.Bold,
+                fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(if (isOn) "ON" else "OFF",
+                color = if (isOn) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
+                fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("Ek tap: deep colour + smooth look, har video par. Strength apni pasand, preview jaisa hi export. HDR-style look hai, HDR10 nahi \u2014 Apply & preview se save hoga.",
+            color = ApexPalette.TextSecondary, fontSize = 10.sp)
+        // Slider writes live unconditional (no isOn gate): dragging is
+        // applying, so 0% ke paas OFF flip par slider dead nahi hota.
+        Box(Modifier.testTag("color_hdr_smooth_strength")) {
+            AdjustmentSlider("HDR Smooth strength", strength, 0f..1f, ApexPalette.NeonCyan) { v ->
+                strength = v
+                onGradeChange(hdrSmoothColorGrade(grade, v))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(
+                onClick = { onGradeChange(hdrSmoothColorGrade(grade, strength)) },
+                modifier = Modifier.testTag("color_hdr_smooth_apply")
+            ) { Text(if (isOn) "Re-apply HDR Smooth" else "HDR Smooth lagao") }
+            TextButton(
+                onClick = { onGradeChange(hdrSmoothColorGrade(grade, 0f)) },
+                modifier = Modifier.testTag("color_hdr_smooth_off")
+            ) { Text("Off / Reset") }
+        }
+    }
+}
 
 private fun timecode(ms: Long): String {
     val seconds = (ms.coerceAtLeast(0L) / 1000L)

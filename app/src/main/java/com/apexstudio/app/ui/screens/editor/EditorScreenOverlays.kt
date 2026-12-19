@@ -362,7 +362,7 @@ fun FxPanelOverlay(
                 .ensureDownloadedEffectPacksRegistered(context)
         }
     }
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             // WindowInsets: keep the panel clear of the status bar
@@ -378,7 +378,9 @@ fun FxPanelOverlay(
             state = state,
             vm = vm,
             overlayIsVideo = overlayIsVideo,
-            onOpenClipWorkspace = onOpenClipWorkspace
+            onOpenClipWorkspace = onOpenClipWorkspace,
+            // Partial height: preview frame live above panel (Prince, 19 Dec).
+            panelMaxHeight = effectsPanelMaxHeightDp(maxHeight.value).dp
           ) {
             FxPanel(
                 activeFxId = state.activeFxId,

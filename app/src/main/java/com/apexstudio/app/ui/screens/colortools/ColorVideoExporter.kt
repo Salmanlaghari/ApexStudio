@@ -79,7 +79,11 @@ internal object ColorVideoExporter {
         val pixelFormat: String,
         val transfer: String,
         val supported: Boolean,
-        val reason: String? = null
+        val reason: String? = null,
+        /** True when the source carried no transfer metadata and is treated as SDR. */
+        val assumedSdr: Boolean = false,
+        /** Non-blocking note shown in preview (e.g. assumed-SDR), never an error. */
+        val warning: String? = null
     )
 
     /** Re-probe every time: content URIs may refer to changed bytes since the previous inspection. */
@@ -97,16 +101,7 @@ internal object ColorVideoExporter {
             val duration = info.duration?.toDoubleOrNull() ?: 0.0
             val pixelFormat = video.getStringProperty("pix_fmt")?.lowercase(Locale.ROOT).orEmpty()
             val transfer = video.getStringProperty("color_transfer")?.lowercase(Locale.ROOT).orEmpty()
-            val reason = when {
-                width <= 0 || height <= 0 || !duration.isFinite() || duration <= 0.0 -> "Video dimensions or duration are unavailable; Color cannot safely process this source."
-                width > MAX_VIDEO_DIMENSION || height > MAX_VIDEO_DIMENSION -> "Selected video exceeds the 4K-per-side Color export limit."
-                duration > MAX_VIDEO_DURATION_SECONDS -> "Selected video exceeds the 30-minute Color export limit."
-                transfer in HDR_TRANSFERS -> "HDR (PQ/HLG) video is unsupported by this SDR Color pipeline. Choose an SDR source."
-                transfer !in SDR_TRANSFERS -> "Video transfer metadata does not confirm SDR. Color processing is disabled rather than guessing."
-                !isVerifiedSdr8Bit(pixelFormat, transfer) -> "Video pixel format '$pixelFormat' is not a verified 8-bit SDR format."
-                else -> null
-            }
-            return SourceInfo(width, height, duration, pixelFormat, transfer, reason == null, reason)
+            return classifySource(width, height, duration, pixelFormat, transfer)
         } finally {
             staged.delete()
         }
@@ -205,7 +200,9 @@ internal object ColorVideoExporter {
 
     internal fun buildVideoFilter(cubePath: String, grade: ColorStudioGrade): String {
         require(grade.hasValidRenderParameters()) { "Color adjustment values are outside the supported range." }
-        val filters = mutableListOf("lut3d=file=$cubePath:interp=trilinear")
+        // Convert first: 10-bit / 4:2:2 / 4:4:4 sources (incl. assumed-SDR
+        // metadata-less videos) become 8-bit SDR before the LUT.
+        val filters = mutableListOf("format=yuv420p", "lut3d=file=$cubePath:interp=trilinear")
         if (grade.sharpness > 0f) {
             val amount = grade.sharpness * 1.6f
             val edge = String.format(Locale.US, "%.3f", -0.15f * amount)
@@ -377,10 +374,61 @@ internal object ColorVideoExporter {
         pixelFormat.lowercase(Locale.ROOT) in SDR_8BIT_PIXEL_FORMATS &&
             transfer.lowercase(Locale.ROOT) in SDR_TRANSFERS
 
+    /**
+     * Pure source classification (Prince, 19 Dec 2026): most phone videos
+     * carry NO color_transfer metadata (ffprobe reports missing/"unknown"),
+     * and blocking them left Colour preview black with a red error. Missing
+     * metadata + a convertible pixel format is now treated as SDR with a
+     * visible warning instead of a block. True HDR (PQ/HLG) stays blocked:
+     * this standalone SDR LUT pipeline cannot tone-map it honestly.
+     * bt2020-10/bt2020-12 are BT.2020 gamma (SDR) transfers, not PQ/HLG,
+     * so they are allowed when the pixel format converts to 8-bit SDR.
+     */
+    internal fun classifySource(
+        width: Int,
+        height: Int,
+        durationSeconds: Double,
+        pixelFormat: String,
+        transfer: String
+    ): SourceInfo {
+        val format = pixelFormat.trim().lowercase(Locale.ROOT)
+        val normalizedTransfer = transfer.trim().lowercase(Locale.ROOT)
+        fun blocked(reason: String) =
+            SourceInfo(width, height, durationSeconds, format, normalizedTransfer, false, reason)
+        return when {
+            width <= 0 || height <= 0 || !durationSeconds.isFinite() || durationSeconds <= 0.0 ->
+                blocked("Video dimensions or duration are unavailable; Color cannot safely process this source.")
+            width > MAX_VIDEO_DIMENSION || height > MAX_VIDEO_DIMENSION ->
+                blocked("Selected video exceeds the 4K-per-side Color export limit.")
+            durationSeconds > MAX_VIDEO_DURATION_SECONDS ->
+                blocked("Selected video exceeds the 30-minute Color export limit.")
+            normalizedTransfer in HDR_TRANSFERS ->
+                blocked("HDR (PQ/HLG) video is unsupported by this SDR Color pipeline. Choose an SDR source.")
+            format !in CONVERTIBLE_PIXEL_FORMATS ->
+                blocked("Video pixel format '$format' is not a supported SDR format.")
+            normalizedTransfer in SDR_TRANSFERS || normalizedTransfer in BT2020_GAMMA_TRANSFERS ->
+                SourceInfo(width, height, durationSeconds, format, normalizedTransfer, true)
+            normalizedTransfer in UNKNOWN_TRANSFERS ->
+                SourceInfo(
+                    width, height, durationSeconds, format, normalizedTransfer, true,
+                    assumedSdr = true,
+                    warning = "No color metadata in this video \u2014 treated as SDR."
+                )
+            else ->
+                blocked("Video transfer metadata does not confirm SDR. Color processing is disabled rather than guessing.")
+        }
+    }
+
     private val SDR_TRANSFERS = setOf("bt709", "smpte170m", "iec61966-2-1", "bt470bg", "gamma22", "gamma28", "smpte240m")
-    private val HDR_TRANSFERS = setOf("smpte2084", "arib-std-b67", "bt2020-10", "bt2020-12")
+    private val BT2020_GAMMA_TRANSFERS = setOf("bt2020-10", "bt2020-12")
+    private val HDR_TRANSFERS = setOf("smpte2084", "arib-std-b67")
+    private val UNKNOWN_TRANSFERS = setOf("", "unknown", "unspecified")
     private val SDR_8BIT_PIXEL_FORMATS = setOf(
         "yuv420p", "yuv422p", "yuv444p", "yuvj420p", "yuvj422p", "yuvj444p",
         "nv12", "nv21", "yuv420p8", "yuv422p8", "yuv444p8", "gbrp", "rgb24", "bgr24", "gray"
+    )
+    /** 8-bit plus 10-bit formats the export filter converts via format=yuv420p. */
+    private val CONVERTIBLE_PIXEL_FORMATS = SDR_8BIT_PIXEL_FORMATS + setOf(
+        "yuv420p10le", "yuv422p10le", "yuv444p10le", "yuv420p10be", "p010le", "nv20le"
     )
 }

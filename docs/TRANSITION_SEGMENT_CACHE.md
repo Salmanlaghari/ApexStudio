@@ -79,3 +79,26 @@ play-until-first-frame race.
    no black scrim stuck.
 4. Play 40s across multiple junctions: smooth, playhead correct.
 5. Export the same range: transition matches preview.
+
+## Hang fix + polish (19 Dec 2026 evening, device-unverified)
+
+Prince: transition works but "LV 1" and "transition lagane ke bad video
+hang kar deta hai". Root causes in code: playlist install awaited ALL
+bridge renders serially before `setMediaItems`; any effects-fingerprint
+change re-rendered every bridge; the full playlist rebuild rebuffered
+and reset position; picker duration slider re-decoded boundary frames
+per step and every visible card thumbnail rendered in parallel.
+
+Fix: hard-cut fallback playlist (midpoint Source halves) or cached
+bridges install immediately on Apply; missing bridges render in the
+background nearest-junction-first, windowed around the playhead
+(with more than two bridges, far junctions stay hard-cut until
+approached; with <= 2 bridges all render nearest-first), and swap in one
+junction at a time via `replaceMediaItems` with position preserved.
+A swap defers while playback is inside that junction. Fingerprint
+intensities are quantized (0.05 grid) and a stale bridge stays playing
+until its replacement is ready. Rendering shows a non-blocking
+"Preparing transition preview… video keeps playing" notice. Picker:
+Applied badge vs selected check, current-transition status line,
+duration +/- steppers, one-tap Remove, thumbnail renders capped at 2
+concurrent, duration slider no longer reloads boundary frames.

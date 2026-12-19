@@ -260,6 +260,12 @@ private fun EditorScreenContent(
     var transitionPreviewReady by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewFailed by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewRetryCount by remember(projectId) { mutableStateOf(0) }
+    // True while a bridge renders in the background (fallback/hard-cut
+    // or stale bridge keeps playing — honest non-blocking notice).
+    var transitionBridgeRendering by remember(projectId) { mutableStateOf(false) }
+    var transitionBridgeFailedKeys by remember(projectId) {
+        mutableStateOf<Set<String>>(emptySet())
+    }
     val editorExportState by vm.export.collectAsStateWithLifecycle()
     val sourceAspectForLayout = previewContentAspect(
         videoWidth = state.videoWidth.takeIf { it > 0 } ?: exoPlayer?.videoSize?.width ?: 0,
@@ -1813,7 +1819,9 @@ private fun EditorScreenContent(
         projectTransitionPlan.transitions.all {
             com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(it.transition.type)
         }
-    val transitionPreviewNotice = if (projectTransitionPlan.transitions.isNotEmpty() && !transitionPreviewEligible) {
+    val transitionPreviewNotice = if (transitionBridgeRendering && transitionPreviewEligible) {
+        "Preparing transition preview\u2026 video keeps playing."
+    } else if (projectTransitionPlan.transitions.isNotEmpty() && !transitionPreviewEligible) {
         com.apexstudio.app.data.export.transitionPreviewBlocker(
             plan = projectTransitionPlan,
             effectsRepresentable = transitionPreviewEffectsRepresentable,
@@ -1960,6 +1968,21 @@ private fun EditorScreenContent(
         }
     }
 
+    // Non-blocking transition preview (Prince, 19 Dec 2026: "transition
+    // lagane ke bad video KO hang kardyta hey"). Root causes fixed here:
+    //  1. Playlist install used to AWAIT every bridge render serially
+    //     before setMediaItems — Apply froze/rebuffered for seconds.
+    //     Now a hard-cut fallback playlist (midpoint Source halves) or
+    //     cached bridges install IMMEDIATELY; missing bridges render in
+    //     the background, nearest junction first, windowed around the
+    //     playhead, and swap in one junction at a time via
+    //     replaceMediaItems — no full rebuild, no position reset.
+    //  2. Any effects tweak changed the fingerprint and re-rendered ALL
+    //     bridges. Intensities are now quantized for the fingerprint,
+    //     and a stale bridge already in the playlist stays playing
+    //     until its replacement is ready (never drops to hard cut).
+    //  3. A swap never rebuffers the playing item: if the playhead is
+    //     inside that junction, the swap defers until playback leaves.
     LaunchedEffect(
         transitionPreviewPlayer,
         transitionPreviewEligible,
@@ -1976,15 +1999,15 @@ private fun EditorScreenContent(
         projectColorGrade
     ) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
-        if (!transitionPreviewEligible || previewPlaybackSuspended) return@LaunchedEffect
-        // Coalesce rapid effect edits (filter/effect taps, slider
-        // drags): bridge renders are debounced, and the OLD playlist
-        // keeps playing while a new bridge renders — no black gap.
-        kotlinx.coroutines.delay(350L)
+        if (!transitionPreviewEligible || previewPlaybackSuspended) {
+            transitionBridgeRendering = false
+            return@LaunchedEffect
+        }
         fun failOverToSource(message: String) {
             if (transitionPreviewPlayer !== player) return
             runCatching { player.release() }
             transitionPreviewReady = false
+            transitionBridgeRendering = false
             transitionPreviewFailed = true
             transitionPreviewPlayer = null
             vm.setPreviewOnlyError(message)
@@ -1992,74 +2015,94 @@ private fun EditorScreenContent(
         try {
             val wasReady = transitionPreviewReady
             val aspect = state.project?.videoAspectRatio?.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
-            // Bridge renders at the policy tier size, never above the
-            // previous 640-wide cap: it is a ~0.5s junction segment,
-            // and a smaller bridge renders faster on Helio G200-class
-            // hardware. Source heads play at source resolution.
             val outputWidth = minOf(640, previewTierSize.width)
             val outputHeight = minOf(
                 (outputWidth / aspect).toInt().coerceIn(240, 2_160),
                 previewTierSize.height
             ).coerceAtLeast(240)
-            // Everything baked into a bridge that is not already in
-            // the clips themselves (cache key hashes both clips).
+            val planner = com.apexstudio.app.data.export.TransitionSegmentPlanner
             val effectsFingerprint = listOf(
-                state.activeFilterId, state.filterIntensity, effectiveFxId,
-                effectiveFxIntensity, state.fxSpeed, effectiveAdjustments,
-                projectColorGrade, aspect, state.project?.adjustmentLayers
+                state.activeFilterId,
+                planner.quantizedFingerprintPart(state.filterIntensity),
+                effectiveFxId,
+                planner.quantizedFingerprintPart(effectiveFxIntensity),
+                planner.quantizedFingerprintPart(state.fxSpeed),
+                effectiveAdjustments, projectColorGrade, aspect,
+                state.project?.adjustmentLayers
             ).joinToString("|")
-            val segments = com.apexstudio.app.data.export.TransitionSegmentPlanner
-                .partition(projectTransitionPlan)
-            val items = ArrayList<MediaItem>(segments.size)
-            for (segment in segments) {
+            fun bridgeMediaIdPrefix(
+                bridge: com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge
+            ): String = "segment_bridge_${bridge.transition.from.clip.id}_" +
+                "${bridge.transition.to.clip.id}_${bridge.transition.transition.type}_" +
+                "${bridge.transition.durationMs}_"
+            fun sourceItem(
+                segment: com.apexstudio.app.data.export.TransitionPreviewSegment.Source
+            ): MediaItem = MediaItem.Builder()
+                .setUri(MediaUriResolver.resolvePlayableUri(context, segment.entry.clip.uri))
+                .setMediaId(
+                    "segment_source_${segment.entry.clip.id}_" +
+                        "${segment.projectStartMs}_${segment.sourceStartMs}_${segment.sourceEndMs}"
+                )
+                .setClippingConfiguration(
+                    MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(segment.sourceStartMs)
+                        .setEndPositionMs(segment.sourceEndMs)
+                        .build()
+                )
+                .build()
+            fun bridgeItem(
+                bridge: com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge,
+                file: java.io.File
+            ): MediaItem = MediaItem.Builder()
+                .setUri(Uri.fromFile(file))
+                .setMediaId(bridgeMediaIdPrefix(bridge) + file.name)
+                .build()
+
+            val planSegments = planner.partition(projectTransitionPlan)
+            val fallback = planner.fallbackSegments(projectTransitionPlan)
+            val currentItems = (0 until player.mediaItemCount).map { player.getMediaItemAt(it) }
+            // ---- Install phase: synchronous, never waits for a render.
+            val installedSegments = ArrayList<com.apexstudio.app.data.export.TransitionPreviewSegment>()
+            val items = ArrayList<MediaItem>()
+            val missingBridges = ArrayList<com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge>()
+            for (segment in planSegments) {
                 when (segment) {
                     is com.apexstudio.app.data.export.TransitionPreviewSegment.Source -> {
-                        items += MediaItem.Builder()
-                            .setUri(MediaUriResolver.resolvePlayableUri(context, segment.entry.clip.uri))
-                            .setMediaId(
-                                "segment_source_${segment.entry.clip.id}_" +
-                                    "${segment.projectStartMs}_${segment.sourceStartMs}_${segment.sourceEndMs}"
-                            )
-                            .setClippingConfiguration(
-                                MediaItem.ClippingConfiguration.Builder()
-                                    .setStartPositionMs(segment.sourceStartMs)
-                                    .setEndPositionMs(segment.sourceEndMs)
-                                    .build()
-                            )
-                            .build()
+                        installedSegments += segment
+                        items += sourceItem(segment)
                     }
                     is com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge -> {
-                        val transition = segment.transition
-                        val file = transitionSegmentCache.cachedBridgeFile(
-                            transition, outputWidth, outputHeight, effectsFingerprint
-                        ) ?: transitionSegmentCache.bridgeFile(
-                            transition = transition,
-                            outputWidth = outputWidth,
-                            outputHeight = outputHeight,
-                            previewEffectsByClipId = buildTransitionPreviewEffects(
-                                transition.startMs,
-                                onlyClipIds = setOf(transition.from.clip.id, transition.to.clip.id)
-                            ),
-                            effectsFingerprint = effectsFingerprint
+                        val cached = transitionSegmentCache.cachedBridgeFile(
+                            segment.transition, outputWidth, outputHeight, effectsFingerprint
                         )
-                        if (file == null) {
-                            // Honest fallback: hard-cut source preview,
-                            // export still renders the transition.
-                            // Never black, never hung. A failed REBUILD
-                            // keeps the working playlist instead.
-                            Log.e("EditorScreen", "Transition bridge render failed; " +
-                                if (wasReady) "keeping current segment playlist" else "using source player")
-                            if (!wasReady) {
-                                failOverToSource(
-                                    "The transition couldn't play in preview. It will still be in your exported video."
-                                )
-                            }
-                            return@LaunchedEffect
+                        val staleItem = currentItems.firstOrNull {
+                            it.mediaId.startsWith(bridgeMediaIdPrefix(segment))
                         }
-                        items += MediaItem.Builder()
-                            .setUri(Uri.fromFile(file))
-                            .setMediaId("segment_bridge_${file.name}")
-                            .build()
+                        when {
+                            cached != null -> {
+                                installedSegments += segment
+                                items += bridgeItem(segment, cached)
+                            }
+                            staleItem != null -> {
+                                // Effects changed: keep the old bridge
+                                // playing until the new render swaps in.
+                                installedSegments += segment
+                                items += staleItem
+                                missingBridges += segment
+                            }
+                            else -> {
+                                val range = planner.fallbackRangeFor(fallback, segment)
+                                if (range != null) {
+                                    for (i in range) {
+                                        val half = fallback[i] as
+                                            com.apexstudio.app.data.export.TransitionPreviewSegment.Source
+                                        installedSegments += half
+                                        items += sourceItem(half)
+                                    }
+                                }
+                                missingBridges += segment
+                            }
+                        }
                     }
                 }
             }
@@ -2071,13 +2114,11 @@ private fun EditorScreenContent(
                 }
                 return@LaunchedEffect
             }
-            transitionSegments = segments
-            val currentIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
-            if (currentIds != items.map { it.mediaId }) {
+            transitionSegments = installedSegments
+            if (currentItems.map { it.mediaId } != items.map { it.mediaId }) {
                 val seekTargetMs = vm.livePlayheadMs()
                     .coerceIn(0L, (projectTransitionPlan.durationMs - 1L).coerceAtLeast(0L))
-                val position = com.apexstudio.app.data.export.TransitionSegmentPlanner
-                    .projectToPlaylist(segments, seekTargetMs)
+                val position = planner.projectToPlaylist(installedSegments, seekTargetMs)
                 if (position != null) {
                     player.setMediaItems(items, position.index, position.offsetMs)
                     player.prepare()
@@ -2085,12 +2126,8 @@ private fun EditorScreenContent(
                     applyTransitionSegmentPresentation(player, position.index)
                 }
             } else {
-                // Playlist unchanged (effects-only edit): refresh the
-                // current segment's live effects, keep position.
                 applyTransitionSegmentPresentation(player, player.currentMediaItemIndex)
             }
-            // Single ExoPlayer: a paused seek renders its frame, so
-            // there is no play-until-first-frame race anymore.
             if (vm.state.value.isPlaying) player.play() else player.pause()
             if (!wasReady) {
                 val rendered = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
@@ -2101,12 +2138,145 @@ private fun EditorScreenContent(
                     failOverToSource(
                         "The transition couldn't play in preview. It will still be in your exported video."
                     )
+                    return@LaunchedEffect
                 }
             }
+            // ---- Render phase: background, nearest first, windowed.
+            // Debounce only the renders (slider drags), never playback.
+            if (missingBridges.isEmpty()) {
+                transitionBridgeRendering = false
+                return@LaunchedEffect
+            }
+            kotlinx.coroutines.delay(600L)
+            val pendingSwaps = ArrayList<Pair<
+                com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge, java.io.File>>()
+            var pendingSinceMs = 0L
+            fun trySwap(
+                bridge: com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge,
+                file: java.io.File
+            ): Boolean {
+                if (transitionPreviewPlayer !== player) return true // drop
+                val segmentsNow = transitionSegments
+                val range = planner.fallbackRangeFor(segmentsNow, bridge)
+                if (range == null) {
+                    // Stale-bridge replacement: single item already there.
+                    val idx = (0 until player.mediaItemCount).indexOfFirst {
+                        player.getMediaItemAt(it).mediaId.startsWith(bridgeMediaIdPrefix(bridge))
+                    }
+                    if (idx < 0) return true
+                    val decision = planner.bridgeSwapDecision(
+                        player.currentMediaItemIndex, idx, 1, vm.state.value.isPlaying
+                    )
+                    if (decision ==
+                        com.apexstudio.app.data.export.TransitionSegmentPlanner
+                            .BridgeSwapDecision.DEFER_UNTIL_LEFT
+                    ) return false
+                    val projectPos = transitionPlayerProjectMs(player)
+                    player.replaceMediaItem(idx, bridgeItem(bridge, file))
+                    if (!vm.state.value.isPlaying &&
+                        projectPos in bridge.projectStartMs until bridge.projectEndMs
+                    ) {
+                        player.seekTo(idx, projectPos - bridge.projectStartMs)
+                    }
+                    applyTransitionSegmentPresentation(player, player.currentMediaItemIndex)
+                    return true
+                }
+                val decision = planner.bridgeSwapDecision(
+                    player.currentMediaItemIndex, range.first, range.count(),
+                    vm.state.value.isPlaying
+                )
+                if (decision ==
+                    com.apexstudio.app.data.export.TransitionSegmentPlanner
+                        .BridgeSwapDecision.DEFER_UNTIL_LEFT
+                ) return false
+                val projectPos = transitionPlayerProjectMs(player)
+                player.replaceMediaItems(
+                    range.first, range.last + 1, listOf(bridgeItem(bridge, file))
+                )
+                transitionSegments = segmentsNow.toMutableList().apply {
+                    val tail = subList(range.last + 1, size).toList()
+                    while (size > range.first) removeAt(lastIndex)
+                    add(bridge)
+                    addAll(tail)
+                }
+                if (!vm.state.value.isPlaying &&
+                    projectPos in bridge.projectStartMs until bridge.projectEndMs
+                ) {
+                    player.seekTo(range.first, projectPos - bridge.projectStartMs)
+                }
+                lastAppliedSegmentEffects = null
+                applyTransitionSegmentPresentation(player, player.currentMediaItemIndex)
+                return true
+            }
+            while (isActive && transitionPreviewPlayer === player) {
+                // Apply deferred swaps whose junction playback has left.
+                val stillPending = pendingSwaps.filterNot { (bridge, file) ->
+                    trySwap(bridge, file)
+                }
+                pendingSwaps.clear()
+                pendingSwaps.addAll(stillPending)
+                val ordered = planner.bridgeRenderOrder(planSegments, vm.livePlayheadMs())
+                    .filter { it in missingBridges }
+                var renderedAny = false
+                for (bridge in ordered) {
+                    if (!isActive || transitionPreviewPlayer !== player) break
+                    val failKey = bridgeMediaIdPrefix(bridge) + effectsFingerprint
+                    if (failKey in transitionBridgeFailedKeys) continue
+                    transitionBridgeRendering = true
+                    val file = transitionSegmentCache.bridgeFile(
+                        transition = bridge.transition,
+                        outputWidth = outputWidth,
+                        outputHeight = outputHeight,
+                        previewEffectsByClipId = buildTransitionPreviewEffects(
+                            bridge.transition.startMs,
+                            onlyClipIds = setOf(
+                                bridge.transition.from.clip.id,
+                                bridge.transition.to.clip.id
+                            )
+                        ),
+                        effectsFingerprint = effectsFingerprint
+                    )
+                    renderedAny = true
+                    if (file == null) {
+                        // Hard-cut fallback keeps playing; export still
+                        // renders the transition. Never black, never hung,
+                        // and no retry hammering for this fingerprint.
+                        Log.e("EditorScreen", "Transition bridge render failed; hard-cut preview stays")
+                        transitionBridgeFailedKeys = transitionBridgeFailedKeys + failKey
+                    } else {
+                        missingBridges.remove(bridge)
+                        if (!trySwap(bridge, file)) pendingSwaps += bridge to file
+                    }
+                }
+                if (pendingSwaps.isEmpty()) {
+                    pendingSinceMs = 0L
+                } else if (pendingSinceMs == 0L) {
+                    pendingSinceMs = android.os.SystemClock.uptimeMillis()
+                } else if (android.os.SystemClock.uptimeMillis() - pendingSinceMs > 30_000L) {
+                    // Playhead never left the junction (e.g. looped
+                    // preview): drop the swap; the next plan/effects
+                    // restart re-renders from cache and retries. The
+                    // notice must not stick forever.
+                    pendingSwaps.clear()
+                    pendingSinceMs = 0L
+                }
+                transitionBridgeRendering = pendingSwaps.isNotEmpty()
+                if (missingBridges.isEmpty() && pendingSwaps.isEmpty()) break
+                // No progress possible: every remaining bridge failed
+                // for this fingerprint. Hard-cut preview stays; exit
+                // instead of polling forever.
+                if (pendingSwaps.isEmpty() && missingBridges.all {
+                        (bridgeMediaIdPrefix(it) + effectsFingerprint) in
+                            transitionBridgeFailedKeys
+                    }
+                ) break
+                // Far junctions render when the playhead nears them;
+                // deferred swaps apply once playback leaves the junction.
+                kotlinx.coroutines.delay(if (renderedAny) 500L else 3_000L)
+            }
+            transitionBridgeRendering = false
         } catch (cancelled: CancellationException) {
-            // Effect restarts (plan/effects changed) must not run the
-            // failure failover below on their way out. A bridge render
-            // in flight is cancelled with the effect.
+            transitionBridgeRendering = false
             throw cancelled
         } catch (error: Exception) {
             Log.e("EditorScreen", "Transition segment preview failed; using source player", error)
@@ -2115,6 +2285,7 @@ private fun EditorScreenContent(
             )
         }
     }
+
 
     // The preview section's main PlayerView is TextureView-backed, so
     // previewPlayer is ALWAYS the source ExoPlayer. The transition

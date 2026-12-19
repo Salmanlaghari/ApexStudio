@@ -78,7 +78,9 @@ object MediaPipeLandmarkers {
             .setRunningMode(com.google.mediapipe.tasks.vision.core.RunningMode.IMAGE)
             .setNumFaces(maxFaces)
             .build()
-        return FaceDetector(FaceLandmarker.createFromOptions(context.applicationContext, opts))
+        return FaceDetector(MediaPipeCreateGuard.create("Face landmarker") {
+            FaceLandmarker.createFromOptions(context.applicationContext, opts)
+        })
     }
 
     fun openPose(context: Context, model: File, maxPoses: Int = 2): PoseDetector {
@@ -88,7 +90,9 @@ object MediaPipeLandmarkers {
             .setRunningMode(com.google.mediapipe.tasks.vision.core.RunningMode.IMAGE)
             .setNumPoses(maxPoses)
             .build()
-        return PoseDetector(PoseLandmarker.createFromOptions(context.applicationContext, opts))
+        return PoseDetector(MediaPipeCreateGuard.create("Pose landmarker") {
+            PoseLandmarker.createFromOptions(context.applicationContext, opts)
+        })
     }
 
     fun openHands(context: Context, model: File, maxHands: Int = 2): HandDetector {
@@ -98,7 +102,9 @@ object MediaPipeLandmarkers {
             .setRunningMode(com.google.mediapipe.tasks.vision.core.RunningMode.IMAGE)
             .setNumHands(maxHands)
             .build()
-        return HandDetector(HandLandmarker.createFromOptions(context.applicationContext, opts))
+        return HandDetector(MediaPipeCreateGuard.create("Hand landmarker") {
+            HandLandmarker.createFromOptions(context.applicationContext, opts)
+        })
     }
 
     class FaceDetector internal constructor(private val detector: FaceLandmarker) : Closeable {

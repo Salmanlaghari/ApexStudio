@@ -92,9 +92,17 @@
 -dontwarn com.google.mediapipe.**
 
 # MediaPipe tasks-core uses Flogger to find the logging caller by walking a
-# Throwable stack for FluentLogger. R8 can rename or inline that stack anchor,
-# causing Graph.<clinit> to throw "no caller found on the stack" at startup.
--keep class com.google.common.flogger.FluentLogger { *; }
+# Throwable stack and skipping frames whose class is in the
+# com.google.common.flogger package (including internal caller-finder classes
+# in subpackages). Keeping only FluentLogger is NOT enough: R8 renames the
+# internal flogger classes, the package-prefix check fails, and
+# Graph.<clinit> throws "no caller found on the stack for:
+# com.google.common.flogger.FluentLogger" (device crash 19 Dec 2026,
+# ExceptionInInitializerError from ImageSegmenter.createFromOptions; Graph
+# stays poisoned for the process, later attempts throw NoClassDefFoundError).
+# Keep the WHOLE flogger package unrenamed.
+-keep class com.google.common.flogger.** { *; }
+-dontwarn com.google.common.flogger.**
 
 # MediaPipe's native graph code reads generated protobuf-lite fields outside
 # Java bytecode. Keep only fields on generated messages, not the protobuf

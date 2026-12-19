@@ -2,6 +2,8 @@ package com.apexstudio.app.ui.screens.editor
 
 import com.apexstudio.app.domain.model.ExportSettings
 import com.apexstudio.app.domain.model.VideoAdjustments
+import com.apexstudio.app.ui.screens.export.isTikTokExportPreset
+import com.apexstudio.app.ui.screens.export.tiktokExportPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

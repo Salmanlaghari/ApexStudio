@@ -31,8 +31,10 @@ import java.util.UUID
  *
  * Honest limits: slot-duration cutting only, no beat detection; the slot pattern repeats until the source ends
  * and long videos scale slots; attached text/stickers move to the first generated clip; manual keyframes on
- * source clips are cleared because their absolute times no longer map after re-cutting; preview is not
- * persisted until Apply.
+ * source clips are cleared because their absolute times no longer map after re-cutting; generated main-track
+ * clips use timelineOffsetMs = 0 because V1 clips are sequential (same as auto-cut; offset only applies to
+ * overlay lanes); source speedPoints/speed curve are cleared because the template slot speed replaces them;
+ * preview is not persisted until Apply.
  */
 
 data class AutoTemplateSummary(
@@ -107,6 +109,8 @@ fun EditorViewModel.previewAutoTemplate(templateId: String): Boolean {
                 endMs = planned.trimEndMs,
                 intensity = planned.effectIntensity
             )
+            // Effect range is absolute source-media time, so validity is checked against the full source
+            // durationMs (endMs <= durationMs), not the segment span.
             if (effect.hasValidParameters(source.durationMs)) listOf(effect) else emptyList()
         } ?: emptyList()
         planned to source.copy(

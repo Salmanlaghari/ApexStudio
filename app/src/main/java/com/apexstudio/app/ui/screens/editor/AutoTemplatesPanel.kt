@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -59,7 +59,7 @@ fun AutoTemplatesPanel(state: EditorState, vm: EditorViewModel, onClose: () -> U
     val context = LocalContext.current
     val sourceClip = state.project?.let { vm.autoTemplateSourceClips(it, state.selectedClipId).firstOrNull() }
     val thumbClip = remember(state.project?.id) { mutableStateOf<MediaClip?>(null) }
-    if (sourceClip != null && thumbClip.value == null) {
+    if (sourceClip != null && (thumbClip.value == null || vm.autoTemplatePreviewTemplateId == null)) {
         thumbClip.value = sourceClip
     }
     val effectiveThumbClip = thumbClip.value
@@ -118,7 +118,7 @@ fun AutoTemplatesPanel(state: EditorState, vm: EditorViewModel, onClose: () -> U
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(AutoTemplateCatalog.templates) { template ->
+                itemsIndexed(AutoTemplateCatalog.templates, key = { _, template -> template.id }) { index, template ->
                     val accent = Color(template.accentArgb.toInt())
                     val selected = selectedTemplateId == template.id
                     val summary = remember(template.id, effectiveThumbClip?.id) {
@@ -130,7 +130,6 @@ fun AutoTemplatesPanel(state: EditorState, vm: EditorViewModel, onClose: () -> U
                     LaunchedEffect(template.id, effectiveThumbClip?.id) {
                         val clip = effectiveThumbClip ?: return@LaunchedEffect
                         val span = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1)
-                        val index = AutoTemplateCatalog.templates.indexOf(template)
                         val keyMs = span * (index + 1) / (AutoTemplateCatalog.templates.size + 1)
                         bitmap = TimelineThumbnailCache.frameFor(context, clip, keyMs, 160, 213)
                     }

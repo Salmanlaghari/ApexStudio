@@ -1,0 +1,91 @@
+package com.apexstudio.app.ui.screens.editor
+
+import com.apexstudio.app.domain.model.VideoAdjustments
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class HdrSmoothRecipeTest {
+
+    private val neutral = VideoAdjustments()
+
+    private fun fullRecipe() = VideoAdjustments(
+        hdr = 0.55f,
+        brilliance = 0.30f,
+        contrast = 1.08f,
+        saturation = 1.18f,
+        vibrance = 0.30f,
+        highlights = -0.25f,
+        shadows = 0.20f,
+        blacks = -0.08f,
+        whites = 0.05f,
+        denoise = 0.30f,
+        clarity = 0.15f,
+        sharpness = 0.20f
+    )
+
+    @Test
+    fun `full strength exact`() {
+        val result = hdrSmoothAdjustments(neutral, 1f)
+        assertEquals(0.55f, result.hdr, 0.001f)
+        assertEquals(0.30f, result.brilliance, 0.001f)
+        assertEquals(1.08f, result.contrast, 0.001f)
+        assertEquals(1.18f, result.saturation, 0.001f)
+        assertEquals(0.30f, result.vibrance, 0.001f)
+        assertEquals(-0.25f, result.highlights, 0.001f)
+        assertEquals(0.20f, result.shadows, 0.001f)
+        assertEquals(-0.08f, result.blacks, 0.001f)
+        assertEquals(0.05f, result.whites, 0.001f)
+        assertEquals(0.30f, result.denoise, 0.001f)
+        assertEquals(0.15f, result.clarity, 0.001f)
+        assertEquals(0.20f, result.sharpness, 0.001f)
+    }
+
+    @Test
+    fun `half strength scales from neutral`() {
+        val result = hdrSmoothAdjustments(neutral, 0.5f)
+        assertEquals(1.09f, result.saturation, 0.001f)
+        assertEquals(1.04f, result.contrast, 0.001f)
+        assertEquals(0.275f, result.hdr, 0.001f)
+        assertEquals(0.15f, result.denoise, 0.001f)
+    }
+
+    @Test
+    fun `zero plus reset neutral equals VideoAdjustments`() {
+        assertEquals(VideoAdjustments(), hdrSmoothAdjustments(neutral, 0f))
+        assertEquals(VideoAdjustments(), hdrSmoothReset(neutral))
+    }
+
+    @Test
+    fun `unrelated preserved`() {
+        val base = VideoAdjustments(
+            brightness = 0.2f,
+            temperature = -0.1f,
+            tint = 0.05f,
+            grain = 0.1f
+        )
+        val result = hdrSmoothAdjustments(base, 1f)
+        assertEquals(0.2f, result.brightness, 0.001f)
+        assertEquals(-0.1f, result.temperature, 0.001f)
+        assertEquals(0.05f, result.tint, 0.001f)
+        assertEquals(0.1f, result.grain, 0.001f)
+    }
+
+    @Test
+    fun `clamp 2f and -1f and NaN to zero`() {
+        assertEquals(0.55f, hdrSmoothAdjustments(neutral, 2f).hdr, 0.001f)
+        assertEquals(VideoAdjustments(), hdrSmoothAdjustments(neutral, -1f))
+        assertEquals(VideoAdjustments(), hdrSmoothAdjustments(neutral, Float.NaN))
+    }
+
+    @Test
+    fun `strength of round trip neutral tampered`() {
+        val applied = hdrSmoothAdjustments(neutral, 0.6f)
+        val s = hdrSmoothStrengthOf(applied)
+        assertTrue(s != null)
+        assertEquals(0.6f, s!!, 0.001f)
+        assertNull(hdrSmoothStrengthOf(neutral))
+        assertNull(hdrSmoothStrengthOf(applied.copy(vibrance = 0.99f)))
+    }
+}

@@ -1900,15 +1900,44 @@ internal fun shouldAttachTransitionSurface(
 ): Boolean = eligible && !failed && hasPlayer
 
 /**
- * The "Rendering preview…" scrim is for the initial bind / paused
- * seek. During playback across a clip boundary the previous frame
- * stays up briefly; covering it with a black scrim reads as a stall.
+ * The "Rendering preview…" scrim is shown only for the genuine
+ * first-ever bind of a preview. Once any frame has been rendered
+ * ([everRenderedFrame] == true) the scrim must stay hidden, playing
+ * or paused: ExoPlayer does not re-fire onRenderedFirstFrame after a
+ * same-item seek, so [firstFrameRendered] can remain false on a
+ * paused seek/scrub while a frame is already on screen, and covering
+ * it with the black scrim latches "Loading preview…" over the video.
+ * [isPlaying] is retained in the signature for call-site stability;
+ * the rule no longer depends on it.
  */
+@Suppress("UNUSED_PARAMETER")
 internal fun shouldShowRenderingPreviewOverlay(
     firstFrameRendered: Boolean,
     isPlaying: Boolean,
     everRenderedFrame: Boolean
-): Boolean = !firstFrameRendered && !(isPlaying && everRenderedFrame)
+): Boolean = !firstFrameRendered && !everRenderedFrame
+
+/**
+ * The [firstFrameRendered] value to pass to [shouldWatchForPreviewFrameStall].
+ *
+ * The watchdog is decoupled from scrim visibility
+ * ([shouldShowRenderingPreviewOverlay]): a hidden scrim — e.g. after a
+ * paused seek, where a frame was already rendered — must not disable
+ * stall recovery, so paused and first-ever-bind cases watch the RAW
+ * [firstFrameRendered] state.
+ *
+ * The one suppression kept from the old coupled rule is playback across
+ * a clip boundary ([isPlaying] && [everRenderedFrame]): the last frame
+ * stays up and the player is progressing, so arming the watchdog there
+ * could only fire fallback/reprepare/error recovery mid-playback. With
+ * [PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS] at 12s, the watchdog then only
+ * ever acts on a genuine stall.
+ */
+internal fun previewStallWatchdogFirstFrameRendered(
+    firstFrameRendered: Boolean,
+    isPlaying: Boolean,
+    everRenderedFrame: Boolean,
+): Boolean = if (isPlaying && everRenderedFrame) true else firstFrameRendered
 
 /**
  * Whether the first-frame stall watchdog applies to the current binding.
@@ -2236,18 +2265,27 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         firstFrameRendered,
         isTransitionPreview,
         state.playerError,
+        // Play/pause toggles re-evaluate the watchdog: a playing
+        // boundary crossing suppresses it, pausing re-arms it on the
+        // raw first-frame state (paused-seek stall recovery).
+        state.isPlaying,
     ) {
         if (!shouldWatchForPreviewFrameStall(
                 clipType = mainPreviewClip?.type,
                 hasPlayer = previewPlayer != null,
                 isMainPlayer = previewPlayer === exoPlayer,
-                // Boundary crossing during playback keeps the last frame
-            // up instead of the black "Rendering preview…" scrim.
-            firstFrameRendered = !shouldShowRenderingPreviewOverlay(
-                firstFrameRendered = firstFrameRendered,
-                isPlaying = state.isPlaying,
-                everRenderedFrame = previewFrameGeneration > 0L || isTransitionPreview
-            ),
+                // The stall watchdog is decoupled from scrim
+                // visibility: paused seeks and first-ever binds watch
+                // the RAW first-frame state, so hiding the scrim never
+                // disables fallback/reprepare/error recovery. Only a
+                // playing boundary crossing (last frame up, player
+                // progressing) suppresses it — see
+                // previewStallWatchdogFirstFrameRendered.
+                firstFrameRendered = previewStallWatchdogFirstFrameRendered(
+                    firstFrameRendered = firstFrameRendered,
+                    isPlaying = state.isPlaying,
+                    everRenderedFrame = previewFrameGeneration > 0L || isTransitionPreview,
+                ),
                 isTransitionPreview = isTransitionPreview,
                 playerError = state.playerError,
             )

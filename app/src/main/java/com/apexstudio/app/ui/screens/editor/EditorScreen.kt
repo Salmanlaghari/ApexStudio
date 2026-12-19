@@ -1969,9 +1969,12 @@ private fun EditorScreenContent(
             ).coerceAtLeast(240)
             // Everything baked into a bridge that is not already in
             // the clips themselves (cache key hashes both clips).
+            // Quantize slider floats so minor drags do not thrash the
+            // bridge cache with a fresh fingerprint per tick.
+            fun q(v: Float) = kotlin.math.round(v * 20f) / 20f
             val effectsFingerprint = listOf(
-                state.activeFilterId, state.filterIntensity, effectiveFxId,
-                effectiveFxIntensity, state.fxSpeed, effectiveAdjustments,
+                state.activeFilterId, q(state.filterIntensity), effectiveFxId,
+                q(effectiveFxIntensity), q(state.fxSpeed), effectiveAdjustments,
                 projectColorGrade, aspect, state.project?.adjustmentLayers
             ).joinToString("|")
             val segments = com.apexstudio.app.data.export.TransitionSegmentPlanner

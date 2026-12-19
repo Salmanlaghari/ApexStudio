@@ -158,6 +158,8 @@ internal enum class TransitionStallRecovery { NONE, RESEEK, FAILOVER }
 internal const val TRANSITION_RESEEK_NUDGE_MS = 250L
 internal const val TRANSITION_RECOVERY_GRACE_MS = 900L
 internal const val TRANSITION_RECOVERY_MIN_ADVANCE_MS = 100L
+/** A seek jump is not playback; require this much wall time with a moving clock. */
+internal const val TRANSITION_RECOVERY_MIN_SUSTAIN_MS = 350L
 
 /** A real seek: same-position seeks do not restart a starved decoder chain. */
 internal fun transitionReseekTargetMs(
@@ -165,12 +167,35 @@ internal fun transitionReseekTargetMs(
     nudgeMs: Long = TRANSITION_RESEEK_NUDGE_MS
 ): Long = if (positionMs < 0) 0L else (positionMs + nudgeMs).coerceAtLeast(0L)
 
-/** True once the re-seek moved the player clock forward again. */
+/**
+ * True only once the clock has advanced PAST the re-seek TARGET.
+ *
+ * 19 Dec 2026 device regression (#534 / 98da9d7a): the watchdog passed
+ * `recoveryBaseMs = stalledPositionMs`, then immediately called
+ * `player.seekTo(stalled + 250)`. Media3 reports `currentPosition = seek
+ * target` on the very next 250ms sample, so the old
+ * `positionMs - stalledPositionMs >= 100` returned TRUE on a pure seek jump
+ * — no decoded frame, no real playback. It set `transitionPreviewReady =
+ * true` again, hid the source TextureView and restored the black
+ * CompositionPlayer SurfaceView: the exact "same to same" black/hang loop.
+ * Base must be the seek target, and the advance must be sustained.
+ */
 internal fun transitionRecoverySucceeded(
-    stalledPositionMs: Long,
+    seekTargetMs: Long,
     positionMs: Long,
     minAdvanceMs: Long = TRANSITION_RECOVERY_MIN_ADVANCE_MS
-): Boolean = positionMs - stalledPositionMs >= minAdvanceMs
+): Boolean = positionMs - seekTargetMs >= minAdvanceMs
+
+/** Recovery needs both a real advance past the seek target AND wall-clock dwell. */
+internal fun transitionRecoverySustained(
+    seekTargetMs: Long,
+    positionMs: Long,
+    recoveryStartedAtMs: Long,
+    nowMs: Long,
+    minAdvanceMs: Long = TRANSITION_RECOVERY_MIN_ADVANCE_MS,
+    minSustainMs: Long = TRANSITION_RECOVERY_MIN_SUSTAIN_MS,
+): Boolean = transitionRecoverySucceeded(seekTargetMs, positionMs, minAdvanceMs) &&
+    nowMs - recoveryStartedAtMs >= minSustainMs
 
 /** Bounded grace for the single attempt; no infinite "wait another threshold". */
 internal fun transitionRecoveryExpired(

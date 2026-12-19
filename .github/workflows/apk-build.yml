@@ -79,6 +79,12 @@ jobs:
           check "$B/ui/screens/editor/EditorScreen.kt"          'TransitionStallTracker'
           check "$B/ui/screens/editor/TransitionPickerSheet.kt" 'frameAtSafe'
           check app/src/test/java/com/apexstudio/app/data/gl/TransitionBlackFixTest.kt 'class TransitionBlackFixTest'
+          # 19 Dec device regression guards (1.0.3 / 98da9d7a): the fix tree
+          # WAS shipped, but a bare seek jump counted as recovery and the
+          # source clock was never aligned on reveal.
+          check "$B/data/export/TransitionPreviewHelpers.kt"    'transitionRecoverySustained'
+          check "$B/ui/screens/editor/EditorPlaybackBinding.kt" 'reconcileSourcePreviewPosition'
+          check "$B/ui/screens/editor/EditorScreen.kt"          'revealSourceAtLiveClock'
           if [ "$missing" -ne 0 ]; then
             echo "::error::Transition fix is not in this checkout. Unzip ApexStudio_Complete_Fix.zip at the repo root, commit and re-run."
             exit 1

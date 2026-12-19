@@ -54,14 +54,61 @@ internal fun resumeEditorPreview(
     clips: List<MediaClip>,
     projectPositionMs: Long,
     transitionPlan: ProjectTransitionTimeline.Plan? = null,
+    alignToProjectPosition: Boolean = false,
 ) {
     val clip = transitionPlan?.entryAt(projectPositionMs)?.clip ?: timelinePreviewClip(clips, projectPositionMs)
     if (clip?.type != ClipType.VIDEO || player.currentMediaItem?.mediaId != clip.id) {
         player.pause()
         return
     }
-    if (player.playbackState == Player.STATE_ENDED) {
-        player.seekTo(previewSourcePosition(clip, clips, projectPositionMs, transitionPlan))
+    val target = previewSourcePosition(clip, clips, projectPositionMs, transitionPlan)
+    if (alignToProjectPosition) {
+        // ENDED must seek even inside tolerance: play() alone does not
+        // restart an ended player (Kilo review, PR #536).
+        if (kotlin.math.abs(player.currentPosition - target) > SOURCE_POSITION_RECONCILE_TOLERANCE_MS ||
+            player.playbackState == Player.STATE_ENDED
+        ) {
+            player.seekTo(target)
+        }
+    } else if (player.playbackState == Player.STATE_ENDED) {
+        player.seekTo(target)
     }
     player.play()
+}
+
+internal const val SOURCE_POSITION_RECONCILE_TOLERANCE_MS = 250L
+
+/**
+ * Bring the SOURCE player back to the LIVE project clock when the transition
+ * CompositionPlayer is revealed (stall re-seek or failover).
+ *
+ * 19 Dec 2026 device regression (#534 / 98da9d7a): while
+ * `transitionPreviewReady` was true the source ExoPlayer sat PAUSED at the
+ * position where the composition took over. On reveal,
+ * [resumeEditorPreview] only called `player.play()` when the media item
+ * already matched — it never seeked. The main playback loop reads
+ * `player.currentPosition` as the project clock, so the playhead jumped back
+ * to that stale source position (or froze inside the junction) and the user
+ * saw "video hung" right after the black frame. Returns false when a genuine
+ * rebind is needed — LaunchedEffect(binding) owns that path.
+ */
+internal fun reconcileSourcePreviewPosition(
+    player: Player,
+    clips: List<MediaClip>,
+    projectPositionMs: Long,
+    playing: Boolean,
+    transitionPlan: ProjectTransitionTimeline.Plan? = null,
+): Boolean {
+    val clip = transitionPlan?.entryAt(projectPositionMs)?.clip
+        ?: timelinePreviewClip(clips, projectPositionMs)
+    if (clip?.type != ClipType.VIDEO) return false
+    if (player.currentMediaItem?.mediaId != clip.id) return false
+    val target = previewSourcePosition(clip, clips, projectPositionMs, transitionPlan)
+    if (kotlin.math.abs(player.currentPosition - target) >
+        SOURCE_POSITION_RECONCILE_TOLERANCE_MS || player.playbackState == Player.STATE_ENDED
+    ) {
+        player.seekTo(target)
+    }
+    player.playWhenReady = playing
+    return true
 }

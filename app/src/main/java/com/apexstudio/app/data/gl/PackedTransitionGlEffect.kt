@@ -247,21 +247,37 @@ private class PackedTransitionProgram(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, 0)
     }
 
-    /** Copies the just-rendered output framebuffer into [lastFrameTexture]. */
+    /**
+     * Copies the just-rendered output framebuffer into [lastFrameTexture].
+     *
+     * 19 Dec 2026: the previous version used the GLES3-only split
+     * READ/DRAW_FRAMEBUFFER bindings. Media3's frame processor can run on an
+     * ES2 context, where those enums are invalid: the copy silently failed,
+     * GL errors were raised on EVERY frame (error-flood → jank), and the
+     * retained frame stayed neutral grey instead of the real last picture.
+     * We now touch no framebuffer binding at all — glCopyTexSubImage2D reads
+     * from whichever framebuffer the pipeline already bound — and restore the
+     * active texture unit. A single glGetError drain prevents an error flood
+     * from repeating forever on unsupported drivers.
+     */
     private fun retainOutputFrame() {
         if (lastFrameTexture == 0 || outWidth <= 0 || outHeight <= 0) return
-        val prevRead = IntArray(1)
-        val prevDraw = IntArray(1)
-        GLES30.glGetIntegerv(GLES30.GL_READ_FRAMEBUFFER_BINDING, prevRead, 0)
-        GLES30.glGetIntegerv(GLES30.GL_DRAW_FRAMEBUFFER_BINDING, prevDraw, 0)
-        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, prevDraw[0])
-        GLES30.glActiveTexture(GLES30.GL_TEXTURE0 + LAST_FRAME_UNIT)
-        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, lastFrameTexture)
-        GLES30.glCopyTexSubImage2D(
-            GLES30.GL_TEXTURE_2D, 0, 0, 0, 0, 0, outWidth, outHeight
+        val prevActive = IntArray(1)
+        GLES20.glGetIntegerv(GLES20.GL_ACTIVE_TEXTURE, prevActive, 0)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0 + LAST_FRAME_UNIT)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, lastFrameTexture)
+        GLES20.glCopyTexSubImage2D(
+            GLES20.GL_TEXTURE_2D, 0, 0, 0, 0, 0, outWidth, outHeight
         )
-        GLES30.glBindFramebuffer(GLES30.GL_READ_FRAMEBUFFER, prevRead[0])
-        lastFrameReady = true
+        val error = GLES20.glGetError()
+        GLES20.glActiveTexture(prevActive[0])
+        lastFrameReady = error == GLES20.GL_NO_ERROR
+        if (!lastFrameReady && error != GLES20.GL_NO_ERROR) {
+            android.util.Log.w(
+                "PackedTransitionGlEffect",
+                "Last-frame retention copy failed (GL error $error); keeping neutral frame"
+            )
+        }
     }
 
     override fun drawFrame(inputTexId: Int, presentationTimeUs: Long) {

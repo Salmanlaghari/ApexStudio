@@ -145,12 +145,18 @@ jobs:
 
       - name: Confirm the transition-fix tests passed
         run: |
+          set -e
           XML=app/build/test-results/testDebugUnitTest/TEST-com.apexstudio.app.data.gl.TransitionBlackFixTest.xml
           test -f "$XML" || { echo "::error::$XML not found"; exit 1; }
-          COUNT=$(grep -o 'tests="[0-9]*"' "$XML" | head -1 | grep -o '[0-9]*')
-          test -n "$COUNT" && test "$COUNT" -ge 1 || { echo "::error::no tests reported in $XML"; exit 1; }
-          grep -q 'failures="0"' "$XML" && grep -q 'errors="0"' "$XML"
-          echo "TransitionBlackFixTest: $COUNT passed, 0 failures" >> "$GITHUB_STEP_SUMMARY"
+          python3 - "$XML" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          r = ET.parse(sys.argv[1]).getroot()
+          n, f, e = int(r.get("tests", 0)), int(r.get("failures", 0)), int(r.get("errors", 0))
+          assert n >= 10, f"expected at least 10 transition-fix tests, got {n}"
+          assert f == 0 and e == 0, f"failures={f} errors={e}"
+          print(f"TransitionBlackFixTest: {n} passed, 0 failures")
+          PY
+          echo "TransitionBlackFixTest: XML check passed (>=10 tests, 0 failures, 0 errors)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish build error digest
         if: failure()

@@ -1748,26 +1748,17 @@ private fun EditorScreenContent(
         transitionPreviewRetryCount = 0
         if (transitionPreviewPlayer == null) transitionPreviewFailed = false
     }
-    LaunchedEffect(transitionPreviewFailed, transitionPreviewEligible, projectTransitionPlan) {
-        if (transitionPreviewFailed && transitionPreviewEligible &&
-            transitionPreviewRetryCount < 3
-        ) {
-            kotlinx.coroutines.delay(4_000L)
-            // Wait until playhead leaves the transition window that just
-            // stalled, so retry never seeks back into the same junction.
-            while (true) {
-                if (!transitionPreviewFailed || !transitionPreviewEligible ||
-                    transitionPreviewRetryCount >= 3) break
-                val pos = vm.playerPositionFlow.value
-                if (projectTransitionPlan.transitionAt(pos) == null) break
-                kotlinx.coroutines.delay(1_000L)
-            }
-            if (transitionPreviewFailed && transitionPreviewEligible &&
-                transitionPreviewRetryCount < 3) {
-                transitionPreviewRetryCount++
-                transitionPreviewFailed = false
-            }
-        }
+    // 19 Dec 2026: the timed auto-retry was the hang amplifier. Failover ->
+    // 4s wait -> fresh CompositionPlayer -> stall -> failover -> ... repeated
+    // the black junction three times while the user was just trying to play.
+    // A stalled multi-input graph is a device capability limit, not a
+    // transient: latch it for this transition signature. Retry is explicit —
+    // change/re-apply the transition (transitionSignature effect above) or
+    // reopen the editor.
+    // [transitionPreviewFailed] is cleared only by the signature-change
+    // effect above and the eligibility reset below; no timed rebuild loop.
+    LaunchedEffect(transitionPreviewFailed) {
+        if (transitionPreviewFailed) transitionPreviewRetryCount = 3
     }
     LaunchedEffect(
         projectId, previewPlaybackSuspended, transitionPreviewEligible,
@@ -1778,7 +1769,9 @@ private fun EditorScreenContent(
             transitionPreviewPlayer = null
             transitionPreviewReady = false
             transitionPreviewFailed = false
-        } else if (transitionPreviewPlayer == null && !transitionPreviewFailed) {
+        } else if (transitionPreviewPlayer == null && !transitionPreviewFailed &&
+            !com.apexstudio.app.data.export.transitionRetryBudgetExhausted(transitionPreviewRetryCount)
+        ) {
             vm.setPreviewOnlyError(null)
             try {
                 val player = com.apexstudio.app.data.export.createProjectTransitionPreviewPlayer(context)
@@ -1974,25 +1967,52 @@ private fun EditorScreenContent(
         }
     }
 
-    // Stall watchdog (Prince, 17 Dec 2026: DISS transition add karte hi
-    // video stuck). First-frame timeout sirf build ko guard karta tha;
-    // ready hone ke baad CompositionPlayer ruk jaye to source player
-    // paused rehta tha aur clock bhi wahi frozen position parhta tha —
-    // video hamesha ke liye atak jata tha. Ab position 2.5s na barhe to
-    // source player par failover: video hard-cut se chalti rahegi,
-    // saved transition export mein phir bhi jayega, aur retry hoga.
+    // Stall watchdog (19 Dec 2026 regression fix: "add karte hi black aur
+    // video hung"). Pehla timeout sirf build ko guard karta tha; ready hone
+    // ke baad CompositionPlayer ruk jaye to source TextureView alpha=0 par
+    // chhupa rehta tha aur clock bhi frozen position par — black + hang.
+    // Ab 1.2s stall par: source surface foran reveal (playback kabhi nahi
+    // rukti), EK bounded re-seek with forward nudge, 900ms grace; na chale
+    // to latched failover. Koi auto-rebuild loop nahi. Saved transition
+    // export mein phir bhi jata hai, preview hard-cut se chalta rahega.
     val watchdogIsPlaying by rememberUpdatedState(state.isPlaying)
-    LaunchedEffect(transitionPreviewPlayer, transitionPreviewReady, state.isPlaying) {
+    val watchdogReady by rememberUpdatedState(transitionPreviewReady)
+    LaunchedEffect(transitionPreviewPlayer, state.isPlaying) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
-        if (!transitionPreviewReady || !watchdogIsPlaying) return@LaunchedEffect
-        val tracker = com.apexstudio.app.data.export.TransitionStallTracker()
+        if (!watchdogIsPlaying) return@LaunchedEffect
+        val tracker = com.apexstudio.app.data.export.TransitionStallTracker(maxReseeks = 1)
+        var recoveryStartedAtMs = 0L
+        var recoveryBaseMs = 0L
+        var recovering = false
         while (true) {
             kotlinx.coroutines.delay(250L)
-            if (transitionPreviewPlayer !== player || !transitionPreviewReady ||
-                !watchdogIsPlaying
-            ) return@LaunchedEffect
+            if (transitionPreviewPlayer !== player || !watchdogIsPlaying) return@LaunchedEffect
             val positionMs = player.currentPosition.coerceAtLeast(0L)
             val nowMs = android.os.SystemClock.uptimeMillis()
+            if (recovering) {
+                if (com.apexstudio.app.data.export.transitionRecoverySucceeded(recoveryBaseMs, positionMs)) {
+                    // Re-seek actually restarted the graph: show the dissolve again.
+                    Log.i("EditorScreen", "Transition preview recovered at $positionMs ms")
+                    recovering = false
+                    tracker.resetWindow()
+                    transitionPreviewReady = true
+                } else if (com.apexstudio.app.data.export.transitionRecoveryExpired(recoveryStartedAtMs, nowMs)) {
+                    // Bounded: one attempt only. Latched failover, no rebuild loop.
+                    Log.e("EditorScreen", "Transition preview stalled at $recoveryBaseMs ms; using source player")
+                    recovering = false
+                    transitionPreviewReady = false
+                    transitionPreviewFailed = true
+                    transitionPreviewPlayer = null
+                    vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                    return@LaunchedEffect
+                }
+                continue
+            }
+            if (!watchdogReady) {
+                // Source surface owns the screen (paused first build etc.).
+                tracker.resetWindow()
+                continue
+            }
             val recovery = tracker.onSample(
                 positionMs = positionMs,
                 nowMs = nowMs,
@@ -2009,15 +2029,17 @@ private fun EditorScreenContent(
                     return@LaunchedEffect
                 }
                 com.apexstudio.app.data.export.TransitionStallRecovery.RESEEK -> {
-                    // RESEEK to the same frozen position re-starves the graph.
-                    // Treat as FAILOVER (default maxReseeks=0 makes this
-                    // branch unreachable, but keep for explicit overrides).
-                    Log.w("EditorScreen", "Transition preview stalled at $positionMs ms; RESEEK requested but failing over")
+                    // Step one: reveal the source TextureView FIRST. The source
+                    // player resumes via the audio/playback effect, so the
+                    // screen never sits on a frozen/black GL surface.
+                    Log.w("EditorScreen", "Transition preview stalled at $positionMs ms; revealing source, one bounded re-seek")
                     transitionPreviewReady = false
-                    transitionPreviewFailed = true
-                    transitionPreviewPlayer = null
-                    vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
-                    return@LaunchedEffect
+                    // Step two: A REAL seek (forward nudge), not seekTo(same).
+                    val target = com.apexstudio.app.data.export.transitionReseekTargetMs(positionMs)
+                    player.seekTo(target)
+                    recoveryBaseMs = positionMs
+                    recoveryStartedAtMs = nowMs
+                    recovering = true
                 }
                 com.apexstudio.app.data.export.TransitionStallRecovery.NONE -> Unit
             }

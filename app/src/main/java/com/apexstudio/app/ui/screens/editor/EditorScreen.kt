@@ -32,7 +32,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.transformer.CompositionPlayer
 import com.apexstudio.app.BuildConfig
 import com.apexstudio.app.data.crashlog.CrashMarker
 import com.apexstudio.app.data.aireport.resolveAiContentReportTarget
@@ -245,7 +244,18 @@ private fun EditorScreenContent(
             com.apexstudio.app.data.preview.PreviewVideoSize(1280, 720, null, com.apexstudio.app.data.preview.PreviewTier.TIER_720)
         )
     }
-    var transitionPreviewPlayer by remember(projectId) { mutableStateOf<CompositionPlayer?>(null) }
+    // Single ExoPlayer over a segment playlist (source heads + cached
+    // bridge MP4s), NOT a CompositionPlayer: the old N-sequence
+    // MultipleInputVideoGraph starved on long timelines and the
+    // junction went black/hung (Prince, 19 Dec 2026). See
+    // TransitionSegmentCache / docs/TRANSITION_SEGMENT_CACHE.md.
+    var transitionPreviewPlayer by remember(projectId) { mutableStateOf<ExoPlayer?>(null) }
+    var transitionSegments by remember(projectId) {
+        mutableStateOf<List<com.apexstudio.app.data.export.TransitionPreviewSegment>>(emptyList())
+    }
+    val transitionSegmentCache = remember {
+        com.apexstudio.app.data.export.TransitionSegmentCache(context.applicationContext)
+    }
     var transitionPreviewReady by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewFailed by remember(projectId) { mutableStateOf(false) }
     var transitionPreviewRetryCount by remember(projectId) { mutableStateOf(0) }
@@ -1489,8 +1499,8 @@ private fun EditorScreenContent(
         // TrackSelectionParameters is a selection constraint, not a
         // scaler: for adaptive/multi-rendition sources it keeps decode
         // at or below the cap, and the frame-rate cap is honoured by
-        // the renderer. The CompositionPlayer below gets the real
-        // re-render at the capped size. (True decode downscale for
+        // the renderer. Bridge segments render at the capped size.
+        // (True decode downscale for
         // single-rendition files is a documented follow-up.)
         val seekParams = if (previewScrubbing) {
             androidx.media3.exoplayer.SeekParameters.CLOSEST_SYNC
@@ -1499,10 +1509,9 @@ private fun EditorScreenContent(
         }
         // Typed as ExoPlayer: track-selection and seek-parameter
         // setters exist on the ExoPlayer interface, not on Player.
-        // (CompositionPlayer exposes neither; its seek behaviour is
-        // framework-managed, so the transition preview does not get
-        // the scrub seek mode — noted in the PR body.)
-        listOfNotNull(exoPlayer, overlayPlayer).forEach { player ->
+        // The transition segment player is an ExoPlayer too, so it
+        // gets the same tier cap and scrub seek mode.
+        listOfNotNull(exoPlayer, overlayPlayer, transitionPreviewPlayer).forEach { player ->
             val params = player.trackSelectionParameters.buildUpon()
                 .setMaxVideoSize(size.width, size.height)
                 .setMaxVideoFrameRate((size.maxFrameRate ?: Float.MAX_VALUE).toInt())
@@ -1516,29 +1525,29 @@ private fun EditorScreenContent(
         }
     }
 
-    val transitionPreviewEffectsByClipId = remember(
-        projectTransitionPlan,
-        state.project?.clips,
-        state.project?.videoAspectRatio,
-        activePreset,
-        globalFxBinding,
-        transitionProjectColorEffectsByClipId,
-        state.filterIntensity,
-        adjustmentsStageActive,
-        adjustmentsShaderStageActive,
-        effectiveAdjustmentsCompareMode,
-        state.gpuFilterCompareMode,
-        state.lutCompareMode
-    ) {
+    // [presentationOriginMs] is the project time that presentation
+    // time zero corresponds to: 0 for the segment playlist's source
+    // heads, the transition start for a bridge render (its mini
+    // composition clock starts at the junction). Animated effects
+    // (keyframes/mask/pin-sway/intensity) sample through this origin,
+    // so a baked bridge matches export timing instead of freezing at
+    // the clip head.
+    fun buildTransitionPreviewEffects(
+        presentationOriginMs: Long,
+        onlyClipIds: Set<String>? = null
+    ): Map<String, List<androidx.media3.common.Effect>> {
         val clips = state.project?.clips.orEmpty()
         val aspect = state.project?.videoAspectRatio?.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
-        projectTransitionPlan.entries.associate { entry ->
+        return projectTransitionPlan.entries
+            .filter { onlyClipIds == null || it.clip.id in onlyClipIds }
+            .associate { entry ->
             val clip = entry.clip
             val shared = state.project?.sharedVideoClip(clip.id)
             val clipGpuConfig = clip.gpuFilterConfig
             val projectTimeAtPresentationTimeUs: (Long) -> Long = { presentationTimeUs ->
+                val originUs = presentationOriginMs.coerceAtLeast(0L) * 1_000L
                 val itemLocalUs = com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
-                    presentationTimeUs, entry.timelineStartMs
+                    presentationTimeUs + originUs, entry.timelineStartMs
                 )
                 val localOutputMs = (itemLocalUs / 1_000L).coerceIn(0L, entry.durationMs)
                 val sourceTimeMs = entry.sourceTimeAtOutputOffset(localOutputMs)
@@ -1702,6 +1711,20 @@ private fun EditorScreenContent(
             clip.id to effects
         }
     }
+    val transitionPreviewEffectsByClipId = remember(
+        projectTransitionPlan,
+        state.project?.clips,
+        state.project?.videoAspectRatio,
+        activePreset,
+        globalFxBinding,
+        transitionProjectColorEffectsByClipId,
+        state.filterIntensity,
+        adjustmentsStageActive,
+        adjustmentsShaderStageActive,
+        effectiveAdjustmentsCompareMode,
+        state.gpuFilterCompareMode,
+        state.lutCompareMode
+    ) { buildTransitionPreviewEffects(0L) }
 
     val transitionPreviewEffectsRepresentable = projectTransitionPlan.entries.all { entry ->
         val clip = entry.clip
@@ -1749,9 +1772,9 @@ private fun EditorScreenContent(
         if (transitionPreviewPlayer == null) transitionPreviewFailed = false
     }
     // 19 Dec 2026: the timed auto-retry was the hang amplifier. Failover ->
-    // 4s wait -> fresh CompositionPlayer -> stall -> failover -> ... repeated
+    // 4s wait -> fresh player -> stall -> failover -> ... repeated
     // the black junction three times while the user was just trying to play.
-    // A stalled multi-input graph is a device capability limit, not a
+    // A stalled preview graph is a device capability limit, not a
     // transient: latch it for this transition signature. Retry is explicit —
     // change/re-apply the transition (transitionSignature effect above) or
     // reopen the editor.
@@ -1760,6 +1783,52 @@ private fun EditorScreenContent(
     LaunchedEffect(transitionPreviewFailed) {
         if (transitionPreviewFailed) transitionPreviewRetryCount = 3
     }
+    val transitionSegmentsRef = rememberUpdatedState(transitionSegments)
+    val transitionEffectsRef = rememberUpdatedState(transitionPreviewEffectsByClipId)
+    val transitionMutedRef = rememberUpdatedState(audioState.isMuted)
+    var lastAppliedSegmentEffects by remember(projectId) {
+        mutableStateOf<List<androidx.media3.common.Effect>?>(null)
+    }
+    // Per-segment presentation: source heads carry the clip's live
+    // preview effects; bridge MP4s already have both clips' effects
+    // and the transition shader baked in, so they play graph-free.
+    // Volume follows the same split (bridge audio is baked with the
+    // midpoint hard cut + per-clip gain; only mute is live).
+    fun applyTransitionSegmentPresentation(player: ExoPlayer, segmentIndex: Int) {
+        val segment = transitionSegmentsRef.value.getOrNull(segmentIndex) ?: return
+        val effects = when (segment) {
+            is com.apexstudio.app.data.export.TransitionPreviewSegment.Source ->
+                transitionEffectsRef.value[segment.entry.clip.id].orEmpty()
+            is com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge -> emptyList()
+        }
+        if (effects !== lastAppliedSegmentEffects) {
+            runCatching { player.setVideoEffects(effects) }
+                .onSuccess { lastAppliedSegmentEffects = effects }
+                .onFailure {
+                    // Leave the guard unset so the next segment
+                    // presentation retries the install.
+                    lastAppliedSegmentEffects = null
+                    Log.w("EditorScreen", "Segment effects install failed", it)
+                }
+        }
+        player.volume = when (segment) {
+            is com.apexstudio.app.data.export.TransitionPreviewSegment.Source ->
+                sourceVideoPreviewVolume(segment.entry.clip.volume, transitionMutedRef.value)
+            is com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge ->
+                if (transitionMutedRef.value) 0f else 1f
+        }
+    }
+    fun seekTransitionPlayerToProjectMs(player: ExoPlayer, projectMs: Long) {
+        val position = com.apexstudio.app.data.export.TransitionSegmentPlanner
+            .projectToPlaylist(transitionSegmentsRef.value, projectMs) ?: return
+        player.seekTo(position.index, position.offsetMs)
+        applyTransitionSegmentPresentation(player, position.index)
+    }
+    fun transitionPlayerProjectMs(player: ExoPlayer): Long =
+        com.apexstudio.app.data.export.TransitionSegmentPlanner.playlistToProjectMs(
+            transitionSegmentsRef.value, player.currentMediaItemIndex, player.currentPosition
+        )
+
     LaunchedEffect(
         projectId, previewPlaybackSuspended, transitionPreviewEligible,
         transitionPreviewFailed
@@ -1774,7 +1843,7 @@ private fun EditorScreenContent(
         ) {
             vm.setPreviewOnlyError(null)
             try {
-                val player = com.apexstudio.app.data.export.createProjectTransitionPreviewPlayer(context)
+                val player = ExoPlayer.Builder(context).build()
                 player.addListener(object : Player.Listener {
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (transitionPreviewPlayer !== player) return
@@ -1791,6 +1860,12 @@ private fun EditorScreenContent(
                     }
                     override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
                         if (transitionPreviewPlayer === player) vm.setVideoSize(videoSize.width, videoSize.height)
+                    }
+
+                    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                        if (transitionPreviewPlayer === player) {
+                            applyTransitionSegmentPresentation(player, player.currentMediaItemIndex)
+                        }
                     }
 
                     override fun onPlayerError(error: PlaybackException) {
@@ -1822,100 +1897,160 @@ private fun EditorScreenContent(
         state.project?.clips,
         state.project?.videoAspectRatio,
         transitionPreviewEffectsByClipId,
-        previewTierSize
+        previewTierSize,
+        effectiveAdjustments,
+        state.activeFilterId,
+        effectiveFxId,
+        effectiveFxIntensity,
+        state.fxSpeed,
+        projectColorGrade
     ) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
         if (!transitionPreviewEligible || previewPlaybackSuspended) return@LaunchedEffect
-        // Coalesce rapid effect edits (filter/effect taps rebuild the
-        // per-clip effect lists): rebuilding the whole multi-input
-        // composition per tap stalls mid-range SoCs and flips the
-        // preview back to the stale source player each time.
+        // Coalesce rapid effect edits (filter/effect taps, slider
+        // drags): bridge renders are debounced, and the OLD playlist
+        // keeps playing while a new bridge renders — no black gap.
         kotlinx.coroutines.delay(350L)
+        fun failOverToSource(message: String) {
+            if (transitionPreviewPlayer !== player) return
+            runCatching { player.release() }
+            transitionPreviewReady = false
+            transitionPreviewFailed = true
+            transitionPreviewPlayer = null
+            vm.setPreviewOnlyError(message)
+        }
         try {
-            // Keep the current composition on screen while the new one
-            // prepares; only the first-ever build starts unready.
             val wasReady = transitionPreviewReady
-            if (!wasReady) transitionPreviewReady = false
-            player.pause()
             val aspect = state.project?.videoAspectRatio?.takeIf { it.isFinite() && it > 0f } ?: (16f / 9f)
-            // Wave 3: the transition preview renders at the policy
-            // tier size (540p or lower while transitions are active),
-            // never above the previous 960-wide cap.
-            // 640-wide cap: the multi-input graph decodes every entry
-            // plus the packed transition shader; 960 wide timed out
-            // first-frame on Helio G200-class hardware.
+            // Bridge renders at the policy tier size, never above the
+            // previous 640-wide cap: it is a ~0.5s junction segment,
+            // and a smaller bridge renders faster on Helio G200-class
+            // hardware. Source heads play at source resolution.
             val outputWidth = minOf(640, previewTierSize.width)
             val outputHeight = minOf(
                 (outputWidth / aspect).toInt().coerceIn(240, 2_160),
                 previewTierSize.height
             ).coerceAtLeast(240)
-            val composition = com.apexstudio.app.data.export.buildProjectTransitionPreviewComposition(
-                context = context,
-                plan = projectTransitionPlan,
-                outputWidth = outputWidth,
-                outputHeight = outputHeight,
-                previewEffectsByClipId = transitionPreviewEffectsByClipId
-            )
-            player.setComposition(composition)
-            player.prepare()
-            val lastFrameMs = (projectTransitionPlan.durationMs - 1L).coerceAtLeast(0L)
-            val seekTargetMs = vm.livePlayheadMs().coerceIn(0L, lastFrameMs)
-            player.seekTo(seekTargetMs)
-            if (state.isPlaying || wasReady) {
-                if (state.isPlaying) player.play() else player.pause()
-            } else {
-                // Paused first build: play until the first frame actually
-                // renders, then pause back at the seek target. A paused
-                // CompositionPlayer may never present that frame, which
-                // timed out into the black-junction source fallback.
-                player.play()
-                val rendered = kotlinx.coroutines.withTimeoutOrNull(3_000L) {
-                    snapshotFlow { transitionPreviewReady }.first { it }
-                }
-                if (rendered != null && !vm.state.value.isPlaying) {
-                    player.pause()
-                    player.seekTo(seekTargetMs)
+            // Everything baked into a bridge that is not already in
+            // the clips themselves (cache key hashes both clips).
+            val effectsFingerprint = listOf(
+                state.activeFilterId, state.filterIntensity, effectiveFxId,
+                effectiveFxIntensity, state.fxSpeed, effectiveAdjustments,
+                projectColorGrade, aspect, state.project?.adjustmentLayers
+            ).joinToString("|")
+            val segments = com.apexstudio.app.data.export.TransitionSegmentPlanner
+                .partition(projectTransitionPlan)
+            val items = ArrayList<MediaItem>(segments.size)
+            for (segment in segments) {
+                when (segment) {
+                    is com.apexstudio.app.data.export.TransitionPreviewSegment.Source -> {
+                        items += MediaItem.Builder()
+                            .setUri(MediaUriResolver.resolvePlayableUri(context, segment.entry.clip.uri))
+                            .setMediaId(
+                                "segment_source_${segment.entry.clip.id}_" +
+                                    "${segment.projectStartMs}_${segment.sourceStartMs}_${segment.sourceEndMs}"
+                            )
+                            .setClippingConfiguration(
+                                MediaItem.ClippingConfiguration.Builder()
+                                    .setStartPositionMs(segment.sourceStartMs)
+                                    .setEndPositionMs(segment.sourceEndMs)
+                                    .build()
+                            )
+                            .build()
+                    }
+                    is com.apexstudio.app.data.export.TransitionPreviewSegment.Bridge -> {
+                        val transition = segment.transition
+                        val file = transitionSegmentCache.cachedBridgeFile(
+                            transition, outputWidth, outputHeight, effectsFingerprint
+                        ) ?: transitionSegmentCache.bridgeFile(
+                            transition = transition,
+                            outputWidth = outputWidth,
+                            outputHeight = outputHeight,
+                            previewEffectsByClipId = buildTransitionPreviewEffects(
+                                transition.startMs,
+                                onlyClipIds = setOf(transition.from.clip.id, transition.to.clip.id)
+                            ),
+                            effectsFingerprint = effectsFingerprint
+                        )
+                        if (file == null) {
+                            // Honest fallback: hard-cut source preview,
+                            // export still renders the transition.
+                            // Never black, never hung. A failed REBUILD
+                            // keeps the working playlist instead.
+                            Log.e("EditorScreen", "Transition bridge render failed; " +
+                                if (wasReady) "keeping current segment playlist" else "using source player")
+                            if (!wasReady) {
+                                failOverToSource(
+                                    "The transition couldn't play in preview. It will still be in your exported video."
+                                )
+                            }
+                            return@LaunchedEffect
+                        }
+                        items += MediaItem.Builder()
+                            .setUri(Uri.fromFile(file))
+                            .setMediaId("segment_bridge_${file.name}")
+                            .build()
+                    }
                 }
             }
-            // A CompositionPlayer whose GL graph stalls never raises a
-            // PlaybackException — it simply never renders. Bound the wait for
-            // its first frame; on timeout fail over to the source player
-            // exactly like a player error does, instead of holding the
-            // decoder/GL resources (and the preview) hostage forever.
-            val firstFrameRendered = if (wasReady) true else
-                kotlinx.coroutines.withTimeoutOrNull(
-                    transitionPreviewFirstFrameTimeoutMs(projectTransitionPlan.entries.size)
-                ) {
+            if (items.isEmpty()) {
+                if (!wasReady) {
+                    failOverToSource(
+                        "The transition couldn't play in preview. It will still be in your exported video."
+                    )
+                }
+                return@LaunchedEffect
+            }
+            transitionSegments = segments
+            val currentIds = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+            if (currentIds != items.map { it.mediaId }) {
+                val seekTargetMs = vm.livePlayheadMs()
+                    .coerceIn(0L, (projectTransitionPlan.durationMs - 1L).coerceAtLeast(0L))
+                val position = com.apexstudio.app.data.export.TransitionSegmentPlanner
+                    .projectToPlaylist(segments, seekTargetMs)
+                if (position != null) {
+                    player.setMediaItems(items, position.index, position.offsetMs)
+                    player.prepare()
+                    lastAppliedSegmentEffects = null
+                    applyTransitionSegmentPresentation(player, position.index)
+                }
+            } else {
+                // Playlist unchanged (effects-only edit): refresh the
+                // current segment's live effects, keep position.
+                applyTransitionSegmentPresentation(player, player.currentMediaItemIndex)
+            }
+            // Single ExoPlayer: a paused seek renders its frame, so
+            // there is no play-until-first-frame race anymore.
+            if (vm.state.value.isPlaying) player.play() else player.pause()
+            if (!wasReady) {
+                val rendered = kotlinx.coroutines.withTimeoutOrNull(5_000L) {
                     snapshotFlow { transitionPreviewReady }.first { it }
                 }
-            if (firstFrameRendered == null && transitionPreviewPlayer === player) {
-                Log.e("EditorScreen", "Transition preview timed out waiting for first frame; using source player")
-                runCatching { player.release() }
-                transitionPreviewReady = false
-                transitionPreviewFailed = true
-                transitionPreviewPlayer = null
-                vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+                if (rendered == null) {
+                    Log.e("EditorScreen", "Transition segment preview timed out waiting for first frame; using source player")
+                    failOverToSource(
+                        "The transition couldn't play in preview. It will still be in your exported video."
+                    )
+                }
             }
         } catch (cancelled: CancellationException) {
             // Effect restarts (plan/effects changed) must not run the
-            // failure failover below on their way out.
+            // failure failover below on their way out. A bridge render
+            // in flight is cancelled with the effect.
             throw cancelled
         } catch (error: Exception) {
-            Log.e("EditorScreen", "Transition preview composition failed; using source player", error)
-            runCatching { player.release() }
-            transitionPreviewReady = false
-            transitionPreviewFailed = true
-            transitionPreviewPlayer = null
-            vm.setPreviewOnlyError("The transition couldn't play in preview. It will still be in your exported video.")
+            Log.e("EditorScreen", "Transition segment preview failed; using source player", error)
+            failOverToSource(
+                "The transition couldn't play in preview. It will still be in your exported video."
+            )
         }
     }
 
-    // The preview section's main PlayerView is TextureView-backed and
-    // Media3 CompositionPlayer throws on TextureView (editor-open
-    // crash, 17 Dec 2026), so previewPlayer is ALWAYS the source
-    // ExoPlayer. The transition CompositionPlayer gets its own
-    // SurfaceView underneath (transitionPlayer below) and is revealed
-    // by hiding the source once its first frame renders.
+    // The preview section's main PlayerView is TextureView-backed, so
+    // previewPlayer is ALWAYS the source ExoPlayer. The transition
+    // segment player gets its own SurfaceView underneath
+    // (transitionPlayer below) and is revealed by hiding the source
+    // once its first frame renders.
 
     DisposableEffect(transitionPreviewPlayer) {
         val player = transitionPreviewPlayer
@@ -1961,9 +2096,9 @@ private fun EditorScreenContent(
 
     LaunchedEffect(transitionPreviewPlayer, transitionPreviewReady, state.isPlaying) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
-        // Never pause the transition player just because its first frame
-        // has not rendered yet: paused + surfaceless was the deadlock
-        // that left black at the junction after Apply (17 Dec 2026).
+        // Plain play/pause sync: the segment player is a single
+        // ExoPlayer, so paused seeks render frames without the old
+        // CompositionPlayer play-until-first-frame race.
         if (state.isPlaying) {
             player.play()
         } else {
@@ -1973,7 +2108,7 @@ private fun EditorScreenContent(
 
     // Stall watchdog (19 Dec 2026 regression fix: "add karte hi black aur
     // video hung"). Pehla timeout sirf build ko guard karta tha; ready hone
-    // ke baad CompositionPlayer ruk jaye to source TextureView alpha=0 par
+    // ke baad segment player ruk jaye to source TextureView alpha=0 par
     // chhupa rehta tha aur clock bhi frozen position par — black + hang.
     // Ab 1.2s stall par: source surface foran reveal (playback kabhi nahi
     // rukti), EK bounded re-seek with forward nudge, 900ms grace; na chale
@@ -2007,7 +2142,7 @@ private fun EditorScreenContent(
         while (true) {
             kotlinx.coroutines.delay(250L)
             if (transitionPreviewPlayer !== player || !watchdogIsPlaying) return@LaunchedEffect
-            val positionMs = player.currentPosition.coerceAtLeast(0L)
+            val positionMs = transitionPlayerProjectMs(player).coerceAtLeast(0L)
             val nowMs = android.os.SystemClock.uptimeMillis()
             if (recovering) {
                 if (com.apexstudio.app.data.export.transitionRecoverySustained(
@@ -2065,7 +2200,7 @@ private fun EditorScreenContent(
                     revealSourceAtLiveClock()
                     // Step two: A REAL seek (forward nudge), not seekTo(same).
                     val target = com.apexstudio.app.data.export.transitionReseekTargetMs(positionMs)
-                    player.seekTo(target)
+                    seekTransitionPlayerToProjectMs(player, target)
                     recoverySeekTargetMs = target
                     recoveryStalledAtMs = positionMs
                     recoveryStartedAtMs = nowMs
@@ -2132,7 +2267,7 @@ private fun EditorScreenContent(
                 val mainEnd = projectTransitionPlan.durationMs
                 val inProjectTail = vm.playerPositionFlow.value >= mainEnd && totalDur > mainEnd
                 val newPos = if (transitionPreviewReady && transitionPreviewPlayer != null && !inProjectTail) {
-                    transitionPreviewPlayer!!.currentPosition.coerceAtLeast(0L)
+                    transitionPlayerProjectMs(transitionPreviewPlayer!!).coerceAtLeast(0L)
                 } else if (inProjectTail) {
                     // V1 is finished, but placed audio/overlays can keep the
                     // project alive. Do not read a frozen/ended source clock.
@@ -2240,7 +2375,7 @@ private fun EditorScreenContent(
             // Same-source seek is immediate; cross-source seeks are completed
             // by the binding effect using the exact requested project time.
             if (transitionPreviewReady) {
-                transitionPreviewPlayer?.seekTo(clamped)
+                transitionPreviewPlayer?.let { seekTransitionPlayerToProjectMs(it, clamped) }
             } else if (targetClip?.type == ClipType.VIDEO && exoPlayer?.currentMediaItem?.mediaId == targetClip.id) {
                 exoPlayer?.seekTo(
                     projectTransitionPlan.sourceTimeAt(clamped)

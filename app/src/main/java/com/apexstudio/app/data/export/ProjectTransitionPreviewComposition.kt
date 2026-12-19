@@ -4,9 +4,7 @@ import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
-import androidx.media3.effect.MultipleInputVideoGraph
 import androidx.media3.transformer.Composition
-import androidx.media3.transformer.CompositionPlayer
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.Effects
@@ -71,9 +69,13 @@ internal fun transitionVideoSequences(
 }
 
 /**
- * Builds the real multi-sequence player preview for a transition-bearing V1 timeline.
- * Each visual input keeps its own effect graph; main-clip audio is rebuilt as one
- * non-overlapping sequence with a hard cut at each transition midpoint.
+ * Builds the multi-sequence composition for a transition plan. Used
+ * with a 2-entry bridge mini-plan by [TransitionSegmentCache] (offline
+ * Transformer render of one junction); the old whole-timeline
+ * CompositionPlayer preview starved the MultipleInputVideoGraph on
+ * long projects and is gone. Each visual input keeps its own effect
+ * graph; main-clip audio is rebuilt as one non-overlapping sequence
+ * with a hard cut at each transition midpoint.
  */
 @UnstableApi
 internal fun buildProjectTransitionPreviewComposition(
@@ -159,8 +161,3 @@ internal fun buildProjectTransitionPreviewComposition(
         .build()
 }
 
-@UnstableApi
-internal fun createProjectTransitionPreviewPlayer(context: Context): CompositionPlayer =
-    CompositionPlayer.Builder(context)
-        .setVideoGraphFactory(MultipleInputVideoGraph.Factory())
-        .build()

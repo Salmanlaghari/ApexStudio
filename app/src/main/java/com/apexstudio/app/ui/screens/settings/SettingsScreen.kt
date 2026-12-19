@@ -94,6 +94,8 @@ fun SettingsScreen(
     val activeTheme by themeFlow.collectAsState(initial = ApexThemeOption.default)
     val videoSettingsFlow = remember(context) { SettingsPreferences.videoSettings(context) }
     val videoPrefs by videoSettingsFlow.collectAsState(initial = VideoSettingsPrefs())
+    val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
+    val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
     var showBuildIdentity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
@@ -335,6 +337,19 @@ fun SettingsScreen(
                     testTag = "settings-next-3s-button",
                     onCheckedChange = { enabled ->
                         scope.launch { SettingsPreferences.setShowNext3sButton(context, enabled) }
+                    }
+                )
+                Spacer(Modifier.height(14.dp))
+
+                VideoToggleRow(
+                    title = "Premium editor layout",
+                    subtitle = "Compact aurora header with Fit / Cover / Compare beside Export, " +
+                        "glass transport, transition status and the compact tool dock. " +
+                        "Your real preview, timeline, panels and exports stay exactly the same.",
+                    checked = premiumChrome,
+                    testTag = "settings-premium-chrome",
+                    onCheckedChange = { enabled ->
+                        scope.launch { SettingsPreferences.setPremiumChrome(context, enabled) }
                     }
                 )
                 Spacer(Modifier.height(14.dp))

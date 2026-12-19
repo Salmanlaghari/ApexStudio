@@ -28,19 +28,21 @@ class HdrSmoothRecipeTest {
     @Test
     fun `full strength exact`() {
         val result = hdrSmoothAdjustments(neutral, 1f)
-        assertEquals(fullRecipe(), result)
-        assertEquals(0.55f, result.hdr, 0.001f)
-        assertEquals(0.30f, result.brilliance, 0.001f)
-        assertEquals(1.08f, result.contrast, 0.001f)
-        assertEquals(1.18f, result.saturation, 0.001f)
-        assertEquals(0.30f, result.vibrance, 0.001f)
-        assertEquals(-0.25f, result.highlights, 0.001f)
-        assertEquals(0.20f, result.shadows, 0.001f)
-        assertEquals(-0.08f, result.blacks, 0.001f)
-        assertEquals(0.05f, result.whites, 0.001f)
-        assertEquals(0.30f, result.denoise, 0.001f)
-        assertEquals(0.15f, result.clarity, 0.001f)
-        assertEquals(0.20f, result.sharpness, 0.001f)
+        val expected = fullRecipe()
+        // Per-field delta: 1f + 0.18f is not bit-equal to the 1.18f
+        // literal, so whole-object equality would be wrong here.
+        assertEquals(expected.hdr, result.hdr, 0.001f)
+        assertEquals(expected.brilliance, result.brilliance, 0.001f)
+        assertEquals(expected.contrast, result.contrast, 0.001f)
+        assertEquals(expected.saturation, result.saturation, 0.001f)
+        assertEquals(expected.vibrance, result.vibrance, 0.001f)
+        assertEquals(expected.highlights, result.highlights, 0.001f)
+        assertEquals(expected.shadows, result.shadows, 0.001f)
+        assertEquals(expected.blacks, result.blacks, 0.001f)
+        assertEquals(expected.whites, result.whites, 0.001f)
+        assertEquals(expected.denoise, result.denoise, 0.001f)
+        assertEquals(expected.clarity, result.clarity, 0.001f)
+        assertEquals(expected.sharpness, result.sharpness, 0.001f)
     }
 
     @Test

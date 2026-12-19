@@ -891,7 +891,7 @@ internal fun hdrSmoothAdjustments(
         vibrance = 0.30f * s,
         highlights = if (s == 0f) 0f else -0.25f * s,
         shadows = 0.20f * s,
-        blacks = -0.08f * s,
+        blacks = if (s == 0f) 0f else -0.08f * s,
         whites = 0.05f * s,
         denoise = 0.30f * s,
         clarity = 0.15f * s,

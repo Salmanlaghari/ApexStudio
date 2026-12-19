@@ -125,3 +125,5 @@ Saath mein `N transition(s)` counter. Ye design PNG ka static text nahi —
 
 `git add -A && git commit && git push` → Actions → `apexstudio-apk` → upar ke
 10 device cases.
+
+> CI note (19 Dec 2026): installable-APK + VFR jobs on 147ea4d5 failed on infra (Gradle cache service 400, junit:junit:4.13.2 resolution) while Release/GLES/Kilo passed on the same head and VFR passed on the previous head. This docs commit retriggers CI once.

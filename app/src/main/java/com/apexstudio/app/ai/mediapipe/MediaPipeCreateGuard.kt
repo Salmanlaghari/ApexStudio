@@ -20,6 +20,12 @@ internal object MediaPipeCreateGuard {
         try {
             block()
         } catch (failure: LinkageError) {
-            throw IllegalStateException("$label could not start on this phone.", failure)
+            // Keep the linkage failure identifiable in field reports even
+            // where callers re-wrap this exception for the UI.
+            throw IllegalStateException(
+                "$label could not start on this phone. " +
+                    "(${failure.javaClass.simpleName}: ${failure.message})",
+                failure
+            )
         }
 }

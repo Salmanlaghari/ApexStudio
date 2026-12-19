@@ -116,12 +116,15 @@ print("PASS: protobuf keep scope is limited to generated-message fields")
 
 # Flogger's caller finder skips stack frames by package prefix, so EVERY
 # flogger class (not just FluentLogger) must keep its original name.
-renamed_flogger = [
-    line for line in mapping.splitlines()
-    if line.startswith("com.google.common.flogger.")
-    and line.rstrip().endswith(":")
-    and line.split(" -> ")[0] != line.split(" -> ")[1].rstrip(":")
-]
+renamed_flogger = []
+for line in mapping.splitlines():
+    if not line.startswith("com.google.common.flogger."):
+        continue
+    if not line.rstrip().endswith(":") or " -> " not in line:
+        continue
+    old_name, new_name = line.split(" -> ", 1)
+    if old_name != new_name.rstrip(":"):
+        renamed_flogger.append(line)
 if renamed_flogger:
     fail(f"Flogger classes renamed in release mapping: {renamed_flogger[:3]}")
 if not any(

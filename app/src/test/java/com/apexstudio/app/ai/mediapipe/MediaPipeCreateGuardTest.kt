@@ -2,6 +2,7 @@ package com.apexstudio.app.ai.mediapipe
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -19,7 +20,8 @@ class MediaPipeCreateGuardTest {
         val thrown = assertThrows(IllegalStateException::class.java) {
             MediaPipeCreateGuard.create("Background removal") { throw original }
         }
-        assertEquals("Background removal could not start on this phone.", thrown.message)
+        assertTrue(thrown.message!!.startsWith("Background removal could not start on this phone."))
+        assertTrue(thrown.message!!.contains("ExceptionInInitializerError"))
         assertSame(original, thrown.cause)
     }
 
@@ -29,7 +31,8 @@ class MediaPipeCreateGuardTest {
         val thrown = assertThrows(IllegalStateException::class.java) {
             MediaPipeCreateGuard.create("Face landmarker") { throw original }
         }
-        assertEquals("Face landmarker could not start on this phone.", thrown.message)
+        assertTrue(thrown.message!!.startsWith("Face landmarker could not start on this phone."))
+        assertTrue(thrown.message!!.contains("NoClassDefFoundError"))
         assertSame(original, thrown.cause)
     }
 

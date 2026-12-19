@@ -1918,6 +1918,28 @@ internal fun shouldShowRenderingPreviewOverlay(
 ): Boolean = !firstFrameRendered && !everRenderedFrame
 
 /**
+ * The [firstFrameRendered] value to pass to [shouldWatchForPreviewFrameStall].
+ *
+ * The watchdog is decoupled from scrim visibility
+ * ([shouldShowRenderingPreviewOverlay]): a hidden scrim — e.g. after a
+ * paused seek, where a frame was already rendered — must not disable
+ * stall recovery, so paused and first-ever-bind cases watch the RAW
+ * [firstFrameRendered] state.
+ *
+ * The one suppression kept from the old coupled rule is playback across
+ * a clip boundary ([isPlaying] && [everRenderedFrame]): the last frame
+ * stays up and the player is progressing, so arming the watchdog there
+ * could only fire fallback/reprepare/error recovery mid-playback. With
+ * [PREVIEW_FIRST_FRAME_STALL_TIMEOUT_MS] at 12s, the watchdog then only
+ * ever acts on a genuine stall.
+ */
+internal fun previewStallWatchdogFirstFrameRendered(
+    firstFrameRendered: Boolean,
+    isPlaying: Boolean,
+    everRenderedFrame: Boolean,
+): Boolean = if (isPlaying && everRenderedFrame) true else firstFrameRendered
+
+/**
  * Whether the first-frame stall watchdog applies to the current binding.
  * Deliberately NOT gated on the player being READY or not buffering: a
  * stalled player sits in BUFFERING (or IDLE after a failed bind) precisely
@@ -2243,17 +2265,27 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         firstFrameRendered,
         isTransitionPreview,
         state.playerError,
+        // Play/pause toggles re-evaluate the watchdog: a playing
+        // boundary crossing suppresses it, pausing re-arms it on the
+        // raw first-frame state (paused-seek stall recovery).
+        state.isPlaying,
     ) {
         if (!shouldWatchForPreviewFrameStall(
                 clipType = mainPreviewClip?.type,
                 hasPlayer = previewPlayer != null,
                 isMainPlayer = previewPlayer === exoPlayer,
-                // The stall watchdog is deliberately decoupled from
-                // scrim visibility: it watches the RAW first-frame
-                // state, so hiding the scrim on a paused seek (or a
-                // playback boundary crossing) never disables the
-                // fallback/reprepare/error recovery for a genuine stall.
-                firstFrameRendered = firstFrameRendered,
+                // The stall watchdog is decoupled from scrim
+                // visibility: paused seeks and first-ever binds watch
+                // the RAW first-frame state, so hiding the scrim never
+                // disables fallback/reprepare/error recovery. Only a
+                // playing boundary crossing (last frame up, player
+                // progressing) suppresses it — see
+                // previewStallWatchdogFirstFrameRendered.
+                firstFrameRendered = previewStallWatchdogFirstFrameRendered(
+                    firstFrameRendered = firstFrameRendered,
+                    isPlaying = state.isPlaying,
+                    everRenderedFrame = previewFrameGeneration > 0L || isTransitionPreview,
+                ),
                 isTransitionPreview = isTransitionPreview,
                 playerError = state.playerError,
             )

@@ -7,6 +7,7 @@ import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.timeline.animationTransformAt
 import com.apexstudio.app.domain.model.timeline.sharedVideoClip
 import com.apexstudio.app.presentation.state.EditorState
+import com.apexstudio.app.ui.screens.editor.previewStallWatchdogFirstFrameRendered
 import com.apexstudio.app.ui.screens.editor.shouldAttachTransitionSurface
 import com.apexstudio.app.ui.screens.editor.shouldShowRenderingPreviewOverlay
 import com.apexstudio.app.ui.screens.editor.transitionPreviewFirstFrameTimeoutMs
@@ -180,5 +181,55 @@ class MegaPackPreviewTest {
         // Paused seek after a frame was already rendered: ExoPlayer may not
         // re-fire onRenderedFirstFrame, so the scrim must not latch on.
         assertFalse(shouldShowRenderingPreviewOverlay(false, isPlaying = false, everRenderedFrame = true))
+    }
+
+    @Test
+    fun previewStallWatchdogPausedSeekWatchesRawStatePlaybackBoundarySuppresses() {
+        // Paused seek, frame already rendered: scrim hidden, but the
+        // watchdog must still watch the raw first-frame state (armed).
+        assertEquals(
+            false,
+            previewStallWatchdogFirstFrameRendered(
+                firstFrameRendered = false,
+                isPlaying = false,
+                everRenderedFrame = true,
+            ),
+        )
+        // Playing across a clip boundary: last frame stays up and the
+        // player is progressing, so the watchdog stays suppressed.
+        assertEquals(
+            true,
+            previewStallWatchdogFirstFrameRendered(
+                firstFrameRendered = false,
+                isPlaying = true,
+                everRenderedFrame = true,
+            ),
+        )
+        // First-ever bind: watch the raw state, paused or playing.
+        assertEquals(
+            false,
+            previewStallWatchdogFirstFrameRendered(
+                firstFrameRendered = false,
+                isPlaying = false,
+                everRenderedFrame = false,
+            ),
+        )
+        assertEquals(
+            false,
+            previewStallWatchdogFirstFrameRendered(
+                firstFrameRendered = false,
+                isPlaying = true,
+                everRenderedFrame = false,
+            ),
+        )
+        // First frame rendered: nothing to watch.
+        assertEquals(
+            true,
+            previewStallWatchdogFirstFrameRendered(
+                firstFrameRendered = true,
+                isPlaying = false,
+                everRenderedFrame = false,
+            ),
+        )
     }
 }

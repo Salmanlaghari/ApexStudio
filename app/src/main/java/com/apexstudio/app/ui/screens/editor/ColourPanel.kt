@@ -48,6 +48,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -290,6 +291,9 @@ fun ColourPanel(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
         ) {
+            // HDR Smooth one-tap look — sab se upar, har tab se pehle.
+            HdrSmoothCard(vm = vm, adjustments = adjustments, overlayTarget = overlayTarget)
+            Spacer(Modifier.height(10.dp))
             when (state.colourPanelTab) {
                 COLOUR_TAB_PRESETS -> ColourPresetsTab(state, vm)
                 COLOUR_TAB_FILTERS -> ColourFiltersTab(state, vm, filterEngine)
@@ -857,6 +861,210 @@ internal fun ColourToolRowWithSlider(
         onChange = { v -> vm.updateColourAdjustments { tool.set(it, v) } },
         onReset = { vm.updateColourAdjustments { tool.reset(it) } }
     )
+}
+
+/* ---------------- HDR Smooth one-tap look ---------------- */
+
+/**
+ * One-tap "HDR Smooth" grade recipe, scaled by [strength] (0..1). At
+ * 100%: hdr .55 (tone-map S-curve), brilliance .30, contrast 1.08,
+ * saturation 1.18, vibrance .30, highlights -.25 (roll-off), shadows
+ * .20 (lift), blacks -.08, whites .05, denoise .30 (edge-aware
+ * smoothing — halki skin smoothing), clarity .15, sharpness .20.
+ * Saturation/contrast interpolate from their neutral 1f. Only these
+ * fields are written; every other adjustment is preserved, and all
+ * values stay adjustable afterwards in Adjust. Writes go through the
+ * existing grade pipeline, so preview and export use the same shader
+ * path. HDR-style SDR look — it does not produce HDR10 output, and
+ * unlike Ultra Smooth HDR it changes no export/frame-rate settings.
+ */
+internal fun hdrSmoothAdjustments(
+    base: VideoAdjustments,
+    strength: Float
+): VideoAdjustments {
+    val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    return base.copy(
+        hdr = 0.55f * s,
+        brilliance = 0.30f * s,
+        contrast = 1f + 0.08f * s,
+        saturation = 1f + 0.18f * s,
+        vibrance = 0.30f * s,
+        highlights = if (s == 0f) 0f else -0.25f * s,
+        shadows = 0.20f * s,
+        blacks = if (s == 0f) 0f else -0.08f * s,
+        whites = 0.05f * s,
+        denoise = 0.30f * s,
+        clarity = 0.15f * s,
+        sharpness = 0.20f * s
+    )
+}
+
+/** Off/Reset: exactly the fields [hdrSmoothAdjustments] sets, back to neutral. */
+internal fun hdrSmoothReset(base: VideoAdjustments): VideoAdjustments =
+    hdrSmoothAdjustments(base, 0f)
+
+/**
+ * The HDR Smooth strength when [adjustments] still match the recipe
+ * scaled by some s > 0.01 (every recipe field within 0.02), else
+ * null — a manual slider change in Adjust turns the look "modified"
+ * (OFF) instead of pretending it is still the one-tap recipe.
+ */
+internal fun hdrSmoothStrengthOf(adjustments: VideoAdjustments): Float? {
+    val hdr = adjustments.hdr
+    if (!hdr.isFinite() || hdr <= 0.01f) return null
+    val s = hdr / 0.55f
+    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
+    fun close(expected: Float, actual: Float) =
+        kotlin.math.abs(actual - expected) <= 0.02f
+    return if (
+        close(0.30f * s, adjustments.brilliance) &&
+        close(1f + 0.08f * s, adjustments.contrast) &&
+        close(1f + 0.18f * s, adjustments.saturation) &&
+        close(0.30f * s, adjustments.vibrance) &&
+        close(-0.25f * s, adjustments.highlights) &&
+        close(0.20f * s, adjustments.shadows) &&
+        close(-0.08f * s, adjustments.blacks) &&
+        close(0.05f * s, adjustments.whites) &&
+        close(0.30f * s, adjustments.denoise) &&
+        close(0.15f * s, adjustments.clarity) &&
+        close(0.20f * s, adjustments.sharpness)
+    ) s else null
+}
+
+@Composable
+private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, overlayTarget: Boolean) {
+    val derivedStrength = hdrSmoothStrengthOf(adjustments)
+    val isOn = derivedStrength != null
+    var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
+
+    LaunchedEffect(derivedStrength) {
+        // syncs outside changes; own drag has derived ~= strength so slider never fights itself
+        val d = derivedStrength
+        if (d != null && kotlin.math.abs(d - strength) > 0.02f) {
+            strength = d
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        ApexPalette.NeonCyan.copy(alpha = 0.16f),
+                        ApexPalette.NeonAmber.copy(alpha = 0.14f)
+                    )
+                )
+            )
+            .border(
+                1.dp,
+                if (isOn) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("colour_hdr_smooth_card")
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(44.dp)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                Color(0xFF00C2FF),
+                                Color(0xFF7B2FFF),
+                                Color(0xFFFF7A18)
+                            )
+                        )
+                    )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Hd,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp).align(Alignment.Center)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "HDR Smooth",
+                color = ApexPalette.TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = if (isOn) "ON" else "OFF",
+                color = if (isOn) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "Ek tap: deep colour + halki skin smoothing. Strength apni pasand, preview jaisa hi export. HDR-style look hai, HDR10 nahi — values Adjust mein badal sakte hain.",
+            color = ApexPalette.TextSecondary,
+            fontSize = 10.sp
+        )
+        if (overlayTarget) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Select a main-track clip to apply the look — overlay clips composite through a colour matrix that cannot carry it yet.",
+                color = ApexPalette.TextTertiary,
+                fontSize = 10.sp
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        ColourToolSlider(
+            label = "HDR Smooth strength",
+            valueText = "%.0f%%".format(strength * 100),
+            value = strength,
+            range = 0f..1f,
+            // Live write unconditional hai (isOn gate nahi): strength
+            // drag karna hi look lagana hai, 0% ke paas OFF flip hone
+            // par bhi slider dead nahi hota — wapas upar drag karne
+            // se look dobara ON ho jata hai (Kilo CRITICAL fix).
+            onChange = { v ->
+                strength = v
+                if (!overlayTarget) {
+                    vm.updateColourAdjustments { hdrSmoothAdjustments(it, v) }
+                }
+            },
+            onReset = {
+                strength = 1f
+                if (!overlayTarget) {
+                    vm.updateColourAdjustments { hdrSmoothAdjustments(it, 1f) }
+                }
+            },
+            labelTestTag = "colour_hdr_smooth_strength"
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.weight(1f).testTag("colour_hdr_smooth_apply")) {
+                ColourApplyButton(
+                    label = if (isOn) "Re-apply HDR Smooth" else "HDR Smooth lagao",
+                    enabled = !overlayTarget
+                ) {
+                    vm.updateColourAdjustments { hdrSmoothAdjustments(it, strength) }
+                }
+            }
+            ColourChip(
+                label = "Off / Reset",
+                selected = !isOn,
+                testTag = "colour_hdr_smooth_off"
+            ) {
+                if (!overlayTarget) {
+                    vm.updateColourAdjustments { hdrSmoothReset(it) }
+                }
+            }
+        }
+    }
 }
 
 /* ---------------- Video quality tab ---------------- */

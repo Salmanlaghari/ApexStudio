@@ -484,4 +484,141 @@ class TransitionSegmentCacheTest {
             assertEquals(expectedGrid, quantized, 0.0001f)
         }
     }
+
+    @Test
+    fun `fallback segments tile contiguously with midpoint hard cut and no bridges`() {
+        val a = mediaClip("a", "A", "file:///a.mp4", 4000L)
+        val b = mediaClip("b", "B", "file:///b.mp4", 4000L)
+        val c = mediaClip("c", "C", "file:///c.mp4", 4000L)
+        val plan = ProjectTransitionTimeline.build(
+            listOf(a, b, c),
+            listOf(
+                transition("t1", "a", "b", durationMs = 1000L),
+                transition("t2", "b", "c", durationMs = 1000L)
+            )
+        )
+        val segments = TransitionSegmentPlanner.fallbackSegments(plan)
+        assertTrue(segments.none { it is TransitionPreviewSegment.Bridge })
+        var cursor = 0L
+        for (seg in segments) {
+            assertEquals(cursor, seg.projectStartMs)
+            assertTrue(seg.durationMs > 0L)
+            cursor = seg.projectEndMs
+        }
+        assertEquals(plan.durationMs, cursor)
+        // First junction window is 3000..4000, hard cut at 3500:
+        // from-half is clip a's tail, to-half is clip b's head.
+        val fromHalf = segments.filterIsInstance<TransitionPreviewSegment.Source>()
+            .first { it.projectStartMs == 3000L }
+        val toHalf = segments.filterIsInstance<TransitionPreviewSegment.Source>()
+            .first { it.projectStartMs == 3500L }
+        assertEquals("a", fromHalf.entry.clip.id)
+        assertEquals(3500L, fromHalf.projectEndMs)
+        assertEquals(3000L, fromHalf.sourceStartMs)
+        assertEquals(3500L, fromHalf.sourceEndMs)
+        assertEquals("b", toHalf.entry.clip.id)
+        assertEquals(4000L, toHalf.projectEndMs)
+        assertEquals(500L, toHalf.sourceStartMs)
+        assertEquals(1000L, toHalf.sourceEndMs)
+    }
+
+    @Test
+    fun `fallback segments without transitions equal partition`() {
+        val a = mediaClip("a", "A", "file:///a.mp4", 4000L)
+        val b = mediaClip("b", "B", "file:///b.mp4", 4000L)
+        val plan = ProjectTransitionTimeline.build(listOf(a, b), emptyList())
+        assertEquals(
+            TransitionSegmentPlanner.partition(plan),
+            TransitionSegmentPlanner.fallbackSegments(plan)
+        )
+    }
+
+    @Test
+    fun `bridge render order is nearest first and windowed on long timelines`() {
+        val clips = (0..5).map { mediaClip("c$it", "C$it", "file:///c$it.mp4", 10_000L) }
+        val transitions = (0..4).map {
+            transition("t$it", "c$it", "c${it + 1}", durationMs = 1000L)
+        }
+        val plan = ProjectTransitionTimeline.build(clips, transitions)
+        val segments = TransitionSegmentPlanner.partition(plan)
+        // Playhead at 0: only junctions inside the 20s ahead window render;
+        // far junctions must NOT render on Apply.
+        val order = TransitionSegmentPlanner.bridgeRenderOrder(segments, playheadMs = 0L)
+        assertEquals(listOf(9000L, 18_000L), order.map { it.projectStartMs })
+        // Playhead near the third junction: it renders first.
+        val nearThird = TransitionSegmentPlanner.bridgeRenderOrder(
+            segments, playheadMs = 26_500L
+        )
+        assertEquals(27_000L, nearThird.first().projectStartMs)
+    }
+
+    @Test
+    fun `bridge render order returns all bridges when two or fewer`() {
+        val a = mediaClip("a", "A", "file:///a.mp4", 4000L)
+        val b = mediaClip("b", "B", "file:///b.mp4", 4000L)
+        val c = mediaClip("c", "C", "file:///c.mp4", 4000L)
+        val plan = ProjectTransitionTimeline.build(
+            listOf(a, b, c),
+            listOf(
+                transition("t1", "a", "b", durationMs = 1000L),
+                transition("t2", "b", "c", durationMs = 1000L)
+            )
+        )
+        val segments = TransitionSegmentPlanner.partition(plan)
+        // Playhead past both: both still render, nearest (second) first.
+        val order = TransitionSegmentPlanner.bridgeRenderOrder(segments, playheadMs = 9000L)
+        assertEquals(2, order.size)
+        assertEquals(6000L, order.first().projectStartMs)
+    }
+
+    @Test
+    fun `quantized fingerprint buckets slider micro tweaks`() {
+        assertEquals(
+            TransitionSegmentPlanner.quantizedFingerprintPart(0.51f),
+            TransitionSegmentPlanner.quantizedFingerprintPart(0.52f)
+        )
+        assertEquals("0.50", TransitionSegmentPlanner.quantizedFingerprintPart(0.51f))
+        assertEquals("0.55", TransitionSegmentPlanner.quantizedFingerprintPart(0.53f))
+        assertEquals("0.00", TransitionSegmentPlanner.quantizedFingerprintPart(-0.0f))
+        assertEquals("0.00", TransitionSegmentPlanner.quantizedFingerprintPart(Float.NaN))
+        assertEquals(
+            "0.00",
+            TransitionSegmentPlanner.quantizedFingerprintPart(Float.POSITIVE_INFINITY)
+        )
+    }
+
+    @Test
+    fun `bridge swap defers only while playing inside the fallback halves`() {
+        val defer = TransitionSegmentPlanner.BridgeSwapDecision.DEFER_UNTIL_LEFT
+        val now = TransitionSegmentPlanner.BridgeSwapDecision.APPLY_NOW
+        assertEquals(now, TransitionSegmentPlanner.bridgeSwapDecision(0, 2, 2, true))
+        assertEquals(defer, TransitionSegmentPlanner.bridgeSwapDecision(2, 2, 2, true))
+        assertEquals(defer, TransitionSegmentPlanner.bridgeSwapDecision(3, 2, 2, true))
+        assertEquals(now, TransitionSegmentPlanner.bridgeSwapDecision(4, 2, 2, true))
+        assertEquals(now, TransitionSegmentPlanner.bridgeSwapDecision(2, 2, 2, false))
+        assertEquals(now, TransitionSegmentPlanner.bridgeSwapDecision(2, 2, 0, true))
+    }
+
+    @Test
+    fun `fallback range finds the two halves and is null once bridge installed`() {
+        val a = mediaClip("a", "A", "file:///a.mp4", 4000L)
+        val b = mediaClip("b", "B", "file:///b.mp4", 4000L)
+        val plan = ProjectTransitionTimeline.build(
+            listOf(a, b),
+            listOf(transition("t1", "a", "b", durationMs = 1000L))
+        )
+        val bridge = TransitionSegmentPlanner.partition(plan)
+            .filterIsInstance<TransitionPreviewSegment.Bridge>().single()
+        val fallback = TransitionSegmentPlanner.fallbackSegments(plan)
+        val range = TransitionSegmentPlanner.fallbackRangeFor(fallback, bridge)
+        assertNotNull(range)
+        assertEquals(2, range!!.count())
+        assertEquals(3000L, fallback[range.first].projectStartMs)
+        assertEquals(4000L, fallback[range.last].projectEndMs)
+        assertNull(
+            TransitionSegmentPlanner.fallbackRangeFor(
+                TransitionSegmentPlanner.partition(plan), bridge
+            )
+        )
+    }
 }

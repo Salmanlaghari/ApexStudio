@@ -131,6 +131,14 @@ class EditorViewModel(
     /** Monotonic guard against stale asynchronous verification of downloaded FX selections. */
     internal var activeFxSelectionRequest: Long = 0L
 
+    /**
+     * Auto-template live preview: exact editor state before the first
+     * preview tap. Apply pushes it as the single Undo entry; Cancel
+     * restores it verbatim. Null when no preview session is active.
+     */
+    internal var autoTemplatePreviewSnapshot: com.apexstudio.app.presentation.state.EditorState? = null
+    internal var autoTemplatePreviewTemplateId: String? = null
+
     /** Sparse offline face-track suggestions are review-only and separate from protected AI actions. */
     internal val _faceTrackReview = MutableStateFlow(FaceTrackReviewUiState())
     val faceTrackReview: StateFlow<FaceTrackReviewUiState> = _faceTrackReview.asStateFlow()

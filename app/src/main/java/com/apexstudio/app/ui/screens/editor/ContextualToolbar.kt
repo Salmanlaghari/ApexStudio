@@ -252,6 +252,9 @@ fun ContextualBottomToolbar(
     onSignature: () -> Unit = {},
     onEditPack: () -> Unit,
     onMegaPack: () -> Unit = {},
+    // TikTok-style auto-templates: opens the template strip panel
+    // (live preview, Apply/Cancel). See AutoTemplatesPanel.
+    onAutoTemplates: () -> Unit = {},
     // Animated Banners pack (204 templates) — direct entry, not buried
     // inside Text > Templates.
     onBanners: () -> Unit = onText,
@@ -432,6 +435,7 @@ fun ContextualBottomToolbar(
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
         ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
+        CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem(
@@ -1767,6 +1771,7 @@ fun EditorBottomToolbarSection(
         onSignature = onSignature,
         onEditPack = { vm.openEditPackPanel() },
         onMegaPack = { vm.openMegaPackPanel() },
+        onAutoTemplates = { vm.openAutoTemplatePanel() },
         onBanners = { vm.openTextPanel("BANNERS") },
         onTextDuration = { vm.setSelectedTextOverlayDuration(it) },
         onStickerDuration = { vm.setSelectedStickerDuration(it) },

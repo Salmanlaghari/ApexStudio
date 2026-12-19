@@ -2919,6 +2919,20 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.TRANSMISSION) {
         TransmissionTemplatesOverlay(state = state, vm = vm, templates = transmissionTemplates)
     }
+    // Auto Templates (TikTok-style): strip panel rendered here, not
+    // in EditorScreenOverlays.kt. Scrim tap = Cancel (restores the
+    // pre-preview edit); the panel itself handles Apply/Cancel and
+    // then calls onClose. Preview stays visible above the sheet.
+    if (activeEditorPanel == EditorPanelKey.AUTO_TEMPLATES && state.autoTemplatePanelOpen) {
+        Box(
+            modifier = Modifier.fillMaxSize().clickable { vm.cancelAutoTemplatePreview() },
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+                AutoTemplatesPanel(state = state, vm = vm, onClose = {})
+            }
+        }
+    }
     if (activeEditorPanel == EditorPanelKey.TRANSITION) TransitionPickerOverlay(state = state, vm = vm)
         if (activeEditorPanel == EditorPanelKey.TEXT) TextPanelOverlay(
             state = state,

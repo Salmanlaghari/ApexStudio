@@ -307,7 +307,7 @@ fun EditorViewModel.openMaskPanelTopLevel() {
 
 /** UI-only ownership key for the editor's mutually exclusive feature surfaces. */
 internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
-    TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, FX, TRANSMISSION, TRANSITION,
+    TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, FX, TRANSMISSION, AUTO_TEMPLATES, TRANSITION,
     TEXT, TEXT_HUB, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
     SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
     TEXT_MASK, PIN_SWAY, SLICE_REVEAL, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
@@ -326,6 +326,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (adjustmentsPanelOpen) add(EditorPanelKey.ADJUSTMENTS)
     if (fxPanelOpen) add(EditorPanelKey.FX)
     if (transmissionPanelOpen) add(EditorPanelKey.TRANSMISSION)
+    if (autoTemplatePanelOpen) add(EditorPanelKey.AUTO_TEMPLATES)
     if (transitionPickerOpen) add(EditorPanelKey.TRANSITION)
     if (textPanelOpen) add(EditorPanelKey.TEXT)
     if (textHubOpen) add(EditorPanelKey.TEXT_HUB)
@@ -387,6 +388,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             adjustmentsCompareMode = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsCompareMode,
             fxPanelOpen = active == EditorPanelKey.FX && state.fxPanelOpen,
             transmissionPanelOpen = active == EditorPanelKey.TRANSMISSION && state.transmissionPanelOpen,
+            autoTemplatePanelOpen = active == EditorPanelKey.AUTO_TEMPLATES && state.autoTemplatePanelOpen,
             transitionPickerOpen = active == EditorPanelKey.TRANSITION && state.transitionPickerOpen,
             textPanelOpen = active == EditorPanelKey.TEXT && state.textPanelOpen,
             textHubOpen = active == EditorPanelKey.TEXT_HUB && state.textHubOpen,

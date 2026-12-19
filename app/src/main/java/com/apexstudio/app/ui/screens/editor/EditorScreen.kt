@@ -1324,23 +1324,25 @@ private fun EditorScreenContent(
                         )
                     )
                 }
-                // Beauty: same factory call as export (parity by construction),
-                // with the same source-checked cache lookup as export.
-                com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
-                    previewGpuFilterConfig.beauty,
-                    mainPreviewClip?.let {
-                        com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
-                    },
-                    settingsProvider = { liveBeautySettings.get() }
-                )?.let { add(it) }
             }
             // Stabilization grade config se alag hai: export mein ye
             // node config gate ke BAHAR banta hai, preview mein bhi
             // waisa hi — warna default grade par stabilization
             // preview mein gayab aur export mein maujood hoti.
             // Gyro ya software, jo track cache mein hai wahi chalega.
+            // Order export jaisa: per-clip adjustments -> stabilization
+            // -> beauty -> project LUT (Kilo warning, PR #545).
             com.apexstudio.app.data.effect.StabilizationGlEffectFactory
                 .createForPreview(mainPreviewClip)?.let { add(it) }
+            // Beauty: same factory call as export (parity by construction),
+            // with the same source-checked cache lookup as export.
+            com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                previewGpuFilterConfig.beauty,
+                mainPreviewClip?.let {
+                    com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
+                },
+                settingsProvider = { liveBeautySettings.get() }
+            )?.let { add(it) }
             if (!state.lutCompareMode && activePreset != null) {
                 add(
                     com.apexstudio.app.data.filter.LutFilterGlEffect(

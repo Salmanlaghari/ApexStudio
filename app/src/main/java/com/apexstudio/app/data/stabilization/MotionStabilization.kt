@@ -75,7 +75,11 @@ object FrameMotionEstimator {
             var x0 = SEARCH_RADIUS
             while (x0 + BLOCK + SEARCH_RADIUS <= w) {
                 val zeroSad = sad(prev, cur, x0, y0, 0, 0)
-                if (zeroSad >= BLOCK * BLOCK * FLAT_AVG_DIFF) {
+                // Flat check block ki apni texture par hai, zeroSad
+                // par nahi: still textured frame ka zeroSad 0 hota
+                // hai lekin woh still camera ka sab se mazboot saboot
+                // hai — zeroSad gate use flat samajh kar phenk deta tha.
+                if (blockTexture(prev, x0, y0) >= FLAT_AVG_DIFF) {
                     var bestSad = zeroSad
                     var bestDx = 0
                     var bestDy = 0
@@ -128,6 +132,25 @@ object FrameMotionEstimator {
             }
         }
         return sum
+    }
+
+    /** Mean absolute deviation of the prev block (0 = perfectly flat). */
+    private fun blockTexture(frame: GrayFrame, x0: Int, y0: Int): Int {
+        val w = frame.width
+        var sum = 0
+        for (row in 0 until BLOCK) {
+            val off = (y0 + row) * w + x0
+            for (col in 0 until BLOCK) sum += frame.pixels[off + col].toInt() and 0xFF
+        }
+        val mean = sum / (BLOCK * BLOCK)
+        var dev = 0
+        for (row in 0 until BLOCK) {
+            val off = (y0 + row) * w + x0
+            for (col in 0 until BLOCK) {
+                dev += abs((frame.pixels[off + col].toInt() and 0xFF) - mean)
+            }
+        }
+        return dev / (BLOCK * BLOCK)
     }
 
     private fun median(values: List<Int>): Int {

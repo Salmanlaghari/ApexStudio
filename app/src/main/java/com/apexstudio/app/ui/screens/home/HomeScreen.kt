@@ -118,8 +118,8 @@ fun HomeScreen(
     // the latest flag through updated state, not the first capture.
     val communityCreatePendingNow by androidx.compose.runtime.rememberUpdatedState(communityCreatePending)
     val onCommunityCreateSettledNow by androidx.compose.runtime.rememberUpdatedState(onCommunityCreateSettled)
-    var activeShortsTemplateId by remember { mutableStateOf<String?>(null) }
-    var activeSlotTemplateId by remember { mutableStateOf<String?>(null) }
+    var activeShortsTemplateId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var activeSlotTemplateId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsVideo by remember { mutableStateOf<MediaMetadata?>(null) }
     var isApplyingShortsTemplate by remember { mutableStateOf(false) }
@@ -441,15 +441,13 @@ fun HomeScreen(
         mediaPicker.pickedMediaBatch.collect { batch ->
             val metadataList = batch.media
             if (metadataList.isEmpty()) {
-                pendingEntryWorkspace = null
-                if (activeShortsTemplateId != null) {
-                    activeShortsTemplateId = null
-                    onShortsTemplateRequestConsumed()
-                }
-                if (activeSlotTemplateId != null) {
-                    activeSlotTemplateId = null
-                    onSlotTemplateRequestConsumed()
-                }
+                // No-op: this is the picker's initial StateFlow value,
+                // replayed when HomeScreen composes fresh after the
+                // Templates overlay closes. Clearing the pending
+                // template here ate the request before the picker
+                // returned (Beat Montage: video picked, template never
+                // applied, plain project opened). A real picker
+                // cancel clears via onCancelled in registerLaunchers.
             } else if (com.apexstudio.app.data.picker.shouldHandlePickedBatch(
                     batch, lastHandledPickGeneration
                 )

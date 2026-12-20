@@ -461,6 +461,25 @@ class TemplateEngineTest {
     }
 
     @Test
+    fun singleVideoBeatMontageAdvancesTrimThroughTheVideo() {
+        // Prince picked ONE video for Beat Montage: every slot reuses
+        // it, so trims must walk forward instead of repeating 0-0.5s.
+        val clips = TemplateEngine.buildClips(
+            template = beat,
+            media = listOf(fakeMedia[0]),
+            blackBackgroundUri = "black://background"
+        )
+        assertEquals(
+            (0..7).map { it * 500L },
+            clips.drop(1).map { it.trimStartMs }
+        )
+        assertEquals(
+            (1..8).map { it * 500L },
+            clips.drop(1).map { it.trimEndMs }
+        )
+    }
+
+    @Test
     fun pipGeometryMatchesSlotPositions() {
         val clips = TemplateEngine.buildClips(
             template = travel,

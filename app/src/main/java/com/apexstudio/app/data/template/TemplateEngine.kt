@@ -630,13 +630,29 @@ object TemplateEngine {
                 combinedKeyframes
             }
 
+            // A reused video advances through its own timeline slot
+            // by slot (one video in Beat Montage plays 0-0.5s,
+            // 0.5-1s, ... instead of repeating the first 0.5s),
+            // wrapping inside the source when it runs out.
+            val reuseIndex = index / media.size
+            val trimStartMs = if (!item.isImage && reuseIndex > 0 && item.durationMs > slotDurationMs) {
+                val maxStartMs = item.durationMs - slotDurationMs
+                val desiredMs = reuseIndex * slotDurationMs
+                if (desiredMs <= maxStartMs) desiredMs else desiredMs % (maxStartMs + 1L)
+            } else {
+                0L
+            }
             MediaClip(
                 id = template.id + "-slot-" + index,
                 name = item.name,
                 uri = item.uri,
                 durationMs = clipDurationMs,
-                trimStartMs = 0,
-                trimEndMs = if (!item.isImage && item.durationMs in 1 until slotDurationMs) item.durationMs else slotDurationMs,
+                trimStartMs = trimStartMs,
+                trimEndMs = if (!item.isImage && item.durationMs in 1 until slotDurationMs) {
+                    item.durationMs
+                } else {
+                    trimStartMs + slotDurationMs
+                },
                 thumbnail = null,
                 trackIndex = minOf(index + 1, 9),
                 type = ClipType.OVERLAY,

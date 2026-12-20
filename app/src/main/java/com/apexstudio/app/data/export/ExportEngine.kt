@@ -364,7 +364,10 @@ class ExportEngine(private val context: Context) {
          * (minterpolate mi_mode=blend, not AI/optical flow). Standard SDR
          * output; never HDR10 signalling.
          */
-        val ultraSmooth: Boolean = false
+        val ultraSmooth: Boolean = false,
+        /** Whole-project timeline duration; export extends to it when the
+         *  music/overlay tail runs past the main track. 0 = main track only. */
+        val timelineDurationMs: Long = 0L
     )
 
     /**
@@ -611,6 +614,10 @@ class ExportEngine(private val context: Context) {
                     if (plan.entries.size != clips.size || plan.durationMs <= 0L) {
                         throw IllegalStateException("Project composition could not include every video clip")
                     }
+                    // Export poori timeline ka: music/overlay tail main
+                    // track se aage ho to output wahi tak jayega (23s
+                    // timeline ka 15s export wala bug).
+                    val targetDurationMs = maxOf(plan.durationMs, config.timelineDurationMs)
                     val (outputWidth, outputHeight) =
                         com.apexstudio.app.data.effect.AspectCropTransformation.targetSizeFor(
                             config.resolution, config.aspectRatio
@@ -1202,6 +1209,20 @@ class ExportEngine(private val context: Context) {
                     currentCoroutineContext().ensureActive()
                     check(!run.cancelled.get()) { "Project export was cancelled" }
 
+                    if (targetDurationMs > plan.durationMs) {
+                        // Hold the last frame to the timeline end BEFORE
+                        // the music mix, so the mixer (capped at video
+                        // duration) keeps the audio tail too.
+                        val extendContext = currentCoroutineContext()
+                        val extension = Mp4VideoTailDurationNormalizer.normalize(
+                            partial, targetDurationMs
+                        ) { extendContext.ensureActive() }
+                        diagnostics.stage(
+                            "project_timeline_tail_extended",
+                            "planMs=${plan.durationMs} targetMs=$targetDurationMs " +
+                                "applied=${extension.changed} videoAfterUs=${extension.outputVideoDurationUs}"
+                        )
+                    }
                     var finishedFile = partial
                     if (config.musicMixTracks.isNotEmpty()) {
                         val mixed = File.createTempFile("apex_project_music_", ".mp4", outputDir)
@@ -1232,7 +1253,7 @@ class ExportEngine(private val context: Context) {
                     val projectContext = currentCoroutineContext()
                     val durationCorrection = Mp4VideoTailDurationNormalizer.normalize(
                         finishedFile,
-                        plan.durationMs
+                        targetDurationMs
                     ) { projectContext.ensureActive() }
                     projectContext.ensureActive()
                     check(!run.cancelled.get()) { "Project export was cancelled" }
@@ -1240,16 +1261,16 @@ class ExportEngine(private val context: Context) {
                     diagnostics.stage(
                         "project_video_duration_finalized",
                         "applied=${durationCorrection.changed} videoBeforeUs=${durationCorrection.sourceVideoDurationUs} " +
-                            "videoAfterUs=${durationCorrection.outputVideoDurationUs} plannedMs=${plan.durationMs} " +
+                            "videoAfterUs=${durationCorrection.outputVideoDurationUs} plannedMs=$targetDurationMs " +
                             "lastVideoPtsUs=${durationCorrection.lastVideoPresentationTimeUs} " +
                             "samplesCopied=${durationCorrection.copiedSampleCount} " +
                             "movieBeforeMs=$movieDurationBeforeCorrectionMs movieAfterMs=$movieDurationAfterCorrectionMs"
                     )
                     check(
                         movieDurationAfterCorrectionMs > 0L &&
-                            kotlin.math.abs(movieDurationAfterCorrectionMs - plan.durationMs) <= durationToleranceMs
+                            kotlin.math.abs(movieDurationAfterCorrectionMs - targetDurationMs) <= durationToleranceMs
                     ) {
-                        "Project export duration correction did not match the planned ${plan.durationMs}ms " +
+                        "Project export duration correction did not match the planned ${targetDurationMs}ms " +
                             "timeline (movie duration ${movieDurationAfterCorrectionMs}ms)"
                     }
                     val validationWarning = validateEncodedOutput(

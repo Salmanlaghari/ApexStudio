@@ -102,7 +102,18 @@ internal fun buildProjectExportConfig(
     bassBoostStrength = audio.bassBoostStrength,
     musicMixTracks = state.project?.audioTracks.orEmpty().let { tracks ->
         tracks.filter { AudioPlaybackMix.isEnabled(it, tracks) }
-    }
+    },
+    // Poori timeline duration: music/overlay tail V1 se aage ho to
+    // export utna hi lamba hoga, V1 par kat nahi jayega.
+    timelineDurationMs = computeTimelineDurationMs(
+        state.project?.clips.orEmpty().filter {
+            it.trackIndex == 0 || it.trackIndex !in state.hiddenVideoLayers
+        },
+        state.project?.audioTracks.orEmpty().let { tracks ->
+            tracks.filter { AudioPlaybackMix.isEnabled(it, tracks) }
+        },
+        state.project?.transitions.orEmpty()
+    )
 )
 
 internal fun wholeProjectExportUnsupportedReason(

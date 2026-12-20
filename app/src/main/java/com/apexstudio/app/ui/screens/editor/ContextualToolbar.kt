@@ -463,7 +463,6 @@ fun ContextualBottomToolbar(
     val secondaryItems: List<CtxToolItem> = listOf(
         CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, tint = ApexPalette.NeonCyan, onClick = onStickers),
         CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
-        CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
         CtxToolItem("Transition", Icons.Default.Transform, tint = ApexPalette.NeonCyan, onClick = onTransition),
         CtxToolItem("Add Image", Icons.Default.Image, tint = ApexPalette.NeonCyan, onClick = onAddOverlayImage),

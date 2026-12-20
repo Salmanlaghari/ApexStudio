@@ -1037,6 +1037,14 @@ private fun EditorScreenContent(
     }
     SideEffect { liveGpuFilterConfig.set(previewGpuFilterConfig) }
     val liveGpuAdjustments = remember { LiveGpuAdjustments(liveGpuFilterConfig) }
+    // Live Magic Studio values for the preview GL stage (see
+    // LiveMagicPreview): sliders change uniforms per frame, the
+    // chain reinstalls only when the stage appears/disappears.
+    val liveMagicPreview = remember { LiveMagicPreview() }
+    SideEffect {
+        liveMagicPreview.update(state.magicConfig, state.magicCompareMode, state.magicCompareSplit)
+    }
+    val magicStageActive = magicPreviewStageActive(state.magicConfig)
     // Stabilization analysis finishing (gyro or software) must rebuild
     // the preview chain so the correction node appears without the
     // user touching another control.
@@ -1267,7 +1275,8 @@ private fun EditorScreenContent(
         selectedKeyframes,
         sharedPreviewClip,
         projectColorEffects,
-        megaPreviewOnMain
+        megaPreviewOnMain,
+        magicStageActive
     ) {
         buildList<androidx.media3.common.Effect> {
             // Match project export's per-clip LUT/adjustment stages when the
@@ -1414,6 +1423,11 @@ private fun EditorScreenContent(
             }
             globalFxBinding?.createEffect()?.let(::add)
             addAll(projectColorEffects)
+            // Magic Studio on decoded pixels, same shader as export.
+            // Before this the preview was a Compose blend overlay
+            // over the video surface and Apply changed nothing
+            // (Prince, 20 Dec 2026).
+            if (magicStageActive) add(liveMagicGlEffect(liveMagicPreview))
             // Pin & Sway warp on the footage, before the keyframe
             // transform moves the whole picture — the same position
             // and effect both export paths use. Presentation time in
@@ -1732,6 +1746,9 @@ private fun EditorScreenContent(
                     }
                 )?.let(::add)
                 addAll(transitionProjectColorEffectsByClipId[clip.id].orEmpty())
+                // Magic Studio baked into bridge segments and live on
+                // source heads, same shader/provider as main preview.
+                if (magicStageActive) add(liveMagicGlEffect(liveMagicPreview))
                 val captions = clip.textOverlays.filter { it.text.isNotBlank() }
                 if (captions.isNotEmpty()) {
                     add(com.apexstudio.app.data.effect.TextOverlayGlEffect(context, captions, aspect))
@@ -1763,7 +1780,8 @@ private fun EditorScreenContent(
         adjustmentsShaderStageActive,
         effectiveAdjustmentsCompareMode,
         state.gpuFilterCompareMode,
-        state.lutCompareMode
+        state.lutCompareMode,
+        magicStageActive
     ) { buildTransitionPreviewEffects(0L) }
 
     val transitionPreviewEffectsRepresentable = projectTransitionPlan.entries.all { entry ->
@@ -1946,7 +1964,8 @@ private fun EditorScreenContent(
         effectiveFxId,
         effectiveFxIntensity,
         state.fxSpeed,
-        projectColorGrade
+        projectColorGrade,
+        state.magicConfig
     ) {
         val player = transitionPreviewPlayer ?: return@LaunchedEffect
         if (!transitionPreviewEligible || previewPlaybackSuspended) return@LaunchedEffect
@@ -1982,7 +2001,8 @@ private fun EditorScreenContent(
             val effectsFingerprint = listOf(
                 state.activeFilterId, q(state.filterIntensity), effectiveFxId,
                 q(effectiveFxIntensity), q(state.fxSpeed), effectiveAdjustments,
-                projectColorGrade, aspect, state.project?.adjustmentLayers
+                projectColorGrade, aspect, state.project?.adjustmentLayers,
+                magicBridgeFingerprint(state.magicConfig)
             ).joinToString("|")
             val segments = com.apexstudio.app.data.export.TransitionSegmentPlanner
                 .partition(projectTransitionPlan)

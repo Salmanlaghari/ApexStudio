@@ -561,6 +561,23 @@ fun VideoPreviewArea(
             player.playbackState, player.currentPosition, player.duration
         )?.let { runCatching { player.seekTo(it) } }
     }
+    // Magic sliders are live GL uniforms now; paused, no new frame
+    // presents on its own, so debounce-seek redraws with the new
+    // values (same pattern as filter intensity above; first
+    // composition is not a drag and never seeks).
+    var lastMagicConfig by remember { mutableStateOf<com.apexstudio.app.data.magic.MagicEnhanceConfig?>(null) }
+    LaunchedEffect(magicConfig, magicCompareMode, magicCompareSplit, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
+        val previous = lastMagicConfig
+        lastMagicConfig = magicConfig
+        if (previous == null) return@LaunchedEffect
+        val player = exoPlayer ?: return@LaunchedEffect
+        if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
+        if (!magicConfig.isActive && previous.isActive.not()) return@LaunchedEffect
+        kotlinx.coroutines.delay(120L)
+        pausedPreviewRefreshPositionMs(
+            player.playbackState, player.currentPosition, player.duration
+        )?.let { runCatching { player.seekTo(it) } }
+    }
     var photoAspectRatio by remember(photoClip?.id) { mutableStateOf<Float?>(null) }
     // Pixel aspect of whichever surface is actually on screen: the
     // transition composition once revealed, else the source preview.
@@ -865,8 +882,12 @@ fun VideoPreviewArea(
                 )
             }
 
-            // Live Magic Studio HDR / Pixel Clean / Grade Preview Overlay
-            if (magicConfig.isActive) {
+            // Magic Studio on video runs in the Media3 GL chain
+            // (liveMagicGlEffect, same shader as export). The Compose
+            // blend overlay remains only the photo approximation:
+            // over a video surface it never blended with the pixels
+            // and Apply looked dead (Prince, 20 Dec 2026).
+            if (photoClip != null && magicConfig.isActive) {
                 MagicPreviewOverlay(
                     config = magicConfig,
                     compareMode = magicCompareMode,

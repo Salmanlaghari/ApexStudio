@@ -192,7 +192,14 @@ class FxGlEffect private constructor(
         }
 
         override fun release() {
-            super.release()
+            try {
+                super.release()
+            } finally {
+                try {
+                    glProgram.delete()
+                } catch (_: Exception) {
+                }
+            }
         }
     }
 

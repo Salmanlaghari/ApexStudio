@@ -102,6 +102,17 @@ class ColorMatrixGlEffect(
             }
         }
 
+        override fun release() {
+            try {
+                super.release()
+            } finally {
+                try {
+                    glProgram.delete()
+                } catch (_: Exception) {
+                }
+            }
+        }
+
         companion object {
             private val VERTEX_SHADER = """
                 attribute vec4 aFramePosition;

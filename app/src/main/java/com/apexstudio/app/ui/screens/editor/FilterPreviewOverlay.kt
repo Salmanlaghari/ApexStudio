@@ -503,28 +503,24 @@ private fun AdjustmentsLayer(adjustments: VideoAdjustments, saturationMultiplier
         )
     }
 
-    // 14. Film Grain (0..1)
+    // 14. Film Grain (0..1) — capped deterministic scatter avoids per-frame jank
     if (adjustments.grain > 0f) {
         val g = adjustments.grain.coerceIn(0f, 1f)
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = 8f
-            val alpha = (0.18f * g).coerceIn(0f, 0.35f)
+            val alpha = (0.20f * g).coerceIn(0f, 0.35f)
             val w = size.width
             val h = size.height
-            var y = 0f
-            var flip = false
-            while (y < h) {
-                var x = if (flip) step / 2f else 0f
-                while (x < w) {
-                    drawCircle(
-                        color = Color.White.copy(alpha = alpha),
-                        radius = 0.9f,
-                        center = Offset(x, y)
-                    )
-                    x += step
-                }
-                y += step
-                flip = !flip
+            val dotCount = (80 + (140f * g).toInt()).coerceAtMost(220)
+            for (i in 0 until dotCount) {
+                val hx = (((i * 73856093) xor (i * 19349663)) and 0xFFFF) / 65535f
+                val hy = (((i * 83492791) xor (i * 297121507)) and 0xFFFF) / 65535f
+                val dotAlpha = alpha * (0.45f + 0.55f * ((i * 31) and 0xF) / 15f)
+                val dotColor = if (i % 3 == 0) Color.Black else Color.White
+                drawCircle(
+                    color = dotColor.copy(alpha = dotAlpha),
+                    radius = 0.8f + (i % 3) * 0.45f,
+                    center = Offset(hx * w, hy * h)
+                )
             }
         }
     }

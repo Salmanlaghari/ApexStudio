@@ -69,7 +69,11 @@ class ColorBlockedLayoutTest {
             }
         }
         val close = compose.onNodeWithText("Close").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val mode = compose.onNodeWithText("Project-wide video grade").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        // HDR Smooth card sits above the controls now, so the mode
+        // line starts below the fold in the compact workspace; the
+        // workspace scrolls to it without covering the fixed header.
+        val mode = compose.onNodeWithText("Project-wide video grade")
+            .performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         assertTrue("Body starts below the fixed header", close.bottom <= mode.top)
         compose.onNodeWithText("Apply & preview").assertIsDisplayed()
         compose.onNodeWithText("Apply saves this colour look for all videos on the main timeline", substring = true)

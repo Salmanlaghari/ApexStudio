@@ -49,6 +49,7 @@ import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.resolveMaskAt
+import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
 import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.presentation.viewmodel.*
@@ -1021,6 +1022,22 @@ private fun EditorScreenContent(
         java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig.beauty)
     }
     SideEffect { liveBeautySettings.set(previewGpuFilterConfig.beauty) }
+    // Live grade slider values (Temperature/Tint/Exposure/Contrast/
+    // Saturation/...), read per frame by AdjustmentsGlEffect providers
+    // so dragging a Colour slider changes the preview immediately
+    // without a GL chain reinstall (Prince, 19 Dec 2026: sliders
+    // looked dead). The adjustments mapping is cached by config
+    // instance so providers do not allocate per frame.
+    val liveGpuFilterConfig = remember {
+        java.util.concurrent.atomic.AtomicReference(previewGpuFilterConfig)
+    }
+    SideEffect { liveGpuFilterConfig.set(previewGpuFilterConfig) }
+    val liveGpuAdjustments = remember { LiveGpuAdjustments(liveGpuFilterConfig) }
+    // Stabilization analysis finishing (gyro or software) must rebuild
+    // the preview chain so the correction node appears without the
+    // user touching another control.
+    val stabilizationCacheVersion by
+        com.apexstudio.app.data.stabilization.StabilizationCache.version.collectAsState()
     val globalFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(state.filterIntensity)
     }
@@ -1028,22 +1045,7 @@ private fun EditorScreenContent(
         previewGpuFilterIntensity.set(previewGpuFilterConfig.filterIntensity)
         globalFilterIntensity.set(state.filterIntensity)
     }
-    // Live per-clip grade values (Prince, 19 Dec 2026: Colour/Beauty
-    // sliders ka live preview nahi dikh raha tha). Slider tick par
-    // poori GL chain rebuild + stop/prepare hoti thi; ab values
-    // AtomicReference se har frame uniforms mein jati hain aur chain
-    // sirf structural change par rebuild hoti hai.
-    val livePerClipAdjustments = remember {
-        java.util.concurrent.atomic.AtomicReference(
-            previewGpuFilterConfig.toProjectExportAdjustments()
-        )
-    }
-    SideEffect {
-        livePerClipAdjustments.set(previewGpuFilterConfig.toProjectExportAdjustments())
-    }
-    val previewGpuFilterStageConfig = gpuFilterConfigStructuralKey(previewGpuFilterConfig)
-    val stabilizationCacheVersion by
-        com.apexstudio.app.data.stabilization.StabilizationCache.version.collectAsState()
+    val previewGpuFilterStageConfig = gpuFilterConfigPreviewKey(previewGpuFilterConfig)
     val sharedPreviewClip = mainPreviewClip?.let { clip -> state.project?.sharedVideoClip(clip.id) }
     val selectedKeyframes = mainPreviewClip?.keyframes
     // Mega preview grade/FX substitution (main-track target): the
@@ -1250,6 +1252,8 @@ private fun EditorScreenContent(
         activePreset,
         downloadedFilterRegistryVersion,
         previewGpuFilterStageConfig,
+        mainPreviewClip?.stabilization,
+        stabilizationCacheVersion,
         state.gpuFilterCompareMode,
         state.lutCompareMode,
         globalFxBinding,
@@ -1259,18 +1263,30 @@ private fun EditorScreenContent(
         selectedKeyframes,
         sharedPreviewClip,
         projectColorEffects,
-        megaPreviewOnMain,
-        mainPreviewClip?.stabilization,
-        stabilizationCacheVersion
+        megaPreviewOnMain
     ) {
         buildList<androidx.media3.common.Effect> {
             // Match project export's per-clip LUT/adjustment stages when the
             // config is entirely representable by Media3. Keep profile-only
             // and GPU-only stylists on their explicit Compose fallback path.
-            if (!state.gpuFilterCompareMode && gpuFilterConfigUsesMedia3(previewGpuFilterConfig) &&
-                !previewGpuFilterConfig.isDefault
+            // Grade/beauty/stabilization stages install for every
+            // non-default config, profile configs included: export
+            // renders them regardless of activeProfileId, and gating
+            // preview on gpuFilterConfigUsesMedia3 left Colour and
+            // Beauty Glow sliders with no live preview after any
+            // one-tap look (Prince, 19 Dec 2026). Stabilization-only
+            // clips (default grade) still get their node.
+            if (!state.gpuFilterCompareMode &&
+                (!previewGpuFilterConfig.isDefault ||
+                    mainPreviewClip?.stabilization?.enabled == true)
             ) {
-                previewGpuFilterConfig.filterPresetId
+                // OneTap viral looks render LUT+grade in
+                // EditorPreviewArea's viral pipeline; adding them here
+                // too would double-apply. Beauty/stabilization below
+                // are not in that pipeline and always install here.
+                val viralOwnsGrade = com.apexstudio.app.data.filter.OneTapLooks
+                    .isOneTapId(previewGpuFilterConfig.activeProfileId)
+                if (!viralOwnsGrade) previewGpuFilterConfig.filterPresetId
                     ?.let { com.apexstudio.app.data.filter.FilterManifest.presetById(it) }
                     ?.let { preset ->
                         add(com.apexstudio.app.data.filter.LutFilterGlEffect(
@@ -1297,52 +1313,27 @@ private fun EditorScreenContent(
                         ))
                     }
                 val perClipAdjustments = previewGpuFilterConfig.toProjectExportAdjustments()
-                if (!perClipAdjustments.isDefault) {
-                    // Live uniforms: slider drag sirf values badalta
-                    // hai, chain reinstall nahi hoti (19 Dec 2026).
-                    add(
-                        com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
-                            adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
-                            brightnessProvider = { livePerClipAdjustments.get().brightness },
-                            contrastProvider = { livePerClipAdjustments.get().contrast },
-                            saturationProvider = { livePerClipAdjustments.get().saturation },
-                            exposureProvider = { livePerClipAdjustments.get().exposure },
-                            temperatureProvider = { livePerClipAdjustments.get().temperature },
-                            tintProvider = { livePerClipAdjustments.get().tint },
-                            highlightsProvider = { livePerClipAdjustments.get().highlights },
-                            shadowsProvider = { livePerClipAdjustments.get().shadows },
-                            sharpnessProvider = { livePerClipAdjustments.get().sharpness },
-                            vignetteProvider = { livePerClipAdjustments.get().vignette },
-                            grainProvider = { livePerClipAdjustments.get().grain },
-                            lightnessProvider = { livePerClipAdjustments.get().lightness },
-                            whitesProvider = { livePerClipAdjustments.get().whites },
-                            blacksProvider = { livePerClipAdjustments.get().blacks },
-                            hueProvider = { livePerClipAdjustments.get().hue },
-                            clarityProvider = { livePerClipAdjustments.get().clarity },
-                            denoiseProvider = { livePerClipAdjustments.get().denoise },
-                            vibranceProvider = { livePerClipAdjustments.get().vibrance }
-                        )
-                    )
+                if (!viralOwnsGrade && !perClipAdjustments.isDefault) {
+                    // Live providers: slider ticks only change uniforms,
+                    // never reinstall the chain (stage key is normalized
+                    // to an on/off marker in gpuFilterConfigPreviewKey).
+                    add(liveAdjustmentsGlEffect(perClipAdjustments, liveGpuAdjustments))
                 }
+                // Stabilization: same factory call as export (parity by
+                // construction); contributes no node unless an analyzed
+                // gyro track is cached for this clip.
+                com.apexstudio.app.data.effect.StabilizationGlEffectFactory
+                    .createForPreview(mainPreviewClip)?.let { add(it) }
+                // Beauty: same factory call as export (parity by construction),
+                // with the same source-checked cache lookup as export.
+                com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
+                    previewGpuFilterConfig.beauty,
+                    mainPreviewClip?.let {
+                        com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
+                    },
+                    settingsProvider = { liveBeautySettings.get() }
+                )?.let { add(it) }
             }
-            // Stabilization grade config se alag hai: export mein ye
-            // node config gate ke BAHAR banta hai, preview mein bhi
-            // waisa hi — warna default grade par stabilization
-            // preview mein gayab aur export mein maujood hoti.
-            // Gyro ya software, jo track cache mein hai wahi chalega.
-            // Order export jaisa: per-clip adjustments -> stabilization
-            // -> beauty -> project LUT (Kilo warning, PR #545).
-            com.apexstudio.app.data.effect.StabilizationGlEffectFactory
-                .createForPreview(mainPreviewClip)?.let { add(it) }
-            // Beauty: same factory call as export (parity by construction),
-            // with the same source-checked cache lookup as export.
-            com.apexstudio.app.data.filter.BeautyGlEffectFactory.create(
-                previewGpuFilterConfig.beauty,
-                mainPreviewClip?.let {
-                    com.apexstudio.app.data.ar.BeautyFaceCache.get(it.id, it.uri)
-                },
-                settingsProvider = { liveBeautySettings.get() }
-            )?.let { add(it) }
             if (!state.lutCompareMode && activePreset != null) {
                 add(
                     com.apexstudio.app.data.filter.LutFilterGlEffect(
@@ -1620,8 +1611,8 @@ private fun EditorScreenContent(
                         { timeUs -> typed.effectIntensityAt(projectTimeAtPresentationTimeUs(timeUs)) }
                     }
                 ))
-                if (!state.gpuFilterCompareMode && gpuFilterConfigUsesMedia3(clipGpuConfig) &&
-                    !clipGpuConfig.isDefault
+                if (!state.gpuFilterCompareMode &&
+                    (!clipGpuConfig.isDefault || clip.stabilization.enabled)
                 ) {
                     clipGpuConfig.filterPresetId
                         ?.let { com.apexstudio.app.data.filter.FilterManifest.presetById(it) }
@@ -1774,7 +1765,7 @@ private fun EditorScreenContent(
     val transitionPreviewEffectsRepresentable = projectTransitionPlan.entries.all { entry ->
         val clip = entry.clip
         clip.speedMultiplier == 1f && clip.speedPoints.isEmpty() &&
-            (clip.gpuFilterConfig.isDefault || gpuFilterConfigUsesMedia3(clip.gpuFilterConfig))
+            gpuFilterConfigTransitionRepresentable(clip.gpuFilterConfig)
     }
     val transitionPreviewEligible = projectTransitionPlan.transitions.isNotEmpty() &&
         projectTransitionPlan.entries.all { it.clip.type == ClipType.VIDEO } &&
@@ -1978,9 +1969,12 @@ private fun EditorScreenContent(
             ).coerceAtLeast(240)
             // Everything baked into a bridge that is not already in
             // the clips themselves (cache key hashes both clips).
+            // Quantize slider floats so minor drags do not thrash the
+            // bridge cache with a fresh fingerprint per tick.
+            fun q(v: Float) = kotlin.math.round(v * 20f) / 20f
             val effectsFingerprint = listOf(
-                state.activeFilterId, state.filterIntensity, effectiveFxId,
-                effectiveFxIntensity, state.fxSpeed, effectiveAdjustments,
+                state.activeFilterId, q(state.filterIntensity), effectiveFxId,
+                q(effectiveFxIntensity), q(state.fxSpeed), effectiveAdjustments,
                 projectColorGrade, aspect, state.project?.adjustmentLayers
             ).joinToString("|")
             val segments = com.apexstudio.app.data.export.TransitionSegmentPlanner

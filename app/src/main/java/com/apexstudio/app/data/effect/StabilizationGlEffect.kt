@@ -171,7 +171,8 @@ data class StabilizationRenderConfig(
                 it.type == ClipType.VIDEO && it.trackIndex == 0 && it.stabilization.enabled
             } ?: return null
             val track = StabilizationCache.trackFor(
-                target.id, target.uri, target.stabilization.smoothness
+                target.id, target.uri, target.stabilization.smoothness,
+                target.stabilization.mode
             ) ?: return null
             if (track.isIdentity) return null
             return StabilizationRenderConfig(track, target.trimStartMs, target.trimEndMs)
@@ -203,7 +204,9 @@ object StabilizationGlEffectFactory {
         trimEndMs: Long
     ): GlEffect? {
         if (!settings.enabled || clipId == null) return null
-        val track = StabilizationCache.trackFor(clipId, sourceKey, settings.smoothness) ?: return null
+        val track = StabilizationCache.trackFor(
+            clipId, sourceKey, settings.smoothness, settings.mode
+        ) ?: return null
         if (track.isIdentity) return null
         return StabilizationGlEffect.forExport(
             StabilizationRenderConfig(track, trimStartMs, trimEndMs)

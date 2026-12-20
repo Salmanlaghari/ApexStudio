@@ -85,7 +85,7 @@ internal object ColorMediaIO {
                         ?: throw IllegalStateException("No video frame is available at ${time} ms.")
                     scaleAndRecycle(full, targetWidth, targetHeight)
                 } ?: throw IllegalStateException("No video frame is available at ${time} ms.")
-                Frame(bitmap, time)
+                Frame(bitmap, time, warning = videoInfo.warning)
             } finally {
                 retriever.release()
             }

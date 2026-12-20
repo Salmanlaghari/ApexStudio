@@ -63,41 +63,32 @@ class StabilizationCacheTest {
     }
 
     @Test
-    fun noGyroFallsBackToSoftwareMotion() = runBlocking {
+    fun softwareFailureCanRetryAfterInvalidateSoftware() = runBlocking {
         StabilizationCache.clearForTest()
-        val motionPath = (0 until 21).map { i ->
-            MotionPathPoint(i * 100L, if (i % 2 == 0) 0.03f else -0.03f, 0f)
-        }
-        StabilizationCache.prepare(
-            "c5", "src", FakeParser(null),
-            sourceProvider = { InMemoryByteSource(ByteArray(8)) },
-            softwareFallback = { motionPath }
+        StabilizationCache.prepareSoftware("c5", "src") { null }
+        assertEquals(
+            StabilizationAvailability.FAILED,
+            StabilizationCache.softwareAvailability("c5", "src")
         )
+        // FAILED is terminal until retry resets only the software entry.
+        var calls = 0
+        StabilizationCache.prepareSoftware("c5", "src") { calls++; null }
+        assertEquals(0, calls)
+        StabilizationCache.invalidateSoftware("c5", "src")
+        val path = (0 until 21).map { i ->
+            SoftwarePathSample(i * 100L, if (i % 2 == 0) 0.03f else -0.03f, 0f)
+        }
+        StabilizationCache.prepareSoftware("c5", "src") { path }
         assertEquals(
             StabilizationAvailability.AVAILABLE,
-            StabilizationCache.availability("c5", "src")
+            StabilizationCache.softwareAvailability("c5", "src")
         )
-        assertEquals(
-            StabilizationMode.SOFTWARE,
-            StabilizationCache.modeFor("c5", "src")
+        assertNotNull(
+            StabilizationCache.trackFor(
+                "c5", "src", 0.5f,
+                com.apexstudio.app.domain.model.StabilizationMode.SOFTWARE
+            )
         )
-        assertNotNull(StabilizationCache.trackFor("c5", "src", 0.5f))
-        StabilizationCache.clearForTest()
-    }
-
-    @Test
-    fun softwareFallbackFailureStaysNoGyro() = runBlocking {
-        StabilizationCache.clearForTest()
-        StabilizationCache.prepare(
-            "c6", "src", FakeParser(null),
-            sourceProvider = { InMemoryByteSource(ByteArray(8)) },
-            softwareFallback = { null }
-        )
-        assertEquals(
-            StabilizationAvailability.NO_GYRO,
-            StabilizationCache.availability("c6", "src")
-        )
-        assertNull(StabilizationCache.trackFor("c6", "src", 0.5f))
         StabilizationCache.clearForTest()
     }
 

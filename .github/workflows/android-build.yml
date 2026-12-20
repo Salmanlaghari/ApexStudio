@@ -51,6 +51,10 @@ jobs:
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.11.1'
+          # GitHub cache service returns 400 restoring this job's gradle-home
+          # cache (repeated 19-20 Dec 2026); a cache miss must not fail the
+          # emulator regression, so this job runs cache-free.
+          cache-disabled: true
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3

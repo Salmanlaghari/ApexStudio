@@ -26,6 +26,7 @@ fun GpuVideoFilterOverlay(
     config: GpuFilterConfig,
     compareMode: Boolean = false,
     splitPosition: Float = 0.5f,
+    renderParametricGrade: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     if (config.isDefault) return
@@ -51,8 +52,11 @@ fun GpuVideoFilterOverlay(
                 }
             }
     ) {
-        // 1. Parametric Color Grading Layer
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        // 1. Parametric Color Grading Layer (photo/compare only; on
+        // video the Media3 AdjustmentsGlEffect stage renders the real
+        // grade, so drawing these blend rects too would double-apply
+        // and wash out the slider preview — Prince, 19 Dec 2026).
+        if (renderParametricGrade) Canvas(modifier = Modifier.fillMaxSize()) {
             val width = size.width
             val height = size.height
 

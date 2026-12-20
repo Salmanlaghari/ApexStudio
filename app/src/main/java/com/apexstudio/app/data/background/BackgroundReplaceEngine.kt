@@ -20,6 +20,7 @@ import android.util.Log
 import com.apexstudio.app.ai.safety.GlobalModerationEnforcement
 import com.apexstudio.app.ai.safety.ProtectedAiAction
 import com.apexstudio.app.ai.mediapipe.BundledMediaPipeModels
+import com.apexstudio.app.ai.mediapipe.MediaPipeCreateGuard
 import com.apexstudio.app.data.photoedit.PhotoVideoEncoder
 import com.apexstudio.app.data.engine.ChromaKeyFrameCompositor
 import com.apexstudio.app.domain.model.BackgroundReplaceSettings
@@ -211,7 +212,9 @@ object BackgroundReplaceEngine {
                     .setOutputCategoryMask(false)
                     .setOutputConfidenceMasks(true)
                     .build()
-                segmenter = ImageSegmenter.createFromOptions(appContext, options)
+                segmenter = MediaPipeCreateGuard.create("Background replacement") {
+                    ImageSegmenter.createFromOptions(appContext, options)
+                }
             }
 
             // --- Probe: rotation + duration. ---

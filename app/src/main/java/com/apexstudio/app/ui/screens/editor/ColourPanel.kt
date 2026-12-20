@@ -294,6 +294,8 @@ fun ColourPanel(
             // HDR Smooth one-tap look — sab se upar, har tab se pehle.
             HdrSmoothCard(vm = vm, adjustments = adjustments, overlayTarget = overlayTarget)
             Spacer(Modifier.height(10.dp))
+            PixelHdLookCard(vm = vm, adjustments = adjustments, overlayTarget = overlayTarget)
+            Spacer(Modifier.height(10.dp))
             when (state.colourPanelTab) {
                 COLOUR_TAB_PRESETS -> ColourPresetsTab(state, vm)
                 COLOUR_TAB_FILTERS -> ColourFiltersTab(state, vm, filterEngine)
@@ -931,6 +933,79 @@ internal fun hdrSmoothStrengthOf(adjustments: VideoAdjustments): Float? {
     ) s else null
 }
 
+/**
+ * One-tap "Pixel HD Look" grade recipe, scaled by [strength] (0..1). At
+ * 100%: hdr .35, brilliance .22, contrast 1.05, saturation 1.10,
+ * vibrance .22, highlights -.18 (soft roll-off), shadows .12 (lift),
+ * blacks -.05, whites .04, denoise .18 (halka/light denoise — khari
+ * texture kam karta hai, koi aggressive smoothing nahi), clarity .28,
+ * sharpness .35. Saturation/contrast interpolate from neutral 1f.
+ * Only these fields are written; every other adjustment is preserved,
+ * and all values stay adjustable afterwards in Adjust. Writes go through
+ * the existing grade pipeline, so preview and export use the same shader
+ * path. HD-style SDR look — it is not 8K, it is not real Pixel camera
+ * processing, and it changes no export/frame-rate settings.
+ */
+internal fun pixelHdAdjustments(
+    base: VideoAdjustments,
+    strength: Float
+): VideoAdjustments {
+    val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    return base.copy(
+        hdr = 0.35f * s,
+        brilliance = 0.22f * s,
+        contrast = 1f + 0.05f * s,
+        saturation = 1f + 0.10f * s,
+        vibrance = 0.22f * s,
+        highlights = if (s == 0f) 0f else -0.18f * s,
+        shadows = 0.12f * s,
+        blacks = if (s == 0f) 0f else -0.05f * s,
+        whites = 0.04f * s,
+        denoise = 0.18f * s,
+        clarity = 0.28f * s,
+        sharpness = 0.35f * s
+    )
+}
+
+/** Off/Reset: exactly the fields [pixelHdAdjustments] sets, back to neutral. */
+internal fun pixelHdReset(base: VideoAdjustments): VideoAdjustments =
+    pixelHdAdjustments(base, 0f)
+
+/**
+ * Returns the pixel-HD strength [s] implied by [adjustments.hdr], or
+ * `null` when the look should be treated as OFF. Detection: finite
+ * positive hdr and normalized strength `s = hdr / 0.35f` greater than
+ * `0.01f` and at most `1f`, every recipe field within 0.02.
+ *
+ * pixelHdStrengthOf checks these 11 recipe fields: brilliance,
+ * contrast, saturation, vibrance, highlights, shadows, blacks,
+ * whites, denoise, clarity, sharpness (plus hdr for strength).
+ * Changing any of those manually turns the Pixel HD Look OFF.
+ * Non-recipe fields brightness, temperature, tint, grain are
+ * preserved and do NOT turn it OFF.
+ */
+internal fun pixelHdStrengthOf(adjustments: VideoAdjustments): Float? {
+    val hdr = adjustments.hdr
+    if (!hdr.isFinite() || hdr <= 0f) return null
+    val s = hdr / 0.35f
+    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
+    fun close(expected: Float, actual: Float) =
+        kotlin.math.abs(actual - expected) <= 0.02f
+    return if (
+        close(0.22f * s, adjustments.brilliance) &&
+        close(1f + 0.05f * s, adjustments.contrast) &&
+        close(1f + 0.10f * s, adjustments.saturation) &&
+        close(0.22f * s, adjustments.vibrance) &&
+        close(-0.18f * s, adjustments.highlights) &&
+        close(0.12f * s, adjustments.shadows) &&
+        close(-0.05f * s, adjustments.blacks) &&
+        close(0.04f * s, adjustments.whites) &&
+        close(0.18f * s, adjustments.denoise) &&
+        close(0.28f * s, adjustments.clarity) &&
+        close(0.35f * s, adjustments.sharpness)
+    ) s else null
+}
+
 @Composable
 private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, overlayTarget: Boolean) {
     val derivedStrength = hdrSmoothStrengthOf(adjustments)
@@ -1061,6 +1136,142 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
             ) {
                 if (!overlayTarget) {
                     vm.updateColourAdjustments { hdrSmoothReset(it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PixelHdLookCard(vm: EditorViewModel, adjustments: VideoAdjustments, overlayTarget: Boolean) {
+    val derivedStrength = pixelHdStrengthOf(adjustments)
+    val isOn = derivedStrength != null
+    var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
+
+    LaunchedEffect(derivedStrength) {
+        // syncs outside changes; own drag has derived ~= strength so slider never fights itself
+        val d = derivedStrength
+        if (d != null && kotlin.math.abs(d - strength) > 0.02f) {
+            strength = d
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(
+                        ApexPalette.NeonAmber.copy(alpha = 0.16f),
+                        ApexPalette.NeonPink.copy(alpha = 0.14f)
+                    )
+                )
+            )
+            .border(
+                1.dp,
+                if (isOn) ApexPalette.NeonAmber else ApexPalette.BorderGlass,
+                RoundedCornerShape(14.dp)
+            )
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("colour_pixel_hd_card")
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .width(44.dp)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                Color(0xFFFFB300),
+                                Color(0xFFFF7A18),
+                                Color(0xFF00C2FF)
+                            )
+                        )
+                    )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Hd,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp).align(Alignment.Center)
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Pixel HD Look",
+                color = ApexPalette.TextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = if (isOn) "ON" else "OFF",
+                color = if (isOn) ApexPalette.NeonAmber else ApexPalette.TextTertiary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "Ek tap mein saaf HD look: halka denoise, HDR rang, clarity aur sharpening. Strength apni pasand se rakhein. Preview aur export ek jaise — ye HD-style look hai, 8K nahi.",
+            color = ApexPalette.TextSecondary,
+            fontSize = 10.sp
+        )
+        if (overlayTarget) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "Select a main-track clip to apply the look — overlay clips composite through a colour matrix that cannot carry it yet.",
+                color = ApexPalette.TextTertiary,
+                fontSize = 10.sp
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        ColourToolSlider(
+            label = "Pixel HD strength",
+            valueText = "%.0f%%".format(strength * 100),
+            value = strength,
+            range = 0f..1f,
+            // Live write unconditional hai (isOn gate nahi): strength
+            // drag karna hi look lagana hai, 0% ke paas OFF flip hone
+            // par bhi slider dead nahi hota — wapas upar drag karne
+            // se look dobara ON ho jata hai (Kilo CRITICAL fix).
+            onChange = { v ->
+                strength = v
+                if (!overlayTarget) {
+                    vm.updateColourAdjustments { pixelHdAdjustments(it, v) }
+                }
+            },
+            onReset = {
+                strength = 1f
+                if (!overlayTarget) {
+                    vm.updateColourAdjustments { pixelHdAdjustments(it, 1f) }
+                }
+            },
+            labelTestTag = "colour_pixel_hd_strength"
+        )
+        Spacer(Modifier.height(6.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.weight(1f).testTag("colour_pixel_hd_apply")) {
+                ColourApplyButton(
+                    label = if (isOn) "Re-apply Pixel HD Look" else "Pixel HD Look lagao",
+                    enabled = !overlayTarget
+                ) {
+                    vm.updateColourAdjustments { pixelHdAdjustments(it, strength) }
+                }
+            }
+            ColourChip(
+                label = "Off / Reset",
+                selected = !isOn,
+                testTag = "colour_pixel_hd_off"
+            ) {
+                if (!overlayTarget) {
+                    vm.updateColourAdjustments { pixelHdReset(it) }
                 }
             }
         }

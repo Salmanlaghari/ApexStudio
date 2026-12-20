@@ -269,13 +269,7 @@ fun VideoPreviewArea(
     }
     val usesViralHdrPipeline =
         com.apexstudio.app.data.filter.OneTapLooks.isOneTapId(gpuFilterConfig.activeProfileId)
-    // Structural key: slider values live uniforms hain, chain sirf
-    // stage appear/disappear par reinstall hoti hai (19 Dec 2026).
-    val gpuFilterStageKey = gpuFilterConfigStructuralKey(gpuFilterConfig)
-    val liveGpuAdjustments = remember {
-        java.util.concurrent.atomic.AtomicReference(gpuFilterConfig.toVideoAdjustments())
-    }
-    SideEffect { liveGpuAdjustments.set(gpuFilterConfig.toVideoAdjustments()) }
+    val gpuFilterStageKey = gpuFilterConfigPreviewKey(gpuFilterConfig)
     val liveGpuFilterIntensity = remember {
         java.util.concurrent.atomic.AtomicReference(gpuFilterConfig.filterIntensity)
     }
@@ -287,6 +281,29 @@ fun VideoPreviewArea(
         } else null
     }
     val gpuVideoAdjustments = remember(gpuFilterStageKey) { gpuFilterConfig.toVideoAdjustments() }
+    // Live grade values for the viral OneTap pipeline: the stage key
+    // is normalized to an on/off marker, so slider ticks must flow
+    // through providers instead of the snapshot above (Prince,
+    // 19 Dec 2026: Colour sliders dead after a one-tap look).
+    val liveGpuConfig = remember {
+        java.util.concurrent.atomic.AtomicReference(gpuFilterConfig)
+    }
+    SideEffect { liveGpuConfig.set(gpuFilterConfig) }
+    val liveGpuAdjustments = remember {
+        object {
+            @Volatile var cachedFor: com.apexstudio.app.data.filter.GpuFilterConfig? = null
+            @Volatile var cached: com.apexstudio.app.domain.model.VideoAdjustments =
+                com.apexstudio.app.domain.model.VideoAdjustments()
+            fun get(): com.apexstudio.app.domain.model.VideoAdjustments {
+                val config = liveGpuConfig.get()
+                if (config !== cachedFor) {
+                    cachedFor = config
+                    cached = config.toVideoAdjustments()
+                }
+                return cached
+            }
+        }
+    }
     // Fixed project-video effects run on decoded pixels with the same matrix and
     // shader as export, not the approximate legacy Compose filter overlay.
     val liveWorkspaceEffects = remember {
@@ -349,29 +366,27 @@ fun VideoPreviewArea(
                                 ))
                             }
                             if (!gpuVideoAdjustments.isDefault) {
-                                add(
-                                    com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
-                                        adjustments = com.apexstudio.app.domain.model.VideoAdjustments(),
-                                        brightnessProvider = { liveGpuAdjustments.get().brightness },
-                                        contrastProvider = { liveGpuAdjustments.get().contrast },
-                                        saturationProvider = { liveGpuAdjustments.get().saturation },
-                                        exposureProvider = { liveGpuAdjustments.get().exposure },
-                                        temperatureProvider = { liveGpuAdjustments.get().temperature },
-                                        tintProvider = { liveGpuAdjustments.get().tint },
-                                        highlightsProvider = { liveGpuAdjustments.get().highlights },
-                                        shadowsProvider = { liveGpuAdjustments.get().shadows },
-                                        sharpnessProvider = { liveGpuAdjustments.get().sharpness },
-                                        vignetteProvider = { liveGpuAdjustments.get().vignette },
-                                        grainProvider = { liveGpuAdjustments.get().grain },
-                                        lightnessProvider = { liveGpuAdjustments.get().lightness },
-                                        whitesProvider = { liveGpuAdjustments.get().whites },
-                                        blacksProvider = { liveGpuAdjustments.get().blacks },
-                                        hueProvider = { liveGpuAdjustments.get().hue },
-                                        clarityProvider = { liveGpuAdjustments.get().clarity },
-                                        denoiseProvider = { liveGpuAdjustments.get().denoise },
-                                        vibranceProvider = { liveGpuAdjustments.get().vibrance }
-                                    )
-                                )
+                                add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
+                                    adjustments = gpuVideoAdjustments,
+                                    brightnessProvider = { liveGpuAdjustments.get().brightness },
+                                    contrastProvider = { liveGpuAdjustments.get().contrast },
+                                    saturationProvider = { liveGpuAdjustments.get().saturation },
+                                    exposureProvider = { liveGpuAdjustments.get().exposure },
+                                    temperatureProvider = { liveGpuAdjustments.get().temperature },
+                                    tintProvider = { liveGpuAdjustments.get().tint },
+                                    highlightsProvider = { liveGpuAdjustments.get().highlights },
+                                    shadowsProvider = { liveGpuAdjustments.get().shadows },
+                                    vibranceProvider = { liveGpuAdjustments.get().vibrance },
+                                    clarityProvider = { liveGpuAdjustments.get().clarity },
+                                    denoiseProvider = { liveGpuAdjustments.get().denoise },
+                                    sharpnessProvider = { liveGpuAdjustments.get().sharpness },
+                                    vignetteProvider = { liveGpuAdjustments.get().vignette },
+                                    grainProvider = { liveGpuAdjustments.get().grain },
+                                    lightnessProvider = { liveGpuAdjustments.get().lightness },
+                                    whitesProvider = { liveGpuAdjustments.get().whites },
+                                    blacksProvider = { liveGpuAdjustments.get().blacks },
+                                    hueProvider = { liveGpuAdjustments.get().hue }
+                                ))
                             }
                         }
                     } else emptyList()
@@ -488,13 +503,16 @@ fun VideoPreviewArea(
             onEffectPreviewFailure("This device cannot preview this video effect.")
         }
     }
-    // Colour/Beauty sliders live uniforms hain; paused preview par
-    // naya frame khud nahi aata, is liye slider ghumate hi frame
-    // purana dikhta tha (Prince, 19 Dec 2026). Beauty/adjustments
-    // wala hi debounce seek redraw — koi stop/prepare nahi.
+    // Colour/Beauty slider values are live uniforms now (no chain
+    // reinstall per tick). While paused no new frame is presented on
+    // its own, so ONE debounce same-position seek redraws the frame
+    // with the new values — a single general effect, not separate
+    // beauty + grade effects double-seeking the same position
+    // (PR #545 double-seek fix; Prince, 19 Dec 2026).
     LaunchedEffect(gpuFilterConfig, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
         val player = exoPlayer ?: return@LaunchedEffect
         if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
+        if (gpuFilterConfig.isDefault) return@LaunchedEffect
         kotlinx.coroutines.delay(120L)
         if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
             player.playbackState == androidx.media3.common.Player.STATE_BUFFERING
@@ -798,6 +816,12 @@ fun VideoPreviewArea(
                     config = gpuFilterConfig,
                     compareMode = gpuFilterCompareMode,
                     splitPosition = gpuFilterSplitPosition,
+                    // On video the Media3 grade stage owns the
+                    // parametric grade; the Compose overlay keeps only
+                    // the stylistic approximation so sliders are not
+                    // double-applied. Photo/compare keep the full
+                    // Compose approximation.
+                    renderParametricGrade = photoClip != null || gpuFilterCompareMode,
                     modifier = mediaContentModifier
                 )
             }

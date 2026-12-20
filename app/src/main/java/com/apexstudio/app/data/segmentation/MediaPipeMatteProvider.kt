@@ -3,6 +3,7 @@ package com.apexstudio.app.data.segmentation
 import android.content.Context
 import android.graphics.Bitmap
 import com.apexstudio.app.ai.mediapipe.BundledMediaPipeModels
+import com.apexstudio.app.ai.mediapipe.MediaPipeCreateGuard
 import com.google.mediapipe.framework.image.BitmapExtractor
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.framework.image.ByteBufferExtractor
@@ -152,7 +153,11 @@ class MediaPipeMatteProvider private constructor(
                 .setOutputCategoryMask(false)
                 .setOutputConfidenceMasks(true)
                 .build()
-            return MediaPipeMatteProvider(ImageSegmenter.createFromOptions(context.applicationContext, options))
+            return MediaPipeMatteProvider(
+                MediaPipeCreateGuard.create("Background removal") {
+                    ImageSegmenter.createFromOptions(context.applicationContext, options)
+                }
+            )
         }
     }
 }

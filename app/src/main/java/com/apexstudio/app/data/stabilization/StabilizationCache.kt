@@ -8,19 +8,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Availability of stabilization for one clip source. NO_GYRO is the
- * legacy terminal value for "analysis found nothing usable" — since
- * the software fallback landed it means gyro AND frame-motion
- * analysis both failed, not merely that gyro metadata is absent.
- */
+/** Availability of gyro-based stabilization for one clip source. */
 enum class StabilizationAvailability {
     UNKNOWN, ANALYZING, AVAILABLE, NO_GYRO, FAILED
-}
-
-/** Which analysis produced the cached track. */
-enum class StabilizationMode {
-    GYRO, SOFTWARE
 }
 
 /**
@@ -42,8 +32,9 @@ object StabilizationCache {
         val sourceKey: String,
         val availability: StabilizationAvailability,
         val path: List<CameraOrientation>? = null,
-        val mode: StabilizationMode? = null,
-        val motionPath: List<MotionPathPoint>? = null
+        val softwareAvailability: StabilizationAvailability =
+            StabilizationAvailability.UNKNOWN,
+        val softwarePath: List<SoftwarePathSample>? = null
     )
 
     private val entries = ConcurrentHashMap<String, Entry>()
@@ -68,25 +59,131 @@ object StabilizationCache {
             a == StabilizationAvailability.FAILED
     }
 
-    /** Which analysis produced the cached track, or null unless AVAILABLE. */
-    fun modeFor(clipId: String, sourceKey: String): StabilizationMode? {
-        val entry = entries[clipId] ?: return null
-        if (entry.sourceKey != sourceKey) return null
-        if (entry.availability != StabilizationAvailability.AVAILABLE) return null
-        return entry.mode
-    }
-
     /** The correction track for [smoothness], or null unless AVAILABLE. */
     fun trackFor(clipId: String, sourceKey: String, smoothness: Float): StabilizationTrack? {
         val entry = entries[clipId] ?: return null
         if (entry.sourceKey != sourceKey) return null
         if (entry.availability != StabilizationAvailability.AVAILABLE) return null
-        return when (entry.mode) {
-            StabilizationMode.SOFTWARE -> entry.motionPath?.let {
-                MotionStabilizationAnalyzer.trackFromPath(it, smoothness)
+        val path = entry.path ?: return null
+        return StabilizationAnalyzer.trackFromPath(path, smoothness)
+    }
+
+    /** Software (frame-analysis) availability for one clip source. */
+    fun softwareAvailability(
+        clipId: String,
+        sourceKey: String
+    ): StabilizationAvailability {
+        val entry = entries[clipId] ?: return StabilizationAvailability.UNKNOWN
+        if (entry.sourceKey != sourceKey) return StabilizationAvailability.UNKNOWN
+        return entry.softwareAvailability
+    }
+
+    fun isSoftwarePrepared(clipId: String, sourceKey: String): Boolean {
+        val a = softwareAvailability(clipId, sourceKey)
+        return a == StabilizationAvailability.AVAILABLE ||
+            a == StabilizationAvailability.FAILED
+    }
+
+    /** Mode-aware correction track; SOFTWARE never needs gyro data. */
+    fun trackFor(
+        clipId: String,
+        sourceKey: String,
+        smoothness: Float,
+        mode: com.apexstudio.app.domain.model.StabilizationMode
+    ): StabilizationTrack? =
+        if (mode == com.apexstudio.app.domain.model.StabilizationMode.SOFTWARE) {
+            val entry = entries[clipId]
+            if (entry == null || entry.sourceKey != sourceKey ||
+                entry.softwareAvailability != StabilizationAvailability.AVAILABLE
+            ) {
+                null
+            } else {
+                entry.softwarePath?.let {
+                    SoftwareStabilization.trackFromPath(it, smoothness)
+                }
             }
-            else -> entry.path?.let { StabilizationAnalyzer.trackFromPath(it, smoothness) }
+        } else {
+            trackFor(clipId, sourceKey, smoothness)
         }
+
+    /**
+     * Runs software frame analysis for the clip if not already
+     * terminal for this source. [analyzer] returns the cumulative
+     * content path or null on failure. Cancellable like [prepare]:
+     * cancelling resets the software entry to UNKNOWN.
+     */
+    suspend fun prepareSoftware(
+        clipId: String,
+        sourceKey: String,
+        analyzer: suspend () -> List<SoftwarePathSample>?
+    ) {
+        // If another caller (panel) already started analysis, wait
+        // for it instead of returning early: export checks
+        // availability right after prepareSoftware and would fail
+        // closed on ANALYZING (Kilo WARNING, PR #543). Bounded wait;
+        // if it ends UNKNOWN (cancelled), fall through and run here.
+        var waitedMs = 0L
+        while (true) {
+            val state = softwareAvailability(clipId, sourceKey)
+            if (state != StabilizationAvailability.ANALYZING) break
+            if (waitedMs >= SOFTWARE_WAIT_TIMEOUT_MS) {
+                // Stale ANALYZING with no owner: mark terminal so
+                // callers fail fast instead of paying another full
+                // timeout. If the original analysis later finishes
+                // it overwrites this entry (Kilo SUGGESTION, #543).
+                val stale = entries[clipId]?.takeIf { it.sourceKey == sourceKey }
+                if (stale != null &&
+                    stale.softwareAvailability == StabilizationAvailability.ANALYZING
+                ) {
+                    entries[clipId] = stale.copy(
+                        softwareAvailability = StabilizationAvailability.FAILED,
+                        softwarePath = null
+                    )
+                    bump()
+                }
+                return
+            }
+            kotlinx.coroutines.delay(SOFTWARE_WAIT_POLL_MS)
+            waitedMs += SOFTWARE_WAIT_POLL_MS
+        }
+        val current = entries[clipId]
+        if (current != null && current.sourceKey == sourceKey &&
+            (current.softwareAvailability == StabilizationAvailability.AVAILABLE ||
+                current.softwareAvailability == StabilizationAvailability.FAILED)
+        ) return
+        val base = current?.takeIf { it.sourceKey == sourceKey }
+            ?: Entry(sourceKey, StabilizationAvailability.UNKNOWN)
+        entries[clipId] = base.copy(
+            softwareAvailability = StabilizationAvailability.ANALYZING
+        )
+        bump()
+        try {
+            val path = analyzer()?.takeIf { it.size >= 2 }
+            val latest = entries[clipId]?.takeIf { it.sourceKey == sourceKey } ?: base
+            entries[clipId] = latest.copy(
+                softwareAvailability = if (path != null) {
+                    StabilizationAvailability.AVAILABLE
+                } else {
+                    StabilizationAvailability.FAILED
+                },
+                softwarePath = path
+            )
+        } catch (e: CancellationException) {
+            val latest = entries[clipId]?.takeIf { it.sourceKey == sourceKey } ?: base
+            entries[clipId] = latest.copy(
+                softwareAvailability = StabilizationAvailability.UNKNOWN,
+                softwarePath = null
+            )
+            bump()
+            throw e
+        } catch (e: Exception) {
+            val latest = entries[clipId]?.takeIf { it.sourceKey == sourceKey } ?: base
+            entries[clipId] = latest.copy(
+                softwareAvailability = StabilizationAvailability.FAILED,
+                softwarePath = null
+            )
+        }
+        bump()
     }
 
     /**
@@ -99,14 +196,15 @@ object StabilizationCache {
         clipId: String,
         sourceKey: String,
         parser: GyroTrackParser = GpmfGyroTrackParser(),
-        softwareFallback: (suspend () -> List<MotionPathPoint>?)? = null,
         sourceProvider: suspend () -> ByteSource?
     ) {
         val current = entries[clipId]
         if (current != null && current.sourceKey == sourceKey &&
             current.availability != StabilizationAvailability.UNKNOWN
         ) return
-        entries[clipId] = Entry(sourceKey, StabilizationAvailability.ANALYZING)
+        val base = current?.takeIf { it.sourceKey == sourceKey }
+            ?: Entry(sourceKey, StabilizationAvailability.UNKNOWN)
+        entries[clipId] = base.copy(availability = StabilizationAvailability.ANALYZING)
         bump()
         try {
             val path = withContext(Dispatchers.IO) {
@@ -126,37 +224,27 @@ object StabilizationCache {
                     StabilizationAnalyzer.integratePath(samples).takeIf { it.size >= 2 }
                 }
             }
+            val latest = entries[clipId]?.takeIf { it.sourceKey == sourceKey } ?: base
             entries[clipId] = if (path != null) {
-                Entry(
-                    sourceKey, StabilizationAvailability.AVAILABLE, path,
-                    mode = StabilizationMode.GYRO
+                latest.copy(
+                    availability = StabilizationAvailability.AVAILABLE,
+                    path = path
                 )
             } else {
-                // Gyro metadata nahi mila (aam phone video) — software
-                // frame-motion analysis chalao taake stabilization har
-                // video par kaam kare (Prince, 19 Dec 2026).
-                val motionPath = try {
-                    softwareFallback?.invoke()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    null
-                }
-                if (motionPath != null && motionPath.size >= 2) {
-                    Entry(
-                        sourceKey, StabilizationAvailability.AVAILABLE,
-                        mode = StabilizationMode.SOFTWARE, motionPath = motionPath
-                    )
-                } else {
-                    Entry(sourceKey, StabilizationAvailability.NO_GYRO)
-                }
+                latest.copy(availability = StabilizationAvailability.NO_GYRO)
             }
         } catch (e: CancellationException) {
-            entries[clipId] = Entry(sourceKey, StabilizationAvailability.UNKNOWN)
+            val latest = entries[clipId]?.takeIf { it.sourceKey == sourceKey } ?: base
+            entries[clipId] = latest.copy(
+                availability = StabilizationAvailability.UNKNOWN
+            )
             bump()
             throw e
         } catch (e: Exception) {
-            entries[clipId] = Entry(sourceKey, StabilizationAvailability.FAILED)
+            val latest = entries[clipId]?.takeIf { it.sourceKey == sourceKey } ?: base
+            entries[clipId] = latest.copy(
+                availability = StabilizationAvailability.FAILED
+            )
         }
         bump()
     }
@@ -166,16 +254,46 @@ object StabilizationCache {
         bump()
     }
 
+    /**
+     * Clears only the software entry so a FAILED frame analysis can
+     * be retried (panel Retry, PR #545) without discarding a usable
+     * gyro result for the same clip. [prepareSoftware] early-returns
+     * on FAILED, so retry must reset it to UNKNOWN first.
+     */
+    fun invalidateSoftware(clipId: String, sourceKey: String) {
+        val entry = entries[clipId] ?: return
+        if (entry.sourceKey != sourceKey) return
+        entries[clipId] = entry.copy(
+            softwareAvailability = StabilizationAvailability.UNKNOWN,
+            softwarePath = null
+        )
+        bump()
+    }
+
     /** Test hook: installs a terminal entry without running analysis. */
     internal fun installForTest(
         clipId: String,
         sourceKey: String,
         availability: StabilizationAvailability,
-        path: List<CameraOrientation>? = null,
-        mode: StabilizationMode? = null,
-        motionPath: List<MotionPathPoint>? = null
+        path: List<CameraOrientation>? = null
     ) {
-        entries[clipId] = Entry(sourceKey, availability, path, mode, motionPath)
+        entries[clipId] = Entry(sourceKey, availability, path)
+        bump()
+    }
+
+    /** Test hook: installs a terminal software entry. */
+    internal fun installSoftwareForTest(
+        clipId: String,
+        sourceKey: String,
+        availability: StabilizationAvailability,
+        path: List<SoftwarePathSample>? = null
+    ) {
+        val base = entries[clipId]?.takeIf { it.sourceKey == sourceKey }
+            ?: Entry(sourceKey, StabilizationAvailability.NO_GYRO)
+        entries[clipId] = base.copy(
+            softwareAvailability = availability,
+            softwarePath = path
+        )
         bump()
     }
 
@@ -183,4 +301,7 @@ object StabilizationCache {
         entries.clear()
         bump()
     }
+
+    private const val SOFTWARE_WAIT_POLL_MS = 100L
+    private const val SOFTWARE_WAIT_TIMEOUT_MS = 180_000L
 }

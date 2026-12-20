@@ -84,6 +84,7 @@ fun ExportScreen(
     val editorState by vm.state.collectAsStateWithLifecycle()
     val audioState by vm.audio.collectAsStateWithLifecycle()
     var wholeProject by rememberSaveable(projectId) { mutableStateOf(false) }
+    var exportScopeChosenByUser by rememberSaveable(projectId) { mutableStateOf(false) }
     val fxList = vm.fx.collectAsStateWithLifecycle().value
     val downloadedFxProfiles by com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.collectAsStateWithLifecycle()
     val transitionsList = vm.transitions.collectAsStateWithLifecycle().value
@@ -113,6 +114,7 @@ fun ExportScreen(
         }
     }
     val setProjectScope: (Boolean) -> Unit = { projectScope ->
+        exportScopeChosenByUser = true
         val compatibleFrameRate = exportFrameRateForScope(export.settings.frameRate, projectScope)
         if (compatibleFrameRate != export.settings.frameRate) {
             vm.updateExport { it.copy(frameRate = compatibleFrameRate) }
@@ -146,9 +148,17 @@ fun ExportScreen(
                 .firstOrNull { it.id == filterId }
         }.getOrNull()
     }
-    val projectTimeline = com.apexstudio.app.data.export.ProjectCompositionTimeline.build(projectMainExportClips(editorState))
+    // Poori timeline duration (main + overlay/audio end), sirf V1 nahi:
+    // estimate aur default scope dono isi se chalte hain.
+    val timelineDurationMs = com.apexstudio.app.presentation.viewmodel.computeTimelineDurationMs(
+        editorState.project?.clips.orEmpty().filter {
+            it.trackIndex == 0 || it.trackIndex !in editorState.hiddenVideoLayers
+        },
+        editorState.project?.audioTracks.orEmpty(),
+        editorState.project?.transitions.orEmpty()
+    )
     val selectedQuality = export.settings.quality.label.lowercase()
-    val renderedDurationMs = if (wholeProject) projectTimeline.durationMs else videoScope.durationMs
+    val renderedDurationMs = if (wholeProject) timelineDurationMs else videoScope.durationMs
     val outputBitrateBps = remember(selectedResolution, selectedFps, selectedQuality, selectedBitrateMbps) {
         exportTargetBitrate(ExportEngine.ExportConfig(
             resolution = selectedResolution,
@@ -192,6 +202,23 @@ fun ExportScreen(
         isPhotoExport = isPhotoExport
     )
     val selectedBlockReason = selectedScopeBlockReason ?: selectedSettingsBlockReason
+    // Default scope: poori timeline, jab tak user khud chip na tap kare.
+    // Project async load hota hai, is liye inputs badalne par dobara
+    // evaluate hota hai; user ki tap ke baad kabhi override nahi hota.
+    val mainClipCount = projectMainExportClips(editorState).size
+    LaunchedEffect(
+        editorState.project?.id, mainClipCount, timelineDurationMs,
+        videoScope.durationMs, projectBlockReason, exportScopeChosenByUser
+    ) {
+        if (!exportScopeChosenByUser && editorState.project != null) {
+            wholeProject = defaultWholeProjectExport(
+                mainClipCount = mainClipCount,
+                timelineDurationMs = timelineDurationMs,
+                selectedDurationMs = videoScope.durationMs,
+                wholeProjectBlocked = projectBlockReason != null
+            )
+        }
+    }
     val outputCodecLabel = when {
         selectedResolution != "8K" -> "H.264/AVC"
         isPhotoExport -> "8K photo unavailable"
@@ -802,9 +829,9 @@ fun ExportScreen(
             SectionLabel("VIDEO SCOPE")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !wholeProject, enabled = !export.isExporting,
-                    onClick = { wholeProject = false }, label = { Text("Selected clip") })
+                    onClick = { setProjectScope(false) }, label = { Text("Selected clip") })
                 FilterChip(selected = wholeProject, enabled = !export.isExporting,
-                    onClick = { wholeProject = true }, label = { Text("Whole project") })
+                    onClick = { setProjectScope(true) }, label = { Text("Whole project") })
             }
             if (wholeProject) {
                 AudioExportWarning(projectBlockReason ?: "Exports all main timeline videos in order, with transitions, colour look and effects. Overlays and AR filters can't be included yet.")

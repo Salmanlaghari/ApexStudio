@@ -31,10 +31,12 @@ internal object Mp4VideoTailDurationNormalizer {
     )
 
     /**
-     * If [file]'s video track extends beyond the target tolerance or contains a
-     * sample at/after the exclusive target end, remux it with an explicit video
-     * EOS timestamp and drop out-of-range video samples. The original file is
-     * replaced only after the corrected MP4 is closed and verified.
+     * Remux with an explicit video EOS timestamp at the target end:
+     * trims an overlong tail (dropping out-of-range video samples) and
+     * extends a short one (the final frame is held to the target, so a
+     * music/overlay tail past the main track keeps its full duration).
+     * The original file is replaced only after the corrected MP4 is
+     * closed and verified.
      */
     fun normalize(
         file: File,
@@ -63,7 +65,7 @@ internal object Mp4VideoTailDurationNormalizer {
             val sourceVideoDurationUs = videoFormat.durationUsOrZero()
             val sourcePtsBounds = readVideoPtsBounds(file, videoTrackIndex, checkCancelled)
             val endPtsUs = Math.addExact(sourcePtsBounds.firstPtsUs, targetDurationUs)
-            if (sourceVideoDurationUs <= targetDurationUs + DURATION_TOLERANCE_US &&
+            if (abs(sourceVideoDurationUs - targetDurationUs) <= DURATION_TOLERANCE_US &&
                 sourcePtsBounds.lastPtsUs < endPtsUs
             ) {
                 return Result(

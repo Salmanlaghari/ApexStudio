@@ -201,6 +201,23 @@ internal fun exportFrameRateOptionsForScope(wholeProject: Boolean): List<Int> =
 internal fun exportFrameRateForScope(frameRate: Int, wholeProject: Boolean): Int =
     frameRate.takeIf { it in exportFrameRateOptionsForScope(wholeProject) } ?: 60
 
+/**
+ * Export ka default scope poori timeline hai (CapCut jaisa): Prince ka
+ * 23s project 15s export hua kyunki default "Selected clip" tha.
+ * Whole project tab default hai jab timeline selected clip se lambi
+ * ho ya main clips ek se zyada hon — bashart whole-project export
+ * blocked na ho (overlay/AR wale project selected-clip par rehte
+ * hain taake woh features export se na giren). User chip tap kare
+ * to uski choice hi chalti hai.
+ */
+internal fun defaultWholeProjectExport(
+    mainClipCount: Int,
+    timelineDurationMs: Long,
+    selectedDurationMs: Long,
+    wholeProjectBlocked: Boolean
+): Boolean = !wholeProjectBlocked && mainClipCount > 0 &&
+    (mainClipCount > 1 || timelineDurationMs > selectedDurationMs + 150L)
+
 @Composable
 internal fun ExportPrimarySettingsRows(
     resolution: String,

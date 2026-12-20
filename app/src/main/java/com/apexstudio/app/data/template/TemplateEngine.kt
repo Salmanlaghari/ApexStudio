@@ -479,6 +479,19 @@ object TemplateEngine {
             )
         }
 
+        // Full-screen sequential templates (Beat Montage, Slideshows,
+        // Laghari) must put the user's video on the MAIN track, full
+        // frame. Building them as tiny overlay tiles over a black
+        // background clip made the preview and the project thumbnail
+        // black on device (Prince, 20 Dec 2026). Collage templates
+        // with overlapping / non-FULL slots keep background + tiles.
+        val sortedSlots = template.slots.sortedBy { it.startMs }
+        val sequentialFullScreen = sortedSlots.isNotEmpty() &&
+            sortedSlots.all { it.position == TemplateTilePosition.FULL } &&
+            sortedSlots.zipWithNext().all { (prev, next) ->
+                next.startMs >= prev.startMs + prev.durationMs
+            }
+
         val backgroundClip = MediaClip(
             id = template.id + "-bg",
             name = "Template background",
@@ -612,7 +625,20 @@ object TemplateEngine {
             } else {
                 emptyList()
             }
-            val combinedKeyframes: List<Keyframe> = (revealKeyframes + fadeKeyframes).sortedBy { it.timeMs }
+            val combinedKeyframes: List<Keyframe> = if (sequentialFullScreen) {
+                // Main-track clip: no diagonal reveal (it exposes black
+                // edges) and no fade-to-black; only the zoom ramp.
+                if (hasZoom) {
+                    listOf(
+                        Keyframe(id = template.id + "-slot-" + index + "-zoom-0", timeMs = 0, translateX = 0f, translateY = 0f, scale = 1f, rotationDeg = 0f, opacity = 1f),
+                        Keyframe(id = template.id + "-slot-" + index + "-zoom-1", timeMs = slotDurationMs, translateX = 0f, translateY = 0f, scale = slot.zoomTo, rotationDeg = 0f, opacity = 1f)
+                    )
+                } else {
+                    emptyList()
+                }
+            } else {
+                (revealKeyframes + fadeKeyframes).sortedBy { it.timeMs }
+            }
             val keyframes: List<Keyframe> = if (hasZoom) {
                 // Merge any duplicate times (e.g. reveal ending exactly at the
                 // slot end): the later keyframe wins, so no duplicate times remain.
@@ -654,26 +680,55 @@ object TemplateEngine {
                     trimStartMs + slotDurationMs
                 },
                 thumbnail = null,
-                trackIndex = minOf(index + 1, 9),
-                type = ClipType.OVERLAY,
+                trackIndex = if (sequentialFullScreen) 0 else minOf(index + 1, 9),
+                type = if (sequentialFullScreen) {
+                    if (item.isImage) ClipType.IMAGE else ClipType.VIDEO
+                } else {
+                    ClipType.OVERLAY
+                },
                 timelineOffsetMs = snapToBeat(slot.startMs, template.beatMs),
                 speedMultiplier = 1f,
                 speedPoints = speedPoints,
-                textOverlays = emptyList(),
+                // No background clip carries the texts in sequential
+                // full-screen mode, so each text is segmented onto
+                // every main clip it overlaps, shifted to that clip's
+                // relative clock (preview/export text timing is
+                // clip-relative).
+                textOverlays = if (sequentialFullScreen) {
+                    val slotStartMs = slot.startMs
+                    val slotEndMs = slot.startMs + slot.durationMs
+                    texts.mapNotNull { overlay ->
+                        if (overlay.startMs < slotEndMs && overlay.endMs > slotStartMs) {
+                            overlay.copy(
+                                id = overlay.id + "-slot-" + index,
+                                startMs = maxOf(overlay.startMs, slotStartMs) - slotStartMs,
+                                endMs = minOf(overlay.endMs, slotEndMs) - slotStartMs
+                            )
+                        } else {
+                            null
+                        }
+                    }
+                } else {
+                    emptyList()
+                },
                 pipX = slot.position.centerX,
                 pipY = slot.position.centerY,
-                pipScale = if (template.id.startsWith("slideshow_")) 1f else slot.position.scale,
+                pipScale = if (sequentialFullScreen || template.id.startsWith("slideshow_")) 1f else slot.position.scale,
                 pipRotationDeg = 0f,
                 pipOpacity = 1f,
-                overlayAspect = item.aspect.coerceIn(minimumValue = 0.2f, maximumValue = 5f),
-                overlayVolume = 0f,
-                mask = mask,
+                overlayAspect = if (sequentialFullScreen) {
+                    template.aspectRatio
+                } else {
+                    item.aspect.coerceIn(minimumValue = 0.2f, maximumValue = 5f)
+                },
+                overlayVolume = if (sequentialFullScreen) 1f else 0f,
+                mask = if (sequentialFullScreen) null else mask,
                 keyframes = KeyframeTrack(keyframes = keyframes),
                 clipAnimation = null,
-                videoFitMode = if (template.id.startsWith("slideshow_")) VideoFitMode.COVER else VideoFitMode.FIT
+                videoFitMode = if (sequentialFullScreen || template.id.startsWith("slideshow_")) VideoFitMode.COVER else VideoFitMode.FIT
             )
         }
 
-        return listOf(backgroundClip) + slotClips
+        return if (sequentialFullScreen) slotClips else listOf(backgroundClip) + slotClips
     }
 }

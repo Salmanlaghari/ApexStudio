@@ -95,4 +95,33 @@ class EditorPreviewEffectsTest {
         // Short clips clamp at zero instead of going negative.
         assertEquals(0L, pausedPreviewRefreshPositionMs(4, 100L, 100L))
     }
+
+    @Test
+    fun `magic preview stage installs only while magic is active`() {
+        val off = com.apexstudio.app.data.magic.MagicEnhanceConfig()
+        assertFalse(magicPreviewStageActive(off))
+        // Sliders high but not enabled: still off.
+        assertFalse(magicPreviewStageActive(off.copy(hdrStrength = 0.83f)))
+        // Prince's screenshot values, enabled: stage must install.
+        val prince = off.copy(
+            enabled = true, hdrStrength = 0.83f, pixelClean = 0.74f,
+            sharpness = 0.84f, clarity = 0.92f, vibrance = 0.86f
+        )
+        assertTrue(magicPreviewStageActive(prince))
+        // Compare split: off unless compare mode, clamped in-frame.
+        assertEquals(0f, sanitizedMagicCompareSplit(false, 0.5f), 0.001f)
+        assertEquals(0.5f, sanitizedMagicCompareSplit(true, 0.5f), 0.001f)
+        assertEquals(0.08f, sanitizedMagicCompareSplit(true, -1f), 0.001f)
+        assertEquals(0.92f, sanitizedMagicCompareSplit(true, 2f), 0.001f)
+        assertEquals(0f, sanitizedMagicCompareSplit(true, Float.NaN), 0.001f)
+        // Bridge fingerprint: micro-ticks stable, real change differs.
+        assertEquals(
+            magicBridgeFingerprint(prince),
+            magicBridgeFingerprint(prince.copy(hdrStrength = 0.835f))
+        )
+        assertTrue(
+            magicBridgeFingerprint(prince) !=
+                magicBridgeFingerprint(prince.copy(hdrStrength = 0.4f))
+        )
+    }
 }

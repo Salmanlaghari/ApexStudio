@@ -7,6 +7,8 @@ import com.apexstudio.app.domain.model.AnimatedTransform
 import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.StylisticEffectType
 import com.apexstudio.app.data.adjust.AdjustmentsGlEffect
+import com.apexstudio.app.data.magic.MagicEnhanceConfig
+import com.apexstudio.app.data.magic.MagicEnhanceGlEffect
 import com.apexstudio.app.domain.model.VideoAdjustments
 import com.apexstudio.app.domain.model.toVideoAdjustments
 
@@ -292,3 +294,56 @@ internal fun liveAdjustmentsGlEffect(
     blacksProvider = { live.get().blacks },
     hueProvider = { live.get().hue },
 )
+
+
+/**
+ * Live Magic Studio values for the preview GL stage. Magic used to
+ * preview through a Compose Canvas blend overlay over the video
+ * surface; Compose blend modes do not blend with the separate
+ * TextureView pixels, so sliders at 80-90% changed nothing on
+ * screen (Prince, 20 Dec 2026: "Magic apply nahi huta"). The real
+ * MagicEnhanceGlEffect now runs in the preview chain with per-frame
+ * providers, exactly like grade/beauty: the chain only reinstalls
+ * when the stage appears/disappears, slider ticks change uniforms.
+ * Kept outside EditorScreenContent (DEX verifier register limit).
+ */
+internal class LiveMagicPreview {
+    @Volatile var config: MagicEnhanceConfig = MagicEnhanceConfig()
+    @Volatile var compareSplit: Float = 0f
+
+    fun update(config: MagicEnhanceConfig, compareMode: Boolean, compareSplit: Float) {
+        this.config = config
+        this.compareSplit = sanitizedMagicCompareSplit(compareMode, compareSplit)
+    }
+}
+
+/** Stage installs only while Magic is actually active. */
+internal fun magicPreviewStageActive(config: MagicEnhanceConfig): Boolean =
+    config.sanitized().isActive
+
+/** 0 = full Magic frame; compare split stays inside the frame. */
+internal fun sanitizedMagicCompareSplit(compareMode: Boolean, split: Float): Float =
+    if (!compareMode || !split.isFinite()) 0f else split.coerceIn(0.08f, 0.92f)
+
+/** Magic effect whose providers read live slider/compare values per frame. */
+internal fun liveMagicGlEffect(live: LiveMagicPreview): MagicEnhanceGlEffect =
+    MagicEnhanceGlEffect(
+        configProvider = { live.config },
+        compareSplitProvider = { live.compareSplit }
+    )
+
+/**
+ * Quantized Magic values for the transition bridge cache key:
+ * slider micro-ticks must not thrash bridge renders, real changes
+ * must re-render the baked junction segment.
+ */
+internal fun magicBridgeFingerprint(config: MagicEnhanceConfig): String {
+    val cfg = config.sanitized()
+    fun q(v: Float) = kotlin.math.round(v * 20f) / 20f
+    return listOf(
+        cfg.isActive, q(cfg.hdrStrength), q(cfg.pixelClean), q(cfg.sharpness),
+        q(cfg.clarity), q(cfg.vibrance), q(cfg.shadowLift),
+        q(cfg.highlightRecover), q(cfg.warmth), q(cfg.gradeTintR),
+        q(cfg.gradeTintG), q(cfg.gradeTintB), cfg.motionClarity
+    ).joinToString(":")
+}

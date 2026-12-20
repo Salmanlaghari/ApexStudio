@@ -23,18 +23,23 @@ import androidx.media3.effect.GlShaderProgram
  */
 @UnstableApi
 class MagicEnhanceGlEffect(
-    private val configProvider: () -> MagicEnhanceConfig
+    private val configProvider: () -> MagicEnhanceConfig,
+    // Preview Before/After split: 0 = full Magic frame (export),
+    // otherwise pixels left of the split pass through ungraded so
+    // compare is real shader output, not a Compose overlay guess.
+    private val compareSplitProvider: () -> Float = { 0f }
 ) : GlEffect {
 
     constructor(config: MagicEnhanceConfig) : this({ config })
 
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
-        return MagicEnhanceShaderProgram(configProvider, useHdr)
+        return MagicEnhanceShaderProgram(configProvider, compareSplitProvider, useHdr)
     }
 
     @UnstableApi
     private class MagicEnhanceShaderProgram(
         private val configProvider: () -> MagicEnhanceConfig,
+        private val compareSplitProvider: () -> Float,
         useHdr: Boolean
     ) : BaseGlShaderProgram(useHdr, 4) {
 
@@ -83,6 +88,11 @@ class MagicEnhanceGlEffect(
 
                 val sharpBoost = if (cfg.motionClarity) (cfg.sharpness + 0.14f).coerceAtMost(1f) else cfg.sharpness
                 glProgram.setFloatUniform("uEnabled", if (cfg.isActive) 1f else 0f)
+                val split = compareSplitProvider()
+                glProgram.setFloatUniform(
+                    "uCompareSplit",
+                    if (split.isFinite()) split.coerceIn(0f, 0.92f) else 0f
+                )
                 glProgram.setFloatUniform("uHdrStrength", cfg.hdrStrength)
                 glProgram.setFloatUniform("uPixelClean", cfg.pixelClean)
                 glProgram.setFloatUniform("uSharpness", sharpBoost)
@@ -138,6 +148,7 @@ class MagicEnhanceGlEffect(
                 uniform float uHighlightRecover;
                 uniform float uWarmth;
                 uniform vec3 uGradeTint;
+                uniform float uCompareSplit;
 
                 float luma(vec3 c) {
                     return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -153,7 +164,7 @@ class MagicEnhanceGlEffect(
                 void main() {
                     vec2 uv = clamp(vTextureCoord, vec2(0.0), vec2(1.0));
                     vec4 src = texture2D(uTexSampler, uv);
-                    if (uEnabled < 0.5) {
+                    if (uEnabled < 0.5 || (uCompareSplit > 0.001 && uv.x < uCompareSplit)) {
                         gl_FragColor = src;
                         return;
                     }

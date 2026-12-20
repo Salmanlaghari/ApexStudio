@@ -55,6 +55,8 @@ import com.apexstudio.app.data.repository.ProjectRepository
 import com.apexstudio.app.data.template.ShortsMusicDownloadResult
 import com.apexstudio.app.data.template.ShortsMusicProgress
 import com.apexstudio.app.data.template.ShortsMusicRepository
+import com.apexstudio.app.data.template.ApexTemplateCatalog
+import com.apexstudio.app.data.template.ApexTemplateProjectFactory
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
 import com.apexstudio.app.data.template.ShortsTemplateProjectFactory
 import com.apexstudio.app.data.template.TemplateEngine
@@ -81,6 +83,8 @@ fun HomeScreen(
     onOpenEditorTool: (projectId: String, entryWorkspace: String) -> Unit = { id, _ -> onProjectOpen(id) },
     shortsTemplateRequestId: String? = null,
     onShortsTemplateRequestConsumed: () -> Unit = {},
+    apex512TemplateRequestId: String? = null,
+    onApex512TemplateRequestConsumed: () -> Unit = {},
     slotTemplateRequestId: String? = null,
     slideshowOptions: com.apexstudio.app.data.template.SlideshowOptions? = null,
     onSlotTemplateRequestConsumed: () -> Unit = {},
@@ -119,6 +123,7 @@ fun HomeScreen(
     val communityCreatePendingNow by androidx.compose.runtime.rememberUpdatedState(communityCreatePending)
     val onCommunityCreateSettledNow by androidx.compose.runtime.rememberUpdatedState(onCommunityCreateSettled)
     var activeShortsTemplateId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var activeApex512TemplateId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var activeSlotTemplateId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingShortsVideo by remember { mutableStateOf<MediaMetadata?>(null) }
@@ -251,6 +256,10 @@ fun HomeScreen(
             activeShortsTemplateId = null
             onShortsTemplateRequestConsumed()
         }
+        if (activeApex512TemplateId != null) {
+            activeApex512TemplateId = null
+            onApex512TemplateRequestConsumed()
+        }
         if (activeSlotTemplateId != null) {
             activeSlotTemplateId = null
             onSlotTemplateRequestConsumed()
@@ -331,6 +340,60 @@ fun HomeScreen(
             } finally {
                 isApplyingShortsTemplate = false
                 shortsDownloadProgress = null
+            }
+        }
+    }
+
+    fun applyApex512Template(templateId: String, metadata: MediaMetadata) {
+        if (isApplyingShortsTemplate) return
+        isApplyingShortsTemplate = true
+        shortsApplyError = null
+        scope.launch {
+            try {
+                val template = withContext(Dispatchers.IO) {
+                    ApexTemplateCatalog.byId(ApexTemplateCatalog.loadFromCode().templates, templateId)
+                }
+                if (template == null) {
+                    shortsApplyError = "Ye template ab available nahi."
+                    shortsApplyCanRetry = false
+                    return@launch
+                }
+                val durableVideoUri = persistPickedMediaToAppStorage(context, metadata.uri, metadata.name)
+                if (metadata.uri.startsWith("content:", ignoreCase = true) && durableVideoUri == metadata.uri) {
+                    shortsApplyError = "ApexStudio couldn't make a permanent copy of this video. Choose a locally available video under 500 MB and try again."
+                    shortsApplyCanRetry = false
+                    return@launch
+                }
+                val videoClip = MediaClip(
+                    id = UUID.randomUUID().toString(),
+                    name = metadata.name,
+                    uri = durableVideoUri,
+                    durationMs = metadata.durationMs,
+                    trimStartMs = 0L,
+                    trimEndMs = metadata.durationMs,
+                    thumbnail = null,
+                    trackIndex = 0,
+                    type = ClipType.VIDEO
+                )
+                val baseProject = repo.createProject(
+                    name = template.name,
+                    clips = listOf(videoClip),
+                    videoAspectRatio = template.aspectFloat
+                )
+                // Backdrop/music generation + wallpaper hashing is IO.
+                val readyProject = withContext(Dispatchers.IO) {
+                    ApexTemplateProjectFactory.buildProject(context, baseProject, videoClip, template)
+                }
+                withContext(Dispatchers.IO) { projectRepo.saveProject(readyProject) }
+                CrashMarker.mark(context, "HomeScreen: opening 512 template ${readyProject.id}")
+                onProjectOpen(readyProject.id)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                shortsApplyError = error.localizedMessage ?: "Template nahi lag saka, dobara try karo."
+                shortsApplyCanRetry = false
+            } finally {
+                isApplyingShortsTemplate = false
             }
         }
     }
@@ -420,6 +483,15 @@ fun HomeScreen(
         onSlotTemplateRequestConsumed()
     }
 
+    LaunchedEffect(apex512TemplateRequestId) {
+        val requestedId = apex512TemplateRequestId ?: return@LaunchedEffect
+        activeApex512TemplateId = requestedId
+        mediaPicker.pickSingleVisualMedia.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+        )
+        onApex512TemplateRequestConsumed()
+    }
+
     LaunchedEffect(shortsTemplateRequestId) {
         val requestedId = shortsTemplateRequestId ?: return@LaunchedEffect
         if (ShortsTemplateCatalog.byId(requestedId) == null) {
@@ -458,6 +530,19 @@ fun HomeScreen(
                     activeSlotTemplateId = null
                     onSlotTemplateRequestConsumed()
                     applySlotTemplate(requestedSlotTemplateId, metadataList)
+                    return@collect
+                }
+                val requestedApex512Id = activeApex512TemplateId
+                if (requestedApex512Id != null) {
+                    activeApex512TemplateId = null
+                    onApex512TemplateRequestConsumed()
+                    val selectedVideo = metadataList.singleOrNull()?.takeIf { it.type == ClipType.VIDEO }
+                    if (selectedVideo == null) {
+                        shortsApplyError = "512 template ke liye ek video chuno."
+                        shortsApplyCanRetry = false
+                    } else {
+                        applyApex512Template(requestedApex512Id, selectedVideo)
+                    }
                     return@collect
                 }
                 val requestedTemplateId = activeShortsTemplateId

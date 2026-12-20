@@ -967,13 +967,8 @@ private fun PipOverlayItem(
                 // or fix it on screen (17 Dec 2026).
             }
             .testTag("pip-overlay-item-${clip.id}")
-            // No clip layer when spliced/blended: an offscreen clip
-            // layer isolates the blend from the main video backdrop.
-            .then(
-                if (clip.overlayBlend == OverlayBlend.NORMAL) {
-                    Modifier.clip(RoundedCornerShape(8.dp))
-                } else Modifier
-            )
+            // Outer container stays UNCLIPPED so CapCut-style corner handles
+            // render cleanly outside small overlays instead of covering media.
     ) {
         // Soft drop shadow (properties panel): a blurred dark rect
         // behind the box. Drawn with a framework BlurMaskFilter so it
@@ -1026,8 +1021,11 @@ private fun PipOverlayItem(
                     else Modifier.background(Color.Black)
                 )
                 .then(
-                    if (overlayMask != null) Modifier.videoMaskFeatheredClip(overlayMask)
-                    else Modifier
+                    when {
+                        overlayMask != null -> Modifier.videoMaskFeatheredClip(overlayMask)
+                        !isBlended -> Modifier.clip(RoundedCornerShape(8.dp))
+                        else -> Modifier
+                    }
                 )
                 // Blend mode (properties panel): image/still content
                 // is drawn into an offscreen layer whose Paint carries
@@ -1263,65 +1261,70 @@ private fun PipOverlayItem(
                     )
                 )
             }
-            // "PIP" tag (top-start).
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(4.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(Color.Black.copy(alpha = 0.7f))
-                    .padding(horizontal = 5.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = "PIP OVERLAY",
-                    color = Color(0xFF00F0FF),
-                    fontSize = 8.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            val boxWdp = with(density) { boxWpx.toDp() }
+            val boxHdp = with(density) { boxHpx.toDp() }
+            val handleVisualSize = if (boxHdp < 52.dp) 20.dp else 22.dp
+            val handleCornerOut = if (boxHdp < 52.dp) 26.dp else 24.dp
+            val rotateOutDp = if (boxHdp < 52.dp) 34.dp else 30.dp
+            // Hide the label on compact overlays so it never covers media.
+            if (boxWdp >= 140.dp) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(4.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Color.Black.copy(alpha = 0.7f))
+                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "PIP",
+                        color = Color(0xFF00F0FF),
+                        fontSize = 8.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
-            // Delete handle (top-end, inside the box: the outer box is
-            // clipped, so a handle offset outside it would be cut off).
+            // Delete handle (top-end, outside corner): 48dp transparent touch target, sleek visual circle.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = (-6).dp, y = 6.dp)
-                    .size(26.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFE53935))
+                    .offset(x = handleCornerOut, y = -handleCornerOut)
+                    .size(48.dp)
                     .clickable { onRemoveOverlayClip(clip.id) },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.Close,
-                    contentDescription = "Remove overlay",
-                    tint = Color.White,
-                    modifier = Modifier.size(15.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(handleVisualSize)
+                        .clip(CircleShape)
+                        .background(Color(0xFFE53935))
+                        .border(1.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Remove overlay",
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
             }
-            // Rotate handle (top-centre, inside the box): drag around
-            // the box centre to rotate. Angle is measured from the
-            // touch position relative to the box centre. Kept inside
-            // the box because the outer box clips its children.
+            // Rotate handle (top-centre, outside the box): drag around the box centre.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .offset(y = 6.dp)
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(ApexPalette.NeonCyan)
-                    .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
+                    .offset(y = -rotateOutDp)
+                    .size(48.dp)
+                    .pointerInput(clip.id, canvasWpx, canvasHpx, density, rotateOutDp) {
                         var prevAngle: Float? = null
-                        val handleHalfPx = with(density) { 14.dp.toPx() }
-                        // Box centre in handle-local coords, computed
-                        // FRESH on every event: the pointerInput block
-                        // outlives recompositions, so a captured boxHpx
-                        // would go stale after a scale change.
+                        val handleHalfPx = with(density) { 24.dp.toPx() }
+                        val outsidePx = with(density) { rotateOutDp.toPx() }
                         fun cyPx(): Float {
                             val effScale = effectiveOverlayTransform(
                                 latest, latestTimeMs
                             ).scale
                             val h = pipBoxSizePx(latest, canvasWpx, effScale).second
-                            return h / 2f - with(density) { 6.dp.toPx() }
+                            return h / 2f + outsidePx
                         }
                         detectDragGestures(
                             onDragStart = { down ->
@@ -1339,7 +1342,6 @@ private fun PipOverlayItem(
                                 prevAngle = angle
                                 if (prev != null) {
                                     var delta = angle - prev
-                                    // Wrap to (-180, 180].
                                     while (delta <= -180f) delta += 360f
                                     while (delta > 180f) delta -= 360f
                                     if (delta != 0f) rotateBy(delta, false)
@@ -1351,24 +1353,29 @@ private fun PipOverlayItem(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.RotateRight,
-                    contentDescription = "Rotate overlay",
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(handleVisualSize)
+                        .clip(CircleShape)
+                        .background(Color(0xFF0B1420))
+                        .border(1.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.RotateRight,
+                        contentDescription = "Rotate overlay",
+                        tint = Color.White,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
             }
-            // Resize handle (bottom-end, inside the box): drag
-            // diagonally to scale. Kept inside because the outer box
-            // clips its children.
+            // Resize handle (bottom-end, outside corner): drag diagonally to scale.
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = (-6).dp, y = (-6).dp)
-                    .size(32.dp)
+                    .offset(x = handleCornerOut, y = handleCornerOut)
+                    .size(48.dp)
                     .testTag("pip-overlay-resize-${clip.id}")
-                    .clip(CircleShape)
-                    .background(ApexPalette.NeonCyan)
                     .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
                         var startScale = 1f
                         var acc = 0f
@@ -1399,12 +1406,21 @@ private fun PipOverlayItem(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.OpenInFull,
-                    contentDescription = "Resize overlay",
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(handleVisualSize)
+                        .clip(CircleShape)
+                        .background(ApexPalette.NeonCyan)
+                        .border(1.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.OpenInFull,
+                        contentDescription = "Resize overlay",
+                        tint = Color(0xFF061018),
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
             }
         }
     }

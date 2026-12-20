@@ -398,11 +398,45 @@ fun TimelineTrackArea(
     // Markers/Adjustment/Focus live in a floating options menu over
     // the timeline's top-right corner; the 44dp bar height goes to
     // the preview (see EditorLayoutMetrics.TimelineHostExtraHeight).
-    Box(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .background(Color.Black)
     ) {
+        // Dedicated header row above the ruler so Snap / Keyframes / Zoom
+        // never overlap the 00:00 / 00:02 time labels.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.Black)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TimelineChromeBar(
+                zoomPercent = (state.timelineZoom * 100).roundToInt(),
+                magneticSnapOn = state.magneticSnapping,
+                onToggleSnap = onToggleMagneticSnapping,
+                keyframeSubLanesOpen = keyframeSubLanesOpen,
+                onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
+                onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
+                onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
+                onZoomReset = { onSetZoom(1.0f) },
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            Spacer(Modifier.width(4.dp))
+            if (showLayerControls) {
+                TimelineOptionsMenuButton(
+                    state = state,
+                    focused = focused,
+                    onToggleFocus = onToggleFocus,
+                    onToggleSnapping = onToggleMagneticSnapping,
+                    onToggleRippleEditing = onToggleRippleEditing,
+                    onOpenMarkerList = onOpenMarkerList,
+                    onAddAdjustmentLayer = onAddAdjustmentLayer
+                )
+            }
+        }
         // Multi-Layer Video Timeline Component: Horizontal Scrolling, Multi-Layer Tracks (Video, Audio, Overlay), Drag-and-Drop Reordering
         com.apexstudio.app.ui.components.VideoTimeline(
             state = state,
@@ -485,39 +519,7 @@ fun TimelineTrackArea(
                 .fillMaxWidth()
                 .testTag("timeline-video-canvas")
         )
-        // Premium timeline chrome: snap toggle + zoom only. The
-        // single clock lives under the preview (Prince, 13 Dec).
-        TimelineChromeBar(
-            zoomPercent = (state.timelineZoom * 100).roundToInt(),
-            magneticSnapOn = state.magneticSnapping,
-            onToggleSnap = onToggleMagneticSnapping,
-            keyframeSubLanesOpen = keyframeSubLanesOpen,
-            onToggleKeyframeSubLanes = { keyframeSubLanesOpen = !keyframeSubLanesOpen },
-            onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
-            onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
-            onZoomReset = { onSetZoom(1.0f) },
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 6.dp, top = 2.dp)
-        )
-        // No always-on centre snap guide: it drew a second cyan line
-        // at screen centre while the real (white) playhead sits at
-        // the timeline viewport centre after the Mute/Cover gutter —
-        // the double line Prince reported (16 Dec). Snap feedback
-        // stays on the playhead colour + the amber snap-target line
-        // inside VideoTimeline. One playhead only.
-        if (showLayerControls) {
-            TimelineOptionsMenuButton(
-                state = state,
-                focused = focused,
-                onToggleFocus = onToggleFocus,
-                onToggleSnapping = onToggleMagneticSnapping,
-                onToggleRippleEditing = onToggleRippleEditing,
-                onOpenMarkerList = onOpenMarkerList,
-                onAddAdjustmentLayer = onAddAdjustmentLayer,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 2.dp, end = 4.dp)
-            )
-        }
+        // Timeline header controls moved above VideoTimeline so the ruler stays clear.
     }
 }
 

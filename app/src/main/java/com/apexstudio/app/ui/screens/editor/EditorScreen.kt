@@ -2518,6 +2518,7 @@ private fun EditorScreenContent(
                 PremiumDockAction.OVERLAY -> PremiumDockTool.OVERLAY
                 PremiumDockAction.STICKERS -> PremiumDockTool.STICKERS
                 PremiumDockAction.FX -> PremiumDockTool.FX
+                PremiumDockAction.AUTO_TEMPLATE -> PremiumDockTool.AUTO_TEMPLATE
                 PremiumDockAction.FILTERS -> PremiumDockTool.FILTERS
                 PremiumDockAction.MORE -> PremiumDockTool.MORE
             }
@@ -2550,6 +2551,11 @@ private fun EditorScreenContent(
                 PremiumDockAction.FX -> {
                     vm.openFxPanel()
                     activeEditorPanel = EditorPanelKey.FX
+                }
+                PremiumDockAction.AUTO_TEMPLATE -> {
+                    // Same real route as the classic toolbar Auto Template.
+                    vm.openAutoTemplatePanel()
+                    activeEditorPanel = EditorPanelKey.AUTO_TEMPLATES
                 }
                 PremiumDockAction.FILTERS -> {
                     workspaceIsFilters = true

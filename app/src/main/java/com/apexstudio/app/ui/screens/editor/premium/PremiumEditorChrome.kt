@@ -58,7 +58,7 @@ internal data class PremiumChromeActions(
 /* ------------------------- Pure routing policy ------------------------- */
 
 internal enum class PremiumDockAction {
-    MEDIA, AUDIO, TEXT, OVERLAY, STICKERS, FX, FILTERS, MORE
+    MEDIA, AUDIO, TEXT, OVERLAY, STICKERS, FX, AUTO_TEMPLATE, FILTERS, MORE
 }
 
 internal fun premiumDockAction(tool: PremiumDockTool): PremiumDockAction = when (tool) {
@@ -68,6 +68,7 @@ internal fun premiumDockAction(tool: PremiumDockTool): PremiumDockAction = when 
     PremiumDockTool.OVERLAY -> PremiumDockAction.OVERLAY
     PremiumDockTool.STICKERS -> PremiumDockAction.STICKERS
     PremiumDockTool.FX -> PremiumDockAction.FX
+    PremiumDockTool.AUTO_TEMPLATE -> PremiumDockAction.AUTO_TEMPLATE
     PremiumDockTool.FILTERS -> PremiumDockAction.FILTERS
     PremiumDockTool.MORE -> PremiumDockAction.MORE
 }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -482,7 +483,7 @@ fun PremiumDock(
         PremiumDockTool.entries.forEach { tool ->
             val active = tool == selected
             Column(
-                modifier = Modifier.width(58.dp).clickable { onSelect(tool) },
+                modifier = Modifier.width(if (tool == PremiumDockTool.AUTO_TEMPLATE) 76.dp else 58.dp).clickable { onSelect(tool) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -512,6 +513,7 @@ private fun dockIcon(tool: PremiumDockTool): androidx.compose.ui.graphics.vector
     PremiumDockTool.OVERLAY -> Icons.Rounded.Layers
     PremiumDockTool.STICKERS -> Icons.Rounded.Star
     PremiumDockTool.FX -> Icons.Rounded.Tune
+    PremiumDockTool.AUTO_TEMPLATE -> Icons.Filled.MovieFilter
     PremiumDockTool.FILTERS -> Icons.Rounded.ColorLens
     PremiumDockTool.MORE -> Icons.Rounded.MoreHoriz
 }

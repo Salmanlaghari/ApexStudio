@@ -15,9 +15,13 @@ class PremiumChromeRoutingTest {
         val expected = listOf(
             PremiumDockAction.MEDIA, PremiumDockAction.AUDIO, PremiumDockAction.TEXT,
             PremiumDockAction.OVERLAY, PremiumDockAction.STICKERS, PremiumDockAction.FX,
-            PremiumDockAction.FILTERS, PremiumDockAction.MORE
+            PremiumDockAction.AUTO_TEMPLATE, PremiumDockAction.FILTERS, PremiumDockAction.MORE
         )
         assertEquals(expected, PremiumDockTool.entries.map(::premiumDockAction))
+        // Auto Template sits right after FX, like the classic toolbar.
+        val autoIndex = PremiumDockTool.entries.indexOf(PremiumDockTool.AUTO_TEMPLATE)
+        assertEquals(PremiumDockTool.FX, PremiumDockTool.entries[autoIndex - 1])
+        assertEquals("Auto Template", PremiumDockTool.AUTO_TEMPLATE.label)
     }
 
     @Test fun `every view mode maps to a real view intent`() {

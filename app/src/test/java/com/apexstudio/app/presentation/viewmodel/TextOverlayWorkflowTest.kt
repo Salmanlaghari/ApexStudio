@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
@@ -134,6 +135,46 @@ class TextOverlayWorkflowTest {
         compose.onAllNodesWithContentDescription("Edit text").assertCountEquals(1)
         compose.onAllNodesWithContentDescription("Rotate text").assertCountEquals(1)
         compose.onAllNodesWithContentDescription("Resize text").assertCountEquals(1)
+    }
+
+    @Test
+    fun firstTapOnWordsSelectsAndOpensInlineKeyboardEditing() {
+        // Prince (20 Dec 2026), CapCut flow: ONE tap on the text
+        // selects it AND opens inline keyboard editing — no big
+        // panel first, no second tap. Rotate/resize handles stay
+        // live while typing; delete/edit handles hide.
+        val selected = mutableStateOf(false)
+        var selectCalls = 0
+        compose.setContent {
+            Box(Modifier.size(360.dp, 640.dp)) {
+                AnimatedTextOverlayView(
+                    overlay = TextOverlay(id = "tap-edit", text = "Tap me"),
+                    isSelected = selected.value,
+                    containerWidth = 360.dp,
+                    containerHeight = 640.dp,
+                    currentTimeMs = 0L,
+                    isPlaying = false,
+                    onSelect = {
+                        selectCalls++
+                        selected.value = true
+                    },
+                    onTextChange = {},
+                    onDelete = {}
+                )
+            }
+        }
+
+        compose.onNodeWithText("Tap me").performClick()
+        compose.waitForIdle()
+
+        assertEquals(1, selectCalls)
+        // Inline editor is up (words still shown, now editable) and
+        // the finger handles for size/angle remain available.
+        compose.onNodeWithText("Tap me").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Rotate text").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Resize text").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("Edit text").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Delete text").assertCountEquals(0)
     }
 
     @Test

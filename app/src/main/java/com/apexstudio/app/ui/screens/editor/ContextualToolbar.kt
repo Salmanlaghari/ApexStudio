@@ -83,7 +83,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
  * Music) were removed 17 Dec 2026 — Prince: "neeche ke har feature kis
  * kaam ke? ApexStudio complicated lagta hai." Audio tools sit together. */
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
-    "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
+    "Magic", "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
     "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX",
     "Draw", "AI", "AR Face", "Chroma Key", "Mask", "BG Remove",
     "HSL Area", "HSL", "Pin & Sway", "Layers", "Layout", "Canvas",

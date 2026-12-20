@@ -5664,10 +5664,8 @@ private fun TimelineVideoTrack(
                     val badgeLayout = junctionBadgeLayouts.getOrElse(index) {
                         TimelineTransitionBadgeLayout(compact = false, verticalLane = 1)
                     }
-                    val normalBadgeWidthDp = junctionBadgeWidthsDp.getOrElse(index) {
-                        34f
-                    }
-                    val badgeWidthDp = (if (badgeLayout.compact) 26f else normalBadgeWidthDp).dp
+                    // 48dp touch target (visual badge stays compact inside).
+                    val badgeWidthDp = 48.dp
                     val badgeVerticalOffset = when (badgeLayout.verticalLane) {
                         0 -> (-18).dp
                         2 -> 18.dp
@@ -7245,9 +7243,17 @@ private fun TimelineTransitionJunctionBadge(
     // CapCut-style boundary badge: a small WHITE square at the clip
     // boundary when no transition is set (tap = add transition); a
     // dark pill with the transition icon + label when one is set.
+    // Outer 48dp touch target; inner visual badge keeps its compact
+    // CapCut size centered on the junction (Kilo PR #550 warning fix).
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
+            .size(48.dp)
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+      Box(
+        modifier = Modifier
             .size(
                 width = if (compact) 26.dp else 34.dp,
                 height = if (compact) 24.dp else 30.dp
@@ -7263,10 +7269,9 @@ private fun TimelineTransitionJunctionBadge(
                 color = if (hasTransition) Color(0xFF007F76) else Color(0xFFCBD5E1),
                 shape = RoundedCornerShape(6.dp)
             )
-            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 2.dp, vertical = 2.dp),
         contentAlignment = Alignment.Center
-    ) {
+      ) {
         if (compact) {
             Icon(
                 imageVector = if (hasTransition) transDef?.icon ?: Icons.Default.Transform else Icons.Default.Transform,
@@ -7306,6 +7311,7 @@ private fun TimelineTransitionJunctionBadge(
                 )
             }
         }
+      }
     }
 }
 

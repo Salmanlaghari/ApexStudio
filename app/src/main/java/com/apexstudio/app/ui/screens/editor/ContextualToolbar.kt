@@ -83,7 +83,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
  * Music) were removed 17 Dec 2026 — Prince: "neeche ke har feature kis
  * kaam ke? ApexStudio complicated lagta hai." Audio tools sit together. */
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
-    "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
+    "Magic", "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
     "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX",
     "Draw", "AI", "AR Face", "Chroma Key", "Mask", "BG Remove",
     "HSL Area", "HSL", "Pin & Sway", "Layers", "Layout", "Canvas",
@@ -461,6 +461,7 @@ fun ContextualBottomToolbar(
     // One entry per feature, grouped by job. Nothing here duplicates
     // the primary bar; every entry opens its real panel/action.
     val secondaryItems: List<CtxToolItem> = listOf(
+        CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, tint = ApexPalette.NeonCyan, onClick = onStickers),
         CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
         CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
@@ -916,6 +917,7 @@ fun ContextualBottomToolbar(
             if (!isOverlaySelected) {
                 CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega")
             } else null,
+            CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
             CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
             CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
             CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation),

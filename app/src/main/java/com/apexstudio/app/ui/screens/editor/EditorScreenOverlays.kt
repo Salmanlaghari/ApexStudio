@@ -2991,8 +2991,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     else {
                         val anchorMs = textOwner?.let { clip ->
                             com.apexstudio.app.domain.model.ClipTimeMapping.outputAtProjectTime(
-                                state.project?.clips.orEmpty(), clip, state.currentTimeMs)
-                        } ?: state.currentTimeMs
+                                state.project?.clips.orEmpty(), clip, state.playerPositionMs)
+                        } ?: state.playerPositionMs
                         styled.map { ov ->
                             if (ov.id != preview.overlayId) ov
                             else com.apexstudio.app.data.text.TextAnimationAssist.previewOverlayAt(
@@ -3004,11 +3004,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 coverText = if (index == 0) state.coverText else "",
                 coverTextStyle = state.coverTextStyle,
                 selectedTextOverlayId = state.selectedTextOverlayId,
-                currentTimeMs = state.currentTimeMs,
+                currentTimeMs = state.playerPositionMs,
                 captionTimeMs = textOwner?.let { clip ->
                     com.apexstudio.app.domain.model.ClipTimeMapping.outputAtProjectTime(
-                        state.project?.clips.orEmpty(), clip, state.currentTimeMs)
-                } ?: state.currentTimeMs,
+                        state.project?.clips.orEmpty(), clip, state.playerPositionMs)
+                } ?: state.playerPositionMs,
                 isPlaying = state.isPlaying,
                 onSelectTextOverlay = { id -> vm.openTextOverlayEditor(id) },
                 // On-canvas text box: drag/pinch/corner/rotate write the

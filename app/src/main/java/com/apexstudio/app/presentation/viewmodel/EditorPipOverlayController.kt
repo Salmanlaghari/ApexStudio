@@ -351,6 +351,18 @@ fun EditorViewModel.closeOverlayPropsPanel() {
 }
 
 /** PiP overlay scale limits shared by the canvas and the export config. */
+fun EditorViewModel.resetOverlayTransform(clipId: String) {
+    updateOverlayProperties(clipId) { clip ->
+        clip.copy(
+            pipX = 0.5f,
+            pipY = 0.5f,
+            pipScale = 0.35f,
+            pipRotationDeg = 0f,
+            pipOpacity = 1f
+        )
+    }
+}
+
 object MediaClipPipScale {
     const val MIN: Float = 0.05f
     const val MAX: Float = 0.9f

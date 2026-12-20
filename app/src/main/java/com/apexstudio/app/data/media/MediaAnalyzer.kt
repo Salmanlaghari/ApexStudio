@@ -89,7 +89,12 @@ class MediaAnalyzer {
                 if (!inputEnded) {
                     val inIndex = decoder.dequeueInputBuffer(10_000L)
                     if (inIndex >= 0) {
-                        if (extractor.sampleSize <= 0) {
+                        val isEos = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                            extractor.sampleSize <= 0
+                        } else {
+                            extractor.sampleTime < 0L
+                        }
+                        if (isEos) {
                             decoder.queueInputBuffer(
                                 inIndex, 0, 0, 0,
                                 MediaCodec.BUFFER_FLAG_END_OF_STREAM

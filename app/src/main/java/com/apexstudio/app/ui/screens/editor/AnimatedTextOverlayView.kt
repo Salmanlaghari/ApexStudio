@@ -2,6 +2,7 @@ package com.apexstudio.app.ui.screens.editor
 
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -784,55 +785,67 @@ fun AnimatedTextOverlayView(
                 )
             }
             if (!editing) {
-                // Delete handle (top-start corner of the border).
+                // Sleek CapCut-style 20dp corner handles with 1dp white border,
+                // placed OUTSIDE the dashed selection border inside transparent
+                // 48dp touch targets so short words stay 100% readable.
                 if (onDelete != null) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
-                            .offset(x = 2.dp, y = 2.dp)
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xFFE53935))
+                            .offset(x = (-18).dp, y = (-18).dp)
+                            .size(48.dp)
                             .clickable { onDelete() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = "Delete text",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFE53935))
+                                .border(1.dp, Color.White, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = "Delete text",
+                                tint = Color.White,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
                     }
                 }
-                // Edit-words handle (top-end corner).
                 if (onTextChange != null) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = (-2).dp, y = 2.dp)
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(ApexPalette.NeonCyan)
+                            .offset(x = 18.dp, y = (-18).dp)
+                            .size(48.dp)
                             .clickable { startEditing() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = "Edit text",
-                            tint = Color.Black,
-                            modifier = Modifier.size(15.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(ApexPalette.NeonCyan)
+                                .border(1.dp, Color.White, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Edit text",
+                                tint = Color.Black,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
                     }
                 }
-                // Rotate handle (top-centre of the border): drag
-                // around the box centre; snaps to right angles.
+                // Rotate handle floats cleanly ABOVE the top border (no overlap on letters).
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .offset(y = 2.dp)
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(Color.White)
+                        .offset(y = (-28).dp)
+                        .size(48.dp)
                         .pointerInput(overlay.id) {
                             var startRotation = 0f
                             var accX = 0f
@@ -843,7 +856,7 @@ fun AnimatedTextOverlayView(
                                     startRotation = rotationDeg
                                     accX = 0f
                                     accY = 0f
-                                    halfHeightPx = (boxSizePx.height / 2f - ringPx)
+                                    halfHeightPx = (boxSizePx.height / 2f + 4.dp.toPx())
                                         .coerceAtLeast(1f)
                                     beginGesture()
                                 },
@@ -862,22 +875,28 @@ fun AnimatedTextOverlayView(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.Refresh,
-                        contentDescription = "Rotate text",
-                        tint = Color.Black,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0B1420))
+                            .border(1.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.Refresh,
+                            contentDescription = "Rotate text",
+                            tint = Color.White,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
-                // Resize handle (bottom-end corner): drag diagonally;
-                // the corner tracks the finger 1:1.
+                // Resize handle outside bottom-end corner.
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .offset(x = (-2).dp, y = (-2).dp)
-                        .size(30.dp)
-                        .clip(CircleShape)
-                        .background(ApexPalette.NeonCyan)
+                        .offset(x = 18.dp, y = 18.dp)
+                        .size(48.dp)
                         .pointerInput(overlay.id) {
                             var startScale = 1f
                             var accX = 0f
@@ -909,12 +928,21 @@ fun AnimatedTextOverlayView(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        Icons.Default.OpenInFull,
-                        contentDescription = "Resize text",
-                        tint = Color.Black,
-                        modifier = Modifier.size(16.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(ApexPalette.NeonCyan)
+                            .border(1.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.OpenInFull,
+                            contentDescription = "Resize text",
+                            tint = Color.Black,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
         }

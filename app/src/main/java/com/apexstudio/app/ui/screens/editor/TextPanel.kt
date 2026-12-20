@@ -340,7 +340,7 @@ fun TextPanel(
                 onValueChange = onTextChange,
                 singleLine = false,
                 minLines = 1,
-                maxLines = 3,
+                maxLines = 2,
                 placeholder = { Text("Enter text", color = ApexThemeTokens.current.textTertiary) },
                 textStyle = androidx.compose.ui.text.TextStyle(
                     color = ApexThemeTokens.current.textPrimary,
@@ -374,22 +374,21 @@ fun TextPanel(
                 TextPanelTab.EDIT to "Edit",
                 TextPanelTab.STYLES to "Styles",
                 TextPanelTab.EFFECTS to "Effects",
-                TextPanelTab.ANIMATION to "Animations",
+                TextPanelTab.ANIMATION to "Anim",
                 TextPanelTab.BUBBLES to "Bubbles",
                 TextPanelTab.SAVED_PRESETS to "Presets",
                 TextPanelTab.CAPTIONS to "Auto captions",
-                TextPanelTab.PACK to "Text Pack"
+                TextPanelTab.PACK to "Pack"
             ).forEach { (tab, label) ->
                 val isSel = activeTab == tab
                 Box(
                     modifier = Modifier
-                        .widthIn(min = 76.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .background(if (isSel) ApexThemeTokens.current.primary else Color.Transparent)
                         .clickable { activeTab = tab }
                         .testTag("text-tab-${tab.name.lowercase()}")
                         .semantics { this.selected = isSel }
-                        .padding(vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

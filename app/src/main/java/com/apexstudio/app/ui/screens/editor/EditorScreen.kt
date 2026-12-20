@@ -3107,6 +3107,7 @@ private fun EditorScreenContent(
         ColorGradingPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
     }
     if (activeEditorPanel == EditorPanelKey.ADJUSTMENTS) AdjustmentsPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
+    MagicPanelOverlay(state = state, vm = vm)
     AdjustmentLayerInspectorOverlay(state = state, vm = vm)
 
     // Photo-editing sheet: main-track images and probed still-image overlays

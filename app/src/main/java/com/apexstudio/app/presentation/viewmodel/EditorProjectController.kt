@@ -217,6 +217,7 @@ internal fun EditorViewModel.loadProject() {
                 fxIntensity = 1f,
                 fxSpeed = 1f,
                 durationMs = updatedP.durationMs,
+                magicConfig = updatedP.magicConfig.sanitized(),
                 hiddenVideoLayers = updatedP.hiddenVideoLayers,
                 lockedVideoLayers = updatedP.lockedVideoLayers,
                 canUndo = false, canRedo = false,

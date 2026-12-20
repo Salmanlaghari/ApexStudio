@@ -306,6 +306,11 @@ data class EditorState(
     val transitionPickerOpen: Boolean = false,
     val transitionPickerFromClipId: String? = null,
     val transitionPickerToClipId: String? = null,
+    // Magic Studio (Real HDR, Pixel-to-Pixel Clean, Premium Grades, 120fps target)
+    val magicPanelOpen: Boolean = false,
+    val magicConfig: com.apexstudio.app.data.magic.MagicEnhanceConfig = com.apexstudio.app.data.magic.MagicEnhanceConfig(),
+    val magicCompareMode: Boolean = false,
+    val magicCompareSplit: Float = 0.5f,
     // Professional Color Grading LUTs Panel (GPUImage-powered)
     val colorGradingLutPanelOpen: Boolean = false,
     val lutTargetTrack: LutTargetTrack = LutTargetTrack.ALL_TRACKS,

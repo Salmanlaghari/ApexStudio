@@ -349,7 +349,8 @@ fun EditorViewModel.startExport(
             // so the export matches what the user hears.
             musicMixTracks = (s.project?.audioTracks ?: emptyList()).let { tracks ->
                 tracks.filter { com.apexstudio.app.data.engine.AudioPlaybackMix.isEnabled(it, tracks) }
-            }
+            },
+            magicConfig = s.magicConfig
     )
     // Background removal (PR-B): an eligible clip is baked with the
     // matte applied first, then exported through the normal path —
@@ -730,7 +731,8 @@ internal fun buildPhotoExportConfig(
         },
         transitionType = transitionType,
         transitionGlId = transitionGlIdPhoto,
-        transitionDurationMs = 0L
+        transitionDurationMs = 0L,
+        magicConfig = s.magicConfig
     )
 }
 

@@ -1498,6 +1498,7 @@ data class Project(
      * frame and export output ratio without manual user setup.
      */
     val videoAspectRatio: Float? = null,
+    val magicConfig: com.apexstudio.app.data.magic.MagicEnhanceConfig = com.apexstudio.app.data.magic.MagicEnhanceConfig(),
     /**
      * Phase 3: last time this project was saved/edited (epoch ms).
      * Drives the History tab ordering. Defaults to 0 for projects

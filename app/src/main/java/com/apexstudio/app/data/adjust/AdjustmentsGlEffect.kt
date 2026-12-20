@@ -310,7 +310,14 @@ class AdjustmentsGlEffect(
         }
 
         override fun release() {
-            super.release()
+            try {
+                super.release()
+            } finally {
+                try {
+                    glProgram.delete()
+                } catch (_: Exception) {
+                }
+            }
         }
     }
 
@@ -582,7 +589,7 @@ class AdjustmentsGlEffect(
             vec3 applyColorChain(vec3 c) {
 
                 // 1. Exposure (multiplicative, in stops)
-                float expScale = pow(2.0, uExposure);
+                float expScale = pow(2.0, clamp(uExposure, -3.0, 3.0));
                 c *= expScale;
 
                 // 2. Brightness (additive, normalised -1..1)

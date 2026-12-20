@@ -22,6 +22,65 @@ class TransitionGlEffect(
     private val startUs: Long = 0L
 ) : GlEffect {
 
+    constructor(
+        spec: TransitionSpec,
+        durationUs: Long = spec.defaultDurationMs * 1000L,
+        startUs: Long = 0L
+    ) : this(
+        transitionType = mapSpecToLegacyType(spec),
+        durationUs = durationUs.coerceAtLeast(1L),
+        startUs = startUs.coerceAtLeast(0L)
+    )
+
+    constructor(
+        transitionId: String?,
+        durationUs: Long = 500_000L,
+        startUs: Long = 0L
+    ) : this(
+        spec = TransitionCatalog.resolveOrDefault(transitionId),
+        durationUs = durationUs,
+        startUs = startUs
+    )
+
+    companion object {
+        private fun mapSpecToLegacyType(spec: TransitionSpec): TransitionEngine.Companion.TransitionType {
+            val direct = when (spec.id.lowercase()) {
+                "fade_black" -> TransitionEngine.Companion.TransitionType.FADE_BLACK
+                "fade_white" -> TransitionEngine.Companion.TransitionType.FADE_WHITE
+                "wipe_right" -> TransitionEngine.Companion.TransitionType.WIPE_RIGHT
+                "wipe_up" -> TransitionEngine.Companion.TransitionType.WIPE_UP
+                "wipe_down" -> TransitionEngine.Companion.TransitionType.WIPE_DOWN
+                "clock_wipe" -> TransitionEngine.Companion.TransitionType.CLOCK_WIPE
+                "slide_right" -> TransitionEngine.Companion.TransitionType.SLIDE_RIGHT
+                "slide_up" -> TransitionEngine.Companion.TransitionType.SLIDE_UP
+                else -> null
+            }
+            if (direct != null) return direct
+            return when (spec.shaderMode) {
+                TransitionShaderMode.DISSOLVE -> TransitionEngine.Companion.TransitionType.CROSS_DISSOLVE
+                TransitionShaderMode.DIP_COLOR -> if (spec.params.tintArgb == 0xFFFFFFFFL) {
+                    TransitionEngine.Companion.TransitionType.FADE_WHITE
+                } else {
+                    TransitionEngine.Companion.TransitionType.FADE_BLACK
+                }
+                TransitionShaderMode.WIPE -> TransitionEngine.Companion.TransitionType.WIPE
+                TransitionShaderMode.CLOCK_SWEEP -> TransitionEngine.Companion.TransitionType.CLOCK_WIPE
+                TransitionShaderMode.SLIDE -> TransitionEngine.Companion.TransitionType.SLIDE
+                TransitionShaderMode.ZOOM_BLUR,
+                TransitionShaderMode.SPIN_SWIRL -> TransitionEngine.Companion.TransitionType.ZOOM_BLUR
+                TransitionShaderMode.GLITCH_RGB -> TransitionEngine.Companion.TransitionType.GLITCH
+                TransitionShaderMode.LIGHT_LEAK,
+                TransitionShaderMode.FILM_BURN -> TransitionEngine.Companion.TransitionType.LIGHT_LEAK
+                TransitionShaderMode.GAUSSIAN_BLUR -> TransitionEngine.Companion.TransitionType.CROSS_BLUR
+                TransitionShaderMode.IRIS_SHAPE,
+                TransitionShaderMode.FLIP_3D,
+                TransitionShaderMode.SPLIT_PANELS -> TransitionEngine.Companion.TransitionType.DOORWAY
+                TransitionShaderMode.WAVE_RIPPLE -> TransitionEngine.Companion.TransitionType.CROSSWARP
+                TransitionShaderMode.MOSAIC_GRID -> TransitionEngine.Companion.TransitionType.PIXELIZE
+            }
+        }
+    }
+
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram {
         return TransitionShaderProgram(transitionType, durationUs, startUs, useHdr)
     }
@@ -165,11 +224,11 @@ class TransitionGlEffect(
                         vec2 center = vec2(0.5, 0.5);
                         vec2 dir = (uv - center) * p * 0.15;
                         vec4 accum = vec4(0.0);
-                        accum += texture2D(uTexSampler, uv - dir * 2.0);
-                        accum += texture2D(uTexSampler, uv - dir);
-                        accum += texture2D(uTexSampler, uv);
-                        accum += texture2D(uTexSampler, uv + dir);
-                        accum += texture2D(uTexSampler, uv + dir * 2.0);
+                        accum += texture2D(uTexSampler, clamp(uv - dir * 2.0, 0.0, 1.0));
+                        accum += texture2D(uTexSampler, clamp(uv - dir, 0.0, 1.0));
+                        accum += texture2D(uTexSampler, clamp(uv, 0.0, 1.0));
+                        accum += texture2D(uTexSampler, clamp(uv + dir, 0.0, 1.0));
+                        accum += texture2D(uTexSampler, clamp(uv + dir * 2.0, 0.0, 1.0));
                         gl_FragColor = accum / 5.0;
                     } else if (uType < 3.5) {
                         // Slide push
@@ -183,7 +242,7 @@ class TransitionGlEffect(
                         // Glitch
                         float slice = floor(uv.y * 32.0);
                         float displace = sin(slice * 13.0 + p * 10.0) * 0.04 * p;
-                        vec4 gCol = texture2D(uTexSampler, uv + vec2(displace, 0.0));
+                        vec4 gCol = texture2D(uTexSampler, clamp(uv + vec2(displace, 0.0), 0.0, 1.0));
                         gl_FragColor = gCol;
                     } else if (uType < 5.5) {
                         // Fade to black
@@ -227,7 +286,7 @@ class TransitionGlEffect(
                         // Crosswarp (single-texture): bow + horizontal sweep
                         float bow = sin(p * 3.14159265) * 0.1 * (uv.y - 0.5) * 2.0;
                         vec2 wUv = uv + vec2(bow + p * 0.2, 0.0);
-                        vec4 wCol = texture2D(uTexSampler, wUv);
+                        vec4 wCol = texture2D(uTexSampler, clamp(wUv, 0.0, 1.0));
                         if (wUv.x < 0.0 || wUv.x > 1.0) {
                             wCol = vec4(0.0, 0.0, 0.0, 1.0);
                         }

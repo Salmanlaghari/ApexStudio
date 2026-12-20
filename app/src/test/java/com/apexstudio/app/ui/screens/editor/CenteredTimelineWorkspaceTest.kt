@@ -84,9 +84,9 @@ class CenteredTimelineWorkspaceTest {
         assertTrue("Production preview uses remaining height above the bounded timeline", preview.height > 340f)
         assertTrue("Normal timeline host stays close to populated track height", timelineHost.height in 100f..260f)
         assertEquals(bounds("root").bottom, bounds("dock").bottom, 1f)
-        assertTrue("Options button overlays the timeline top corner", options.top >= canvas.top && options.top - canvas.top <= 4f)
+        assertTrue("Options button sits cleanly above the timeline ruler without overlap", options.bottom <= canvas.top + 1f)
         assertTrue("Options button is compact, not a bar", options.height <= 32f)
-        assertTrue("Canvas starts right below transport (no chip bar)", canvas.top >= play.bottom && canvas.top - play.bottom <= 80f)
+        assertTrue("Canvas starts right below transport and compact header row", canvas.top >= play.bottom && canvas.top - play.bottom <= 120f)
         assertTrue("Video-layer viewport gains the space released from the old toolbar", canvas.height > track.bottom - canvas.top)
         assertTrue(track.bottom <= bounds("dock").top)
     }

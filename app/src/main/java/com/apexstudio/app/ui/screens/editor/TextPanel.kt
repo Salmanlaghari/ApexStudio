@@ -377,7 +377,7 @@ fun TextPanel(
                 TextPanelTab.ANIMATION to "Anim",
                 TextPanelTab.BUBBLES to "Bubbles",
                 TextPanelTab.SAVED_PRESETS to "Presets",
-                TextPanelTab.CAPTIONS to "Captions",
+                TextPanelTab.CAPTIONS to "Auto captions",
                 TextPanelTab.PACK to "Pack"
             ).forEach { (tab, label) ->
                 val isSel = activeTab == tab

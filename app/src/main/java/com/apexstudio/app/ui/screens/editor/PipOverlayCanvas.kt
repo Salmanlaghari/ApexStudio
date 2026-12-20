@@ -489,7 +489,7 @@ fun PipOverlayCanvas(
                                     // Tap on an overlay toggles selection;
                                     // a miss was never consumed, so the
                                     // preview tap handler already ran.
-                                    if (!claimed && hit != null) {
+                                    if (!claimed && hit != null && event.changes.none { it.isConsumed }) {
                                         event.changes.forEach { it.consume() }
                                         latestOnSelect(
                                             if (hit.first.id == latestSelectedId) null
@@ -512,6 +512,7 @@ fun PipOverlayCanvas(
                                     val distance = hypot(p1.x - p0.x, p1.y - p0.y)
                                     val angle = atan2(p1.y - p0.y, p1.x - p0.x) *
                                         (180f / Math.PI.toFloat())
+                                    if (gestureMode != 2 && event.changes.any { it.isConsumed }) continue
                                     if (gestureMode != 2) {
                                         gestureMode = 2
                                         claimed = true
@@ -549,6 +550,7 @@ fun PipOverlayCanvas(
                                         base = safeTransform(clip).first
                                         baseCentroid = pos
                                     } else if (!claimed &&
+                                        !pressed[0].isConsumed &&
                                         (pos - downPos).getDistance() >
                                         viewConfiguration.touchSlop
                                     ) {

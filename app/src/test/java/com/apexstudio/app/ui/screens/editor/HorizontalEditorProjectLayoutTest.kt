@@ -307,8 +307,8 @@ class HorizontalEditorProjectLayoutTest {
             timeline.bottom <= root.bottom + 1f,
         )
         assertTrue(
-            "Options menu button overlays the track area corner: controls=$controls canvas=$canvas",
-            controls.top >= canvas.top - 1f && controls.height <= touchTargetPx,
+            "Options menu button sits cleanly above the track area without covering ruler: controls=$controls canvas=$canvas",
+            controls.bottom <= canvas.top + 1f && controls.height <= touchTargetPx,
         )
         assertTrue("Video-track viewport remains visible: $canvas", canvas.height >= minCanvasHeightPx)
         assertTrue(

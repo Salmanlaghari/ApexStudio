@@ -3015,7 +3015,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                         state.project?.clips.orEmpty(), clip, state.playerPositionMs)
                 } ?: state.playerPositionMs,
                 isPlaying = state.isPlaying,
-                onSelectTextOverlay = { id -> vm.openTextOverlayEditor(id) },
+                // Canvas tap/drag on the words: select ONLY. The tap
+                // itself opens the inline keyboard in
+                // AnimatedTextOverlayView (CapCut flow); opening
+                // the big Text panel here covered the video and
+                // blocked drag/pinch/rotate. Panel entry stays on
+                // the Text toolbar + timeline layer tap.
+                onSelectTextOverlay = { id -> vm.selectTextOverlay(id) },
                 // On-canvas text box: drag/pinch/corner/rotate write the
                 // effective transform live (persist=false) and persist
                 // once on release; words edit inline on the canvas.

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -87,11 +88,12 @@ internal fun textOverlayOutlineStyle(
     )
 
 /**
- * CapCut-style on-canvas text box: tap to select (selection box +
- * handles), drag to move freely with centre/safe-area snap guides,
- * pinch or corner handle to resize, top handle (or pinch) to
- * rotate, tap-when-selected / pencil handle to edit the words
- * inline, ✕ handle to delete. Banner and bubble overlays are plain
+ * CapCut-style on-canvas text box (Prince, 20 Dec 2026): tap the
+ * words and the keyboard opens straight away for inline typing —
+ * no big panel first. Drag to move freely with centre/safe-area
+ * snap guides, pinch or corner handle to resize, top handle (or
+ * pinch) to rotate a full 360°, ✕ handle to delete. The style
+ * panel stays on the Text toolbar / timeline layer tap. Banner and bubble overlays are plain
  * [TextOverlay]s, so they get the same direct manipulation.
  *
  * The box is centre-anchored on the model (x, y) by measured size —
@@ -415,12 +417,13 @@ fun AnimatedTextOverlayView(
             maxLines = 2
         ).size.width.toFloat()
     }
-    // The handle ring (16dp) and text-box padding (12dp) consume 56dp total.
-    val horizontalChromePx = with(density) { 56.dp.toPx() }
-    val maxPreviewTextWidthPx = minOf(
-        containerWidthPx * 0.9f,
-        (containerWidthPx - horizontalChromePx).coerceAtLeast(1f)
-    )
+    // Auto-fit width grows with the user's pinch size (shared math
+    // with the export renderer): at sizeScale 1 long captions fit
+    // 90% of the frame, but pinching bigger must visibly grow the
+    // words past the frame edges like CapCut instead of the fit
+    // cap silently eating the gesture.
+    val maxPreviewTextWidthPx = containerWidthPx *
+        TextBoxTransformMath.maxTextWidthFraction(currentScale)
     val textFitScale = if (naturalTextWidthPx > maxPreviewTextWidthPx && naturalTextWidthPx > 0f) {
         (maxPreviewTextWidthPx * 0.98f) / naturalTextWidthPx
     } else 1f
@@ -506,12 +509,15 @@ fun AnimatedTextOverlayView(
                 if (editing) Modifier else Modifier.pointerInput(overlay.id, isSelected) {
                     // No onDoubleTap: registering one delays every
                     // single tap by the double-tap timeout, which made
-                    // selection feel laggy. Tap selects instantly;
-                    // tapping the already-selected box edits inline
-                    // (so a double-tap on unselected text also edits:
-                    // first tap selects, second edits).
+                    // selection feel laggy. CapCut flow (Prince,
+                    // 20 Dec 2026): ONE tap on the words selects the
+                    // box AND opens the keyboard inline — the big
+                    // Text panel no longer pops up first. Dragging
+                    // still just moves the box (beginGesture selects
+                    // without editing).
                     detectTapGestures(onTap = {
-                        if (isSelected) startEditing() else onSelect()
+                        onSelect()
+                        startEditing()
                     })
                 }
             )
@@ -658,7 +664,14 @@ fun AnimatedTextOverlayView(
                 // Inline word editing on the canvas itself (CapCut):
                 // same font/size/colour/alignment as the rendered
                 // text, keyboard up, Done or tap-away commits.
-                LaunchedEffect(Unit) { editFocusRequester.requestFocus() }
+                val keyboardController = LocalSoftwareKeyboardController.current
+                LaunchedEffect(Unit) {
+                    editFocusRequester.requestFocus()
+                    // Focus alone does not always raise the IME on
+                    // the first tap (selection + editing flip in the
+                    // same frame); ask for the keyboard explicitly.
+                    keyboardController?.show()
+                }
                 BasicTextField(
                     value = editValue,
                     onValueChange = { editValue = it },
@@ -784,11 +797,11 @@ fun AnimatedTextOverlayView(
                     )
                 )
             }
-            if (!editing) {
+            run {
                 // Sleek CapCut-style 20dp corner handles with 1dp white border,
                 // placed OUTSIDE the dashed selection border inside transparent
                 // 48dp touch targets so short words stay 100% readable.
-                if (onDelete != null) {
+                if (!editing && onDelete != null) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
@@ -814,7 +827,7 @@ fun AnimatedTextOverlayView(
                         }
                     }
                 }
-                if (onTextChange != null) {
+                if (!editing && onTextChange != null) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -840,6 +853,11 @@ fun AnimatedTextOverlayView(
                         }
                     }
                 }
+                // Rotate + resize handles stay live while the
+                // keyboard is up, so size/angle can be set with the
+                // fingers in the same session as typing (Prince:
+                // "likho, jahan chahe set karo, size ungliyon se,
+                // 360 rotate — anything").
                 // Rotate handle floats cleanly ABOVE the top border (no overlap on letters).
                 Box(
                     modifier = Modifier

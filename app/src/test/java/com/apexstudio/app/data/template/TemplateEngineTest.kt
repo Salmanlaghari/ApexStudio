@@ -254,26 +254,29 @@ class TemplateEngineTest {
     fun slideshowZoomEndsAtSlotDurationMergedWithFadeOut() {
         val classic = TemplateEngine.templates.first { it.id == "slideshow_classic" }
         val clips = TemplateEngine.buildClips(classic, fakeMedia, "black://background")
-        val firstClip = clips[1]
+        // Sequential full-screen: no black background clip, main track.
+        assertEquals(6, clips.size)
+        assertTrue(clips.none { it.name == "Template background" })
+        val firstClip = clips[0]
+        assertEquals(0, firstClip.trackIndex)
+        assertEquals(ClipType.VIDEO, firstClip.type)
         val keyframes = firstClip.keyframes.keyframes
-        // Reveal (0, 400) + fade start + merged fade/zoom end: no duplicate times.
-        assertEquals(4, keyframes.size)
-        assertEquals(keyframes.map { it.timeMs }.distinct(), keyframes.map { it.timeMs })
+        // Zoom ramp only: no diagonal reveal, no fade-to-black.
+        assertEquals(2, keyframes.size)
+        assertEquals(0L, keyframes[0].timeMs)
         assertEquals(1f, keyframes[0].scale)
-        assertEquals(400L, keyframes[1].timeMs)
-        assertEquals(1f, keyframes[1].scale)
         val end = keyframes.last()
         assertEquals(2000L, end.timeMs)
         assertEquals(1.15f, end.scale)
-        assertEquals(0f, end.opacity)
+        assertEquals(1f, end.opacity)
     }
 
     @Test
     fun slideshowBeatZoomHasEndKeyframeWithoutFadeOut() {
         val beatShow = TemplateEngine.templates.first { it.id == "slideshow_beat" }
         val clips = TemplateEngine.buildClips(beatShow, fakeMedia, "black://background")
-        val keyframes = clips[1].keyframes.keyframes
-        assertEquals(listOf(0L, 200L, 1000L), keyframes.map { it.timeMs })
+        val keyframes = clips[0].keyframes.keyframes
+        assertEquals(listOf(0L, 1000L), keyframes.map { it.timeMs })
         assertEquals(1.08f, keyframes.last().scale)
         assertEquals(1f, keyframes.last().opacity)
     }
@@ -282,10 +285,17 @@ class TemplateEngineTest {
     fun lakhasGoldTextColorFlowsToOverlay() {
         val template = TemplateEngine.templates.first { it.id == "lakhas_not_end_of_year" }
         val clips = TemplateEngine.buildClips(template, fakeMedia, "black://background")
-        val gold = clips[0].textOverlays.first { it.text == "2026 → 2027" }
+        // No background clip: texts are segmented onto the main clips
+        // they overlap, shifted to clip-relative timing.
+        assertEquals(2, clips.size)
+        val gold = clips.flatMap { it.textOverlays }.first { it.text == "2026 → 2027" }
         assertEquals(0xFFFFC94DL, gold.colorArgb)
-        val heading = clips[0].textOverlays.first { it.text == "NOT THE END OF THE YEAR" }
-        assertEquals(0xFFFFFFFFL, heading.colorArgb)
+        assertEquals(1000L, gold.startMs) // 10000 absolute - 9000 slot start
+        assertEquals(9000L, gold.endMs)
+        val headings = clips.flatMap { it.textOverlays }
+            .filter { it.text == "NOT THE END OF THE YEAR" }
+        assertEquals(2, headings.size)
+        assertEquals(0xFFFFFFFFL, headings[0].colorArgb)
     }
 
     @Test
@@ -396,7 +406,8 @@ class TemplateEngineTest {
             media = images,
             blackBackgroundUri = "black://background"
         )
-        assertTrue(clips[1].speedPoints.isEmpty())
+        assertTrue(clips[0].speedPoints.isEmpty())
+        assertEquals(ClipType.IMAGE, clips[0].type)
     }
 
     @Test
@@ -439,14 +450,33 @@ class TemplateEngineTest {
             blackBackgroundUri = "black://background"
         )
 
-        assertEquals(9, clips.size)
-        assertEquals("media://clip-0", clips[1].uri)
-        assertEquals("media://clip-5", clips[6].uri)
-        assertEquals("media://clip-0", clips[7].uri)
-        assertEquals("media://clip-1", clips[8].uri)
-        assertEquals("travel_cinematic-bg", clips[0].id.replace("beat_montage", "travel_cinematic"))
-        assertEquals("beat_montage-slot-0", clips[1].id)
-        assertEquals("beat_montage-slot-7", clips[8].id)
+        // Beat Montage is full-screen sequential: 8 main-track clips,
+        // no black background (device black preview/thumbnail fix).
+        assertEquals(8, clips.size)
+        assertEquals("media://clip-0", clips[0].uri)
+        assertEquals("media://clip-5", clips[5].uri)
+        assertEquals("media://clip-0", clips[6].uri)
+        assertEquals("media://clip-1", clips[7].uri)
+        assertEquals("beat_montage-slot-0", clips[0].id)
+        assertEquals("beat_montage-slot-7", clips[7].id)
+        clips.forEachIndexed { index, clip ->
+            assertEquals(0, clip.trackIndex)
+            assertEquals(ClipType.VIDEO, clip.type)
+            assertEquals(index * 500L, clip.timelineOffsetMs)
+            assertEquals(1f, clip.pipScale)
+            assertEquals(null, clip.mask)
+            assertEquals(
+                com.apexstudio.app.domain.model.VideoFitMode.COVER,
+                clip.videoFitMode
+            )
+        }
+        // BEAT text (0-1000ms) is segmented onto the first two clips.
+        val beatTexts = clips.flatMap { it.textOverlays }.filter { it.text == "BEAT" }
+        assertEquals(2, beatTexts.size)
+        assertEquals(0L, beatTexts[0].startMs)
+        assertEquals(500L, beatTexts[0].endMs)
+        assertEquals(0L, beatTexts[1].startMs)
+        assertEquals(500L, beatTexts[1].endMs)
     }
 
     @Test
@@ -471,11 +501,11 @@ class TemplateEngineTest {
         )
         assertEquals(
             (0..7).map { it * 500L },
-            clips.drop(1).map { it.trimStartMs }
+            clips.map { it.trimStartMs }
         )
         assertEquals(
             (1..8).map { it * 500L },
-            clips.drop(1).map { it.trimEndMs }
+            clips.map { it.trimEndMs }
         )
     }
 

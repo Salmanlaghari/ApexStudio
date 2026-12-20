@@ -222,6 +222,12 @@ fun EditorViewModel.previewAutoTemplate(templateId: String): Boolean {
         )
     }
     autoTemplatePreviewTemplateId = templateId
+    // Live preview must actually play (Prince, 20 Dec 2026: Cinematic
+    // selected, preview black). Templates like Cinematic start with a
+    // zoom-fade at opacity 0, so a paused playhead is a black still.
+    // Same seek + play pattern as the MegaPack preview.
+    seekTo(0L)
+    setPlaying(true)
     return true
 }
 
@@ -253,6 +259,10 @@ fun EditorViewModel.cancelAutoTemplatePreview() {
             autoTemplatePanelOpen = false
         )
     }
+    // Preview seeked to 0 and played; Cancel restores the exact
+    // pre-preview playhead and playing state.
+    seekTo(snapshot.playerPositionMs)
+    setPlaying(snapshot.isPlaying)
 }
 
 fun EditorViewModel.closeAutoTemplatePanel() = cancelAutoTemplatePreview()

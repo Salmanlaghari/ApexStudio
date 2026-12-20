@@ -432,7 +432,18 @@ private fun HeaderAction(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 private fun ProjectThumbnail(project: Project, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val clip = remember(project.clips) {
-        project.clips.firstOrNull { it.trackIndex == 0 && (it.type == ClipType.VIDEO || it.type == ClipType.IMAGE) }
+        // Never thumbnail the black template background: template
+        // projects (Beat Montage, Travel Cinematic) showed a black
+        // card because track 0 was the background image. Prefer the
+        // earliest real video, then a real photo.
+        fun isTemplateBackground(clip: com.apexstudio.app.domain.model.MediaClip): Boolean =
+            clip.id.endsWith("-bg") || clip.name == "Template background"
+        project.clips
+            .filter { it.type == ClipType.VIDEO && !isTemplateBackground(it) }
+            .minByOrNull { it.timelineOffsetMs }
+            ?: project.clips
+                .filter { it.type == ClipType.IMAGE && !isTemplateBackground(it) }
+                .minByOrNull { it.timelineOffsetMs }
             ?: project.clips.firstOrNull { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }
     }
     var extractedFrame by remember(clip?.id, clip?.uri, clip?.trimStartMs) { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }

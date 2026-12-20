@@ -1779,7 +1779,10 @@ private fun EditorScreenContent(
         projectTransitionPlan.transitions.all {
             com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(it.transition.type)
         }
-    val transitionPreviewNotice = if (projectTransitionPlan.transitions.isNotEmpty() && !transitionPreviewEligible) {
+    // While the Auto Templates panel is open the panel itself says
+    // transitions bake into the export; the speed-blocker banner on
+    // top of the playing preview only scares (Prince, 20 Dec 2026).
+    val transitionPreviewNotice = if (projectTransitionPlan.transitions.isNotEmpty() && !transitionPreviewEligible && !state.autoTemplatePanelOpen) {
         com.apexstudio.app.data.export.transitionPreviewBlocker(
             plan = projectTransitionPlan,
             effectsRepresentable = transitionPreviewEffectsRepresentable,

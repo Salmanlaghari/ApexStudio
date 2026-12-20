@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,6 +73,9 @@ fun AutoTemplatesPanel(state: EditorState, vm: EditorViewModel, onClose: () -> U
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            // Apply/Cancel must sit above the phone's system buttons
+            // (Prince, 20 Dec 2026: Apply was covered).
+            .navigationBarsPadding()
             .padding(16.dp)
     ) {
         Row(
@@ -212,7 +216,7 @@ fun AutoTemplatesPanel(state: EditorState, vm: EditorViewModel, onClose: () -> U
 
             if (selectedTemplateId != null) {
                 Text(
-                    text = "Live preview is playing. Apply keeps this template, Cancel restores your original edit. One Undo also restores it after Apply.",
+                    text = "Live preview is playing with speed and effects; transitions are baked into the export. Apply keeps this template, Cancel restores your original edit.",
                     style = TextStyle(fontSize = 11.sp, color = ApexPalette.TextSecondary),
                     modifier = Modifier.padding(top = 16.dp)
                 )

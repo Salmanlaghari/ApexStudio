@@ -592,11 +592,12 @@ fun PipOverlayCanvas(
                 val snapX = kotlin.math.abs(selectedOverlay.pipX - 0.5f) < 0.025f
                 val snapY = kotlin.math.abs(selectedOverlay.pipY - 0.5f) < 0.025f
                 if (snapX || snapY) {
+                    val snapGuideColor = ApexPalette.NeonCyan.copy(alpha = 0.85f)
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
                         if (snapX) {
                             drawLine(
-                                color = ApexPalette.NeonCyan.copy(alpha = 0.85f),
+                                color = snapGuideColor,
                                 start = Offset(size.width / 2f, 0f),
                                 end = Offset(size.width / 2f, size.height),
                                 strokeWidth = 1.5.dp.toPx(),
@@ -605,7 +606,7 @@ fun PipOverlayCanvas(
                         }
                         if (snapY) {
                             drawLine(
-                                color = ApexPalette.NeonCyan.copy(alpha = 0.85f),
+                                color = snapGuideColor,
                                 start = Offset(0f, size.height / 2f),
                                 end = Offset(size.width, size.height / 2f),
                                 strokeWidth = 1.5.dp.toPx(),

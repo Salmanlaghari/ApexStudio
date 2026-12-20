@@ -97,6 +97,27 @@ class TextBoxTransformMathTest {
     }
 
     @Test
+    fun anchorMaySitOnFrameEdges() {
+        // Prince (20 Dec 2026): "jahan chahe wahi set karo" — the
+        // centre can reach the very edge of the frame.
+        val edge = TextBoxTransformMath.snapAnchor(0f, 1f, 0.001f, 0.001f)
+        assertEquals(0f, edge.x, 0.0001f)
+        assertEquals(1f, edge.y, 0.0001f)
+    }
+
+    @Test
+    fun maxTextWidthFractionGrowsWithPinchSize() {
+        // Default size: long captions fit 90% of the frame.
+        assertEquals(0.9f, TextBoxTransformMath.maxTextWidthFraction(1f), 0.0001f)
+        assertEquals(0.9f, TextBoxTransformMath.maxTextWidthFraction(0.5f), 0.0001f)
+        // Pinching bigger grows the cap so words visibly grow past
+        // the frame edges instead of the fit cancelling the pinch.
+        assertEquals(1.35f, TextBoxTransformMath.maxTextWidthFraction(1.5f), 0.0001f)
+        assertEquals(1.8f, TextBoxTransformMath.maxTextWidthFraction(4f), 0.0001f)
+        assertEquals(0.9f, TextBoxTransformMath.maxTextWidthFraction(Float.NaN), 0.0001f)
+    }
+
+    @Test
     fun normalizeAndClampAreFiniteSafe() {
         assertEquals(-170f, TextBoxTransformMath.normalizeDeg(190f), 0.0001f)
         assertEquals(170f, TextBoxTransformMath.normalizeDeg(-190f), 0.0001f)

@@ -19,9 +19,9 @@ import kotlin.math.sin
  */
 object TextBoxTransformMath {
 
-    /** Anchor clamp: the centre may reach near the frame edge but never leave it. */
-    const val MIN_ANCHOR = 0.02f
-    const val MAX_ANCHOR = 0.98f
+    /** Anchor clamp: the centre may sit anywhere on the frame, edges included. */
+    const val MIN_ANCHOR = 0f
+    const val MAX_ANCHOR = 1f
 
     /** sizeScale range the export renderer honours (TextSpriteRenderer coerces 0.3..4). */
     const val MIN_SCALE = 0.3f
@@ -73,6 +73,19 @@ object TextBoxTransformMath {
     private fun snapAxis(value: Float, threshold: Float, guides: List<Float>): Float? {
         if (threshold <= 0f) return null
         return guides.firstOrNull { kotlin.math.abs(value - it) <= threshold }
+    }
+
+    /**
+     * Auto-fit width cap (fraction of frame width) shared by the
+     * preview and the export sprite renderer. At the default size
+     * long captions shrink to fit 90% of the frame; when the user
+     * pinches the text bigger the cap grows with sizeScale (to
+     * 180% at 2x+) so the words visibly grow past the frame edges
+     * like CapCut instead of the fit silently cancelling the pinch.
+     */
+    fun maxTextWidthFraction(sizeScale: Float): Float {
+        val scale = if (sizeScale.isFinite()) sizeScale else 1f
+        return 0.9f * scale.coerceIn(1f, 2f)
     }
 
     fun clampScale(scale: Float): Float =

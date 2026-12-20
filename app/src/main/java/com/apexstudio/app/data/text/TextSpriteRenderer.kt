@@ -43,7 +43,6 @@ object TextSpriteRenderer {
 
     /** Base caption height as a fraction of the frame height. */
     const val BASE_FONT_FRACTION = 0.07f
-    private const val MAX_TEXT_WIDTH_FRACTION = 0.9f
     // Pill fractions now live in TextStyleMath (shared with the preview).
 
     /**
@@ -323,7 +322,10 @@ object TextSpriteRenderer {
         // not break on \n, so multi-line text used to bake as one
         // broken line while the preview showed two).
         val lines = text.split("\n")
-        val maxW = width * MAX_TEXT_WIDTH_FRACTION
+        // Same growing auto-fit cap as the preview: pinching the
+        // text bigger grows it past the frame edges (clipped by
+        // the frame) instead of shrinking back to 90% width.
+        val maxW = width * TextBoxTransformMath.maxTextWidthFraction(overlay.sizeScale)
         val widestLine = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
         if (widestLine > maxW) {
             paint.textSize *= maxW / widestLine

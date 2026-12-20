@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -36,12 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * One-line compact header.
+ * Two-row compact header.
  *
- * Design decision from review: the old header + the old
- * Fit/Cover/Compare/Fullscreen row consumed two full rows. View modes now live
- * in [PremiumViewModeBox] directly beside Export, and the reclaimed vertical
- * space goes back to the preview.
+ * One row could not fit back + title + view modes + resolution + Export on a
+ * 360dp phone: "ApexStudio" was cut to "ApexStudi" and the Export pill was
+ * squeezed vertical at the right edge (Prince device screenshot, 20 Dec
+ * 2026). Row 1 is back / title / resolution / Export; row 2 is the
+ * Fit/Cover/Compare/Fullscreen segmented box at full width, so every
+ * control is fully visible with a real tap target.
  */
 @Composable
 fun PremiumEditorHeader(
@@ -56,87 +59,112 @@ fun PremiumEditorHeader(
     saved: Boolean = true
 ) {
     var showResolutionMenu by remember { mutableStateOf(false) }
-    Row(
+    Column(
         modifier = modifier.premiumGlass(
             shape = RoundedCornerShape(PremiumTokens.RadiusCard),
             contentPadding = PremiumTokens.HeaderPadding
         ),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PremiumTokens.HeaderGap)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(PremiumTokens.HeaderIcon)
-                .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(PremiumTokens.RadiusSmall))
-                .background(Color.White.copy(alpha = 0.035f), RoundedCornerShape(PremiumTokens.RadiusSmall))
-                .clickable(onClick = onBack),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(PremiumTokens.HeaderGap)
         ) {
-            Icon(Icons.Rounded.ArrowBack, "Back to projects", Modifier.size(17.dp), PremiumTokens.TextPrimary)
-        }
-
-        Column(Modifier.width(86.dp)) {
-            Text(
-                "ApexStudio",
-                style = TextStyle(brush = PremiumTokens.Aurora, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp),
-                maxLines = 1
-            )
-            Text(
-                "PREMIUM",
-                color = PremiumTokens.TextTertiary,
-                fontSize = 7.sp,
-                letterSpacing = 1.1.sp,
-                maxLines = 1
-            )
-        }
-
-        Spacer(Modifier.weight(1f))
-
-        PremiumViewModeBox(viewMode, onViewModeChange)
-
-        Box {
             Box(
                 modifier = Modifier
-                    .border(1.dp, PremiumTokens.HairlineStrong, CircleShape)
-                    .clickable(enabled = resolutionOptions.isNotEmpty()) { showResolutionMenu = true }
-                    .padding(horizontal = 9.dp, vertical = 6.dp)
+                    .size(PremiumTokens.HeaderIcon)
+                    .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(PremiumTokens.RadiusSmall))
+                    .background(Color.White.copy(alpha = 0.035f), RoundedCornerShape(PremiumTokens.RadiusSmall))
+                    .clickable(onClick = onBack),
+                contentAlignment = Alignment.Center
             ) {
-                Text(resolutionLabel, color = PremiumTokens.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Rounded.ArrowBack, "Back to projects", Modifier.size(17.dp), PremiumTokens.TextPrimary)
             }
-            DropdownMenu(
-                expanded = showResolutionMenu,
-                onDismissRequest = { showResolutionMenu = false }
-            ) {
-                resolutionOptions.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option, color = PremiumTokens.TextPrimary, fontSize = 11.sp) },
-                        onClick = {
-                            showResolutionMenu = false
-                            onSelectResolution(option)
-                        }
+
+            Column(Modifier.width(104.dp)) {
+                Text(
+                    "ApexStudio",
+                    style = TextStyle(brush = PremiumTokens.Aurora, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp),
+                    maxLines = 1,
+                    softWrap = false
+                )
+                Text(
+                    "PREMIUM",
+                    color = PremiumTokens.TextTertiary,
+                    fontSize = 7.sp,
+                    letterSpacing = 1.1.sp,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            Box {
+                Box(
+                    modifier = Modifier
+                        .border(1.dp, PremiumTokens.HairlineStrong, CircleShape)
+                        .clickable(enabled = resolutionOptions.isNotEmpty()) { showResolutionMenu = true }
+                        .padding(horizontal = 9.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        resolutionLabel,
+                        color = PremiumTokens.TextPrimary,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
+                DropdownMenu(
+                    expanded = showResolutionMenu,
+                    onDismissRequest = { showResolutionMenu = false }
+                ) {
+                    resolutionOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option, color = PremiumTokens.TextPrimary, fontSize = 11.sp) },
+                            onClick = {
+                                showResolutionMenu = false
+                                onSelectResolution(option)
+                            }
+                        )
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .background(PremiumTokens.Aurora, CircleShape)
+                    .clickable(onClick = onExport)
+                    .padding(horizontal = 13.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    "Export",
+                    color = PremiumTokens.OnGradient,
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            if (saved) {
+                Box(
+                    Modifier.size(6.dp).background(PremiumTokens.Emerald, CircleShape)
+                )
             }
         }
 
-        Box(
-            modifier = Modifier
-                .background(PremiumTokens.Aurora, CircleShape)
-                .clickable(onClick = onExport)
-                .padding(horizontal = 13.dp, vertical = 8.dp)
-        ) {
-            Text("Export", color = PremiumTokens.OnGradient, fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold)
-        }
-
-        if (saved) {
-            Box(
-                Modifier.size(6.dp).background(PremiumTokens.Emerald, CircleShape)
-            )
-        }
+        PremiumViewModeBox(
+            viewMode = viewMode,
+            onViewModeChange = onViewModeChange,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
-/** Fit / Cover / Compare / ⛶ in one small glass capsule, right next to Export. */
+/** Fit / Cover / Compare / ⛶ segmented box, full width under the title row. */
 @Composable
 fun PremiumViewModeBox(
     viewMode: PremiumViewMode,
@@ -145,7 +173,7 @@ fun PremiumViewModeBox(
 ) {
     Row(
         modifier = modifier
-            .height(PremiumTokens.ViewBoxHeight)
+            .height(30.dp)
             .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(11.dp))
             .background(Color.White.copy(alpha = 0.035f), RoundedCornerShape(11.dp))
             .padding(3.dp),
@@ -155,7 +183,8 @@ fun PremiumViewModeBox(
             val active = mode == viewMode
             Box(
                 modifier = Modifier
-                    .height(22.dp)
+                    .weight(1f)
+                    .height(24.dp)
                     .background(
                         if (active) PremiumTokens.Aurora else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
                         RoundedCornerShape(8.dp)
@@ -167,16 +196,17 @@ fun PremiumViewModeBox(
                 if (mode == PremiumViewMode.FULLSCREEN) {
                     Icon(
                         Icons.Rounded.Fullscreen, "Toggle fullscreen",
-                        Modifier.size(11.dp),
+                        Modifier.size(13.dp),
                         if (active) PremiumTokens.OnGradient else PremiumTokens.TextSecondary
                     )
                 } else {
                     Text(
                         mode.label,
                         color = if (active) PremiumTokens.OnGradient else PremiumTokens.TextSecondary,
-                        fontSize = 8.sp,
+                        fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }

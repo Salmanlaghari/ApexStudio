@@ -296,7 +296,11 @@ private fun EditorScreenContent(
     }
     val manualTimelinePaneHeight = manualTimelinePaneHeightDp?.dp
     // The fixed timeline-host slack accommodates the empty grouped V2 add row.
+    // Premium transport + transition status chip are taller than the
+    // classic playback bar; budget the difference or the timeline lanes
+    // clip at the bottom of the pane.
     val compactTimelinePaneHeight = EditorLayoutMetrics.PlaybackBarHeight +
+        (if (premiumChrome) 34.dp else 0.dp) +
         compactTimelineHeight(state) + EditorLayoutMetrics.TimelineHostExtraHeight + 2.dp
 
     // Clean Voice preview: ONE shared DenoiseAudioProcessor for the life
@@ -2773,8 +2777,13 @@ private fun EditorScreenContent(
             if (premiumChrome) {
                 PremiumStatusChrome(premiumChromeState, Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
                 PremiumTransportChrome(premiumChromeState, premiumChromeActions)
-            } else {
+            }
+            // Premium chrome replaces only the playback bar; the real
+            // timeline (lanes, playhead, trim, transitions) renders in
+            // both modes. Replacing the whole section hid the timeline
+            // and left the timeline pane empty (Prince, 20 Dec 2026).
             EditorTransportSection(
+                showPlaybackBar = !premiumChrome,
                 compactLandscape = false,
                 state = state,
                 vm = vm,
@@ -2811,7 +2820,6 @@ private fun EditorScreenContent(
                     }
                 }
             )
-            }
         }
 
             },

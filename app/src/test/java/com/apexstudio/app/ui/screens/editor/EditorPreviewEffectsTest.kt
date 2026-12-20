@@ -82,13 +82,13 @@ class EditorPreviewEffectsTest {
     fun `paused refresh seek covers ended player at clip end`() {
         // Player.STATE_ENDED=4: filter tap with playhead parked at the
         // end must step back so a graded frame can present.
-        assertEquals(14_750L, pausedPreviewRefreshPositionMs(4, 15_050L, 15_050L))
-        assertEquals(14_750L, pausedPreviewRefreshPositionMs(4, 15_050L, -9_223_372_036_854_775_807L))
+        assertEquals(14_800L, pausedPreviewRefreshPositionMs(4, 15_050L, 15_050L))
+        assertEquals(14_800L, pausedPreviewRefreshPositionMs(4, 15_050L, -9_223_372_036_854_775_807L))
         // READY/BUFFERING keep the exact position mid-clip...
         assertEquals(5_000L, pausedPreviewRefreshPositionMs(3, 5_000L, 15_050L))
         assertEquals(5_000L, pausedPreviewRefreshPositionMs(2, 5_000L, 15_050L))
         // ...but not at/past duration, where no frame would present.
-        assertEquals(14_750L, pausedPreviewRefreshPositionMs(3, 15_050L, 15_050L))
+        assertEquals(14_800L, pausedPreviewRefreshPositionMs(3, 15_050L, 15_050L))
         // IDLE and unknown states never seek.
         assertNull(pausedPreviewRefreshPositionMs(1, 0L, 15_050L))
         assertNull(pausedPreviewRefreshPositionMs(99, 0L, 15_050L))

@@ -423,6 +423,11 @@ fun VideoPreviewArea(
                         )
                     ) + mergedPreviewEffects
                 }
+                val pausedRefreshPositionMs = if (player.playWhenReady) null else {
+                    pausedPreviewRefreshPositionMs(
+                        player.playbackState, player.currentPosition, player.duration
+                    )
+                }
                 if (player.playbackState == androidx.media3.common.Player.STATE_IDLE && player.mediaItemCount > 0) {
                     player.setVideoEffects(previewEffects)
                     player.prepare()
@@ -431,11 +436,7 @@ fun VideoPreviewArea(
                 // retained source time through a freshly installed effect graph.
                 // Wait for Media3's actual rendered-frame callback before returning,
                 // so a paused edit cannot leave the old surface buffer visible.
-                else if (!player.playWhenReady &&
-                    pausedPreviewRefreshPositionMs(
-                        player.playbackState, player.currentPosition, player.duration
-                    ) != null
-                ) {
+                else if (pausedRefreshPositionMs != null) {
                     // BUFFERING included: a cancelled reinstall leaves the
                     // player buffering with the old surface up; without a
                     // re-prepare the new effect graph never presents a
@@ -444,9 +445,7 @@ fun VideoPreviewArea(
                     // the clip end + filter tap installed the LUT but an
                     // ended player presents no frame, so Colour filters
                     // looked dead. The helper steps back from the end.
-                    val retainedPositionMs = pausedPreviewRefreshPositionMs(
-                        player.playbackState, player.currentPosition, player.duration
-                    ) ?: player.currentPosition.coerceAtLeast(0L)
+                    val retainedPositionMs = pausedRefreshPositionMs
                     player.stop()
                     // Seek BEFORE the suspension point: cancellation
                     // during the delay must not strand the player

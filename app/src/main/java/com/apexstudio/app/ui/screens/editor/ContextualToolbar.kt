@@ -461,6 +461,7 @@ fun ContextualBottomToolbar(
     // One entry per feature, grouped by job. Nothing here duplicates
     // the primary bar; every entry opens its real panel/action.
     val secondaryItems: List<CtxToolItem> = listOf(
+        CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, tint = ApexPalette.NeonCyan, onClick = onStickers),
         CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
         CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),

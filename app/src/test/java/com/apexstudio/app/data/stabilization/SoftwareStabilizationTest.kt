@@ -53,6 +53,36 @@ class SoftwareStabilizationTest {
     }
 
     @Test
+    fun `estimateTranslation still camera votes zero shift`() {
+        val prev = texturedFrame(0L, 0, 0)
+        val curr = texturedFrame(100L, 0, 0)
+        val shift = SoftwareStabilization.estimateTranslation(prev, curr)
+        assertNotNull(shift)
+        assertEquals(0f, shift!!.dxPx, 0.01f)
+        assertEquals(0f, shift.dyPx, 0.01f)
+    }
+
+    @Test
+    fun `estimateTranslation median vote ignores moving subject blocks`() {
+        // Background content moves left 3 / down 2; a textured patch
+        // in one corner moves the opposite way (moving subject).
+        // Full-frame SAD could be biased by the patch; the median
+        // block vote must still report the background shift.
+        val prev = texturedFrame(0L, 0, 0)
+        val curr = texturedFrame(100L, 3, -2)
+        val random = Random(7)
+        for (y in 0 until 24) {
+            for (x in 0 until 24) {
+                curr.pixels[y * curr.width + x] = random.nextFloat() * 255f
+            }
+        }
+        val shift = SoftwareStabilization.estimateTranslation(prev, curr)
+        assertNotNull(shift)
+        assertEquals(-3f, shift!!.dxPx, 0.01f)
+        assertEquals(2f, shift.dyPx, 0.01f)
+    }
+
+    @Test
     fun `path accumulates and correction opposes jitter`() {
         // Camera jitter: content oscillates left/right every frame.
         val frames = (0 until 21).map { i ->

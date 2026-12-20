@@ -9,8 +9,8 @@ import kotlin.math.abs
  *
  * Pure math, no Android types: the Android analyzer feeds downscaled
  * grayscale frames in, this estimates inter-frame translation by
- * full-frame block matching (sum of absolute differences over a
- * search window), accumulates the camera path, smooths it with the
+ * per-block matching with median vote + confidence gate (PR #545),
+ * accumulates the camera path, smooths it with the
  * same window the gyro path uses, and emits the same
  * [StabilizationTrack] the gyro path emits — so preview and export
  * share the existing StabilizationGlEffect shader unchanged.
@@ -57,10 +57,24 @@ object SoftwareStabilization {
     /** Frames with less luma spread than this carry no motion signal. */
     const val MIN_LUMA_STDDEV = 4f
 
+    // Block-matching estimator constants (PR #545 FrameMotionEstimator,
+    // ported into this single software-stabilization system so there is
+    // no duplicate GrayFrame/analyzer beside the #543 plumbing).
+    private const val BLOCK_PX = 12
+    private const val MIN_BLOCK_VOTES = 6
+    private const val MIN_CONFIDENCE = 0.34f
+    /** Flat block: mean absolute deviation below this carries no vote. */
+    private const val FLAT_AVG_DIFF = 2f
+
     /**
      * Estimates how far the picture content moved from [prev] to
-     * [curr] (positive dx = content moved right). Returns null when
-     * either frame has too little texture (black/flat) to trust.
+     * [curr] (positive dx = content moved right) by block matching:
+     * each textured block votes for its best-SAD displacement, flat
+     * blocks do not vote, and the median vote is the global shift —
+     * a moving subject's blocks become outliers instead of biasing a
+     * full-frame match. Returns null when either frame is flat, too
+     * few blocks vote, or votes disagree (confidence gate), so a
+     * scene cut / blur frame holds the path instead of teleporting it.
      */
     fun estimateTranslation(
         prev: GrayFrame,
@@ -70,43 +84,110 @@ object SoftwareStabilization {
         if (prev.width != curr.width || prev.height != curr.height) return null
         val w = prev.width
         val h = prev.height
-        if (w <= searchRadiusPx * 2 + 2 || h <= searchRadiusPx * 2 + 2) return null
+        if (w < BLOCK_PX + searchRadiusPx * 2 ||
+            h < BLOCK_PX + searchRadiusPx * 2
+        ) return null
         if (prev.pixels.size != w * h || curr.pixels.size != w * h) return null
         if (lumaStdDev(prev.pixels) < MIN_LUMA_STDDEV ||
             lumaStdDev(curr.pixels) < MIN_LUMA_STDDEV
         ) return null
 
-        var bestDx = 0
-        var bestDy = 0
-        var bestSad = Float.MAX_VALUE
-        // Compare over the inset region both frames share for every
-        // candidate shift, so scores are comparable across shifts.
-        val x0 = searchRadiusPx
-        val x1 = w - searchRadiusPx
-        val y0 = searchRadiusPx
-        val y1 = h - searchRadiusPx
-        for (dy in -searchRadiusPx..searchRadiusPx) {
-            for (dx in -searchRadiusPx..searchRadiusPx) {
-                var sad = 0f
-                var y = y0
-                while (y < y1) {
-                    val prevRow = y * w
-                    val currRow = (y + dy) * w
-                    var x = x0
-                    while (x < x1) {
-                        sad += abs(prev.pixels[prevRow + x] - curr.pixels[currRow + x + dx])
-                        x++
+        val votesX = ArrayList<Int>()
+        val votesY = ArrayList<Int>()
+        var y0 = searchRadiusPx
+        while (y0 + BLOCK_PX + searchRadiusPx <= h) {
+            var x0 = searchRadiusPx
+            while (x0 + BLOCK_PX + searchRadiusPx <= w) {
+                // Texture gate on the block itself, not zero-shift
+                // SAD: a still textured frame has zeroSad 0 and is
+                // the strongest evidence of a still camera.
+                if (blockTexture(prev, x0, y0) >= FLAT_AVG_DIFF) {
+                    val zeroSad = blockSad(prev, curr, x0, y0, 0, 0)
+                    var bestSad = zeroSad
+                    var bestDx = 0
+                    var bestDy = 0
+                    for (dy in -searchRadiusPx..searchRadiusPx) {
+                        for (dx in -searchRadiusPx..searchRadiusPx) {
+                            if (dx == 0 && dy == 0) continue
+                            val sad = blockSad(prev, curr, x0, y0, dx, dy)
+                            if (sad < bestSad) {
+                                bestSad = sad
+                                bestDx = dx
+                                bestDy = dy
+                            }
+                        }
                     }
-                    y++
+                    // Vote only when the match is clearly better
+                    // than zero shift, or best is zero itself.
+                    if ((bestDx == 0 && bestDy == 0) ||
+                        bestSad * 10f <= zeroSad * 9f
+                    ) {
+                        votesX.add(bestDx)
+                        votesY.add(bestDy)
+                    }
                 }
-                if (sad < bestSad) {
-                    bestSad = sad
-                    bestDx = dx
-                    bestDy = dy
-                }
+                x0 += BLOCK_PX
+            }
+            y0 += BLOCK_PX
+        }
+        if (votesX.size < MIN_BLOCK_VOTES) return null
+        val medianX = median(votesX)
+        val medianY = median(votesY)
+        var agree = 0
+        for (i in votesX.indices) {
+            if (abs(votesX[i] - medianX) <= 1 &&
+                abs(votesY[i] - medianY) <= 1
+            ) agree++
+        }
+        if (agree.toFloat() / votesX.size.toFloat() < MIN_CONFIDENCE) {
+            return null
+        }
+        return FrameTranslation(medianX.toFloat(), medianY.toFloat())
+    }
+
+    /** SAD between prev block at (x0,y0) and curr block shifted by (dx,dy). */
+    private fun blockSad(
+        prev: GrayFrame,
+        curr: GrayFrame,
+        x0: Int,
+        y0: Int,
+        dx: Int,
+        dy: Int
+    ): Float {
+        val w = prev.width
+        var sum = 0f
+        for (row in 0 until BLOCK_PX) {
+            val prevRow = (y0 + row) * w + x0
+            val currRow = (y0 + dy + row) * w + x0 + dx
+            for (col in 0 until BLOCK_PX) {
+                sum += abs(prev.pixels[prevRow + col] - curr.pixels[currRow + col])
             }
         }
-        return FrameTranslation(bestDx.toFloat(), bestDy.toFloat())
+        return sum
+    }
+
+    /** Mean absolute deviation of the prev block (0 = perfectly flat). */
+    private fun blockTexture(frame: GrayFrame, x0: Int, y0: Int): Float {
+        val w = frame.width
+        var sum = 0f
+        for (row in 0 until BLOCK_PX) {
+            val off = (y0 + row) * w + x0
+            for (col in 0 until BLOCK_PX) sum += frame.pixels[off + col]
+        }
+        val mean = sum / (BLOCK_PX * BLOCK_PX)
+        var dev = 0f
+        for (row in 0 until BLOCK_PX) {
+            val off = (y0 + row) * w + x0
+            for (col in 0 until BLOCK_PX) {
+                dev += abs(frame.pixels[off + col] - mean)
+            }
+        }
+        return dev / (BLOCK_PX * BLOCK_PX)
+    }
+
+    private fun median(values: List<Int>): Int {
+        val sorted = values.sorted()
+        return sorted[sorted.size / 2]
     }
 
     private fun lumaStdDev(pixels: FloatArray): Float {

@@ -503,30 +503,16 @@ fun VideoPreviewArea(
             onEffectPreviewFailure("This device cannot preview this video effect.")
         }
     }
-    // Beauty slider values are live uniforms now (no chain reinstall
-    // per tick). While paused no new frame is presented on its own,
-    // so debounce a same-position seek to redraw the current frame
-    // with the new Glow/Lips/Teeth/Warmth values — no stop/prepare,
-    // no decoder re-init (Prince, 14 Dec 2026).
-    LaunchedEffect(gpuFilterConfig.beauty, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
-        val player = exoPlayer ?: return@LaunchedEffect
-        if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
-        if (gpuFilterConfig.beauty.isDefault) return@LaunchedEffect
-        kotlinx.coroutines.delay(120L)
-        if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
-            player.playbackState == androidx.media3.common.Player.STATE_BUFFERING
-        ) {
-            runCatching { player.seekTo(player.currentPosition.coerceAtLeast(0L)) }
-        }
-    }
-    // Colour grade sliders (Temperature/Tint/Exposure/Contrast/
-    // Saturation) are live uniforms too; while paused no new frame
-    // is presented on its own, so debounce a same-position seek to
-    // redraw with the new values (Prince, 19 Dec 2026).
+    // Colour/Beauty slider values are live uniforms now (no chain
+    // reinstall per tick). While paused no new frame is presented on
+    // its own, so ONE debounce same-position seek redraws the frame
+    // with the new values — a single general effect, not separate
+    // beauty + grade effects double-seeking the same position
+    // (PR #545 double-seek fix; Prince, 19 Dec 2026).
     LaunchedEffect(gpuFilterConfig, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
         val player = exoPlayer ?: return@LaunchedEffect
         if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
-        if (!gpuFilterGradeStageActive(gpuFilterConfig)) return@LaunchedEffect
+        if (gpuFilterConfig.isDefault) return@LaunchedEffect
         kotlinx.coroutines.delay(120L)
         if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
             player.playbackState == androidx.media3.common.Player.STATE_BUFFERING

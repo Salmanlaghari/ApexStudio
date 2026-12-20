@@ -254,6 +254,22 @@ object StabilizationCache {
         bump()
     }
 
+    /**
+     * Clears only the software entry so a FAILED frame analysis can
+     * be retried (panel Retry, PR #545) without discarding a usable
+     * gyro result for the same clip. [prepareSoftware] early-returns
+     * on FAILED, so retry must reset it to UNKNOWN first.
+     */
+    fun invalidateSoftware(clipId: String, sourceKey: String) {
+        val entry = entries[clipId] ?: return
+        if (entry.sourceKey != sourceKey) return
+        entries[clipId] = entry.copy(
+            softwareAvailability = StabilizationAvailability.UNKNOWN,
+            softwarePath = null
+        )
+        bump()
+    }
+
     /** Test hook: installs a terminal entry without running analysis. */
     internal fun installForTest(
         clipId: String,

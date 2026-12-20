@@ -63,6 +63,36 @@ class StabilizationCacheTest {
     }
 
     @Test
+    fun softwareFailureCanRetryAfterInvalidateSoftware() = runBlocking {
+        StabilizationCache.clearForTest()
+        StabilizationCache.prepareSoftware("c5", "src") { null }
+        assertEquals(
+            StabilizationAvailability.FAILED,
+            StabilizationCache.softwareAvailability("c5", "src")
+        )
+        // FAILED is terminal until retry resets only the software entry.
+        var calls = 0
+        StabilizationCache.prepareSoftware("c5", "src") { calls++; null }
+        assertEquals(0, calls)
+        StabilizationCache.invalidateSoftware("c5", "src")
+        val path = (0 until 21).map { i ->
+            SoftwarePathSample(i * 100L, if (i % 2 == 0) 0.03f else -0.03f, 0f)
+        }
+        StabilizationCache.prepareSoftware("c5", "src") { path }
+        assertEquals(
+            StabilizationAvailability.AVAILABLE,
+            StabilizationCache.softwareAvailability("c5", "src")
+        )
+        assertNotNull(
+            StabilizationCache.trackFor(
+                "c5", "src", 0.5f,
+                com.apexstudio.app.domain.model.StabilizationMode.SOFTWARE
+            )
+        )
+        StabilizationCache.clearForTest()
+    }
+
+    @Test
     fun missingSourceTransitionsToNoGyro() = runBlocking {
         StabilizationCache.clearForTest()
         StabilizationCache.prepare("c4", "src", FakeParser(movingSamples)) { null }

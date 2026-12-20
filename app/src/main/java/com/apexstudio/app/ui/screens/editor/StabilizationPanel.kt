@@ -13,10 +13,13 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -82,9 +85,13 @@ fun StabilizationPanel(
     }
     val softwareOn = settings.enabled && settings.mode == StabilizationMode.SOFTWARE
 
+    // Retry nonce (PR #545): bumping it re-runs software analysis
+    // after a FAILED result was reset via invalidateSoftware.
+    val retryNonce = remember { mutableIntStateOf(0) }
+
     // Software analysis starts when the user turns it on (and resumes
     // if the panel reopens with it already enabled but unanalyzed).
-    LaunchedEffect(clip?.id, clip?.uri, softwareOn) {
+    LaunchedEffect(clip?.id, clip?.uri, softwareOn, retryNonce.intValue) {
         val target = clip ?: return@LaunchedEffect
         if (!softwareOn) return@LaunchedEffect
         if (StabilizationCache.isSoftwarePrepared(target.id, target.uri)) {
@@ -211,13 +218,32 @@ fun StabilizationPanel(
                                 modifier = Modifier.testTag("stabilization_software_status")
                             )
                         }
-                        StabilizationAvailability.FAILED -> Text(
-                            "Frame analysis fail ho gaya — is video par software " +
-                                "stabilization nahi lag sakta.",
-                            color = ApexPalette.TextTertiary,
-                            fontSize = 11.sp,
-                            modifier = Modifier.testTag("stabilization_software_status")
-                        )
+                        StabilizationAvailability.FAILED -> Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                "Frame analysis fail ho gaya — is video par software " +
+                                    "stabilization nahi lag sakta.",
+                                color = ApexPalette.TextTertiary,
+                                fontSize = 11.sp,
+                                modifier = Modifier.testTag("stabilization_software_status")
+                            )
+                            TextButton(
+                                onClick = {
+                                    clip?.let {
+                                        StabilizationCache.invalidateSoftware(it.id, it.uri)
+                                    }
+                                    retryNonce.intValue++
+                                },
+                                modifier = Modifier.testTag("stabilization_retry")
+                            ) {
+                                Text(
+                                    "Retry analysis",
+                                    color = ApexPalette.NeonCyan,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
                         else -> Text(
                             "Software stabilization ready hai. Preview mein " +
                                 "stabilized frame dikhega, export mein bhi wahi lagega.",

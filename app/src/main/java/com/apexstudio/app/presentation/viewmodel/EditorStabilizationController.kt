@@ -78,3 +78,20 @@ fun EditorViewModel.prepareSoftwareStabilizationAnalysis(clip: MediaClip) {
         }
     }
 }
+
+/**
+ * Clears a failed analysis and runs it again (panel Retry, PR #545).
+ * Software retry resets only the software entry; gyro retry clears
+ * the whole entry because gyro availability itself is terminal.
+ */
+fun EditorViewModel.retryStabilizationAnalysis(clip: MediaClip) {
+    if (clip.stabilization.mode ==
+        com.apexstudio.app.domain.model.StabilizationMode.SOFTWARE
+    ) {
+        StabilizationCache.invalidateSoftware(clip.id, clip.uri)
+        prepareSoftwareStabilizationAnalysis(clip)
+    } else {
+        StabilizationCache.invalidate(clip.id)
+        prepareStabilizationAnalysis(clip)
+    }
+}

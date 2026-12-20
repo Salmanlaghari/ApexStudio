@@ -13,6 +13,42 @@ import com.apexstudio.app.domain.model.toVideoAdjustments
 /** Effects built from the editor's active LUT, adjustments, FX and keyframe state. */
 internal val LocalEditorPreviewEffects = staticCompositionLocalOf<List<Effect>> { emptyList() }
 
+
+/**
+ * Where a paused preview must seek so Media3 presents a fresh frame
+ * through the current effect graph, or null when no refresh seek is
+ * possible/needed. STATE_ENDED is the trap (Prince, 20 Dec 2026):
+ * playhead parked at the clip end, filter tile tapped, effect graph
+ * installed — but an ended player presents no new frame, so the
+ * preview looked unchanged. Ended (or at-duration) positions step
+ * back a quarter second so a real frame exists to grade.
+ * Playback-state ints are Media3 Player.STATE_* values, passed as
+ * plain ints so this stays JVM-testable without Android.
+ */
+internal fun pausedPreviewRefreshPositionMs(
+    playbackState: Int,
+    currentPositionMs: Long,
+    durationMs: Long,
+): Long? {
+    val position = currentPositionMs.coerceAtLeast(0L)
+    val endStepBackMs = 250L
+    return when (playbackState) {
+        // Player.STATE_READY, Player.STATE_BUFFERING
+        3, 2 -> if (durationMs > 0L && position >= durationMs) {
+            (durationMs - endStepBackMs).coerceAtLeast(0L)
+        } else {
+            position
+        }
+        // Player.STATE_ENDED
+        4 -> if (durationMs > 0L) {
+            (durationMs - endStepBackMs).coerceAtLeast(0L)
+        } else {
+            (position - endStepBackMs).coerceAtLeast(0L)
+        }
+        else -> null
+    }
+}
+
 /** Keep crop/preset/workspace stages ahead of the export-parity editor grade stages. */
 internal fun mergeEditorPreviewEffects(
     geometryAndWorkspaceEffects: List<Effect>,

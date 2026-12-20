@@ -423,6 +423,11 @@ fun VideoPreviewArea(
                         )
                     ) + mergedPreviewEffects
                 }
+                val pausedRefreshPositionMs = if (player.playWhenReady) null else {
+                    pausedPreviewRefreshPositionMs(
+                        player.playbackState, player.currentPosition, player.duration
+                    )
+                }
                 if (player.playbackState == androidx.media3.common.Player.STATE_IDLE && player.mediaItemCount > 0) {
                     player.setVideoEffects(previewEffects)
                     player.prepare()
@@ -431,15 +436,16 @@ fun VideoPreviewArea(
                 // retained source time through a freshly installed effect graph.
                 // Wait for Media3's actual rendered-frame callback before returning,
                 // so a paused edit cannot leave the old surface buffer visible.
-                else if (!player.playWhenReady &&
-                    (player.playbackState == androidx.media3.common.Player.STATE_READY ||
-                        player.playbackState == androidx.media3.common.Player.STATE_BUFFERING)
-                ) {
+                else if (pausedRefreshPositionMs != null) {
                     // BUFFERING included: a cancelled reinstall leaves the
                     // player buffering with the old surface up; without a
                     // re-prepare the new effect graph never presents a
                     // frame while paused (looks/shakes appeared dead).
-                    val retainedPositionMs = player.currentPosition.coerceAtLeast(0L)
+                    // ENDED included (Prince, 20 Dec 2026): playhead at
+                    // the clip end + filter tap installed the LUT but an
+                    // ended player presents no frame, so Colour filters
+                    // looked dead. The helper steps back from the end.
+                    val retainedPositionMs = pausedRefreshPositionMs
                     player.stop()
                     // Seek BEFORE the suspension point: cancellation
                     // during the delay must not strand the player
@@ -518,11 +524,9 @@ fun VideoPreviewArea(
         if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
         if (gpuFilterConfig.isDefault) return@LaunchedEffect
         kotlinx.coroutines.delay(120L)
-        if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
-            player.playbackState == androidx.media3.common.Player.STATE_BUFFERING
-        ) {
-            runCatching { player.seekTo(player.currentPosition.coerceAtLeast(0L)) }
-        }
+        pausedPreviewRefreshPositionMs(
+            player.playbackState, player.currentPosition, player.duration
+        )?.let { runCatching { player.seekTo(it) } }
     }
     // HSL/Adjust sliders bhi live uniforms hain; paused preview par
     // naya frame khud nahi aata tha, is liye circle fit karke
@@ -532,11 +536,30 @@ fun VideoPreviewArea(
         val player = exoPlayer ?: return@LaunchedEffect
         if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
         kotlinx.coroutines.delay(120L)
-        if (player.playbackState == androidx.media3.common.Player.STATE_READY ||
-            player.playbackState == androidx.media3.common.Player.STATE_BUFFERING
-        ) {
-            runCatching { player.seekTo(player.currentPosition.coerceAtLeast(0L)) }
-        }
+        pausedPreviewRefreshPositionMs(
+            player.playbackState, player.currentPosition, player.duration
+        )?.let { runCatching { player.seekTo(it) } }
+    }
+    // Filter intensity is a live uniform too, but it had NO paused
+    // redraw: dragging the Colour Filters intensity slider while
+    // paused (or parked at the clip end, STATE_ENDED) changed
+    // nothing on screen (Prince, 20 Dec 2026). Same debounce seek
+    // as the grade sliders above; the first composition value is
+    // not a user drag, so it never seeks on panel open. A filter
+    // TAP is structural and already reinstalls + refreshes above,
+    // so this only follows intensity changes.
+    var lastFilterIntensity by remember { mutableStateOf<Float?>(null) }
+    LaunchedEffect(filterIntensity, isPlaying, exoPlayer, photoClip?.id, rawPreviewFallback) {
+        val previous = lastFilterIntensity
+        lastFilterIntensity = filterIntensity
+        if (previous == null || previous == filterIntensity) return@LaunchedEffect
+        val player = exoPlayer ?: return@LaunchedEffect
+        if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
+        if (activeFilterId == null) return@LaunchedEffect
+        kotlinx.coroutines.delay(120L)
+        pausedPreviewRefreshPositionMs(
+            player.playbackState, player.currentPosition, player.duration
+        )?.let { runCatching { player.seekTo(it) } }
     }
     var photoAspectRatio by remember(photoClip?.id) { mutableStateOf<Float?>(null) }
     // Pixel aspect of whichever surface is actually on screen: the

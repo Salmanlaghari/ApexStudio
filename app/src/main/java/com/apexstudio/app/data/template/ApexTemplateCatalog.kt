@@ -76,8 +76,11 @@ object ApexTemplateCatalog {
     private val fxIds: Set<String> by lazy { FxPreset.values().map { it.id }.toSet() }
     private val royaltyById by lazy { FreeRoyaltyMusic.CATALOG.associateBy { it.id } }
 
+    /** Validated once per process: gallery + Apply both read this. */
+    private val cachedLoad: ApexTemplateLoadResult by lazy { validate(ApexTemplates512.ALL) }
+
     /** The typed Kotlin catalog is the authority — no JSON asset needed. */
-    fun loadFromCode(): ApexTemplateLoadResult = validate(ApexTemplates512.ALL)
+    fun loadFromCode(): ApexTemplateLoadResult = cachedLoad
 
     /** Pure, JVM-testable strict validation of a template list. */
     fun validate(templates: List<ApexTemplate>): ApexTemplateLoadResult {

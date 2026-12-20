@@ -60,6 +60,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.fx.FxPreset
@@ -93,12 +94,23 @@ import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
  * the real deterministic tool flows. Every entry is wired — see
  * [EffectsSheetCatalog], whose destinations are unit-tested.
  */
+/**
+ * CapCut-style partial height (Prince, 19 Dec 2026): the Effects panel
+ * must never cover the video frame while applying. At most ~48% of the
+ * screen, clamped 300..460dp, so preview + playhead stay live above.
+ */
+internal fun effectsPanelMaxHeightDp(screenHeightDp: Float): Float =
+    (screenHeightDp * 0.48f).coerceIn(300f, 460f)
+
 @Composable
 fun GroupedEffectsSheet(
     state: EditorState,
     vm: EditorViewModel,
     overlayIsVideo: Map<String, Boolean> = emptyMap(),
     onOpenClipWorkspace: () -> Unit = {},
+    // No default: every host must pass the screen-height cap so a
+    // future reuse cannot cover the preview frame (Kilo suggestion).
+    panelMaxHeight: Dp,
     videoGroupContent: @Composable () -> Unit
 ) {
     var group by remember { mutableStateOf(EffectsGroup.VIDEO) }
@@ -106,8 +118,9 @@ fun GroupedEffectsSheet(
         modifier = Modifier
             .fillMaxWidth()
             // Partial-height sheet: the video preview stays visible
-            // above while browsing/applying effects (Prince, 11 Dec).
-            .heightIn(max = 620.dp)
+            // above while browsing/applying effects (Prince, 11 + 19 Dec:
+            // 620dp covered the frame on phone; host now caps by screen).
+            .heightIn(max = panelMaxHeight)
             .verticalScroll(rememberScrollState())
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgSurface)

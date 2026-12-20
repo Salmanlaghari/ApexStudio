@@ -362,7 +362,7 @@ fun FxPanelOverlay(
                 .ensureDownloadedEffectPacksRegistered(context)
         }
     }
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             // WindowInsets: keep the panel clear of the status bar
@@ -373,12 +373,16 @@ fun FxPanelOverlay(
             .clickable { vm.closeFxPanel() },
         contentAlignment = Alignment.BottomCenter
     ) {
+        // Capture in BoxWithConstraints scope: nested Box lambda loses it.
+        val effectsPanelCap = effectsPanelMaxHeightDp(maxHeight.value).dp
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
           GroupedEffectsSheet(
             state = state,
             vm = vm,
             overlayIsVideo = overlayIsVideo,
-            onOpenClipWorkspace = onOpenClipWorkspace
+            onOpenClipWorkspace = onOpenClipWorkspace,
+            // Partial height: preview frame live above panel (Prince, 19 Dec).
+            panelMaxHeight = effectsPanelCap
           ) {
             FxPanel(
                 activeFxId = state.activeFxId,

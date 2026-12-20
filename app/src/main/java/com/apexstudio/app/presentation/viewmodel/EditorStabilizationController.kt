@@ -1,6 +1,7 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.apexstudio.app.data.stabilization.AndroidSoftwareStabilization
 import com.apexstudio.app.data.stabilization.AndroidStabilizationSource
 import com.apexstudio.app.data.stabilization.StabilizationAvailability
 import com.apexstudio.app.data.stabilization.StabilizationCache
@@ -26,7 +27,11 @@ fun EditorViewModel.updateStabilization(
 ) {
     val targetClip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val clean = settings.sanitized()
+    // Gyro mode still refuses gyro-less clips; SOFTWARE mode is the
+    // frame-analysis path that works on every video (Prince,
+    // 19 Dec 2026).
     if (clean.enabled &&
+        clean.mode == com.apexstudio.app.domain.model.StabilizationMode.GYRO &&
         StabilizationCache.availability(clipId, targetClip.uri) == StabilizationAvailability.NO_GYRO
     ) return
     if (targetClip.stabilization == clean) return
@@ -36,7 +41,13 @@ fun EditorViewModel.updateStabilization(
         } ?: emptyList()
         state.copy(project = state.project?.copy(clips = updatedClips))
     }
-    if (clean.enabled) prepareStabilizationAnalysis(targetClip)
+    if (clean.enabled) {
+        if (clean.mode == com.apexstudio.app.domain.model.StabilizationMode.SOFTWARE) {
+            prepareSoftwareStabilizationAnalysis(targetClip)
+        } else {
+            prepareStabilizationAnalysis(targetClip)
+        }
+    }
     persistProject(refreshLegacyClipFields = true)
 }
 
@@ -48,6 +59,22 @@ fun EditorViewModel.prepareStabilizationAnalysis(clip: MediaClip) {
     viewModelScope.launch {
         StabilizationCache.prepare(clip.id, clip.uri) {
             AndroidStabilizationSource.open(ctx, clip.uri)
+        }
+    }
+}
+
+/** Kicks off software frame analysis for [clip] if not already terminal. */
+fun EditorViewModel.prepareSoftwareStabilizationAnalysis(clip: MediaClip) {
+    val ctx = context ?: return
+    if (StabilizationCache.isSoftwarePrepared(clip.id, clip.uri)) return
+    if (StabilizationCache.softwareAvailability(clip.id, clip.uri) ==
+        StabilizationAvailability.ANALYZING
+    ) return
+    viewModelScope.launch {
+        StabilizationCache.prepareSoftware(clip.id, clip.uri) {
+            AndroidSoftwareStabilization.analyzePath(
+                ctx, clip.uri, clip.trimStartMs, clip.trimEndMs
+            )
         }
     }
 }

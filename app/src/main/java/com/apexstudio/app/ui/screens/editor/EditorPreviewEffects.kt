@@ -6,6 +6,9 @@ import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.domain.model.AnimatedTransform
 import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.StylisticEffectType
+import com.apexstudio.app.data.adjust.AdjustmentsGlEffect
+import com.apexstudio.app.domain.model.VideoAdjustments
+import com.apexstudio.app.domain.model.toVideoAdjustments
 
 /** Effects built from the editor's active LUT, adjustments, FX and keyframe state. */
 internal val LocalEditorPreviewEffects = staticCompositionLocalOf<List<Effect>> { emptyList() }
@@ -23,6 +26,20 @@ internal fun shouldRenderComposeGrade(isPhotoClip: Boolean, lutCompareMode: Bool
 /** Video FX are processed by Media3; photos retain their Compose FX path. */
 internal fun shouldRenderComposeFx(isPhotoClip: Boolean): Boolean = isPhotoClip
 
+/**
+ * True when the transition-composition preview can represent this
+ * config in Media3. Profile configs are representable (their grade
+ * fields render through AdjustmentsGlEffect); only gamma and
+ * unsupported stylistic kinds still block it.
+ */
+internal fun gpuFilterConfigTransitionRepresentable(config: GpuFilterConfig): Boolean =
+    config.isDefault || (config.gamma == 1f && config.stylisticEffect in setOf(
+        StylisticEffectType.NONE,
+        StylisticEffectType.VIGNETTE,
+        StylisticEffectType.SEPIA,
+        StylisticEffectType.SHARPEN,
+    ))
+
 /** GPU filter configs use Media3 only when every active operation is export-parity supported. */
 internal fun gpuFilterConfigUsesMedia3(config: GpuFilterConfig): Boolean {
     val presetSupported = config.filterPresetId == null || FilterManifest.presetById(config.filterPresetId) != null
@@ -36,23 +53,58 @@ internal fun gpuFilterConfigUsesMedia3(config: GpuFilterConfig): Boolean {
 }
 
 /**
- * Intensity and beauty slider values are per-frame uniforms; changing
- * them must not rebuild the decoder/GL graph. Beauty is normalized to
- * an on/off marker: the effect node appears when any beauty slider
- * leaves zero and disappears when all return to zero, while the
- * values themselves flow through the live settings provider
- * (Prince, 14 Dec 2026: Glow/Lips/Teeth/Warmth drags reinstalled the
- * chain per tick and never showed live).
+ * True when the per-clip parametric grade (Temperature/Tint/Exposure/
+ * Contrast/Saturation/...) differs from default and therefore needs
+ * the Media3 AdjustmentsGlEffect stage in preview. This is
+ * deliberately independent of activeProfileId/gamma/stylistic kind:
+ * export renders the grade for profile configs too, so gating the
+ * preview stage on gpuFilterConfigUsesMedia3 made every Colour and
+ * Beauty Glow slider look dead after any one-tap look tap (Prince,
+ * 19 Dec 2026).
+ */
+internal fun gpuFilterGradeStageActive(config: GpuFilterConfig): Boolean =
+    !config.toVideoAdjustments().isDefault
+
+/**
+ * Intensity, beauty and grade slider values are per-frame uniforms;
+ * changing them must not rebuild the decoder/GL graph. Beauty and
+ * grade are normalized to on/off markers: the effect node appears
+ * when any slider leaves its default and disappears when all return
+ * to default, while the values themselves flow through live
+ * providers (Prince, 14 Dec 2026 beauty; 19 Dec 2026 grade sliders
+ * reinstalled the chain per tick and never showed live). Structural
+ * fields (preset/profile/stylistic/gamma) stay in the key.
  */
 internal fun gpuFilterConfigPreviewKey(config: GpuFilterConfig): GpuFilterConfig =
     config.copy(
         filterIntensity = 0f,
+        // Grade marker: brightness carries only the on/off bit.
+        brightness = if (gpuFilterGradeStageActive(config)) GRADE_STAGE_MARKER else 0f,
+        contrast = 1f,
+        saturation = 1f,
+        temperature = 5000f,
+        tint = 0f,
+        exposure = 0f,
+        highlights = 1f,
+        shadows = 0f,
+        vibrance = 0f,
+        lightness = 0f,
+        whites = 0f,
+        blacks = 0f,
+        hue = 0f,
+        vignette = 0f,
+        grain = 0f,
+        clarity = 0f,
+        denoise = 0f,
+        sharpness = 0f,
         beauty = if (config.beauty.isDefault) {
             com.apexstudio.app.domain.model.BeautySettings()
         } else {
             com.apexstudio.app.domain.model.BeautySettings(skinSmooth = 1f)
         }
     )
+
+private const val GRADE_STAGE_MARKER = 0.001f
 
 /** Keep the legacy visual fallback for photos, A/B compare, and GPU-only profile/shader modes. */
 internal fun shouldRenderComposeGpuFilter(
@@ -155,3 +207,52 @@ internal fun fittedPreviewStageSize(
         PreviewStageSize(maxWidth, maxWidth / aspect)
     }
 }
+
+
+/**
+ * Live per-clip grade values for AdjustmentsGlEffect providers.
+ * Kept outside EditorScreenContent: that composable is at the DEX
+ * verifier register limit (VerifyError copy1 v1<-v349 on device),
+ * so new state/effect construction must live in helper functions.
+ */
+internal class LiveGpuAdjustments(
+    private val liveConfig: java.util.concurrent.atomic.AtomicReference<GpuFilterConfig>,
+) {
+    @Volatile private var cachedFor: GpuFilterConfig? = null
+    @Volatile private var cached: VideoAdjustments = VideoAdjustments()
+
+    fun get(): VideoAdjustments {
+        val config = liveConfig.get()
+        if (config !== cachedFor) {
+            cachedFor = config
+            cached = config.toVideoAdjustments()
+        }
+        return cached
+    }
+}
+
+/** Adjustments effect whose providers read live slider values per frame. */
+internal fun liveAdjustmentsGlEffect(
+    base: VideoAdjustments,
+    live: LiveGpuAdjustments,
+): AdjustmentsGlEffect = AdjustmentsGlEffect(
+    adjustments = base,
+    brightnessProvider = { live.get().brightness },
+    contrastProvider = { live.get().contrast },
+    saturationProvider = { live.get().saturation },
+    exposureProvider = { live.get().exposure },
+    temperatureProvider = { live.get().temperature },
+    tintProvider = { live.get().tint },
+    highlightsProvider = { live.get().highlights },
+    shadowsProvider = { live.get().shadows },
+    vibranceProvider = { live.get().vibrance },
+    clarityProvider = { live.get().clarity },
+    denoiseProvider = { live.get().denoise },
+    sharpnessProvider = { live.get().sharpness },
+    vignetteProvider = { live.get().vignette },
+    grainProvider = { live.get().grain },
+    lightnessProvider = { live.get().lightness },
+    whitesProvider = { live.get().whites },
+    blacksProvider = { live.get().blacks },
+    hueProvider = { live.get().hue },
+)

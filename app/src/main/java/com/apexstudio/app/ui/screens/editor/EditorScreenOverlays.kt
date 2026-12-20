@@ -3273,6 +3273,9 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     timelinePaneResized: Boolean = false,
     fillTimelineViewport: Boolean = false,
     onScrubActiveChange: (Boolean) -> Unit = {},
+    // Premium chrome supplies its own transport row; the timeline below
+    // must still render, so only the classic playback bar is optional.
+    showPlaybackBar: Boolean = true,
 ) {
     val context = LocalContext.current
     // Frame-step buttons follow the Settings toggle (default on).
@@ -3288,7 +3291,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         hasKeyframeAtProjectFrame(it, livePlayheadMs, state.project?.fps ?: 60)
     } == true
 
-    if (!compactLandscape) {
+    if (!compactLandscape && showPlaybackBar) {
     PlaybackControlBar(
         isPlaying = state.isPlaying,
         canUndo = state.canUndo,

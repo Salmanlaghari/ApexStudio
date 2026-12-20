@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MovieFilter
 import androidx.compose.material.icons.rounded.ColorLens
-import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Layers
@@ -191,13 +190,13 @@ fun PremiumTransport(
     Row(
         modifier = modifier.premiumGlass(
             shape = RoundedCornerShape(PremiumTokens.RadiusCard),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 8.dp)
         ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
-            Modifier.size(42.dp).background(PremiumTokens.Aurora, RoundedCornerShape(14.dp)).clickable(onClick = onPlay),
+            Modifier.size(38.dp).background(PremiumTokens.Aurora, RoundedCornerShape(14.dp)).clickable(onClick = onPlay),
             Alignment.Center
         ) {
             Icon(
@@ -212,24 +211,26 @@ fun PremiumTransport(
 
         Column(Modifier.padding(start = 4.dp)) {
             Text("PROJECT CLOCK", color = PremiumTokens.TextTertiary, fontSize = 9.sp, letterSpacing = 1.sp)
-            Text(timecode, color = PremiumTokens.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(timecode, color = PremiumTokens.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.5.sp, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.weight(1f))
         PremiumIconButton(Icons.Rounded.Undo, "Undo", onUndo, enabled = canUndo)
         PremiumIconButton(Icons.Rounded.Redo, "Redo", onRedo, enabled = canRedo)
-        PremiumIconButton(Icons.Rounded.Fullscreen, "Toggle fullscreen", onFullscreen)
+        // Fullscreen lives in the header view-mode box; a second copy here
+        // pushed the Keyframe pill off the right edge on a 360dp phone
+        // (Prince, 20 Dec 2026). onFullscreen stays for API compatibility.
 
         Row(
             modifier = Modifier
                 .border(1.dp, PremiumTokens.Violet.copy(alpha = 0.5f), RoundedCornerShape(PremiumTokens.RadiusSmall))
                 .background(PremiumTokens.Violet.copy(alpha = 0.12f), RoundedCornerShape(PremiumTokens.RadiusSmall))
                 .clickable(onClick = onKeyframe)
-                .padding(horizontal = 11.dp, vertical = 7.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Box(Modifier.size(9.dp).background(PremiumTokens.Violet, RoundedCornerShape(2.dp)))
-            Text("Keyframe", color = Color(0xFFC4B5FD), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("Keyframe", color = Color(0xFFC4B5FD), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
     }
 }
@@ -243,7 +244,7 @@ private fun PremiumIconButton(
 ) {
     Box(
         Modifier
-            .size(32.dp)
+            .size(30.dp)
             .border(1.dp, PremiumTokens.Hairline, RoundedCornerShape(PremiumTokens.RadiusSmall))
             .background(Color.White.copy(alpha = 0.03f), RoundedCornerShape(PremiumTokens.RadiusSmall))
             .clickable(enabled = enabled, onClick = onClick),
@@ -474,22 +475,22 @@ fun PremiumDock(
         modifier = modifier
             .premiumGlass(
                 shape = RoundedCornerShape(PremiumTokens.RadiusDock),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 12.dp)
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 10.dp)
             )
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         PremiumDockTool.entries.forEach { tool ->
             val active = tool == selected
             Column(
-                modifier = Modifier.width(if (tool == PremiumDockTool.AUTO_TEMPLATE) 76.dp else 58.dp).clickable { onSelect(tool) },
+                modifier = Modifier.width(if (tool == PremiumDockTool.AUTO_TEMPLATE) 68.dp else 50.dp).clickable { onSelect(tool) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Box(
                     Modifier
-                        .size(38.dp)
+                        .size(36.dp)
                         .then(if (active) Modifier.border(1.dp, PremiumTokens.AuroraWide, RoundedCornerShape(13.dp)) else Modifier.border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(13.dp)))
                         .background(Color.White.copy(alpha = 0.035f), RoundedCornerShape(13.dp)),
                     Alignment.Center
@@ -500,7 +501,7 @@ fun PremiumDock(
                     )
                 }
                 Text(tool.label, color = if (active) Color(0xFF8FF6FF) else PremiumTokens.TextSecondary,
-                    fontSize = 8.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    fontSize = 8.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
             }
         }
     }

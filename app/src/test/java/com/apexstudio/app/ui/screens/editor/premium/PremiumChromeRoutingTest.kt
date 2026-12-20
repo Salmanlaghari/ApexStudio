@@ -71,7 +71,34 @@ class PremiumChromeRoutingTest {
         assertTrue("real preview must stay wired", src.contains("EditorPreviewSection("))
         assertTrue("transition watchdog must stay", src.contains("TransitionStallTracker") || src.contains("transitionPlaybackStalled("))
         assertTrue("real timeline transport stays in classic mode", src.contains("EditorTransportSection("))
+        // Premium replaces only the playback bar; the real timeline must
+        // render in premium too (it was missing, pane empty, 20 Dec 2026).
+        assertTrue(
+            "premium must render the real timeline without the classic bar",
+            src.contains("showPlaybackBar = !premiumChrome")
+        )
         assertTrue("real toolbar stays in classic mode", src.contains("EditorBottomToolbarSection("))
         assertFalse("no design-only callbacks", src.contains("PremiumEditorScreen("))
+    }
+
+    @Test fun `premium header and dock fit a 360dp phone without cutting`() {
+        fun source(rel: String): String? {
+            val roots = listOf(File("app/src/main/java/$rel"), File("src/main/java/$rel"))
+            return roots.firstOrNull { it.isFile }?.readText()
+        }
+        val header = source("com/apexstudio/app/ui/screens/editor/premium/PremiumEditorHeader.kt")
+        assumeTrue("Source file needed for header contract", header != null)
+        // Title column wider than the old 86dp that cut "ApexStudio",
+        // export/title never wrap, view modes on their own full-width row.
+        assertTrue(header!!.contains("Modifier.width(104.dp)"))
+        assertTrue(header.contains("softWrap = false"))
+        assertTrue(header.contains("PremiumViewModeBox("))
+        assertTrue(header.contains("modifier = Modifier.fillMaxWidth()"))
+
+        val body = source("com/apexstudio/app/ui/screens/editor/premium/PremiumEditorBody.kt")
+        assumeTrue("Source file needed for dock contract", body != null)
+        // 50dp items: Media..FX fully visible on 360dp, FX not half cut.
+        assertTrue(body!!.contains("PremiumDockTool.AUTO_TEMPLATE) 68.dp else 50.dp"))
+        assertTrue(body.contains("fontSize = 9.5.sp"))
     }
 }

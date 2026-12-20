@@ -204,6 +204,7 @@ fun ContextualBottomToolbar(
     onText: () -> Unit,
     onDraw: () -> Unit = {},
     onEffects: () -> Unit,
+    onMagic: () -> Unit = {},
     onStickers: () -> Unit,
     onNovaLayers: () -> Unit = {},
     onStockLibrary: () -> Unit = {},
@@ -447,6 +448,7 @@ fun ContextualBottomToolbar(
     )
     val referenceItems: List<CtxToolItem> = listOf(
         CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onReferenceTrim),
+        CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
         CtxToolItem("Laghari Pack", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onLaghariPack),
         CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
@@ -619,6 +621,7 @@ fun ContextualBottomToolbar(
             if (!isOverlaySelected) {
                 add(CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"))
             }
+            add(CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic))
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             add(CtxToolItem("Crop", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop))
             add(CtxToolItem("Adjust", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust))
@@ -1733,6 +1736,7 @@ fun EditorBottomToolbarSection(
         referenceToolMode = referenceToolMode,
         referenceActiveTool = referenceActiveTool,
         horizontalProjectLayout = horizontalProjectLayout,
+        onMagic = { vm.openMagicPanel() },
         onAdjust = { vm.openAdjustmentsPanel() },
         // Overlay: system photo/video picker → overlay (PiP) clip at
         // the playhead. Same picker path as the V2-track "+" button.

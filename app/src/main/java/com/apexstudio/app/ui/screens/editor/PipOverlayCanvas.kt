@@ -586,6 +586,35 @@ fun PipOverlayCanvas(
                     }
                 }
         ) {
+            // CapCut-style snap-to-center alignment guides when selected overlay nears center
+            val selectedOverlay = activeClips.firstOrNull { it.id == selectedId }
+            if (selectedOverlay != null) {
+                val snapX = kotlin.math.abs(selectedOverlay.pipX - 0.5f) < 0.025f
+                val snapY = kotlin.math.abs(selectedOverlay.pipY - 0.5f) < 0.025f
+                if (snapX || snapY) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val dash = PathEffect.dashPathEffect(floatArrayOf(12f, 10f))
+                        if (snapX) {
+                            drawLine(
+                                color = ApexPalette.NeonCyan.copy(alpha = 0.85f),
+                                start = Offset(size.width / 2f, 0f),
+                                end = Offset(size.width / 2f, size.height),
+                                strokeWidth = 1.5.dp.toPx(),
+                                pathEffect = dash
+                            )
+                        }
+                        if (snapY) {
+                            drawLine(
+                                color = ApexPalette.NeonCyan.copy(alpha = 0.85f),
+                                start = Offset(0f, size.height / 2f),
+                                end = Offset(size.width, size.height / 2f),
+                                strokeWidth = 1.5.dp.toPx(),
+                                pathEffect = dash
+                            )
+                        }
+                    }
+                }
+            }
             for (clip in activeClips) {
                 key(clip.id) {
                     PipOverlayItem(

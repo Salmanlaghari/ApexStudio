@@ -129,6 +129,10 @@ fun VideoPreviewArea(
     gpuFilterSplitPosition: Float = 0.5f,
     lutCompareMode: Boolean = false,
     lutCompareSplitPosition: Float = 0.5f,
+    magicConfig: com.apexstudio.app.data.magic.MagicEnhanceConfig = com.apexstudio.app.data.magic.MagicEnhanceConfig(),
+    magicCompareMode: Boolean = false,
+    magicCompareSplit: Float = 0.5f,
+    onMagicCompareSplitChange: (Float) -> Unit = {},
     activeArFilterId: String? = null,
     arFilterIntensity: Float = 0.85f,
     // Main clip identity for the AR face-geometry cache (Sunglasses
@@ -835,6 +839,17 @@ fun VideoPreviewArea(
                     modifier = mediaContentModifier,
                     speed = fxSpeed,
                     downloadedEffect = downloadedFxEffect
+                )
+            }
+
+            // Live Magic Studio HDR / Pixel Clean / Grade Preview Overlay
+            if (magicConfig.isActive) {
+                MagicPreviewOverlay(
+                    config = magicConfig,
+                    compareMode = magicCompareMode,
+                    compareSplit = magicCompareSplit,
+                    onCompareSplitChange = onMagicCompareSplitChange,
+                    modifier = mediaContentModifier
                 )
             }
 

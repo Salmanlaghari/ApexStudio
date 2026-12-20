@@ -2758,6 +2758,10 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             gpuFilterSplitPosition = state.gpuFilterSplitPosition,
             lutCompareMode = if (isTransitionPreview) false else state.lutCompareMode,
             lutCompareSplitPosition = state.lutCompareSplitPosition,
+            magicConfig = state.magicConfig,
+            magicCompareMode = state.magicCompareMode,
+            magicCompareSplit = state.magicCompareSplit,
+            onMagicCompareSplitChange = { vm.setMagicCompareSplit(it) },
             // AR/lens Canvas rides over the transition preview player
             // as well — passing it through keeps preview = export and
             // lets the transition actually play with AR on.
@@ -2920,6 +2924,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
+                    "Magic" to { vm.openMagicPanel() },
                     "Filters" to { vm.openFilterPanel() },
                     "Effects" to { vm.openFxPanel() },
                     "Adjust" to { vm.openAdjustPackPanel() },
@@ -3971,6 +3976,36 @@ fun NestProgressOverlay(
                     Text("OK", color = Color(0xFFFFB300))
                 }
             }
+        }
+    }
+}
+
+
+/** Magic Studio bottom-sheet overlay (Real HDR, pixel-clean denoise, 14 grades, 120fps target). */
+@Composable
+fun MagicPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel
+) {
+    if (!state.magicPanelOpen) return
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.42f))
+            .clickable { vm.closeMagicPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            MagicPanel(
+                config = state.magicConfig,
+                compareMode = state.magicCompareMode,
+                onSelectPreset = { vm.applyMagicPreset(it) },
+                onUpdateConfig = { vm.updateMagicConfig(it) },
+                onSelectTargetFps = { vm.setMagicTargetFps(it) },
+                onToggleCompare = { vm.toggleMagicCompare() },
+                onReset = { vm.resetMagicConfig() },
+                onClose = { vm.closeMagicPanel() }
+            )
         }
     }
 }

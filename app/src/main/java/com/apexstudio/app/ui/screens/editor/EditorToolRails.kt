@@ -27,6 +27,7 @@ import com.apexstudio.app.ui.screens.editor.premium.premiumGlass
 // Left Tool Rail floating over video preview
 @Composable
 fun LeftToolRail(
+    onMagic: () -> Unit = {},
     onArFilters: () -> Unit = {},
     onEffects: () -> Unit = {},
     onFilters: () -> Unit = {},
@@ -43,6 +44,7 @@ fun LeftToolRail(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        RailItem(Icons.Default.AutoFixHigh, "Magic", onMagic)
         RailItem(Icons.Default.FaceRetouchingNatural, "AR Face", onArFilters)
         RailItem(Icons.Default.AutoAwesome, "Effects", onEffects)
         RailItem(Icons.Default.Palette, "Filters", onFilters)

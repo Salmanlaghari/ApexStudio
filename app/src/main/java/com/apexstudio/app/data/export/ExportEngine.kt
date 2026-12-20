@@ -341,6 +341,9 @@ class ExportEngine(private val context: Context) {
         // the exported audio after the Transformer pass (see MusicExportMixer),
         // so added music is actually audible in the exported video. Empty = no-op.
         val musicMixTracks: List<com.apexstudio.app.domain.model.AudioTrack> = emptyList(),
+        // Magic Studio GPU enhancement (Real HDR, pixel-to-pixel denoise, HD sharpen)
+        val magicConfig: com.apexstudio.app.data.magic.MagicEnhanceConfig =
+            com.apexstudio.app.data.magic.MagicEnhanceConfig(),
         // Timeline audio overlays are prepared by Media3, then mixed into the completed video.
         val overlayAudioSources: List<AudioExportSource> = emptyList(),
         /** Project-global start of this clip; keyframes are stored in this clock. */
@@ -1863,6 +1866,12 @@ class ExportEngine(private val context: Context) {
                         )
                     )
                 }
+                // Magic Studio (Edge-preserving pixel clean, HD sharpen, filmic HDR tone map)
+                val safeMagic = config.magicConfig.sanitized()
+                if (safeMagic.isActive) {
+                    videoEffects.add(com.apexstudio.app.data.magic.MagicEnhanceGlEffect(safeMagic))
+                }
+
                 // Video Adjustments v2 (export): bake the non-matrix
                 // adjustments into the exported MP4 via the GL shader.
                 // Matrix-covered knobs are zeroed out so nothing

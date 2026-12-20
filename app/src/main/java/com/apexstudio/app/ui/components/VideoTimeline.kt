@@ -73,6 +73,7 @@ import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -3219,8 +3220,9 @@ private fun FilmstripCells(
                     .background(Color(0xFF101A2B))
             ) {
                 if (frameBmp != null) {
+                    val cachedImg = remember(frameBmp) { frameBmp.asImageBitmap() }
                     Image(
-                        bitmap = frameBmp.asImageBitmap(),
+                        bitmap = cachedImg,
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
@@ -7245,6 +7247,7 @@ private fun TimelineTransitionJunctionBadge(
     // dark pill with the transition icon + label when one is set.
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .size(
                 width = if (compact) 26.dp else 34.dp,
                 height = if (compact) 24.dp else 30.dp

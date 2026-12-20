@@ -3282,11 +3282,29 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     // Compact transport frees vertical room for the layered timeline.
     // Existing edit and playback handlers remain the source of truth.
     val livePlayheadMs = vm.livePlayheadMs()
+    val project = state.project
+    val selectedTextPair = state.selectedTextOverlayId?.let { tid ->
+        project?.clips?.firstNotNullOfOrNull { clip ->
+            clip.textOverlays.firstOrNull { it.id == tid }?.let { ov -> clip to ov }
+        }
+    }
+    val selectedSticker = state.selectedStickerId?.let { sid ->
+        project?.stickers?.firstOrNull { it.id == sid }
+    }
     val keyframeTarget = selectedVideoKeyframeTarget(state, livePlayheadMs)
     val kfClip = keyframeTarget?.takeIf { it.canEdit }?.clip
-    val hasKeyframeAtPlayhead = kfClip?.let {
-        hasKeyframeAtProjectFrame(it, livePlayheadMs, state.project?.fps ?: 60)
-    } == true
+    val hasKeyframeAtPlayhead = when {
+        selectedTextPair != null -> selectedTextPair.second.keyframes.keyframes.any {
+            kotlin.math.abs(it.timeMs - livePlayheadMs) <= 150L
+        }
+        selectedSticker != null -> selectedSticker.keyframes.keyframes.any {
+            kotlin.math.abs(it.timeMs - livePlayheadMs) <= 150L
+        }
+        else -> kfClip?.let {
+            hasKeyframeAtProjectFrame(it, livePlayheadMs, project?.fps ?: 60)
+        } == true
+    }
+    val canEditAnyKeyframe = selectedTextPair != null || selectedSticker != null || keyframeTarget?.canEdit == true
 
     if (!compactLandscape) {
     PlaybackControlBar(
@@ -3294,16 +3312,32 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         canUndo = state.canUndo,
         canRedo = state.canRedo,
         hasKeyframeAtPlayhead = hasKeyframeAtPlayhead,
-        canEditKeyframe = keyframeTarget?.canEdit == true,
+        canEditKeyframe = canEditAnyKeyframe,
         onTogglePlay = { vm.togglePlay() },
         onUndo = { vm.undo() },
         onRedo = { vm.redo() },
         onToggleKeyframe = {
-            val renderedTargetId = keyframeTarget?.clip?.id
-            val liveTarget = selectedVideoKeyframeTarget(vm.state.value, vm.livePlayheadMs())
-            liveTarget?.takeIf { it.canEdit && it.clip.id == renderedTargetId }
-                ?.let { vm.toggleFrameKeyframeAtPlayheadFor(it.clip.id) }
+            val s = vm.state.value
+            val p = s.project
+            val textId = s.selectedTextOverlayId
+            val stickerId = s.selectedStickerId
+            when {
+                textId != null && p != null -> {
+                    val owner = p.clips.firstOrNull { c -> c.textOverlays.any { it.id == textId } }
+                    if (owner != null) vm.toggleTextKeyframeAtPlayhead(owner.id, textId)
+                }
+                stickerId != null && p?.stickers?.any { it.id == stickerId } == true -> {
+                    vm.toggleStickerKeyframeAtPlayhead(stickerId)
+                }
+                else -> {
+                    val renderedTargetId = keyframeTarget?.clip?.id
+                    val liveTarget = selectedVideoKeyframeTarget(s, vm.livePlayheadMs())
+                    liveTarget?.takeIf { it.canEdit && it.clip.id == renderedTargetId }
+                        ?.let { vm.toggleFrameKeyframeAtPlayheadFor(it.clip.id) }
+                }
+            }
         },
+        onOpenKeyframePanel = { vm.openKeyframeAnimationPanel() },
         onFullscreenToggle = { vm.toggleFullscreenPreview() },
         currentTimeMs = state.playerPositionMs,
         durationMs = state.durationMs,
@@ -3314,7 +3348,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onNext = {
             seekPlayerAndState(editorClipBoundary(state.project?.clips.orEmpty(), vm.playerPositionFlow.value, state.durationMs, true))
         },
-        showInlineKeyframe = keyframeTarget != null,
+        showInlineKeyframe = keyframeTarget != null || selectedTextPair != null || selectedSticker != null,
         keyframeUnavailableDescription = "Move the playhead inside the selected clip to add a keyframe",
         fps = state.project?.fps?.takeIf { it > 0 } ?: 60,
         showFrameStepButtons = videoSettingsPrefs.showFrameStepButtons,

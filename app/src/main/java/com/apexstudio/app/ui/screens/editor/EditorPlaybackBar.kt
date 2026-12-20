@@ -6,7 +6,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +28,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -76,7 +82,9 @@ fun PlaybackControlBar(
      */
     showFrameStepButtons: Boolean = false,
     /** Step one frame: false = back, true = forward. */
-    onStepFrame: (Boolean) -> Unit = {}
+    onStepFrame: (Boolean) -> Unit = {},
+    /** Optional long-press callback to open ready-made Animation / Keyframe Studio. */
+    onOpenKeyframePanel: () -> Unit = {}
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -203,10 +211,11 @@ fun PlaybackControlBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (showInlineKeyframe) {
                     KeyframeDiamondAddButton(
-                        hasKeyframeAtPlayhead,
-                        canEditKeyframe,
-                        onToggleKeyframe,
-                        keyframeUnavailableDescription,
+                        hasKeyframeAtPlayhead = hasKeyframeAtPlayhead,
+                        enabled = canEditKeyframe,
+                        onClick = onToggleKeyframe,
+                        onLongClick = onOpenKeyframePanel,
+                        unavailableDescription = keyframeUnavailableDescription,
                         buttonWidth = keyframeWidth,
                     )
                 } else {
@@ -325,18 +334,43 @@ private fun FrameStepButton(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun KeyframeDiamondAddButton(
     hasKeyframeAtPlayhead: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
     unavailableDescription: String = "Keyframe editing unavailable",
     buttonWidth: Dp = 48.dp,
 ) {
-    val color = if (!enabled) EditorPalette.TextMuted else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan else EditorPalette.TextSecondary
+    val pillBg = when {
+        !enabled -> Color(0xFF141720).copy(alpha = 0.55f)
+        hasKeyframeAtPlayhead -> EditorPalette.NeonCyan.copy(alpha = 0.16f)
+        else -> Color(0xFF161C29)
+    }
+    val pillBorder = when {
+        !enabled -> Color(0xFF252B3B).copy(alpha = 0.6f)
+        hasKeyframeAtPlayhead -> EditorPalette.NeonCyan.copy(alpha = 0.85f)
+        else -> Color(0xFF324059)
+    }
+    val strokeColor = when {
+        !enabled -> EditorPalette.TextMuted
+        hasKeyframeAtPlayhead -> Color.White
+        else -> EditorPalette.NeonCyan
+    }
+    val diamondBrush = Brush.linearGradient(
+        colors = listOf(Color(0xFF00E5FF), Color(0xFF6366F1))
+    )
     Box(
-        Modifier.size(width = buttonWidth, height = 44.dp)
-            .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
+        Modifier
+            .size(width = buttonWidth, height = 44.dp)
+            .combinedClickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = onLongClick
+            )
             .testTag("playback-keyframe-button")
             .semantics {
                 contentDescription = if (!enabled) unavailableDescription
@@ -344,15 +378,66 @@ private fun KeyframeDiamondAddButton(
             },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.size(20.dp)) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val r = size.width / 2f - 2.dp.toPx()
-            drawPath(Path().apply {
-                moveTo(cx, cy-r); lineTo(cx+r, cy); lineTo(cx, cy+r); lineTo(cx-r, cy); close()
-            }, color, style = Stroke(2.dp.toPx()))
+        // Modern CapCut-style glassmorphic capsule with glowing rounded diamond
+        Box(
+            modifier = Modifier
+                .size(width = (buttonWidth - 6.dp).coerceIn(26.dp, 36.dp), height = 28.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(pillBg)
+                .border(1.dp, pillBorder, RoundedCornerShape(9.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(Modifier.size(18.dp)) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val r = size.width * 0.43f
+                val diamond = Path().apply {
+                    moveTo(cx, cy - r)
+                    lineTo(cx + r, cy)
+                    lineTo(cx, cy + r)
+                    lineTo(cx - r, cy)
+                    close()
+                }
+                if (enabled && hasKeyframeAtPlayhead) {
+                    drawPath(diamond, brush = diamondBrush)
+                    drawPath(
+                        diamond,
+                        color = Color.White,
+                        style = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Round)
+                    )
+                    // Subtle crisp minus bar inside filled diamond
+                    val arm = r * 0.42f
+                    drawLine(
+                        color = Color(0xFF061018),
+                        start = Offset(cx - arm, cy),
+                        end = Offset(cx + arm, cy),
+                        strokeWidth = 1.8.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                } else {
+                    drawPath(
+                        diamond,
+                        color = strokeColor,
+                        style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
+                    )
+                    val arm = r * 0.38f
+                    drawLine(
+                        color = strokeColor,
+                        start = Offset(cx - arm, cy),
+                        end = Offset(cx + arm, cy),
+                        strokeWidth = 1.5.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    drawLine(
+                        color = strokeColor,
+                        start = Offset(cx, cy - arm),
+                        end = Offset(cx, cy + arm),
+                        strokeWidth = 1.5.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                }
+            }
         }
-        Text(if (hasKeyframeAtPlayhead) "−" else "+", color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 

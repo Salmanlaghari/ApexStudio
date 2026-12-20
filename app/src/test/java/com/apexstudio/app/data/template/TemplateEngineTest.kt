@@ -477,6 +477,34 @@ class TemplateEngineTest {
         assertEquals(500L, beatTexts[0].endMs)
         assertEquals(0L, beatTexts[1].startMs)
         assertEquals(500L, beatTexts[1].endMs)
+        // No speed-ease curve on main-track slots: each clip lasts
+        // exactly its 500ms slot (template total stays 4000ms).
+        clips.forEach { clip ->
+            assertTrue(clip.speedPoints.isEmpty())
+            assertEquals(500L, clip.effectiveDurationMs())
+        }
+        assertEquals(4000L, clips.sumOf { it.effectiveDurationMs() })
+        // BEAT fades in only on the first segment, out only on the
+        // last, clamped so it reaches full opacity in between.
+        assertEquals("FADE_IN", beatTexts[0].animationType)
+        assertEquals("NONE", beatTexts[0].outroAnimationType)
+        assertEquals("NONE", beatTexts[1].animationType)
+        assertEquals("FADE_OUT", beatTexts[1].outroAnimationType)
+        assertTrue(beatTexts[0].animationDurationMs <= 166L)
+        assertTrue(beatTexts[1].outroAnimationDurationMs <= 166L)
+    }
+
+    @Test
+    fun shortVideoFillsBeatSlotBySlowingDown() {
+        val short = TemplateSlotMedia(
+            uri = "media://short", name = "short", durationMs = 250L,
+            isImage = false, aspect = 0.5625f
+        )
+        val clips = TemplateEngine.buildClips(beat, listOf(short), "black://background")
+        clips.forEach { clip ->
+            assertEquals(0.5f, clip.speedMultiplier)
+            assertEquals(500L, clip.effectiveDurationMs())
+        }
     }
 
     @Test

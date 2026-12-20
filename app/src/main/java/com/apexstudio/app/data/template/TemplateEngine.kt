@@ -561,7 +561,11 @@ object TemplateEngine {
                 maskKeyframes = maskKeyframes
             )
 
-            val speedPoints: List<SpeedPoint> = if (slot.speedEase && !item.isImage) {
+            // Sequential main-track slots must last exactly slotDurationMs:
+            // a speed-ease curve changed every 500ms Beat Montage clip's
+            // effective duration, broke the template total and blocked
+            // transition preview (speed != 1). Collage tiles keep ease.
+            val speedPoints: List<SpeedPoint> = if (!sequentialFullScreen && slot.speedEase && !item.isImage) {
                 listOf(
                     SpeedPoint(timeFraction = 0f, speed = 1.6f),
                     SpeedPoint(timeFraction = 0.25f, speed = 1f),
@@ -687,7 +691,14 @@ object TemplateEngine {
                     ClipType.OVERLAY
                 },
                 timelineOffsetMs = snapToBeat(slot.startMs, template.beatMs),
-                speedMultiplier = 1f,
+                // Source shorter than the slot: slow it to fill the slot
+                // instead of leaving a black gap (trimEnd cannot pass the
+                // source duration; export validation rejects that).
+                speedMultiplier = if (sequentialFullScreen && !item.isImage &&
+                    item.durationMs in 1 until slotDurationMs
+                ) {
+                    item.durationMs.toFloat() / slotDurationMs.toFloat()
+                } else 1f,
                 speedPoints = speedPoints,
                 // No background clip carries the texts in sequential
                 // full-screen mode, so each text is segmented onto
@@ -699,10 +710,27 @@ object TemplateEngine {
                     val slotEndMs = slot.startMs + slot.durationMs
                     texts.mapNotNull { overlay ->
                         if (overlay.startMs < slotEndMs && overlay.endMs > slotStartMs) {
+                            val segStartMs = maxOf(overlay.startMs, slotStartMs) - slotStartMs
+                            val segEndMs = minOf(overlay.endMs, slotEndMs) - slotStartMs
+                            val segMs = (segEndMs - segStartMs).coerceAtLeast(1L)
+                            // Intro only where the text actually starts and
+                            // outro only where it ends; copying 500ms fade
+                            // in+out onto every 500ms segment made BEAT
+                            // flicker and never reach full opacity.
+                            val isFirstSegment = overlay.startMs >= slotStartMs
+                            val isLastSegment = overlay.endMs <= slotEndMs
                             overlay.copy(
                                 id = overlay.id + "-slot-" + index,
-                                startMs = maxOf(overlay.startMs, slotStartMs) - slotStartMs,
-                                endMs = minOf(overlay.endMs, slotEndMs) - slotStartMs
+                                startMs = segStartMs,
+                                endMs = segEndMs,
+                                animationType = if (isFirstSegment) overlay.animationType else "NONE",
+                                animationDurationMs = if (isFirstSegment) {
+                                    minOf(overlay.animationDurationMs, segMs / 3L)
+                                } else 0L,
+                                outroAnimationType = if (isLastSegment) overlay.outroAnimationType else "NONE",
+                                outroAnimationDurationMs = if (isLastSegment) {
+                                    minOf(overlay.outroAnimationDurationMs, segMs / 3L)
+                                } else 0L
                             )
                         } else {
                             null

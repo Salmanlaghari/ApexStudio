@@ -73,7 +73,6 @@ import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -7247,7 +7246,6 @@ private fun TimelineTransitionJunctionBadge(
     // CapCut size centered on the junction (Kilo PR #550 warning fix).
     Box(
         modifier = modifier
-            .minimumInteractiveComponentSize()
             .size(48.dp)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center

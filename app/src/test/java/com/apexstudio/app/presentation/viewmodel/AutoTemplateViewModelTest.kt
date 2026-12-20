@@ -58,6 +58,9 @@ class AutoTemplateViewModelTest {
         }
 
         assertFalse("can undo after preview", state.canUndo)
+        // Live preview actually plays from the start (black still fix).
+        assertTrue("preview playing", state.isPlaying)
+        assertEquals("preview at start", 0L, state.playerPositionMs)
     }
 
     @Test
@@ -82,13 +85,17 @@ class AutoTemplateViewModelTest {
     fun cancelRestoresOriginal() {
         val vm = EditorViewModel()
         val original = project(listOf(video("v1", 8000)), 8000)
-        vm._state.update { it.copy(project = original, durationMs = 8000, selectedClipId = "v1") }
+        vm._state.update {
+            it.copy(project = original, durationMs = 8000, selectedClipId = "v1", playerPositionMs = 3000)
+        }
 
         assertTrue(vm.previewAutoTemplate("auto_beat_cuts"))
         vm.cancelAutoTemplatePreview()
 
         assertEquals("project restored", original, vm.state.value.project)
         assertFalse("panel closed", vm.state.value.autoTemplatePanelOpen)
+        assertEquals("playhead restored", 3000L, vm.state.value.playerPositionMs)
+        assertFalse("playing state restored", vm.state.value.isPlaying)
     }
 
     @Test

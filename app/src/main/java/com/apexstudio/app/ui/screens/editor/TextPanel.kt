@@ -2580,13 +2580,28 @@ private fun TextPresetSampleCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        val gradBrush = if (preset.gradientStartArgb != null && preset.gradientEndArgb != null) {
+            Brush.verticalGradient(
+                listOf(Color(preset.gradientStartArgb.toInt()), Color(preset.gradientEndArgb.toInt()))
+            )
+        } else null
+        val previewShadow = preset.glowColorArgb?.let {
+            Shadow(color = Color(it.toInt()), offset = Offset.Zero, blurRadius = 12f)
+        } ?: preset.shadowColorArgb?.let {
+            Shadow(color = Color(it.toInt()), offset = Offset(1f, 2f), blurRadius = 4f)
+        }
         Text(
             "Your title",
-            color = Color(preset.colorArgb.toInt()),
+            color = if (gradBrush == null) Color(preset.colorArgb.toInt()) else Color.Unspecified,
             fontSize = (13f * preset.sizeScale.coerceIn(0.8f, 1.2f)).sp,
             fontWeight = if (preset.isBold) FontWeight.Bold else FontWeight.Normal,
             fontStyle = if (preset.isItalic) androidx.compose.ui.text.font.FontStyle.Italic else androidx.compose.ui.text.font.FontStyle.Normal,
             fontFamily = fontFamily,
+            style = androidx.compose.ui.text.TextStyle(
+                brush = gradBrush,
+                shadow = previewShadow,
+                letterSpacing = preset.letterSpacingEm.coerceIn(-0.1f, 0.4f).sp
+            ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )

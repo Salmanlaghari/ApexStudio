@@ -152,4 +152,21 @@ class AutoTemplateViewModelTest {
         assertEquals("transition count", 15, summary.transitionCount)
         assertEquals("source clip count", 1, summary.sourceClipCount)
     }
+
+    @Test
+    fun previewPlaysFromSelectedClipBlockAndClampsTransitions() {
+        val vm = EditorViewModel()
+        val original = project(listOf(video("intro", 4000), video("v1", 8000)), 12000)
+        vm._state.update { it.copy(project = original, durationMs = 12000, selectedClipId = "v1") }
+
+        assertTrue(vm.previewAutoTemplate("auto_slomo_blur"))
+
+        val state = vm.state.value
+        // Preview starts at the templated block (after the 4s intro),
+        // not at project 0.
+        assertEquals("preview anchor", 4000L, state.playerPositionMs)
+        // 400ms transitions on 800ms slots clamp to 40% = 320ms.
+        assertTrue(state.project!!.transitions.isNotEmpty())
+        assertTrue(state.project!!.transitions.all { it.durationMs <= 320L })
+    }
 }

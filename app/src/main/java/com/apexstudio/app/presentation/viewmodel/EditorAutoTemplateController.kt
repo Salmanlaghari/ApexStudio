@@ -183,7 +183,11 @@ fun EditorViewModel.previewAutoTemplate(templateId: String): Boolean {
         if (next >= generated.size) break
         val planned = plannedForGenerated[i]
         val type = planned.transitionToNextType ?: continue
-        val durationMs = planned.transitionDurationMs
+        // A transition must not eat the clips it joins (400ms on an
+        // 800ms Slomo slot left almost no clean clip): clamp to 40% of
+        // the shorter adjacent output, skip below the 100ms floor.
+        val shorterOutputMs = minOf(planned.outputDurationMs, plannedForGenerated[next].outputDurationMs)
+        val durationMs = minOf(planned.transitionDurationMs, shorterOutputMs * 2L / 5L)
         if (durationMs < 100 || durationMs > 2000) continue
         if (!PackedTransitionGlEffect.supportsTransitionType(type)) continue
         added.add(
@@ -226,7 +230,13 @@ fun EditorViewModel.previewAutoTemplate(templateId: String): Boolean {
     // selected, preview black). Templates like Cinematic start with a
     // zoom-fade at opacity 0, so a paused playhead is a black still.
     // Same seek + play pattern as the MegaPack preview.
-    seekTo(0L)
+    // Play from the generated block, not project 0: with a mid-project
+    // selected clip, seeking to 0 showed unrelated footage and the
+    // template looked like it never applied.
+    val anchorMs = ProjectTransitionTimeline.build(newClips, finalTransitions)
+        .entries.firstOrNull { it.clip.id == generated.first().id }
+        ?.timelineStartMs ?: 0L
+    seekTo(anchorMs)
     setPlaying(true)
     return true
 }

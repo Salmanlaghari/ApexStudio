@@ -2510,6 +2510,13 @@ private fun EditorScreenContent(
     // picker / workspace route already used by TopAppBarSection,
     // EditorTransportSection and EditorBottomToolbarSection.
     var premiumActiveDockTool by remember(projectId) { mutableStateOf(PremiumDockTool.MEDIA) }
+    // Premium dock More opens the real contextual More-tools bar
+    // (Magic/Colour/Adjust/Audio Mix/BG Remove/...), never Advanced
+    // Settings; a clip/audio/text selection likewise swaps the dock
+    // for that item's real clip bar (Split/Trim/Volume/Delete/...).
+    // Before this, premium hid every contextual tool (Prince,
+    // 21 Dec 2026: "Magic button kahan hai premium mein?").
+    var premiumMoreOpen by remember(projectId) { mutableStateOf(false) }
     val premiumChromeActions = PremiumChromeActions(
         onBack = { if (entryWorkspace == "edit") onBack() else onCloseWorkspace() },
         onExport = { if (isColorWorkspace) colorExportRequest++ else onExport() },
@@ -2541,12 +2548,16 @@ private fun EditorScreenContent(
             premiumActiveDockTool = when (action) {
                 PremiumDockAction.MEDIA -> PremiumDockTool.MEDIA
                 PremiumDockAction.AUDIO -> PremiumDockTool.AUDIO
+                PremiumDockAction.AUDIO_MIX -> PremiumDockTool.AUDIO_MIX
                 PremiumDockAction.TEXT -> PremiumDockTool.TEXT
                 PremiumDockAction.OVERLAY -> PremiumDockTool.OVERLAY
                 PremiumDockAction.STICKERS -> PremiumDockTool.STICKERS
                 PremiumDockAction.FX -> PremiumDockTool.FX
                 PremiumDockAction.AUTO_TEMPLATE -> PremiumDockTool.AUTO_TEMPLATE
                 PremiumDockAction.FILTERS -> PremiumDockTool.FILTERS
+                PremiumDockAction.MAGIC -> PremiumDockTool.MAGIC
+                PremiumDockAction.COLOUR -> PremiumDockTool.COLOUR
+                PremiumDockAction.ADJUST -> PremiumDockTool.ADJUST
                 PremiumDockAction.MORE -> PremiumDockTool.MORE
             }
             when (action) {
@@ -2555,6 +2566,7 @@ private fun EditorScreenContent(
                     activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
                 }
                 PremiumDockAction.AUDIO -> importPhoneMusic()
+                PremiumDockAction.AUDIO_MIX -> vm.openAudioMixer()
                 PremiumDockAction.TEXT -> vm.openTextHub()
                 PremiumDockAction.OVERLAY -> {
                     if (state.project?.clips?.any {
@@ -2589,7 +2601,10 @@ private fun EditorScreenContent(
                     workspaceDiagnostic("premium_filters project=$projectId")
                     openEffectsWorkspace(false)
                 }
-                PremiumDockAction.MORE -> vm.openAdvancedSettings()
+                PremiumDockAction.MAGIC -> vm.openMagicPanel()
+                PremiumDockAction.COLOUR -> onColor()
+                PremiumDockAction.ADJUST -> vm.openAdjustmentsPanel()
+                PremiumDockAction.MORE -> premiumMoreOpen = true
             }
         }
     )
@@ -2855,7 +2870,9 @@ private fun EditorScreenContent(
             )
         }
         if (editorChromeVisible(state.isFullscreenPreview)) {
-            if (premiumChrome) {
+            if (premiumChrome && !premiumMoreOpen &&
+                resolveToolbarSelection(state) == ToolbarSelectionKind.NONE
+            ) {
                 PremiumDockChrome(
                     premiumChromeState,
                     premiumChromeActions,
@@ -2967,6 +2984,8 @@ private fun EditorScreenContent(
                 // Move & size toggle in bottom options next to Text
                 // (Prince, 12 Dec 2026); not auto-shown on preview.
                 showTransformBox = editorLayoutPrefs.showTransformBox,
+                showMoreToolsOverride = if (premiumChrome) premiumMoreOpen else null,
+                onMoreToolsChange = { premiumMoreOpen = it },
                 onToggleTransformBox = {
                     scope.launch { SettingsPreferences.toggleShowTransformBox(context) }
                 }

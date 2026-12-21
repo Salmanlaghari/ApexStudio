@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -66,6 +68,10 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.apexstudio.app.data.background.WallpaperCatalogRepository
+import com.apexstudio.app.data.packs.download.ManifestItemDownloads
+import com.apexstudio.app.data.packs.download.PackManifestRepo
+import com.apexstudio.app.data.packs.download.PackPreviewCatalogs
 import com.apexstudio.app.data.template.ApexTemplate
 import com.apexstudio.app.data.template.ApexTemplateCatalog
 import com.apexstudio.app.data.template.ApexTemplateLoadResult
@@ -167,6 +173,19 @@ fun ApexTemplatesScreen(
         onDispose { runCatching { player?.release() } }
     }
 
+    // Prince, 21 Dec 2026: ek template full screen full view, top
+    // chhota, live demo real image background, Apply preview mein.
+    if (selected != null) {
+        TemplateFullScreenPreview(
+            template = selected,
+            positionMs = positionMs,
+            playbackError = playerError,
+            onBack = { selectedId = null },
+            onApply = { onUseTemplate(selected.id) }
+        )
+        return
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -260,14 +279,7 @@ fun ApexTemplatesScreen(
             )
         }
 
-        if (selected != null) {
-            PreviewPanel(
-                template = selected,
-                positionMs = positionMs,
-                playbackError = playerError,
-                onApply = { onUseTemplate(selected.id) }
-            )
-        } else if (loaded != null) {
+        if (loaded != null) {
             Text(
                 "Template tap karo — music + backdrop preview chalega, phir Apply par apni video chuno.",
                 color = ApexPalette.TextSecondary,
@@ -306,23 +318,71 @@ fun ApexTemplatesScreen(
     }
 }
 
-/** Real background demo image for one template (same backdrop file the
- * preview/editor/export use), decoded small on IO; gradient until ready. */
+/** Real background demo image for one template. Prince, 21 Dec 2026:
+ * "live demo real image background add nahi hua" — the generated
+ * gradient is NOT the demo. Order: installed real wallpaper file,
+ * else the bundled sprite thumbnail cropped from the actual pack
+ * artwork (real image, instant), else the generated backdrop. */
+@Volatile
+private var wallpaperSheetCache: Bitmap? = null
+
+private fun wallpaperSpriteBitmap(context: android.content.Context, wallpaperId: String): Bitmap? {
+    val catalog = PackPreviewCatalogs.manifestItemCatalog(
+        context, WallpaperCatalogRepository.PACK_ID
+    ) ?: return null
+    val index = catalog.items.indexOfFirst { it.id == wallpaperId }
+    if (index < 0 || catalog.sheets.isEmpty()) return null
+    val sheet = wallpaperSheetCache ?: synchronized(ApexTemplatesScreenLock) {
+        wallpaperSheetCache ?: runCatching {
+            context.assets.open("pack-previews/${catalog.sheets[0]}").use {
+                BitmapFactory.decodeStream(it)
+            }
+        }.getOrNull().also { wallpaperSheetCache = it }
+    } ?: return null
+    val cell = catalog.cell
+    val x = (index % catalog.cols) * cell
+    val y = (index / catalog.cols) * cell
+    if (x + cell > sheet.width || y + cell > sheet.height) return null
+    return runCatching { Bitmap.createBitmap(sheet, x, y, cell, cell) }.getOrNull()
+}
+
+private object ApexTemplatesScreenLock
+
 @Composable
 private fun TemplateBackdropImage(
     template: ApexTemplate,
     modifier: Modifier = Modifier,
-    alpha: Float = 1f
+    alpha: Float = 1f,
+    refreshKey: Int = 0
 ) {
     val context = LocalContext.current
-    val backdrop by produceState<Bitmap?>(initialValue = null, template.id) {
+    val backdrop by produceState<Bitmap?>(initialValue = null, template.id, refreshKey) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                val file = ApexTemplateProjectFactory.backdropFileFor(context, template)
-                BitmapFactory.decodeFile(
-                    file.absolutePath,
-                    BitmapFactory.Options().apply { inSampleSize = 4 }
-                )
+                val installed = if (template.themeBackground.mode == "WALLPAPER") {
+                    WallpaperCatalogRepository.resolveInstalledWallpaper(
+                        context, template.themeBackground.wallpaperAssetId
+                    )
+                } else null
+                when {
+                    installed != null -> BitmapFactory.decodeFile(
+                        installed.file.absolutePath,
+                        BitmapFactory.Options().apply { inSampleSize = 2 }
+                    )
+                    template.themeBackground.mode == "WALLPAPER" ->
+                        wallpaperSpriteBitmap(
+                            context, template.themeBackground.wallpaperAssetId
+                        ) ?: BitmapFactory.decodeFile(
+                            ApexTemplateProjectFactory.backdropFileFor(context, template)
+                                .absolutePath,
+                            BitmapFactory.Options().apply { inSampleSize = 4 }
+                        )
+                    else -> BitmapFactory.decodeFile(
+                        ApexTemplateProjectFactory.backdropFileFor(context, template)
+                            .absolutePath,
+                        BitmapFactory.Options().apply { inSampleSize = 4 }
+                    )
+                }
             }.getOrNull()
         }
     }
@@ -347,13 +407,19 @@ private fun TemplateBackdropImage(
     }
 }
 
+/** Full-screen live preview (Prince, 21 Dec 2026): one template,
+ * full view, small top bar, real image background filling the
+ * screen, live title/subtitle/slot timing with the music, and a
+ * big Apply button pinned at the bottom — Apply hamesha dikhe. */
 @Composable
-private fun PreviewPanel(
+private fun TemplateFullScreenPreview(
     template: ApexTemplate,
     positionMs: Long,
     playbackError: String?,
+    onBack: () -> Unit,
     onApply: () -> Unit
 ) {
+    val context = LocalContext.current
     val slotIndex = ApexTemplateMath.slotIndexAt(template, positionMs)
     val slot = template.clipSlots.getOrNull(slotIndex ?: 0)
     val fontFamily = rememberTextFontFamily(
@@ -361,43 +427,162 @@ private fun PreviewPanel(
         template.textStyle.isBold,
         template.textStyle.isItalic
     )
+    var refreshKey by remember(template.id) { mutableIntStateOf(0) }
+    var downloading by remember(template.id) { mutableStateOf(false) }
+
+    // Live real image: if this template's wallpaper is not on the
+    // phone yet, download ONLY that one item (SHA-verified) so the
+    // full-screen demo and the applied project use the real photo,
+    // not the gradient. Sprite thumbnail shows meanwhile.
+    LaunchedEffect(template.id) {
+        if (template.themeBackground.mode != "WALLPAPER") return@LaunchedEffect
+        val installed = withContext(Dispatchers.IO) {
+            WallpaperCatalogRepository.resolveInstalledWallpaper(
+                context, template.themeBackground.wallpaperAssetId
+            )
+        }
+        if (installed != null) return@LaunchedEffect
+        downloading = true
+        runCatching {
+            val pack = PackManifestRepo.fetchManifest(context).packs
+                .firstOrNull { it.id == WallpaperCatalogRepository.PACK_ID }
+            val catalog = withContext(Dispatchers.IO) {
+                PackPreviewCatalogs.manifestItemCatalog(
+                    context, WallpaperCatalogRepository.PACK_ID
+                )
+            }
+            val item = catalog?.items?.firstOrNull {
+                it.id == template.themeBackground.wallpaperAssetId
+            }
+            if (pack != null && catalog != null && item != null) {
+                val error = ManifestItemDownloads.downloadItem(context, pack, catalog, item)
+                if (error == null) refreshKey++
+            }
+        }
+        downloading = false
+    }
 
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .fillMaxSize()
+            .background(ApexPalette.BgBase)
     ) {
         TemplateBackdropImage(
             template = template,
             modifier = Modifier.matchParentSize(),
-            alpha = 0.85f
+            refreshKey = refreshKey
+        )
+        // Readability scrim, heavier at top/bottom edges only.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Black.copy(alpha = 0.45f),
+                            Color.Transparent,
+                            Color.Transparent,
+                            Color.Black.copy(alpha = 0.65f)
+                        )
+                    )
+                )
         )
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            Text(
-                template.name,
-                color = Color.White,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            // Small top bar.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black.copy(alpha = 0.45f))
+                ) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        template.name,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${template.category} · ${template.totalDurationMs / 1000}s · " +
+                            "${template.aspectRatio} · ${template.musicTrack.title} · " +
+                            "${template.musicTrack.bpm} BPM",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (downloading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = Color(0xFF00E5FF),
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            // Live demo text, centre of the full frame.
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    template.textStyle.sampleTitle,
+                    color = Color(template.textStyle.titleColorArgb.toInt()),
+                    fontFamily = fontFamily,
+                    fontWeight = if (template.textStyle.isBold) FontWeight.Bold
+                    else FontWeight.Normal,
+                    fontSize = (34f * template.textStyle.titleSizeScale).sp,
+                    letterSpacing = template.textStyle.letterSpacingEm.em,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    template.textStyle.sampleSubtitle,
+                    color = Color(template.textStyle.subtitleColorArgb.toInt()),
+                    fontFamily = fontFamily,
+                    fontStyle = if (template.textStyle.isItalic) FontStyle.Italic
+                    else FontStyle.Normal,
+                    fontSize = (18f * template.textStyle.subtitleSizeScale / 0.66f).sp,
+                    letterSpacing = template.textStyle.letterSpacingEm.em,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(Modifier.weight(1f))
+
             Text(
                 "Shot ${(slotIndex ?: 0) + 1}/${template.slotCount} · " +
                     "${slot?.transition ?: "-"} · LUT ${slot?.filter ?: "-"} · " +
                     "FX ${slot?.effect ?: "-"} · x${slot?.speed ?: 1f}",
-                color = Color.White.copy(alpha = 0.85f),
-                fontSize = 11.sp,
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            // Slot strip: widths follow exact slot durations, active shot lit.
+            Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -415,43 +600,18 @@ private fun PreviewPanel(
                     )
                 }
             }
-            Text(
-                template.textStyle.sampleTitle,
-                color = Color(template.textStyle.titleColorArgb.toInt()),
-                fontFamily = fontFamily,
-                fontWeight = if (template.textStyle.isBold) FontWeight.Bold else FontWeight.Normal,
-                fontSize = (22f * template.textStyle.titleSizeScale).sp,
-                letterSpacing = template.textStyle.letterSpacingEm.em,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                template.textStyle.sampleSubtitle,
-                color = Color(template.textStyle.subtitleColorArgb.toInt()),
-                fontFamily = fontFamily,
-                fontStyle = if (template.textStyle.isItalic) FontStyle.Italic else FontStyle.Normal,
-                fontSize = (13f * template.textStyle.subtitleSizeScale / 0.66f).sp,
-                letterSpacing = template.textStyle.letterSpacingEm.em,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                "${template.musicTrack.title} · ${template.musicTrack.bpm} BPM · " +
-                    "${template.totalDurationMs / 1000}s · ${template.aspectRatio}",
-                color = Color.White.copy(alpha = 0.9f),
-                fontSize = 11.sp
-            )
-            Text(
-                "Preview: backdrop + music + text + slot timing. Apply ke baad apni video " +
-                    "editor timeline par lagegi — LUT exact, FX colour-grade approximation.",
-                color = Color.White.copy(alpha = 0.75f),
-                fontSize = 11.sp
-            )
             if (playbackError != null) {
+                Spacer(Modifier.height(6.dp))
                 Text(playbackError, color = Color(0xFFFFB4AB), fontSize = 11.sp)
             }
-            Button(onClick = onApply, modifier = Modifier.fillMaxWidth()) {
-                Text("Apply — video chuno")
+            Spacer(Modifier.height(14.dp))
+            Button(
+                onClick = onApply,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+            ) {
+                Text("Apply — video chuno", fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

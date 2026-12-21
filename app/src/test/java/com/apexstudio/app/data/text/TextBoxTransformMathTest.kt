@@ -106,15 +106,13 @@ class TextBoxTransformMathTest {
     }
 
     @Test
-    fun maxTextWidthFractionGrowsWithPinchSize() {
-        // Default size: long captions fit 90% of the frame.
-        assertEquals(0.9f, TextBoxTransformMath.maxTextWidthFraction(1f), 0.0001f)
-        assertEquals(0.9f, TextBoxTransformMath.maxTextWidthFraction(0.5f), 0.0001f)
-        // Pinching bigger grows the cap so words visibly grow past
-        // the frame edges instead of the fit cancelling the pinch.
-        assertEquals(1.35f, TextBoxTransformMath.maxTextWidthFraction(1.5f), 0.0001f)
-        assertEquals(1.8f, TextBoxTransformMath.maxTextWidthFraction(4f), 0.0001f)
-        assertEquals(0.9f, TextBoxTransformMath.maxTextWidthFraction(Float.NaN), 0.0001f)
+    fun maxTextWidthFractionStaysInsideFrame() {
+        // Prince (21 Dec 2026): full text frame ke andar, font zoom
+        // jitna chahe — width cap is always 98% of the frame.
+        assertEquals(0.98f, TextBoxTransformMath.maxTextWidthFraction(1f), 0.0001f)
+        assertEquals(0.98f, TextBoxTransformMath.maxTextWidthFraction(0.5f), 0.0001f)
+        assertEquals(0.98f, TextBoxTransformMath.maxTextWidthFraction(12f), 0.0001f)
+        assertEquals(0.98f, TextBoxTransformMath.maxTextWidthFraction(Float.NaN), 0.0001f)
     }
 
     @Test
@@ -124,6 +122,6 @@ class TextBoxTransformMathTest {
         assertEquals(0f, TextBoxTransformMath.normalizeDeg(Float.NaN), 0.0001f)
         assertEquals(1f, TextBoxTransformMath.clampScale(Float.NaN), 0.0001f)
         assertEquals(0.3f, TextBoxTransformMath.clampScale(0.01f), 0.0001f)
-        assertEquals(4f, TextBoxTransformMath.clampScale(99f), 0.0001f)
+        assertEquals(12f, TextBoxTransformMath.clampScale(99f), 0.0001f)
     }
 }

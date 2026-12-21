@@ -293,7 +293,7 @@ object TextSpriteRenderer {
                 else -> Paint.Align.CENTER
             }
             color = withAlpha(overlay.colorArgb, visualAlpha)
-            textSize = height * BASE_FONT_FRACTION * overlay.sizeScale.coerceIn(0.3f, 4f)
+            textSize = height * BASE_FONT_FRACTION * overlay.sizeScale.coerceIn(0.3f, 12f)
             letterSpacing = overlay.letterSpacingEm.coerceIn(-0.2f, 1f)
         }
 
@@ -642,7 +642,7 @@ object TextSpriteRenderer {
             )
             textAlign = Paint.Align.CENTER
             color = withAlpha(overlay.colorArgb, visualAlpha)
-            textSize = height * BASE_FONT_FRACTION * overlay.sizeScale.coerceIn(0.3f, 4f)
+            textSize = height * BASE_FONT_FRACTION * overlay.sizeScale.coerceIn(0.3f, 12f)
             letterSpacing = overlay.letterSpacingEm.coerceIn(-0.2f, 1f)
         }
         overlay.shadowColorArgb?.let { shadowColor ->

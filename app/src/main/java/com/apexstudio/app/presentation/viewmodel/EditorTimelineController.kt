@@ -1779,7 +1779,19 @@ fun EditorViewModel.toggleTextKeyframeAtPlayhead(clipId: String, overlayId: Stri
         delta in -150L..150L
     }
     val updatedItem = if (existingTime != null) item.removeAnimationKeyframeAt(existingTime)
-        else item.addAnimationKeyframeAt(playheadMs)
+        else {
+            // Prince, 21 Dec 2026: "text keyframe add kiya lekin font
+            // idhar se udhar move nahi hua" — one lone keyframe can
+            // never animate. The FIRST keyframe also pins the text
+            // start position, so dragging the text at the playhead
+            // keyframe makes it travel start -> playhead on playback.
+            val withPlayhead = item.addAnimationKeyframeAt(playheadMs)
+            if (item.animationKeyframeTimes().isEmpty() &&
+                playheadMs > item.startMs + 150L
+            ) {
+                withPlayhead.addAnimationKeyframeAt(item.startMs)
+            } else withPlayhead
+        }
     pushUndo()
     val updatedProject = project.updateSharedTextItem(clipId, overlayId) { updatedItem }
     _state.update { state -> if (state.project?.id == original.id) state.copy(project = updatedProject) else state }

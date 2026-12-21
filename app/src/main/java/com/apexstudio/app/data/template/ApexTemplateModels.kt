@@ -3,7 +3,7 @@ package com.apexstudio.app.data.template
 import kotlinx.serialization.Serializable
 
 /**
- * Typed shape of the 512-template catalog ([ApexTemplates512]).
+ * Typed shape of the premium 512-template catalog (data/premium).
  *
  * Every string id in here is a REAL id from the app: a bundled LUT
  * (filter manifest), an FxPreset, a PackedTransitionGlEffect builtin
@@ -80,7 +80,9 @@ data class ApexThemeBackground(
     val name: String = "",
     val fallbackStartArgb: Long,
     val fallbackEndArgb: Long,
-    val inset: Float = 0.06f
+    val inset: Float = 0.06f,
+    /** WALLPAPER / GRADIENT / GRID / BOKEH backdrop artwork mode. */
+    val mode: String = "GRADIENT"
 )
 
 @Serializable
@@ -96,7 +98,13 @@ data class ApexTextStyle(
     val sampleSubtitle: String,
     val textAlign: String = "CENTER",
     val isBold: Boolean = true,
-    val isItalic: Boolean = false
+    val isItalic: Boolean = false,
+    val letterSpacingEm: Float = 0f,
+    val bgArgb: Long? = null,
+    val titleX: Float = 0.5f,
+    val titleY: Float = 0.10f,
+    val subtitleX: Float = 0.5f,
+    val subtitleY: Float = 0.92f
 )
 
 /** Load outcome is explicit: skipped ids are reported, never silently dropped. */

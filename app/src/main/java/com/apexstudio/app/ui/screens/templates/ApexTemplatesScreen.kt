@@ -101,7 +101,7 @@ fun ApexTemplatesScreen(
     var selectedCategory by remember { mutableStateOf<String?>(null) }
     var selectedId by remember { mutableStateOf<String?>(null) }
 
-    val categories = remember { ApexTemplateCatalog.CATEGORIES.sorted() }
+    val categories = remember(templates) { templates.map { it.category }.distinct().sorted() }
     val filtered = remember(templates, query, selectedCategory) {
         val q = query.trim().lowercase()
         templates.filter { t ->

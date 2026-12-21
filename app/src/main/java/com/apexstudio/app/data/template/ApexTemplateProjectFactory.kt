@@ -12,6 +12,7 @@ import android.graphics.Shader
 import android.net.Uri
 import com.apexstudio.app.data.audio.FreeRoyaltyMusic
 import com.apexstudio.app.data.background.WallpaperCatalogRepository
+import com.apexstudio.app.data.premium.ApexPremiumMusic
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.ClipAnimationSettings
 import com.apexstudio.app.domain.model.ClipType
@@ -67,6 +68,13 @@ object ApexTemplateProjectFactory {
      * process death and cache clears. Regenerated when missing/short.
      */
     fun musicFileFor(context: Context, template: ApexTemplate): File {
+        // Premium templates ship an exact-length PCM loop (10/15/30s) in
+        // filesDir; legacy templates copy the base royalty WAV.
+        if (template.id.startsWith("prm_")) {
+            return ApexPremiumMusic.ensureExactWav(
+                context, template.musicTrack.id, template.totalDurationMs
+            )
+        }
         val track = FreeRoyaltyMusic.CATALOG.firstOrNull { it.id == template.musicTrack.id }
             ?: error("Template ${template.id} references unknown royalty track ${template.musicTrack.id}")
         val dir = File(context.filesDir, MUSIC_DIR).apply { mkdirs() }
@@ -143,6 +151,32 @@ object ApexTemplateProjectFactory {
                 }
                 canvas.drawCircle(cx, cy, radius, paint)
             }
+            // Premium backdrop modes: GRID lines / BOKEH blooms over the
+            // same opaque gradient (WALLPAPER/GRADIENT keep aurora look).
+            when (template.themeBackground.mode) {
+                "GRID" -> {
+                    val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = template.themeBackground.fallbackEndArgb.toInt()
+                        alpha = 90; strokeWidth = 2f
+                    }
+                    var gx = 40f
+                    while (gx < width) { canvas.drawLine(gx, 0f, gx, height.toFloat(), line); gx += 40f }
+                    var gy = 40f
+                    while (gy < height) { canvas.drawLine(0f, gy, width.toFloat(), gy, line); gy += 40f }
+                }
+                "BOKEH" -> {
+                    val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = template.themeBackground.fallbackEndArgb.toInt(); alpha = 52
+                    }
+                    val brng = java.util.Random(seed)
+                    repeat(9) {
+                        canvas.drawCircle(
+                            brng.nextFloat() * width, brng.nextFloat() * height,
+                            min(width, height) * (0.05f + brng.nextFloat() * 0.08f), glow
+                        )
+                    }
+                }
+            }
             val tmp = File(dir, "${template.id}.png.tmp")
             tmp.outputStream().use { out ->
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
@@ -194,8 +228,8 @@ object ApexTemplateProjectFactory {
                 TextOverlay(
                     id = template.id + "-title",
                     text = style.sampleTitle,
-                    x = 0.5f,
-                    y = 0.10f,
+                    x = style.titleX,
+                    y = style.titleY,
                     sizeScale = style.titleSizeScale,
                     colorArgb = style.titleColorArgb,
                     shadowColorArgb = 0xFF000000L,
@@ -215,8 +249,8 @@ object ApexTemplateProjectFactory {
                 TextOverlay(
                     id = template.id + "-subtitle",
                     text = style.sampleSubtitle,
-                    x = 0.5f,
-                    y = 0.92f,
+                    x = style.subtitleX,
+                    y = style.subtitleY,
                     sizeScale = style.subtitleSizeScale,
                     colorArgb = style.subtitleColorArgb,
                     shadowColorArgb = 0xFF000000L,

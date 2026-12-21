@@ -23,9 +23,11 @@ import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.seekTo
+import com.apexstudio.app.ui.screens.settings.SettingsPreferences
 import com.apexstudio.app.ui.theme.ApexTheme
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -63,6 +65,11 @@ class EditorPortraitLockInstrumentedTest {
             )
         }
 
+        // Deterministic chrome: this test asserts classic top-bar/keyframe
+        // semantics, which premium chrome replaces. A persisted premium
+        // setting from earlier tests on the same emulator must not leak in.
+        runBlocking { SettingsPreferences.setPremiumChrome(context, false) }
+
         var previousOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         val backRequested = AtomicBoolean(false)
         try {
@@ -97,10 +104,17 @@ class EditorPortraitLockInstrumentedTest {
                     }
                 }
 
-                val editorReady = device.wait(
-                    Until.hasObject(By.desc("ApexStudio build identity. Project ${project.id}")),
-                    180_000,
-                )
+                // Either header marker proves the editor composed: the
+                // classic top bar carries the build-identity description,
+                // premium chrome does not but keeps "Back to projects".
+                val editorDeadline = System.currentTimeMillis() + 180_000L
+                var editorReady = false
+                while (!editorReady && System.currentTimeMillis() < editorDeadline) {
+                    editorReady =
+                        device.hasObject(By.desc("ApexStudio build identity. Project ${project.id}")) ||
+                        device.hasObject(By.desc("Back to projects"))
+                    if (!editorReady) Thread.sleep(250L)
+                }
                 assertTrue("Editor accessibility content did not load", editorReady)
                 await("editor did not switch to portrait") { device.displayHeight > device.displayWidth }
                 scenario.onActivity { activity ->
@@ -167,3 +181,4 @@ class EditorPortraitLockInstrumentedTest {
         assertTrue(message, condition())
     }
 }
+

@@ -2550,6 +2550,7 @@ private fun EditorScreenContent(
                 PremiumDockAction.AUDIO -> PremiumDockTool.AUDIO
                 PremiumDockAction.AUDIO_MIX -> PremiumDockTool.AUDIO_MIX
                 PremiumDockAction.TEXT -> PremiumDockTool.TEXT
+                PremiumDockAction.CAPTIONS -> PremiumDockTool.CAPTIONS
                 PremiumDockAction.OVERLAY -> PremiumDockTool.OVERLAY
                 PremiumDockAction.STICKERS -> PremiumDockTool.STICKERS
                 PremiumDockAction.FX -> PremiumDockTool.FX
@@ -2558,6 +2559,8 @@ private fun EditorScreenContent(
                 PremiumDockAction.MAGIC -> PremiumDockTool.MAGIC
                 PremiumDockAction.COLOUR -> PremiumDockTool.COLOUR
                 PremiumDockAction.ADJUST -> PremiumDockTool.ADJUST
+                PremiumDockAction.TRANSITION -> PremiumDockTool.TRANSITION
+                PremiumDockAction.BACKGROUND -> PremiumDockTool.BACKGROUND
                 PremiumDockAction.MORE -> PremiumDockTool.MORE
             }
             when (action) {
@@ -2604,6 +2607,36 @@ private fun EditorScreenContent(
                 PremiumDockAction.MAGIC -> vm.openMagicPanel()
                 PremiumDockAction.COLOUR -> onColor()
                 PremiumDockAction.ADJUST -> vm.openAdjustmentsPanel()
+                PremiumDockAction.CAPTIONS -> vm.openCaptionsPanel()
+                PremiumDockAction.BACKGROUND -> vm.openBackgroundPanel()
+                PremiumDockAction.TRANSITION -> {
+                    // CapCut-style: transition between the selected
+                    // main clip and the next one; honest toast when
+                    // there is no junction yet.
+                    val mainClips = state.project?.clips.orEmpty()
+                        .filter { it.trackIndex == 0 }
+                        .sortedBy { it.timelineOffsetMs }
+                    val selectedIndex = mainClips.indexOfFirst {
+                        it.id == state.selectedClipId
+                    }
+                    val from = if (selectedIndex < 0) null
+                        else mainClips.getOrNull(selectedIndex)
+                    val to = mainClips.getOrNull(selectedIndex + 1)
+                        ?: mainClips.getOrNull(selectedIndex - 1)
+                    if (from != null && to != null && from.id != to.id) {
+                        if (mainClips.indexOf(to) > selectedIndex) {
+                            vm.openTransitionPicker(from.id, to.id)
+                        } else {
+                            vm.openTransitionPicker(to.id, from.id)
+                        }
+                    } else {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Transition: pehle 2 clips lagao, phir darmiyan transition lagega",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
                 PremiumDockAction.MORE -> premiumMoreOpen = true
             }
         }
@@ -3222,8 +3255,14 @@ private fun EditorScreenContent(
                         }
                         ?: state.project?.clips?.firstOrNull()
                     if (clip != null) {
+                        // Prince, 21 Dec 2026: "Add text par text box
+                        // na khule, direct editor screen par likhna
+                        // start" — no panel; the fresh text mounts
+                        // selected on canvas and the inline keyboard
+                        // opens there (AnimatedTextOverlayView).
                         vm.addTextOverlay(clip.id)
-                        vm.openTextPanel("EDIT")
+                        vm.closeTextHub()
+                        activeEditorPanel = null
                     } else {
                         android.widget.Toast.makeText(
                             context,

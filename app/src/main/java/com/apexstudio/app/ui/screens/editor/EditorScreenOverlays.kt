@@ -570,7 +570,7 @@ fun TextPanelOverlay(
                 onRangeChange = if (activeOverlayId != null && activeRange != null) ({ start, end ->
                     vm.updateTextOverlayProjectRange(activeOverlayId, start, end, ownerClipId = textClip?.id)
                 }) else null,
-                onAdd = { textClip?.let { vm.addTextOverlay(it.id) } },
+                onAdd = { textClip?.let { vm.addTextOverlay(it.id); vm.closeTextPanel() } },
                 onSelect = { vm.selectTextOverlay(it) },
                 onTextChange = { text ->
                     if (textClip != null && activeOverlayId != null) {

@@ -42,8 +42,18 @@ object ApexPremiumMusic {
         val dir = File(context.filesDir, "template-music").apply { mkdirs() }
         val out = File(dir, "apex_premium_${trackId}_${targetMs}ms.wav")
         if (out.isFile && out.length() == expectedFileBytes(targetMs)) return out
-        val base = FreeRoyaltyMusic.getTrackFile(context, track)
-        val pcm = readPcm(base)
+        val pcm = runCatching {
+            readPcm(FreeRoyaltyMusic.getTrackFile(context, track))
+        }.getOrElse {
+            // Stale/corrupt base cache (Prince RIFF/WAVE bug): drop
+            // it and regenerate once instead of failing prepare.
+            File(context.cacheDir, "royalty_${trackId}.wav").delete()
+            // Kilo #563: second failure surfaces as one clear
+            // prepare error; Home catches it into its dialog.
+            runCatching {
+                readPcm(FreeRoyaltyMusic.getTrackFile(context, track))
+            }.getOrElse { error("Template music tayyar nahi ho saki, dobara try karo") }
+        }
         val targetFrames = (targetMs * SAMPLE_RATE / 1000L).toInt()
         val looped = loopWithCrossfade(pcm, targetFrames)
         val tmp = File(dir, out.name + "." + java.util.UUID.randomUUID() + ".tmp")
@@ -66,7 +76,7 @@ object ApexPremiumMusic {
             val header = ByteArray(HEADER_BYTES)
             require(fis.read(header) == HEADER_BYTES) { "Truncated WAV header" }
             require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
-                String(header, 8, 12, Charsets.US_ASCII) == "WAVE") { "Not a RIFF/WAVE file" }
+                String(header, 8, 4, Charsets.US_ASCII) == "WAVE") { "Not a RIFF/WAVE file" }
             var read = 0
             while (read < bytes.size) {
                 val n = fis.read(bytes, read, bytes.size - read)
@@ -130,10 +140,10 @@ object ApexPremiumMusic {
         val dataBytes = frames * BYTES_PER_FRAME
         FileOutputStream(out).use { fos ->
             val h = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
-            h.put("RIFF".toByteArray())
+            h.put("RIFF".toByteArray(Charsets.US_ASCII))
             h.putInt(36 + dataBytes)
-            h.put("WAVE".toByteArray())
-            h.put("fmt ".toByteArray())
+            h.put("WAVE".toByteArray(Charsets.US_ASCII))
+            h.put("fmt ".toByteArray(Charsets.US_ASCII))
             h.putInt(16)
             h.putShort(1) // PCM
             h.putShort(CHANNELS.toShort())
@@ -141,7 +151,7 @@ object ApexPremiumMusic {
             h.putInt(SAMPLE_RATE * BYTES_PER_FRAME)
             h.putShort(BYTES_PER_FRAME.toShort())
             h.putShort(BITS.toShort())
-            h.put("data".toByteArray())
+            h.put("data".toByteArray(Charsets.US_ASCII))
             h.putInt(dataBytes)
             fos.write(h.array())
             val body = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)

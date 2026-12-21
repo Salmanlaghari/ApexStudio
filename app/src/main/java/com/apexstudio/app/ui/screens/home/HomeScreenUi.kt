@@ -204,6 +204,11 @@ internal fun ApexHomeContent(
                 )
             }
             item {
+                HomeTemplatesBanner(
+                    onClick = { onTool(HOME_TOOLS.first { it.id == "templates" }) }
+                )
+            }
+            item {
                 HomeQuickCards(
                     projectCount = projects.size,
                     onSmartTools = { showSmartTools = true },

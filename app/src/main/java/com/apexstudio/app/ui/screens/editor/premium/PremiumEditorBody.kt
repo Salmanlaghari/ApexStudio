@@ -27,6 +27,9 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Subtitles
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -514,6 +517,9 @@ private fun dockIcon(tool: PremiumDockTool): androidx.compose.ui.graphics.vector
     PremiumDockTool.AUDIO -> Icons.Rounded.GraphicEq
     PremiumDockTool.AUDIO_MIX -> Icons.Rounded.GraphicEq
     PremiumDockTool.TEXT -> Icons.Rounded.TextFields
+    PremiumDockTool.CAPTIONS -> Icons.Rounded.Subtitles
+    PremiumDockTool.TRANSITION -> Icons.Rounded.SwapHoriz
+    PremiumDockTool.BACKGROUND -> Icons.Rounded.Wallpaper
     PremiumDockTool.OVERLAY -> Icons.Rounded.Layers
     PremiumDockTool.STICKERS -> Icons.Rounded.Star
     PremiumDockTool.FX -> Icons.Rounded.Tune

@@ -59,13 +59,67 @@ object FreeRoyaltyMusic {
         RoyaltyTrack("track_edm_rave", "Neon Laser Festival Rave", "Apex Studio", 16000L, "EDM Festival", 150, 164.8)
     )
 
+    /**
+     * Prince, 21 Dec 2026: "Could not prepare template / Not a
+     * RIFF/WAVE file". Root cause: the cache file was trusted on
+     * size alone, so an interrupted/concurrent generation left a
+     * corrupt file that every later template prepare choked on.
+     * Now: validate RIFF/WAVE + exact expected length, generate to
+     * a temp file and rename, all under one lock.
+     */
+    // Per-track locks (Kilo #563): corruption risk is per cache
+    // file, unrelated tracks must not queue behind one global lock.
+    private val trackLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
     fun getTrackFile(context: Context, track: RoyaltyTrack): File {
-        val audioFile = File(context.cacheDir, "royalty_${track.id}.wav")
-        if (audioFile.exists() && audioFile.length() > 5000) {
+        val lock = trackLocks.computeIfAbsent(track.id) { Any() }
+        synchronized(lock) {
+            val audioFile = File(context.cacheDir, "royalty_${track.id}.wav")
+            if (isValidWav(audioFile, track)) return audioFile
+            audioFile.delete()
+            val tmp = File(
+                context.cacheDir,
+                "royalty_${track.id}.wav.${java.util.UUID.randomUUID()}.tmp"
+            )
+            generateMusicalWav(tmp, track)
+            if (!tmp.renameTo(audioFile)) {
+                tmp.copyTo(audioFile, overwrite = true)
+                tmp.delete()
+            }
+            if (!isValidWav(audioFile, track)) {
+                val head = runCatching {
+                    audioFile.inputStream().use { input -> ByteArray(12).also { input.read(it) }.toList() }
+                }.getOrDefault(emptyList())
+                error(
+                    "Royalty WAV generation failed: exists=${audioFile.exists()} " +
+                        "len=${audioFile.length()} expected=${expectedWavBytes(track)} head=$head"
+                )
+            }
             return audioFile
         }
-        generateMusicalWav(audioFile, track)
-        return audioFile
+    }
+
+    internal fun expectedWavBytes(track: RoyaltyTrack): Long {
+        val seconds = (track.durationMs / 1000).toInt().coerceAtLeast(8)
+        return 44L + 44100L * seconds * 2L * 2L
+    }
+
+    internal fun isValidWav(file: File, track: RoyaltyTrack): Boolean {
+        if (!file.isFile || file.length() != expectedWavBytes(track)) return false
+        return runCatching {
+            file.inputStream().use { input ->
+                val header = ByteArray(12)
+                var read = 0
+                while (read < 12) {
+                    val n = input.read(header, read, 12 - read)
+                    if (n < 0) break
+                    read += n
+                }
+                read == 12 &&
+                    String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+                    String(header, 8, 4, Charsets.US_ASCII) == "WAVE"
+            }
+        }.getOrDefault(false)
     }
 
     private fun generateMusicalWav(outputFile: File, track: RoyaltyTrack) {
@@ -82,10 +136,10 @@ object FreeRoyaltyMusic {
             val subChunk2Size = totalSamples * numChannels * (bitsPerSample / 8)
             val chunkSize = 36 + subChunk2Size
 
-            header.put("RIFF".toByteArray())
+            header.put("RIFF".toByteArray(Charsets.US_ASCII))
             header.putInt(chunkSize)
-            header.put("WAVE".toByteArray())
-            header.put("fmt ".toByteArray())
+            header.put("WAVE".toByteArray(Charsets.US_ASCII))
+            header.put("fmt ".toByteArray(Charsets.US_ASCII))
             header.putInt(16) // Subchunk1Size (16 for PCM)
             header.putShort(1.toShort()) // AudioFormat (1 for PCM)
             header.putShort(numChannels.toShort())
@@ -93,7 +147,7 @@ object FreeRoyaltyMusic {
             header.putInt(byteRate)
             header.putShort((numChannels * bitsPerSample / 8).toShort())
             header.putShort(bitsPerSample.toShort())
-            header.put("data".toByteArray())
+            header.put("data".toByteArray(Charsets.US_ASCII))
             header.putInt(subChunk2Size)
 
             fos.write(header.array())

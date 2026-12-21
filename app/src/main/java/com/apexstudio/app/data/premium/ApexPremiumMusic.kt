@@ -76,7 +76,7 @@ object ApexPremiumMusic {
             val header = ByteArray(HEADER_BYTES)
             require(fis.read(header) == HEADER_BYTES) { "Truncated WAV header" }
             require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
-                String(header, 8, 12, Charsets.US_ASCII) == "WAVE") { "Not a RIFF/WAVE file" }
+                String(header, 8, 4, Charsets.US_ASCII) == "WAVE") { "Not a RIFF/WAVE file" }
             var read = 0
             while (read < bytes.size) {
                 val n = fis.read(bytes, read, bytes.size - read)

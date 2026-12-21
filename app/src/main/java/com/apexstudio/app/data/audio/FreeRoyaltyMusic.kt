@@ -117,7 +117,7 @@ object FreeRoyaltyMusic {
                 }
                 read == 12 &&
                     String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
-                    String(header, 8, 12, Charsets.US_ASCII) == "WAVE"
+                    String(header, 8, 4, Charsets.US_ASCII) == "WAVE"
             }
         }.getOrDefault(false)
     }

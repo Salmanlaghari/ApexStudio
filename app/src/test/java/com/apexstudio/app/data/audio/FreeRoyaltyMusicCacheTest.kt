@@ -32,6 +32,6 @@ class FreeRoyaltyMusicCacheTest {
         assertEquals(FreeRoyaltyMusic.expectedWavBytes(track), regenerated.length())
         val header = regenerated.inputStream().use { it.readBytes().copyOf(12) }
         assertEquals("RIFF", String(header, 0, 4, Charsets.US_ASCII))
-        assertEquals("WAVE", String(header, 8, 12, Charsets.US_ASCII))
+        assertEquals("WAVE", String(header, 8, 4, Charsets.US_ASCII))
     }
 }

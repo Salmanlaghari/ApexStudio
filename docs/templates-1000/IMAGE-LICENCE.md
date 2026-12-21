@@ -537,12 +537,12 @@ v2 1000+ template library (`com.apexstudio.app.data.template.v2.ApexTemplates100
 ### trending
 
 - **File:** `demo-1000/trending/card_1.jpg`
-  - Title: Neon Wheel at Star City Manila (13601193725)
-  - Creator: Thomas Galvez from Ho Chi Minh City, Vietnam
-  - Source page: https://commons.wikimedia.org/wiki/File:Neon_Wheel_at_Star_City_Manila_(13601193725).jpg
-  - Direct URL: https://upload.wikimedia.org/wikipedia/commons/5/56/Neon_Wheel_at_Star_City_Manila_%2813601193725%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
-  - Licence: cc-by-2.0
-  - Licence URL: https://creativecommons.org/licenses/by/2.0
+  - Title: Neon streets (Unsplash)
+  - Creator: JINDONG H jindong
+  - Source page: https://commons.wikimedia.org/wiki/File:Neon_streets_%28Unsplash%29.jpg
+  - Direct URL: https://upload.wikimedia.org/wikipedia/commons/3/32/Neon_streets_%28Unsplash%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original
+  - Licence: cc0
+  - Licence URL: http://creativecommons.org/publicdomain/zero/1.0/deed.en
 
 - **File:** `demo-1000/trending/card_5.jpg`
   - Title: Odeon Newport

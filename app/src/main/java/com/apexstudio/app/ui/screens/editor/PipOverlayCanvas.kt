@@ -287,7 +287,7 @@ private fun effectiveOverlayTransform(clip: MediaClip, timeMs: Long): EffOverlay
  * at [currentTimeMs] is drawn at its effective transform (keyframe-aware).
  * Tap selects, drag moves, pinch scales + rotates, and the selected
  * overlay shows CapCut-style handles: delete (top-end), resize
- * (bottom-end) and rotate (top-centre, drag around the box). Video
+ * (bottom-end) and rotate (bottom-start, drag around the box). Video
  * overlays play live through [overlayPlayer] (bound to
  * [overlayPlayerClipId] by the screen); image overlays render via Coil.
  * Taps that miss every overlay are NOT consumed, so the preview's own
@@ -679,12 +679,12 @@ private fun pipHandleLocalHitTest(
     fun inside(left: Float, top: Float, right: Float, bottom: Float) =
         pos.x in left..right && pos.y in top..bottom
 
-    // Handles are inside the box (48dp targets at the corners/top),
-    // matching the layout below — never outside the frame.
-    return inside(boxW - 48f * density, 0f, boxW, 48f * density) ||
-            inside((boxW - 48f * density) / 2f, 0f,
-                (boxW + 48f * density) / 2f, 48f * density) ||
-            inside(boxW - 48f * density, boxH - 48f * density, boxW, boxH)
+    // Handles are inside the box (36dp targets at three corners),
+    // matching the layout below — never outside the frame, and the
+    // centre stays free for drag even on short wide overlays.
+    return inside(boxW - 36f * density, 0f, boxW, 36f * density) ||
+            inside(0f, boxH - 36f * density, 36f * density, boxH) ||
+            inside(boxW - 36f * density, boxH - 36f * density, boxW, boxH)
 }
 
 private fun OverlayBlend.toComposeBlendMode(): BlendMode = when (this) {
@@ -1301,11 +1301,11 @@ private fun PipOverlayItem(
                     )
                 }
             }
-            // Delete handle (top-end, inside corner): 48dp touch target.
+            // Delete handle (top-end, inside corner): 36dp touch target.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(48.dp)
+                    .size(36.dp)
                     .clickable { onRemoveOverlayClip(clip.id) },
                 contentAlignment = Alignment.Center
             ) {
@@ -1325,34 +1325,36 @@ private fun PipOverlayItem(
                     )
                 }
             }
-            // Rotate handle (top-centre, inside the box): drag around centre.
+            // Rotate handle (bottom-start, inside corner): drag around centre.
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .size(48.dp)
+                    .align(Alignment.BottomStart)
+                    .size(36.dp)
                     .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
                         var prevAngle: Float? = null
-                        val handleHalfPx = with(density) { 24.dp.toPx() }
-                        fun cyPx(): Float {
+                        fun centrePx(): Pair<Float, Float> {
                             val effScale = overlayZoomScale(
                                 effectiveOverlayTransform(latest, latestTimeMs).scale
                             )
-                            val h = pipBoxSizePx(latest, canvasWpx, effScale).second
-                            // Handle top sits on the box top edge, so the
-                            // box centre is h/2 below the handle origin.
-                            return h / 2f
+                            val (w, h) = pipBoxSizePx(latest, canvasWpx, effScale)
+                            // Handle sits at the bottom-start corner, so
+                            // the box centre is w/2 right of the handle
+                            // origin and (36dp - h/2) below it.
+                            return (w / 2f) to (with(density) { 36.dp.toPx() } - h / 2f)
                         }
                         detectDragGestures(
                             onDragStart = { down ->
+                                val (cx, cy) = centrePx()
                                 prevAngle = atan2(
-                                    down.y - cyPx(), down.x - handleHalfPx
+                                    down.y - cy, down.x - cx
                                 ) * (180f / Math.PI.toFloat())
                             },
                             onDrag = { change, _ ->
                                 change.consume()
+                                val (cx, cy) = centrePx()
                                 val angle = atan2(
-                                    change.position.y - cyPx(),
-                                    change.position.x - handleHalfPx
+                                    change.position.y - cy,
+                                    change.position.x - cx
                                 ) * (180f / Math.PI.toFloat())
                                 val prev = prevAngle
                                 prevAngle = angle
@@ -1389,7 +1391,7 @@ private fun PipOverlayItem(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .size(48.dp)
+                    .size(36.dp)
                     .testTag("pip-overlay-resize-${clip.id}")
                     .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
                         var startScale = 1f

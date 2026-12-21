@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -106,13 +107,18 @@ fun TransitionPreviewOverlay(
     modifier: Modifier = Modifier
 ) {
     if (active == null) return
-    val env = remember(active.progress) { sin(active.progress.coerceIn(0f, 1f) * PI.toFloat()).coerceIn(0f, 1f) }
-    val p = active.spec.params.sanitized()
-    val eased = p.easing.apply(active.progress)
-    val tintColor = Color(p.tintArgb)
+    val p = remember(active.spec.id) { active.spec.params.sanitized() }
+    val tintColor = remember(p.tintArgb) { Color(p.tintArgb) }
+    val clampedProgress = active.progress.coerceIn(0f, 1f)
+    val env = sin(clampedProgress * PI.toFloat()).coerceIn(0f, 1f)
+    val eased = p.easing.apply(clampedProgress)
 
     Box(modifier = modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer()
+        ) {
             val w = size.width
             val h = size.height
             if (w <= 1f || h <= 1f || env <= 0.005f) return@Canvas
@@ -360,17 +366,6 @@ fun DrawScope.drawTransitionDualFrame(
     val env = sin(progress * PI.toFloat()).coerceIn(0f, 1f)
     val tint = Color(p.tintArgb)
 
-    val brushA = Brush.linearGradient(
-        listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF0F172A)),
-        start = Offset.Zero,
-        end = Offset(w, h)
-    )
-    val brushB = Brush.linearGradient(
-        listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)),
-        start = Offset.Zero,
-        end = Offset(w, h)
-    )
-
     fun drawA(alpha: Float = 1f, topLeft: Offset = Offset.Zero, drawSize: Size = Size(w, h)) {
         val a = alpha.coerceIn(0f, 1f)
         if (a <= 0.001f) return
@@ -382,6 +377,11 @@ fun DrawScope.drawTransitionDualFrame(
                 alpha = a
             )
         } else {
+            val brushA = Brush.linearGradient(
+                listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF0F172A)),
+                start = Offset.Zero,
+                end = Offset(w, h)
+            )
             drawRect(brush = brushA, alpha = a, topLeft = topLeft, size = drawSize)
         }
     }
@@ -397,6 +397,11 @@ fun DrawScope.drawTransitionDualFrame(
                 alpha = a
             )
         } else {
+            val brushB = Brush.linearGradient(
+                listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)),
+                start = Offset.Zero,
+                end = Offset(w, h)
+            )
             drawRect(brush = brushB, alpha = a, topLeft = topLeft, size = drawSize)
         }
     }

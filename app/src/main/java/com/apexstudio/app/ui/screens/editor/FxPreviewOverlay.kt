@@ -56,15 +56,16 @@ fun FxPreviewOverlay(
     // effect without restarting the coroutine.
     val currentSpeed by rememberUpdatedState(clampedSpeed)
     LaunchedEffect(isPlaying) {
-        val start = System.nanoTime()
-        var last = 0f
+        var lastNanos = 0L
         while (true) {
-            val elapsed = (System.nanoTime() - start) / 1_000_000_000f
-            // Advance by wall-clock delta scaled by speed; wrap at 1h.
-            val delta = (elapsed - last).coerceAtLeast(0f)
-            last = elapsed
-            tSec = (tSec + delta * currentSpeed) % 3600f
-            kotlinx.coroutines.delay(50)
+            withFrameNanos { frameNanos ->
+                if (lastNanos != 0L) {
+                    // Advance by VSync-synced frame delta scaled by speed; wrap at 1h.
+                    val delta = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                    tSec = (tSec + delta * currentSpeed) % 3600f
+                }
+                lastNanos = frameNanos
+            }
         }
     }
 

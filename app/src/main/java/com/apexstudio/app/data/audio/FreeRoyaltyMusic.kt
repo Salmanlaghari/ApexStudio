@@ -86,7 +86,10 @@ object FreeRoyaltyMusic {
                 tmp.copyTo(audioFile, overwrite = true)
                 tmp.delete()
             }
-            check(isValidWav(audioFile, track)) { "Royalty WAV generation failed" }
+            check(isValidWav(audioFile, track)) {
+                "Royalty WAV generation failed: exists=${audioFile.exists()} " +
+                    "len=${audioFile.length()} expected=${expectedWavBytes(track)}"
+            }
             return audioFile
         }
     }
@@ -101,7 +104,13 @@ object FreeRoyaltyMusic {
         return runCatching {
             file.inputStream().use { input ->
                 val header = ByteArray(12)
-                input.read(header) == 12 &&
+                var read = 0
+                while (read < 12) {
+                    val n = input.read(header, read, 12 - read)
+                    if (n < 0) break
+                    read += n
+                }
+                read == 12 &&
                     String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
                     String(header, 8, 12, Charsets.US_ASCII) == "WAVE"
             }

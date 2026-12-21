@@ -67,20 +67,28 @@ object FreeRoyaltyMusic {
      * Now: validate RIFF/WAVE + exact expected length, generate to
      * a temp file and rename, all under one lock.
      */
-    @Synchronized
+    // Per-track locks (Kilo #563): corruption risk is per cache
+    // file, unrelated tracks must not queue behind one global lock.
+    private val trackLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
+
     fun getTrackFile(context: Context, track: RoyaltyTrack): File {
-        val audioFile = File(context.cacheDir, "royalty_${track.id}.wav")
-        if (isValidWav(audioFile, track)) return audioFile
-        audioFile.delete()
-        val tmp = File(context.cacheDir, "royalty_${track.id}.wav.tmp")
-        tmp.delete()
-        generateMusicalWav(tmp, track)
-        if (!tmp.renameTo(audioFile)) {
-            tmp.copyTo(audioFile, overwrite = true)
-            tmp.delete()
+        val lock = trackLocks.computeIfAbsent(track.id) { Any() }
+        synchronized(lock) {
+            val audioFile = File(context.cacheDir, "royalty_${track.id}.wav")
+            if (isValidWav(audioFile, track)) return audioFile
+            audioFile.delete()
+            val tmp = File(
+                context.cacheDir,
+                "royalty_${track.id}.wav.${java.util.UUID.randomUUID()}.tmp"
+            )
+            generateMusicalWav(tmp, track)
+            if (!tmp.renameTo(audioFile)) {
+                tmp.copyTo(audioFile, overwrite = true)
+                tmp.delete()
+            }
+            check(isValidWav(audioFile, track)) { "Royalty WAV generation failed" }
+            return audioFile
         }
-        check(isValidWav(audioFile, track)) { "Royalty WAV generation failed" }
-        return audioFile
     }
 
     internal fun expectedWavBytes(track: RoyaltyTrack): Long {

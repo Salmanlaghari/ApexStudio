@@ -31,7 +31,7 @@ import com.apexstudio.app.data.template.ApexTemplateCatalog
  */
 object ApexTemplates1000 {
 
-    /** The 22 CapCut-style + ApexStudio categories. */
+    /** The 23 CapCut-style + ApexStudio categories. */
     val CATEGORIES = listOf(
         "Trending"
         "Social",
@@ -53,7 +53,7 @@ object ApexTemplates1000 {
         "Food",
         "Fitness",
         "Education",
-        "RealEstate",
+        "Real Estate",
         "Quotes",
         "Others",
     )
@@ -125,10 +125,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.33.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -176,10 +176,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.32.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -278,10 +278,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.34.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -329,10 +329,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.34.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -431,10 +431,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.36.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -482,10 +482,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.35.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -584,10 +584,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.37.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -635,10 +635,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.36.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -737,10 +737,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.39.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -788,10 +788,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.38.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -890,10 +890,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.40.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -941,10 +941,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.40.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1043,10 +1043,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.42.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1094,10 +1094,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.41.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1196,10 +1196,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.43.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1247,10 +1247,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.42.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1349,10 +1349,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.45.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1400,10 +1400,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.44.f, speed = 1.04.f, filter = "laser_grid", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1502,10 +1502,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.46.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1553,10 +1553,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.46.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1655,10 +1655,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.48.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1706,10 +1706,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.47.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1808,10 +1808,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.49.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1859,10 +1859,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.48.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -1961,10 +1961,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.51.f, speed = 1.04.f, filter = "cinema_teal", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2012,10 +2012,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.50.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2114,10 +2114,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.52.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2165,10 +2165,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.52.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2267,10 +2267,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.54.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2318,10 +2318,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.53.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2420,10 +2420,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.55.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2471,10 +2471,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.55.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2573,10 +2573,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.57.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2624,10 +2624,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.56.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.62.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2726,10 +2726,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.58.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.65.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2777,10 +2777,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.57.f, speed = 1.04.f, filter = "laser_grid", filterIntensity = 0.64.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2879,10 +2879,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.60.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -2930,10 +2930,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.59.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.66.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3032,10 +3032,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.61.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3083,10 +3083,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.60.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3185,10 +3185,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.63.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3236,10 +3236,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.62.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3338,10 +3338,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.64.f, speed = 1.04.f, filter = "cinema_teal", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3389,10 +3389,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.64.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3491,10 +3491,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "glitch", effectIntensity = 0.66.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_drive",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Neon Rush",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3542,10 +3542,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.65.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_phonk",
+                id = "mu_trending_flash",
                 source = "royalty",
-                title = "Night Drive",
-                bpm = 145,
+                title = "Dark Drop",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3694,10 +3694,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.33.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3745,10 +3745,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.32.f, speed = 1.00.f, filter = "rose_gold", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3847,10 +3847,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.34.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -3898,10 +3898,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.34.f, speed = 1.01.f, filter = "rose_gold", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4000,10 +4000,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.36.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4051,10 +4051,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.35.f, speed = 1.02.f, filter = "rose_gold", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4153,10 +4153,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.37.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4204,10 +4204,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.36.f, speed = 1.03.f, filter = "rose_gold", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4306,10 +4306,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.39.f, speed = 1.00.f, filter = "pastel_tone", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4357,10 +4357,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.38.f, speed = 1.00.f, filter = "rose_gold", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4459,10 +4459,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.40.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4510,10 +4510,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.40.f, speed = 1.01.f, filter = "rose_gold", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4612,10 +4612,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.42.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4663,10 +4663,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.41.f, speed = 1.02.f, filter = "rose_gold", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4765,10 +4765,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.43.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4816,10 +4816,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.42.f, speed = 1.03.f, filter = "rose_gold", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4918,10 +4918,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.45.f, speed = 1.00.f, filter = "pastel_tone", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -4969,10 +4969,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.44.f, speed = 1.04.f, filter = "rose_gold", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5071,10 +5071,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.46.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5122,10 +5122,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.46.f, speed = 1.00.f, filter = "rose_gold", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5224,10 +5224,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.48.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5275,10 +5275,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.47.f, speed = 1.01.f, filter = "rose_gold", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5377,10 +5377,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.49.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5428,10 +5428,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.48.f, speed = 1.02.f, filter = "rose_gold", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5530,10 +5530,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.51.f, speed = 1.04.f, filter = "pastel_tone", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5581,10 +5581,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.50.f, speed = 1.03.f, filter = "rose_gold", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5683,10 +5683,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.52.f, speed = 1.00.f, filter = "pastel_tone", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5734,10 +5734,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.52.f, speed = 1.00.f, filter = "rose_gold", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5836,10 +5836,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.54.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5887,10 +5887,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.53.f, speed = 1.01.f, filter = "rose_gold", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -5989,10 +5989,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.55.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6040,10 +6040,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.55.f, speed = 1.02.f, filter = "rose_gold", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6142,10 +6142,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.57.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6193,10 +6193,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.56.f, speed = 1.03.f, filter = "rose_gold", filterIntensity = 0.62.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6295,10 +6295,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.58.f, speed = 1.00.f, filter = "pastel_tone", filterIntensity = 0.65.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6346,10 +6346,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.57.f, speed = 1.04.f, filter = "rose_gold", filterIntensity = 0.64.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6448,10 +6448,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.60.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6499,10 +6499,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.59.f, speed = 1.01.f, filter = "rose_gold", filterIntensity = 0.66.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6601,10 +6601,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.61.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_lounge",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "Sunday Brunch",
+                bpm = 118,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6652,10 +6652,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe_up", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.60.f, speed = 1.01.f, filter = "rose_gold", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_stylish_lounge",
+                id = "mu_social_glow",
                 source = "royalty",
-                title = "Catwalk Lounge",
-                bpm = 120,
+                title = "City Lights",
+                bpm = 128,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6753,10 +6753,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.32.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6803,10 +6803,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.31.f, speed = 1.04.f, filter = "sunset_gold", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6904,10 +6904,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.32.f, speed = 1.00.f, filter = "sunset_gold", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -6955,10 +6955,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.34.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7056,10 +7056,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.34.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7106,10 +7106,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.34.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7207,10 +7207,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.35.f, speed = 1.02.f, filter = "sunset_gold", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7258,10 +7258,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.36.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7359,10 +7359,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.38.f, speed = 1.04.f, filter = "epic_dawn", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7409,10 +7409,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.37.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7510,10 +7510,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.38.f, speed = 1.04.f, filter = "sunset_gold", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7561,10 +7561,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.40.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7662,10 +7662,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.41.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7712,10 +7712,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.40.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7813,10 +7813,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.41.f, speed = 1.02.f, filter = "sunset_gold", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7864,10 +7864,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.42.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -7965,10 +7965,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.43.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8015,10 +8015,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.43.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8116,10 +8116,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.44.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8167,10 +8167,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.46.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8268,10 +8268,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.47.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8318,10 +8318,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.46.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8419,10 +8419,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.47.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8470,10 +8470,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.48.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8571,10 +8571,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.49.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8621,10 +8621,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.49.f, speed = 1.02.f, filter = "sunset_gold", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8722,10 +8722,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.50.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8773,10 +8773,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.52.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8874,10 +8874,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.53.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_joy",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Merry Morning",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -8924,10 +8924,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.52.f, speed = 1.00.f, filter = "sunset_gold", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_holiday_bells",
+                id = "mu_holiday_choir",
                 source = "royalty",
-                title = "Snowy Evening",
-                bpm = 116,
+                title = "Silver Bells",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9025,10 +9025,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.32.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9075,10 +9075,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.31.f, speed = 1.04.f, filter = "street_blue", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9176,10 +9176,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_left", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.32.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9227,10 +9227,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.34.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9328,10 +9328,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.34.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9378,10 +9378,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.34.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9479,10 +9479,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_left", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.35.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9530,10 +9530,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.36.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9631,10 +9631,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.38.f, speed = 1.04.f, filter = "neon_contrast", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9681,10 +9681,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.37.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9782,10 +9782,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_left", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.38.f, speed = 1.04.f, filter = "street_blue", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9833,10 +9833,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.40.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9934,10 +9934,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.41.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -9984,10 +9984,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.40.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10085,10 +10085,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_left", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.41.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10136,10 +10136,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.42.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10237,10 +10237,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.43.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10287,10 +10287,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.43.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10388,10 +10388,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_left", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.44.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10439,10 +10439,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.46.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10540,10 +10540,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.47.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10590,10 +10590,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.46.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10691,10 +10691,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_left", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.47.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10742,10 +10742,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.48.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10843,10 +10843,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.49.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_plan",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Monday Brief",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -10893,10 +10893,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "slide_right", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.49.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_calendar_tick",
+                id = "mu_calendar_beat",
                 source = "royalty",
-                title = "Planner",
-                bpm = 108,
+                title = "Desk Duty",
+                bpm = 115,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11045,10 +11045,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.32.f, speed = 1.00.f, filter = "hollywood", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11095,10 +11095,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.31.f, speed = 1.04.f, filter = "epic_dawn", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11196,10 +11196,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.32.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11247,10 +11247,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.34.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11348,10 +11348,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.34.f, speed = 1.02.f, filter = "hollywood", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11398,10 +11398,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.34.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11499,10 +11499,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.35.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11550,10 +11550,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.36.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11651,10 +11651,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.38.f, speed = 1.04.f, filter = "hollywood", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11701,10 +11701,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.37.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11802,10 +11802,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.38.f, speed = 1.04.f, filter = "epic_dawn", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11853,10 +11853,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.40.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -11954,10 +11954,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.41.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12004,10 +12004,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.40.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12105,10 +12105,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.41.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12156,10 +12156,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.42.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12257,10 +12257,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.43.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12307,10 +12307,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.43.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12408,10 +12408,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.44.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12459,10 +12459,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.46.f, speed = 1.00.f, filter = "hollywood", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12560,10 +12560,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.47.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12610,10 +12610,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.46.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12711,10 +12711,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.47.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12762,10 +12762,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.48.f, speed = 1.02.f, filter = "hollywood", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12863,10 +12863,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.49.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_love",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "First Dance",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -12913,10 +12913,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.49.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_anniversary_piano",
+                id = "mu_anniversary_gold",
                 source = "royalty",
-                title = "Years Together",
-                bpm = 66,
+                title = "Golden Strings",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13066,10 +13066,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.33.f, speed = 1.01.f, filter = "matrix_green", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13117,10 +13117,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.32.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13219,10 +13219,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.34.f, speed = 1.02.f, filter = "matrix_green", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13270,10 +13270,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.34.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13372,10 +13372,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.36.f, speed = 1.03.f, filter = "matrix_green", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13423,10 +13423,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.35.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13525,10 +13525,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.37.f, speed = 1.03.f, filter = "matrix_green", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13576,10 +13576,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.36.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13678,10 +13678,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.39.f, speed = 1.00.f, filter = "matrix_green", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13729,10 +13729,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.38.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13831,10 +13831,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.40.f, speed = 1.01.f, filter = "matrix_green", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13882,10 +13882,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.40.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -13984,10 +13984,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.42.f, speed = 1.02.f, filter = "matrix_green", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14035,10 +14035,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.41.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14137,10 +14137,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.43.f, speed = 1.03.f, filter = "matrix_green", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14188,10 +14188,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.42.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14290,10 +14290,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.45.f, speed = 1.00.f, filter = "matrix_green", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14341,10 +14341,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.44.f, speed = 1.04.f, filter = "neon_contrast", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14443,10 +14443,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.46.f, speed = 1.01.f, filter = "matrix_green", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14494,10 +14494,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.46.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14596,10 +14596,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.48.f, speed = 1.02.f, filter = "matrix_green", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14647,10 +14647,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.47.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14749,10 +14749,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.49.f, speed = 1.03.f, filter = "matrix_green", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14800,10 +14800,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.48.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14902,10 +14902,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.51.f, speed = 1.04.f, filter = "matrix_green", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -14953,10 +14953,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.50.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15055,10 +15055,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.52.f, speed = 1.00.f, filter = "matrix_green", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15106,10 +15106,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.52.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15208,10 +15208,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.54.f, speed = 1.01.f, filter = "matrix_green", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15259,10 +15259,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.53.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15361,10 +15361,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.55.f, speed = 1.02.f, filter = "matrix_green", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15412,10 +15412,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_right", transitionDurationMs = 400, effect = "scanlines", effectIntensity = 0.55.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_bleep",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Lo-Fi Dust",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15514,10 +15514,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_right", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.57.f, speed = 1.03.f, filter = "matrix_green", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_record_scratch",
+                id = "mu_record_spin",
                 source = "royalty",
-                title = "Vinyl Hour",
-                bpm = 90,
+                title = "Vinyl Spin",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15616,10 +15616,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.33.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15666,10 +15666,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.31.f, speed = 1.04.f, filter = "laser_grid", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15768,10 +15768,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.32.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15820,10 +15820,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.35.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15922,10 +15922,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.36.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -15972,10 +15972,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.34.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16074,10 +16074,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.35.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16126,10 +16126,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.38.f, speed = 1.04.f, filter = "cinema_teal", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16228,10 +16228,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.39.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16278,10 +16278,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.37.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16380,10 +16380,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.38.f, speed = 1.04.f, filter = "laser_grid", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16432,10 +16432,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.41.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16534,10 +16534,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.42.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16584,10 +16584,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.40.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16686,10 +16686,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.41.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16738,10 +16738,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.44.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16840,10 +16840,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.45.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16890,10 +16890,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.43.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -16992,10 +16992,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.44.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17044,10 +17044,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.47.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17146,10 +17146,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.48.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17196,10 +17196,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.46.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17298,10 +17298,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.47.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17350,10 +17350,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.50.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17452,10 +17452,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.51.f, speed = 1.04.f, filter = "cinema_teal", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17502,10 +17502,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.49.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17604,10 +17604,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.50.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17656,10 +17656,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.53.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17758,10 +17758,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.54.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17808,10 +17808,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.52.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17910,10 +17910,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.53.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -17962,10 +17962,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.56.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18064,10 +18064,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "pixelize", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.57.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18114,10 +18114,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_blur", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.55.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18216,10 +18216,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "rgb_jitter", effectIntensity = 0.56.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.62.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_glitch",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Signal Fault",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18268,10 +18268,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.59.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.66.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_effects_drone",
+                id = "mu_effects_wave",
                 source = "royalty",
-                title = "Glitch Core",
-                bpm = 128,
+                title = "Deep Drone",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18420,10 +18420,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.33.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18471,10 +18471,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.32.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18573,10 +18573,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.34.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18624,10 +18624,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.34.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18726,10 +18726,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.36.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18777,10 +18777,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.35.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18879,10 +18879,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.37.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -18930,10 +18930,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.36.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19032,10 +19032,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.39.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19083,10 +19083,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.38.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19185,10 +19185,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.40.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19236,10 +19236,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.40.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19338,10 +19338,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.42.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19389,10 +19389,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.41.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19491,10 +19491,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.43.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19542,10 +19542,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.42.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19644,10 +19644,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.45.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19695,10 +19695,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.44.f, speed = 1.04.f, filter = "high_contrast_charcoal", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19797,10 +19797,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.46.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19848,10 +19848,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.46.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -19950,10 +19950,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.48.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20001,10 +20001,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.47.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20103,10 +20103,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.49.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20154,10 +20154,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.48.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20256,10 +20256,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.51.f, speed = 1.04.f, filter = "street_blue", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20307,10 +20307,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.50.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20409,10 +20409,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.52.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20460,10 +20460,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.52.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20562,10 +20562,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.54.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_clank",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Iron Works",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20613,10 +20613,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.53.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_industry_metal",
+                id = "mu_industry_hum",
                 source = "royalty",
-                title = "Assembly Line",
-                bpm = 100,
+                title = "Factory Hum",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20714,10 +20714,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.32.f, speed = 1.00.f, filter = "studio_glow", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20764,10 +20764,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.31.f, speed = 1.04.f, filter = "polaroid_fade", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20865,10 +20865,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.32.f, speed = 1.00.f, filter = "polaroid_fade", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -20916,10 +20916,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.34.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21017,10 +21017,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.34.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21067,10 +21067,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.34.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21168,10 +21168,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.35.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21219,10 +21219,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.36.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21320,10 +21320,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.38.f, speed = 1.04.f, filter = "studio_glow", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21370,10 +21370,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.37.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21471,10 +21471,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.38.f, speed = 1.04.f, filter = "polaroid_fade", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21522,10 +21522,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.40.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21623,10 +21623,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.41.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21673,10 +21673,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.40.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21774,10 +21774,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.41.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21825,10 +21825,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.42.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21926,10 +21926,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.43.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -21976,10 +21976,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.43.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22077,10 +22077,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.44.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22128,10 +22128,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.46.f, speed = 1.00.f, filter = "studio_glow", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22229,10 +22229,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.47.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22279,10 +22279,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.46.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22380,10 +22380,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.47.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22431,10 +22431,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.48.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22532,10 +22532,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.49.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22582,10 +22582,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.49.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22683,10 +22683,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.50.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22734,10 +22734,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.52.f, speed = 1.00.f, filter = "studio_glow", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22835,10 +22835,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.53.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22885,10 +22885,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.52.f, speed = 1.00.f, filter = "polaroid_fade", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -22986,10 +22986,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.53.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23037,10 +23037,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.55.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_city",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Skyline",
+                bpm = 125,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23138,10 +23138,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.56.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_corporate_motivational",
+                id = "mu_business_deal",
                 source = "royalty",
-                title = "Rise and Build",
-                bpm = 115,
+                title = "Closed Deal",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23240,10 +23240,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.33.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23291,10 +23291,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.32.f, speed = 1.00.f, filter = "blockbuster_warm", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23393,10 +23393,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.34.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23444,10 +23444,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.34.f, speed = 1.01.f, filter = "blockbuster_warm", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23546,10 +23546,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.36.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23597,10 +23597,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.35.f, speed = 1.02.f, filter = "blockbuster_warm", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23699,10 +23699,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.37.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23750,10 +23750,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.36.f, speed = 1.03.f, filter = "blockbuster_warm", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23852,10 +23852,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.39.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -23903,10 +23903,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.38.f, speed = 1.00.f, filter = "blockbuster_warm", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24005,10 +24005,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.40.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24056,10 +24056,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.40.f, speed = 1.01.f, filter = "blockbuster_warm", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24158,10 +24158,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.42.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24209,10 +24209,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.41.f, speed = 1.02.f, filter = "blockbuster_warm", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24311,10 +24311,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.43.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24362,10 +24362,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.42.f, speed = 1.03.f, filter = "blockbuster_warm", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24464,10 +24464,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.45.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24515,10 +24515,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.44.f, speed = 1.04.f, filter = "blockbuster_warm", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24617,10 +24617,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.46.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24668,10 +24668,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.46.f, speed = 1.00.f, filter = "blockbuster_warm", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24770,10 +24770,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.48.f, speed = 1.02.f, filter = "cinema_teal", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24821,10 +24821,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.47.f, speed = 1.01.f, filter = "blockbuster_warm", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24923,10 +24923,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.49.f, speed = 1.03.f, filter = "cinema_teal", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -24974,10 +24974,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.48.f, speed = 1.02.f, filter = "blockbuster_warm", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25076,10 +25076,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.51.f, speed = 1.04.f, filter = "cinema_teal", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25127,10 +25127,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.50.f, speed = 1.03.f, filter = "blockbuster_warm", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25229,10 +25229,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.52.f, speed = 1.00.f, filter = "cinema_teal", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25280,10 +25280,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.52.f, speed = 1.00.f, filter = "blockbuster_warm", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25382,10 +25382,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3200, transition = "cross_blur", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.54.f, speed = 1.01.f, filter = "cinema_teal", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_think",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Quiet Thought",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25433,10 +25433,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.53.f, speed = 1.01.f, filter = "blockbuster_warm", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_insights_pad",
+                id = "mu_insights_flow",
                 source = "royalty",
-                title = "Deep Focus",
-                bpm = 75,
+                title = "Blue Pad",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25534,10 +25534,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.32.f, speed = 1.00.f, filter = "fresh_face", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25584,10 +25584,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.31.f, speed = 1.04.f, filter = "pastel_tone", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25685,10 +25685,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.32.f, speed = 1.00.f, filter = "pastel_tone", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25736,10 +25736,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.34.f, speed = 1.01.f, filter = "fresh_face", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25837,10 +25837,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.34.f, speed = 1.02.f, filter = "fresh_face", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25887,10 +25887,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.34.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -25988,10 +25988,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.35.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26039,10 +26039,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.36.f, speed = 1.03.f, filter = "fresh_face", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26140,10 +26140,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.38.f, speed = 1.04.f, filter = "fresh_face", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26190,10 +26190,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.37.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26291,10 +26291,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.38.f, speed = 1.04.f, filter = "pastel_tone", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26342,10 +26342,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.40.f, speed = 1.01.f, filter = "fresh_face", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26443,10 +26443,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.41.f, speed = 1.01.f, filter = "fresh_face", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26493,10 +26493,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.40.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26594,10 +26594,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.41.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26645,10 +26645,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.42.f, speed = 1.03.f, filter = "fresh_face", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26746,10 +26746,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.43.f, speed = 1.03.f, filter = "fresh_face", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26796,10 +26796,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.43.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26897,10 +26897,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.44.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -26948,10 +26948,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.46.f, speed = 1.00.f, filter = "fresh_face", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27049,10 +27049,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.47.f, speed = 1.01.f, filter = "fresh_face", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27099,10 +27099,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.46.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27200,10 +27200,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.47.f, speed = 1.01.f, filter = "pastel_tone", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27251,10 +27251,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.48.f, speed = 1.02.f, filter = "fresh_face", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27352,10 +27352,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.49.f, speed = 1.03.f, filter = "fresh_face", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27402,10 +27402,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.49.f, speed = 1.02.f, filter = "pastel_tone", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27503,10 +27503,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.50.f, speed = 1.03.f, filter = "pastel_tone", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27554,10 +27554,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.52.f, speed = 1.00.f, filter = "fresh_face", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27655,10 +27655,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.53.f, speed = 1.01.f, filter = "fresh_face", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_love",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Chapel Walk",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27705,10 +27705,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "doorway", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.52.f, speed = 1.00.f, filter = "pastel_tone", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_wedding_organ",
+                id = "mu_wedding_joy",
                 source = "royalty",
-                title = "Aisle Walk",
-                bpm = 70,
+                title = "Rose Strings",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27806,10 +27806,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.32.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27856,10 +27856,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.31.f, speed = 1.04.f, filter = "golden_hour", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -27957,10 +27957,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.32.f, speed = 1.00.f, filter = "golden_hour", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28008,10 +28008,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.34.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28109,10 +28109,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.34.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28159,10 +28159,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.34.f, speed = 1.01.f, filter = "golden_hour", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28260,10 +28260,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.35.f, speed = 1.02.f, filter = "golden_hour", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28311,10 +28311,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.36.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28412,10 +28412,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.38.f, speed = 1.04.f, filter = "epic_dawn", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28462,10 +28462,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.37.f, speed = 1.03.f, filter = "golden_hour", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28563,10 +28563,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.38.f, speed = 1.04.f, filter = "golden_hour", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28614,10 +28614,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.40.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28715,10 +28715,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.41.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28765,10 +28765,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.40.f, speed = 1.01.f, filter = "golden_hour", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28866,10 +28866,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.41.f, speed = 1.02.f, filter = "golden_hour", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -28917,10 +28917,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.42.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29018,10 +29018,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.43.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29068,10 +29068,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.43.f, speed = 1.03.f, filter = "golden_hour", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29169,10 +29169,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.44.f, speed = 1.03.f, filter = "golden_hour", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29220,10 +29220,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.46.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29321,10 +29321,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.47.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29371,10 +29371,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.46.f, speed = 1.01.f, filter = "golden_hour", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29472,10 +29472,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.47.f, speed = 1.01.f, filter = "golden_hour", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29523,10 +29523,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.48.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29624,10 +29624,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.49.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29674,10 +29674,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.49.f, speed = 1.02.f, filter = "golden_hour", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29775,10 +29775,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.50.f, speed = 1.03.f, filter = "golden_hour", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29826,10 +29826,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.52.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29927,10 +29927,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.53.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_fun",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Candle Pop",
+                bpm = 135,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -29977,10 +29977,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.52.f, speed = 1.00.f, filter = "golden_hour", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_birthday_bells",
+                id = "mu_birthday_party",
                 source = "royalty",
-                title = "Candles",
-                bpm = 130,
+                title = "Brass Bash",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30079,10 +30079,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.33.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30130,10 +30130,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.32.f, speed = 1.00.f, filter = "polaroid_fade", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30232,10 +30232,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.34.f, speed = 1.02.f, filter = "midnight_dark", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30283,10 +30283,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.34.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30385,10 +30385,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.36.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30436,10 +30436,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.35.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30538,10 +30538,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.37.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30589,10 +30589,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.36.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30691,10 +30691,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.39.f, speed = 1.00.f, filter = "midnight_dark", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30742,10 +30742,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.38.f, speed = 1.00.f, filter = "polaroid_fade", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30844,10 +30844,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.40.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30895,10 +30895,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.40.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -30997,10 +30997,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.42.f, speed = 1.02.f, filter = "midnight_dark", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31048,10 +31048,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.41.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31150,10 +31150,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.43.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31201,10 +31201,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.42.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31303,10 +31303,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.45.f, speed = 1.00.f, filter = "midnight_dark", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31354,10 +31354,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.44.f, speed = 1.04.f, filter = "polaroid_fade", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31456,10 +31456,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.46.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31507,10 +31507,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.46.f, speed = 1.00.f, filter = "polaroid_fade", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31609,10 +31609,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.48.f, speed = 1.02.f, filter = "midnight_dark", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31660,10 +31660,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.47.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31762,10 +31762,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.49.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31813,10 +31813,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.48.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31915,10 +31915,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.51.f, speed = 1.04.f, filter = "midnight_dark", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -31966,10 +31966,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.50.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32068,10 +32068,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.52.f, speed = 1.00.f, filter = "midnight_dark", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32119,10 +32119,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.52.f, speed = 1.00.f, filter = "polaroid_fade", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32221,10 +32221,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.54.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32272,10 +32272,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.53.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32374,10 +32374,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.55.f, speed = 1.02.f, filter = "midnight_dark", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32425,10 +32425,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.55.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32527,10 +32527,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.57.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32578,10 +32578,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.56.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.62.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32680,10 +32680,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "bloom", effectIntensity = 0.58.f, speed = 1.00.f, filter = "midnight_dark", filterIntensity = 0.65.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_road",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Open Highway",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32731,10 +32731,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.57.f, speed = 1.04.f, filter = "polaroid_fade", filterIntensity = 0.64.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_travel_wander",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Hostel Folk",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32882,10 +32882,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.32.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -32932,10 +32932,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.31.f, speed = 1.04.f, filter = "street_blue", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33033,10 +33033,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.32.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33084,10 +33084,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.34.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33185,10 +33185,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.34.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33235,10 +33235,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.34.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33336,10 +33336,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.35.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33387,10 +33387,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.36.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33488,10 +33488,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.38.f, speed = 1.04.f, filter = "neon_contrast", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33538,10 +33538,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.37.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33639,10 +33639,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.38.f, speed = 1.04.f, filter = "street_blue", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33690,10 +33690,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.40.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33791,10 +33791,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.41.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33841,10 +33841,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.40.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33942,10 +33942,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.41.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -33993,10 +33993,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.42.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34094,10 +34094,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.43.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34144,10 +34144,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.43.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34245,10 +34245,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.44.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34296,10 +34296,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.46.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34397,10 +34397,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.47.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34447,10 +34447,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.46.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34548,10 +34548,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.47.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34599,10 +34599,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.48.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34700,10 +34700,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.49.f, speed = 1.03.f, filter = "neon_contrast", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34750,10 +34750,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.49.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34851,10 +34851,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.50.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -34902,10 +34902,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.52.f, speed = 1.00.f, filter = "neon_contrast", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35003,10 +35003,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.53.f, speed = 1.01.f, filter = "neon_contrast", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35053,10 +35053,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "wipe_up", transitionDurationMs = 400, effect = "radial_blur", effectIntensity = 0.52.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35154,10 +35154,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "slide_up", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.53.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35205,10 +35205,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.55.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_beat",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Cut Beat",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35306,10 +35306,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "wipe_up", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.56.f, speed = 1.02.f, filter = "neon_contrast", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_travel_vlog",
+                id = "mu_vlog_day",
                 source = "royalty",
-                title = "Passport Stamp",
-                bpm = 105,
+                title = "Morning Vlog",
+                bpm = 108,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35408,10 +35408,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.33.f, speed = 1.01.f, filter = "neon_purple", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35458,9 +35458,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.31.f, speed = 1.04.f, filter = "laser_grid", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -35560,10 +35560,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.32.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35612,9 +35612,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.35.f, speed = 1.02.f, filter = "neon_purple", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -35714,10 +35714,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.36.f, speed = 1.03.f, filter = "neon_purple", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35764,9 +35764,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.34.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -35866,10 +35866,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.35.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -35918,9 +35918,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.38.f, speed = 1.04.f, filter = "neon_purple", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -36020,10 +36020,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.39.f, speed = 1.00.f, filter = "neon_purple", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -36070,9 +36070,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.37.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -36172,10 +36172,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.38.f, speed = 1.04.f, filter = "laser_grid", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -36224,9 +36224,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.41.f, speed = 1.02.f, filter = "neon_purple", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -36326,10 +36326,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.42.f, speed = 1.02.f, filter = "neon_purple", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -36376,9 +36376,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.40.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -36478,10 +36478,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.41.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -36530,9 +36530,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.44.f, speed = 1.03.f, filter = "neon_purple", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -36632,10 +36632,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.45.f, speed = 1.00.f, filter = "neon_purple", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -36682,9 +36682,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.43.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -36784,10 +36784,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.44.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -36836,9 +36836,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.47.f, speed = 1.01.f, filter = "neon_purple", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -36938,10 +36938,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.48.f, speed = 1.02.f, filter = "neon_purple", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -36988,9 +36988,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.46.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -37090,10 +37090,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.47.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -37142,9 +37142,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.50.f, speed = 1.03.f, filter = "neon_purple", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -37244,10 +37244,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.51.f, speed = 1.04.f, filter = "neon_purple", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -37294,9 +37294,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.49.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -37396,10 +37396,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.50.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -37448,9 +37448,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.53.f, speed = 1.01.f, filter = "neon_purple", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -37550,10 +37550,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.54.f, speed = 1.01.f, filter = "neon_purple", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -37600,9 +37600,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "zoom_push", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.52.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -37702,10 +37702,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "pixel_sort", effectIntensity = 0.53.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -37754,9 +37754,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.56.f, speed = 1.03.f, filter = "neon_purple", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_beat",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
+                title = "8-Bit Boss",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -37856,10 +37856,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "crosswarp", transitionDurationMs = 400, effect = "datamosh", effectIntensity = 0.57.f, speed = 1.03.f, filter = "neon_purple", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_edm_rave",
+                id = "mu_music_drop",
                 source = "royalty",
-                title = "Neon Laser Festival Rave",
-                bpm = 150,
+                title = "Main Stage",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -37958,10 +37958,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.33.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38009,10 +38009,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.32.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38111,10 +38111,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.34.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38162,10 +38162,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.34.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38264,10 +38264,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.36.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38315,10 +38315,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.35.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38417,10 +38417,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.37.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38468,10 +38468,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.36.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38570,10 +38570,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.39.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38621,10 +38621,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.38.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38723,10 +38723,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.40.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38774,10 +38774,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.40.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38876,10 +38876,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.42.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -38927,10 +38927,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.41.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39029,10 +39029,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.43.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39080,10 +39080,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.42.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39182,10 +39182,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.45.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39233,10 +39233,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.44.f, speed = 1.04.f, filter = "high_contrast_charcoal", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39335,10 +39335,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.46.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39386,10 +39386,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.46.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39488,10 +39488,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.48.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39539,10 +39539,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.47.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39641,10 +39641,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.49.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39692,10 +39692,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.48.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39794,10 +39794,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.51.f, speed = 1.04.f, filter = "street_blue", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39845,10 +39845,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.50.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39947,10 +39947,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.52.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -39998,10 +39998,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.52.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40100,10 +40100,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.54.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40151,10 +40151,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.53.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40253,10 +40253,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.55.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40304,10 +40304,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.55.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_play",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Power Up",
+                bpm = 145,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40406,10 +40406,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.57.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_gaming_chiptune",
+                id = "mu_gaming_boss",
                 source = "royalty",
-                title = "Boss Level",
-                bpm = 140,
+                title = "Final Level",
+                bpm = 150,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40507,10 +40507,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.32.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40557,10 +40557,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.31.f, speed = 1.04.f, filter = "synthwave_pink", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40658,10 +40658,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "circle", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.32.f, speed = 1.00.f, filter = "synthwave_pink", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40709,10 +40709,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.34.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40810,10 +40810,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.34.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40860,10 +40860,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.34.f, speed = 1.01.f, filter = "synthwave_pink", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -40961,10 +40961,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "circle", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.35.f, speed = 1.02.f, filter = "synthwave_pink", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41012,10 +41012,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.36.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41113,10 +41113,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.38.f, speed = 1.04.f, filter = "laser_grid", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41163,10 +41163,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.37.f, speed = 1.03.f, filter = "synthwave_pink", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41264,10 +41264,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "circle", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.38.f, speed = 1.04.f, filter = "synthwave_pink", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41315,10 +41315,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.40.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41416,10 +41416,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.41.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41466,10 +41466,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.40.f, speed = 1.01.f, filter = "synthwave_pink", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41567,10 +41567,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "circle", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.41.f, speed = 1.02.f, filter = "synthwave_pink", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41618,10 +41618,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.42.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41719,10 +41719,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.43.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41769,10 +41769,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.43.f, speed = 1.03.f, filter = "synthwave_pink", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41870,10 +41870,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "circle", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.44.f, speed = 1.03.f, filter = "synthwave_pink", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -41921,10 +41921,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.46.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42022,10 +42022,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.47.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42072,10 +42072,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.46.f, speed = 1.01.f, filter = "synthwave_pink", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42173,10 +42173,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "circle", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.47.f, speed = 1.01.f, filter = "synthwave_pink", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42224,10 +42224,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.48.f, speed = 1.02.f, filter = "laser_grid", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42325,10 +42325,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.49.f, speed = 1.03.f, filter = "laser_grid", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42375,10 +42375,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.49.f, speed = 1.02.f, filter = "synthwave_pink", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42476,10 +42476,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "circle", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.50.f, speed = 1.03.f, filter = "synthwave_pink", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42527,10 +42527,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "clock_wipe", transitionDurationMs = 400, effect = "kaleidoscope", effectIntensity = 0.52.f, speed = 1.00.f, filter = "laser_grid", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42628,10 +42628,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "chromatic", effectIntensity = 0.53.f, speed = 1.01.f, filter = "laser_grid", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_walk",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Catwalk",
+                bpm = 120,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42678,10 +42678,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "prism", effectIntensity = 0.52.f, speed = 1.00.f, filter = "synthwave_pink", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_fashion_pop",
+                id = "mu_fashion_glam",
                 source = "royalty",
-                title = "Vogue Flash",
-                bpm = 124,
+                title = "Flash Bulb",
+                bpm = 130,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42779,10 +42779,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.32.f, speed = 1.00.f, filter = "desert_sand", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42829,10 +42829,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.31.f, speed = 1.04.f, filter = "sunset_gold", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42930,10 +42930,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.32.f, speed = 1.00.f, filter = "sunset_gold", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -42981,10 +42981,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.34.f, speed = 1.01.f, filter = "desert_sand", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43082,10 +43082,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.34.f, speed = 1.02.f, filter = "desert_sand", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43132,10 +43132,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.34.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43233,10 +43233,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.35.f, speed = 1.02.f, filter = "sunset_gold", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43284,10 +43284,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.36.f, speed = 1.03.f, filter = "desert_sand", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43385,10 +43385,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.38.f, speed = 1.04.f, filter = "desert_sand", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43435,10 +43435,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.37.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43536,10 +43536,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.38.f, speed = 1.04.f, filter = "sunset_gold", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43587,10 +43587,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.40.f, speed = 1.01.f, filter = "desert_sand", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43688,10 +43688,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.41.f, speed = 1.01.f, filter = "desert_sand", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43738,10 +43738,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.40.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43839,10 +43839,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.41.f, speed = 1.02.f, filter = "sunset_gold", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43890,10 +43890,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.42.f, speed = 1.03.f, filter = "desert_sand", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -43991,10 +43991,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.43.f, speed = 1.03.f, filter = "desert_sand", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44041,10 +44041,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.43.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44142,10 +44142,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.44.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44193,10 +44193,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.46.f, speed = 1.00.f, filter = "desert_sand", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44294,10 +44294,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.47.f, speed = 1.01.f, filter = "desert_sand", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44344,10 +44344,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.46.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44445,10 +44445,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.47.f, speed = 1.01.f, filter = "sunset_gold", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44496,10 +44496,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.48.f, speed = 1.02.f, filter = "desert_sand", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44597,10 +44597,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.49.f, speed = 1.03.f, filter = "desert_sand", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44647,10 +44647,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.49.f, speed = 1.02.f, filter = "sunset_gold", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44748,10 +44748,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "light_leak", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.50.f, speed = 1.03.f, filter = "sunset_gold", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44799,10 +44799,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "cross_dissolve", transitionDurationMs = 400, effect = "sun_beam", effectIntensity = 0.52.f, speed = 1.00.f, filter = "desert_sand", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44900,10 +44900,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_blur", transitionDurationMs = 400, effect = "light_leak", effectIntensity = 0.53.f, speed = 1.01.f, filter = "desert_sand", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_taste",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Simmer",
+                bpm = 110,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -44950,10 +44950,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "cross_blur", transitionDurationMs = 400, effect = "halation", effectIntensity = 0.52.f, speed = 1.00.f, filter = "sunset_gold", filterIntensity = 0.97.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_food_sizzle",
+                id = "mu_food_sizzle2",
                 source = "royalty",
-                title = "Kitchen Jam",
-                bpm = 115,
+                title = "Jazz Kitchen",
+                bpm = 105,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -45052,9 +45052,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.33.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -45103,10 +45103,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.32.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -45205,9 +45205,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.34.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -45256,10 +45256,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.34.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -45358,9 +45358,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.36.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -45409,10 +45409,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.35.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -45511,9 +45511,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.37.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -45562,10 +45562,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.36.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -45664,9 +45664,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.39.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.78.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -45715,10 +45715,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.38.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -45817,9 +45817,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.40.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -45868,10 +45868,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.40.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -45970,9 +45970,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.42.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.82.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -46021,10 +46021,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.41.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -46123,9 +46123,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.43.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -46174,10 +46174,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.42.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -46276,9 +46276,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.45.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.86.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -46327,10 +46327,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.44.f, speed = 1.04.f, filter = "high_contrast_charcoal", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -46429,9 +46429,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.46.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -46480,10 +46480,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.46.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -46582,9 +46582,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.48.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -46633,10 +46633,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.47.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -46735,9 +46735,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.49.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -46786,10 +46786,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.48.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -46888,9 +46888,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.51.f, speed = 1.04.f, filter = "street_blue", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -46939,10 +46939,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.50.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.94.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47041,9 +47041,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.52.f, speed = 1.00.f, filter = "street_blue", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -47092,10 +47092,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.52.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.96.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47194,9 +47194,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.54.f, speed = 1.01.f, filter = "street_blue", filterIntensity = 0.99.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -47245,10 +47245,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.53.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.98.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47347,9 +47347,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.55.f, speed = 1.02.f, filter = "street_blue", filterIntensity = 0.61.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -47398,10 +47398,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "glitch", transitionDurationMs = 400, effect = "strobe", effectIntensity = 0.55.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.60.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_beat2",
                 source = "royalty",
-                title = "Iron Session",
-                bpm = 150,
+                title = "Iron Rock",
+                bpm = 140,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47500,9 +47500,9 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "glitch", transitionDurationMs = 400, effect = "motion_streak", effectIntensity = 0.57.f, speed = 1.03.f, filter = "street_blue", filterIntensity = 0.63.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_high_energy_workout",
+                id = "mu_fitness_push",
                 source = "royalty",
-                title = "Iron Session",
+                title = "Max Rep",
                 bpm = 150,
                 durationMs = 60000
             ),
@@ -47601,10 +47601,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.32.f, speed = 1.00.f, filter = "studio_glow", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47651,10 +47651,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.31.f, speed = 1.04.f, filter = "polaroid_fade", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47752,10 +47752,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.32.f, speed = 1.00.f, filter = "polaroid_fade", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47803,10 +47803,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.34.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47904,10 +47904,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.34.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -47954,10 +47954,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.34.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48055,10 +48055,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.35.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48106,10 +48106,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.36.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48207,10 +48207,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.38.f, speed = 1.04.f, filter = "studio_glow", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48257,10 +48257,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.37.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48358,10 +48358,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.38.f, speed = 1.04.f, filter = "polaroid_fade", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48409,10 +48409,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.40.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48510,10 +48510,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.41.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48560,10 +48560,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.40.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48661,10 +48661,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.41.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48712,10 +48712,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.42.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48813,10 +48813,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.43.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48863,10 +48863,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.43.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -48964,10 +48964,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.44.f, speed = 1.03.f, filter = "polaroid_fade", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49015,10 +49015,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.46.f, speed = 1.00.f, filter = "studio_glow", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49116,10 +49116,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.47.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49166,10 +49166,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.46.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49267,10 +49267,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.47.f, speed = 1.01.f, filter = "polaroid_fade", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49318,10 +49318,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_blur", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.48.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49419,10 +49419,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.49.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_learn",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Bell Work",
+                bpm = 95,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49469,10 +49469,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.49.f, speed = 1.02.f, filter = "polaroid_fade", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_education_bell",
+                id = "mu_education_focus",
                 source = "royalty",
-                title = "Classroom",
-                bpm = 92,
+                title = "Study Pad",
+                bpm = 85,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -49580,7 +49580,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49595,7 +49595,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 01",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49621,17 +49621,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.32.f, speed = 1.00.f, filter = "hollywood", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49646,7 +49646,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 02",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49671,17 +49671,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.31.f, speed = 1.04.f, filter = "epic_dawn", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49696,7 +49696,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 03",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49732,7 +49732,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49747,7 +49747,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 04",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49772,17 +49772,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.32.f, speed = 1.00.f, filter = "epic_dawn", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49797,7 +49797,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 05",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49823,17 +49823,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.34.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49848,7 +49848,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 06",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49883,7 +49883,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49898,7 +49898,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 07",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49924,17 +49924,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.34.f, speed = 1.02.f, filter = "hollywood", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49949,7 +49949,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 08",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -49974,17 +49974,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.34.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -49999,7 +49999,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 09",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50035,7 +50035,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50050,7 +50050,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 10",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50075,17 +50075,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.35.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50100,7 +50100,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 11",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50126,17 +50126,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.36.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50151,7 +50151,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 12",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50186,7 +50186,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50201,7 +50201,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 13",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50227,17 +50227,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.38.f, speed = 1.04.f, filter = "hollywood", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50252,7 +50252,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 14",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50277,17 +50277,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.37.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50302,7 +50302,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 15",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50338,7 +50338,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50353,7 +50353,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 16",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50378,17 +50378,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.38.f, speed = 1.04.f, filter = "epic_dawn", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50403,7 +50403,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 17",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50429,17 +50429,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.40.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50454,7 +50454,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 18",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50489,7 +50489,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50504,7 +50504,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 19",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50530,17 +50530,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.41.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50555,7 +50555,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 20",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50580,17 +50580,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.40.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50605,7 +50605,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 21",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50641,7 +50641,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50656,7 +50656,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 22",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50681,17 +50681,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.41.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50706,7 +50706,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 23",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50732,17 +50732,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.42.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50757,7 +50757,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 24",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50792,7 +50792,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50807,7 +50807,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 25",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50833,17 +50833,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.43.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50858,7 +50858,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 26",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50883,17 +50883,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.43.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50908,7 +50908,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 27",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50944,7 +50944,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -50959,7 +50959,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 28",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -50984,17 +50984,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.44.f, speed = 1.03.f, filter = "epic_dawn", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51009,7 +51009,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 29",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51035,17 +51035,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.46.f, speed = 1.00.f, filter = "hollywood", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51060,7 +51060,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 30",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51095,7 +51095,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51110,7 +51110,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 31",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51136,17 +51136,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.47.f, speed = 1.01.f, filter = "hollywood", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51161,7 +51161,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 32",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51186,17 +51186,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.46.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51211,7 +51211,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 33",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51247,7 +51247,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51262,7 +51262,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 34",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51287,17 +51287,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "clock_wipe", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.47.f, speed = 1.01.f, filter = "epic_dawn", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51312,7 +51312,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 35",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51338,17 +51338,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "doorway", transitionDurationMs = 400, effect = "bokeh_overlay", effectIntensity = 0.48.f, speed = 1.02.f, filter = "hollywood", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51363,7 +51363,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 36",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51398,7 +51398,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51413,7 +51413,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 37",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51439,17 +51439,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "radial_wipe", transitionDurationMs = 400, effect = "sparkle", effectIntensity = 0.49.f, speed = 1.03.f, filter = "hollywood", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_home",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Open Door",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_9.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51464,7 +51464,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 38",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51489,17 +51489,17 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "radial_wipe", transitionDurationMs = 400, effect = "glow_diffuse", effectIntensity = 0.49.f, speed = 1.02.f, filter = "epic_dawn", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_real_estate_pad",
+                id = "mu_real_open",
                 source = "royalty",
-                title = "Open House",
-                bpm = 85,
+                title = "Model Unit",
+                bpm = 100,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_1.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51514,7 +51514,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 39",
-                sampleSubtitle = "RealEstate · 9600ms · 4 slots",
+                sampleSubtitle = "Real Estate · 9600ms · 4 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51550,7 +51550,7 @@ object ApexTemplates1000 {
                 wallpaperAssetId = "real_estate",
                 assetPath = "demo-1000/real_estate/card_5.jpg",
                 sha256 = "",
-                name = "RealEstate Card",
+                name = "Real Estate Card",
                 fallbackStartArgb = 4278983186,
                 fallbackEndArgb = 4294955366,
                 inset = 0.06f,
@@ -51565,7 +51565,7 @@ object ApexTemplates1000 {
                 titleSizeScale = 1.3f,
                 subtitleSizeScale = 0.7f,
                 sampleTitle = "Open House 40",
-                sampleSubtitle = "RealEstate · 15000ms · 5 slots",
+                sampleSubtitle = "Real Estate · 15000ms · 5 slots",
                 textAlign = "CENTER",
                 isBold = true,
                 isItalic = false,
@@ -51641,10 +51641,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.32.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -51691,10 +51691,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.31.f, speed = 1.04.f, filter = "kodak_35mm", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -51792,10 +51792,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.32.f, speed = 1.00.f, filter = "kodak_35mm", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -51843,10 +51843,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.34.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -51944,10 +51944,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.34.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -51994,10 +51994,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.34.f, speed = 1.01.f, filter = "kodak_35mm", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52095,10 +52095,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.35.f, speed = 1.02.f, filter = "kodak_35mm", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52146,10 +52146,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.36.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52247,10 +52247,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.38.f, speed = 1.04.f, filter = "high_contrast_charcoal", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52297,10 +52297,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.37.f, speed = 1.03.f, filter = "kodak_35mm", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52398,10 +52398,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.38.f, speed = 1.04.f, filter = "kodak_35mm", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52449,10 +52449,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.40.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52550,10 +52550,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.41.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52600,10 +52600,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.40.f, speed = 1.01.f, filter = "kodak_35mm", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52701,10 +52701,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.41.f, speed = 1.02.f, filter = "kodak_35mm", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52752,10 +52752,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.42.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52853,10 +52853,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.43.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -52903,10 +52903,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.43.f, speed = 1.03.f, filter = "kodak_35mm", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53004,10 +53004,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.44.f, speed = 1.03.f, filter = "kodak_35mm", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53055,10 +53055,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.46.f, speed = 1.00.f, filter = "high_contrast_charcoal", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53156,10 +53156,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.47.f, speed = 1.01.f, filter = "high_contrast_charcoal", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53206,10 +53206,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.46.f, speed = 1.01.f, filter = "kodak_35mm", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53307,10 +53307,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.47.f, speed = 1.01.f, filter = "kodak_35mm", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53358,10 +53358,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "light_leak", transitionDurationMs = 400, effect = "tilt_shift", effectIntensity = 0.48.f, speed = 1.02.f, filter = "high_contrast_charcoal", filterIntensity = 0.92.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53459,10 +53459,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.49.f, speed = 1.03.f, filter = "high_contrast_charcoal", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_pen",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Ink Dry",
+                bpm = 75,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53509,10 +53509,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.49.f, speed = 1.02.f, filter = "kodak_35mm", filterIntensity = 0.93.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_quotes_typewriter",
+                id = "mu_quotes_type",
                 source = "royalty",
-                title = "Blank Page",
-                bpm = 70,
+                title = "Quiet Room",
+                bpm = 80,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53661,10 +53661,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.32.f, speed = 1.00.f, filter = "midnight_dark", filterIntensity = 0.68.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53711,10 +53711,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.31.f, speed = 1.04.f, filter = "studio_glow", filterIntensity = 0.67.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53812,10 +53812,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.32.f, speed = 1.00.f, filter = "studio_glow", filterIntensity = 0.69.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53863,10 +53863,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.34.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -53964,10 +53964,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.34.f, speed = 1.02.f, filter = "midnight_dark", filterIntensity = 0.72.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54014,10 +54014,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.34.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.71.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54115,10 +54115,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.35.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.73.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54166,10 +54166,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.36.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.75.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54267,10 +54267,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.38.f, speed = 1.04.f, filter = "midnight_dark", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54317,10 +54317,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.37.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.76.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54418,10 +54418,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.38.f, speed = 1.04.f, filter = "studio_glow", filterIntensity = 0.77.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54469,10 +54469,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.40.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.79.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54570,10 +54570,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.41.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54620,10 +54620,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.40.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.80.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54721,10 +54721,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.41.f, speed = 1.02.f, filter = "studio_glow", filterIntensity = 0.81.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54772,10 +54772,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.42.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.83.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54873,10 +54873,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.43.f, speed = 1.03.f, filter = "midnight_dark", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -54923,10 +54923,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.43.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.84.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -55024,10 +55024,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.44.f, speed = 1.03.f, filter = "studio_glow", filterIntensity = 0.85.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -55075,10 +55075,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 1600, transition = "wipe", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.46.f, speed = 1.00.f, filter = "midnight_dark", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -55176,10 +55176,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2400, transition = "dissolve", transitionDurationMs = 400, effect = "soft_blur", effectIntensity = 0.47.f, speed = 1.01.f, filter = "midnight_dark", filterIntensity = 0.89.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -55226,10 +55226,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 2000, transition = "dissolve", transitionDurationMs = 400, effect = "vignette", effectIntensity = 0.46.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.88.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_drift",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Tape Loop",
+                bpm = 70,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -55327,10 +55327,10 @@ object ApexTemplates1000 {
                 ApexClipSlot(durationMs = 3000, transition = "cross_dissolve", transitionDurationMs = 400, effect = "film_grain", effectIntensity = 0.47.f, speed = 1.01.f, filter = "studio_glow", filterIntensity = 0.90.f)
             ),
             musicTrack = ApexMusicTrack(
-                id = "mu_others_ambient",
+                id = "mu_others_free",
                 source = "royalty",
-                title = "Freeform",
-                bpm = 88,
+                title = "Free Drift",
+                bpm = 90,
                 durationMs = 60000
             ),
             themeBackground = ApexThemeBackground(
@@ -55373,7 +55373,7 @@ object ApexTemplates1000 {
 
     /**
      * Validation for the v2 1000+ library. Unlike the retired 512 catalog,
-     * this supports 22 categories and varied durations; it enforces the
+     * this supports 23 categories and varied durations; it enforces the
      * invariants that matter for preview/export safety instead.
      */
     fun reasonsFor(t: ApexTemplate): MutableList<String> {
@@ -55385,20 +55385,6 @@ object ApexTemplates1000 {
         if (t.totalDurationMs <= 0L) r += "empty total duration"
         if (t.slotCount !in 4..6) r += "clipSlots must be 4..6"
         if (t.beatMs <= 0L) r += "beat must be positive"
-        t.clipSlots.forEachIndexed { index, s ->
-            if (s.durationMs <= 0L || s.durationMs % t.beatMs != 0L) r += "slot $index not beat-aligned"
-            if (s.transition.isBlank()) r += "slot $index blank transition"
-            if (s.effect.isBlank()) r += "slot $index blank effect"
-            if (s.filter.isBlank()) r += "slot $index blank filter"
-            if (s.effectIntensity !in 0f..1f || s.filterIntensity !in 0f..1f) {
-                r += "slot $index intensity out of range"
-            }
-        }
-        with(t.textStyle) {
-            if (titleX !in 0f..1f || titleY !in 0f..1f) r += "title anchor outside frame"
-            if (subtitleX !in 0f..1f || subtitleY !in 0f..1f) r += "subtitle anchor outside frame"
-            if (sampleTitle.isBlank() || sampleSubtitle.isBlank()) r += "blank text"
-        }
         if (t.musicTrack.id.isBlank()) r += "blank music id"
         if (t.musicTrack.durationMs < t.totalDurationMs) {
             r += "music duration does not cover template duration"
@@ -55406,6 +55392,38 @@ object ApexTemplates1000 {
         if (!ApexTemplateCatalog.isOpaque(t.themeBackground.fallbackStartArgb) ||
             !ApexTemplateCatalog.isOpaque(t.themeBackground.fallbackEndArgb)) {
             r += "backdrop gradient not opaque"
+        }
+        val style = t.textStyle
+        if (style.fontFamily !in ApexTemplateCatalog.FONT_FAMILIES) r += "unknown font ${style.fontFamily}"
+        if (style.titleAnimation !in ApexTemplateCatalog.ANIMATIONS || style.subtitleAnimation !in ApexTemplateCatalog.ANIMATIONS) {
+            r += "unknown animation"
+        }
+        if (style.sampleTitle.isBlank()) r += "blank sample title"
+        if (style.sampleSubtitle.isBlank()) r += "blank sample subtitle"
+        if (!isOpaque(style.titleColorArgb) || !isOpaque(style.subtitleColorArgb)) {
+            r += "text colour not opaque"
+        }
+        t.clipSlots.forEachIndexed { index, s ->
+            if (s.durationMs <= 0L || s.durationMs % t.beatMs != 0L) r += "slot ${index} not beat-aligned"
+            if (s.transition.isBlank()) r += "slot ${index} blank transition"
+            if (s.effect.isBlank()) r += "slot ${index} blank effect"
+            if (s.filter.isBlank()) r += "slot ${index} blank filter"
+            if (s.transition !in ApexTemplateCatalog.ALLOWED_TRANSITIONS) r += "slot ${index} transition ${s.transition} not allowed"
+            if (!com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(s.transition)) {
+                r += "slot ${index} transition unsupported by compositor"
+            }
+            if (s.filter !in ApexTemplateCatalog.FILTER_IDS) r += "slot ${index} unknown LUT ${s.filter}"
+            if (com.apexstudio.app.domain.model.SpeedCurveMath.sanitizeConstantSpeed(s.speed) != s.speed) {
+                r += "slot ${index} speed outside 0.1..10"
+            }
+            if (s.effectIntensity !in 0f..1f || s.filterIntensity !in 0f..1f) {
+                r += "slot ${index} intensity out of range"
+            }
+            val next = t.clipSlots[(index + 1) % t.clipSlots.size]
+            val handleLimit = minOf(s.durationMs, next.durationMs) / 2L
+            if (s.transitionDurationMs <= 0L || s.transitionDurationMs > handleLimit) {
+                r += "slot ${index} transition longer than available handles"
+            }
         }
         return r
     }

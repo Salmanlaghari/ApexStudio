@@ -48,7 +48,11 @@ object ApexPremiumMusic {
             // Stale/corrupt base cache (Prince RIFF/WAVE bug): drop
             // it and regenerate once instead of failing prepare.
             File(context.cacheDir, "royalty_${trackId}.wav").delete()
-            readPcm(FreeRoyaltyMusic.getTrackFile(context, track))
+            // Kilo #563: second failure surfaces as one clear
+            // prepare error (Home dialog), never a raw crash.
+            runCatching {
+                readPcm(FreeRoyaltyMusic.getTrackFile(context, track))
+            }.getOrElse { error("Template music tayyar nahi ho saki, dobara try karo") }
         }
         val targetFrames = (targetMs * SAMPLE_RATE / 1000L).toInt()
         val looped = loopWithCrossfade(pcm, targetFrames)

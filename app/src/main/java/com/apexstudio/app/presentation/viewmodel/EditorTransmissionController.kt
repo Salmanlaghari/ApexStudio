@@ -101,8 +101,12 @@ internal fun EditorViewModel.applyTransmissionTemplateInternal(
     if (template.royaltyTrackId.isNotEmpty() && context != null) {
         val track = com.apexstudio.app.data.audio.FreeRoyaltyMusic.CATALOG.firstOrNull { it.id == template.royaltyTrackId }
         if (track != null) {
-            val file = com.apexstudio.app.data.audio.FreeRoyaltyMusic.getTrackFile(context, track)
-            addRoyaltyTrack(track.title, file.absolutePath, track.durationMs)
+            // Kilo #563: generation failure must not crash the editor.
+            runCatching {
+                com.apexstudio.app.data.audio.FreeRoyaltyMusic.getTrackFile(context, track)
+            }.onSuccess { file ->
+                addRoyaltyTrack(track.title, file.absolutePath, track.durationMs)
+            }
         }
     }
     if (persistTemplateMetadata) {

@@ -2618,8 +2618,9 @@ private fun EditorScreenContent(
                         .sortedBy { it.timelineOffsetMs }
                     val selectedIndex = mainClips.indexOfFirst {
                         it.id == state.selectedClipId
-                    }.coerceAtLeast(0)
-                    val from = mainClips.getOrNull(selectedIndex)
+                    }
+                    val from = if (selectedIndex < 0) null
+                        else mainClips.getOrNull(selectedIndex)
                     val to = mainClips.getOrNull(selectedIndex + 1)
                         ?: mainClips.getOrNull(selectedIndex - 1)
                     if (from != null && to != null && from.id != to.id) {

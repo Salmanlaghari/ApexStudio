@@ -35,6 +35,7 @@ import com.apexstudio.app.ui.screens.packs.PacksScreen
 import com.apexstudio.app.ui.screens.community.CommunityScreen
 import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
+import com.apexstudio.app.ui.screens.templates.ApexTemplatesScreen
 import com.apexstudio.app.ui.screens.templates.ShortsTemplatesScreen
 
 /** Select a workspace; editor-owned workspaces release preview codecs before exporting. */
@@ -49,6 +50,7 @@ fun ApexRoot() {
     var overlay by remember { mutableStateOf<Overlay?>(null) }
     var showExportSettings by remember { mutableStateOf(false) }
     var pendingShortsTemplateId by remember { mutableStateOf<String?>(null) }
+    var pendingApex512TemplateId by remember { mutableStateOf<String?>(null) }
     var pendingSlotTemplateId by remember { mutableStateOf<String?>(null) }
     var pendingSlideshowOptions by remember { mutableStateOf<com.apexstudio.app.data.template.SlideshowOptions?>(null) }
     var packsReturnToSettings by remember { mutableStateOf(false) }
@@ -64,6 +66,7 @@ fun ApexRoot() {
     BackHandler(enabled = overlay != null) {
         overlay = when (overlay) {
             is Overlay.Packs -> if (packsReturnToSettings) Overlay.Settings else null
+            is Overlay.Apex512Templates -> Overlay.ShortTemplates
             else -> null
         }
     }
@@ -124,6 +127,14 @@ fun ApexRoot() {
                             pendingSlotTemplateId = templateId
                             pendingSlideshowOptions = options
                             overlay = null
+                        },
+                        onOpen512Gallery = { overlay = Overlay.Apex512Templates }
+                    )
+                    is Overlay.Apex512Templates -> ApexTemplatesScreen(
+                        onBack = { overlay = Overlay.ShortTemplates },
+                        onUseTemplate = { templateId ->
+                            pendingApex512TemplateId = templateId
+                            overlay = null
                         }
                     )
                     else -> when (apexContentTab(currentTab, showExportSettings)) {
@@ -151,6 +162,8 @@ fun ApexRoot() {
                             },
                             shortsTemplateRequestId = pendingShortsTemplateId,
                             onShortsTemplateRequestConsumed = { pendingShortsTemplateId = null },
+                            apex512TemplateRequestId = pendingApex512TemplateId,
+                            onApex512TemplateRequestConsumed = { pendingApex512TemplateId = null },
                             slotTemplateRequestId = pendingSlotTemplateId,
                             slideshowOptions = pendingSlideshowOptions,
                             onSlotTemplateRequestConsumed = { pendingSlotTemplateId = null },
@@ -304,5 +317,6 @@ private sealed class Overlay {
     data object Diagnostics : Overlay()
     data object Packs : Overlay()
     data object ShortTemplates : Overlay()
+    data object Apex512Templates : Overlay()
     data object Community : Overlay()
 }

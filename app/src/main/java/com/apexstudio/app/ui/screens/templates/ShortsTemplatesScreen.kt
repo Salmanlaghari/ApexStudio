@@ -67,7 +67,8 @@ import java.util.Locale
 fun ShortsTemplatesScreen(
     onBack: () -> Unit,
     onUseTemplate: (String) -> Unit,
-    onUseSlotTemplate: (String, com.apexstudio.app.data.template.SlideshowOptions?) -> Unit = { _, _ -> }
+    onUseSlotTemplate: (String, com.apexstudio.app.data.template.SlideshowOptions?) -> Unit = { _, _ -> },
+    onOpen512Gallery: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -157,6 +158,35 @@ fun ShortsTemplatesScreen(
                 }
             }
 
+            item(key = "apex-512-gallery-entry") {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(ApexPalette.BgElevated)
+                        .border(1.dp, Color(0xFF00E5FF), RoundedCornerShape(14.dp))
+                        .clickable(onClick = onOpen512Gallery)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        "512 Templates — music + theme background",
+                        color = ApexPalette.TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "16 categories, har template mein backdrop, title text, royalty music " +
+                            "aur beat-timed shots. Tap karke preview suno, Apply par apni video chuno.",
+                        color = ApexPalette.TextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                    Button(onClick = onOpen512Gallery, modifier = Modifier.fillMaxWidth()) {
+                        Text("512 gallery kholo", fontSize = 12.sp)
+                    }
+                }
+            }
             item(key = "slot-templates-header") {
                 Column(modifier = Modifier.padding(top = 4.dp)) {
                     Text("Timing templates — Slideshow + Laghari — apni clips lagao", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)

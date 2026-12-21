@@ -140,10 +140,10 @@ object ApexPremiumMusic {
         val dataBytes = frames * BYTES_PER_FRAME
         FileOutputStream(out).use { fos ->
             val h = ByteBuffer.allocate(HEADER_BYTES).order(ByteOrder.LITTLE_ENDIAN)
-            h.put("RIFF".toByteArray())
+            h.put("RIFF".toByteArray(Charsets.US_ASCII))
             h.putInt(36 + dataBytes)
-            h.put("WAVE".toByteArray())
-            h.put("fmt ".toByteArray())
+            h.put("WAVE".toByteArray(Charsets.US_ASCII))
+            h.put("fmt ".toByteArray(Charsets.US_ASCII))
             h.putInt(16)
             h.putShort(1) // PCM
             h.putShort(CHANNELS.toShort())
@@ -151,7 +151,7 @@ object ApexPremiumMusic {
             h.putInt(SAMPLE_RATE * BYTES_PER_FRAME)
             h.putShort(BYTES_PER_FRAME.toShort())
             h.putShort(BITS.toShort())
-            h.put("data".toByteArray())
+            h.put("data".toByteArray(Charsets.US_ASCII))
             h.putInt(dataBytes)
             fos.write(h.array())
             val body = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)

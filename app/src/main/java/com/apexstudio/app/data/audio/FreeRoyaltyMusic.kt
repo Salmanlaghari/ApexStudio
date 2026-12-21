@@ -131,10 +131,10 @@ object FreeRoyaltyMusic {
             val subChunk2Size = totalSamples * numChannels * (bitsPerSample / 8)
             val chunkSize = 36 + subChunk2Size
 
-            header.put("RIFF".toByteArray())
+            header.put("RIFF".toByteArray(Charsets.US_ASCII))
             header.putInt(chunkSize)
-            header.put("WAVE".toByteArray())
-            header.put("fmt ".toByteArray())
+            header.put("WAVE".toByteArray(Charsets.US_ASCII))
+            header.put("fmt ".toByteArray(Charsets.US_ASCII))
             header.putInt(16) // Subchunk1Size (16 for PCM)
             header.putShort(1.toShort()) // AudioFormat (1 for PCM)
             header.putShort(numChannels.toShort())
@@ -142,7 +142,7 @@ object FreeRoyaltyMusic {
             header.putInt(byteRate)
             header.putShort((numChannels * bitsPerSample / 8).toShort())
             header.putShort(bitsPerSample.toShort())
-            header.put("data".toByteArray())
+            header.put("data".toByteArray(Charsets.US_ASCII))
             header.putInt(subChunk2Size)
 
             fos.write(header.array())

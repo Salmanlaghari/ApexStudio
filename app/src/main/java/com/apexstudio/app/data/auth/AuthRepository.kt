@@ -12,10 +12,14 @@ import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.firebase.auth.AuthCredential
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -24,11 +28,21 @@ import kotlinx.coroutines.tasks.await
 
 /**
  * ApexStudio account (Prince, 11 Dec 2026): Community needs a real
- * sign-in — no guest access. Google sign-in via Credential Manager,
- * backed by Firebase Auth (project `apexstudio-91b12`).
+ * sign-in — no guest access. CapCut-style options (Prince, 21 Dec
+ * 2026): Google via Credential Manager, email/password, and Facebook
+ * via Firebase OAuth in the browser — the user always signs in
+ * himself, nothing is automated. All backed by Firebase Auth
+ * (project `apexstudio-91b12`).
  *
  * Server-side prerequisites (Firebase console, one time):
- * 1. Authentication → Sign-in method → enable Google.
+ * 1. Authentication → Sign-in method → enable Google, Email/Password
+ *    and Facebook. Facebook also needs a Meta developer app (App ID +
+ *    secret entered in Firebase, and the Firebase OAuth redirect URI
+ *    `https://apexstudio-91b12.firebaseapp.com/__/auth/handler`
+ *    added to that Meta app). See docs/community-backend-setup.md.
+ *    Until a provider is enabled Firebase returns
+ *    ERROR_OPERATION_NOT_ALLOWED and the UI says setup is pending
+ *    instead of pretending the button works.
  * 2. Project settings → Android app → add the signing SHA-1
  *    (debug keystore is committed at repo root so it never changes;
  *    release/Play fingerprints must be added too before release).
@@ -57,6 +71,38 @@ sealed class SignInResult {
     data class Ok(val user: AccountUser) : SignInResult()
     data class Error(val message: String) : SignInResult()
     data object Cancelled : SignInResult()
+}
+
+/** Plain-language Firebase Auth errors; pure so it is unit-testable. */
+object AuthErrorMessages {
+    fun messageForCode(errorCode: String?, provider: String): String =
+        when (errorCode) {
+            "ERROR_OPERATION_NOT_ALLOWED" ->
+                "$provider sign-in is still being set up in Firebase. " +
+                    "Please try Google, or try again soon."
+            "ERROR_INVALID_EMAIL" -> "That email address does not look right."
+            "ERROR_USER_NOT_FOUND", "ERROR_WRONG_PASSWORD",
+            "ERROR_INVALID_CREDENTIAL" ->
+                "Email or password is wrong. Check both and try again, " +
+                    "or use Forgot password."
+            "ERROR_EMAIL_ALREADY_IN_USE" ->
+                "This email already has an ApexStudio account. " +
+                    "Use Sign in instead of Create account."
+            "ERROR_WEAK_PASSWORD" ->
+                "Password is too weak. Use at least 6 characters."
+            "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL" ->
+                "This email already signed in with another option " +
+                    "(for example Google). Use that option instead."
+            "ERROR_USER_DISABLED" ->
+                "This account has been disabled. Contact support."
+            "ERROR_TOO_MANY_REQUESTS" ->
+                "Too many tries. Wait a few minutes and try again."
+            "ERROR_NETWORK_REQUEST_FAILED" ->
+                "No internet connection. Check your internet and try again."
+            "ERROR_REQUIRES_RECENT_LOGIN" ->
+                "For your security, sign in again and retry straight away."
+            else -> "$provider sign-in failed. Check your internet and try again."
+        }
 }
 
 class AuthRepository(
@@ -136,34 +182,191 @@ class AuthRepository(
             return SignInResult.Error("Google sign-in did not finish. Please try again.")
         }
         val firebaseCredential = GoogleAuthProvider.getCredential(idToken, null)
-        // If this install already has an anonymous id (uploads/likes from
-        // before accounts existed), link Google to it so nothing is lost.
+        return signInOrLink(firebaseCredential, "Google")
+    }
+
+    /**
+     * If this install already has an anonymous id (uploads/likes from
+     * before accounts existed), link the real credential to it so
+     * nothing is lost; if that account already exists, sign in to it.
+     */
+    private suspend fun signInOrLink(
+        credential: AuthCredential,
+        provider: String
+    ): SignInResult {
         val existing = auth.currentUser
         if (existing != null && existing.isAnonymous) {
             try {
-                existing.linkWithCredential(firebaseCredential).await()
+                existing.linkWithCredential(credential).await()
                 return currentUser()?.let { SignInResult.Ok(it) }
                     ?: SignInResult.Error("Sign-in did not finish. Please try again.")
             } catch (e: FirebaseAuthUserCollisionException) {
-                // This Google account already exists — fall through and
-                // sign in to it directly.
+                // Account already exists — fall through, sign in directly.
+            } catch (e: FirebaseAuthException) {
+                if (e.errorCode == "ERROR_OPERATION_NOT_ALLOWED" ||
+                    e.errorCode == "ERROR_INVALID_CREDENTIAL" ||
+                    e.errorCode == "ERROR_USER_NOT_FOUND" ||
+                    e.errorCode == "ERROR_WRONG_PASSWORD" ||
+                    e.errorCode == "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL"
+                ) {
+                    return SignInResult.Error(
+                        AuthErrorMessages.messageForCode(e.errorCode, provider)
+                    )
+                }
+                Log.w(TAG, "Anonymous link failed, signing in directly", e)
             } catch (e: Exception) {
-                // Linking is best-effort; a plain sign-in still works.
                 Log.w(TAG, "Anonymous link failed, signing in directly", e)
             }
         }
-        return runCatching { auth.signInWithCredential(firebaseCredential).await() }
-            .fold(
-                onSuccess = {
-                    currentUser()?.let { u -> SignInResult.Ok(u) }
-                        ?: SignInResult.Error("Sign-in did not finish. Please try again.")
-                },
-                onFailure = {
-                    SignInResult.Error(
-                        "Sign-in failed. Check your internet and try again."
-                    )
-                }
+        return try {
+            auth.signInWithCredential(credential).await()
+            currentUser()?.let { SignInResult.Ok(it) }
+                ?: SignInResult.Error("Sign-in did not finish. Please try again.")
+        } catch (e: FirebaseAuthException) {
+            Log.w(TAG, "$provider sign-in failed: ${e.errorCode}", e)
+            SignInResult.Error(AuthErrorMessages.messageForCode(e.errorCode, provider))
+        } catch (e: Exception) {
+            Log.w(TAG, "$provider sign-in failed", e)
+            SignInResult.Error(AuthErrorMessages.messageForCode(null, provider))
+        }
+    }
+
+    suspend fun signInWithEmail(email: String, password: String): SignInResult {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isEmpty() || password.isEmpty()) {
+            return SignInResult.Error("Email aur password dono likho.")
+        }
+        return signInOrLink(
+            EmailAuthProvider.getCredential(cleanEmail, password), "Email"
+        )
+    }
+
+    suspend fun createAccountWithEmail(
+        email: String,
+        password: String
+    ): SignInResult {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isEmpty() || password.isEmpty()) {
+            return SignInResult.Error("Email aur password dono likho.")
+        }
+        if (password.length < 6) {
+            return SignInResult.Error(
+                AuthErrorMessages.messageForCode("ERROR_WEAK_PASSWORD", "Email")
             )
+        }
+        val credential = EmailAuthProvider.getCredential(cleanEmail, password)
+        val existing = auth.currentUser
+        return try {
+            if (existing != null && existing.isAnonymous) {
+                // Linking an email credential to the anonymous id is
+                // what creates the account without losing its data.
+                existing.linkWithCredential(credential).await()
+            } else {
+                auth.createUserWithEmailAndPassword(cleanEmail, password).await()
+            }
+            currentUser()?.let { SignInResult.Ok(it) }
+                ?: SignInResult.Error("Account did not finish. Please try again.")
+        } catch (e: FirebaseAuthUserCollisionException) {
+            SignInResult.Error(
+                AuthErrorMessages.messageForCode(
+                    "ERROR_EMAIL_ALREADY_IN_USE", "Email"
+                )
+            )
+        } catch (e: FirebaseAuthException) {
+            Log.w(TAG, "Email create-account failed: ${e.errorCode}", e)
+            SignInResult.Error(AuthErrorMessages.messageForCode(e.errorCode, "Email"))
+        } catch (e: Exception) {
+            Log.w(TAG, "Email create-account failed", e)
+            SignInResult.Error(AuthErrorMessages.messageForCode(null, "Email"))
+        }
+    }
+
+    /** Null on success, otherwise a plain-language error message. */
+    suspend fun sendPasswordReset(email: String): String? {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isEmpty()) return "Pehle apna email likho."
+        return try {
+            auth.sendPasswordResetEmail(cleanEmail).await()
+            null
+        } catch (e: FirebaseAuthException) {
+            // Do not reveal whether the account exists.
+            if (e.errorCode == "ERROR_USER_NOT_FOUND") null
+            else AuthErrorMessages.messageForCode(e.errorCode, "Email")
+        } catch (e: Exception) {
+            Log.w(TAG, "Password reset failed", e)
+            AuthErrorMessages.messageForCode(null, "Email")
+        }
+    }
+
+    /**
+     * Facebook via Firebase OAuth: opens the browser/Custom Tab and
+     * the user signs in to Facebook himself. Needs the Facebook
+     * provider enabled in Firebase with a Meta app (see class doc);
+     * until then Firebase reports ERROR_OPERATION_NOT_ALLOWED and the
+     * UI says setup is pending.
+     */
+    suspend fun signInWithFacebook(activity: Activity): SignInResult {
+        // A flow that was already running (process recreated while the
+        // browser was open) finishes here instead of starting over.
+        auth.pendingAuthResult?.let { pending ->
+            return try {
+                pending.await()
+                currentUser()?.takeIf { it.isSignedIn }
+                    ?.let { SignInResult.Ok(it) }
+                    ?: SignInResult.Error(
+                        "Facebook sign-in did not finish. Please try again."
+                    )
+            } catch (e: FirebaseAuthException) {
+                SignInResult.Error(
+                    AuthErrorMessages.messageForCode(e.errorCode, "Facebook")
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Pending Facebook sign-in failed", e)
+                SignInResult.Cancelled
+            }
+        }
+        val provider = OAuthProvider.newBuilder("facebook.com")
+            .setScopes(listOf("email", "public_profile"))
+            .addCustomParameter("display", "popup")
+            .build()
+        val existing = auth.currentUser
+        return try {
+            if (existing != null && existing.isAnonymous) {
+                existing.startActivityForLinkWithProvider(activity, provider).await()
+            } else {
+                auth.startActivityForSignInWithProvider(activity, provider).await()
+            }
+            currentUser()?.takeIf { it.isSignedIn }
+                ?.let { SignInResult.Ok(it) }
+                ?: SignInResult.Error(
+                    "Facebook sign-in did not finish. Please try again."
+                )
+        } catch (e: FirebaseAuthUserCollisionException) {
+            // That Facebook account already exists as its own user;
+            // sign in to it directly (browser opens again).
+            try {
+                auth.startActivityForSignInWithProvider(activity, provider).await()
+                currentUser()?.takeIf { it.isSignedIn }
+                    ?.let { SignInResult.Ok(it) }
+                    ?: SignInResult.Error(
+                        "Facebook sign-in did not finish. Please try again."
+                    )
+            } catch (e2: FirebaseAuthException) {
+                SignInResult.Error(
+                    AuthErrorMessages.messageForCode(e2.errorCode, "Facebook")
+                )
+            } catch (e2: Exception) {
+                Log.w(TAG, "Facebook sign-in retry failed", e2)
+                SignInResult.Cancelled
+            }
+        } catch (e: FirebaseAuthException) {
+            Log.w(TAG, "Facebook sign-in failed: ${e.errorCode}", e)
+            SignInResult.Error(AuthErrorMessages.messageForCode(e.errorCode, "Facebook"))
+        } catch (e: Exception) {
+            // Browser flow cancelled by the user.
+            Log.w(TAG, "Facebook sign-in cancelled/failed", e)
+            SignInResult.Cancelled
+        }
     }
 
     /**

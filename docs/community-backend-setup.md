@@ -70,18 +70,36 @@ signs in himself, nothing is automated:
 1. **Email:** Firebase console → Authentication → Sign-in method →
    **Email/Password** → Enable → Save. That is all; sign-in, create
    account and forgot-password then work in the app.
-2. **Facebook:** first create a Meta developer app at
-   developers.facebook.com (type: Consumer, add Facebook Login).
-   Then Firebase console → Authentication → Sign-in method →
-   **Facebook** → Enable → paste the Meta **App ID** and **App
-   secret** → Save. Firebase shows an OAuth redirect URI
-   (`https://apexstudio-91b12.firebaseapp.com/__/auth/handler`) —
-   add that exact URI in the Meta app under Facebook Login →
-   Settings → Valid OAuth Redirect URIs. In the app, tapping
-   "Sign in with Facebook" opens the browser and the user signs in
-   to Facebook himself.
-3. Until a provider is enabled, tapping it honestly reports that
-   sign-in is still being set up — the button never fakes success.
+2. **Facebook (Facebook Android SDK — not the browser OAuth flow):**
+   Firebase forbids its generic OAuth browser flow for facebook.com
+   (it throws and crashed 1.0.3 on 21 Dec 2026), so the app uses the
+   Facebook Android SDK (`facebook-login`) and exchanges the SDK
+   access token via `FacebookAuthProvider`. One-time setup:
+   a. Create a Meta developer app at developers.facebook.com
+      (type: Consumer, add the **Facebook Login** product).
+   b. Meta app → Facebook Login → Settings: add Android package
+      `com.apexstudio.app`, the main activity class
+      `com.apexstudio.app.MainActivity`, and the key hashes for the
+      debug keystore and the Play app-signing certificate
+      (SHA-1 converted to base64). Add the Firebase OAuth redirect
+      URI `https://apexstudio-91b12.firebaseapp.com/__/auth/handler`
+      under Valid OAuth Redirect URIs.
+   c. Firebase console → Authentication → Sign-in method →
+      **Facebook** → Enable → paste the Meta **App ID** and **App
+      secret** → Save. The secret stays in the consoles only —
+      never commit it.
+   d. Put the public identifiers in
+      `app/src/main/res/values/strings.xml`: `facebook_app_id`,
+      `facebook_client_token` (Meta app → Settings → Advanced →
+      Client token) and `fb_login_protocol_scheme` = `fb` + App ID.
+      Until all three are filled the button honestly says setup is
+      pending and the SDK never starts (auto-init/auto-log/
+      advertiser-id collection are disabled in the manifest; the
+      SDK only runs when the user taps Facebook sign-in). Review
+      Play Data safety for Facebook Login before the next upload.
+3. Until a provider is enabled/configured, tapping it honestly
+   reports that sign-in is still being set up — the button never
+   fakes success and never crashes.
 
 ## Social links after sign-in
 

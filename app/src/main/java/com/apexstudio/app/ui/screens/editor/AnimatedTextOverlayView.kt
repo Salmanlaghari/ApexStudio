@@ -225,8 +225,12 @@ fun AnimatedTextOverlayView(
     // opens the inline keyboard on the canvas immediately, no extra
     // tap and no panel first. Existing words keep tap-to-edit.
     var autoEditDone by remember(overlay.id) { mutableStateOf(false) }
+    // Only an overlay that mounts already selected is freshly added;
+    // an existing default-text overlay mounts unselected and keeps
+    // tap-to-edit, so selecting it later never pops the keyboard.
+    val mountedSelected = remember(overlay.id) { isSelected }
     LaunchedEffect(isSelected, overlay.id) {
-        if (isSelected && !autoEditDone &&
+        if (mountedSelected && isSelected && !autoEditDone &&
             overlay.text in setOf("Text", "Your title", "Your Title")
         ) {
             autoEditDone = true

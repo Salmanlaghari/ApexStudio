@@ -49,7 +49,7 @@ object ApexPremiumMusic {
             // it and regenerate once instead of failing prepare.
             File(context.cacheDir, "royalty_${trackId}.wav").delete()
             // Kilo #563: second failure surfaces as one clear
-            // prepare error (Home dialog), never a raw crash.
+            // prepare error; Home catches it into its dialog.
             runCatching {
                 readPcm(FreeRoyaltyMusic.getTrackFile(context, track))
             }.getOrElse { error("Template music tayyar nahi ho saki, dobara try karo") }

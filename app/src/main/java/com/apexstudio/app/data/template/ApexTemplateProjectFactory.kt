@@ -80,7 +80,8 @@ object ApexTemplateProjectFactory {
         val dir = File(context.filesDir, MUSIC_DIR).apply { mkdirs() }
         val destination = File(dir, "${track.id}.wav")
         if (!destination.exists() || destination.length() <= 5000L) {
-            // Kilo #563: clear prepare error, never a raw crash.
+            // Kilo #563: musicFileFor throws by contract; Home's
+            // prepare flow catches it into the Could-not-prepare dialog.
             val source = runCatching {
                 FreeRoyaltyMusic.getTrackFile(context, track)
             }.getOrElse { error("Template music tayyar nahi ho saki, dobara try karo") }

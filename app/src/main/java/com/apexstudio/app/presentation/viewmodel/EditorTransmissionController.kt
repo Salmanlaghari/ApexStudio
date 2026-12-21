@@ -103,7 +103,7 @@ internal fun EditorViewModel.applyTransmissionTemplateInternal(
         if (track != null) {
             // Kilo #563: generation failure must not crash the editor.
             runCatching {
-                com.apexstudio.app.data.audio.FreeRoyaltyMusic.getTrackFile(context, track)
+                com.apexstudio.app.data.audio.FreeRoyaltyMusic.getTrackFile(context!!, track)
             }.onSuccess { file ->
                 addRoyaltyTrack(track.title, file.absolutePath, track.durationMs)
             }

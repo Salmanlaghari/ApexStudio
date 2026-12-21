@@ -2,6 +2,7 @@ package com.apexstudio.app.data.ailab
 
 import com.apexstudio.app.ai.AiAvailability
 import com.apexstudio.app.ai.AiFeatureAvailability
+import com.apexstudio.app.ai.AiFeatureDescription
 import com.apexstudio.app.ai.AiFeatureId
 import com.apexstudio.app.ai.AiFeatureRegistry
 
@@ -119,7 +120,7 @@ object AiLabCatalog {
             PINNED_MODEL_PATHS.any { path -> path.endsWith("/$file") && path in BUNDLED_BY_DEFAULT }
         }
 
-    fun groupOf(id: AiFeatureId): String = GROUP_OF.getValue(id)
+    fun groupOf(id: AiFeatureId): String = GROUP_OF[id] ?: "Unknown"
 
     /** Neutral status text; never says "working" for a non-READY backend. */
     fun statusOf(availability: AiAvailability): String = when (availability) {
@@ -150,7 +151,8 @@ object AiLabCatalog {
     /** Pure: inventory in, display model out. No Context, no IO, no inference. */
     fun capabilities(inventory: List<AiFeatureAvailability>): List<Capability> =
         inventory.map { f ->
-            val description = AiFeatureRegistry.descriptions.getValue(f.id)
+            val description = AiFeatureRegistry.descriptions[f.id]
+                ?: AiFeatureDescription("Unknown", "No description available for this feature.")
             Capability(
                 id = f.id,
                 title = description.title,

@@ -21,7 +21,8 @@ class FreeRoyaltyMusicCacheTest {
     @Test
     fun `corrupt cached wav is rejected and regenerated as RIFF WAVE`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val track = FreeRoyaltyMusic.CATALOG.first()
+        // Last track: ExampleRobolectricTest uses CATALOG[0] in parallel.
+        val track = FreeRoyaltyMusic.CATALOG.last()
         val cache = File(context.cacheDir, "royalty_${track.id}.wav")
         cache.writeBytes(ByteArray(6000) { 0x41 })
         assertFalse(FreeRoyaltyMusic.isValidWav(cache, track))

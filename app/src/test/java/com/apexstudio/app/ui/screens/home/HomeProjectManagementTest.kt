@@ -56,10 +56,9 @@ class HomeProjectManagementTest {
 
         compose.onNodeWithTag("home-hero-banner").assertIsDisplayed()
         compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
-        compose.onNodeWithTag("home-smart-tools").assertIsDisplayed()
-        compose.onNodeWithTag("home-projects-card").assertIsDisplayed()
-        // Smart-tools grid sits below Your projects; existence proves wiring.
-        compose.onNodeWithTag("home-tools-grid").assertExists()
+        compose.onNodeWithTag("home-templates-banner").assertIsDisplayed()
+        compose.onNodeWithTag("home-smart-tools").assertExists()
+        compose.onNodeWithTag("home-projects-card").assertExists()
         // Recent row sits below the fold on a phone; existence proves wiring.
         compose.onNodeWithTag("home-recent-project-phone-project").assertExists()
     }

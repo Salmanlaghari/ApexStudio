@@ -3222,8 +3222,14 @@ private fun EditorScreenContent(
                         }
                         ?: state.project?.clips?.firstOrNull()
                     if (clip != null) {
+                        // Prince, 21 Dec 2026: "Add text par text box
+                        // na khule, direct editor screen par likhna
+                        // start" — no panel; the fresh text mounts
+                        // selected on canvas and the inline keyboard
+                        // opens there (AnimatedTextOverlayView).
                         vm.addTextOverlay(clip.id)
-                        vm.openTextPanel("EDIT")
+                        vm.closeTextHub()
+                        activeEditorPanel = null
                     } else {
                         android.widget.Toast.makeText(
                             context,

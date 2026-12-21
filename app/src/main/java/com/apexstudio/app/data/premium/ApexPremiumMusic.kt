@@ -42,8 +42,14 @@ object ApexPremiumMusic {
         val dir = File(context.filesDir, "template-music").apply { mkdirs() }
         val out = File(dir, "apex_premium_${trackId}_${targetMs}ms.wav")
         if (out.isFile && out.length() == expectedFileBytes(targetMs)) return out
-        val base = FreeRoyaltyMusic.getTrackFile(context, track)
-        val pcm = readPcm(base)
+        val pcm = runCatching {
+            readPcm(FreeRoyaltyMusic.getTrackFile(context, track))
+        }.getOrElse {
+            // Stale/corrupt base cache (Prince RIFF/WAVE bug): drop
+            // it and regenerate once instead of failing prepare.
+            File(context.cacheDir, "royalty_${trackId}.wav").delete()
+            readPcm(FreeRoyaltyMusic.getTrackFile(context, track))
+        }
         val targetFrames = (targetMs * SAMPLE_RATE / 1000L).toInt()
         val looped = loopWithCrossfade(pcm, targetFrames)
         val tmp = File(dir, out.name + "." + java.util.UUID.randomUUID() + ".tmp")

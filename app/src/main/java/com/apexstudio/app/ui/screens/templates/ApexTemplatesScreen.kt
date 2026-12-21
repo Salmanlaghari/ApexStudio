@@ -38,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -113,12 +112,17 @@ fun ApexTemplatesScreen(
 
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
+    // Prince, 21 Dec 2026: "Template 10/20/30 second Kaha hey?" —
+    // duration is a first-class filter + badge, never buried.
+    var selectedDurationSec by remember { mutableStateOf<Int?>(null) }
     var selectedId by remember { mutableStateOf<String?>(null) }
 
     val categories = remember(templates) { templates.map { it.category }.distinct().sorted() }
-    val filtered = remember(templates, query, selectedCategory) {
+    val filtered = remember(templates, query, selectedCategory, selectedDurationSec) {
         val q = query.trim().lowercase()
         templates.filter { t ->
+            (selectedDurationSec == null ||
+                (t.totalDurationMs / 1000L).toInt() == selectedDurationSec) &&
             (selectedCategory == null || t.category == selectedCategory) &&
                 (q.isEmpty() ||
                     t.name.lowercase().contains(q) ||
@@ -186,134 +190,147 @@ fun ApexTemplatesScreen(
         return
     }
 
-    Column(
+    // Prince, 21 Dec 2026: "scroll karte waqt top wale sare items
+    // upar jate jayen" + "layout mein full view do" — ONE scrolling
+    // list: header, search, duration/category chips and help are
+    // full-span items INSIDE the grid, so everything scrolls away
+    // and each template card gets the full screen width.
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(1),
         modifier = modifier
             .fillMaxSize()
             .background(ApexPalette.BgBase)
             .statusBarsPadding()
-            .navigationBarsPadding()
+            .navigationBarsPadding(),
+        contentPadding = PaddingValues(14.dp, 8.dp, 14.dp, 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(ApexPalette.BgElevated)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    Icons.Default.ArrowBack,
-                    contentDescription = "Back",
-                    tint = ApexPalette.TextPrimary,
-                    modifier = Modifier.size(26.dp)
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(ApexPalette.BgElevated)
+                ) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = ApexPalette.TextPrimary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "512 Templates",
+                        color = ApexPalette.TextPrimary,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        if (catalog == null) "Templates load ho rahe hain…"
+                        else "${templates.size} templates · 10 sec / 15 sec / 30 sec · music + theme background",
+                        color = ApexPalette.TextSecondary,
+                        fontSize = 12.sp
+                    )
+                }
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Search name, category, music") },
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = ApexPalette.BgElevated,
+                    unfocusedContainerColor = ApexPalette.BgElevated,
+                    focusedTextColor = ApexPalette.TextPrimary,
+                    unfocusedTextColor = ApexPalette.TextPrimary,
+                    focusedIndicatorColor = Color(0xFF00E5FF),
+                    unfocusedIndicatorColor = ApexPalette.BorderGlass
+                )
+            )
+        }
+        // Duration filter: 10 / 15 / 30 sec wazeh, ek tap par.
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = selectedDurationSec == null,
+                        onClick = { selectedDurationSec = null },
+                        label = { Text("Sab durations") }
+                    )
+                }
+                items(listOf(10, 15, 30)) { sec ->
+                    FilterChip(
+                        selected = selectedDurationSec == sec,
+                        onClick = { selectedDurationSec = sec },
+                        label = { Text("$sec sec") }
+                    )
+                }
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    FilterChip(
+                        selected = selectedCategory == null,
+                        onClick = { selectedCategory = null },
+                        label = { Text("All") }
+                    )
+                }
+                items(categories) { category ->
+                    FilterChip(
+                        selected = selectedCategory == category,
+                        onClick = { selectedCategory = category },
+                        label = { Text(category) }
+                    )
+                }
+            }
+        }
+        val loaded = catalog
+        if (loaded != null && !loaded.ok) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    "Catalog issues: ${loaded.errors.firstOrNull() ?: "unknown"}" +
+                        if (loaded.skippedIds.isNotEmpty()) " · Skipped: ${loaded.skippedIds.size}" else "",
+                    color = Color(0xFFFFB4AB),
+                    fontSize = 12.sp
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            Column(modifier = Modifier.weight(1f)) {
+        }
+        if (loaded != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "512 Templates",
-                    color = ApexPalette.TextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    if (catalog == null) "Templates load ho rahe hain…"
-                    else "${templates.size} templates · 16 categories · music + theme background",
+                    "Template tap karo — full screen live demo chalega, phir Apply par apni video chuno.",
                     color = ApexPalette.TextSecondary,
                     fontSize = 12.sp
                 )
             }
         }
-
-        OutlinedTextField(
-            value = query,
-            onValueChange = { query = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-            placeholder = { Text("Search name, category, music") },
-            singleLine = true,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = ApexPalette.BgElevated,
-                unfocusedContainerColor = ApexPalette.BgElevated,
-                focusedTextColor = ApexPalette.TextPrimary,
-                unfocusedTextColor = ApexPalette.TextPrimary,
-                focusedIndicatorColor = Color(0xFF00E5FF),
-                unfocusedIndicatorColor = ApexPalette.BorderGlass
-            )
-        )
-
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                FilterChip(
-                    selected = selectedCategory == null,
-                    onClick = { selectedCategory = null },
-                    label = { Text("All") }
-                )
-            }
-            items(categories) { category ->
-                FilterChip(
-                    selected = selectedCategory == category,
-                    onClick = { selectedCategory = category },
-                    label = { Text(category) }
+        if (loaded != null && filtered.isEmpty()) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    "No templates match this search",
+                    color = ApexPalette.TextSecondary,
+                    modifier = Modifier.padding(vertical = 24.dp)
                 )
             }
         }
-
-        val loaded = catalog
-        if (loaded != null && !loaded.ok) {
-            Text(
-                "Catalog issues: ${loaded.errors.firstOrNull() ?: "unknown"}" +
-                    if (loaded.skippedIds.isNotEmpty()) " · Skipped: ${loaded.skippedIds.size}" else "",
-                color = Color(0xFFFFB4AB),
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
+        items(filtered, key = { it.id }) { template ->
+            TemplateCard(
+                template = template,
+                selected = template.id == selectedId,
+                onClick = { selectedId = template.id },
+                onApply = { onUseTemplate(template.id) }
             )
-        }
-
-        if (loaded != null) {
-            Text(
-                "Template tap karo — music + backdrop preview chalega, phir Apply par apni video chuno.",
-                color = ApexPalette.TextSecondary,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-            )
-        }
-
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            contentPadding = PaddingValues(14.dp, 6.dp, 14.dp, 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (loaded != null && filtered.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        "No templates match this search",
-                        color = ApexPalette.TextSecondary,
-                        modifier = Modifier.padding(vertical = 24.dp)
-                    )
-                }
-            }
-            items(filtered, key = { it.id }) { template ->
-                TemplateCard(
-                    template = template,
-                    selected = template.id == selectedId,
-                    onClick = { selectedId = template.id },
-                    onApply = { onUseTemplate(template.id) }
-                )
-            }
         }
     }
 }
@@ -641,7 +658,7 @@ private fun TemplateCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.8f)
+                .aspectRatio(0.85f)
                 .clip(RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
@@ -649,10 +666,26 @@ private fun TemplateCard(
                 template = template,
                 modifier = Modifier.matchParentSize()
             )
+            // Duration badge: 10 / 15 / 30 sec sab se pehle dikhe.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xFF00E5FF))
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    "${template.totalDurationMs / 1000}s",
+                    color = Color.Black,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
             Text(
                 template.textStyle.sampleTitle,
                 color = Color(template.textStyle.titleColorArgb.toInt()),
-                fontSize = 15.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -668,24 +701,26 @@ private fun TemplateCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            "${template.category} · ${template.slotCount} clips · " +
-                "${template.totalDurationMs / 1000}s · ${template.aspectRatio} · ${template.musicTrack.title}",
-            color = ApexPalette.TextSecondary,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            "${template.totalDurationMs / 1000} sec · ${template.category} · " +
+                "${template.slotCount} clips · ${template.aspectRatio}",
+            color = Color(0xFF00E5FF),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2
         )
         Text(
-            "Backdrop: ${template.themeBackground.name} · Font: ${template.textStyle.fontFamily}",
+            "Music: ${template.musicTrack.title} · Backdrop: ${template.themeBackground.name} · " +
+                "Font: ${template.textStyle.fontFamily}",
             color = ApexPalette.TextSecondary,
-            fontSize = 12.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            fontSize = 13.sp,
+            maxLines = 2
         )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onApply) {
-                Text("Apply", color = Color(0xFF00E5FF))
-            }
+        Button(onClick = onApply, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+            Text(
+                "Apply — ${template.totalDurationMs / 1000} sec template",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

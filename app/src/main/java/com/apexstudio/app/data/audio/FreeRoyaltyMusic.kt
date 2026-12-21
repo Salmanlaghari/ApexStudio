@@ -59,13 +59,45 @@ object FreeRoyaltyMusic {
         RoyaltyTrack("track_edm_rave", "Neon Laser Festival Rave", "Apex Studio", 16000L, "EDM Festival", 150, 164.8)
     )
 
+    /**
+     * Prince, 21 Dec 2026: "Could not prepare template / Not a
+     * RIFF/WAVE file". Root cause: the cache file was trusted on
+     * size alone, so an interrupted/concurrent generation left a
+     * corrupt file that every later template prepare choked on.
+     * Now: validate RIFF/WAVE + exact expected length, generate to
+     * a temp file and rename, all under one lock.
+     */
+    @Synchronized
     fun getTrackFile(context: Context, track: RoyaltyTrack): File {
         val audioFile = File(context.cacheDir, "royalty_${track.id}.wav")
-        if (audioFile.exists() && audioFile.length() > 5000) {
-            return audioFile
+        if (isValidWav(audioFile, track)) return audioFile
+        audioFile.delete()
+        val tmp = File(context.cacheDir, "royalty_${track.id}.wav.tmp")
+        tmp.delete()
+        generateMusicalWav(tmp, track)
+        if (!tmp.renameTo(audioFile)) {
+            tmp.copyTo(audioFile, overwrite = true)
+            tmp.delete()
         }
-        generateMusicalWav(audioFile, track)
+        check(isValidWav(audioFile, track)) { "Royalty WAV generation failed" }
         return audioFile
+    }
+
+    internal fun expectedWavBytes(track: RoyaltyTrack): Long {
+        val seconds = (track.durationMs / 1000).toInt().coerceAtLeast(8)
+        return 44L + 44100L * seconds * 2L * 2L
+    }
+
+    internal fun isValidWav(file: File, track: RoyaltyTrack): Boolean {
+        if (!file.isFile || file.length() != expectedWavBytes(track)) return false
+        return runCatching {
+            file.inputStream().use { input ->
+                val header = ByteArray(12)
+                input.read(header) == 12 &&
+                    String(header, 0, 4, Charsets.US_ASCII) == "RIFF" &&
+                    String(header, 8, 12, Charsets.US_ASCII) == "WAVE"
+            }
+        }.getOrDefault(false)
     }
 
     private fun generateMusicalWav(outputFile: File, track: RoyaltyTrack) {

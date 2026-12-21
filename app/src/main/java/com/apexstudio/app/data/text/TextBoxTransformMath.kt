@@ -23,9 +23,10 @@ object TextBoxTransformMath {
     const val MIN_ANCHOR = 0f
     const val MAX_ANCHOR = 1f
 
-    /** sizeScale range the export renderer honours (TextSpriteRenderer coerces 0.3..4). */
+    /** sizeScale range the export renderer honours (TextSpriteRenderer coerces 0.3..12).
+     * Prince, 21 Dec 2026: size jitna chahe increase ho — font zoom full frame tak. */
     const val MIN_SCALE = 0.3f
-    const val MAX_SCALE = 4f
+    const val MAX_SCALE = 12f
 
     /** Safe-area guide lines (fraction of frame) shown while dragging. */
     const val SAFE_LEFT = 0.05f
@@ -77,16 +78,13 @@ object TextBoxTransformMath {
 
     /**
      * Auto-fit width cap (fraction of frame width) shared by the
-     * preview and the export sprite renderer. At the default size
-     * long captions shrink to fit 90% of the frame; when the user
-     * pinches the text bigger the cap grows with sizeScale (to
-     * 180% at 2x+) so the words visibly grow past the frame edges
-     * like CapCut instead of the fit silently cancelling the pinch.
+     * preview and the export sprite renderer. Prince, 21 Dec 2026:
+     * "full text frame ke andar" — the whole text always stays
+     * inside the frame width (98%) however far the font is zoomed;
+     * short words grow to full-frame height, long lines shrink
+     * only enough to fit the width, never past the edges.
      */
-    fun maxTextWidthFraction(sizeScale: Float): Float {
-        val scale = if (sizeScale.isFinite()) sizeScale else 1f
-        return 0.9f * scale.coerceIn(1f, 2f)
-    }
+    fun maxTextWidthFraction(sizeScale: Float): Float = 0.98f
 
     fun clampScale(scale: Float): Float =
         if (scale.isFinite()) scale.coerceIn(MIN_SCALE, MAX_SCALE) else 1f

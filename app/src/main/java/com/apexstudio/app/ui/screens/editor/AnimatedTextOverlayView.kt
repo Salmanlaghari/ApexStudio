@@ -126,6 +126,12 @@ fun AnimatedTextOverlayView(
     onSnapGuides: (dragging: Boolean, snappedX: Boolean, snappedY: Boolean) -> Unit =
         { _, _, _ -> },
     captionTrackOverlays: List<TextOverlay> = listOf(overlay),
+    // Keyframes live on the PROJECT clock (toggle/drag write
+    // livePlayheadMs), while currentTimeMs here is clip-local caption
+    // time. Interpolating keyframes on the local clock made text
+    // keyframes not move for clips not starting at 0 (Prince,
+    // 21 Dec 2026).
+    keyframeTimeMs: Long = currentTimeMs,
     modifier: Modifier = Modifier
 ) {
     // Keep manual text editable, but never stack every generated phrase/word at the playhead.
@@ -135,7 +141,7 @@ fun AnimatedTextOverlayView(
     // the box follows the finger with zero model round-trip lag; the
     // model is written live with persist=false and persisted on release.
     val kfAtPlayhead = if (overlay.keyframes.keyframes.isNotEmpty()) {
-        overlay.keyframes.interpolateAt(currentTimeMs)
+        overlay.keyframes.interpolateAt(keyframeTimeMs)
     } else null
     val effModelX = overlay.x + (kfAtPlayhead?.translateX ?: 0f)
     val effModelY = overlay.y + (kfAtPlayhead?.translateY ?: 0f)
@@ -213,6 +219,23 @@ fun AnimatedTextOverlayView(
         editValue = TextFieldValue(overlay.text, selection = TextRange(0, overlay.text.length))
         editHadFocus = false
         editing = true
+    }
+    // Prince, 21 Dec 2026: "direct keyboard khule screen par likhna
+    // start kare" — a freshly added text (still the default words)
+    // opens the inline keyboard on the canvas immediately, no extra
+    // tap and no panel first. Existing words keep tap-to-edit.
+    var autoEditDone by remember(overlay.id) { mutableStateOf(false) }
+    // Only an overlay that mounts already selected is freshly added;
+    // an existing default-text overlay mounts unselected and keeps
+    // tap-to-edit, so selecting it later never pops the keyboard.
+    val mountedSelected = remember(overlay.id) { isSelected }
+    LaunchedEffect(isSelected, overlay.id) {
+        if (mountedSelected && isSelected && !autoEditDone &&
+            overlay.text in setOf("Text", "Your title", "Your Title")
+        ) {
+            autoEditDone = true
+            startEditing()
+        }
     }
     fun commitEditing() {
         if (!editing) return

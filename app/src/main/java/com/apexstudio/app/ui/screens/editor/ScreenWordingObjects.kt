@@ -108,6 +108,7 @@ fun ScreenWordingObjects(
                 containerWidth = screenW,
                 containerHeight = screenH,
                 currentTimeMs = captionTimeMs,
+                keyframeTimeMs = currentTimeMs,
                 isPlaying = isPlaying,
                 captionTrackOverlays = textOverlays,
                 onSelect = { onSelectTextOverlay?.invoke(overlay.id) },

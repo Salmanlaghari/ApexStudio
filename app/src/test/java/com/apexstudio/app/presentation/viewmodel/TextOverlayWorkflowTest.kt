@@ -301,11 +301,11 @@ class TextOverlayWorkflowTest {
 
         // No keyframes: base fields take the effective transform,
         // clamped/normalised to the export-honoured ranges.
-        vm.transformTextOverlayAtPlayhead(clip.id, "plain", 0.2f, 0.8f, 9f, 370f, persist = false)
+        vm.transformTextOverlayAtPlayhead(clip.id, "plain", 0.2f, 0.8f, 99f, 370f, persist = false)
         val plain = vm.state.value.project!!.clips.single().textOverlays.first { it.id == "plain" }
         assertEquals(0.2f, plain.x, 0.0001f)
         assertEquals(0.8f, plain.y, 0.0001f)
-        assertEquals(4f, plain.sizeScale, 0.0001f)
+        assertEquals(12f, plain.sizeScale, 0.0001f)
         assertEquals(10f, plain.rotationDeg, 0.0001f)
 
         // Keyframed: base fields stay, the playhead keyframe offsets

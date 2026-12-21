@@ -30,6 +30,7 @@ data class MagicEnhanceConfig(
 ) {
     val isActive: Boolean
         get() = enabled && (
+            presetId != "off" ||
             hdrStrength > 0.001f ||
                 pixelClean > 0.001f ||
                 sharpness > 0.001f ||

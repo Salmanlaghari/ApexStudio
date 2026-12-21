@@ -85,6 +85,10 @@ object ShortsTemplateProjectFactory {
             audioTracks = listOf(music),
             videoAspectRatio = 9f / 16f,
             lastTransmissionTemplateId = template.visualPresetId,
+            templateFilterId = template.filterId,
+            templateFilterIntensity = template.filterIntensity,
+            templateFxId = template.fxPresetId,
+            templateFxIntensity = template.fxIntensity,
         )
     }
 }

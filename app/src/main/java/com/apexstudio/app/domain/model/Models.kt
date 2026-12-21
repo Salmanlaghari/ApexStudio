@@ -1500,6 +1500,17 @@ data class Project(
     val videoAspectRatio: Float? = null,
     val magicConfig: com.apexstudio.app.data.magic.MagicEnhanceConfig = com.apexstudio.app.data.magic.MagicEnhanceConfig(),
     /**
+     * Look applied by a transmission (Shorts) template, carried on the
+     * project so the editor restores the exact filter + FX look on open
+     * without re-resolving the template catalog. Defaults (null filter /
+     * fx id) keep legacy project JSON compatible and mean "no template
+     * look was applied".
+     */
+    val templateFilterId: String? = null,
+    val templateFilterIntensity: Float = 1f,
+    val templateFxId: String? = null,
+    val templateFxIntensity: Float = 1f,
+    /**
      * Phase 3: last time this project was saved/edited (epoch ms).
      * Drives the History tab ordering. Defaults to 0 for projects
      * saved before this field existed (they sort last).

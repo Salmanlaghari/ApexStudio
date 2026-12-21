@@ -124,4 +124,86 @@ class TextBoxTransformMathTest {
         assertEquals(0.3f, TextBoxTransformMath.clampScale(0.01f), 0.0001f)
         assertEquals(12f, TextBoxTransformMath.clampScale(99f), 0.0001f)
     }
+
+    @Test
+    fun `clampCenterToFrame keeps a small centred box unchanged`() {
+        val (cx, cy) = TextBoxTransformMath.clampCenterToFrame(
+            cx = 0.5f, cy = 0.5f,
+            boxWidthPx = 100f, boxHeightPx = 50f,
+            rotationDeg = 0f,
+            frameWidthPx = 1080f, frameHeightPx = 1920f
+        )
+        assertEquals(0.5f, cx, 0.001f)
+        assertEquals(0.5f, cy, 0.001f)
+    }
+
+    @Test
+    fun `clampCenterToFrame clamps centre so whole box stays inside`() {
+        // 300px-wide box centred at x=0.1 would spill past the left edge
+        // (half-width 150px = 0.139 of the 1080px frame).
+        val (cx, _) = TextBoxTransformMath.clampCenterToFrame(
+            cx = 0.1f, cy = 0.5f,
+            boxWidthPx = 300f, boxHeightPx = 100f,
+            rotationDeg = 0f,
+            frameWidthPx = 1080f, frameHeightPx = 1920f
+        )
+        val minX = (300f / 2f) / 1080f
+        assertEquals(minX, cx, 0.001f)
+        assertTrue(cx > 0.1f)
+    }
+
+    @Test
+    fun `clampCenterToFrame clamps top edge for tall text`() {
+        val (_, cy) = TextBoxTransformMath.clampCenterToFrame(
+            cx = 0.5f, cy = 0.05f,
+            boxWidthPx = 100f, boxHeightPx = 600f,
+            rotationDeg = 0f,
+            frameWidthPx = 1080f, frameHeightPx = 1920f
+        )
+        val minY = (600f / 2f) / 1920f
+        assertEquals(minY, cy, 0.001f)
+        assertTrue(cy > 0.05f)
+    }
+
+    @Test
+    fun `clampCenterToFrame accounts for rotation widening the box`() {
+        val (cxFlat, _) = TextBoxTransformMath.clampCenterToFrame(
+            cx = 0.2f, cy = 0.5f,
+            boxWidthPx = 400f, boxHeightPx = 100f,
+            rotationDeg = 0f,
+            frameWidthPx = 1080f, frameHeightPx = 1920f
+        )
+        val (cxRotated, _) = TextBoxTransformMath.clampCenterToFrame(
+            cx = 0.2f, cy = 0.5f,
+            boxWidthPx = 400f, boxHeightPx = 100f,
+            rotationDeg = 45f,
+            frameWidthPx = 1080f, frameHeightPx = 1920f
+        )
+        // Rotated box has a wider axis-aligned bounding box.
+        assertTrue(cxRotated >= cxFlat)
+    }
+
+    @Test
+    fun `clampCenterToFrame clamps oversized box to centre`() {
+        val (cx, cy) = TextBoxTransformMath.clampCenterToFrame(
+            cx = 0.1f, cy = 0.9f,
+            boxWidthPx = 2000f, boxHeightPx = 2000f,
+            rotationDeg = 0f,
+            frameWidthPx = 1080f, frameHeightPx = 1920f
+        )
+        assertEquals(0.5f, cx, 0.001f)
+        assertEquals(0.5f, cy, 0.001f)
+    }
+
+    @Test
+    fun `clampCenterToFrame returns input for empty box`() {
+        val (cx, cy) = TextBoxTransformMath.clampCenterToFrame(
+            cx = 0.3f, cy = 0.7f,
+            boxWidthPx = 0f, boxHeightPx = 0f,
+            rotationDeg = 0f,
+            frameWidthPx = 1080f, frameHeightPx = 1920f
+        )
+        assertEquals(0.3f, cx, 0.001f)
+        assertEquals(0.7f, cy, 0.001f)
+    }
 }

@@ -53,4 +53,36 @@ class MagicEnhanceCatalogTest {
         assertEquals(60, clean.targetFps)
         assertFalse(MagicEnhanceConfig().isActive)
     }
+
+    @Test
+    fun `enabled preset with all knobs at default is still active`() {
+        // Selecting a real preset must activate the grade even if every
+        // knob happens to be at its default value (previously isActive
+        // returned false and the grade was skipped in preview/export).
+        val cfg = MagicEnhanceConfig(
+            enabled = true,
+            presetId = "real_hdr_pro",
+            hdrStrength = 0f, pixelClean = 0f, sharpness = 0f,
+            clarity = 0f, vibrance = 0f, shadowLift = 0f,
+            highlightRecover = 0f, warmth = 0f
+        )
+        assertTrue(cfg.isActive)
+        assertEquals("real_hdr_pro", cfg.presetId)
+    }
+
+    @Test
+    fun `enabled with presetId off is inactive`() {
+        val cfg = MagicEnhanceConfig(enabled = true, presetId = "off")
+        assertFalse(cfg.isActive)
+    }
+
+    @Test
+    fun `disabled config is inactive even when a preset id is set`() {
+        val cfg = MagicEnhanceConfig(
+            enabled = false,
+            presetId = "real_hdr_pro",
+            hdrStrength = 0.83f
+        )
+        assertFalse(cfg.isActive)
+    }
 }

@@ -89,6 +89,50 @@ object TextBoxTransformMath {
     fun clampScale(scale: Float): Float =
         if (scale.isFinite()) scale.coerceIn(MIN_SCALE, MAX_SCALE) else 1f
 
+    /**
+     * Clamp the text-box centre anchor so the ENTIRE text box (measured
+     * size, scaled and rotated) stays inside the video frame. A plain
+     * [0,1] anchor clamp keeps only the centre in frame; a large or
+     * rotated box can still spill past an edge.
+     *
+     * @param cx,cy normalised centre anchor (0..1), centre-anchored.
+     * @param boxWidthPx,boxHeightPx measured box size in pixels (unscaled,
+     *        before rotation).
+     * @param rotationDeg current z-rotation in degrees.
+     * @param frameWidthPx,frameHeightPx video frame size in pixels.
+     * @return clamped centre anchor (0..1) guaranteeing the rotated box's
+     *         axis-aligned bounding box stays within the frame.
+     */
+    fun clampCenterToFrame(
+        cx: Float,
+        cy: Float,
+        boxWidthPx: Float,
+        boxHeightPx: Float,
+        rotationDeg: Float,
+        frameWidthPx: Float,
+        frameHeightPx: Float
+    ): Pair<Float, Float> {
+        if (boxWidthPx <= 0f || boxHeightPx <= 0f || frameWidthPx <= 0f || frameHeightPx <= 0f) {
+            return cx to cy
+        }
+        val rad = Math.toRadians(rotationDeg.toDouble())
+        val c = cos(rad).toFloat().absoluteValue
+        val s = sin(rad).toFloat().absoluteValue
+        // Axis-aligned bounding box of the rotated box.
+        val rotW = boxWidthPx * c + boxHeightPx * s
+        val rotH = boxWidthPx * s + boxHeightPx * c
+        var minX = (rotW / 2f) / frameWidthPx
+        var maxX = 1f - minX
+        var minY = (rotH / 2f) / frameHeightPx
+        var maxY = 1f - minY
+        // A box larger than the frame can only sit centred at 0.5.
+        minX = minX.coerceAtMost(0.5f)
+        maxX = maxX.coerceAtLeast(0.5f)
+        minY = minY.coerceAtMost(0.5f)
+        maxY = maxY.coerceAtLeast(0.5f)
+        return cx.coerceIn(minX, maxX) to cy.coerceIn(minY, maxY)
+    }
+
     /** Normalise to (-180, 180] so the model never accumulates whole turns. */
     fun normalizeDeg(deg: Float): Float {
         if (!deg.isFinite()) return 0f

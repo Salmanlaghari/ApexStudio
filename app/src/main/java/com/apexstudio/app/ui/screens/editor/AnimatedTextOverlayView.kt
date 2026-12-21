@@ -192,6 +192,26 @@ fun AnimatedTextOverlayView(
         if (!isSelected) editing = false
     }
 
+    // Re-clamp the centre whenever the box's measured size, scale,
+    // rotation, or frame changes (pinch-resize, rotate, multiline
+    // typing, keyboard open/close) so the whole text box stays inside
+    // the video frame rather than spilling past an edge.
+    LaunchedEffect(
+        boxSizePx, currentScale, rotationDeg,
+        containerWidthPx, containerHeightPx
+    ) {
+        val clamped = TextBoxTransformMath.clampCenterToFrame(
+            posX, posY,
+            boxSizePx.width.toFloat(), boxSizePx.height.toFloat(),
+            rotationDeg, containerWidthPx, containerHeightPx
+        )
+        if (clamped.first != posX || clamped.second != posY) {
+            posX = clamped.first
+            posY = clamped.second
+            emitTransform(persist = false)
+        }
+    }
+
     val latestOnTransform by rememberUpdatedState(onTransform)
     val latestOnSnapGuides by rememberUpdatedState(onSnapGuides)
     val latestContainerWidthPx by rememberUpdatedState(containerWidthPx)
@@ -578,8 +598,13 @@ fun AnimatedTextOverlayView(
                                         thresholdX = snapThresholdPx / cw,
                                         thresholdY = snapThresholdPx / ch
                                     )
-                                    posX = snapped.x
-                                    posY = snapped.y
+                                    val clamped = TextBoxTransformMath.clampCenterToFrame(
+                                        snapped.x, snapped.y,
+                                        boxSizePx.width.toFloat(), boxSizePx.height.toFloat(),
+                                        rotationDeg, cw, ch
+                                    )
+                                    posX = clamped.first
+                                    posY = clamped.second
                                     latestOnSnapGuides(true, snapped.snappedX, snapped.snappedY)
                                 }
                                 if (zoom != 1f) {

@@ -94,7 +94,7 @@ fun AiLabScreen(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
         Text("On-device tools · no key · optional model downloads only when you tap",
             color = Color(0xFF6FE39A), fontSize = 10.sp,
-            modifier = Modifier.padding(horizontal = 14.dp, bottom = 8.dp))
+            modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 8.dp))
         androidx.compose.material3.OutlinedTextField(
             value = query,
             onValueChange = { query = it },

@@ -22,6 +22,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
@@ -214,6 +215,8 @@ class AuthRepository(
                     )
                 }
                 Log.w(TAG, "Anonymous link failed, signing in directly", e)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Anonymous link failed, signing in directly", e)
             }
@@ -225,6 +228,8 @@ class AuthRepository(
         } catch (e: FirebaseAuthException) {
             Log.w(TAG, "$provider sign-in failed: ${e.errorCode}", e)
             SignInResult.Error(AuthErrorMessages.messageForCode(e.errorCode, provider))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "$provider sign-in failed", e)
             SignInResult.Error(AuthErrorMessages.messageForCode(null, provider))
@@ -320,9 +325,13 @@ class AuthRepository(
                 SignInResult.Error(
                     AuthErrorMessages.messageForCode(e.errorCode, "Facebook")
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Pending Facebook sign-in failed", e)
-                SignInResult.Cancelled
+                SignInResult.Error(
+                    AuthErrorMessages.messageForCode(null, "Facebook")
+                )
             }
         }
         val provider = OAuthProvider.newBuilder("facebook.com")
@@ -355,17 +364,25 @@ class AuthRepository(
                 SignInResult.Error(
                     AuthErrorMessages.messageForCode(e2.errorCode, "Facebook")
                 )
+            } catch (e2: CancellationException) {
+                throw e2
             } catch (e2: Exception) {
                 Log.w(TAG, "Facebook sign-in retry failed", e2)
-                SignInResult.Cancelled
+                SignInResult.Error(
+                    AuthErrorMessages.messageForCode(null, "Facebook")
+                )
             }
         } catch (e: FirebaseAuthException) {
             Log.w(TAG, "Facebook sign-in failed: ${e.errorCode}", e)
             SignInResult.Error(AuthErrorMessages.messageForCode(e.errorCode, "Facebook"))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Browser flow cancelled by the user.
             Log.w(TAG, "Facebook sign-in cancelled/failed", e)
-            SignInResult.Cancelled
+            SignInResult.Error(
+                AuthErrorMessages.messageForCode(null, "Facebook")
+            )
         }
     }
 

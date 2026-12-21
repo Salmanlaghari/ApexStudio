@@ -60,6 +60,29 @@ them. Console steps, one time:
 4. Re-publish `firestore.rules` (now rejects anonymous auth and adds
    the `app_config` read rule).
 
+## Email + Facebook sign-in (CapCut-style screen, 21 Dec 2026)
+
+The sign-in screen now offers Google, email and Facebook. Google is
+already wired. Email and Facebook are real Firebase flows in code,
+but each provider must be switched on once in the browser — Prince
+signs in himself, nothing is automated:
+
+1. **Email:** Firebase console → Authentication → Sign-in method →
+   **Email/Password** → Enable → Save. That is all; sign-in, create
+   account and forgot-password then work in the app.
+2. **Facebook:** first create a Meta developer app at
+   developers.facebook.com (type: Consumer, add Facebook Login).
+   Then Firebase console → Authentication → Sign-in method →
+   **Facebook** → Enable → paste the Meta **App ID** and **App
+   secret** → Save. Firebase shows an OAuth redirect URI
+   (`https://apexstudio-91b12.firebaseapp.com/__/auth/handler`) —
+   add that exact URI in the Meta app under Facebook Login →
+   Settings → Valid OAuth Redirect URIs. In the app, tapping
+   "Sign in with Facebook" opens the browser and the user signs in
+   to Facebook himself.
+3. Until a provider is enabled, tapping it honestly reports that
+   sign-in is still being set up — the button never fakes success.
+
 ## Social links after sign-in
 
 Cards ship with defaults in `SocialLinks.kt`. To change any link

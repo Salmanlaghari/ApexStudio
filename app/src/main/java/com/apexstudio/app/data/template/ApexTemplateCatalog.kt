@@ -1,6 +1,7 @@
 package com.apexstudio.app.data.template
 
 import com.apexstudio.app.data.audio.FreeRoyaltyMusic
+import com.apexstudio.app.data.premium.ApexPremiumAdapter
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
 import com.apexstudio.app.domain.model.SpeedCurveMath
@@ -51,7 +52,16 @@ object ApexTemplateCatalog {
     /** ShortsTemplateCatalog.VALID_ANIMATIONS. */
     val ANIMATIONS: Set<String> = setOf("FADE_IN", "SLIDE_UP", "SLIDE_BOUNCE", "BOUNCE")
 
+    /** Premium 512 categories (16 platform styles x 32). */
     val CATEGORIES: Set<String> = setOf(
+        "TikTok Photo Dump", "CapCut Velocity", "Snapchat Spotlight", "Instagram Reels Carousel",
+        "Beat Drop Sync", "Text Hook / Story", "Y2K Chrome", "Retro VHS 80s",
+        "Minimal Editorial", "Neon Cyber", "Boho Warm", "Cinematic Letterbox",
+        "2026 Year Recap", "Sakura / Cherry Blossom", "Sports Hype", "Luxury Eid / Gold"
+    )
+
+    /** Pre-premium catalog categories; still accepted by reasonsFor. */
+    val LEGACY_CATEGORIES: Set<String> = setOf(
         "Cinematic", "Travel", "Vlog", "Wedding", "Birthday", "Eid & Ramadan", "Sports",
         "Gaming", "Fashion", "Food", "Nature", "Business", "Emotional", "TikTok Trends",
         "New Year 2026", "Cherry Blossom"
@@ -77,7 +87,7 @@ object ApexTemplateCatalog {
     private val royaltyById by lazy { FreeRoyaltyMusic.CATALOG.associateBy { it.id } }
 
     /** Validated once per process: gallery + Apply both read this. */
-    private val cachedLoad: ApexTemplateLoadResult by lazy { validate(ApexTemplates512.ALL) }
+    private val cachedLoad: ApexTemplateLoadResult by lazy { ApexPremiumAdapter.loadAsApexTemplates() }
 
     /** The typed Kotlin catalog is the authority — no JSON asset needed. */
     fun loadFromCode(): ApexTemplateLoadResult = cachedLoad
@@ -101,8 +111,9 @@ object ApexTemplateCatalog {
             }
         }
         val byCategory = good.groupBy { it.category }
-        CATEGORIES.forEach { c ->
-            if ((byCategory[c]?.size ?: 0) < 32) errors += "category $c has fewer than 32 templates"
+        if (byCategory.size != 16) errors += "expected 16 categories, got ${byCategory.size}"
+        byCategory.forEach { (c, list) ->
+            if (list.size != 32) errors += "category $c has ${list.size} templates, expected 32"
         }
         return ApexTemplateLoadResult(good, skipped, errors)
     }
@@ -124,19 +135,26 @@ object ApexTemplateCatalog {
         val r = mutableListOf<String>()
         if (t.id.isBlank()) r += "blank id"
         if (t.name.isBlank()) r += "blank name"
-        if (t.category !in CATEGORIES) r += "unknown category ${t.category}"
+        if (t.category !in CATEGORIES && t.category !in LEGACY_CATEGORIES) r += "unknown category ${t.category}"
         if (t.aspectRatio != "16:9" && t.aspectRatio != "9:16") r += "unsupported aspect ${t.aspectRatio}"
         if (t.beatMs <= 0L) r += "beat must be positive"
         if (t.slotCount !in 4..6) r += "clipSlots must be 4..6"
         if (t.totalDurationMs <= 0L) r += "empty total duration"
         val m = t.musicTrack
         val royalty = royaltyById[m.id]
-        if (m.source != "royalty" || royalty == null) {
+        if ((m.source != "royalty" && m.source != "premium-royalty") || royalty == null) {
             r += "music ${m.id} is not an offline royalty track"
         } else {
             if (royalty.title != m.title) r += "music title mismatch for ${m.id}"
             if (royalty.bpm != m.bpm) r += "music bpm mismatch for ${m.id}"
-            if (royalty.durationMs != m.durationMs) r += "music duration mismatch for ${m.id}"
+            // Premium: exact PCM loop to the template duration is the
+            // shipped file length; legacy: base track length.
+            val loopedExact = m.source == "premium-royalty" &&
+                m.durationMs == t.totalDurationMs &&
+                t.totalDurationMs in setOf(10_000L, 15_000L, 30_000L)
+            if (!loopedExact && royalty.durationMs != m.durationMs) {
+                r += "music duration mismatch for ${m.id}"
+            }
         }
         if (m.bpm <= 0 || m.durationMs <= 0L) r += "invalid music bpm/duration"
         if (t.totalDurationMs > m.durationMs) r += "slots ${t.totalDurationMs}ms exceed music ${m.durationMs}ms"

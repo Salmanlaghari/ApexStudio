@@ -45,7 +45,7 @@ class ApexTemplateCatalogTest {
 
     @Test
     fun everyTemplateIsValid() {
-        ApexTemplates512.ALL.forEach { template ->
+        ApexTemplateCatalog.loadFromCode().templates.forEach { template ->
             val reasons = ApexTemplateCatalog.reasonsFor(template)
             assertTrue(
                 "template ${template.id} should be valid but reasons were: $reasons",
@@ -56,7 +56,7 @@ class ApexTemplateCatalogTest {
 
     @Test
     fun noSolidMidpointTransitionsAndAllTransitionsAllowed() {
-        ApexTemplates512.ALL.forEach { template ->
+        ApexTemplateCatalog.loadFromCode().templates.forEach { template ->
             template.clipSlots.forEach { slot ->
                 assertFalse(
                     "template ${template.id} uses forbidden solid midpoint '${slot.transition}'",
@@ -72,7 +72,7 @@ class ApexTemplateCatalogTest {
 
     @Test
     fun slotsAreBeatAlignedWithSafeHandlesAndOpaqueBackdrop() {
-        ApexTemplates512.ALL.forEach { template ->
+        ApexTemplateCatalog.loadFromCode().templates.forEach { template ->
             assertTrue(template.beatMs > 0L)
             template.clipSlots.forEachIndexed { index, slot ->
                 assertEquals(
@@ -92,7 +92,7 @@ class ApexTemplateCatalogTest {
 
     @Test
     fun slotWindowsAreExactAndCumulative() {
-        ApexTemplates512.ALL.forEach { template ->
+        ApexTemplateCatalog.loadFromCode().templates.forEach { template ->
             val windows = ApexTemplateMath.slotWindows(template)
             assertEquals(template.clipSlots.size, windows.size)
             var start = 0L
@@ -112,7 +112,7 @@ class ApexTemplateCatalogTest {
 
     @Test
     fun planSignatureIsStableAndDistinct() {
-        val signatures = ApexTemplates512.ALL.map { template ->
+        val signatures = ApexTemplateCatalog.loadFromCode().templates.map { template ->
             val signature = ApexTemplateMath.planSignature(template)
             assertEquals(signature, ApexTemplateMath.planSignature(template))
             signature
@@ -143,7 +143,7 @@ class ApexTemplateCatalogTest {
     @Test
     fun validateEmptyAndDuplicateListsAreNotOk() {
         assertFalse(ApexTemplateCatalog.validate(emptyList()).ok)
-        val one = ApexTemplates512.ALL.first()
+        val one = ApexTemplateCatalog.loadFromCode().templates.first()
         val duplicated = ApexTemplateCatalog.validate(listOf(one, one))
         assertFalse(duplicated.ok)
         assertTrue(duplicated.skippedIds.contains(one.id))

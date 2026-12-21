@@ -170,13 +170,13 @@ fun ShortsTemplatesScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        "512 Templates — music + theme background",
+                        "512 Premium Templates — 10s / 15s / 30s",
                         color = ApexPalette.TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "16 categories, har template mein backdrop, title text, royalty music " +
+                        "16 premium styles, har template mein backdrop, title text, exact-length royalty music " +
                             "aur beat-timed shots. Tap karke preview suno, Apply par apni video chuno.",
                         color = ApexPalette.TextSecondary,
                         fontSize = 12.sp,

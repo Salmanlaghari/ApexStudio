@@ -50,7 +50,7 @@ object ApexPremiumAdapter {
         },
         musicTrack = ApexMusicTrack(
             id = musicTrack.id,
-            source = musicTrack.source,
+            source = "premium-royalty", // explicit exact-loop marker
             title = musicTrack.title,
             bpm = musicTrack.bpm,
             // Exact looped length == template duration (no silent tail).

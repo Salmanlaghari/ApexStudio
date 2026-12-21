@@ -46,7 +46,7 @@ object ApexPremiumMusic {
         val pcm = readPcm(base)
         val targetFrames = (targetMs * SAMPLE_RATE / 1000L).toInt()
         val looped = loopWithCrossfade(pcm, targetFrames)
-        val tmp = File(dir, out.name + ".tmp")
+        val tmp = File(dir, out.name + "." + java.util.UUID.randomUUID() + ".tmp")
         writeWav(tmp, looped, targetFrames)
         if (!tmp.renameTo(out)) { tmp.copyTo(out, overwrite = true); tmp.delete() }
         check(out.length() == expectedFileBytes(targetMs)) { "Exact WAV size mismatch" }
@@ -88,7 +88,7 @@ object ApexPremiumMusic {
      * stays musically continuous (no pop, no sudden silence).
      */
     internal fun loopWithCrossfade(pcm: ShortArray, targetFrames: Int): ShortArray {
-        require(pcm.isNotEmpty() && pcm.size % BYTES_PER_FRAME == 0) { "Bad PCM alignment" }
+        require(pcm.isNotEmpty() && pcm.size % CHANNELS == 0) { "Bad PCM alignment" }
         val baseFrames = pcm.size / CHANNELS
         require(baseFrames > CROSSFADE_FRAMES * 2) { "Base WAV too short to loop" }
         val out = ShortArray(targetFrames * CHANNELS)

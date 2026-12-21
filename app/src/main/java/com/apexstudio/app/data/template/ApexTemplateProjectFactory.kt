@@ -70,7 +70,7 @@ object ApexTemplateProjectFactory {
     fun musicFileFor(context: Context, template: ApexTemplate): File {
         // Premium templates ship an exact-length PCM loop (10/15/30s) in
         // filesDir; legacy templates copy the base royalty WAV.
-        if (template.id.startsWith("prm_")) {
+        if (template.musicTrack.source == "premium-royalty") {
             return ApexPremiumMusic.ensureExactWav(
                 context, template.musicTrack.id, template.totalDurationMs
             )
@@ -101,8 +101,10 @@ object ApexTemplateProjectFactory {
      * `filesDir/template-backgrounds/<templateId>.png`. Never black.
      */
     fun backdropFileFor(context: Context, template: ApexTemplate): File {
-        val installed = WallpaperCatalogRepository
-            .resolveInstalledWallpaper(context, template.themeBackground.wallpaperAssetId)
+        val installed = if (template.themeBackground.mode == "WALLPAPER") {
+            WallpaperCatalogRepository
+                .resolveInstalledWallpaper(context, template.themeBackground.wallpaperAssetId)
+        } else null
         if (installed != null &&
             installed.asset.sha256.lowercase() == template.themeBackground.sha256.lowercase() &&
             installed.file.exists() && installed.file.length() > 0L
@@ -238,6 +240,8 @@ object ApexTemplateProjectFactory {
                     isItalic = style.isItalic,
                     startMs = 0L,
                     endMs = total * 45L / 100L,
+                    bgArgb = style.bgArgb,
+                    letterSpacingEm = style.letterSpacingEm,
                     animationType = style.titleAnimation,
                     animationDurationMs = 700L,
                     outroAnimationType = "FADE_OUT",
@@ -259,6 +263,8 @@ object ApexTemplateProjectFactory {
                     isItalic = style.isItalic,
                     startMs = total * 36L / 100L,
                     endMs = total,
+                    bgArgb = style.bgArgb,
+                    letterSpacingEm = style.letterSpacingEm,
                     animationType = style.subtitleAnimation,
                     animationDurationMs = 650L,
                     outroAnimationType = "FADE_OUT",

@@ -142,14 +142,15 @@ object ApexTemplateCatalog {
         if (t.totalDurationMs <= 0L) r += "empty total duration"
         val m = t.musicTrack
         val royalty = royaltyById[m.id]
-        if (m.source != "royalty" || royalty == null) {
+        if ((m.source != "royalty" && m.source != "premium-royalty") || royalty == null) {
             r += "music ${m.id} is not an offline royalty track"
         } else {
             if (royalty.title != m.title) r += "music title mismatch for ${m.id}"
             if (royalty.bpm != m.bpm) r += "music bpm mismatch for ${m.id}"
             // Premium: exact PCM loop to the template duration is the
             // shipped file length; legacy: base track length.
-            val loopedExact = m.durationMs == t.totalDurationMs &&
+            val loopedExact = m.source == "premium-royalty" &&
+                m.durationMs == t.totalDurationMs &&
                 t.totalDurationMs in setOf(10_000L, 15_000L, 30_000L)
             if (!loopedExact && royalty.durationMs != m.durationMs) {
                 r += "music duration mismatch for ${m.id}"

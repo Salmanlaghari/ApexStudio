@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -394,7 +395,8 @@ private fun PreviewPanel(
                 color = Color(template.textStyle.titleColorArgb.toInt()),
                 fontFamily = fontFamily,
                 fontWeight = if (template.textStyle.isBold) FontWeight.Bold else FontWeight.Normal,
-                fontSize = 22.sp,
+                fontSize = (22f * template.textStyle.titleSizeScale).sp,
+                letterSpacing = template.textStyle.letterSpacingEm.em,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -403,7 +405,8 @@ private fun PreviewPanel(
                 color = Color(template.textStyle.subtitleColorArgb.toInt()),
                 fontFamily = fontFamily,
                 fontStyle = if (template.textStyle.isItalic) FontStyle.Italic else FontStyle.Normal,
-                fontSize = 13.sp,
+                fontSize = (13f * template.textStyle.subtitleSizeScale / 0.66f).sp,
+                letterSpacing = template.textStyle.letterSpacingEm.em,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

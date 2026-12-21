@@ -14,9 +14,11 @@ class PremiumChromeRoutingTest {
     @Test fun `every dock tool maps to a real editor action`() {
         val expected = listOf(
             PremiumDockAction.MEDIA, PremiumDockAction.AUDIO, PremiumDockAction.AUDIO_MIX,
-            PremiumDockAction.TEXT, PremiumDockAction.OVERLAY, PremiumDockAction.STICKERS,
+            PremiumDockAction.TEXT, PremiumDockAction.CAPTIONS, PremiumDockAction.OVERLAY,
+            PremiumDockAction.STICKERS,
             PremiumDockAction.FX, PremiumDockAction.AUTO_TEMPLATE, PremiumDockAction.FILTERS,
             PremiumDockAction.MAGIC, PremiumDockAction.COLOUR, PremiumDockAction.ADJUST,
+            PremiumDockAction.TRANSITION, PremiumDockAction.BACKGROUND,
             PremiumDockAction.MORE
         )
         assertEquals(expected, PremiumDockTool.entries.map(::premiumDockAction))

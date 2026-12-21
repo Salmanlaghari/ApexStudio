@@ -185,8 +185,10 @@ internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, on
             .height(if (compactPhone) 252.dp else 288.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(
+                // Prince, 21 Dec 2026: CapCut jaisa lekin simple
+                // nahi, dashing — cyan/violet/magenta aurora hero.
                 Brush.linearGradient(
-                    listOf(HomePalette.violetDeep, HomePalette.violet, HomePalette.cyanDeep)
+                    listOf(Color(0xFF00C2FF), HomePalette.violet, Color(0xFFFF2E9A))
                 )
             )
             .testTag("home-hero-banner")
@@ -425,5 +427,57 @@ private fun HomeToolTile(tool: HomeTool, onClick: () -> Unit, modifier: Modifier
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 2.dp)
         )
+    }
+}
+
+/**
+ * Dashing 512-templates banner (Prince, 21 Dec 2026: home CapCut
+ * jaisa lekin simple nahi). Real destination: the templates tool.
+ */
+@Composable
+internal fun HomeTemplatesBanner(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(104.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0xFFFF2E9A), HomePalette.violet, Color(0xFF00C2FF))
+                )
+            )
+            .clickable(role = Role.Button, onClick = onClick)
+            .testTag("home-templates-banner")
+            .padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "512 TEMPLATES",
+                color = Color.White,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                "10 sec · 15 sec · 30 sec — music + theme background, ek tap Apply",
+                color = Color.White.copy(alpha = 0.92f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.PlayArrow,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(30.dp)
+            )
+        }
     }
 }

@@ -79,9 +79,12 @@ enum class PremiumViewMode(val label: String) {
 
 /** Dock entries of the primary horizontally scrollable tool rail. */
 enum class PremiumDockTool(val label: String) {
-    MEDIA("Media"), AUDIO("Audio"), AUDIO_MIX("Audio Mix"), TEXT("Text"), OVERLAY("Overlay"),
+    // Prince, 21 Dec 2026: timeline ke neeche CapCut jaisay features.
+    MEDIA("Media"), AUDIO("Audio"), AUDIO_MIX("Audio Mix"), TEXT("Text"),
+    CAPTIONS("Captions"), OVERLAY("Overlay"),
     STICKERS("Stickers"), FX("FX"), AUTO_TEMPLATE("Auto Template"),
-    FILTERS("Filters"), MAGIC("Magic"), COLOUR("Colour"), ADJUST("Adjust"), MORE("More")
+    FILTERS("Filters"), MAGIC("Magic"), COLOUR("Colour"), ADJUST("Adjust"),
+    TRANSITION("Transition"), BACKGROUND("Background"), MORE("More")
 }
 
 /** Selected-clip actions below the timeline. */

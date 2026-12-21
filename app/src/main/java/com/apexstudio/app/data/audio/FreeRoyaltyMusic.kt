@@ -88,7 +88,8 @@ object FreeRoyaltyMusic {
             }
             check(isValidWav(audioFile, track)) {
                 "Royalty WAV generation failed: exists=${audioFile.exists()} " +
-                    "len=${audioFile.length()} expected=${expectedWavBytes(track)}"
+                    "len=${audioFile.length()} expected=${expectedWavBytes(track)} " +
+                    "head=${runCatching { audioFile.inputStream().use { it.readBytes().copyOf(12).joinToString(\",\") } }.getOrDefault(\"err\")}"
             }
             return audioFile
         }

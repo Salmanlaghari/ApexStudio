@@ -2424,7 +2424,7 @@ private fun EditorScreenContent(
             } else {
                 lastTime = android.os.SystemClock.uptimeMillis()
             }
-            withFrameNanos { }
+            delay(33)
         }
     }
 

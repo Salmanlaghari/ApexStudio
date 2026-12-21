@@ -412,14 +412,24 @@ fun ContextualBottomToolbar(
     // Move & size box toggle (Prince, 12 Dec 2026): lives in the
     // bottom options next to Text, never auto-shown on the preview.
     showTransformBox: Boolean = false,
-    onToggleTransformBox: () -> Unit
+    onToggleTransformBox: () -> Unit,
+    // Premium chrome hoists the More bar: its dock More opens this
+    // real More-tools bar (Magic/Colour/Adjust/Audio Mix/...), not
+    // Advanced Settings (Prince, 21 Dec 2026). Null = internal state.
+    showMoreToolsOverride: Boolean? = null,
+    onMoreToolsChange: (Boolean) -> Unit = {}
 ) {
     var showOverlayChoices by remember { mutableStateOf(false) }
     var showToolbarNotes by remember { mutableStateOf(false) }
-    var showMoreTools by remember { mutableStateOf(false) }
+    var internalShowMoreTools by remember { mutableStateOf(false) }
+    val showMoreTools = showMoreToolsOverride ?: internalShowMoreTools
+    fun setShowMoreTools(value: Boolean) {
+        internalShowMoreTools = value
+        onMoreToolsChange(value)
+    }
     var durationDialogTarget by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(referenceToolMode) {
-        if (referenceToolMode) showMoreTools = false
+        if (referenceToolMode) setShowMoreTools(false)
     }
     val hasSelection = selectionKind != ToolbarSelectionKind.NONE
     val mainItems: List<CtxToolItem> = listOf(
@@ -443,7 +453,7 @@ fun ContextualBottomToolbar(
         CtxToolItem(
             "More", Icons.Outlined.MoreHoriz,
             tint = ApexPalette.NeonCyan,
-            onClick = { showMoreTools = !showMoreTools }
+            onClick = { setShowMoreTools(!showMoreTools) }
         )
     )
     val referenceItems: List<CtxToolItem> = listOf(
@@ -893,7 +903,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
-        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = ApexPalette.NeonCyan, onClick = { showMoreTools = !showMoreTools })
+        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = ApexPalette.NeonCyan, onClick = { setShowMoreTools(!showMoreTools) })
     ).map(::routed)
     val easyClipItems = when (selectionKind) {
         ToolbarSelectionKind.VIDEO -> listOfNotNull(
@@ -1035,7 +1045,7 @@ fun ContextualBottomToolbar(
                     leadingContent = {
                         Box(
                             modifier = Modifier.width(42.dp).fillMaxHeight().clickable {
-                                showMoreTools = false
+                                setShowMoreTools(false)
                             },
                             contentAlignment = Alignment.Center
                         ) {
@@ -1095,7 +1105,7 @@ fun ContextualBottomToolbar(
                         // back to primary AND clears the selection.
                         Box(
                             modifier = Modifier.width(44.dp).fillMaxHeight().clickable {
-                                showMoreTools = false
+                                setShowMoreTools(false)
                                 onBeforeToolAction()
                                 onCollapse()
                             },
@@ -1116,7 +1126,7 @@ fun ContextualBottomToolbar(
                         // primary, selection (if any) untouched.
                         Box(
                             modifier = Modifier.width(44.dp).fillMaxHeight().clickable {
-                                showMoreTools = false
+                                setShowMoreTools(false)
                             },
                             contentAlignment = Alignment.Center
                         ) {
@@ -1558,7 +1568,9 @@ fun EditorBottomToolbarSection(
     referenceActiveTool: String? = null,
     onReferenceTrim: () -> Unit = { vm.openTrimPanel() },
     showTransformBox: Boolean = false,
-    onToggleTransformBox: () -> Unit
+    onToggleTransformBox: () -> Unit,
+    showMoreToolsOverride: Boolean? = null,
+    onMoreToolsChange: (Boolean) -> Unit = {}
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val toolbarKind = resolveToolbarSelection(state)
@@ -1650,6 +1662,8 @@ fun EditorBottomToolbarSection(
     ContextualBottomToolbar(
         showTransformBox = showTransformBox,
         onToggleTransformBox = onToggleTransformBox,
+        showMoreToolsOverride = showMoreToolsOverride,
+        onMoreToolsChange = onMoreToolsChange,
         selectionKind = toolbarKind,
         splitEnabled = splitEnabled,
         freezeEnabled = freezeEnabled,

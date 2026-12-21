@@ -13,9 +13,11 @@ class PremiumChromeRoutingTest {
 
     @Test fun `every dock tool maps to a real editor action`() {
         val expected = listOf(
-            PremiumDockAction.MEDIA, PremiumDockAction.AUDIO, PremiumDockAction.TEXT,
-            PremiumDockAction.OVERLAY, PremiumDockAction.STICKERS, PremiumDockAction.FX,
-            PremiumDockAction.AUTO_TEMPLATE, PremiumDockAction.FILTERS, PremiumDockAction.MORE
+            PremiumDockAction.MEDIA, PremiumDockAction.AUDIO, PremiumDockAction.AUDIO_MIX,
+            PremiumDockAction.TEXT, PremiumDockAction.OVERLAY, PremiumDockAction.STICKERS,
+            PremiumDockAction.FX, PremiumDockAction.AUTO_TEMPLATE, PremiumDockAction.FILTERS,
+            PremiumDockAction.MAGIC, PremiumDockAction.COLOUR, PremiumDockAction.ADJUST,
+            PremiumDockAction.MORE
         )
         assertEquals(expected, PremiumDockTool.entries.map(::premiumDockAction))
         // Auto Template sits right after FX, like the classic toolbar.
@@ -78,6 +80,19 @@ class PremiumChromeRoutingTest {
             src.contains("showPlaybackBar = !premiumChrome")
         )
         assertTrue("real toolbar stays in classic mode", src.contains("EditorBottomToolbarSection("))
+        // Premium must not hide the contextual tools (Prince, 21 Dec
+        // 2026): dock More opens the real More bar, a selection swaps
+        // in the clip bar, Magic/Colour/Adjust/Audio Mix are dock tools.
+        assertTrue(src.contains("PremiumDockAction.MORE -> premiumMoreOpen = true"))
+        assertTrue(src.contains("PremiumDockAction.MAGIC -> vm.openMagicPanel()"))
+        assertTrue(src.contains("PremiumDockAction.COLOUR -> onColor()"))
+        assertTrue(src.contains("PremiumDockAction.ADJUST -> vm.openAdjustmentsPanel()"))
+        assertTrue(src.contains("PremiumDockAction.AUDIO_MIX -> vm.openAudioMixer()"))
+        assertTrue(src.contains("resolveToolbarSelection(state) == ToolbarSelectionKind.NONE"))
+        assertFalse(
+            "premium More must not open Advanced Settings",
+            src.contains("PremiumDockAction.MORE -> vm.openAdvancedSettings()")
+        )
         assertFalse("no design-only callbacks", src.contains("PremiumEditorScreen("))
     }
 

@@ -79,9 +79,9 @@ enum class PremiumViewMode(val label: String) {
 
 /** Dock entries of the primary horizontally scrollable tool rail. */
 enum class PremiumDockTool(val label: String) {
-    MEDIA("Media"), AUDIO("Audio"), TEXT("Text"), OVERLAY("Overlay"),
+    MEDIA("Media"), AUDIO("Audio"), AUDIO_MIX("Audio Mix"), TEXT("Text"), OVERLAY("Overlay"),
     STICKERS("Stickers"), FX("FX"), AUTO_TEMPLATE("Auto Template"),
-    FILTERS("Filters"), MORE("More")
+    FILTERS("Filters"), MAGIC("Magic"), COLOUR("Colour"), ADJUST("Adjust"), MORE("More")
 }
 
 /** Selected-clip actions below the timeline. */

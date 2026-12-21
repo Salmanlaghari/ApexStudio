@@ -25,7 +25,9 @@ import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -510,11 +512,15 @@ fun PremiumDock(
 private fun dockIcon(tool: PremiumDockTool): androidx.compose.ui.graphics.vector.ImageVector = when (tool) {
     PremiumDockTool.MEDIA -> Icons.Rounded.Image
     PremiumDockTool.AUDIO -> Icons.Rounded.GraphicEq
+    PremiumDockTool.AUDIO_MIX -> Icons.Rounded.GraphicEq
     PremiumDockTool.TEXT -> Icons.Rounded.TextFields
     PremiumDockTool.OVERLAY -> Icons.Rounded.Layers
     PremiumDockTool.STICKERS -> Icons.Rounded.Star
     PremiumDockTool.FX -> Icons.Rounded.Tune
     PremiumDockTool.AUTO_TEMPLATE -> Icons.Filled.MovieFilter
     PremiumDockTool.FILTERS -> Icons.Rounded.ColorLens
+    PremiumDockTool.MAGIC -> Icons.Filled.AutoFixHigh
+    PremiumDockTool.COLOUR -> Icons.Outlined.Palette
+    PremiumDockTool.ADJUST -> Icons.Rounded.Tune
     PremiumDockTool.MORE -> Icons.Rounded.MoreHoriz
 }

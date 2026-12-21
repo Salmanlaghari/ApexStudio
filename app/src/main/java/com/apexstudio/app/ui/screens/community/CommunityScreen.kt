@@ -83,6 +83,7 @@ import com.apexstudio.app.data.community.CommunityRules
 import com.apexstudio.app.data.community.CommunityStatus
 import com.apexstudio.app.data.community.CommunityValidation
 import com.apexstudio.app.data.megapack.MegaCategory
+import com.apexstudio.app.ui.screens.templates.ApexTemplatesScreen
 import com.apexstudio.app.data.megapack.MegaGrade
 import com.apexstudio.app.data.megapack.MegaPreset
 import com.apexstudio.app.data.megapack.MegaPresetIO
@@ -107,6 +108,10 @@ import java.util.UUID
 fun CommunityScreen(
     onBack: () -> Unit,
     onUseDownloaded: (String) -> Unit = {},
+    // 512 templates in Community for signed-in users (Prince, 21 Dec
+    // 2026): Apply hands the template id to the same video-picker flow
+    // as the Templates gallery.
+    onUseApexTemplate: (String) -> Unit = {},
     // Presets se "Sign in" dabane par seedha sign-in card khule
     // (Prince, 15 Dec 2026: sign-in feature wapas visible karo).
     autoShowSignIn: Boolean = false
@@ -133,6 +138,7 @@ fun CommunityScreen(
             account = signedIn,
             onBack = onBack,
             onUseDownloaded = onUseDownloaded,
+            onUseApexTemplate = onUseApexTemplate,
             requireSignIn = { action ->
                 if (signedIn != null) action()
                 else { pendingAction = action; showSignIn = true }
@@ -175,6 +181,7 @@ private fun CommunityContent(
     account: com.apexstudio.app.data.auth.AccountUser?,
     onBack: () -> Unit,
     onUseDownloaded: (String) -> Unit,
+    onUseApexTemplate: (String) -> Unit,
     requireSignIn: (() -> Unit) -> Unit
 ) {
     val context = LocalContext.current
@@ -310,9 +317,13 @@ private fun CommunityContent(
 
         TabRow(selectedTabIndex = tab) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Browse") })
+            // 512 templates for signed-in users (Prince, 21 Dec 2026):
+            // signed-out tap opens sign-in, then lands here.
             Tab(selected = tab == 1, onClick = { requireSignIn { tab = 1 } },
-                text = { Text("Share yours") })
+                text = { Text("512 Templates") })
             Tab(selected = tab == 2, onClick = { requireSignIn { tab = 2 } },
+                text = { Text("Share yours") })
+            Tab(selected = tab == 3, onClick = { requireSignIn { tab = 3 } },
                 text = { Text("My uploads") })
         }
 
@@ -406,7 +417,14 @@ private fun CommunityContent(
                     }
                 }
             }
-            1 -> ShareTab(
+            1 -> ApexTemplatesScreen(
+                onBack = { tab = 0 },
+                onUseTemplate = { templateId ->
+                    requireSignIn { onUseApexTemplate(templateId) }
+                },
+                modifier = Modifier.fillMaxSize()
+            )
+            2 -> ShareTab(
                 defaultAuthorName = account?.displayName ?: "",
                 onUpload = { item -> requireSignIn { act { repo.upload(item) } } }
             )

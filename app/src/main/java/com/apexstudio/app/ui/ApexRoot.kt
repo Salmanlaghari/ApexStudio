@@ -98,6 +98,11 @@ fun ApexRoot() {
                     )
                     is Overlay.Community -> CommunityScreen(
                         onBack = { overlay = null; currentTab = "presets" },
+                        onUseApexTemplate = { templateId ->
+                            pendingApex512TemplateId = templateId
+                            overlay = null
+                            currentTab = "home"
+                        },
                         onUseDownloaded = { presetId ->
                             // Downloaded preset front-and-centre
                             // (Prince, 11 Dec 2026): editor opens the
@@ -235,6 +240,11 @@ fun ApexRoot() {
                         "community" -> CommunityScreen(
                             onBack = { currentTab = "home" },
                             autoShowSignIn = communityAutoSignIn,
+                            onUseApexTemplate = { templateId ->
+                                pendingApex512TemplateId = templateId
+                                communityAutoSignIn = false
+                                currentTab = "home"
+                            },
                             onUseDownloaded = { presetId ->
                                 communityPresetId = presetId
                                 communityAutoSignIn = false

@@ -107,6 +107,10 @@ internal fun EditorViewModel.applyTransmissionTemplateInternal(
                 com.apexstudio.app.data.audio.FreeRoyaltyMusic.getTrackFile(ctx, track)
             }.onSuccess { file ->
                 addRoyaltyTrack(track.title, file.absolutePath, track.durationMs)
+            }.onFailure { e ->
+                // Visual template still applies; music is skipped
+                // loudly in log instead of crashing the editor.
+                Log.w("Transmission", "Royalty music skipped: ${e.message}")
             }
         }
     }

@@ -88,7 +88,7 @@ object FreeRoyaltyMusic {
             }
             if (!isValidWav(audioFile, track)) {
                 val head = runCatching {
-                    audioFile.inputStream().use { it.readBytes().copyOf(12).toList() }
+                    audioFile.inputStream().use { input -> ByteArray(12).also { input.read(it) }.toList() }
                 }.getOrDefault(emptyList())
                 error(
                     "Royalty WAV generation failed: exists=${audioFile.exists()} " +

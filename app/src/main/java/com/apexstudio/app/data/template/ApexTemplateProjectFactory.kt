@@ -80,7 +80,10 @@ object ApexTemplateProjectFactory {
         val dir = File(context.filesDir, MUSIC_DIR).apply { mkdirs() }
         val destination = File(dir, "${track.id}.wav")
         if (!destination.exists() || destination.length() <= 5000L) {
-            val source = FreeRoyaltyMusic.getTrackFile(context, track)
+            // Kilo #563: clear prepare error, never a raw crash.
+            val source = runCatching {
+                FreeRoyaltyMusic.getTrackFile(context, track)
+            }.getOrElse { error("Template music tayyar nahi ho saki, dobara try karo") }
             val tmp = File(dir, "${track.id}.wav.tmp")
             source.inputStream().use { input ->
                 tmp.outputStream().use { out -> input.copyTo(out) }

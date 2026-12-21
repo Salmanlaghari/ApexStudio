@@ -30,6 +30,7 @@ import com.google.firebase.auth.FacebookAuthProvider
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -406,6 +407,8 @@ class AuthRepository(
             )
         val accessToken = try {
             facebookAccessToken(componentActivity, appId, clientToken)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Facebook Login SDK failed", e)
             return SignInResult.Error(
@@ -417,6 +420,8 @@ class AuthRepository(
             signInOrLink(
                 FacebookAuthProvider.getCredential(accessToken), "Facebook"
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "Facebook Firebase sign-in failed", e)
             SignInResult.Error(

@@ -395,11 +395,24 @@ private fun TemplateBackdropImage(
                                 .absolutePath,
                             BitmapFactory.Options().apply { inSampleSize = 4 }
                         )
-                    else -> BitmapFactory.decodeFile(
-                        ApexTemplateProjectFactory.backdropFileFor(context, template)
-                            .absolutePath,
-                        BitmapFactory.Options().apply { inSampleSize = 4 }
-                    )
+                    else -> {
+                        // Real licensed card image from assets (demo-1000/<slug>/card_N.jpg),
+                        // with the procedural opaque gradient as offline / failure fallback.
+                        val assetPath = template.themeBackground.assetPath
+                        var assetBitmap: Bitmap? = null
+                        if (assetPath.isNotEmpty()) {
+                            assetBitmap = runCatching {
+                                context.assets.open(assetPath).use { stream ->
+                                    BitmapFactory.decodeStream(stream)
+                                }
+                            }.getOrNull()
+                        }
+                        assetBitmap ?: BitmapFactory.decodeFile(
+                            ApexTemplateProjectFactory.backdropFileFor(context, template)
+                                .absolutePath,
+                            BitmapFactory.Options().apply { inSampleSize = 4 }
+                        )
+                    }
                 }
             }.getOrNull()
         }

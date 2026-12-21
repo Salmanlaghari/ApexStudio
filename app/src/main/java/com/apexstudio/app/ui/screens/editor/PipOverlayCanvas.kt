@@ -48,6 +48,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -173,9 +174,16 @@ internal fun overlayCenterBounds(
     val sinAbs = kotlin.math.abs(sin(radians).toFloat())
     val halfW = (boxWpx * cosAbs + boxHpx * sinAbs) / 2f
     val halfH = (boxWpx * sinAbs + boxHpx * cosAbs) / 2f
-    val xInset = (halfW / canvasWpx.coerceAtLeast(1f)).coerceAtMost(0.5f)
-    val yInset = (halfH / canvasHpx.coerceAtLeast(1f)).coerceAtMost(0.5f)
-    return (xInset to 1f - xInset) to (yInset to 1f - yInset)
+    // Prince, 21 Dec 2026: zoomed-in overlay frame ke andar clip ho,
+    // bahar gayeb. Small overlay: centre inset keeps the whole rotated
+    // box inside the frame. Oversized (zoomed) overlay: inset > 0.5
+    // flips the range so the centre can pan while the box always
+    // covers the frame — the overflow is clipped by the canvas, never
+    // drawn over the editor header/timeline.
+    val xInset = halfW / canvasWpx.coerceAtLeast(1f)
+    val yInset = halfH / canvasHpx.coerceAtLeast(1f)
+    return (minOf(xInset, 1f - xInset) to maxOf(xInset, 1f - xInset)) to
+        (minOf(yInset, 1f - yInset) to maxOf(yInset, 1f - yInset))
 }
 
 internal fun clampOverlayCenter(
@@ -227,6 +235,16 @@ internal fun maxOverlayScaleAtCenter(
 internal fun frameFitScale(scale: Float, fitMax: Float): Float =
     scale.coerceIn(minOf(MediaClipPipScale.MIN, fitMax), fitMax.coerceAtLeast(0.01f))
 
+/**
+ * User zoom range for pinch/resize (Prince, 21 Dec 2026: "overlay andar
+ * zoom in zoom out bhi ho"). Zoom may pass the frame-fit size; the
+ * canvas clips the overflow at the frame edge and the centre clamp
+ * keeps it pannable. MAX matches the export widthFraction cap
+ * (PipOverlayGlEffect coerceIn 0.05..0.9), so preview = export.
+ */
+internal fun overlayZoomScale(scale: Float): Float =
+    scale.coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX)
+
 private fun effectiveOverlayTransform(clip: MediaClip, timeMs: Long): EffOverlayTransform {
     val base = if (clip.keyframes.keyframes.isEmpty()) {
         EffOverlayTransform(
@@ -269,7 +287,7 @@ private fun effectiveOverlayTransform(clip: MediaClip, timeMs: Long): EffOverlay
  * at [currentTimeMs] is drawn at its effective transform (keyframe-aware).
  * Tap selects, drag moves, pinch scales + rotates, and the selected
  * overlay shows CapCut-style handles: delete (top-end), resize
- * (bottom-end) and rotate (top-centre, drag around the box). Video
+ * (bottom-end) and rotate (bottom-start, drag around the box). Video
  * overlays play live through [overlayPlayer] (bound to
  * [overlayPlayerClipId] by the screen); image overlays render via Coil.
  * Taps that miss every overlay are NOT consumed, so the preview's own
@@ -301,7 +319,10 @@ fun PipOverlayCanvas(
     // keyframe editing unsupported (falls back to base setters).
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)? = null
 ) {
-    BoxWithConstraints(modifier = modifier) {
+    // Hard frame clip: overlay, selection outline and handles can
+    // never draw outside the video frame (Prince screenshot, 21 Dec
+    // 2026: rotated overlay covered the header/Export button).
+    BoxWithConstraints(modifier = modifier.clipToBounds()) {
         val context = LocalContext.current
         val density = LocalDensity.current
         val canvasWpx = with(density) { maxWidth.toPx() }
@@ -367,10 +388,7 @@ fun PipOverlayCanvas(
 
         fun safeTransform(clip: MediaClip): Triple<EffOverlayTransform, Pair<Float, Float>, Pair<Float, Float>> {
             val e = effectiveOverlayTransform(clip, latestTimeMs)
-            val safeScale = frameFitScale(
-                e.scale,
-                maxOverlayScaleAtCenter(clip, canvasWpx, canvasHpx, 0.5f, 0.5f, e.rotationDeg)
-            )
+            val safeScale = overlayZoomScale(e.scale)
             val box = pipBoxSizePx(clip, canvasWpx, safeScale)
             val center = clampOverlayCenter(
                 e.x, e.y, canvasWpx, canvasHpx, box.first, box.second, e.rotationDeg
@@ -407,10 +425,7 @@ fun PipOverlayCanvas(
         ) {
             val clip = latestClips.firstOrNull { it.id == clipId } ?: return
             val e = effectiveOverlayTransform(clip, latestTimeMs)
-            val safeScale = frameFitScale(
-                scale,
-                maxOverlayScaleAtCenter(clip, canvasWpx, canvasHpx, 0.5f, 0.5f, rotationDeg)
-            )
+            val safeScale = overlayZoomScale(scale)
             val (boxW, boxH) = pipBoxSizePx(clip, canvasWpx, safeScale)
             val (safeX, safeY) = clampOverlayCenter(
                 x, y, canvasWpx, canvasHpx, boxW, boxH, rotationDeg
@@ -442,6 +457,7 @@ fun PipOverlayCanvas(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .clipToBounds()
                 .pointerInput(canvasWpx, canvasHpx, density) {
                     awaitEachGesture {
                         // Main pass, not Initial: consuming drag moves
@@ -663,11 +679,12 @@ private fun pipHandleLocalHitTest(
     fun inside(left: Float, top: Float, right: Float, bottom: Float) =
         pos.x in left..right && pos.y in top..bottom
 
-    return inside(boxW - 32f * density, 6f * density, boxW - 6f * density, 32f * density) ||
-            inside((boxW - 28f * density) / 2f, 6f * density,
-                (boxW + 28f * density) / 2f, 34f * density) ||
-            inside(boxW - 38f * density, boxH - 38f * density,
-                boxW - 6f * density, boxH - 6f * density)
+    // Handles are inside the box (36dp targets at three corners),
+    // matching the layout below — never outside the frame, and the
+    // centre stays free for drag even on short wide overlays.
+    return inside(boxW - 36f * density, 0f, boxW, 36f * density) ||
+            inside(0f, boxH - 36f * density, 36f * density, boxH) ||
+            inside(boxW - 36f * density, boxH - 36f * density, boxW, boxH)
 }
 
 private fun OverlayBlend.toComposeBlendMode(): BlendMode = when (this) {
@@ -893,18 +910,23 @@ private fun PipOverlayItem(
     fun scaleTo(scale: Float, persist: Boolean) {
         val c = latest
         val e = effectiveOverlayTransform(c, latestTimeMs)
-        val safeScale = frameFitScale(
-            scale,
-            maxOverlayScaleAtCenter(c, canvasWpx, canvasHpx, e.x, e.y, e.rotationDeg)
+        // Zoom in/out inside the frame: up to MAX, overflow clipped.
+        val safeScale = overlayZoomScale(scale)
+        val (zoomBoxW, zoomBoxH) = pipBoxSizePx(c, canvasWpx, safeScale)
+        val (safeX, safeY) = clampOverlayCenter(
+            e.x, e.y, canvasWpx, canvasHpx, zoomBoxW, zoomBoxH, e.rotationDeg
         )
         if (latest.keyframes.keyframes.isNotEmpty() && latestOnUpsertKeyframe != null) {
             latestOnUpsertKeyframe?.invoke(
                 c.id, upsertTimeMs(),
-                e.x, e.y,
+                safeX, safeY,
                 safeScale,
                 e.rotationDeg, e.opacity, persist
             )
         } else {
+            if (safeX != e.x || safeY != e.y) {
+                latestOnMove(c.id, safeX - e.x, safeY - e.y, persist)
+            }
             latestOnScale(c.id, safeScale, persist)
         }
     }
@@ -912,13 +934,10 @@ private fun PipOverlayItem(
         val c = latest
         val e = effectiveOverlayTransform(c, latestTimeMs)
         val newRotation = e.rotationDeg + deltaDeg
-        // Rotating grows the bounding box: shrink/move so the whole
-        // rotated overlay stays inside the frame (360 rotate, Prince
-        // 17 Dec 2026), instead of corners leaving the video.
-        val safeScale = frameFitScale(
-            e.scale,
-            maxOverlayScaleAtCenter(c, canvasWpx, canvasHpx, 0.5f, 0.5f, newRotation)
-        )
+        // Rotating grows the bounding box: move the centre into the
+        // safe range; any corner past the frame is clipped inside it
+        // (360 rotate, Prince 17 + 21 Dec 2026). Scale (zoom) is kept.
+        val safeScale = overlayZoomScale(e.scale)
         val (boxW, boxH) = pipBoxSizePx(c, canvasWpx, safeScale)
         val (safeX, safeY) = clampOverlayCenter(
             e.x, e.y, canvasWpx, canvasHpx, boxW, boxH, newRotation
@@ -937,10 +956,7 @@ private fun PipOverlayItem(
         }
     }
 
-    val safeScale = frameFitScale(
-        eff.scale,
-        maxOverlayScaleAtCenter(clip, canvasWpx, canvasHpx, 0.5f, 0.5f, eff.rotationDeg)
-    )
+    val safeScale = overlayZoomScale(eff.scale)
     val (boxWpx, boxHpx) = pipBoxSizePx(clip, canvasWpx, safeScale)
     val (safeX, safeY) = clampOverlayCenter(
         eff.x, eff.y, canvasWpx, canvasHpx, boxWpx, boxHpx, eff.rotationDeg
@@ -970,8 +986,8 @@ private fun PipOverlayItem(
                 // or fix it on screen (17 Dec 2026).
             }
             .testTag("pip-overlay-item-${clip.id}")
-            // Outer container stays UNCLIPPED so CapCut-style corner handles
-            // render cleanly outside small overlays instead of covering media.
+            // Handles sit INSIDE the box corners and the canvas clips
+            // at the frame edge, so nothing draws outside the frame.
     ) {
         // Soft drop shadow (properties panel): a blurred dark rect
         // behind the box. Drawn with a framework BlurMaskFilter so it
@@ -1267,8 +1283,6 @@ private fun PipOverlayItem(
             val boxWdp = with(density) { boxWpx.toDp() }
             val boxHdp = with(density) { boxHpx.toDp() }
             val handleVisualSize = if (boxHdp < 52.dp) 20.dp else 22.dp
-            val handleCornerOut = if (boxHdp < 52.dp) 26.dp else 24.dp
-            val rotateOutDp = if (boxHdp < 52.dp) 34.dp else 30.dp
             // Hide the label on compact overlays so it never covers media.
             if (boxWdp >= 140.dp) {
                 Box(
@@ -1287,12 +1301,11 @@ private fun PipOverlayItem(
                     )
                 }
             }
-            // Delete handle (top-end, outside corner): 48dp transparent touch target, sleek visual circle.
+            // Delete handle (top-end, inside corner): 36dp touch target.
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = handleCornerOut, y = -handleCornerOut)
-                    .size(48.dp)
+                    .size(36.dp)
                     .clickable { onRemoveOverlayClip(clip.id) },
                 contentAlignment = Alignment.Center
             ) {
@@ -1312,34 +1325,36 @@ private fun PipOverlayItem(
                     )
                 }
             }
-            // Rotate handle (top-centre, outside the box): drag around the box centre.
+            // Rotate handle (bottom-start, inside corner): drag around centre.
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .offset(y = -rotateOutDp)
-                    .size(48.dp)
-                    .pointerInput(clip.id, canvasWpx, canvasHpx, density, rotateOutDp) {
+                    .align(Alignment.BottomStart)
+                    .size(36.dp)
+                    .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
                         var prevAngle: Float? = null
-                        val handleHalfPx = with(density) { 24.dp.toPx() }
-                        val outsidePx = with(density) { rotateOutDp.toPx() }
-                        fun cyPx(): Float {
-                            val effScale = effectiveOverlayTransform(
-                                latest, latestTimeMs
-                            ).scale
-                            val h = pipBoxSizePx(latest, canvasWpx, effScale).second
-                            return h / 2f + outsidePx
+                        fun centrePx(): Pair<Float, Float> {
+                            val effScale = overlayZoomScale(
+                                effectiveOverlayTransform(latest, latestTimeMs).scale
+                            )
+                            val (w, h) = pipBoxSizePx(latest, canvasWpx, effScale)
+                            // Handle sits at the bottom-start corner, so
+                            // the box centre is w/2 right of the handle
+                            // origin and (36dp - h/2) below it.
+                            return (w / 2f) to (with(density) { 36.dp.toPx() } - h / 2f)
                         }
                         detectDragGestures(
                             onDragStart = { down ->
+                                val (cx, cy) = centrePx()
                                 prevAngle = atan2(
-                                    down.y - cyPx(), down.x - handleHalfPx
+                                    down.y - cy, down.x - cx
                                 ) * (180f / Math.PI.toFloat())
                             },
                             onDrag = { change, _ ->
                                 change.consume()
+                                val (cx, cy) = centrePx()
                                 val angle = atan2(
-                                    change.position.y - cyPx(),
-                                    change.position.x - handleHalfPx
+                                    change.position.y - cy,
+                                    change.position.x - cx
                                 ) * (180f / Math.PI.toFloat())
                                 val prev = prevAngle
                                 prevAngle = angle
@@ -1372,12 +1387,11 @@ private fun PipOverlayItem(
                     )
                 }
             }
-            // Resize handle (bottom-end, outside corner): drag diagonally to scale.
+            // Resize handle (bottom-end, inside corner): drag to zoom.
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .offset(x = handleCornerOut, y = handleCornerOut)
-                    .size(48.dp)
+                    .size(36.dp)
                     .testTag("pip-overlay-resize-${clip.id}")
                     .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
                         var startScale = 1f

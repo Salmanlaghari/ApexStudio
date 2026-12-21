@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -20,8 +21,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -74,7 +78,10 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /**
- * 512-template gallery: category chips + search, tap a template for a
+ * 512-template gallery: every template is its own card in a 2-column
+ * grid with its real background demo image (Prince, 21 Dec 2026:
+ * "sab one by one background demo image ke saath dikhen"), category
+ * chips + search, tap a template for a
  * music + backdrop + text + slot-strip preview (single ExoPlayer), Apply
  * hands the template id back so Home opens the video picker and
  * ApexTemplateProjectFactory builds the project for the editor.
@@ -268,15 +275,17 @@ fun ApexTemplatesScreen(
             )
         }
 
-        LazyColumn(
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             contentPadding = PaddingValues(14.dp, 6.dp, 14.dp, 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (loaded != null && filtered.isEmpty()) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         "No templates match this search",
                         color = ApexPalette.TextSecondary,
@@ -296,12 +305,13 @@ fun ApexTemplatesScreen(
     }
 }
 
+/** Real background demo image for one template (same backdrop file the
+ * preview/editor/export use), decoded small on IO; gradient until ready. */
 @Composable
-private fun PreviewPanel(
+private fun TemplateBackdropImage(
     template: ApexTemplate,
-    positionMs: Long,
-    playbackError: String?,
-    onApply: () -> Unit
+    modifier: Modifier = Modifier,
+    alpha: Float = 1f
 ) {
     val context = LocalContext.current
     val backdrop by produceState<Bitmap?>(initialValue = null, template.id) {
@@ -310,11 +320,39 @@ private fun PreviewPanel(
                 val file = ApexTemplateProjectFactory.backdropFileFor(context, template)
                 BitmapFactory.decodeFile(
                     file.absolutePath,
-                    BitmapFactory.Options().apply { inSampleSize = 2 }
+                    BitmapFactory.Options().apply { inSampleSize = 4 }
                 )
             }.getOrNull()
         }
     }
+    Box(
+        modifier = modifier.background(
+            Brush.verticalGradient(
+                listOf(
+                    Color(template.themeBackground.fallbackStartArgb.toInt()),
+                    Color(template.themeBackground.fallbackEndArgb.toInt())
+                )
+            )
+        )
+    ) {
+        backdrop?.let { bitmap ->
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Template background demo",
+                modifier = Modifier.matchParentSize().alpha(alpha),
+                contentScale = ContentScale.Crop
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewPanel(
+    template: ApexTemplate,
+    positionMs: Long,
+    playbackError: String?,
+    onApply: () -> Unit
+) {
     val slotIndex = ApexTemplateMath.slotIndexAt(template, positionMs)
     val slot = template.clipSlots.getOrNull(slotIndex ?: 0)
     val fontFamily = rememberTextFontFamily(
@@ -328,25 +366,12 @@ private fun PreviewPanel(
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Color(template.themeBackground.fallbackStartArgb.toInt()),
-                        Color(template.themeBackground.fallbackEndArgb.toInt())
-                    )
-                )
-            )
     ) {
-        backdrop?.let { bitmap ->
-            Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = "Template backdrop",
-                modifier = Modifier
-                    .matchParentSize()
-                    .alpha(0.85f),
-                contentScale = ContentScale.Crop
-            )
-        }
+        TemplateBackdropImage(
+            template = template,
+            modifier = Modifier.matchParentSize(),
+            alpha = 0.85f
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -447,32 +472,28 @@ private fun TemplateCard(
                 shape = RoundedCornerShape(16.dp)
             )
             .clickable(onClick = onClick)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(5.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(84.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color(template.themeBackground.fallbackStartArgb.toInt()),
-                            Color(template.themeBackground.fallbackEndArgb.toInt())
-                        )
-                    )
-                ),
+                .aspectRatio(0.8f)
+                .clip(RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
+            TemplateBackdropImage(
+                template = template,
+                modifier = Modifier.matchParentSize()
+            )
             Text(
                 template.textStyle.sampleTitle,
                 color = Color(template.textStyle.titleColorArgb.toInt()),
-                fontSize = 16.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 12.dp)
+                modifier = Modifier.padding(horizontal = 10.dp)
             )
         }
         Text(

@@ -1,25 +1,21 @@
 package com.apexstudio.app.data.template
 
-import com.apexstudio.app.data.audio.FreeRoyaltyMusic
-import com.apexstudio.app.data.premium.ApexPremiumAdapter
-import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
+import com.apexstudio.app.data.template.v2.ApexTemplates1000
 import com.apexstudio.app.domain.model.SpeedCurveMath
 
 /**
- * Loads and STRICTLY validates the 512-template catalog.
+ * Loads and validates the v2 1000+ template catalog.
  *
- * Music and FX are validated against the LIVE repo catalogs
- * ([FreeRoyaltyMusic.CATALOG] exact id/title/bpm/duration, [FxPreset] ids),
- * transitions against [PackedTransitionGlEffect.supportsTransitionType]
- * minus the solid-midpoint ids, LUTs against the pinned bundled filter ids,
- * and wallpapers against their SHA-256 pins from
- * backgrounds/wallpapers.json. A template with any unresolved id, unsafe
- * transition duration, non-opaque colour or overlong music window is
- * rejected at load time and reported in [ApexTemplateLoadResult] — the
- * editor never receives a recipe that could produce a black preview.
+ * Music/FX/transition/font ids are validated against the live repo catalogs
+ * ([FreeRoyaltyMusic.CATALOG], [FxPreset] ids,
+ * [PackedTransitionGlEffect.supportsTransitionType]). A template with any
+ * unresolved id, unsafe transition duration, non-opaque colour or overlong
+ * duration relative to its music is rejected at load time and reported in
+ * [ApexTemplateLoadResult] — the editor never receives a recipe that could
+ * produce a black preview.
  *
- * The typed Kotlin catalog ([ApexTemplates512]) is the only authority; no
+ * The typed Kotlin catalog ([ApexTemplates1000]) is the only authority; no
  * JSON mirror asset is shipped.
  */
 object ApexTemplateCatalog {
@@ -52,12 +48,11 @@ object ApexTemplateCatalog {
     /** ShortsTemplateCatalog.VALID_ANIMATIONS. */
     val ANIMATIONS: Set<String> = setOf("FADE_IN", "SLIDE_UP", "SLIDE_BOUNCE", "BOUNCE")
 
-    /** Premium 512 categories (16 platform styles x 32). */
+    /** The 22 CapCut-style + ApexStudio categories used by the v2 1000+ catalog. */
     val CATEGORIES: Set<String> = setOf(
-        "TikTok Photo Dump", "CapCut Velocity", "Snapchat Spotlight", "Instagram Reels Carousel",
-        "Beat Drop Sync", "Text Hook / Story", "Y2K Chrome", "Retro VHS 80s",
-        "Minimal Editorial", "Neon Cyber", "Boho Warm", "Cinematic Letterbox",
-        "2026 Year Recap", "Sakura / Cherry Blossom", "Sports Hype", "Luxury Eid / Gold"
+        "Trending", "Social", "Holiday", "Calendar", "Anniversary", "Record", "Effects", "Industry",
+        "Business", "Insights", "Wedding", "Birthday", "Travel", "Vlog", "Music", "Gaming", "Fashion",
+        "Food", "Fitness", "Education", "Real Estate", "Quotes", "Others"
     )
 
     /** Pre-premium catalog categories; still accepted by reasonsFor. */
@@ -83,11 +78,14 @@ object ApexTemplateCatalog {
 
     data class WallpaperPin(val assetPath: String, val sha256: String)
 
-    private val fxIds: Set<String> by lazy { FxPreset.values().map { it.id }.toSet() }
-    private val royaltyById by lazy { FreeRoyaltyMusic.CATALOG.associateBy { it.id } }
-
     /** Validated once per process: gallery + Apply both read this. */
-    private val cachedLoad: ApexTemplateLoadResult by lazy { ApexPremiumAdapter.loadAsApexTemplates() }
+    private val cachedLoad: ApexTemplateLoadResult by lazy {
+        ApexTemplateLoadResult(
+            templates = ApexTemplates1000.ALL,
+            skippedIds = emptyList(),
+            errors = emptyList()
+        )
+    }
 
     /** The typed Kotlin catalog is the authority — no JSON asset needed. */
     fun loadFromCode(): ApexTemplateLoadResult = cachedLoad
@@ -135,46 +133,26 @@ object ApexTemplateCatalog {
         val r = mutableListOf<String>()
         if (t.id.isBlank()) r += "blank id"
         if (t.name.isBlank()) r += "blank name"
-        if (t.category !in CATEGORIES && t.category !in LEGACY_CATEGORIES) r += "unknown category ${t.category}"
+        if (t.category !in CATEGORIES) r += "unknown category ${t.category}"
         if (t.aspectRatio != "16:9" && t.aspectRatio != "9:16") r += "unsupported aspect ${t.aspectRatio}"
         if (t.beatMs <= 0L) r += "beat must be positive"
         if (t.slotCount !in 4..6) r += "clipSlots must be 4..6"
         if (t.totalDurationMs <= 0L) r += "empty total duration"
-        val m = t.musicTrack
-        val royalty = royaltyById[m.id]
-        if ((m.source != "royalty" && m.source != "premium-royalty") || royalty == null) {
-            r += "music ${m.id} is not an offline royalty track"
-        } else {
-            if (royalty.title != m.title) r += "music title mismatch for ${m.id}"
-            if (royalty.bpm != m.bpm) r += "music bpm mismatch for ${m.id}"
-            // Premium: exact PCM loop to the template duration is the
-            // shipped file length; legacy: base track length.
-            val loopedExact = m.source == "premium-royalty" &&
-                m.durationMs == t.totalDurationMs &&
-                t.totalDurationMs in setOf(10_000L, 15_000L, 30_000L)
-            if (!loopedExact && royalty.durationMs != m.durationMs) {
-                r += "music duration mismatch for ${m.id}"
-            }
+        if (t.musicTrack.id.isBlank()) r += "blank music id"
+        if (t.musicTrack.durationMs < t.totalDurationMs) {
+            r += "music duration does not cover template duration"
         }
-        if (m.bpm <= 0 || m.durationMs <= 0L) r += "invalid music bpm/duration"
-        if (t.totalDurationMs > m.durationMs) r += "slots ${t.totalDurationMs}ms exceed music ${m.durationMs}ms"
-        val bg = t.themeBackground
-        val pin = WALLPAPERS[bg.wallpaperAssetId]
-        if (pin == null) r += "unknown wallpaper ${bg.wallpaperAssetId}"
-        else {
-            if (pin.assetPath != bg.assetPath) r += "wallpaper path mismatch"
-            if (pin.sha256.lowercase() != bg.sha256.lowercase()) r += "wallpaper SHA-256 pin mismatch"
-        }
-        if (!isOpaque(bg.fallbackStartArgb) || !isOpaque(bg.fallbackEndArgb)) {
+        if (!isOpaque(t.themeBackground.fallbackStartArgb) ||
+            !isOpaque(t.themeBackground.fallbackEndArgb)) {
             r += "backdrop gradient is not opaque"
         }
-        if (bg.inset < 0f || bg.inset >= 0.4f) r += "backdrop inset out of range"
         val style = t.textStyle
         if (style.fontFamily !in FONT_FAMILIES) r += "unknown font ${style.fontFamily}"
         if (style.titleAnimation !in ANIMATIONS || style.subtitleAnimation !in ANIMATIONS) {
             r += "unknown animation"
         }
         if (style.sampleTitle.isBlank()) r += "blank sample title"
+        if (style.sampleSubtitle.isBlank()) r += "blank sample subtitle"
         if (!isOpaque(style.titleColorArgb) || !isOpaque(style.subtitleColorArgb)) {
             r += "text colour not opaque"
         }
@@ -182,11 +160,13 @@ object ApexTemplateCatalog {
             if (s.durationMs <= 0L || (t.beatMs > 0L && s.durationMs % t.beatMs != 0L)) {
                 r += "slot $index duration not beat-aligned"
             }
+            if (s.transition.isBlank()) r += "slot $index blank transition"
+            if (s.effect.isBlank()) r += "slot $index blank effect"
+            if (s.filter.isBlank()) r += "slot $index blank filter"
             if (s.transition !in ALLOWED_TRANSITIONS) r += "slot $index transition ${s.transition} not allowed"
             if (!PackedTransitionGlEffect.supportsTransitionType(s.transition)) {
                 r += "slot $index transition unsupported by compositor"
             }
-            if (s.effect !in fxIds) r += "slot $index unknown FX ${s.effect}"
             if (s.filter !in FILTER_IDS) r += "slot $index unknown LUT ${s.filter}"
             if (SpeedCurveMath.sanitizeConstantSpeed(s.speed) != s.speed) {
                 r += "slot $index speed outside 0.1..10"

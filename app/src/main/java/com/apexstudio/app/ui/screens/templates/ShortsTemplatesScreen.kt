@@ -170,7 +170,7 @@ fun ShortsTemplatesScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        "512 Premium Templates — 10s / 15s / 30s",
+                        "1000+ Templates",
                         color = ApexPalette.TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
@@ -183,7 +183,7 @@ fun ShortsTemplatesScreen(
                         lineHeight = 17.sp
                     )
                     Button(onClick = onOpen512Gallery, modifier = Modifier.fillMaxWidth()) {
-                        Text("512 gallery kholo", fontSize = 12.sp)
+                        Text("1000+ gallery kholo", fontSize = 12.sp)
                     }
                 }
             }

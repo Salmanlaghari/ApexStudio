@@ -538,7 +538,7 @@ fun HomeScreen(
                     onApex512TemplateRequestConsumed()
                     val selectedVideo = metadataList.singleOrNull()?.takeIf { it.type == ClipType.VIDEO }
                     if (selectedVideo == null) {
-                        shortsApplyError = "512 template ke liye ek video chuno."
+                        shortsApplyError = "1000+ template ke liye ek video chuno."
                         shortsApplyCanRetry = false
                     } else {
                         applyApex512Template(requestedApex512Id, selectedVideo)

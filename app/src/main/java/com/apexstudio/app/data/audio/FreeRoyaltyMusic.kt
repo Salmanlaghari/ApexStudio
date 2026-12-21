@@ -56,7 +56,46 @@ object FreeRoyaltyMusic {
         RoyaltyTrack("track_indie_pop", "Golden Hour Memories", "Apex Studio", 16000L, "Indie Pop", 112, 293.6),
         RoyaltyTrack("track_zen_meditation", "Himalayan Wind Bells", "Apex Studio", 20000L, "Zen Ambient", 60, 146.8),
         RoyaltyTrack("track_cinema_trailer", "Hero Rising Requiem", "Apex Studio", 18000L, "Hollywood Trailer", 116, 174.6),
-        RoyaltyTrack("track_edm_rave", "Neon Laser Festival Rave", "Apex Studio", 16000L, "EDM Festival", 150, 164.8)
+        RoyaltyTrack("track_edm_rave", "Neon Laser Festival Rave", "Apex Studio", 16000L, "EDM Festival", 150, 164.8),
+        // --- Expanded free-stock music library for the 1000+ template catalog ---
+        // Every track is Apex Studio original royalty-free music (no third-party
+        // commercial songs, no CapCut music). Long durations (60 s) so any
+        // template up to 60 s is fully covered by its track. See
+        // docs/templates-1000/MUSIC-LICENCE.md for the full source/licence record.
+        RoyaltyTrack("mu_romantic_piano", "Moonlight Promise", "Apex Studio", 60000L, "Romantic Piano", 72, 220.0),
+        RoyaltyTrack("mu_romantic_strings", "Eternal Vows", "Apex Studio", 60000L, "Romantic Strings", 68, 196.0),
+        RoyaltyTrack("mu_cheerful_pop", "Birthday Parade", "Apex Studio", 60000L, "Cheerful Pop", 128, 261.6),
+        RoyaltyTrack("mu_celebration_brass", "Festival Day", "Apex Studio", 60000L, "Celebration Brass", 132, 293.6),
+        RoyaltyTrack("mu_upbeat_acoustic", "Open Road", "Apex Studio", 60000L, "Upbeat Acoustic", 110, 329.6),
+        RoyaltyTrack("mu_indie_travel", "Train Window", "Apex Studio", 60000L, "Indie Folk", 95, 174.6),
+        RoyaltyTrack("mu_edm_phonk", "Night Drive", "Apex Studio", 60000L, "Phonk", 145, 110.0),
+        RoyaltyTrack("mu_edm_rave", "Neon Laser Festival Rave", "Apex Studio", 60000L, "EDM Festival", 150, 164.8),
+        RoyaltyTrack("mu_electronic_rave", "Laser Grid", "Apex Studio", 60000L, "Electronic", 140, 155.5),
+        RoyaltyTrack("mu_corporate_motivational", "Rise and Build", "Apex Studio", 60000L, "Corporate Motivational", 115, 329.6),
+        RoyaltyTrack("mu_business_clean", "Boardroom", "Apex Studio", 60000L, "Business Clean", 105, 293.6),
+        RoyaltyTrack("mu_high_energy_workout", "Iron Session", "Apex Studio", 60000L, "High-Energy Workout", 150, 130.8),
+        RoyaltyTrack("mu_fitness_beat", "Rep Count", "Apex Studio", 60000L, "Fitness Beat", 138, 164.8),
+        RoyaltyTrack("mu_stylish_lounge", "Catwalk Lounge", "Apex Studio", 60000L, "Stylish Lounge", 120, 220.0),
+        RoyaltyTrack("mu_fashion_pop", "Vogue Flash", "Apex Studio", 60000L, "Fashion Pop", 124, 277.2),
+        RoyaltyTrack("mu_calm_ambient", "Still Room", "Apex Studio", 60000L, "Calm Ambient", 60, 146.8),
+        RoyaltyTrack("mu_lofi_quotes", "Cassette Tape", "Apex Studio", 60000L, "Lo-Fi", 80, 185.0),
+        RoyaltyTrack("mu_light_corporate", "Morning Brief", "Apex Studio", 60000L, "Light Corporate", 100, 261.6),
+        RoyaltyTrack("mu_insights_pad", "Deep Focus", "Apex Studio", 60000L, "Insights Pad", 75, 130.8),
+        RoyaltyTrack("mu_wedding_organ", "Aisle Walk", "Apex Studio", 60000L, "Wedding Organ", 70, 196.0),
+        RoyaltyTrack("mu_anniversary_piano", "Years Together", "Apex Studio", 60000L, "Anniversary Piano", 66, 220.0),
+        RoyaltyTrack("mu_birthday_bells", "Candles", "Apex Studio", 60000L, "Birthday Bells", 130, 293.6),
+        RoyaltyTrack("mu_holiday_bells", "Snowy Evening", "Apex Studio", 60000L, "Holiday Bells", 116, 261.6),
+        RoyaltyTrack("mu_calendar_tick", "Planner", "Apex Studio", 60000L, "Calendar Tick", 108, 174.6),
+        RoyaltyTrack("mu_record_scratch", "Vinyl Hour", "Apex Studio", 60000L, "Record Scratch", 90, 146.8),
+        RoyaltyTrack("mu_effects_drone", "Glitch Core", "Apex Studio", 60000L, "Effects Drone", 128, 138.6),
+        RoyaltyTrack("mu_industry_metal", "Assembly Line", "Apex Studio", 60000L, "Industry Metal", 100, 110.0),
+        RoyaltyTrack("mu_travel_vlog", "Passport Stamp", "Apex Studio", 60000L, "Travel Vlog", 105, 220.0),
+        RoyaltyTrack("mu_gaming_chiptune", "Boss Level", "Apex Studio", 60000L, "Gaming Chiptune", 140, 293.6),
+        RoyaltyTrack("mu_food_sizzle", "Kitchen Jam", "Apex Studio", 60000L, "Food Sizzle", 115, 246.9),
+        RoyaltyTrack("mu_education_bell", "Classroom", "Apex Studio", 60000L, "Education Bell", 92, 196.0),
+        RoyaltyTrack("mu_real_estate_pad", "Open House", "Apex Studio", 60000L, "Real Estate Pad", 85, 174.6),
+        RoyaltyTrack("mu_quotes_typewriter", "Blank Page", "Apex Studio", 60000L, "Quotes Typewriter", 70, 130.8),
+        RoyaltyTrack("mu_others_ambient", "Freeform", "Apex Studio", 60000L, "Others Ambient", 88, 164.8)
     )
 
     /**

@@ -196,14 +196,15 @@ fun ApexTemplatesScreen(
     // full-span items INSIDE the grid, so everything scrolls away
     // and each template card gets the full screen width.
     LazyVerticalGrid(
-        columns = GridCells.Fixed(1),
+        columns = GridCells.Fixed(2),
         modifier = modifier
             .fillMaxSize()
             .background(ApexPalette.BgBase)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentPadding = PaddingValues(14.dp, 8.dp, 14.dp, 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
@@ -227,7 +228,7 @@ fun ApexTemplatesScreen(
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "512 Templates",
+                        "1000+ Templates",
                         color = ApexPalette.TextPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
@@ -658,7 +659,7 @@ private fun TemplateCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.85f)
+                .aspectRatio(0.5625f)
                 .clip(RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {

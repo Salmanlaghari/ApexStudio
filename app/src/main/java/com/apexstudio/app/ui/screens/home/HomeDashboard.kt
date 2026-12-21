@@ -453,7 +453,7 @@ internal fun HomeTemplatesBanner(onClick: () -> Unit) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "512 TEMPLATES",
+                "1000+ TEMPLATES",
                 color = Color.White,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.ExtraBold

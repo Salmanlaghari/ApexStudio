@@ -109,6 +109,8 @@ fun ApexTemplatesScreen(
     val context = LocalContext.current
     val catalog = remember { mutableStateOf<List<TemplatePackage>?>(null) }
     val catalogError = remember { mutableStateOf<String?>(null) }
+    // Lets the user retry catalog loading after a network/parse failure.
+    val reloadKey = remember { mutableIntStateOf(0) }
     LaunchedEffect(reloadKey.value) {
         val loaded = runCatching {
             withContext(Dispatchers.IO) {
@@ -185,8 +187,6 @@ fun ApexTemplatesScreen(
     // duration is a first-class filter + badge, never buried.
     val selectedDurationSec = remember { mutableStateOf<Int?>(null) }
     val selectedId = remember { mutableStateOf<String?>(null) }
-    // Lets the user retry catalog loading after a network/parse failure.
-    val reloadKey = remember { mutableIntStateOf(0) }
 
     val categories = remember(templates) { templates.map { it.category }.distinct().sorted() }
     val filtered = remember(templates, query.value, selectedCategory.value, selectedDurationSec.value) {

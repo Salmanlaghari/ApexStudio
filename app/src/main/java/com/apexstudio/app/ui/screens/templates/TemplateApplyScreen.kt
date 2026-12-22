@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -18,26 +17,34 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,7 +86,7 @@ fun TemplateApplyScreen(
     // Permission handling for reading device media (Android 13+ uses
     // READ_MEDIA_IMAGES/VIDEO; older uses READ_EXTERNAL_STORAGE).
     var permissionGranted by remember { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    LaunchedEffect(Unit) {
         permissionGranted = hasMediaPermission(context)
     }
     var permissionDenied by remember { mutableStateOf(false) }
@@ -112,21 +119,50 @@ fun TemplateApplyScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(ApexPalette.BgElevated)) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ApexPalette.TextPrimary, modifier = Modifier.size(24.dp))
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ApexPalette.BgElevated)
+            ) {
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = ApexPalette.TextPrimary,
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("Select media for $templateId", color = ApexPalette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("${selected.size} of $slotCount slots filled · max 15 items", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                Text(
+                    "Select media for $templateId",
+                    color = ApexPalette.TextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    "${selected.size} of $slotCount slots filled · max 15 items",
+                    color = ApexPalette.TextSecondary,
+                    fontSize = 12.sp
+                )
             }
         }
 
         if (!permissionGranted && !permissionDenied) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Media permission needed", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Allow access to device photos and videos to pick media for this template.", color = ApexPalette.TextSecondary, fontSize = 13.sp)
+                    Text(
+                        "Media permission needed",
+                        color = ApexPalette.TextPrimary,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Allow access to device photos and videos to pick media for this template.",
+                        color = ApexPalette.TextSecondary,
+                        fontSize = 13.sp
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     Button(onClick = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -141,10 +177,19 @@ fun TemplateApplyScreen(
         }
 
         if (permissionDenied) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Permission denied", color = ApexPalette.Danger, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Enable storage permission in settings to pick media.", color = ApexPalette.TextSecondary, fontSize = 13.sp)
+                    Text(
+                        "Permission denied",
+                        color = ApexPalette.Danger,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Enable storage permission in settings to pick media.",
+                        color = ApexPalette.TextSecondary,
+                        fontSize = 13.sp
+                    )
                 }
             }
             return@Column
@@ -162,7 +207,7 @@ fun TemplateApplyScreen(
                     selected = selectedTab,
                     onClick = { },
                     label = { Text(tab) },
-                    modifier = Modifier.fillMaxWidth().weight(1f)
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -170,7 +215,7 @@ fun TemplateApplyScreen(
         // Media grid.
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
-            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -197,9 +242,20 @@ fun TemplateApplyScreen(
                 .background(ApexPalette.BgElevated)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spaceBetween) {
-                    Text("Slot strip — tap a slot, then pick its media", color = ApexPalette.TextSecondary, fontSize = 11.sp)
-                    Text("Max 15 items · ${selected.size} selected", color = ApexPalette.TextSecondary, fontSize = 11.sp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "Slot strip — tap a slot, then pick its media",
+                        color = ApexPalette.TextSecondary,
+                        fontSize = 11.sp
+                    )
+                    Text(
+                        "Max 15 items · ${selected.size} selected",
+                        color = ApexPalette.TextSecondary,
+                        fontSize = 11.sp
+                    )
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -214,11 +270,19 @@ fun TemplateApplyScreen(
                                 .height(56.dp)
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(if (assigned != null) Color(0xFF00E5FF) else ApexPalette.BgSurface)
-                                .border(1.dp, if (assigned != null) Color(0xFF00E5FF) else ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
+                                .border(
+                                    1.dp,
+                                    if (assigned != null) Color(0xFF00E5FF) else ApexPalette.BorderGlass,
+                                    RoundedCornerShape(10.dp)
+                                )
                                 .clickable(onClick = { /* assign media to slot */ })
                                 .padding(4.dp)
                         ) {
-                            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
                                 Text("Slot ${index + 1}", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text("$slotSec s", color = Color.Black, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 if (assigned != null) {
@@ -262,18 +326,26 @@ private fun TemplateApplyMediaItem(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val context = LocalContext.current
     Column(
         modifier = Modifier
             .size(104.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(if (selected) Color(0xFF00E5FF) else ApexPalette.BgElevated)
-            .border(1.dp, if (selected) Color(0xFF00E5FF) else ApexPalette.BorderGlass, RoundedCornerShape(12.dp))
+            .border(
+                1.dp,
+                if (selected) Color(0xFF00E5FF) else ApexPalette.BorderGlass,
+                RoundedCornerShape(12.dp)
+            )
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier.size(92.dp).aspectRatio(1f).clip(RoundedCornerShape(8.dp)).background(ApexPalette.BgSurface)
+            modifier = Modifier
+                .size(92.dp)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(ApexPalette.BgSurface),
+            contentAlignment = Alignment.Center
         ) {
             // Thumbnail: decode a small preview if it's an image, else a video icon.
             if (media.type == ClipType.IMAGE) {
@@ -293,7 +365,13 @@ private fun TemplateApplyMediaItem(
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(media.name.take(14), color = ApexPalette.TextPrimary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            media.name.take(14),
+            color = ApexPalette.TextPrimary,
+            fontSize = 10.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
         Text("${media.durationMs / 1000}s", color = ApexPalette.TextSecondary, fontSize = 9.sp)
     }
 }

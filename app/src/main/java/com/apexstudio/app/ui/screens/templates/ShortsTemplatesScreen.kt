@@ -58,9 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.template.ShortsMusicRepository
 import com.apexstudio.app.data.template.ShortsTemplate
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
-import com.apexstudio.app.data.template.TemplateEngine
-import com.apexstudio.app.ui.screens.editor.rememberTextFontFamily
-import com.apexstudio.app.ui.theme.ApexPalette
+import com.apexstudio.app.ui.screens.editor.rememberTextFontFamilyimport com.apexstudio.app.ui.theme.ApexPalette
 import java.util.Locale
 
 @Composable
@@ -78,7 +76,6 @@ fun ShortsTemplatesScreen(
     }
     val musicById = catalogResult.getOrNull().orEmpty()
     var selectedTemplate by remember { mutableStateOf<ShortsTemplate?>(null) }
-    var slideshowTemplateId by remember { mutableStateOf<String?>(null) }
 
     BoxWithConstraints(
         modifier = Modifier
@@ -119,30 +116,7 @@ fun ShortsTemplatesScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Templates", color = ApexPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                        Text("${TemplateEngine.templates.size} timing templates + 10 Shorts starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
-                    }
-                }
-            }
-
-            item(key = "shorts-intro") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(ApexPalette.BgElevated)
-                        .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp))
-                        .padding(12.dp)
-                ) {
-                    Text(
-                        "Cards preview sample text and styling; details list title/subtitle motion and soundtrack licensing. Choose one video to start editing—music downloads only when you apply the template.",
-                        color = ApexPalette.TextSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
-                    Spacer(Modifier.height(7.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                        Text("Vertical 9:16. Starts with up to 30 seconds; adjust the crop and trim in the editor.", color = ApexPalette.TextPrimary, fontSize = 11.sp)
+                        Text("${ShortsTemplateCatalog.templates.size} Shorts starters", color = ApexPalette.TextSecondary, fontSize = 12.sp)
                     }
                 }
             }
@@ -158,63 +132,6 @@ fun ShortsTemplatesScreen(
                 }
             }
 
-            item(key = "apex-512-gallery-entry") {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(ApexPalette.BgElevated)
-                        .border(1.dp, Color(0xFF00E5FF), RoundedCornerShape(14.dp))
-                        .clickable(onClick = onOpen512Gallery)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        "1000+ Templates",
-                        color = ApexPalette.TextPrimary,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        "16 premium styles, har template mein backdrop, title text, exact-length royalty music " +
-                            "aur beat-timed shots. Tap karke preview suno, Apply par apni video chuno.",
-                        color = ApexPalette.TextSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp
-                    )
-                    Button(onClick = onOpen512Gallery, modifier = Modifier.fillMaxWidth()) {
-                        Text("1000+ gallery kholo", fontSize = 12.sp)
-                    }
-                }
-            }
-            item(key = "slot-templates-header") {
-                Column(modifier = Modifier.padding(top = 4.dp)) {
-                    Text("Timing templates — Slideshow + Laghari — apni clips lagao", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Template chuno, apni clips/photos do — timing, layers aur animation khud lag jayegi.", color = ApexPalette.TextSecondary, fontSize = 12.sp)
-                }
-            }
-            items(TemplateEngine.templates.chunked(2), key = { row -> "slot-row-${row.first().id}" }) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                    row.forEach { template ->
-                        Column(
-                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                                .background(ApexPalette.BgElevated)
-                                .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp)).padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(template.name, color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                            Text(TemplateEngine.plainSummary(template), color = ApexPalette.TextSecondary, fontSize = 11.sp, lineHeight = 14.sp)
-                            Button(onClick = {
-                                if (template.id.startsWith("slideshow_")) slideshowTemplateId = template.id
-                                else onUseSlotTemplate(template.id, null)
-                            }, modifier = Modifier.fillMaxWidth()) {
-                                Text("Use template", fontSize = 12.sp)
-                            }
-                        }
-                    }
-                    if (row.size < 2) Spacer(Modifier.weight(1f))
-                }
-            }
             item(key = "shorts-header-2") {
                 Text("Shorts templates", color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
             }
@@ -235,57 +152,6 @@ fun ShortsTemplatesScreen(
             }
             item(key = "shorts-bottom-space") { Spacer(Modifier.height(8.dp)) }
         }
-    }
-
-    slideshowTemplateId?.let { templateId ->
-        var photoSec by remember(templateId) { mutableStateOf(if (templateId == "slideshow_beat") 1 else 2) }
-        var zoom by remember(templateId) { mutableStateOf(true) }
-        var transition by remember(templateId) { mutableStateOf(com.apexstudio.app.data.template.SlideshowTransition.FADE) }
-        var music by remember(templateId) { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { slideshowTemplateId = null },
-            title = { Text("Slideshow options") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Photos chuno — jitni chaho, sab full-screen zoom ke saath chalengi.", fontSize = 12.sp, color = ApexPalette.TextSecondary)
-                    Text("Har photo kitni der?", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1, 2, 3, 5).forEach { sec ->
-                            Button(onClick = { photoSec = sec }, modifier = Modifier.weight(1f)) {
-                                Text(if (photoSec == sec) "✓ ${sec}s" else "${sec}s", fontSize = 12.sp)
-                            }
-                        }
-                    }
-                    Text("Transition", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        com.apexstudio.app.data.template.SlideshowTransition.entries.forEach { t ->
-                            Button(onClick = { transition = t }, modifier = Modifier.weight(1f)) {
-                                Text(if (transition == t) "✓ ${t.name}" else t.name, fontSize = 11.sp)
-                            }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(onClick = { zoom = !zoom }, modifier = Modifier.weight(1f)) {
-                            Text(if (zoom) "✓ Zoom on" else "Zoom off", fontSize = 12.sp)
-                        }
-                        Button(onClick = { music = !music }, modifier = Modifier.weight(1f)) {
-                            Text(if (music) "✓ Music" else "Music", fontSize = 12.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    slideshowTemplateId = null
-                    onUseSlotTemplate(templateId, com.apexstudio.app.data.template.SlideshowOptions(
-                        photoMs = photoSec * 1000L, zoom = zoom, transition = transition, addMusic = music
-                    ))
-                }) { Text("Photos chuno") }
-            },
-            dismissButton = {
-                TextButton(onClick = { slideshowTemplateId = null }) { Text("Cancel") }
-            }
-        )
     }
 
     selectedTemplate?.let { template ->

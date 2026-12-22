@@ -123,7 +123,7 @@ object TemplateCatalogRepository {
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             file.inputStream().use { BitmapFactory.decodeStream(it, null, options) }
             val inSampleSize = computeInSampleSize(options, maxDimension, maxDimension)
-            val decodeOptions = BitmapFactory.Options().apply { inSampleSize = inSampleSize }
+            val decodeOptions = BitmapFactory.Options().apply { this.inSampleSize = inSampleSize }
             file.inputStream().use { BitmapFactory.decodeStream(it, null, decodeOptions) }
         } catch (e: Exception) {
             null
@@ -149,7 +149,7 @@ object TemplateCatalogRepository {
         conn.requestMethod = "GET"
         conn.connectTimeout = 15000
         conn.readTimeout = 20000
-        try {
+        return try {
             val code = conn.responseCode
             if (code != 200) throw RuntimeException("Manifest HTTP $code")
             conn.inputStream.bufferedReader().use { it.readText() }

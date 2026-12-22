@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -42,13 +41,11 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -72,8 +69,13 @@ import com.apexstudio.app.data.packs.download.ManifestItemDownloads
 import com.apexstudio.app.data.packs.download.PackManifestRepo
 import com.apexstudio.app.data.packs.download.PackPreviewCatalogs
 import com.apexstudio.app.data.template.ApexTemplate
+import com.apexstudio.app.data.template.ApexClipSlot
+import com.apexstudio.app.data.template.ApexMusicTrack
+import com.apexstudio.app.data.template.ApexThemeBackground
+import com.apexstudio.app.data.template.ApexTextStyle
 import com.apexstudio.app.data.template.ApexTemplateMath
 import com.apexstudio.app.data.template.ApexTemplateProjectFactory
+import com.apexstudio.app.data.template.ApexTemplateLoadResult
 import com.apexstudio.app.data.template.TemplateCatalogRepository
 import com.apexstudio.app.data.template.TemplatePackage
 import com.apexstudio.app.ui.screens.editor.rememberTextFontFamily
@@ -105,12 +107,15 @@ fun ApexTemplatesScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val packages by produceState<List<TemplatePackage>>(initialValue = emptyList()) {
+    val catalog by produceState<ApexTemplateLoadResult?>(initialValue = null) {
         value = withContext(Dispatchers.IO) {
-            TemplateCatalogRepository.loadCatalog(context)
+            runCatching {
+                ApexTemplateLoadResult(TemplateCatalogRepository.loadCatalog(context))
+            }.getOrNull()
         }
     }
-    val templates = packages.map { p ->
+    val packages = catalog?.templates.orEmpty()
+    val templates by remember { packages.map { p ->
         ApexTemplate(
             id = p.id,
             name = p.name,
@@ -167,7 +172,7 @@ fun ApexTemplatesScreen(
                 subtitleY = p.recipe.textStyle.subtitleY
             )
         )
-    }
+    }}
 
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }

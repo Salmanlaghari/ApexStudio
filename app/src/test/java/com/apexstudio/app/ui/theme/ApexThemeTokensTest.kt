@@ -152,11 +152,11 @@ class ApexThemeTokensTest {
         assertTrue(contrastRatio(light.editorPalette.textPrimary, light.editorPalette.bgBase) >= 7.0)
         assertTrue(contrastRatio(light.editorPalette.textSecondary, light.editorPalette.bgBase) >= 4.5)
         // Editor chrome is light: background is light, text/icons are dark.
-        assertTrue(light.editorPalette.bgBase.luminance > 0.5f)
-        assertTrue(light.editorPalette.bgSurface.luminance > 0.5f)
-        assertTrue(light.editorPalette.textPrimary.luminance < 0.5f)
-        assertTrue(light.editorPalette.textSecondary.luminance < 0.5f)
-        assertTrue(light.editorPalette.textTertiary.luminance < 0.5f)
+        assertTrue(light.editorPalette.bgBase.luminance() > 0.5f)
+        assertTrue(light.editorPalette.bgSurface.luminance() > 0.5f)
+        assertTrue(light.editorPalette.textPrimary.luminance() < 0.5f)
+        assertTrue(light.editorPalette.textSecondary.luminance() < 0.5f)
+        assertTrue(light.editorPalette.textTertiary.luminance() < 0.5f)
     }
 
     @Test

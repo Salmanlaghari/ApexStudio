@@ -60,17 +60,17 @@ import androidx.compose.ui.unit.sp
  * [background]/[surface]. The editor keeps its own theme.
  */
 internal object HomePalette {
-    val background = Color(0xFF0B0B13)
-    val surface = Color(0xFF171724)
-    val surfaceMuted = Color(0xFF212133)
-    val ink = Color(0xFFF5F6FA)
-    val inkSecondary = Color(0xFFB9BED1)
-    val inkTertiary = Color(0xFF9BA3BA)
-    val border = Color(0xFF2A2A3F)
-    val violet = Color(0xFF7C4DFF)
-    val violetDeep = Color(0xFF2A1458)
-    val cyanDeep = Color(0xFF0E7C9C)
-    val onAccent = Color(0xFFFFFFFF)
+    val background = Color(0xFF000000)
+    val surface = Color(0xFF111114)
+    val surfaceMuted = Color(0xFF19191E)
+    val ink = Color(0xFFFFFFFF)
+    val inkSecondary = Color(0xFF9EA4B0)
+    val inkTertiary = Color(0xFF6B7280)
+    val border = Color(0xFF222228)
+    val violet = Color(0xFF00E5FF)
+    val violetDeep = Color(0xFF0A0A0D)
+    val cyanDeep = Color(0xFF00B8D4)
+    val onAccent = Color(0xFF000000)
 }
 
 /** Where a Home quick-tool tile actually goes. No tile is decorative. */
@@ -158,18 +158,18 @@ private fun homeToolIcon(toolId: String): ImageVector = when (toolId) {
 
 /** Dark chip + bright icon pairs, readable on the dark surface. */
 private fun homeToolColors(toolId: String): Pair<Color, Color> = when (toolId) {
-    "templates" -> Color(0xFF2A2145) to Color(0xFFB79CFF)
-    "mega-pack" -> Color(0xFF3A1E30) to Color(0xFFFF8FBE)
-    "clean-hd" -> Color(0xFF17303C) to Color(0xFF5FD3F3)
-    "auto-captions" -> Color(0xFF17301F) to Color(0xFF6FE39A)
-    "music" -> Color(0xFF1E2547) to Color(0xFF93A8FF)
-    "bg-removal" -> Color(0xFF3A2A17) to Color(0xFFFFBE6B)
-    "hd-enhance" -> Color(0xFF14332E) to Color(0xFF4FE3C1)
-    "voiceover" -> Color(0xFF301C45) to Color(0xFFCE93FF)
-    "beauty" -> Color(0xFF3A1B2A) to Color(0xFFFF8FB3)
-    "text-styles" -> Color(0xFF232936) to Color(0xFFB0BEC5)
-    "import" -> Color(0xFF17304A) to Color(0xFF6FC3FF)
-    else -> Color(0xFF2A2145) to Color(0xFFB79CFF)
+    "templates" -> Color(0xFF121216) to Color(0xFF00E5FF)
+    "mega-pack" -> Color(0xFF121216) to Color(0xFFFFFFFF)
+    "clean-hd" -> Color(0xFF121216) to Color(0xFF00E5FF)
+    "auto-captions" -> Color(0xFF121216) to Color(0xFFFFFFFF)
+    "music" -> Color(0xFF121216) to Color(0xFF00E5FF)
+    "bg-removal" -> Color(0xFF121216) to Color(0xFFFFFFFF)
+    "hd-enhance" -> Color(0xFF121216) to Color(0xFF00E5FF)
+    "voiceover" -> Color(0xFF121216) to Color(0xFFFFFFFF)
+    "beauty" -> Color(0xFF121216) to Color(0xFF00E5FF)
+    "text-styles" -> Color(0xFF121216) to Color(0xFFFFFFFF)
+    "import" -> Color(0xFF121216) to Color(0xFF00E5FF)
+    else -> Color(0xFF121216) to Color(0xFF00E5FF)
 }
 
 /**
@@ -179,98 +179,80 @@ private fun homeToolColors(toolId: String): Pair<Color, Color> = when (toolId) {
  */
 @Composable
 internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, onFreeStock: () -> Unit = {}) {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (compactPhone) 252.dp else 288.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                // Prince, 21 Dec 2026: CapCut jaisa lekin simple
-                // nahi, dashing — cyan/violet/magenta aurora hero.
-                Brush.linearGradient(
-                    listOf(Color(0xFF00C2FF), HomePalette.violet, Color(0xFFFF2E9A))
-                )
-            )
-            .testTag("home-hero-banner")
+            .testTag("home-hero-banner"),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Image(
-            painter = painterResource(com.apexstudio.app.R.drawable.apex_home_mountain_hero),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .fillMaxHeight()
-                .width(if (compactPhone) 150.dp else 220.dp)
-        )
+        // Signature full-width CapCut electric cyan "New project" card.
         Box(
-            Modifier
-                .fillMaxSize()
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compactPhone) 98.dp else 112.dp)
+                .clip(RoundedCornerShape(20.dp))
                 .background(
                     Brush.horizontalGradient(
-                        listOf(
-                            HomePalette.violetDeep.copy(alpha = 0.95f),
-                            HomePalette.violetDeep.copy(alpha = 0.66f),
-                            Color.Transparent
-                        )
+                        listOf(Color(0xFF00E5FF), Color(0xFF3BF0FF))
                     )
                 )
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.Center
+                .clickable(role = Role.Button, onClick = onCreateVideo)
+                .testTag("home-hero-new-video"),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                "WELCOME",
-                color = Color(0xFFC9B8FF),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 2.sp
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                "Create something\nworth watching",
-                color = HomePalette.onAccent,
-                fontSize = if (compactPhone) 24.sp else 30.sp,
-                lineHeight = if (compactPhone) 28.sp else 34.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Spacer(Modifier.height(5.dp))
-            Text(
-                "Pro editing, made simple.",
-                color = Color(0xFFE3E8FF),
-                fontSize = 13.sp
-            )
-            Spacer(Modifier.height(14.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(HomePalette.violet)
-                    .clickable(role = Role.Button, onClick = onCreateVideo)
-                    .testTag("home-hero-new-video")
-                    .padding(horizontal = 18.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("New video", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+                Text(
+                    "New project",
+                    color = Color.Black,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(Color(0xFF0E3A45))
-                    .border(1.dp, Color(0xFF5FD3F3), RoundedCornerShape(50))
-                    .clickable(role = Role.Button, onClick = onFreeStock)
-                    .testTag("home-free-stock-store")
-                    .padding(horizontal = 18.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Default.Collections, contentDescription = null, tint = Color(0xFF5FD3F3), modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(7.dp))
-                Text("Free Stock / Store", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
+        }
+        // Clean secondary pitch-black action bar.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(HomePalette.surface)
+                .border(1.dp, HomePalette.border, RoundedCornerShape(14.dp))
+                .clickable(role = Role.Button, onClick = onFreeStock)
+                .testTag("home-free-stock-store")
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                Icons.Default.Collections,
+                contentDescription = null,
+                tint = Color(0xFF00E5FF),
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                "Free Stock / Store",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -293,8 +275,8 @@ internal fun HomeQuickCards(
         HomeQuickCard(
             modifier = Modifier.weight(1f),
             icon = Icons.Default.AutoFixHigh,
-            iconTint = Color(0xFFB79CFF),
-            chipBg = Color(0xFF2A2145),
+            iconTint = Color(0xFF00E5FF),
+            chipBg = Color(0xFF1A1A20),
             title = "Smart Tools",
             subtitle = "Background removal, HD enhance, captions and more",
             testTag = "home-smart-tools",
@@ -304,8 +286,8 @@ internal fun HomeQuickCards(
         HomeQuickCard(
             modifier = Modifier.weight(1f),
             icon = Icons.Default.Folder,
-            iconTint = Color(0xFF5FD3F3),
-            chipBg = Color(0xFF17303C),
+            iconTint = Color.White,
+            chipBg = Color(0xFF1A1A20),
             title = "Projects",
             subtitle = if (projectCount == 1) "1 project on this device"
                 else "$projectCount projects on this device",
@@ -377,11 +359,10 @@ internal fun HomeToolsGrid(onTool: (HomeTool) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(HomePalette.surface)
-            .border(1.dp, HomePalette.border, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black)
             .testTag("home-tools-grid")
-            .padding(horizontal = 8.dp, vertical = 14.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         HOME_TOOLS.chunked(4).forEach { rowTools ->
@@ -439,44 +420,42 @@ internal fun HomeTemplatesBanner(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(104.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFFFF2E9A), HomePalette.violet, Color(0xFF00C2FF))
-                )
-            )
+            .height(74.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(HomePalette.surface)
+            .border(1.dp, HomePalette.border, RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .testTag("home-templates-banner")
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                "1000+ TEMPLATES",
+                "1000+ Templates",
                 color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
-                "10 sec · 15 sec · 30 sec — music + theme background, ek tap Apply",
-                color = Color.White.copy(alpha = 0.92f),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold
+                "10s · 15s · 30s — music & instant apply",
+                color = HomePalette.inkSecondary,
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Box(
             modifier = Modifier
-                .size(52.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.22f)),
+                .background(Color(0xFF00E5FF)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Default.PlayArrow,
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(30.dp)
+                tint = Color.Black,
+                modifier = Modifier.size(22.dp)
             )
         }
     }

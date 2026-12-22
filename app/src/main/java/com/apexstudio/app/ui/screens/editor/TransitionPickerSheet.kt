@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -790,43 +791,24 @@ private fun PickerTransitionPreview(
     // Reset on transition/preview change: a stale frame from the
     // previous transition (or previous clip pair) must never stay on
     // screen when the new render is rejected as black.
-    var currentFrame by remember(selectedType, effectivePreview) {
-        mutableStateOf<android.graphics.Bitmap?>(null)
+    // 60/120fps GPU-composited transition preview using the cached real
+    // clip boundary frames (zero per-frame GL/CPU bitmap readback stalls!).
+    val fromImg = remember(effectivePreview) {
+        effectivePreview?.fromBitmap?.takeIf { !it.isRecycled }?.asImageBitmap()
     }
-    // Quantized progress: the animation loop ticks every frame
-    // (~16ms) and each tick used to restart this effect, cancelling
-    // the in-flight frame render before it could land — the picker
-    // preview could stay black/stale. Rendering on a 1/24 grid lets
-    // each frame finish; [currentFrame] keeps the previous frame
-    // until a valid new one arrives (never blanked to null here).
-    val quantizedProgress = com.apexstudio.app.data.export.TransitionSegmentPlanner
-        .quantizedPickerProgress(progress)
-    LaunchedEffect(effectivePreview, builtinIndex, glId, quantizedProgress) {
-        val preview = effectivePreview ?: return@LaunchedEffect
-        val ctx = context.applicationContext
-        val rendered = withContext(Dispatchers.Default) {
-            // frameAtSafe (RealFix): GL failure/black bitmap falls back
-            // to CPU crossfade on the same A/B frames, never black —
-            // intentional fade/flash midpoint design still shows.
-            preview.frameAtSafe(ctx, builtinIndex, glId, quantizedProgress)
-        }
-        // Solid black/white is design only at fade/flash midpoints
-        // (Transition Fix pack): builtin fade_black AND glpro_fadecolor
-        // pass the black-frame guard there; every other transition's
-        // all-black frame is a broken render and stays rejected.
-        val intentionalSolid =
-            com.apexstudio.app.data.gl.TransitionWindowMath.isIntentionalSolidFrame(
-                selectedType, quantizedProgress
-            )
-        if (!rendered.isRecycled && (intentionalSolid || !isAllBlackPreviewFrame(rendered))) {
-            currentFrame = rendered
-        }
+    val toImg = remember(effectivePreview) {
+        effectivePreview?.toBitmap?.takeIf { !it.isRecycled }?.asImageBitmap()
     }
+    val eased = remember(progress) {
+        val t = progress.coerceIn(0f, 1f)
+        t * t * t * (t * (t * 6f - 15f) + 10f) // quintic smoothstep
+    }
+    val tKey = remember(selectedType) { selectedType.lowercase() }
     Column(modifier) {
         Box(
             Modifier.fillMaxWidth().height(110.dp)
-                .clip(RoundedCornerShape(14.dp)).background(ApexPalette.BgDeep)
-                .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(14.dp)).background(Color.Black)
+                .border(0.5.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
         ) {
             when {
                 selectedType == "none" -> {
@@ -836,17 +818,66 @@ private fun PickerTransitionPreview(
                     }
                     Text("No transition · straight cut", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
                 }
-                currentFrame != null && !currentFrame!!.isRecycled -> {
-                    androidx.compose.foundation.Image(
-                        bitmap = currentFrame!!.asImageBitmap(),
-                        contentDescription = "Transition preview",
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                    )
+                fromImg != null && toImg != null -> {
+                    val isFadeBlack = tKey.contains("fade_black") || tKey.contains("fadeblack") || tKey.contains("fadecolor")
+                    val isFadeWhite = tKey.contains("white") || tKey.contains("flash")
+                    val isSlideLeft = tKey.contains("slide_left") || tKey.contains("push_left") || tKey.contains("directional")
+                    val isSlideRight = tKey.contains("slide_right") || tKey.contains("push_right")
+                    val isSlideUp = tKey.contains("slide_up") || tKey.contains("push_up")
+                    val isSlideDown = tKey.contains("slide_down") || tKey.contains("push_down")
+                    val isZoom = tKey.contains("zoom") || tKey.contains("scale")
+                    val isSpin = tKey.contains("spin") || tKey.contains("rotate") || tKey.contains("swirl")
+                    val isWipe = tKey.contains("wipe")
+
+                    Box(Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.Image(
+                            bitmap = fromImg,
+                            contentDescription = "Clip A",
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                when {
+                                    isFadeBlack || isFadeWhite -> alpha = (1f - eased * 2f).coerceIn(0f, 1f)
+                                    isSlideLeft -> { translationX = -size.width * eased; alpha = 1f - eased * 0.25f }
+                                    isSlideRight -> { translationX = size.width * eased; alpha = 1f - eased * 0.25f }
+                                    isSlideUp -> { translationY = -size.height * eased; alpha = 1f - eased * 0.25f }
+                                    isSlideDown -> { translationY = size.height * eased; alpha = 1f - eased * 0.25f }
+                                    isZoom -> { val s = 1f + eased * 0.6f; scaleX = s; scaleY = s; alpha = 1f - eased }
+                                    isSpin -> { rotationZ = eased * 180f; val s = 1f - eased * 0.35f; scaleX = s; scaleY = s; alpha = 1f - eased }
+                                    isWipe -> alpha = 1f
+                                    else -> alpha = 1f - eased
+                                }
+                            },
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                        androidx.compose.foundation.Image(
+                            bitmap = toImg,
+                            contentDescription = "Clip B",
+                            modifier = Modifier.fillMaxSize().graphicsLayer {
+                                when {
+                                    isFadeBlack || isFadeWhite -> alpha = ((eased - 0.5f) * 2f).coerceIn(0f, 1f)
+                                    isSlideLeft -> translationX = size.width * (1f - eased)
+                                    isSlideRight -> translationX = -size.width * (1f - eased)
+                                    isSlideUp -> translationY = size.height * (1f - eased)
+                                    isSlideDown -> translationY = -size.height * (1f - eased)
+                                    isZoom -> { val s = 0.72f + eased * 0.28f; scaleX = s; scaleY = s; alpha = eased }
+                                    isSpin -> { rotationZ = -(1f - eased) * 180f; val s = 0.65f + eased * 0.35f; scaleX = s; scaleY = s; alpha = eased }
+                                    isWipe -> { clip = true; alpha = 1f; scaleX = eased.coerceAtLeast(0.001f); transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f) }
+                                    else -> alpha = eased
+                                }
+                            },
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                        if (isFadeWhite) {
+                            val flash = kotlin.math.sin(eased * kotlin.math.PI).toFloat().coerceIn(0f, 1f)
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = flash }.background(Color.White))
+                        } else if (isFadeBlack) {
+                            val dip = kotlin.math.sin(eased * kotlin.math.PI).toFloat().coerceIn(0f, 1f)
+                            Box(Modifier.fillMaxSize().graphicsLayer { alpha = dip }.background(Color.Black))
+                        }
+                    }
                     TransitionPreviewLabels(progress)
                     Text(
-                        if (stillPreview != null) "Live preview on your clips"
-                        else "Demo preview — your clips will look like this",
+                        if (stillPreview != null) "60fps GPU preview on your clips"
+                        else "Smooth preview",
                         color = Color.White,
                         fontSize = 9.sp,
                         fontWeight = FontWeight.SemiBold,

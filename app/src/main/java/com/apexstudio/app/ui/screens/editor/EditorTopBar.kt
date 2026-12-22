@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -111,10 +112,8 @@ fun TopAppBarSection(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .premiumGlass(
-                    shape = RoundedCornerShape(PremiumTokens.RadiusCard),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
-                ),
+                .background(PremiumTokens.Space)
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -122,8 +121,7 @@ fun TopAppBarSection(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(PremiumTokens.Space)
-                    .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(12.dp))
+                    .background(Color.Transparent)
                     .clickable(onClick = onBack, role = Role.Button)
                     .semantics { contentDescription = "Back to projects" },
                 contentAlignment = Alignment.Center

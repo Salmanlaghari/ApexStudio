@@ -28,8 +28,8 @@ import com.apexstudio.app.ui.theme.ApexPalette
  */
 object PremiumTokens {
     val Space: Color = Color(0xFF000000)
-    val Glass: Color = Color(0xFF111114).copy(alpha = 0.96f)
-    val GlassDeep: Color = Color(0xFF0A0A0D).copy(alpha = 0.98f)
+    val Glass: Color = Color(0xFF09090B)
+    val GlassDeep: Color = Color(0xFF000000)
     val Hairline: Color = Color.White.copy(alpha = 0.07f)
     val HairlineStrong: Color = Color.White.copy(alpha = 0.12f)
     val Cyan: Color = ApexPalette.NeonCyan
@@ -97,8 +97,8 @@ enum class PremiumClipTool(val label: String) {
 fun Modifier.premiumGlass(
     shape: Shape = RoundedCornerShape(PremiumTokens.RadiusPanel),
     fill: Brush = PremiumTokens.GlassFill,
-    border: Brush = PremiumTokens.Aurora,
-    stroke: Dp = PremiumTokens.Stroke,
+    border: Brush = Brush.horizontalGradient(listOf(PremiumTokens.Hairline, PremiumTokens.Hairline)),
+    stroke: Dp = 0.5.dp,
     contentPadding: PaddingValues? = null
 ): Modifier = this
     .clip(shape)

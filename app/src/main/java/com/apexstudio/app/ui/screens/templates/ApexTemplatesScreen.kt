@@ -109,7 +109,9 @@ fun ApexTemplatesScreen(
     val context = LocalContext.current
     val catalog = remember { mutableStateOf<List<TemplatePackage>?>(null) }
     val catalogError = remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(Unit) {
+    // Lets the user retry catalog loading after a network/parse failure.
+    val reloadKey = remember { mutableIntStateOf(0) }
+    LaunchedEffect(reloadKey.value) {
         val loaded = runCatching {
             withContext(Dispatchers.IO) {
                 TemplateCatalogRepository.loadCatalog(context)
@@ -369,11 +371,23 @@ fun ApexTemplatesScreen(
         val loadErr = catalogError.value
         if (loaded != null && loadErr != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    "Catalog issues: $loadErr",
-                    color = Color(0xFFFFB4AB),
-                    fontSize = 12.sp
-                )
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        "Catalog issues: $loadErr",
+                        color = Color(0xFFFFB4AB),
+                        fontSize = 12.sp
+                    )
+                    Button(
+                        onClick = { reloadKey.value++ },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Retry")
+                    }
+                }
             }
         }
         if (loaded != null) {

@@ -142,7 +142,7 @@ class TemplateCatalogRepositoryTest {
         val index: TemplateCatalogIndex = Json { ignoreUnknownKeys = true; coerceInputValues = true }
             .decodeFromString(stream.bufferedReader().use { it.readText() })
 
-        assertTrue(index.packages.isNotEmpty(), "bundled catalog must contain entries")
+        assertTrue("bundled catalog must contain entries", index.packages.isNotEmpty())
 
         val problems = mutableListOf<String>()
         index.packages.forEach { entry ->
@@ -166,9 +166,9 @@ class TemplateCatalogRepositoryTest {
             problems.forEach { System.err.println("UNUSABLE bundled entry: $it") }
         }
         assertEquals(
-            0, problems.size,
             "All ${index.packages.size} bundled catalog entries must validate cleanly " +
-                "(no unknown category / filter / effect / transition / music). Problems: ${problems.take(5)}"
+                "(no unknown category / filter / effect / transition / music). Problems: ${problems.take(5)}",
+            0, problems.size
         )
     }
 }

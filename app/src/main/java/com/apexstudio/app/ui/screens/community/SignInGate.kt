@@ -69,9 +69,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.auth.AccountUser
 import com.apexstudio.app.data.auth.AuthRepository
+import com.apexstudio.app.data.auth.AuthValidation
 import com.apexstudio.app.data.auth.SignInResult
 import com.apexstudio.app.data.social.SocialLink
 import com.apexstudio.app.data.social.SocialLinks
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private const val APEX_PRIVACY_URL =
@@ -82,8 +84,8 @@ private const val APEX_PRIVACY_URL =
  * X top-left, Help top-right, ApexStudio logo in the centre and
  * pill options — Google, email, Facebook. Every option is real:
  * Google via Credential Manager, email/password via Firebase Auth,
- * Facebook via Firebase OAuth in the browser where the user signs
- * in himself. Browse stays open to everyone; this screen appears
+ * Facebook via the Facebook Android SDK where the user signs in
+ * himself (setup-pending message until the Meta app config exists). Browse stays open to everyone; this screen appears
  * only when a signed-out user tries to USE something. Immediately
  * after sign-in our social options are shown once, then the
  * pending action continues.
@@ -115,6 +117,35 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
         busy = null
     }
 
+    val scrollState = rememberScrollState()
+    // Errors used to render below the Facebook button, hidden behind
+    // the keyboard — tapping Create account looked like "kuch nahi
+    // hua". They now render right under the form and we scroll to
+    // them so every tap gives visible feedback.
+    LaunchedEffect(error, info) {
+        if (error != null || info != null) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
+    }
+
+    // No provider exception may crash the screen or leave a spinner
+    // running forever (the Facebook OAuth crash, 21 Dec 2026).
+    fun launchAuth(provider: String, block: suspend () -> SignInResult) {
+        busy = provider; error = null; info = null
+        scope.launch {
+            try {
+                handle(block())
+            } catch (e: CancellationException) {
+                busy = null
+                throw e
+            } catch (e: Exception) {
+                error = "Sign-in nahi ho saka. Internet check karke " +
+                    "dobara try karo."
+                busy = null
+            }
+        }
+    }
+
     fun openUrl(url: String) {
         val opened = runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
@@ -129,7 +160,7 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
         Column(
             modifier = Modifier.fillMaxSize()
                 .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scrollState)
                 .padding(horizontal = 24.dp, vertical = 12.dp)
         ) {
             Row(
@@ -199,8 +230,7 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
                     if (act == null) {
                         error = "Sign-in could not start. Please try again."
                     } else {
-                        busy = "google"; error = null; info = null
-                        scope.launch { handle(auth.signInWithGoogle(act)) }
+                        launchAuth("google") { auth.signInWithGoogle(act) }
                     }
                 }
             )
@@ -260,15 +290,20 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
                         containerColor = Color.Black, contentColor = Color.White
                     ),
                     onClick = {
-                        busy = "email"; error = null; info = null
-                        scope.launch {
-                            handle(
+                        val validationError =
+                            AuthValidation.emailPasswordError(
+                                email, password, createMode
+                            )
+                        if (validationError != null) {
+                            error = validationError; info = null
+                        } else {
+                            launchAuth("email") {
                                 if (createMode) {
                                     auth.createAccountWithEmail(email, password)
                                 } else {
                                     auth.signInWithEmail(email, password)
                                 }
-                            )
+                            }
                         }
                     }
                 ) {
@@ -289,7 +324,18 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
                 ) {
                     TextButton(
                         enabled = busy == null,
-                        onClick = { createMode = !createMode; error = null }
+                        onClick = {
+                            createMode = !createMode
+                            error = null
+                            info = if (createMode) {
+                                "Naya account: apna email aur kam az kam " +
+                                    "6 characters ka password likho, phir " +
+                                    "upar Create account dabao."
+                            } else {
+                                "Pehle se account hai to email/password " +
+                                    "likh kar upar Sign in dabao."
+                            }
+                        }
                     ) {
                         Text(
                             if (createMode) "Account hai? Sign in karo"
@@ -301,16 +347,32 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
                         TextButton(
                             enabled = busy == null,
                             onClick = {
-                                busy = "reset"; error = null; info = null
-                                scope.launch {
-                                    val resetError = auth.sendPasswordReset(email)
-                                    if (resetError == null) {
-                                        info = "Password reset email bhej diya " +
-                                            "hai — apna inbox check karo."
-                                    } else {
-                                        error = resetError
+                                val validationError =
+                                    AuthValidation.emailError(email)
+                                if (validationError != null) {
+                                    error = validationError; info = null
+                                } else {
+                                    busy = "reset"; error = null; info = null
+                                    scope.launch {
+                                        try {
+                                            val resetError =
+                                                auth.sendPasswordReset(email)
+                                            if (resetError == null) {
+                                                info = "Password reset email " +
+                                                    "bhej diya hai — apna " +
+                                                    "inbox check karo."
+                                            } else {
+                                                error = resetError
+                                            }
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            error = "Password reset nahi ho " +
+                                                "saka. Dobara try karo."
+                                        } finally {
+                                            busy = null
+                                        }
                                     }
-                                    busy = null
                                 }
                             }
                         ) {
@@ -318,6 +380,21 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
                         }
                     }
                 }
+            }
+
+            error?.let {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    it, color = Color(0xFFD32F2F),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            info?.let {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    it, color = Color(0xFF2E7D32),
+                    style = MaterialTheme.typography.bodyMedium
+                )
             }
 
             Spacer(Modifier.height(14.dp))
@@ -342,28 +419,17 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
                     if (act == null) {
                         error = "Sign-in could not start. Please try again."
                     } else {
-                        // Browser khulta hai, Facebook sign-in user
-                        // khud karta hai — kuch automate nahi hota.
-                        busy = "facebook"; error = null; info = null
-                        scope.launch { handle(auth.signInWithFacebook(act)) }
+                        // Facebook SDK khulta hai, sign-in user khud
+                        // karta hai — kuch automate nahi hota. Meta
+                        // config na ho to setup-pending message aata
+                        // hai, crash kabhi nahi.
+                        launchAuth("facebook") {
+                            auth.signInWithFacebook(act)
+                        }
                     }
                 }
             )
 
-            error?.let {
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    it, color = Color(0xFFD32F2F),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-            info?.let {
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    it, color = Color(0xFF2E7D32),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
 
             Spacer(Modifier.height(28.dp))
             val terms = buildAnnotatedString {

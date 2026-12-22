@@ -1,8 +1,10 @@
 package com.apexstudio.app.data.auth
 
 import android.app.Activity
-import android.util.Log
 import android.content.Context
+import android.util.Log
+import androidx.activity.ComponentActivity
+import androidx.activity.result.ActivityResultLauncher
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -18,31 +20,44 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.facebook.CallbackManager
+import com.facebook.FacebookCallback
+import com.facebook.FacebookException
+import com.facebook.FacebookSdk
+import com.facebook.login.LoginManager
+import com.facebook.login.LoginResult
+import com.google.firebase.auth.FacebookAuthProvider
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.tasks.await
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * ApexStudio account (Prince, 11 Dec 2026): Community needs a real
  * sign-in — no guest access. CapCut-style options (Prince, 21 Dec
  * 2026): Google via Credential Manager, email/password, and Facebook
- * via Firebase OAuth in the browser — the user always signs in
- * himself, nothing is automated. All backed by Firebase Auth
+ * via the Facebook Android SDK (Firebase forbids the generic OAuth
+ * browser flow for facebook.com — it throws IllegalArgumentException,
+ * which crashed build 1.0.3 on 21 Dec 2026). The user always signs
+ * in himself, nothing is automated. All backed by Firebase Auth
  * (project `apexstudio-91b12`).
  *
  * Server-side prerequisites (Firebase console, one time):
  * 1. Authentication → Sign-in method → enable Google, Email/Password
- *    and Facebook. Facebook also needs a Meta developer app (App ID +
- *    secret entered in Firebase, and the Firebase OAuth redirect URI
- *    `https://apexstudio-91b12.firebaseapp.com/__/auth/handler`
- *    added to that Meta app). See docs/community-backend-setup.md.
- *    Until a provider is enabled Firebase returns
- *    ERROR_OPERATION_NOT_ALLOWED and the UI says setup is pending
- *    instead of pretending the button works.
+ *    and Facebook. Facebook also needs a Meta developer app: App ID +
+ *    App secret in Firebase, and the public App ID + client token in
+ *    `res/values/strings.xml` (`facebook_app_id`,
+ *    `facebook_client_token`, `fb_login_protocol_scheme` = fb<App ID>).
+ *    See docs/community-backend-setup.md. Until that config exists
+ *    the Facebook button honestly says setup is pending and never
+ *    starts the SDK (no crash, no fake success). The App secret must
+ *    never be committed — it lives only in Firebase/Meta consoles.
  * 2. Project settings → Android app → add the signing SHA-1
  *    (debug keystore is committed at repo root so it never changes;
  *    release/Play fingerprints must be added too before release).
@@ -103,6 +118,62 @@ object AuthErrorMessages {
                 "For your security, sign in again and retry straight away."
             else -> "$provider sign-in failed. Check your internet and try again."
         }
+}
+
+/** Pure input/config checks so the UI can fail visibly, never silently. */
+object AuthValidation {
+    fun emailPasswordError(
+        email: String,
+        password: String,
+        createAccount: Boolean
+    ): String? {
+        val clean = email.trim()
+        if (clean.isEmpty()) return "Pehle apna email likho."
+        val domain = clean.substringAfter('@', "")
+        if (!clean.contains('@') || clean.startsWith("@") ||
+            domain.isEmpty() || !domain.contains('.') ||
+            domain.startsWith(".") || domain.endsWith(".")
+        ) {
+            return "Email sahi likho, masalan name@example.com"
+        }
+        if (password.isEmpty()) return "Password likho."
+        if (createAccount && password.length < 6) {
+            return AuthErrorMessages.messageForCode(
+                "ERROR_WEAK_PASSWORD", "Email"
+            )
+        }
+        return null
+    }
+
+    fun emailError(email: String): String? {
+        val clean = email.trim()
+        if (clean.isEmpty()) return "Pehle apna email likho."
+        val domain = clean.substringAfter('@', "")
+        return if (!clean.contains('@') || clean.startsWith("@") ||
+            domain.isEmpty() || !domain.contains('.') ||
+            domain.startsWith(".") || domain.endsWith(".")
+        ) {
+            "Email sahi likho, masalan name@example.com"
+        } else {
+            null
+        }
+    }
+
+    /**
+     * Facebook Login only starts when the Meta app config is really
+     * present: numeric App ID, client token, and the fb<App ID>
+     * return scheme the Custom Tab comes back on.
+     */
+    fun facebookConfigReady(
+        appId: String?,
+        clientToken: String?,
+        protocolScheme: String?
+    ): Boolean {
+        val id = appId?.trim().orEmpty()
+        return id.length >= 5 && id.all { it.isDigit() } &&
+            !clientToken.isNullOrBlank() &&
+            protocolScheme?.trim() == "fb$id"
+    }
 }
 
 class AuthRepository(
@@ -232,29 +303,35 @@ class AuthRepository(
     }
 
     suspend fun signInWithEmail(email: String, password: String): SignInResult {
-        val cleanEmail = email.trim()
-        if (cleanEmail.isEmpty() || password.isEmpty()) {
-            return SignInResult.Error("Email aur password dono likho.")
+        AuthValidation.emailPasswordError(email, password, false)?.let {
+            return SignInResult.Error(it)
         }
-        return signInOrLink(
-            EmailAuthProvider.getCredential(cleanEmail, password), "Email"
-        )
+        return try {
+            signInOrLink(
+                EmailAuthProvider.getCredential(email.trim(), password), "Email"
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Email sign-in could not start", e)
+            SignInResult.Error(AuthErrorMessages.messageForCode(null, "Email"))
+        }
     }
 
     suspend fun createAccountWithEmail(
         email: String,
         password: String
     ): SignInResult {
-        val cleanEmail = email.trim()
-        if (cleanEmail.isEmpty() || password.isEmpty()) {
-            return SignInResult.Error("Email aur password dono likho.")
+        AuthValidation.emailPasswordError(email, password, true)?.let {
+            return SignInResult.Error(it)
         }
-        if (password.length < 6) {
+        val cleanEmail = email.trim()
+        val credential = try {
+            EmailAuthProvider.getCredential(cleanEmail, password)
+        } catch (e: Exception) {
+            Log.w(TAG, "Email create-account could not start", e)
             return SignInResult.Error(
-                AuthErrorMessages.messageForCode("ERROR_WEAK_PASSWORD", "Email")
+                AuthErrorMessages.messageForCode(null, "Email")
             )
         }
-        val credential = EmailAuthProvider.getCredential(cleanEmail, password)
         val existing = auth.currentUser
         return try {
             if (existing != null && existing.isAnonymous) {
@@ -284,7 +361,7 @@ class AuthRepository(
     /** Null on success, otherwise a plain-language error message. */
     suspend fun sendPasswordReset(email: String): String? {
         val cleanEmail = email.trim()
-        if (cleanEmail.isEmpty()) return "Pehle apna email likho."
+        AuthValidation.emailError(cleanEmail)?.let { return it }
         return try {
             auth.sendPasswordResetEmail(cleanEmail).await()
             null
@@ -299,73 +376,124 @@ class AuthRepository(
     }
 
     /**
-     * Facebook via Firebase OAuth: opens the browser/Custom Tab and
-     * the user signs in to Facebook himself. Needs the Facebook
-     * provider enabled in Firebase with a Meta app (see class doc);
-     * until then Firebase reports ERROR_OPERATION_NOT_ALLOWED and the
-     * UI says setup is pending.
+     * Facebook via the Facebook Android SDK, as Firebase requires:
+     * LoginManager gets a Facebook access token (the user signs in
+     * himself in the Facebook app / Custom Tab), then
+     * FacebookAuthProvider exchanges it for a Firebase credential.
+     * The generic OAuthProvider("facebook.com") browser flow must
+     * never be used here — Firebase throws IllegalArgumentException
+     * for it (the 21 Dec 2026 crash).
+     *
+     * Until the Meta app config is filled in strings.xml this
+     * returns an honest setup-pending error and does not touch the
+     * SDK at all, so the button can never crash the app.
      */
     suspend fun signInWithFacebook(activity: Activity): SignInResult {
-        // A flow that was already running (process recreated while the
-        // browser was open) finishes here instead of starting over.
-        auth.pendingAuthResult?.let { pending ->
-            return try {
-                pending.await()
-                currentUser()?.takeIf { it.isSignedIn }
-                    ?.let { SignInResult.Ok(it) }
-                    ?: SignInResult.Error(
-                        "Facebook sign-in did not finish. Please try again."
-                    )
-            } catch (e: FirebaseAuthException) {
-                SignInResult.Error(
-                    AuthErrorMessages.messageForCode(e.errorCode, "Facebook")
-                )
-            } catch (e: Exception) {
-                Log.w(TAG, "Pending Facebook sign-in failed", e)
-                SignInResult.Cancelled
-            }
+        val appId = stringResource(activity, "facebook_app_id")?.trim()
+        val clientToken =
+            stringResource(activity, "facebook_client_token")?.trim()
+        val scheme = stringResource(activity, "fb_login_protocol_scheme")
+        if (appId.isNullOrEmpty() || clientToken.isNullOrEmpty() ||
+            !AuthValidation.facebookConfigReady(appId, clientToken, scheme)
+        ) {
+            return SignInResult.Error(
+                "Facebook sign-in is still being set up. " +
+                    "Please use Google or email for now."
+            )
         }
-        val provider = OAuthProvider.newBuilder("facebook.com")
-            .setScopes(listOf("email", "public_profile"))
-            .addCustomParameter("display", "popup")
-            .build()
-        val existing = auth.currentUser
-        return try {
-            if (existing != null && existing.isAnonymous) {
-                existing.startActivityForLinkWithProvider(activity, provider).await()
-            } else {
-                auth.startActivityForSignInWithProvider(activity, provider).await()
-            }
-            currentUser()?.takeIf { it.isSignedIn }
-                ?.let { SignInResult.Ok(it) }
-                ?: SignInResult.Error(
-                    "Facebook sign-in did not finish. Please try again."
-                )
-        } catch (e: FirebaseAuthUserCollisionException) {
-            // That Facebook account already exists as its own user;
-            // sign in to it directly (browser opens again).
-            try {
-                auth.startActivityForSignInWithProvider(activity, provider).await()
-                currentUser()?.takeIf { it.isSignedIn }
-                    ?.let { SignInResult.Ok(it) }
-                    ?: SignInResult.Error(
-                        "Facebook sign-in did not finish. Please try again."
-                    )
-            } catch (e2: FirebaseAuthException) {
-                SignInResult.Error(
-                    AuthErrorMessages.messageForCode(e2.errorCode, "Facebook")
-                )
-            } catch (e2: Exception) {
-                Log.w(TAG, "Facebook sign-in retry failed", e2)
-                SignInResult.Cancelled
-            }
-        } catch (e: FirebaseAuthException) {
-            Log.w(TAG, "Facebook sign-in failed: ${e.errorCode}", e)
-            SignInResult.Error(AuthErrorMessages.messageForCode(e.errorCode, "Facebook"))
+        val componentActivity = activity as? ComponentActivity
+            ?: return SignInResult.Error(
+                "Facebook sign-in could not start. Please try again."
+            )
+        val accessToken = try {
+            facebookAccessToken(componentActivity, appId, clientToken)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            // Browser flow cancelled by the user.
-            Log.w(TAG, "Facebook sign-in cancelled/failed", e)
-            SignInResult.Cancelled
+            Log.w(TAG, "Facebook Login SDK failed", e)
+            return SignInResult.Error(
+                "Facebook sign-in did not finish. Check your internet " +
+                    "and try again, or use Google/email."
+            )
+        } ?: return SignInResult.Cancelled
+        return try {
+            signInOrLink(
+                FacebookAuthProvider.getCredential(accessToken), "Facebook"
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Facebook Firebase sign-in failed", e)
+            SignInResult.Error(
+                AuthErrorMessages.messageForCode(null, "Facebook")
+            )
+        }
+    }
+
+    private fun stringResource(context: Context, name: String): String? {
+        val id = context.resources.getIdentifier(
+            name, "string", context.packageName
+        )
+        if (id == 0) return null
+        return runCatching { context.getString(id) }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+    }
+
+    /** Null means the user cancelled in the Facebook flow. */
+    private suspend fun facebookAccessToken(
+        activity: ComponentActivity,
+        appId: String,
+        clientToken: String
+    ): String? = suspendCancellableCoroutine { cont ->
+        val callbackManager = CallbackManager.Factory.create()
+        val loginManager = LoginManager.getInstance()
+        var launcher: ActivityResultLauncher<Collection<String>>? = null
+        fun cleanup() {
+            runCatching { loginManager.unregisterCallback(callbackManager) }
+            runCatching { launcher?.unregister() }
+        }
+        try {
+            FacebookSdk.setApplicationId(appId)
+            FacebookSdk.setClientToken(clientToken)
+            if (!FacebookSdk.isInitialized()) {
+                @Suppress("DEPRECATION")
+                FacebookSdk.sdkInitialize(activity.applicationContext)
+            }
+            loginManager.registerCallback(
+                callbackManager,
+                object : FacebookCallback<LoginResult> {
+                    override fun onSuccess(result: LoginResult) {
+                        cleanup()
+                        if (cont.isActive) cont.resume(result.accessToken.token)
+                    }
+
+                    override fun onCancel() {
+                        cleanup()
+                        if (cont.isActive) cont.resume(null)
+                    }
+
+                    override fun onError(error: FacebookException) {
+                        cleanup()
+                        if (cont.isActive) cont.resumeWithException(error)
+                    }
+                }
+            )
+            val contract =
+                loginManager.createLogInActivityResultContract(callbackManager)
+            val registeredLauncher =
+                activity.activityResultRegistry.register(
+                    "apex-facebook-login-${System.nanoTime()}", contract
+                ) { params ->
+                    callbackManager.onActivityResult(
+                        params.requestCode, params.resultCode, params.data
+                    )
+                }
+            launcher = registeredLauncher
+            cont.invokeOnCancellation { cleanup() }
+            registeredLauncher.launch(listOf("email", "public_profile"))
+        } catch (e: Exception) {
+            cleanup()
+            if (cont.isActive) cont.resumeWithException(e)
         }
     }
 
@@ -448,6 +576,9 @@ class AuthRepository(
 
     suspend fun signOut(context: Context) {
         auth.signOut()
+        runCatching {
+            if (FacebookSdk.isInitialized()) LoginManager.getInstance().logOut()
+        }
         runCatching {
             CredentialManager.create(context)
                 .clearCredentialState(ClearCredentialStateRequest())

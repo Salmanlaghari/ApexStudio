@@ -62,7 +62,7 @@ object TemplateCatalogRepository {
         return ApexTemplate(
             id = pkg.id,
             name = pkg.name,
-            category = pkg.category,
+            category = ApexTemplateCatalog.canonicalCategory(pkg.category),
             aspectRatio = pkg.aspectRatio,
             beatMs = r.beatMs.coerceAtLeast(1L),
             clipSlots = r.slots.mapIndexed { index, s ->

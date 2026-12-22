@@ -33,7 +33,7 @@ object ApexTemplates1000 {
 
     /** The 23 CapCut-style + ApexStudio categories. */
     val CATEGORIES = listOf(
-        "Trending"
+        "Trending",
         "Social",
         "Holiday",
         "Calendar",

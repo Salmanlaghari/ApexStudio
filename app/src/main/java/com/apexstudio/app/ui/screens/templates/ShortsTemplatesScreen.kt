@@ -67,7 +67,6 @@ fun ShortsTemplatesScreen(
     onBack: () -> Unit,
     onUseTemplate: (String) -> Unit,
     onUseSlotTemplate: (String, com.apexstudio.app.data.template.SlideshowOptions?) -> Unit = { _, _ -> },
-    onOpen512Gallery: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current

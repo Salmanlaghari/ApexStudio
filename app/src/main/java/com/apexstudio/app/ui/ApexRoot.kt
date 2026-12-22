@@ -135,10 +135,9 @@ fun ApexRoot() {
                             pendingSlideshowOptions = options
                             overlay = null
                         },
-                        onOpen512Gallery = { overlay = Overlay.Apex512Templates }
                     )
                     is Overlay.Apex512Templates -> ApexTemplatesScreen(
-                        onBack = { overlay = Overlay.ShortTemplates },
+                        onBack = { overlay = null },
                         onUseTemplate = { templateId ->
                             pendingApex512TemplateId = templateId
                             overlay = null
@@ -162,7 +161,7 @@ fun ApexRoot() {
                                 editorEntryWorkspace = entryWorkspace
                                 currentTab = "edit"
                             },
-                            onOpenShortsTemplates = { overlay = Overlay.ShortTemplates },
+                            onOpenShortsTemplates = { overlay = Overlay.Apex512Templates },
                             onOpenPacks = {
                                 packsReturnToSettings = false
                                 overlay = Overlay.Packs

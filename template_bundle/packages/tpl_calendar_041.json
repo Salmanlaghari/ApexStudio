@@ -1,0 +1,102 @@
+{
+  "id": "tpl_calendar_041",
+  "name": "Calendar 041",
+  "category": "calendar",
+  "durationMs": 14500,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_calendar_041.json",
+  "packageSha256": "fd92aaace428e0d83bd822ad2800289dfb8f1b60b6568f7d6932d010e86605fd",
+  "previewPath": "previews/tpl_calendar_041.png",
+  "previewImageSha256": "4457c1b74dd56cbb865b9937dd00169e3921dc918adf52b308bf009668a94d46",
+  "musicTrack": {
+    "id": "mu_planner_beat",
+    "title": "Planner Beat",
+    "source": "royalty",
+    "bpm": 110,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.45,
+        "speed": 0.99,
+        "filter": "vivid",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 1,
+        "durationMs": 2500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.28,
+        "speed": 1.01,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.53,
+        "speed": 0.92,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.55
+      },
+      {
+        "index": 3,
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.24,
+        "speed": 1.1,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.79
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Calendar Theme",
+      "fallbackStartArgb": 4285182028,
+      "fallbackEndArgb": 4291952639,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.31,
+      "subtitleSizeScale": 0.74,
+      "sampleTitle": "Calendar 041",
+      "sampleSubtitle": "Calendar template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_planner_beat",
+      "title": "Planner Beat",
+      "source": "royalty",
+      "bpm": 110,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2562
+}

@@ -1,0 +1,91 @@
+{
+  "id": "tpl_fitness_012",
+  "name": "Fitness 012",
+  "category": "fitness",
+  "durationMs": 8500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_fitness_012.json",
+  "packageSha256": "16171e3e75d953f65dc73beb67ce16396f9abdda24d422425aec0a95bea01e62",
+  "previewPath": "previews/tpl_fitness_012.png",
+  "previewImageSha256": "6996b1504aee4684fe45df25d5f208f8fa3c187256a206b35b8e05ba69137bde",
+  "musicTrack": {
+    "id": "mu_gym_drums",
+    "title": "Gym Drums",
+    "source": "royalty",
+    "bpm": 130,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.35,
+        "speed": 1.08,
+        "filter": "vivid",
+        "filterIntensity": 0.82
+      },
+      {
+        "index": 1,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.29,
+        "speed": 1.13,
+        "filter": "laser_grid",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 2,
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.35,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.65
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Fitness Theme",
+      "fallbackStartArgb": 4292964437,
+      "fallbackEndArgb": 4294954717,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.14,
+      "subtitleSizeScale": 0.8,
+      "sampleTitle": "Fitness 012",
+      "sampleSubtitle": "Fitness template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_gym_drums",
+      "title": "Gym Drums",
+      "source": "royalty",
+      "bpm": 130,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2234
+}

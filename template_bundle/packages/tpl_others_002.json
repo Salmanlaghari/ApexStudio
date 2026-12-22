@@ -1,0 +1,91 @@
+{
+  "id": "tpl_others_002",
+  "name": "Others 002",
+  "category": "others",
+  "durationMs": 11000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_others_002.json",
+  "packageSha256": "55aa19640ddadc0845091fd0f20f2890efe303da263ac455882c519621c0983f",
+  "previewPath": "previews/tpl_others_002.png",
+  "previewImageSha256": "3f9226a5c149acbdc6439d2a239de177918e26ba6503cc4755b13a6bf850ab64",
+  "musicTrack": {
+    "id": "mu_misc_lofi",
+    "title": "Misc Lo-Fi",
+    "source": "royalty",
+    "bpm": 85,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.57,
+        "speed": 1.03,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.37,
+        "speed": 0.95,
+        "filter": "teal_orange",
+        "filterIntensity": 0.72
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.39,
+        "speed": 1.12,
+        "filter": "teal_orange",
+        "filterIntensity": 0.59
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Others Theme",
+      "fallbackStartArgb": 4284706418,
+      "fallbackEndArgb": 4292992979,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.31,
+      "subtitleSizeScale": 0.81,
+      "sampleTitle": "Others 002",
+      "sampleSubtitle": "Others template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_misc_lofi",
+      "title": "Misc Lo-Fi",
+      "source": "royalty",
+      "bpm": 85,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2245
+}

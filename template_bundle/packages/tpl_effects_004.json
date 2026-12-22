@@ -1,0 +1,91 @@
+{
+  "id": "tpl_effects_004",
+  "name": "Effects 004",
+  "category": "effects",
+  "durationMs": 8500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_effects_004.json",
+  "packageSha256": "60d14c33eb3e3d52bab72f9660557aae73fb2a1ce2b8ad027394586e56aedbf4",
+  "previewPath": "previews/tpl_effects_004.png",
+  "previewImageSha256": "c0f845536df79562e5864380acbdf48ef8cbc63ce1488215fe17070ad0c3c6db",
+  "musicTrack": {
+    "id": "mu_fx_sweep",
+    "title": "FX Sweep",
+    "source": "royalty",
+    "bpm": 128,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.47,
+        "speed": 0.91,
+        "filter": "vivid",
+        "filterIntensity": 0.5
+      },
+      {
+        "index": 1,
+        "durationMs": 2500,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.51,
+        "speed": 0.91,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.82
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.31,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.58
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Effects Theme",
+      "fallbackStartArgb": 4278237332,
+      "fallbackEndArgb": 4287823857,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.47,
+      "subtitleSizeScale": 0.69,
+      "sampleTitle": "Effects 004",
+      "sampleSubtitle": "Effects template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_fx_sweep",
+      "title": "FX Sweep",
+      "source": "royalty",
+      "bpm": 128,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2236
+}

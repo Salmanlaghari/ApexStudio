@@ -1,0 +1,102 @@
+{
+  "id": "tpl_insights_015",
+  "name": "Insights 015",
+  "category": "insights",
+  "durationMs": 14500,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_insights_015.json",
+  "packageSha256": "c27f469735a054d28e01884a2b9735305ead5359252e8455551589644cf3cfac",
+  "previewPath": "previews/tpl_insights_015.png",
+  "previewImageSha256": "51bdf0149ccd231172e80154a0e2b5499568554e61e5f1fbe6047e4479c61fc0",
+  "musicTrack": {
+    "id": "mu_insight_ambient",
+    "title": "Insight Ambient",
+    "source": "royalty",
+    "bpm": 80,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.26,
+        "speed": 0.94,
+        "filter": "laser_grid",
+        "filterIntensity": 0.59
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.49,
+        "speed": 1.14,
+        "filter": "laser_grid",
+        "filterIntensity": 0.52
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.35,
+        "speed": 1.08,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.2,
+        "speed": 1.1,
+        "filter": "vivid",
+        "filterIntensity": 0.68
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Insights Theme",
+      "fallbackStartArgb": 4289895823,
+      "fallbackEndArgb": 4294967261,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.43,
+      "subtitleSizeScale": 0.7,
+      "sampleTitle": "Insights 015",
+      "sampleSubtitle": "Insights template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_insight_ambient",
+      "title": "Insight Ambient",
+      "source": "royalty",
+      "bpm": 80,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2563
+}

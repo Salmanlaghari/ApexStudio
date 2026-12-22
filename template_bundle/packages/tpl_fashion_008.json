@@ -1,0 +1,113 @@
+{
+  "id": "tpl_fashion_008",
+  "name": "Fashion 008",
+  "category": "fashion",
+  "durationMs": 17500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_fashion_008.json",
+  "packageSha256": "4e4bee953de18fad238ee9b42ed0ce21114530221e55cb87cf6a549853886507",
+  "previewPath": "previews/tpl_fashion_008.png",
+  "previewImageSha256": "96a8a46f95de191634129d424442b6be9b12835ca105927f16b6b2269e23e899",
+  "musicTrack": {
+    "id": "mu_runway_house",
+    "title": "Runway House",
+    "source": "royalty",
+    "bpm": 124,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.21,
+        "speed": 1.13,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.54,
+        "speed": 1.05,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.59
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.24,
+        "speed": 1.08,
+        "filter": "cinematic",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.38,
+        "speed": 0.96,
+        "filter": "laser_grid",
+        "filterIntensity": 0.89
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.52,
+        "speed": 1.01,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.58
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Fashion Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4294935740,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.23,
+      "subtitleSizeScale": 0.75,
+      "sampleTitle": "Fashion 008",
+      "sampleSubtitle": "Fashion template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_runway_house",
+      "title": "Runway House",
+      "source": "royalty",
+      "bpm": 124,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2838
+}

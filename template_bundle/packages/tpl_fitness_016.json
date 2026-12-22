@@ -1,0 +1,124 @@
+{
+  "id": "tpl_fitness_016",
+  "name": "Fitness 016",
+  "category": "fitness",
+  "durationMs": 16500,
+  "slotCount": 6,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_fitness_016.json",
+  "packageSha256": "0fb1c721d28b980128d3cde839d54291df5b12b1b3b0aa8d7d242f1bc8b2c82e",
+  "previewPath": "previews/tpl_fitness_016.png",
+  "previewImageSha256": "9d849abc585ab178663eb727d4e1b0fc7d3f171f2f17547a2b7d499fca4aa168",
+  "musicTrack": {
+    "id": "mu_gym_drums",
+    "title": "Gym Drums",
+    "source": "royalty",
+    "bpm": 130,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.23,
+        "speed": 0.95,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.36,
+        "speed": 1.02,
+        "filter": "laser_grid",
+        "filterIntensity": 0.66
+      },
+      {
+        "index": 2,
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.22,
+        "speed": 0.98,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.58
+      },
+      {
+        "index": 3,
+        "durationMs": 2500,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.21,
+        "speed": 1.08,
+        "filter": "teal_orange",
+        "filterIntensity": 0.86
+      },
+      {
+        "index": 4,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.2,
+        "speed": 1.09,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.65
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.57,
+        "speed": 0.97,
+        "filter": "vintage",
+        "filterIntensity": 0.7
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Fitness Theme",
+      "fallbackStartArgb": 4292964437,
+      "fallbackEndArgb": 4294941929,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.38,
+      "subtitleSizeScale": 0.84,
+      "sampleTitle": "Fitness 016",
+      "sampleSubtitle": "Fitness template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_gym_drums",
+      "title": "Gym Drums",
+      "source": "royalty",
+      "bpm": 130,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 3096
+}

@@ -1,0 +1,91 @@
+{
+  "id": "tpl_insights_042",
+  "name": "Insights 042",
+  "category": "insights",
+  "durationMs": 10000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_insights_042.json",
+  "packageSha256": "868f8bf45ca85073dd7d506244cca7167dc26eef0112c86d9d5895124e222c41",
+  "previewPath": "previews/tpl_insights_042.png",
+  "previewImageSha256": "3cbfb4b8573853dff931f535b808a181bcd14af0ea8d59b12b6740b7f2ebf768",
+  "musicTrack": {
+    "id": "mu_insight_ambient",
+    "title": "Insight Ambient",
+    "source": "royalty",
+    "bpm": 80,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.35,
+        "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.43,
+        "speed": 1.04,
+        "filter": "vintage",
+        "filterIntensity": 0.77
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.38,
+        "speed": 0.92,
+        "filter": "cinematic",
+        "filterIntensity": 0.61
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Insights Theme",
+      "fallbackStartArgb": 4289895823,
+      "fallbackEndArgb": 4294967262,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.2,
+      "subtitleSizeScale": 0.6,
+      "sampleTitle": "Insights 042",
+      "sampleSubtitle": "Insights template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_insight_ambient",
+      "title": "Insight Ambient",
+      "source": "royalty",
+      "bpm": 80,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2259
+}

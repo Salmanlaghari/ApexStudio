@@ -1,22 +1,20 @@
 package com.apexstudio.app.data.template
 
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
-import com.apexstudio.app.data.template.v2.ApexTemplates1000
 import com.apexstudio.app.domain.model.SpeedCurveMath
 
 /**
- * Loads and validates the v2 1000+ template catalog.
+ * Validates template recipes and categories for the Drive-hosted catalog.
  *
- * Music/FX/transition/font ids are validated against the live repo catalogs
- * ([FreeRoyaltyMusic.CATALOG], [FxPreset] ids,
- * [PackedTransitionGlEffect.supportsTransitionType]). A template with any
- * unresolved id, unsafe transition duration, non-opaque colour or overlong
- * duration relative to its music is rejected at load time and reported in
- * [ApexTemplateLoadResult] — the editor never receives a recipe that could
+ * Templates are no longer bundled in the APK; they are downloaded as
+ * [TemplatePackage] recipes from a configurable Drive direct-download URL
+ * ([TemplateCatalogRepository]). This object holds only the shared
+ * validation invariants (music/FX/transition/font ids, category set, opaque
+ * colours, beat-aligned slots) that both the remote catalog loader and the
+ * editor apply path use. A recipe with any unresolved id, unsafe transition
+ * duration, non-opaque colour or overlong duration relative to its music is
+ * rejected at load time — the editor never receives a recipe that could
  * produce a black preview.
- *
- * The typed Kotlin catalog ([ApexTemplates1000]) is the only authority; no
- * JSON mirror asset is shipped.
  */
 object ApexTemplateCatalog {
 
@@ -48,7 +46,7 @@ object ApexTemplateCatalog {
     /** ShortsTemplateCatalog.VALID_ANIMATIONS. */
     val ANIMATIONS: Set<String> = setOf("FADE_IN", "SLIDE_UP", "SLIDE_BOUNCE", "BOUNCE")
 
-    /** The 22 CapCut-style + ApexStudio categories used by the v2 1000+ catalog. */
+    /** The 23 gallery categories used by the Drive-hosted catalog. */
     val CATEGORIES: Set<String> = setOf(
         "Trending", "Social", "Holiday", "Calendar", "Anniversary", "Record", "Effects", "Industry",
         "Business", "Insights", "Wedding", "Birthday", "Travel", "Vlog", "Music", "Gaming", "Fashion",
@@ -78,17 +76,17 @@ object ApexTemplateCatalog {
 
     data class WallpaperPin(val assetPath: String, val sha256: String)
 
-    /** Validated once per process: gallery + Apply both read this. */
-    private val cachedLoad: ApexTemplateLoadResult by lazy {
-        ApexTemplateLoadResult(
-            templates = ApexTemplates1000.ALL,
-            skippedIds = emptyList(),
-            errors = emptyList()
-        )
-    }
-
-    /** The typed Kotlin catalog is the authority — no JSON asset needed. */
-    fun loadFromCode(): ApexTemplateLoadResult = cachedLoad
+    /**
+     * Templates are downloaded remotely from Drive ([TemplateCatalogRepository]),
+     * so there is no bundled `loadFromCode()` authority anymore. Callers that
+     * need the bundled shape should migrate to the remote catalog loader.
+     * Returns an empty, valid result until a Drive catalog URL is wired.
+     */
+    fun loadFromCode(): ApexTemplateLoadResult = ApexTemplateLoadResult(
+        templates = emptyList(),
+        skippedIds = emptyList(),
+        errors = emptyList()
+    )
 
     /** Pure, JVM-testable strict validation of a template list. */
     fun validate(templates: List<ApexTemplate>): ApexTemplateLoadResult {

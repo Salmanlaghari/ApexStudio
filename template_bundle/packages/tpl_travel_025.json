@@ -1,0 +1,124 @@
+{
+  "id": "tpl_travel_025",
+  "name": "Travel 025",
+  "category": "travel",
+  "durationMs": 21000,
+  "slotCount": 6,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_travel_025.json",
+  "packageSha256": "0892c5fda5c49dd5af700d30d5751879356b1686f72cd6b4534da9f9dfa9127b",
+  "previewPath": "previews/tpl_travel_025.png",
+  "previewImageSha256": "eb20fbe927c1ac2adb393276b297f36c0b7b38ce6e61aff610ee353f3b12dc76",
+  "musicTrack": {
+    "id": "mu_travel_guitar",
+    "title": "Travel Guitar",
+    "source": "royalty",
+    "bpm": 100,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.6,
+        "speed": 1.08,
+        "filter": "laser_grid",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.5,
+        "speed": 1.12,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.82
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.28,
+        "speed": 1.01,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.28,
+        "speed": 1.05,
+        "filter": "cinematic",
+        "filterIntensity": 0.6
+      },
+      {
+        "index": 4,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.37,
+        "speed": 1.03,
+        "filter": "cinematic",
+        "filterIntensity": 0.89
+      },
+      {
+        "index": 5,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.37,
+        "speed": 0.95,
+        "filter": "laser_grid",
+        "filterIntensity": 0.81
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Travel Theme",
+      "fallbackStartArgb": 4278237332,
+      "fallbackEndArgb": 4291624959,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.23,
+      "subtitleSizeScale": 0.62,
+      "sampleTitle": "Travel 025",
+      "sampleSubtitle": "Travel template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_travel_guitar",
+      "title": "Travel Guitar",
+      "source": "royalty",
+      "bpm": 100,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 3099
+}

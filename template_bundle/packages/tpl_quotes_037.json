@@ -1,0 +1,102 @@
+{
+  "id": "tpl_quotes_037",
+  "name": "Quotes 037",
+  "category": "quotes",
+  "durationMs": 17500,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_quotes_037.json",
+  "packageSha256": "1896bedbe98d92f27a492f05d9202cb387071a4ac3f77ea9ffbaa7a8e9d7cf0f",
+  "previewPath": "previews/tpl_quotes_037.png",
+  "previewImageSha256": "a64e44831498bdb8af063e15ea6d1ceaf861d2e47a13d2f9ea3ab6f1fe49bb74",
+  "musicTrack": {
+    "id": "mu_quote_soft",
+    "title": "Quote Soft",
+    "source": "royalty",
+    "bpm": 75,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.44,
+        "speed": 1.02,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.79
+      },
+      {
+        "index": 1,
+        "durationMs": 2500,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.45,
+        "speed": 0.99,
+        "filter": "teal_orange",
+        "filterIntensity": 0.63
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.44,
+        "speed": 1.05,
+        "filter": "vintage",
+        "filterIntensity": 0.68
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.46,
+        "speed": 0.99,
+        "filter": "vintage",
+        "filterIntensity": 0.7
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Quotes Theme",
+      "fallbackStartArgb": 4292227121,
+      "fallbackEndArgb": 4294948485,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.21,
+      "subtitleSizeScale": 0.76,
+      "sampleTitle": "Quotes 037",
+      "sampleSubtitle": "Quotes template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_quote_soft",
+      "title": "Quote Soft",
+      "source": "royalty",
+      "bpm": 75,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2508
+}

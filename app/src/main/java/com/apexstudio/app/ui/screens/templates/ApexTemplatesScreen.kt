@@ -42,13 +42,11 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -72,10 +70,14 @@ import com.apexstudio.app.data.packs.download.ManifestItemDownloads
 import com.apexstudio.app.data.packs.download.PackManifestRepo
 import com.apexstudio.app.data.packs.download.PackPreviewCatalogs
 import com.apexstudio.app.data.template.ApexTemplate
-import com.apexstudio.app.data.template.ApexTemplateCatalog
-import com.apexstudio.app.data.template.ApexTemplateLoadResult
+import com.apexstudio.app.data.template.ApexClipSlot
+import com.apexstudio.app.data.template.ApexMusicTrack
+import com.apexstudio.app.data.template.ApexThemeBackground
+import com.apexstudio.app.data.template.ApexTextStyle
 import com.apexstudio.app.data.template.ApexTemplateMath
 import com.apexstudio.app.data.template.ApexTemplateProjectFactory
+import com.apexstudio.app.data.template.TemplateCatalogRepository
+import com.apexstudio.app.data.template.TemplatePackage
 import com.apexstudio.app.ui.screens.editor.rememberTextFontFamily
 import com.apexstudio.app.ui.theme.ApexPalette
 import kotlinx.coroutines.Dispatchers
@@ -105,56 +107,123 @@ fun ApexTemplatesScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val catalog by produceState<ApexTemplateLoadResult?>(initialValue = null) {
-        value = withContext(Dispatchers.IO) { ApexTemplateCatalog.loadFromCode() }
+    val catalog = remember { mutableStateOf<List<TemplatePackage>?>(null) }
+    val catalogError = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        val loaded = runCatching {
+            withContext(Dispatchers.IO) {
+                TemplateCatalogRepository.loadCatalog(context)
+            }
+        }.getOrNull()
+        catalog.value = loaded ?: emptyList()
+        catalogError.value = TemplateCatalogRepository.lastError
     }
-    val templates = catalog?.templates.orEmpty()
+    val packages = catalog.value.orEmpty()
+    val templates = remember(packages) {
+        packages.map { p ->
+        ApexTemplate(
+            id = p.id,
+            name = p.name,
+            category = p.category,
+            aspectRatio = p.aspectRatio,
+            beatMs = p.recipe.beatMs,
+            clipSlots = p.recipe.slots.map { s ->
+                ApexClipSlot(
+                    durationMs = s.durationMs,
+                    transition = s.transition,
+                    transitionDurationMs = s.transitionDurationMs,
+                    effect = s.effect,
+                    effectIntensity = s.effectIntensity,
+                    speed = s.speed,
+                    filter = s.filter,
+                    filterIntensity = s.filterIntensity
+                )
+            },
+            musicTrack = ApexMusicTrack(
+                id = p.musicTrack.id,
+                source = p.musicTrack.source,
+                title = p.musicTrack.title,
+                bpm = p.musicTrack.bpm,
+                durationMs = p.musicTrack.durationMs
+            ),
+            themeBackground = ApexThemeBackground(
+                wallpaperAssetId = "",
+                assetPath = p.previewPath,
+                sha256 = p.previewImageSha256,
+                name = p.name,
+                fallbackStartArgb = p.recipe.themeBackground.fallbackStartArgb,
+                fallbackEndArgb = p.recipe.themeBackground.fallbackEndArgb,
+                inset = p.recipe.themeBackground.inset,
+                mode = p.recipe.themeBackground.mode
+            ),
+            textStyle = ApexTextStyle(
+                fontFamily = p.recipe.textStyle.fontFamily,
+                titleColorArgb = p.recipe.textStyle.titleColorArgb,
+                subtitleColorArgb = p.recipe.textStyle.subtitleColorArgb,
+                titleAnimation = p.recipe.textStyle.titleAnimation,
+                subtitleAnimation = p.recipe.textStyle.subtitleAnimation,
+                titleSizeScale = p.recipe.textStyle.titleSizeScale,
+                subtitleSizeScale = p.recipe.textStyle.subtitleSizeScale,
+                sampleTitle = p.recipe.textStyle.sampleTitle,
+                sampleSubtitle = p.recipe.textStyle.sampleSubtitle,
+                textAlign = p.recipe.textStyle.textAlign,
+                isBold = p.recipe.textStyle.isBold,
+                isItalic = p.recipe.textStyle.isItalic,
+                letterSpacingEm = 0f,
+                bgArgb = null,
+                titleX = p.recipe.textStyle.titleX,
+                titleY = p.recipe.textStyle.titleY,
+                subtitleX = p.recipe.textStyle.subtitleX,
+                subtitleY = p.recipe.textStyle.subtitleY
+            )
+        )
+    }}
 
-    var query by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf<String?>(null) }
+    val query = remember { mutableStateOf("") }
+    val selectedCategory = remember { mutableStateOf<String?>(null) }
     // Prince, 21 Dec 2026: "Template 10/20/30 second Kaha hey?" —
     // duration is a first-class filter + badge, never buried.
-    var selectedDurationSec by remember { mutableStateOf<Int?>(null) }
-    var selectedId by remember { mutableStateOf<String?>(null) }
+    val selectedDurationSec = remember { mutableStateOf<Int?>(null) }
+    val selectedId = remember { mutableStateOf<String?>(null) }
 
     val categories = remember(templates) { templates.map { it.category }.distinct().sorted() }
-    val filtered = remember(templates, query, selectedCategory, selectedDurationSec) {
-        val q = query.trim().lowercase()
+    val filtered = remember(templates, query.value, selectedCategory.value, selectedDurationSec.value) {
+        val q = query.value.trim().lowercase()
         templates.filter { t ->
-            (selectedDurationSec == null ||
-                (t.totalDurationMs / 1000L).toInt() == selectedDurationSec) &&
-            (selectedCategory == null || t.category == selectedCategory) &&
+            (selectedDurationSec.value == null ||
+                (t.totalDurationMs / 1000L).toInt() == selectedDurationSec.value) &&
+            (selectedCategory.value == null || t.category == selectedCategory.value) &&
                 (q.isEmpty() ||
                     t.name.lowercase().contains(q) ||
                     t.category.lowercase().contains(q) ||
                     t.musicTrack.title.lowercase().contains(q))
         }
     }
-    val selected = remember(templates, selectedId) {
-        selectedId?.let { id -> templates.firstOrNull { it.id == id } }
+    val selected = remember(templates, selectedId.value) {
+        selectedId.value?.let { id -> templates.firstOrNull { it.id == id } }
     }
 
     // Single music preview player for the selected template. Created off
     // the composition path (WAV generation/copy is IO), released on
     // deselect, template change and leaving the screen.
-    var player by remember { mutableStateOf<ExoPlayer?>(null) }
-    var playerError by remember { mutableStateOf<String?>(null) }
-    var positionMs by remember { mutableLongStateOf(0L) }
+    val player = remember { mutableStateOf<ExoPlayer?>(null) }
+    val playerError = remember { mutableStateOf<String?>(null) }
+    val positionMs = remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(selected?.id) {
-        player?.release()
-        player = null
-        playerError = null
-        positionMs = 0L
+        player.value?.release()
+        player.value = null
+        playerError.value = null
+        positionMs.value = 0L
         val template = selected ?: return@LaunchedEffect
         val file = withContext(Dispatchers.IO) {
             runCatching { ApexTemplateProjectFactory.musicFileFor(context, template) }.getOrNull()
         }
         if (file == null) {
-            playerError = "Music preview unavailable"
+            playerError.value = "Music preview unavailable"
             return@LaunchedEffect
         }
-        player = runCatching {
+        player.value = runCatching {
             ExoPlayer.Builder(context).build().apply {
                 setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(file)))
                 repeatMode = Player.REPEAT_MODE_ONE
@@ -162,19 +231,19 @@ fun ApexTemplatesScreen(
                 play()
             }
         }.getOrElse {
-            playerError = "Music preview unavailable"
+            playerError.value = "Music preview unavailable"
             null
         }
     }
-    LaunchedEffect(player) {
-        val active = player ?: return@LaunchedEffect
+    LaunchedEffect(player.value) {
+        val active = player.value ?: return@LaunchedEffect
         while (isActive) {
-            positionMs = runCatching { active.currentPosition }.getOrDefault(0L)
+            positionMs.value = runCatching { active.currentPosition }.getOrDefault(0L)
             delay(200L)
         }
     }
     DisposableEffect(Unit) {
-        onDispose { runCatching { player?.release() } }
+        onDispose { runCatching { player.value?.release() } }
     }
 
     // Prince, 21 Dec 2026: ek template full screen full view, top
@@ -182,9 +251,9 @@ fun ApexTemplatesScreen(
     if (selected != null) {
         TemplateFullScreenPreview(
             template = selected,
-            positionMs = positionMs,
-            playbackError = playerError,
-            onBack = { selectedId = null },
+            positionMs = positionMs.value,
+            playbackError = playerError.value,
+            onBack = { selectedId.value = null },
             onApply = { onUseTemplate(selected.id) }
         )
         return
@@ -234,7 +303,7 @@ fun ApexTemplatesScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        if (catalog == null) "Templates load ho rahe hain…"
+                        if (catalog.value == null) "Templates load ho rahe hain…"
                         else "${templates.size} templates · 10 sec / 15 sec / 30 sec · music + theme background",
                         color = ApexPalette.TextSecondary,
                         fontSize = 12.sp
@@ -244,8 +313,8 @@ fun ApexTemplatesScreen(
         }
         item(span = { GridItemSpan(maxLineSpan) }) {
             OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
+                value = query.value,
+                onValueChange = { query.value = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Search name, category, music") },
                 singleLine = true,
@@ -264,15 +333,15 @@ fun ApexTemplatesScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     FilterChip(
-                        selected = selectedDurationSec == null,
-                        onClick = { selectedDurationSec = null },
+                        selected = selectedDurationSec.value == null,
+                        onClick = { selectedDurationSec.value = null },
                         label = { Text("Sab durations") }
                     )
                 }
                 items(listOf(10, 15, 30)) { sec ->
                     FilterChip(
-                        selected = selectedDurationSec == sec,
-                        onClick = { selectedDurationSec = sec },
+                        selected = selectedDurationSec.value == sec,
+                        onClick = { selectedDurationSec.value = sec },
                         label = { Text("$sec sec") }
                     )
                 }
@@ -282,26 +351,26 @@ fun ApexTemplatesScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     FilterChip(
-                        selected = selectedCategory == null,
-                        onClick = { selectedCategory = null },
+                        selected = selectedCategory.value == null,
+                        onClick = { selectedCategory.value = null },
                         label = { Text("All") }
                     )
                 }
                 items(categories) { category ->
                     FilterChip(
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = category },
+                        selected = selectedCategory.value == category,
+                        onClick = { selectedCategory.value = category },
                         label = { Text(category) }
                     )
                 }
             }
         }
-        val loaded = catalog
-        if (loaded != null && !loaded.ok) {
+        val loaded = catalog.value
+        val loadErr = catalogError.value
+        if (loaded != null && loadErr != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "Catalog issues: ${loaded.errors.firstOrNull() ?: "unknown"}" +
-                        if (loaded.skippedIds.isNotEmpty()) " · Skipped: ${loaded.skippedIds.size}" else "",
+                    "Catalog issues: $loadErr",
                     color = Color(0xFFFFB4AB),
                     fontSize = 12.sp
                 )
@@ -328,8 +397,8 @@ fun ApexTemplatesScreen(
         items(filtered, key = { it.id }) { template ->
             TemplateCard(
                 template = template,
-                selected = template.id == selectedId,
-                onClick = { selectedId = template.id },
+                selected = template.id == selectedId.value,
+                onClick = { selectedId.value = template.id },
                 onApply = { onUseTemplate(template.id) }
             )
         }
@@ -374,7 +443,7 @@ private fun TemplateBackdropImage(
     refreshKey: Int = 0
 ) {
     val context = LocalContext.current
-    val backdrop by produceState<Bitmap?>(initialValue = null, template.id, refreshKey) {
+    val backdrop = produceState<Bitmap?>(initialValue = null, template.id, refreshKey) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val installed = if (template.themeBackground.mode == "WALLPAPER") {
@@ -396,8 +465,8 @@ private fun TemplateBackdropImage(
                             BitmapFactory.Options().apply { inSampleSize = 4 }
                         )
                     else -> {
-                        // Real licensed card image from assets (demo-1000/<slug>/card_N.jpg),
-                        // with the procedural opaque gradient as offline / failure fallback.
+                        // Template card preview image (remote URL / cached preview).
+                        // The procedural opaque gradient is the offline / failure fallback.
                         val assetPath = template.themeBackground.assetPath
                         var assetBitmap: Bitmap? = null
                         if (assetPath.isNotEmpty()) {
@@ -416,7 +485,7 @@ private fun TemplateBackdropImage(
                 }
             }.getOrNull()
         }
-    }
+    }.value
     Box(
         modifier = modifier.background(
             Brush.verticalGradient(
@@ -458,8 +527,8 @@ private fun TemplateFullScreenPreview(
         template.textStyle.isBold,
         template.textStyle.isItalic
     )
-    var refreshKey by remember(template.id) { mutableIntStateOf(0) }
-    var downloading by remember(template.id) { mutableStateOf(false) }
+    val refreshKey = remember(template.id) { mutableIntStateOf(0) }
+    val downloading = remember(template.id) { mutableStateOf(false) }
 
     // Live real image: if this template's wallpaper is not on the
     // phone yet, download ONLY that one item (SHA-verified) so the
@@ -473,7 +542,7 @@ private fun TemplateFullScreenPreview(
             )
         }
         if (installed != null) return@LaunchedEffect
-        downloading = true
+        downloading.value = true
         runCatching {
             val pack = PackManifestRepo.fetchManifest(context).packs
                 .firstOrNull { it.id == WallpaperCatalogRepository.PACK_ID }
@@ -487,10 +556,10 @@ private fun TemplateFullScreenPreview(
             }
             if (pack != null && catalog != null && item != null) {
                 val error = ManifestItemDownloads.downloadItem(context, pack, catalog, item)
-                if (error == null) refreshKey++
+                if (error == null) refreshKey.value++
             }
         }
-        downloading = false
+        downloading.value = false
     }
 
     Box(
@@ -501,7 +570,7 @@ private fun TemplateFullScreenPreview(
         TemplateBackdropImage(
             template = template,
             modifier = Modifier.matchParentSize(),
-            refreshKey = refreshKey
+            refreshKey = refreshKey.value
         )
         // Readability scrim, heavier at top/bottom edges only.
         Box(
@@ -561,7 +630,7 @@ private fun TemplateFullScreenPreview(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (downloading) {
+                if (downloading.value) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         color = Color(0xFF00E5FF),

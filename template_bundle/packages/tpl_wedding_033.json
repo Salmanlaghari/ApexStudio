@@ -1,0 +1,102 @@
+{
+  "id": "tpl_wedding_033",
+  "name": "Wedding 033",
+  "category": "wedding",
+  "durationMs": 13000,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_wedding_033.json",
+  "packageSha256": "ec7fce790968cb2e9d11f6dc5f5e0098634bda41d556a3757322cb152275beb9",
+  "previewPath": "previews/tpl_wedding_033.png",
+  "previewImageSha256": "ab26941fbd02df8f4b47de1d887928829ae57023b8c813495a6abb283133300c",
+  "musicTrack": {
+    "id": "mu_wedding_organ",
+    "title": "Wedding Organ",
+    "source": "royalty",
+    "bpm": 70,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.58,
+        "speed": 0.95,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.63
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.56,
+        "speed": 1.12,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.79
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.37,
+        "speed": 1.06,
+        "filter": "laser_grid",
+        "filterIntensity": 0.55
+      },
+      {
+        "index": 3,
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.39,
+        "speed": 1.12,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.62
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Wedding Theme",
+      "fallbackStartArgb": 4293411731,
+      "fallbackEndArgb": 4290809599,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.13,
+      "subtitleSizeScale": 0.64,
+      "sampleTitle": "Wedding 033",
+      "sampleSubtitle": "Wedding template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_wedding_organ",
+      "title": "Wedding Organ",
+      "source": "royalty",
+      "bpm": 70,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2552
+}

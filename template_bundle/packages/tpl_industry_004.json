@@ -1,0 +1,124 @@
+{
+  "id": "tpl_industry_004",
+  "name": "Industry 004",
+  "category": "industry",
+  "durationMs": 20500,
+  "slotCount": 6,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_industry_004.json",
+  "packageSha256": "9deb2e28acd78de6a3d9c37f268eb1f94b511cc06ae81d630fd28d9e4055fa07",
+  "previewPath": "previews/tpl_industry_004.png",
+  "previewImageSha256": "2c7623ed6aef6c15abcd542479c1f5c215f8b6d9d1ad8e113b580fcae6afd11e",
+  "musicTrack": {
+    "id": "mu_factory_loops",
+    "title": "Factory Loops",
+    "source": "royalty",
+    "bpm": 100,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.28,
+        "speed": 1.09,
+        "filter": "laser_grid",
+        "filterIntensity": 0.66
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.32,
+        "speed": 0.9,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.6
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.21,
+        "speed": 1.08,
+        "filter": "laser_grid",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 3,
+        "durationMs": 3500,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.46,
+        "speed": 0.94,
+        "filter": "vintage",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.33,
+        "speed": 1.01,
+        "filter": "vivid",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 5,
+        "durationMs": 5000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.36,
+        "speed": 1.14,
+        "filter": "vintage",
+        "filterIntensity": 0.57
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Industry Theme",
+      "fallbackStartArgb": 4281152566,
+      "fallbackEndArgb": 4288715663,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.4,
+      "subtitleSizeScale": 0.75,
+      "sampleTitle": "Industry 004",
+      "sampleSubtitle": "Industry template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_factory_loops",
+      "title": "Factory Loops",
+      "source": "royalty",
+      "bpm": 100,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 3098
+}

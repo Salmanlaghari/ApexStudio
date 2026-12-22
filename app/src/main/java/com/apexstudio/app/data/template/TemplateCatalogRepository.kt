@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import com.apexstudio.app.util.Logger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
@@ -150,7 +149,6 @@ object TemplateCatalogRepository {
         conn.requestMethod = "GET"
         conn.connectTimeout = 15000
         conn.readTimeout = 20000
-        conn.useStreams = true
         try {
             val code = conn.responseCode
             if (code != 200) throw RuntimeException("Manifest HTTP $code")
@@ -166,7 +164,6 @@ object TemplateCatalogRepository {
         conn.requestMethod = "GET"
         conn.connectTimeout = 15000
         conn.readTimeout = 30000
-        conn.useStreams = true
         return try {
             val code = conn.responseCode
             if (code != 200) {

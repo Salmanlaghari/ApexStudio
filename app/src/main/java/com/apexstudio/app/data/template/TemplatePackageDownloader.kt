@@ -1,5 +1,6 @@
 package com.apexstudio.app.data.template
 
+import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -99,7 +100,6 @@ object TemplatePackageDownloader {
         conn.requestMethod = "GET"
         conn.connectTimeout = 15000
         conn.readTimeout = 60000
-        conn.useStreams = true
         return try {
             val code = conn.responseCode
             if (code != 200) throw RuntimeException("Package HTTP $code")

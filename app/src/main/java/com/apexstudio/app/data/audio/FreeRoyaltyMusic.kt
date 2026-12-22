@@ -143,6 +143,27 @@ object FreeRoyaltyMusic {
         RoyaltyTrack("mu_quotes_type", "Quiet Room", "Apex Studio", 60000L, "Ambient", 80, 146.8),
         RoyaltyTrack("mu_others_free", "Free Drift", "Apex Studio", 60000L, "Ambient", 90, 164.8),
         RoyaltyTrack("mu_others_drift", "Tape Loop", "Apex Studio", 60000L, "Lo-Fi", 70, 185.0)
+        // Bundled catalog tracks referenced by template packages (offline apply):
+        RoyaltyTrack("mu_anniv_strings", "Celebration Strings", "Apex Studio", 60000L, "Strings", 92, 220.0),
+        RoyaltyTrack("mu_birthday_horns", "Birthday Horns", "Apex Studio", 60000L, "Brass", 130, 293.6),
+        RoyaltyTrack("mu_business_piano", "Business Piano", "Apex Studio", 60000L, "Piano", 105, 293.6),
+        RoyaltyTrack("mu_estate_brass", "Estate Brass", "Apex Studio", 60000L, "Brass", 100, 174.6),
+        RoyaltyTrack("mu_factory_loops", "Factory Loops", "Apex Studio", 60000L, "Industrial", 100, 110.0),
+        RoyaltyTrack("mu_foodie_ukulele", "Foodie Ukulele", "Apex Studio", 60000L, "Folk", 115, 246.9),
+        RoyaltyTrack("mu_fx_sweep", "FX Sweep", "Apex Studio", 60000L, "Effects", 128, 138.6),
+        RoyaltyTrack("mu_gaming_synth", "Gaming Synth", "Apex Studio", 60000L, "Chiptune", 140, 293.6),
+        RoyaltyTrack("mu_gym_drums", "Gym Drums", "Apex Studio", 60000L, "Workout", 138, 164.8),
+        RoyaltyTrack("mu_insight_ambient", "Insight Ambient", "Apex Studio", 60000L, "Ambient", 75, 130.8),
+        RoyaltyTrack("mu_misc_lofi", "Misc Lo-Fi", "Apex Studio", 60000L, "Lo-Fi", 80, 185.0),
+        RoyaltyTrack("mu_music_vinyl", "Music Vinyl", "Apex Studio", 60000L, "Vinyl", 90, 146.8),
+        RoyaltyTrack("mu_planner_beat", "Planner Beat", "Apex Studio", 60000L, "Corporate", 108, 174.6),
+        RoyaltyTrack("mu_quote_soft", "Quote Soft", "Apex Studio", 60000L, "Ambient", 70, 130.8),
+        RoyaltyTrack("mu_runway_house", "Runway House", "Apex Studio", 60000L, "House", 120, 261.6),
+        RoyaltyTrack("mu_social_pop", "Social Pop", "Apex Studio", 60000L, "Pop", 124, 277.2),
+        RoyaltyTrack("mu_study_focus", "Study Focus", "Apex Studio", 60000L, "Focus", 85, 146.8),
+        RoyaltyTrack("mu_travel_guitar", "Travel Guitar", "Apex Studio", 60000L, "Acoustic", 95, 329.6),
+        RoyaltyTrack("mu_trending_phonk", "Trending Phonk", "Apex Studio", 60000L, "Phonk", 145, 110.0),
+        RoyaltyTrack("mu_vlog_acoustic", "Vlog Acoustic", "Apex Studio", 60000L, "Acoustic", 108, 261.6)
     )
 
     /**

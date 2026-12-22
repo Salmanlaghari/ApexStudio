@@ -2,6 +2,7 @@ package com.apexstudio.app.data.template
 
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEmpty
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,5 +62,76 @@ class TemplateCatalogRepositoryTest {
             assertTrue(pkg.previewPath.isNotBlank())
             assertTrue(pkg.musicTrack.id.isNotBlank())
         }
+    }
+
+    @Test
+    fun bundledCatalogEntry_recipeIsValidAndAppliesOffline() {
+        // Mirrors what loadBundledCatalog produces via defaultRecipe for one
+        // bundled catalog entry — no Drive catalog URL, no network required.
+        val entry = TemplateCatalogIndexEntry(
+            id = "tpl_test_001",
+            name = "Test Template",
+            category = "Trending",
+            durationMs = 12000,
+            slotCount = 4,
+            aspectRatio = "9:16",
+            packagePath = "packages/tpl_test_001.json",
+            packageSha256 = "0".repeat(64),
+            previewPath = "previews/tpl_test_001.png",
+            previewImageSha256 = "1".repeat(64),
+            musicTrack = TemplateMusicReference(
+                id = "mu_edm_phonk",
+                title = "Night Drive",
+                source = "royalty",
+                bpm = 145,
+                durationMs = 60000
+            ),
+            sizeBytes = 1234
+        )
+        val recipe = TemplateCatalogRepository.defaultRecipeViaTest(entry)
+        val pkg = TemplatePackage(
+            id = entry.id,
+            name = entry.name,
+            category = entry.category,
+            durationMs = entry.durationMs,
+            slotCount = entry.slotCount,
+            aspectRatio = entry.aspectRatio,
+            packagePath = entry.packagePath,
+            packageSha256 = entry.packageSha256,
+            previewPath = entry.previewPath,
+            previewImageSha256 = entry.previewImageSha256,
+            musicTrack = entry.musicTrack,
+            recipe = recipe,
+            sizeBytes = entry.sizeBytes
+        )
+        val template = TemplateCatalogRepository.asApexTemplate(pkg)
+
+        // Recipe passes strict validation -> safe to preview/export offline.
+        val reasons = ApexTemplateCatalog.reasonsFor(template)
+        assertTrue("Template not usable: $reasons", reasons.isEmpty())
+
+        // Distinct, real timeline data.
+        assertNotEmpty(template.clipSlots)
+        assertEquals(4, template.clipSlots.size)
+        assertEquals(12000, template.totalDurationMs)
+        template.clipSlots.forEach { slot ->
+            assertTrue(slot.durationMs % 100L == 0L)
+            assertTrue(slot.transition.isNotBlank())
+            assertTrue(slot.filter.isNotBlank())
+            assertTrue(slot.effect.isNotBlank())
+        }
+
+        // Music resolves offline from the bundled royalty catalog (no network).
+        assertTrue(
+            "Music track not in offline catalog: ${template.musicTrack.id}",
+            FreeRoyaltyMusic.CATALOG.any { it.id == template.musicTrack.id }
+        )
+        assertTrue(template.musicTrack.durationMs >= template.totalDurationMs)
+
+        // text style + background are fully specified (in-frame text, no black bars).
+        assertTrue(template.textStyle.sampleTitle.isNotBlank())
+        assertTrue(template.textStyle.sampleSubtitle.isNotBlank())
+        assertTrue(ApexTemplateCatalog.isOpaque(template.themeBackground.fallbackStartArgb))
+        assertTrue(ApexTemplateCatalog.isOpaque(template.themeBackground.fallbackEndArgb))
     }
 }

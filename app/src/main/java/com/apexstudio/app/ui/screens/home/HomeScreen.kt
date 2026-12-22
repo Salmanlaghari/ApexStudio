@@ -55,10 +55,12 @@ import com.apexstudio.app.data.repository.ProjectRepository
 import com.apexstudio.app.data.template.ShortsMusicDownloadResult
 import com.apexstudio.app.data.template.ShortsMusicProgress
 import com.apexstudio.app.data.template.ShortsMusicRepository
+import com.apexstudio.app.data.template.ApexTemplate
 import com.apexstudio.app.data.template.ApexTemplateCatalog
 import com.apexstudio.app.data.template.ApexTemplateProjectFactory
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
 import com.apexstudio.app.data.template.ShortsTemplateProjectFactory
+import com.apexstudio.app.data.template.TemplateCatalogRepository
 import com.apexstudio.app.data.template.TemplateEngine
 import com.apexstudio.app.data.template.TemplateSlotMedia
 import com.apexstudio.app.domain.model.ClipType
@@ -351,7 +353,16 @@ fun HomeScreen(
         scope.launch {
             try {
                 val template = withContext(Dispatchers.IO) {
-                    ApexTemplateCatalog.byId(ApexTemplateCatalog.loadFromCode().templates, templateId)
+                    val packages = TemplateCatalogRepository.packages
+                    val pkg = if (packages.isEmpty()) {
+                        // Ensure the bundled fallback catalog is loaded so gallery
+                        // templates can be applied without a Drive catalog URL / network.
+                        TemplateCatalogRepository.loadCatalog(context)
+                            .firstOrNull { it.id == templateId }
+                    } else {
+                        packages.firstOrNull { it.id == templateId }
+                    }
+                    pkg?.let { TemplateCatalogRepository.asApexTemplate(it) }
                 }
                 if (template == null) {
                     shortsApplyError = "Ye template ab available nahi."

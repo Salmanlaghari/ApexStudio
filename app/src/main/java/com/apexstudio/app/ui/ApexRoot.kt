@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.IosShare
@@ -32,6 +33,7 @@ import com.apexstudio.app.ui.screens.editor.EditorScreen
 import com.apexstudio.app.ui.screens.export.ExportScreen
 import com.apexstudio.app.ui.screens.home.HomeScreen
 import com.apexstudio.app.ui.screens.packs.PacksScreen
+import com.apexstudio.app.ui.screens.ailab.AiLabScreen
 import com.apexstudio.app.ui.screens.community.CommunityScreen
 import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
@@ -70,7 +72,7 @@ fun ApexRoot() {
             else -> null
         }
     }
-    BackHandler(enabled = overlay == null && currentTab in setOf("lenses", "library", "presets", "community")) {
+    BackHandler(enabled = overlay == null && currentTab in setOf("lenses", "library", "presets", "community", "ai-lab")) {
         currentTab = "home"
     }
 
@@ -258,6 +260,16 @@ fun ApexRoot() {
                                 }
                             }
                         )
+                        // AI Lab (Prince, 21 Dec 2026): honest home for the
+                        // 21 on-device AI features already in the repo.
+                        // Open routes to the real editor entry workspace.
+                        "ai-lab" -> AiLabScreen(
+                            onBack = { currentTab = "home" },
+                            onOpenWorkspace = { workspace ->
+                                editorEntryWorkspace = workspace
+                                currentTab = "edit"
+                            }
+                        )
                         "lenses" -> CameraKitDeliveryRoute(
                             onBack = { currentTab = "home" }
                         )
@@ -273,10 +285,11 @@ fun ApexRoot() {
                 BottomNavItem("export", "Export", Icons.Default.IosShare),
                 BottomNavItem("library", "Library", Icons.Default.VideoLibrary)
             )
-            currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" -> listOf(
+            currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" || currentTab == "ai-lab" -> listOf(
                 BottomNavItem("home", "Home", Icons.Default.Home),
                 BottomNavItem("library", "Projects", Icons.Default.Folder),
                 BottomNavItem("create", "Create", Icons.Default.Add, centreAction = true),
+                BottomNavItem("ai-lab", "AI Lab", Icons.Default.AutoAwesome),
                 BottomNavItem("presets", "Presets", Icons.Default.Storefront),
                 BottomNavItem("community", "Community", Icons.Default.Groups),
                 BottomNavItem("me", "Me", Icons.Default.Person)
@@ -287,7 +300,7 @@ fun ApexRoot() {
             BottomNavBar(
                 current = if (showExportSettings) "export" else currentTab,
                 items = navItems,
-                referenceStyle = currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" || showExportSettings,
+                referenceStyle = currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" || currentTab == "ai-lab" || showExportSettings,
                 lightStyle = false,
                 onSelect = { tab ->
                     when (tab) {

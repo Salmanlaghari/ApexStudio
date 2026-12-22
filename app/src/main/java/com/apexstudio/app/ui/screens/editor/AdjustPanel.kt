@@ -418,19 +418,22 @@ fun AdjustPanel(
                         Text("Reset", color = ApexPalette.TextSecondary, fontSize = 9.sp)
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF1A1A20))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            activeItem.formatValue(liveSliderValue),
-                            color = ApexPalette.NeonCyan,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+            // Zero-latency CapCut slider: tracks finger immediately, commits cleanly.
+            // Keyed on activeItem.id only so a committed currentValue never resets a live drag.
+            var liveSliderValue by remember(activeItem.id) { mutableFloatStateOf(currentValue) }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFF1A1A20))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    activeItem.formatValue(liveSliderValue),
+                    color = ApexPalette.NeonCyan,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
                 }
             }
 
@@ -444,9 +447,6 @@ fun AdjustPanel(
 
             Spacer(Modifier.height(4.dp))
 
-            // Zero-latency CapCut slider: tracks finger immediately, commits cleanly.
-            // Keyed on activeItem.id only so a committed currentValue never resets a live drag.
-            var liveSliderValue by remember(activeItem.id) { mutableFloatStateOf(currentValue) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

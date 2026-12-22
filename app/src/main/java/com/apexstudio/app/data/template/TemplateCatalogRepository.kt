@@ -16,7 +16,6 @@ import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
-import kotlin.math.coerceAtLeast
 import kotlin.math.max
 import kotlin.math.min
 
@@ -108,8 +107,6 @@ object TemplateCatalogRepository {
                 textAlign = r.textStyle.textAlign.ifBlank { "CENTER" },
                 isBold = r.textStyle.isBold,
                 isItalic = r.textStyle.isItalic,
-                letterSpacingEm = r.textStyle.letterSpacingEm,
-                bgArgb = r.textStyle.bgArgb,
                 titleX = r.textStyle.titleX,
                 titleY = r.textStyle.titleY,
                 subtitleX = r.textStyle.subtitleX,
@@ -414,7 +411,7 @@ private fun themeEnd(i: Int): Long {
 }
 
 private fun opaqueArgb(seed: Int, floor: Long, span: Long): Long {
-    val v = (seed.abs() % 128L)
+    val v = (seed % 128L)
     return (floor + v).coerceAtLeast(0xFF000000L) or 0xFF000000L
 }
 

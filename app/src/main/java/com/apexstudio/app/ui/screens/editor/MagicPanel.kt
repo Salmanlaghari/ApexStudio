@@ -485,7 +485,7 @@ private fun MagicSliderRow(
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onChange,
-            onValueChangeFinished = onChangeFinished,
+            onValueChangeFinished = { onChangeFinished(value) },
             valueRange = range,
             colors = SliderDefaults.colors(
                 thumbColor = ApexPalette.NeonCyan,

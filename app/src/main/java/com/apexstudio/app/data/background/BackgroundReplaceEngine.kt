@@ -666,10 +666,14 @@ object BackgroundReplaceEngine {
         // containsKey + getInteger: minSdk 26, so the API-29
         // getInteger(key, default) overload is not available.
         val standard = if (format.containsKey(MediaFormat.KEY_COLOR_STANDARD)) {
-            format.getInteger(MediaFormat.KEY_COLOR_STANDARD)
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                format.getInteger(MediaFormat.KEY_COLOR_STANDARD)
+            } else 0
         } else 0
         val fullRange = if (format.containsKey(MediaFormat.KEY_COLOR_RANGE)) {
-            format.getInteger(MediaFormat.KEY_COLOR_RANGE) == MediaFormat.COLOR_RANGE_FULL
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                format.getInteger(MediaFormat.KEY_COLOR_RANGE) == MediaFormat.COLOR_RANGE_FULL
+            } else false
         } else false
         return when (standard) {
             MediaFormat.COLOR_STANDARD_BT709 ->

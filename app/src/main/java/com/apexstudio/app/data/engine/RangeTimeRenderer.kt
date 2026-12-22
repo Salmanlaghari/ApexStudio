@@ -274,8 +274,10 @@ object RangeTimeRenderer {
                 if (mime.startsWith("video/")) {
                     hasVideo = true
                     if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                        frameRate = format.getInteger(MediaFormat.KEY_FRAME_RATE).takeIf { it > 0 } ?: 60
-                    }
+                        frameRate = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                            format.getInteger(MediaFormat.KEY_FRAME_RATE)
+                        } else 60
+                    }.takeIf { it > 0 } ?: 60
                 }
                 if (mime.startsWith("audio/")) audioTrackCount++
             }

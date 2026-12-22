@@ -27,31 +27,28 @@ import com.apexstudio.app.ui.theme.ApexPalette
  * as the third stop of the aurora gradient.
  */
 object PremiumTokens {
-    val Space: Color = Color(0xFF05060B)
-    val Glass: Color = ApexPalette.BgSurface.copy(alpha = 0.94f)
-    val GlassDeep: Color = ApexPalette.BgDeep.copy(alpha = 0.94f)
-    val Hairline: Color = Color.White.copy(alpha = 0.08f)
-    val HairlineStrong: Color = Color.White.copy(alpha = 0.14f)
+    val Space: Color = Color(0xFF000000)
+    val Glass: Color = Color(0xFF111114).copy(alpha = 0.96f)
+    val GlassDeep: Color = Color(0xFF0A0A0D).copy(alpha = 0.98f)
+    val Hairline: Color = Color.White.copy(alpha = 0.07f)
+    val HairlineStrong: Color = Color.White.copy(alpha = 0.12f)
     val Cyan: Color = ApexPalette.NeonCyan
     val Violet: Color = ApexPalette.NeonPurple
     val Magenta: Color = Color(0xFFFF4DCE)
-    val TextPrimary: Color = ApexPalette.TextPrimary
+    val TextPrimary: Color = Color(0xFFFFFFFF)
     val TextSecondary: Color = ApexPalette.TextSecondary
     val TextTertiary: Color = ApexPalette.TextTertiary
     val Emerald: Color = ApexPalette.NeonEmerald
-    val OnGradient: Color = Color(0xFF05060B)
+    val OnGradient: Color = Color(0xFF000000)
 
     /** The single brand gradient used by every accent surface. */
-    val Aurora: Brush = Brush.linearGradient(listOf(Cyan, Violet, Magenta))
-    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Violet, Magenta))
+    val Aurora: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6)))
+    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6), Cyan.copy(alpha = 0.4f)))
     val GlassFill: Brush = Brush.verticalGradient(listOf(Glass, GlassDeep))
     val AuroraGlow: Brush = Brush.verticalGradient(
         listOf(
-            Cyan.copy(alpha = 0.10f),
-            Color.Transparent,
-            Violet.copy(alpha = 0.08f),
-            Color.Transparent,
-            Magenta.copy(alpha = 0.07f)
+            Cyan.copy(alpha = 0.05f),
+            Color.Transparent
         )
     )
 

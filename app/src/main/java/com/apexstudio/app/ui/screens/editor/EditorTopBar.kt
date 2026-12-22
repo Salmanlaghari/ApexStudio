@@ -122,7 +122,7 @@ fun TopAppBarSection(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(PremiumTokens.GlassFill)
+                    .background(PremiumTokens.Space)
                     .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(12.dp))
                     .clickable(onClick = onBack, role = Role.Button)
                     .semantics { contentDescription = "Back to projects" },
@@ -269,13 +269,13 @@ fun TopAppBarSection(
 
             Row(
                 modifier = Modifier
-                    .height(36.dp)
-                    .widthIn(min = 80.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(PremiumTokens.Aurora)
+                    .height(48.dp)
+                    .widthIn(min = 76.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(PremiumTokens.Cyan)
                     .clickable(enabled = exportEnabled, onClick = onExport, role = Role.Button)
                     .semantics { contentDescription = "Export" }
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
             ) {

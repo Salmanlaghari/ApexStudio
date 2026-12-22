@@ -12,6 +12,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import com.apexstudio.app.data.fx.DownloadedFxEffect
+import kotlin.random.Random
 
 private val STATIC_FX_IDS = setOf(
     "vignette", "scanlines", "crt_phosphor", "interlaced",
@@ -23,8 +25,6 @@ private val STATIC_FX_IDS = setOf(
     "mirror_split", "water_ripple", "heatwave_warp", "black_hole_warp",
     "ghost_trail", "double_exposure", "color_isolation"
 )
-import com.apexstudio.app.data.fx.DownloadedFxEffect
-import kotlin.random.Random
 
 /**
  * Live Compose visual FX overlay rendered directly on top of the ExoPlayer

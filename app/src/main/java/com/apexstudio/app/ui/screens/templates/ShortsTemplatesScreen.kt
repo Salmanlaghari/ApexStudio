@@ -58,7 +58,8 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.template.ShortsMusicRepository
 import com.apexstudio.app.data.template.ShortsTemplate
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
-import com.apexstudio.app.ui.screens.editor.rememberTextFontFamilyimport com.apexstudio.app.ui.theme.ApexPalette
+import com.apexstudio.app.ui.screens.editor.rememberTextFontFamily
+import com.apexstudio.app.ui.theme.ApexPalette
 import java.util.Locale
 
 @Composable

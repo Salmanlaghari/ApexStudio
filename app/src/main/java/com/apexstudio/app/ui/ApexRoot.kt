@@ -68,7 +68,7 @@ fun ApexRoot() {
     BackHandler(enabled = overlay != null) {
         overlay = when (overlay) {
             is Overlay.Packs -> if (packsReturnToSettings) Overlay.Settings else null
-            is Overlay.Apex512Templates -> Overlay.ShortTemplates
+            is Overlay.Apex512Templates -> null
             else -> null
         }
     }
@@ -309,7 +309,7 @@ fun ApexRoot() {
                             currentTab = "home"
                             createRequest++
                         }
-                        "templates" -> overlay = Overlay.ShortTemplates
+                        "templates" -> overlay = Overlay.Apex512Templates
                         "community" -> {
                             showExportSettings = false
                             communityAutoSignIn = false

@@ -76,7 +76,6 @@ import com.apexstudio.app.data.template.ApexThemeBackground
 import com.apexstudio.app.data.template.ApexTextStyle
 import com.apexstudio.app.data.template.ApexTemplateMath
 import com.apexstudio.app.data.template.ApexTemplateProjectFactory
-import com.apexstudio.app.data.template.ApexTemplateLoadResult
 import com.apexstudio.app.data.template.TemplateCatalogRepository
 import com.apexstudio.app.data.template.TemplatePackage
 import com.apexstudio.app.ui.screens.editor.rememberTextFontFamily
@@ -108,74 +107,77 @@ fun ApexTemplatesScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val catalog = remember { mutableStateOf<ApexTemplateLoadResult?>(null) }
+    val catalog = remember { mutableStateOf<List<TemplatePackage>?>(null) }
+    val catalogError = remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        catalog.value = runCatching {
+        val loaded = runCatching {
             withContext(Dispatchers.IO) {
-                val packages = TemplateCatalogRepository.loadCatalog(context)
-                val gallery = packages.map { p ->
-                    ApexTemplate(
-                        id = p.id,
-                        name = p.name,
-                        category = p.category,
-                        aspectRatio = p.aspectRatio,
-                        beatMs = p.recipe.beatMs,
-                        clipSlots = p.recipe.slots.map { s ->
-                            ApexClipSlot(
-                                durationMs = s.durationMs,
-                                transition = s.transition,
-                                transitionDurationMs = s.transitionDurationMs,
-                                effect = s.effect,
-                                effectIntensity = s.effectIntensity,
-                                speed = s.speed,
-                                filter = s.filter,
-                                filterIntensity = s.filterIntensity
-                            )
-                        },
-                        musicTrack = ApexMusicTrack(
-                            id = p.musicTrack.id,
-                            source = p.musicTrack.source,
-                            title = p.musicTrack.title,
-                            bpm = p.musicTrack.bpm,
-                            durationMs = p.musicTrack.durationMs
-                        ),
-                        themeBackground = ApexThemeBackground(
-                            wallpaperAssetId = "",
-                            assetPath = p.previewPath,
-                            sha256 = p.previewImageSha256,
-                            name = p.name,
-                            fallbackStartArgb = p.recipe.themeBackground.fallbackStartArgb,
-                            fallbackEndArgb = p.recipe.themeBackground.fallbackEndArgb,
-                            inset = p.recipe.themeBackground.inset,
-                            mode = p.recipe.themeBackground.mode
-                        ),
-                        textStyle = ApexTextStyle(
-                            fontFamily = p.recipe.textStyle.fontFamily,
-                            titleColorArgb = p.recipe.textStyle.titleColorArgb,
-                            subtitleColorArgb = p.recipe.textStyle.subtitleColorArgb,
-                            titleAnimation = p.recipe.textStyle.titleAnimation,
-                            subtitleAnimation = p.recipe.textStyle.subtitleAnimation,
-                            titleSizeScale = p.recipe.textStyle.titleSizeScale,
-                            subtitleSizeScale = p.recipe.textStyle.subtitleSizeScale,
-                            sampleTitle = p.recipe.textStyle.sampleTitle,
-                            sampleSubtitle = p.recipe.textStyle.sampleSubtitle,
-                            textAlign = p.recipe.textStyle.textAlign,
-                            isBold = p.recipe.textStyle.isBold,
-                            isItalic = p.recipe.textStyle.isItalic,
-                            letterSpacingEm = 0f,
-                            bgArgb = null,
-                            titleX = p.recipe.textStyle.titleX,
-                            titleY = p.recipe.textStyle.titleY,
-                            subtitleX = p.recipe.textStyle.subtitleX,
-                            subtitleY = p.recipe.textStyle.subtitleY
-                        )
-                    )
-                }
-                ApexTemplateLoadResult(gallery)
+                TemplateCatalogRepository.loadCatalog(context)
             }
         }.getOrNull()
+        catalog.value = loaded ?: emptyList()
+        catalogError.value = TemplateCatalogRepository.lastError
     }
-    val templates = catalog.value?.templates.orEmpty()
+    val packages = catalog.value.orEmpty()
+    val templates = remember(packages) {
+        packages.map { p ->
+        ApexTemplate(
+            id = p.id,
+            name = p.name,
+            category = p.category,
+            aspectRatio = p.aspectRatio,
+            beatMs = p.recipe.beatMs,
+            clipSlots = p.recipe.slots.map { s ->
+                ApexClipSlot(
+                    durationMs = s.durationMs,
+                    transition = s.transition,
+                    transitionDurationMs = s.transitionDurationMs,
+                    effect = s.effect,
+                    effectIntensity = s.effectIntensity,
+                    speed = s.speed,
+                    filter = s.filter,
+                    filterIntensity = s.filterIntensity
+                )
+            },
+            musicTrack = ApexMusicTrack(
+                id = p.musicTrack.id,
+                source = p.musicTrack.source,
+                title = p.musicTrack.title,
+                bpm = p.musicTrack.bpm,
+                durationMs = p.musicTrack.durationMs
+            ),
+            themeBackground = ApexThemeBackground(
+                wallpaperAssetId = "",
+                assetPath = p.previewPath,
+                sha256 = p.previewImageSha256,
+                name = p.name,
+                fallbackStartArgb = p.recipe.themeBackground.fallbackStartArgb,
+                fallbackEndArgb = p.recipe.themeBackground.fallbackEndArgb,
+                inset = p.recipe.themeBackground.inset,
+                mode = p.recipe.themeBackground.mode
+            ),
+            textStyle = ApexTextStyle(
+                fontFamily = p.recipe.textStyle.fontFamily,
+                titleColorArgb = p.recipe.textStyle.titleColorArgb,
+                subtitleColorArgb = p.recipe.textStyle.subtitleColorArgb,
+                titleAnimation = p.recipe.textStyle.titleAnimation,
+                subtitleAnimation = p.recipe.textStyle.subtitleAnimation,
+                titleSizeScale = p.recipe.textStyle.titleSizeScale,
+                subtitleSizeScale = p.recipe.textStyle.subtitleSizeScale,
+                sampleTitle = p.recipe.textStyle.sampleTitle,
+                sampleSubtitle = p.recipe.textStyle.sampleSubtitle,
+                textAlign = p.recipe.textStyle.textAlign,
+                isBold = p.recipe.textStyle.isBold,
+                isItalic = p.recipe.textStyle.isItalic,
+                letterSpacingEm = 0f,
+                bgArgb = null,
+                titleX = p.recipe.textStyle.titleX,
+                titleY = p.recipe.textStyle.titleY,
+                subtitleX = p.recipe.textStyle.subtitleX,
+                subtitleY = p.recipe.textStyle.subtitleY
+            )
+        )
+    }}
 
     val query = remember { mutableStateOf("") }
     val selectedCategory = remember { mutableStateOf<String?>(null) }
@@ -331,15 +333,15 @@ fun ApexTemplatesScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     FilterChip(
-                        selected = selectedDurationSec == null,
-                        onClick = { selectedDurationSec = null },
+                        selected = selectedDurationSec.value == null,
+                        onClick = { selectedDurationSec.value = null },
                         label = { Text("Sab durations") }
                     )
                 }
                 items(listOf(10, 15, 30)) { sec ->
                     FilterChip(
-                        selected = selectedDurationSec == sec,
-                        onClick = { selectedDurationSec = sec },
+                        selected = selectedDurationSec.value == sec,
+                        onClick = { selectedDurationSec.value = sec },
                         label = { Text("$sec sec") }
                     )
                 }
@@ -349,26 +351,26 @@ fun ApexTemplatesScreen(
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 item {
                     FilterChip(
-                        selected = selectedCategory == null,
-                        onClick = { selectedCategory = null },
+                        selected = selectedCategory.value == null,
+                        onClick = { selectedCategory.value = null },
                         label = { Text("All") }
                     )
                 }
                 items(categories) { category ->
                     FilterChip(
-                        selected = selectedCategory == category,
-                        onClick = { selectedCategory = category },
+                        selected = selectedCategory.value == category,
+                        onClick = { selectedCategory.value = category },
                         label = { Text(category) }
                     )
                 }
             }
         }
-        val loaded = catalog
-        if (loaded != null && !loaded.ok) {
+        val loaded = catalog.value
+        val loadErr = catalogError.value
+        if (loaded != null && loadErr != null) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
-                    "Catalog issues: ${loaded.errors.firstOrNull() ?: "unknown"}" +
-                        if (loaded.skippedIds.isNotEmpty()) " · Skipped: ${loaded.skippedIds.size}" else "",
+                    "Catalog issues: $loadErr",
                     color = Color(0xFFFFB4AB),
                     fontSize = 12.sp
                 )
@@ -395,8 +397,8 @@ fun ApexTemplatesScreen(
         items(filtered, key = { it.id }) { template ->
             TemplateCard(
                 template = template,
-                selected = template.id == selectedId,
-                onClick = { selectedId = template.id },
+                selected = template.id == selectedId.value,
+                onClick = { selectedId.value = template.id },
                 onApply = { onUseTemplate(template.id) }
             )
         }

@@ -53,7 +53,7 @@ class TemplateBundleValidationTest {
 
     private fun theme() = TemplateThemeBackground(
         mode = "GRADIENT", name = "Theme", fallbackStartArgb = 0xFF6C5CE7L,
-        fallbackEndArgb = 0xFFA29BFE_L.toLong(), inset = 0.06f
+        fallbackEndArgb = 0xFFA29BFEL, inset = 0.06f
     )
 
     private fun textStyle() = TemplateTextStyle(

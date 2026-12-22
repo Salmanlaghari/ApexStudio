@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import com.apexstudio.app.ui.components.BottomNavBar
+import com.apexstudio.app.ui.theme.ApexTheme
+import com.apexstudio.app.ui.theme.ApexThemeOption
 import com.apexstudio.app.ui.components.BottomNavItem
 import com.apexstudio.app.ui.components.defaultNavItems
 import com.apexstudio.app.ui.components.NeonGradientBackground
@@ -179,25 +181,27 @@ fun ApexRoot() {
                             onCreateRequestConsumed = { createRequest = 0 },
                             libraryMode = currentTab == "library"
                         )
-                        "edit", "color", "audio" -> EditorScreen(
-                            projectId = projectId ?: "p1",
-                            onBack = { editorEntryWorkspace = "edit"; communityPresetId = null; currentTab = "home" },
-                            onExport = { showExportSettings = true },
-                            onColor = { currentTab = "color" },
-                            onAudio = { currentTab = "audio" },
-                            entryWorkspace = when {
-                                showExportSettings -> "export"
-                                currentTab == "color" || currentTab == "audio" -> currentTab
-                                else -> editorEntryWorkspace
-                            },
-                            focusPresetId = communityPresetId,
-                            onCloseWorkspace = {
-                                showExportSettings = false
-                                editorEntryWorkspace = "edit"
-                                communityPresetId = null
-                                currentTab = "edit"
-                            }
-                        )
+                        "edit", "color", "audio" -> ApexTheme(option = ApexThemeOption.LIGHT) {
+                            EditorScreen(
+                                projectId = projectId ?: "p1",
+                                onBack = { editorEntryWorkspace = "edit"; communityPresetId = null; currentTab = "home" },
+                                onExport = { showExportSettings = true },
+                                onColor = { currentTab = "color" },
+                                onAudio = { currentTab = "audio" },
+                                entryWorkspace = when {
+                                    showExportSettings -> "export"
+                                    currentTab == "color" || currentTab == "audio" -> currentTab
+                                    else -> editorEntryWorkspace
+                                },
+                                focusPresetId = communityPresetId,
+                                onCloseWorkspace = {
+                                    showExportSettings = false
+                                    editorEntryWorkspace = "edit"
+                                    communityPresetId = null
+                                    currentTab = "edit"
+                                }
+                            )
+                        }
                         // Keep export as its own page. Leaving EditorScreen here disposes
                         // its preview/overlay players before the encoder starts, while the
                         // shared project-keyed ViewModel keeps export settings and state.

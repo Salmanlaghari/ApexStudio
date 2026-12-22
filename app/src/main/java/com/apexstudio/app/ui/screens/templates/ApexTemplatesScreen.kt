@@ -208,12 +208,12 @@ fun ApexTemplatesScreen(
     val playerError = remember { mutableStateOf<String?>(null) }
     val positionMs = remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(selected.value?.id) {
+    LaunchedEffect(selected?.id) {
         player.value?.release()
         player.value = null
         playerError.value = null
         positionMs.value = 0L
-        val template = selected.value ?: return@LaunchedEffect
+        val template = selected ?: return@LaunchedEffect
         val file = withContext(Dispatchers.IO) {
             runCatching { ApexTemplateProjectFactory.musicFileFor(context, template) }.getOrNull()
         }
@@ -246,13 +246,13 @@ fun ApexTemplatesScreen(
 
     // Prince, 21 Dec 2026: ek template full screen full view, top
     // chhota, live demo real image background, Apply preview mein.
-    if (selected.value != null) {
+    if (selected != null) {
         TemplateFullScreenPreview(
-            template = selected.value,
+            template = selected,
             positionMs = positionMs.value,
             playbackError = playerError.value,
             onBack = { selectedId.value = null },
-            onApply = { onUseTemplate(selected.value.id) }
+            onApply = { onUseTemplate(selected.id) }
         )
         return
     }
@@ -441,7 +441,7 @@ private fun TemplateBackdropImage(
     refreshKey: Int = 0
 ) {
     val context = LocalContext.current
-    val backdrop = produceState<Bitmap?>(initialValue = null, template.id, refreshKey) {
+    val backdrop = produceState<Bitmap?>(initialValue = null, template.id, refreshKey.value) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val installed = if (template.themeBackground.mode == "WALLPAPER") {
@@ -494,7 +494,7 @@ private fun TemplateBackdropImage(
             )
         )
     ) {
-        backdrop.value?.let { bitmap ->
+        backdrop?.let { bitmap ->
             Image(
                 bitmap = bitmap.asImageBitmap(),
                 contentDescription = "Template background demo",
@@ -525,8 +525,8 @@ private fun TemplateFullScreenPreview(
         template.textStyle.isBold,
         template.textStyle.isItalic
     )
-    val refreshKey = remember(template.id) { mutableIntStateOf(0) }.value
-    val downloading = remember(template.id) { mutableStateOf(false) }.value
+    val refreshKey = remember(template.id) { mutableIntStateOf(0) }
+    val downloading = remember(template.id) { mutableStateOf(false) }
 
     // Live real image: if this template's wallpaper is not on the
     // phone yet, download ONLY that one item (SHA-verified) so the

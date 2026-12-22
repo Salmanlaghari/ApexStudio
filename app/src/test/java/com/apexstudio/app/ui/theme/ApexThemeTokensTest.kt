@@ -129,6 +129,26 @@ class ApexThemeTokensTest {
         assertNotEquals(violet.background, ember.background)
         assertEquals(neon.trackVideo, violet.trackVideo)
         assertEquals(violet.trackVideo, ember.trackVideo)
+
+        // Light editor: dark text/icons on light background, light system bars.
+        compose.runOnIdle { selected.value = ApexThemeOption.LIGHT }
+        compose.waitForIdle()
+        val light = requireNotNull(observed.get())
+        assertEquals(ApexThemeOption.LIGHT.palette.bgBase, light.background)
+        assertEquals(ApexThemeOption.LIGHT.palette.primary, light.primary)
+        assertEditorPaletteMatches(ApexThemeOption.LIGHT, light.editorPalette)
+        val lightWindow = requireNotNull(observedWindow.get())
+        assertTrue(WindowCompat.getInsetsController(
+            lightWindow,
+            lightWindow.decorView
+        ).isAppearanceLightStatusBars)
+        assertTrue(WindowCompat.getInsetsController(
+            lightWindow,
+            lightWindow.decorView
+        ).isAppearanceLightNavigationBars)
+        // Dark text on light editor background meets contrast.
+        assertTrue(contrastRatio(light.editorPalette.textPrimary, light.editorPalette.bgBase) >= 7.0)
+        assertTrue(contrastRatio(light.editorPalette.textSecondary, light.editorPalette.bgBase) >= 4.5)
     }
 
     @Test

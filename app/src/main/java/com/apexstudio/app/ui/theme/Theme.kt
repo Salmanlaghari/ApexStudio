@@ -67,14 +67,17 @@ fun ApexTheme(
     val activePalette = activeOption.palette
     val activeColors = remember(activePalette) { colorSchemeFor(activePalette) }
     val view = LocalView.current
+    // Light editor chrome needs dark system-bar icons for contrast; dark chrome
+    // keeps light icons. Follow the selected palette's background luminance.
+    val isLightTheme = activePalette.bgBase.luminance > 0.5f
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = activePalette.bgBase.toArgb()
             window.navigationBarColor = activePalette.bgBase.toArgb()
             val insets = WindowCompat.getInsetsController(window, view)
-            insets.isAppearanceLightStatusBars = false
-            insets.isAppearanceLightNavigationBars = false
+            insets.isAppearanceLightStatusBars = isLightTheme
+            insets.isAppearanceLightNavigationBars = isLightTheme
         }
     }
     CompositionLocalProvider(LocalApexThemePalette provides activePalette) {

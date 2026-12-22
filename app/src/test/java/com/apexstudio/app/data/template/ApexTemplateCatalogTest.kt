@@ -37,7 +37,7 @@ class ApexTemplateCatalogTest {
     fun categoriesHaveSubstantialCounts() {
         val templates = ApexTemplateCatalog.loadFromCode().templates
         val counts = templates.groupingBy { it.category }.eachCount()
-        assertTrue("expected 22 categories, got ${counts.size}", counts.size == 22)
+        assertTrue("expected 23 categories, got ${counts.size}", counts.size == 23)
         counts.forEach { (category, count) ->
             assertTrue("category $category should have substantial count, got $count", count >= 35)
         }

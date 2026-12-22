@@ -108,7 +108,7 @@ import java.util.UUID
 fun CommunityScreen(
     onBack: () -> Unit,
     onUseDownloaded: (String) -> Unit = {},
-    // 512 templates in Community for signed-in users (Prince, 21 Dec
+    // 1000+ templates in Community for signed-in users (Prince, 21 Dec
     // 2026): Apply hands the template id to the same video-picker flow
     // as the Templates gallery.
     onUseApexTemplate: (String) -> Unit = {},
@@ -317,10 +317,10 @@ private fun CommunityContent(
 
         TabRow(selectedTabIndex = tab) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Browse") })
-            // 512 templates for signed-in users (Prince, 21 Dec 2026):
+            // 1000+ templates for signed-in users (Prince, 21 Dec 2026):
             // signed-out tap opens sign-in, then lands here.
             Tab(selected = tab == 1, onClick = { requireSignIn { tab = 1 } },
-                text = { Text("512 Templates") })
+                text = { Text("1000+ Templates") })
             Tab(selected = tab == 2, onClick = { requireSignIn { tab = 2 } },
                 text = { Text("Share yours") })
             Tab(selected = tab == 3, onClick = { requireSignIn { tab = 3 } },

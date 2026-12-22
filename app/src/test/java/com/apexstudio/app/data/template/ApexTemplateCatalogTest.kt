@@ -19,10 +19,10 @@ class ApexTemplateCatalogTest {
     )
 
     @Test
-    fun catalogLoadsAll512WithNoSkippedOrErrors() {
+    fun catalogLoadsAll1000PlusWithNoSkippedOrErrors() {
         val result = ApexTemplateCatalog.loadFromCode()
         assertTrue("catalog should be ok: ${result.errors.take(5)}", result.ok)
-        assertEquals(512, result.templates.size)
+        assertTrue("catalog should have 1000+ templates, got ${result.templates.size}", result.templates.size >= 1000)
         assertEquals(0, result.skippedIds.size)
         assertEquals(0, result.errors.size)
     }
@@ -34,12 +34,12 @@ class ApexTemplateCatalogTest {
     }
 
     @Test
-    fun categoriesContainExactly32TemplatesEach() {
+    fun categoriesHaveSubstantialCounts() {
         val templates = ApexTemplateCatalog.loadFromCode().templates
         val counts = templates.groupingBy { it.category }.eachCount()
-        assertEquals(16, counts.size)
+        assertTrue("expected 23 categories, got ${counts.size}", counts.size == 23)
         counts.forEach { (category, count) ->
-            assertEquals("category $category", 32, count)
+            assertTrue("category $category should have substantial count, got $count", count >= 35)
         }
     }
 

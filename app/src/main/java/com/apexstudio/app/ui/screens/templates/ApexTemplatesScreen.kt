@@ -196,14 +196,15 @@ fun ApexTemplatesScreen(
     // full-span items INSIDE the grid, so everything scrolls away
     // and each template card gets the full screen width.
     LazyVerticalGrid(
-        columns = GridCells.Fixed(1),
+        columns = GridCells.Fixed(2),
         modifier = modifier
             .fillMaxSize()
             .background(ApexPalette.BgBase)
             .statusBarsPadding()
             .navigationBarsPadding(),
         contentPadding = PaddingValues(14.dp, 8.dp, 14.dp, 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
@@ -227,7 +228,7 @@ fun ApexTemplatesScreen(
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "512 Templates",
+                        "1000+ Templates",
                         color = ApexPalette.TextPrimary,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
@@ -394,11 +395,24 @@ private fun TemplateBackdropImage(
                                 .absolutePath,
                             BitmapFactory.Options().apply { inSampleSize = 4 }
                         )
-                    else -> BitmapFactory.decodeFile(
-                        ApexTemplateProjectFactory.backdropFileFor(context, template)
-                            .absolutePath,
-                        BitmapFactory.Options().apply { inSampleSize = 4 }
-                    )
+                    else -> {
+                        // Real licensed card image from assets (demo-1000/<slug>/card_N.jpg),
+                        // with the procedural opaque gradient as offline / failure fallback.
+                        val assetPath = template.themeBackground.assetPath
+                        var assetBitmap: Bitmap? = null
+                        if (assetPath.isNotEmpty()) {
+                            assetBitmap = runCatching {
+                                context.assets.open(assetPath).use { stream ->
+                                    BitmapFactory.decodeStream(stream)
+                                }
+                            }.getOrNull()
+                        }
+                        assetBitmap ?: BitmapFactory.decodeFile(
+                            ApexTemplateProjectFactory.backdropFileFor(context, template)
+                                .absolutePath,
+                            BitmapFactory.Options().apply { inSampleSize = 4 }
+                        )
+                    }
                 }
             }.getOrNull()
         }
@@ -658,7 +672,7 @@ private fun TemplateCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(0.85f)
+                .aspectRatio(0.5625f)
                 .clip(RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {

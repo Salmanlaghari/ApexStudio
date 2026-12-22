@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ApexStudio Demo — Apex Neon Beat Template</title>
+<style>
+  /* ============ ApexStudio demo shell (original procedural CSS/SVG only) ============ */
+  :root{
+    --ink:#0B1120;
+    --teal:#00F2FF;
+    --magenta:#FF00E5;
+    --bg:#05080F;
+    --card:#0E1424;
+    --border:#1F2A44;
+    --muted:#8FA3C4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:#E8EEF7;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;}
+  body{line-height:1.5;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1000px;margin:0 auto;padding:32px 16px;}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+  .mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--teal),var(--magenta));display:grid;place-items:center;color:#04080c;font-weight:800;font-size:14px;letter-spacing:.5px;}
+  h1{font-size:22px;margin:0 0 2px 0;letter-spacing:.4px;}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:24px;}
+  .tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:rgba(16,24,40,.6);border:1px solid var(--border);color:var(--teal);margin-bottom:24px;}
+
+  /* ============ Section heading + View all (CapCut-style category header) ============ */
+  .section{margin-bottom:46px;}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .section-title{font-size:17px;font-weight:800;letter-spacing:.2px;}
+  .view-all{font-size:13px;font-weight:700;color:var(--teal);text-decoration:none;}
+  .view-all:hover{color:#66f7ff;}
+
+  /* ============ Template card grid (2 columns, CapCut-style portrait cards) ============ */
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;}
+  .card{position:relative;background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;aspect-ratio:9/16;transition:transform .15s,border-color .15s;}
+  .card:hover{transform:translateY(-2px);border-color:var(--teal);}
+  .card-thumb{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(135deg,#0A1628,#B5179E);}
+  .card-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .card-thumb .fallback{width:100%;height:100%;display:grid;place-items:center;}
+  .card-thumb .fallback svg{width:64px;height:64px;}
+  .badge{position:absolute;top:12px;left:12px;z-index:3;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:#000000cc;color:#fff;font-size:13px;font-weight:800;border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(4px);}
+  .badge .dot{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);}
+  .chip{position:absolute;top:12px;right:12px;z-index:3;font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:4px 8px;border-radius:6px;background:rgba(0,242,255,.12);color:var(--teal);border:1px solid rgba(0,242,255,.35);backdrop-filter:blur(4px);}
+  .card-body{padding:12px 12px 14px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;}
+  .card-title{font-size:15px;font-weight:800;letter-spacing:.3px;line-height:1.15;}
+  .card-meta{font-size:11.5px;color:var(--muted);margin-top:2px;letter-spacing:.2px;}
+
+  /* ============ Phone-frame preview ============ */
+  .preview{margin-top:10px;border:1px solid var(--border);border-radius:20px;overflow:hidden;background:#000;display:flex;flex-direction:column;}
+  .preview-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#0B1120;}
+  .preview-title{font-size:13px;font-weight:800;letter-spacing:.2px;}
+  .preview-dot{width:7px;height:7px;border-radius:50%;background:#00F2FF;box-shadow:0 0 8px #00F2FF;}
+  .phone{width:100%;max-width:430px;aspect-ratio:9/16;background:#000;margin:0 auto;position:relative;overflow:hidden;border:8px solid #121828;border-radius:30px;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 24px 60px rgba(0,0,0,.6);}
+  .phone::before{content:"";position:absolute;inset:-6px;z-index:0;background:linear-gradient(135deg,var(--teal),var(--magenta),#7B2CBF);border-radius:34px;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:destination-out;mask-composite:exclude;opacity:.55;pointer-events:none;}
+  .phone-screen{position:relative;width:100%;height:100%;background:linear-gradient(135deg,#0A1628,#B5179E);overflow:hidden;z-index:1;}
+  .phone-screen img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92;}
+  .phone-overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;justify-content:space-between;padding:20px;pointer-events:none;}
+  .scene-title{font-size:24px;font-weight:900;color:#fff;letter-spacing:.5px;text-shadow:0 0 14px rgba(0,242,255,.45),0 0 30px rgba(255,0,229,.35);filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));}
+  .scene-sub{font-size:14px;color:#fff;text-shadow:0 0 10px rgba(255,0,229,.5);opacity:.95;}
+  .scene-time{position:absolute;top:14px;left:14px;z-index:4;font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(4px);}
+
+  /* ============ 6-scene timeline ============ */
+  .timeline{margin-top:10px;border:1px solid var(--border);border-radius:16px;background:var(--card);overflow:hidden;}
+  .timeline-head{padding:12px 14px;border-bottom:1px solid var(--border);font-size:13px;font-weight:800;letter-spacing:.3px;color:#E8EEF7;display:flex;justify-content:space-between;align-items:center;}
+  .slots{display:flex;}
+  .slot{flex:1;border-right:1px solid var(--border);padding:14px 8px;min-width:110px;position:relative;transition:background .1s;}
+  .slot:last-child{border-right:none;}
+  .slot:hover{background:rgba(0,242,255,.06);}
+  .slot .time{font-size:11px;font-weight:800;color:var(--teal);letter-spacing:.2px;}
+  .slot .label{font-size:12.5px;font-weight:700;margin-top:3px;color:#E8EEF7;}
+  .slot .desc{font-size:10.5px;color:var(--muted);margin-top:3px;line-height:1.35;}
+  .slot .fx{position:absolute;top:10px;right:10px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;padding:2px 6px;border-radius:4px;background:rgba(255,0,229,.12);color:var(--magenta);border:1px solid rgba(255,0,229,.35);}
+  .slot .fx.teal{color:var(--teal);border-color:rgba(0,242,255,.35);background:rgba(0,242,255,.12);}
+  .cut{position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--teal),var(--magenta));z-index:5;}
+  .slot:nth-child(2) .cut{left:50%;width:3px;margin-left:-1.5px;}
+  .slot:nth-child(3) .cut{left:calc(50% + 16.666%);width:3px;margin-left:-1.5px;}
+  .slot:nth-child(4) .cut{left:calc(50% + 33.333%);width:3px;margin-left:-1.5px;}
+  .slot:nth-child(5) .cut{left:calc(50% + 50%);width:3px;margin-left:-1.5px;}
+  .slot:nth-child(6) .cut{right:0;left:auto;}
+
+  .footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted);font-size:12px;}
+  .footer b{color:#E8EEF7;}
+  .m-note{font-size:12px;color:var(--muted);max-width:760px;}
+  img[src*="apex_neon_beat"]{display:block;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="brand">
+    <div class="mark">AS</div>
+    <div>
+      <div style="font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase;color:var(--teal)">ApexStudio &middot; Template Demo</div>
+      <div style="font-size:15px;font-weight:800;letter-spacing:.2px">Apex Neon Beat</div>
+    </div>
+  </div>
+  <p class="sub">One original ApexStudio demo template &mdash; 9:16 vertical &middot; 12 s &middot; 6 photo/video slots &middot; teal&rarr;magenta neon Magic Grade &middot; beat-style cuts.</p>
+
+  <!-- Category card grid (2 columns) -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">Trending <span style="font-weight:400;font-size:14px;color:var(--muted);margin-left:6px">&middot; 1 template</span></div>
+      <a class="view-all" href="#">View all</a>
+    </div>
+    <div class="grid">
+      <!-- Apex Neon Beat card (real photographic image, CapCut-style portrait card) -->
+      <a class="card" href="#preview" style="text-decoration:none;color:inherit">
+        <div class="card-thumb">
+          <img src="apex_neon_beat_card.jpg" alt="Apex Neon Beat card image" onerror="this.style.display='none';this.parentNode.querySelector('.fallback').style.display='grid';">
+          <div class="fallback" style="display:none">
+            <svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2">
+              <rect x="2" y="2" width="28" height="28" rx="6"/>
+              <polyline points="16 6 16 14 26 14 26 6"/>
+            </svg>
+          </div>
+          <span class="badge"><span class="dot"></span>00:12</span>
+          <span class="chip">Trending</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">Apex Neon Beat</div>
+          <div class="card-meta">12 s &middot; Trending &middot; 6 slots &middot; 9:16</div>
+        </div>
+      </a>
+      <!-- Sibling placeholder cards to demonstrate the 2-column grid context -->
+      <a class="card" href="#" style="text-decoration:none;color:inherit;opacity:.55;pointer-events:none">
+        <div class="card-thumb" style="background:linear-gradient(135deg,#1B2A41,#4F46E5)">
+          <div class="fallback" style="display:grid"><svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2"><circle cx="16" cy="12" r="6"/><path d="M10 20Q16 16 22 20"/></svg></div>
+          <span class="badge"><span class="dot" style="background:#a855f7"></span>00:15</span>
+          <span class="chip" style="background:rgba(168,85,247,.12);color:#a855f7;border-color:rgba(168,85,247,.35)">Social</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title">City Pulse Reel</div>
+          <div class="card-meta">15 s &middot; Social &middot; 5 slots &middot; 9:16</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Phone-frame preview -->
+  <div class="section" id="preview">
+    <div class="section-head">
+      <div class="section-title">Phone-frame preview</div>
+      <a class="view-all" href="#timeline">Skip to timeline</a>
+    </div>
+    <div class="preview">
+      <div class="preview-head"><div class="preview-title">Apex Neon Beat &middot; 12 s</div><div class="preview-dot"></div></div>
+      <div class="phone">
+        <div class="phone-screen">
+          <img src="apex_neon_beat_card.jpg" alt="Template preview scene" onerror="this.style.display='none';">
+          <div class="phone-overlay">
+            <div>
+              <div class="scene-time">0:00</div>
+              <div class="scene-title">APEX NEON BEAT</div>
+              <div class="scene-sub">Beat-sync &middot; 12 s &middot; 6 slots &middot; teal/magenta grade</div>
+            </div>
+            <div class="scene-time" style="align-self:flex-end">Magic Grade applied to preview + export</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="m-note" style="margin-top:8px">The phone frame shows the template&rsquo;s real card image full-bleed with the bold title kept fully inside the video frame and the teal&rarr;magenta neon frame/glow. The Magic Grade (teal shadows / magenta highlights) is stored per-slot in the template data and applied to both preview and export, not drawn as a static picture.</p>
+  </div>
+
+  <!-- 6-scene timeline -->
+  <div class="section" id="timeline">
+    <div class="section-head">
+      <div class="section-title">6 scenes / timeline</div>
+      <a class="view-all" href="#">View all</a>
+    </div>
+    <div class="timeline">
+      <div class="timeline-head">
+        <div>Slot &middot; Timing &middot; Transition &middot; Filter (Magic Grade) &middot; FX &middot; Speed</div>
+        <div style="font-weight:400;font-size:12px;color:var(--muted)">beatMs 200 ms</div>
+      </div>
+      <div class="slots">
+        <div class="slot"><div class="cut"></div>
+          <div class="time">0:00 &ndash; 2:00</div>
+          <div class="fx teal">Magic Grade</div>
+          <div class="label">Opening &mdash; teal shadows</div>
+          <div class="desc">glitch &middot; cinema_teal &middot; rgb_jitter &middot; &times;1.05 zoom</div>
+        </div>
+        <div class="slot"><div class="cut"></div>
+          <div class="time">2:00 &ndash; 4:00</div>
+          <div class="fx">Glitch flash</div>
+          <div class="label">Beat cut &mdash; magenta pop</div>
+          <div class="desc">glitch &middot; neon_contrast &middot; glitch &middot; &times;1.0</div>
+        </div>
+        <div class="slot"><div class="cut"></div>
+          <div class="time">4:00 &ndash; 6:00</div>
+          <div class="fx teal">Magic Grade</div>
+          <div class="label">Zoom in on slot</div>
+          <div class="desc">glitch &middot; cinema_teal &middot; rgb_jitter &middot; &times;1.08 zoom</div>
+        </div>
+        <div class="slot"><div class="cut"></div>
+          <div class="time">6:00 &ndash; 8:00</div>
+          <div class="fx">Glitch flash</div>
+          <div class="label">Pan across slot</div>
+          <div class="desc">glitch &middot; neon_contrast &middot; glitch &middot; &times;1.0</div>
+        </div>
+        <div class="slot"><div class="cut"></div>
+          <div class="time">8:00 &ndash; 10:00</div>
+          <div class="fx teal">Magic Grade</div>
+          <div class="label">Final beat cut</div>
+          <div class="desc">glitch &middot; cinema_teal &middot; rgb_jitter &middot; &times;1.05 zoom</div>
+        </div>
+        <div class="slot"><div class="cut"></div>
+          <div class="time">10:00 &ndash; 12:00</div>
+          <div class="fx">End card</div>
+          <div class="label">Simple end card</div>
+          <div class="desc">cross_dissolve &middot; midnight_dark &middot; vignette &middot; &times;1.0</div>
+        </div>
+      </div>
+    </div>
+    <p class="m-note" style="margin-top:10px">Each slot is 2 s (12 s total), beat-aligned to 200 ms, with a per-slot LUT filter + FX colour grade. Text anchors (title 0.5,0.18 / subtitle 0.5,0.86) stay fully inside the 9:16 frame. Transitions: glitch flashes between beats, cross_dissolve into the end card.</p>
+  </div>
+
+  <div class="footer">
+    <p><b>Apex Neon Beat</b> &mdash; Trending &middot; 9:16 vertical &middot; 12 s &middot; 6 slots &middot; duration badge <b>00:12</b> &middot; category chip <b>Trending</b> &middot; title <b>Apex Neon Beat</b> under the card.</p>
+    <p>Real card image: <b>Neon Night 1</b> by Billie Grace Ward, CC BY 2.0 &mdash; see <a href="IMAGE-LICENCE.md" style="color:var(--teal)">docs/demo/IMAGE-LICENCE.md</a>. Procedural gradient fallback if the image cannot load. No CapCut names, images, music or assets are used.</p>
+  </div>
+</div>
+
+</body>
+</html>

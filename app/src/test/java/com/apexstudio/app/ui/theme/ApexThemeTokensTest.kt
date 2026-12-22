@@ -129,6 +129,34 @@ class ApexThemeTokensTest {
         assertNotEquals(violet.background, ember.background)
         assertEquals(neon.trackVideo, violet.trackVideo)
         assertEquals(violet.trackVideo, ember.trackVideo)
+
+        // Light editor: dark text/icons on light background, light system bars.
+        compose.runOnIdle { selected.value = ApexThemeOption.LIGHT }
+        compose.waitForIdle()
+        val light = requireNotNull(observed.get())
+        assertEquals(ApexThemeOption.LIGHT.palette.bgBase, light.background)
+        assertEquals(ApexThemeOption.LIGHT.palette.primary, light.primary)
+        assertEditorPaletteMatches(ApexThemeOption.LIGHT, light.editorPalette)
+        val lightWindow = requireNotNull(observedWindow.get())
+        assertEquals(ApexThemeOption.LIGHT.palette.bgBase.toArgb(), lightWindow.statusBarColor)
+        assertEquals(ApexThemeOption.LIGHT.palette.bgBase.toArgb(), lightWindow.navigationBarColor)
+        assertTrue(WindowCompat.getInsetsController(
+            lightWindow,
+            lightWindow.decorView
+        ).isAppearanceLightStatusBars)
+        assertTrue(WindowCompat.getInsetsController(
+            lightWindow,
+            lightWindow.decorView
+        ).isAppearanceLightNavigationBars)
+        // Dark text on light editor background meets contrast.
+        assertTrue(contrastRatio(light.editorPalette.textPrimary, light.editorPalette.bgBase) >= 7.0)
+        assertTrue(contrastRatio(light.editorPalette.textSecondary, light.editorPalette.bgBase) >= 4.5)
+        // Editor chrome is light: background is light, text/icons are dark.
+        assertTrue(light.editorPalette.bgBase.luminance() > 0.5f)
+        assertTrue(light.editorPalette.bgSurface.luminance() > 0.5f)
+        assertTrue(light.editorPalette.textPrimary.luminance() < 0.5f)
+        assertTrue(light.editorPalette.textSecondary.luminance() < 0.5f)
+        assertTrue(light.editorPalette.textTertiary.luminance() < 0.5f)
     }
 
     @Test

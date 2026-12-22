@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -67,14 +68,21 @@ fun ApexTheme(
     val activePalette = activeOption.palette
     val activeColors = remember(activePalette) { colorSchemeFor(activePalette) }
     val view = LocalView.current
+    // Light editor chrome needs dark system-bar icons for contrast; dark chrome
+    // keeps light icons. Follow the selected palette's background luminance.
+    val bgLuminance = activePalette.bgBase.luminance()
+    // Contrast-based: dark system-bar icons (light chrome) when black text has
+    // better contrast on the background than white text, avoiding mid-tone
+    // misclassification from a fixed 0.5 luminance threshold.
+    val isLightTheme = (bgLuminance + 0.05f) / 0.05f > 1.05f / (bgLuminance + 0.05f)
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = activePalette.bgBase.toArgb()
             window.navigationBarColor = activePalette.bgBase.toArgb()
             val insets = WindowCompat.getInsetsController(window, view)
-            insets.isAppearanceLightStatusBars = false
-            insets.isAppearanceLightNavigationBars = false
+            insets.isAppearanceLightStatusBars = isLightTheme
+            insets.isAppearanceLightNavigationBars = isLightTheme
         }
     }
     CompositionLocalProvider(LocalApexThemePalette provides activePalette) {

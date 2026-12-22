@@ -138,6 +138,8 @@ class ApexThemeTokensTest {
         assertEquals(ApexThemeOption.LIGHT.palette.primary, light.primary)
         assertEditorPaletteMatches(ApexThemeOption.LIGHT, light.editorPalette)
         val lightWindow = requireNotNull(observedWindow.get())
+        assertEquals(ApexThemeOption.LIGHT.palette.bgBase.toArgb(), lightWindow.statusBarColor)
+        assertEquals(ApexThemeOption.LIGHT.palette.bgBase.toArgb(), lightWindow.navigationBarColor)
         assertTrue(WindowCompat.getInsetsController(
             lightWindow,
             lightWindow.decorView

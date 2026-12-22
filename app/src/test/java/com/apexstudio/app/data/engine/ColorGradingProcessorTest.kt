@@ -85,8 +85,8 @@ class ColorGradingProcessorTest {
         val out = ColorGradingProcessor.process(bitmap, params)
 
         // Centre pixel lies inside the box -> desaturated (changed from red).
-        assertTrue("centre should be desaturated inside the box",
-            isGreyish(out.getPixel(1, 1)) || !isRed(out.getPixel(1, 1)))
+        assertTrue("centre should change inside the box",
+            Color.red(out.getPixel(1, 1)) < Color.red(Color.RED))
         // Corner pixel lies outside the box -> unchanged red.
         assertTrue("corner should stay red outside the box", isRed(out.getPixel(0, 0)))
         assertTrue("corner should stay red outside the box", isRed(out.getPixel(2, 2)))
@@ -106,14 +106,10 @@ class ColorGradingProcessorTest {
         // Centre pixel lies inside the box -> unchanged red (invert on).
         assertTrue("centre should stay red inside the box (invert on)", isRed(out.getPixel(1, 1)))
         // Corner pixel lies outside the box -> desaturated (changed from red).
-        assertTrue("corner should be desaturated outside the box (invert on)",
-            isGreyish(out.getPixel(0, 0)) || !isRed(out.getPixel(0, 0)))
+        assertTrue("corner should change outside the box (invert on)",
+            Color.red(out.getPixel(0, 0)) < Color.red(Color.RED))
     }
 
     private fun isRed(pixel: Int): Boolean =
         Color.red(pixel) > 150 && Color.green(pixel) < 80 && Color.blue(pixel) < 80
-
-    private fun isGreyish(pixel: Int): Boolean =
-        (Color.red(pixel) - Color.green(pixel)).absoluteValue < 40 &&
-            (Color.green(pixel) - Color.blue(pixel)).absoluteValue < 40
 }

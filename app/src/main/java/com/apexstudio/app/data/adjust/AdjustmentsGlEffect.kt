@@ -680,17 +680,25 @@ class AdjustmentsGlEffect(
                     c += vec3(uBrilliance * 0.25 * midtoneWeight);
                 }
 
-                // Selective HSL is last in the shared grade chain, so the
-                // same hue-band result is used by preview and Transformer export.
-                // Only the manually selected area changes colour;
-                // outside it the graded pixel is untouched by HSL.
-                c = mix(c, applySelectiveHsl(c), hslAreaMask(vTextureCoord));
+                // Selective HSL is part of the shared Adjust grade chain, so
+                // the same result is used by preview and Transformer export.
+                // The WHOLE grade (not just selective HSL) is gated by the
+                // area mask + invert at the end of main(), so a box with
+                // Invert ON grades outside and Invert OFF grades inside;
+                // skin outside the chosen area stays natural. preview =
+                // export because ColorGradingProcessor mirrors this mask.
+                float areaMask = hslAreaMask(vTextureCoord);
+                c = applySelectiveHsl(c);
 
                 return c;
             }
 
             void main() {
                 vec4 src = texture2D(uTexSampler, vTextureCoord);
+                // Area mask + invert gate for the WHOLE Adjust grade
+                // (invert ON grades outside the box, OFF grades inside;
+                // feather softens). areaMask = 1.0 when area disabled.
+                float areaMask = hslAreaMask(vTextureCoord);
 
                 // 12/13. Denoise (soft 4-tap blend) + sharpness (4-tap
                 // unsharp mask). Every tap runs through applyColorChain,
@@ -739,7 +747,11 @@ class AdjustmentsGlEffect(
                 }
 
                 gl_FragColor = vec4(
-                    mix(src.rgb, clamp(c, 0.0, 1.0), splitMask(vTextureCoord)),
+                    // Gate the whole Adjust grade by the area mask +
+                    // invert (splitMask is the separate before/after split
+                    // blend). When area is disabled areaMask = 1.0 so
+                    // existing split behaviour is unchanged.
+                    mix(src.rgb, clamp(c, 0.0, 1.0), splitMask(vTextureCoord) * areaMask),
                     src.a);
             }
         """.trimIndent()

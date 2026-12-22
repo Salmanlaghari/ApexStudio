@@ -1,8 +1,8 @@
 package com.apexstudio.app.data.template
 
+import com.apexstudio.app.data.audio.FreeRoyaltyMusic
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEmpty
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,7 +88,7 @@ class TemplateCatalogRepositoryTest {
             ),
             sizeBytes = 1234
         )
-        val recipe = TemplateCatalogRepository.defaultRecipeViaTest(entry)
+        val recipe = TemplateCatalogRepository.defaultRecipeForTest(entry)
         val pkg = TemplatePackage(
             id = entry.id,
             name = entry.name,
@@ -111,7 +111,7 @@ class TemplateCatalogRepositoryTest {
         assertTrue("Template not usable: $reasons", reasons.isEmpty())
 
         // Distinct, real timeline data.
-        assertNotEmpty(template.clipSlots)
+        assertTrue(template.clipSlots.isNotEmpty())
         assertEquals(4, template.clipSlots.size)
         assertEquals(12000, template.totalDurationMs)
         template.clipSlots.forEach { slot ->

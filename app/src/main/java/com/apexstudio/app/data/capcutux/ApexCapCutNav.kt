@@ -121,6 +121,9 @@ object ApexCapCutNav {
         )
     )
 
+    /** AutoCut quick tool, resolved from the list rather than a hard-coded id in UI. */
+    val autoCutTool: CapCutQuickTool get() = quickTools.first { it.id == "autocut" }
+
     /** Primary bottom dock inside the editor when no clip is focused. */
     val dockItems: List<CapCutChromeTool> = listOf(
         CapCutChromeTool(id = "edit", label = "Edit"),

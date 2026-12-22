@@ -269,7 +269,7 @@ fun TopAppBarSection(
 
             Row(
                 modifier = Modifier
-                    .height(34.dp)
+                    .height(48.dp)
                     .widthIn(min = 76.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(PremiumTokens.Cyan)

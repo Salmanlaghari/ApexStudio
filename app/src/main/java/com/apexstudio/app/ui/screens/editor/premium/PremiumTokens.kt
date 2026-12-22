@@ -43,14 +43,11 @@ object PremiumTokens {
 
     /** The single brand gradient used by every accent surface. */
     val Aurora: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6)))
-    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6)))
+    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6), Cyan.copy(alpha = 0.4f)))
     val GlassFill: Brush = Brush.verticalGradient(listOf(Glass, GlassDeep))
     val AuroraGlow: Brush = Brush.verticalGradient(
         listOf(
             Cyan.copy(alpha = 0.05f),
-            Color.Transparent,
-            Color.Transparent,
-            Color.Transparent,
             Color.Transparent
         )
     )

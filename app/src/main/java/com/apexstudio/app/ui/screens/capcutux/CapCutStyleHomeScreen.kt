@@ -175,7 +175,7 @@ fun CapCutStyleHomeScreen(
         ) {
             // Iconic CapCut quick tools strip (compact square icons + crisp labels)
             item {
-                val rows = ApexCapCutNav.quickTools.take(8).chunked(4)
+                val rows = ApexCapCutNav.quickTools.chunked(4)
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     rows.forEach { rowTools ->
                         Row(
@@ -266,7 +266,7 @@ fun CapCutStyleHomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.Image,
-                                contentDescription = "Edit photo",
+                                contentDescription = null,
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp)
                             )
@@ -288,9 +288,7 @@ fun CapCutStyleHomeScreen(
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(tileSurface)
                                 .border(0.8.dp, dividerLine, RoundedCornerShape(12.dp))
-                                .clickable {
-                                    ApexCapCutNav.quickTools.firstOrNull { it.id == "autocut" }?.let(onTool)
-                                }
+                                .clickable { onTool(ApexCapCutNav.autoCutTool) }
                                 .padding(horizontal = 14.dp)
                                 .testTag("capcut_autocut_button"),
                             verticalAlignment = Alignment.CenterVertically,
@@ -298,7 +296,7 @@ fun CapCutStyleHomeScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Outlined.AutoFixHigh,
-                                contentDescription = "AutoCut",
+                                contentDescription = null,
                                 tint = ApexPalette.NeonCyan,
                                 modifier = Modifier.size(18.dp)
                             )

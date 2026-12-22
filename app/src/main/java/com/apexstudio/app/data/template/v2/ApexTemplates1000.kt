@@ -55400,7 +55400,7 @@ object ApexTemplates1000 {
         }
         if (style.sampleTitle.isBlank()) r += "blank sample title"
         if (style.sampleSubtitle.isBlank()) r += "blank sample subtitle"
-        if (!isOpaque(style.titleColorArgb) || !isOpaque(style.subtitleColorArgb)) {
+        if (!ApexTemplateCatalog.isOpaque(style.titleColorArgb) || !ApexTemplateCatalog.isOpaque(style.subtitleColorArgb)) {
             r += "text colour not opaque"
         }
         t.clipSlots.forEachIndexed { index, s ->

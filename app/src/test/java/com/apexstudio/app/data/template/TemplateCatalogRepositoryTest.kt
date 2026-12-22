@@ -134,4 +134,41 @@ class TemplateCatalogRepositoryTest {
         assertTrue(ApexTemplateCatalog.isOpaque(template.themeBackground.fallbackStartArgb))
         assertTrue(ApexTemplateCatalog.isOpaque(template.themeBackground.fallbackEndArgb))
     }
+
+    @Test
+    fun bundledCatalogEveryEntryValidatesCleanly() {
+        val stream = javaClass.classLoader?.getResourceAsStream("templates/catalog_index.json")
+            ?: error("templates/catalog_index.json not found on test classpath")
+        val index: TemplateCatalogIndex = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+            .decodeFromString(stream.bufferedReader().use { it.readText() })
+
+        assertTrue("bundled catalog must contain entries", index.packages.isNotEmpty())
+
+        val problems = mutableListOf<String>()
+        index.packages.forEach { entry ->
+            val recipe = TemplateCatalogRepository.defaultRecipeForTest(entry)
+            val pkg = TemplatePackage(
+                id = entry.id, name = entry.name, category = entry.category,
+                durationMs = entry.durationMs, slotCount = entry.slotCount,
+                aspectRatio = entry.aspectRatio, packagePath = entry.packagePath,
+                packageSha256 = entry.packageSha256, previewPath = entry.previewPath,
+                previewImageSha256 = entry.previewImageSha256, musicTrack = entry.musicTrack,
+                recipe = recipe, sizeBytes = entry.sizeBytes
+            )
+            val template = TemplateCatalogRepository.asApexTemplate(pkg)
+            val reasons = ApexTemplateCatalog.reasonsFor(template)
+            if (reasons.isNotEmpty()) {
+                problems.add("${entry.id}: ${reasons.joinToString("; ")}")
+            }
+        }
+
+        if (problems.isNotEmpty()) {
+            problems.forEach { System.err.println("UNUSABLE bundled entry: $it") }
+        }
+        assertEquals(
+            "All ${index.packages.size} bundled catalog entries must validate cleanly " +
+                "(no unknown category / filter / effect / transition / music). Problems: ${problems.take(5)}",
+            0, problems.size
+        )
+    }
 }

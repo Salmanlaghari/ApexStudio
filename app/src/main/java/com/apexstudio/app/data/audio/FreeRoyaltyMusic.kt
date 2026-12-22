@@ -142,7 +142,7 @@ object FreeRoyaltyMusic {
         RoyaltyTrack("mu_quotes_pen", "Ink Dry", "Apex Studio", 60000L, "Lo-Fi", 75, 185.0),
         RoyaltyTrack("mu_quotes_type", "Quiet Room", "Apex Studio", 60000L, "Ambient", 80, 146.8),
         RoyaltyTrack("mu_others_free", "Free Drift", "Apex Studio", 60000L, "Ambient", 90, 164.8),
-        RoyaltyTrack("mu_others_drift", "Tape Loop", "Apex Studio", 60000L, "Lo-Fi", 70, 185.0)
+        RoyaltyTrack("mu_others_drift", "Tape Loop", "Apex Studio", 60000L, "Lo-Fi", 70, 185.0),
         // Bundled catalog tracks referenced by template packages (offline apply):
         RoyaltyTrack("mu_anniv_strings", "Celebration Strings", "Apex Studio", 60000L, "Strings", 92, 220.0),
         RoyaltyTrack("mu_birthday_horns", "Birthday Horns", "Apex Studio", 60000L, "Brass", 130, 293.6),

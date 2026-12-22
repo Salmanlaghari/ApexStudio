@@ -70,7 +70,11 @@ fun ApexTheme(
     val view = LocalView.current
     // Light editor chrome needs dark system-bar icons for contrast; dark chrome
     // keeps light icons. Follow the selected palette's background luminance.
-    val isLightTheme = activePalette.bgBase.luminance > 0.5f
+    val bgLuminance = activePalette.bgBase.luminance()
+    // Contrast-based: dark system-bar icons (light chrome) when black text has
+    // better contrast on the background than white text, avoiding mid-tone
+    // misclassification from a fixed 0.5 luminance threshold.
+    val isLightTheme = (bgLuminance + 0.05f) / 0.05f > 1.05f / (bgLuminance + 0.05f)
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window

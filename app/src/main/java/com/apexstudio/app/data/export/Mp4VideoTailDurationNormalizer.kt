@@ -120,7 +120,7 @@ internal object Mp4VideoTailDurationNormalizer {
                     extractor.advance()
                     continue
                 }
-                val sampleSize = extractor.sampleSize
+                val sampleSize = if (android.os.Build.VERSION.SDK_INT >= 28) extractor.sampleSize else sampleBuffer.capacity().toLong()
                 if (sampleSize <= 0L || sampleSize > MAX_BUFFER_BYTES.toLong()) {
                     throw IllegalStateException("Unsupported encoded sample size: $sampleSize bytes")
                 }

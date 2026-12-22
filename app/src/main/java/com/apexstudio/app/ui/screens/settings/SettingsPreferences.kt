@@ -44,7 +44,7 @@ data class VideoSettingsPrefs(
     /** "Auto", "High", or "Balanced". */
     val previewQuality: String = "Auto",
     val ultraHdrDefault: Boolean = false,
-    val showFrameStepButtons: Boolean = true,
+    val showFrameStepButtons: Boolean = false,
     /** Next 3s preview button: default OFF (Prince, 14 Dec 2026), Settings se on karo. */
     val showNext3sButton: Boolean = false,
     val autosaveEnabled: Boolean = true,

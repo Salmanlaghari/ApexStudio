@@ -119,6 +119,10 @@ fun AdjustPanel(
     val tabItems = TAB_TOOLS[activeTab].orEmpty().mapNotNull { ITEM_BY_ID[it] }
     val activeItem = ITEM_BY_ID[selectedAdjustId] ?: tabItems.firstOrNull() ?: ADJUST_ITEMS.first()
     val currentValue = activeItem.getValue(adjustments)
+    // Live slider value: keyed on activeItem.id only so a committed
+    // currentValue never resets an in-progress drag. Readout, minus,
+    // slider thumb and plus all drive off this live value.
+    var liveSliderValue by remember(activeItem.id) { mutableFloatStateOf(currentValue) }
 
     Column(
         modifier = modifier
@@ -135,7 +139,7 @@ fun AdjustPanel(
             .border(
                 1.dp,
                 Brush.horizontalGradient(
-                    listOf(ApexPalette.NeonCyan.copy(alpha = 0.4f), ApexPalette.NeonAmber.copy(alpha = 0.4f))
+                    listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.08f))
                 ),
                 RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
             )
@@ -417,21 +421,19 @@ fun AdjustPanel(
                     ) {
                         Text("Reset", color = ApexPalette.TextSecondary, fontSize = 9.sp)
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ApexPalette.NeonCyan.copy(alpha = 0.15f))
-                            .border(1.dp, ApexPalette.NeonCyan.copy(alpha = 0.4f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                    ) {
-                        Text(
-                            activeItem.formatValue(currentValue),
-                            color = ApexPalette.NeonCyan,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Black
-                        )
-                    }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(Color(0xFF1A1A20))
+                    .padding(horizontal = 8.dp, vertical = 2.dp)
+            ) {
+                Text(
+                    activeItem.formatValue(liveSliderValue),
+                    color = ApexPalette.NeonCyan,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
                 }
             }
 
@@ -445,7 +447,6 @@ fun AdjustPanel(
 
             Spacer(Modifier.height(4.dp))
 
-            // Slider with Minus & Plus buttons for precision
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -456,10 +457,10 @@ fun AdjustPanel(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(CircleShape)
-                        .background(ApexPalette.BgElevated)
-                        .border(1.dp, ApexPalette.BorderGlass, CircleShape)
+                        .background(Color(0xFF1A1A20))
                         .clickable {
-                            val nextVal = (currentValue - activeItem.step).coerceIn(activeItem.valueRange)
+                            val nextVal = (liveSliderValue - activeItem.step).coerceIn(activeItem.valueRange)
+                            liveSliderValue = nextVal
                             onUpdate { current -> activeItem.updateValue(current, nextVal) }
                         },
                     contentAlignment = Alignment.Center
@@ -468,15 +469,19 @@ fun AdjustPanel(
                 }
 
                 Slider(
-                    value = currentValue,
+                    value = liveSliderValue,
                     onValueChange = { newValue ->
+                        liveSliderValue = newValue
                         onUpdate { current -> activeItem.updateValue(current, newValue) }
+                    },
+                    onValueChangeFinished = {
+                        onUpdate { current -> activeItem.updateValue(current, liveSliderValue) }
                     },
                     valueRange = activeItem.valueRange,
                     colors = SliderDefaults.colors(
-                        thumbColor = ApexPalette.NeonCyan,
+                        thumbColor = Color.White,
                         activeTrackColor = ApexPalette.NeonCyan,
-                        inactiveTrackColor = ApexPalette.BgElevated
+                        inactiveTrackColor = Color(0xFF26262E)
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -489,7 +494,8 @@ fun AdjustPanel(
                         .background(ApexPalette.BgElevated)
                         .border(1.dp, ApexPalette.BorderGlass, CircleShape)
                         .clickable {
-                            val nextVal = (currentValue + activeItem.step).coerceIn(activeItem.valueRange)
+                            val nextVal = (liveSliderValue + activeItem.step).coerceIn(activeItem.valueRange)
+                            liveSliderValue = nextVal
                             onUpdate { current -> activeItem.updateValue(current, nextVal) }
                         },
                     contentAlignment = Alignment.Center

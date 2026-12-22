@@ -28,8 +28,8 @@ import com.apexstudio.app.ui.theme.ApexPalette
  */
 object PremiumTokens {
     val Space: Color = Color(0xFF000000)
-    val Glass: Color = Color(0xFF111114).copy(alpha = 0.96f)
-    val GlassDeep: Color = Color(0xFF0A0A0D).copy(alpha = 0.98f)
+    val Glass: Color = Color(0xFF09090B)
+    val GlassDeep: Color = Color(0xFF000000)
     val Hairline: Color = Color.White.copy(alpha = 0.07f)
     val HairlineStrong: Color = Color.White.copy(alpha = 0.12f)
     val Cyan: Color = ApexPalette.NeonCyan
@@ -56,6 +56,7 @@ object PremiumTokens {
     val RadiusCard = 18.dp
     val RadiusPanel = 20.dp
     val RadiusDock = 24.dp
+    /** 1px hairline stroke for premium glass panels; override per site when a site intentionally opts out of the aurora border. */
     val Stroke = 1.dp
 
     // Compact header budget (single line, no separate view-mode row).

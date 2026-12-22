@@ -93,8 +93,7 @@ fun PlaybackControlBar(
             // No clip layer on the BoxWithConstraints root: a clip here
             // swallowed transport clicks in Robolectric (5 tests). Shaped
             // background + aurora border give the same glass look.
-            .background(PremiumTokens.GlassFill, RoundedCornerShape(topStart = PremiumTokens.RadiusCard, topEnd = PremiumTokens.RadiusCard))
-            .border(1.dp, PremiumTokens.Aurora, RoundedCornerShape(topStart = PremiumTokens.RadiusCard, topEnd = PremiumTokens.RadiusCard))
+            .background(Color.Black)
             .testTag("editor-playback-controls")
     ) {
         val compact = maxWidth < 360.dp
@@ -149,9 +148,6 @@ fun PlaybackControlBar(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 2.dp)
-                .clip(RoundedCornerShape(7.dp))
-                .background(EditorPalette.BgSurface)
-                .border(1.dp, PremiumTokens.Aurora, RoundedCornerShape(7.dp))
                 .padding(horizontal = 6.dp, vertical = 1.dp)
                 .testTag("playback-timecode")
         )
@@ -244,8 +240,7 @@ private fun TransportIconButton(
             .padding(2.dp)
             .clip(if (prominent) CircleShape else RoundedCornerShape(8.dp))
             .then(if (prominent) Modifier
-                .background(PremiumTokens.Aurora, CircleShape)
-                .border(1.dp, PremiumTokens.HairlineStrong, CircleShape) else Modifier),
+                .background(Color.White, CircleShape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         Icon(

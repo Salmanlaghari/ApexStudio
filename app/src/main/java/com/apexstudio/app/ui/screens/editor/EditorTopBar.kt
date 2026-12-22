@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -48,14 +49,13 @@ import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.ui.components.BuildIdentityDialog
 import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 import com.apexstudio.app.ui.screens.editor.premium.PremiumViewModeBox
-import com.apexstudio.app.ui.screens.editor.premium.premiumGlass
 import com.apexstudio.app.ui.theme.EditorPalette
 
 /**
  * Branded editor header: identity is in the mark, while project details remain semantic.
  *
- * The row sits inside a premium glass panel with an aurora border, while remaining
- * exactly EditorLayoutMetrics.TopBarHeight tall (inner row height = 52dp - 8dp vertical padding).
+ * The row sits on the Space background panel while remaining exactly
+ * EditorLayoutMetrics.TopBarHeight tall (inner row height = 52dp - 8dp vertical padding).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -111,10 +111,8 @@ fun TopAppBarSection(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .premiumGlass(
-                    shape = RoundedCornerShape(PremiumTokens.RadiusCard),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
-                ),
+                .background(PremiumTokens.Space)
+                .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -122,8 +120,7 @@ fun TopAppBarSection(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(PremiumTokens.Space)
-                    .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(12.dp))
+                    .background(Color.Transparent)
                     .clickable(onClick = onBack, role = Role.Button)
                     .semantics { contentDescription = "Back to projects" },
                 contentAlignment = Alignment.Center

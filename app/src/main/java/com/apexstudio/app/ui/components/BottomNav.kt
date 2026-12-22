@@ -47,7 +47,7 @@ fun BottomNavBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (lightStyle) Modifier.background(Color.White) else if (referenceStyle) Modifier.background(colors.background) else Modifier.background(
+            .then(if (lightStyle) Modifier.background(Color.White) else if (referenceStyle) Modifier.background(Color.Black) else Modifier.background(
                 Brush.verticalGradient(
                     listOf(
                         Color.Transparent,
@@ -158,11 +158,11 @@ private fun BottomNavCentreAction(item: BottomNavItem, onSelect: () -> Unit) {
             .size(54.dp)
             .shadow(8.dp, RoundedCornerShape(50))
             .clip(RoundedCornerShape(50))
-            .background(Brush.linearGradient(listOf(Color(0xFF7C4DFF), Color(0xFF5B2EE5))))
+            .background(Color(0xFF00E5FF))
             .clickable(onClick = onSelect)
             .testTag("bottom-nav-centre-${item.id}")
     ) {
-        Icon(item.icon, contentDescription = item.label, tint = Color.White, modifier = Modifier.size(28.dp))
+        Icon(item.icon, contentDescription = item.label, tint = Color.Black, modifier = Modifier.size(28.dp))
     }
 }
 

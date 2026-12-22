@@ -112,70 +112,70 @@ fun ApexTemplatesScreen(
     LaunchedEffect(Unit) {
         catalog.value = runCatching {
             withContext(Dispatchers.IO) {
-                ApexTemplateLoadResult(TemplateCatalogRepository.loadCatalog(context))
+                val packages = TemplateCatalogRepository.loadCatalog(context)
+                val gallery = packages.map { p ->
+                    ApexTemplate(
+                        id = p.id,
+                        name = p.name,
+                        category = p.category,
+                        aspectRatio = p.aspectRatio,
+                        beatMs = p.recipe.beatMs,
+                        clipSlots = p.recipe.slots.map { s ->
+                            ApexClipSlot(
+                                durationMs = s.durationMs,
+                                transition = s.transition,
+                                transitionDurationMs = s.transitionDurationMs,
+                                effect = s.effect,
+                                effectIntensity = s.effectIntensity,
+                                speed = s.speed,
+                                filter = s.filter,
+                                filterIntensity = s.filterIntensity
+                            )
+                        },
+                        musicTrack = ApexMusicTrack(
+                            id = p.musicTrack.id,
+                            source = p.musicTrack.source,
+                            title = p.musicTrack.title,
+                            bpm = p.musicTrack.bpm,
+                            durationMs = p.musicTrack.durationMs
+                        ),
+                        themeBackground = ApexThemeBackground(
+                            wallpaperAssetId = "",
+                            assetPath = p.previewPath,
+                            sha256 = p.previewImageSha256,
+                            name = p.name,
+                            fallbackStartArgb = p.recipe.themeBackground.fallbackStartArgb,
+                            fallbackEndArgb = p.recipe.themeBackground.fallbackEndArgb,
+                            inset = p.recipe.themeBackground.inset,
+                            mode = p.recipe.themeBackground.mode
+                        ),
+                        textStyle = ApexTextStyle(
+                            fontFamily = p.recipe.textStyle.fontFamily,
+                            titleColorArgb = p.recipe.textStyle.titleColorArgb,
+                            subtitleColorArgb = p.recipe.textStyle.subtitleColorArgb,
+                            titleAnimation = p.recipe.textStyle.titleAnimation,
+                            subtitleAnimation = p.recipe.textStyle.subtitleAnimation,
+                            titleSizeScale = p.recipe.textStyle.titleSizeScale,
+                            subtitleSizeScale = p.recipe.textStyle.subtitleSizeScale,
+                            sampleTitle = p.recipe.textStyle.sampleTitle,
+                            sampleSubtitle = p.recipe.textStyle.sampleSubtitle,
+                            textAlign = p.recipe.textStyle.textAlign,
+                            isBold = p.recipe.textStyle.isBold,
+                            isItalic = p.recipe.textStyle.isItalic,
+                            letterSpacingEm = 0f,
+                            bgArgb = null,
+                            titleX = p.recipe.textStyle.titleX,
+                            titleY = p.recipe.textStyle.titleY,
+                            subtitleX = p.recipe.textStyle.subtitleX,
+                            subtitleY = p.recipe.textStyle.subtitleY
+                        )
+                    )
+                }
+                ApexTemplateLoadResult(gallery)
             }
         }.getOrNull()
     }
-    val packages = catalog.value?.templates.orEmpty()
-    val templates = remember(packages) {
-        packages.map { p ->
-        ApexTemplate(
-            id = p.id,
-            name = p.name,
-            category = p.category,
-            aspectRatio = p.aspectRatio,
-            beatMs = p.recipe.beatMs,
-            clipSlots = p.recipe.slots.map { s ->
-                ApexClipSlot(
-                    durationMs = s.durationMs,
-                    transition = s.transition,
-                    transitionDurationMs = s.transitionDurationMs,
-                    effect = s.effect,
-                    effectIntensity = s.effectIntensity,
-                    speed = s.speed,
-                    filter = s.filter,
-                    filterIntensity = s.filterIntensity
-                )
-            },
-            musicTrack = ApexMusicTrack(
-                id = p.musicTrack.id,
-                source = p.musicTrack.source,
-                title = p.musicTrack.title,
-                bpm = p.musicTrack.bpm,
-                durationMs = p.musicTrack.durationMs
-            ),
-            themeBackground = ApexThemeBackground(
-                wallpaperAssetId = "",
-                assetPath = p.previewPath,
-                sha256 = p.previewImageSha256,
-                name = p.name,
-                fallbackStartArgb = p.recipe.themeBackground.fallbackStartArgb,
-                fallbackEndArgb = p.recipe.themeBackground.fallbackEndArgb,
-                inset = p.recipe.themeBackground.inset,
-                mode = p.recipe.themeBackground.mode
-            ),
-            textStyle = ApexTextStyle(
-                fontFamily = p.recipe.textStyle.fontFamily,
-                titleColorArgb = p.recipe.textStyle.titleColorArgb,
-                subtitleColorArgb = p.recipe.textStyle.subtitleColorArgb,
-                titleAnimation = p.recipe.textStyle.titleAnimation,
-                subtitleAnimation = p.recipe.textStyle.subtitleAnimation,
-                titleSizeScale = p.recipe.textStyle.titleSizeScale,
-                subtitleSizeScale = p.recipe.textStyle.subtitleSizeScale,
-                sampleTitle = p.recipe.textStyle.sampleTitle,
-                sampleSubtitle = p.recipe.textStyle.sampleSubtitle,
-                textAlign = p.recipe.textStyle.textAlign,
-                isBold = p.recipe.textStyle.isBold,
-                isItalic = p.recipe.textStyle.isItalic,
-                letterSpacingEm = 0f,
-                bgArgb = null,
-                titleX = p.recipe.textStyle.titleX,
-                titleY = p.recipe.textStyle.titleY,
-                subtitleX = p.recipe.textStyle.subtitleX,
-                subtitleY = p.recipe.textStyle.subtitleY
-            )
-        )
-    }}
+    val templates = catalog.value?.templates.orEmpty()
 
     val query = remember { mutableStateOf("") }
     val selectedCategory = remember { mutableStateOf<String?>(null) }

@@ -7,6 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -32,6 +34,9 @@ object TemplateCatalogRepository {
     var catalogUrl: String = ""
         private set
 
+    /** Bundled lightweight catalog index asset (metadata only, no template payloads). */
+    private const val BUNDLED_CATALOG_ASSET = "templates/catalog_index.json"
+
     /** Configure the manifest URL (called once at app start, e.g. from remote config). */
     fun configureCatalogUrl(url: String) {
         catalogUrl = url
@@ -55,9 +60,8 @@ object TemplateCatalogRepository {
         lastError = null
         return withContext(Dispatchers.IO) {
             val url = catalogUrl.ifBlank {
-                Logger.w("TemplateCatalogRepository", "No Drive catalog URL wired; returning empty catalog")
-                packages = emptyList()
-                return@withContext emptyList()
+                Logger.w("TemplateCatalogRepository", "No Drive catalog URL wired; loading bundled fallback catalog")
+                return@withContext loadBundledCatalog(context)
             }
             val manifestJson = downloadString(url)
             val manifest: TemplateCatalogManifest = try {
@@ -76,6 +80,40 @@ object TemplateCatalogRepository {
             } else null
             verified
         }
+    }
+
+    /**
+     * Loads the bundled lightweight catalog index from app assets when no Drive catalog URL is wired.
+     * Keeps the gallery non-empty offline; packages/previews are still resolved (downloaded) on apply.
+     */
+    private suspend fun loadBundledCatalog(context: Context): List<TemplatePackage> {
+        val jsonText = context.assets.open(BUNDLED_CATALOG_ASSET).bufferedReader().use { it.readText() }
+        val index: TemplateCatalogIndex = try {
+            json.decodeFromString(jsonText)
+        } catch (e: Exception) {
+            lastError = "Bundled template catalog could not be parsed: ${e.message}"
+            return emptyList()
+        }
+        val loaded = index.packages.map { entry ->
+            TemplatePackage(
+                id = entry.id,
+                name = entry.name,
+                category = entry.category,
+                durationMs = entry.durationMs,
+                slotCount = entry.slotCount,
+                aspectRatio = entry.aspectRatio,
+                packagePath = entry.packagePath,
+                packageSha256 = entry.packageSha256,
+                previewPath = entry.previewPath,
+                previewImageSha256 = entry.previewImageSha256,
+                musicTrack = entry.musicTrack,
+                sizeBytes = entry.sizeBytes,
+                recipe = defaultRecipe(entry)
+            )
+        }
+        packages = loaded
+        lastError = null
+        return loaded
     }
 
     /** Download a preview image, cache it by SHA-256, and return the local File. */
@@ -200,6 +238,68 @@ object TemplateCatalogRepository {
     /** For Compose previews / tests: expose a snapshot without loading. */
     @Composable
     fun currentPackagesSnapshot(): List<TemplatePackage> = remember { packages }
+}
+
+/** Metadata-only entry from the bundled lightweight catalog index (no template payloads/recipes). */
+@Serializable
+data class TemplateCatalogIndexEntry(
+    val id: String,
+    val name: String,
+    val category: String,
+    val durationMs: Long,
+    val slotCount: Int,
+    val aspectRatio: String = "9:16",
+    val packagePath: String,
+    val packageSha256: String,
+    val previewPath: String,
+    val previewImageSha256: String,
+    val musicTrack: TemplateMusicReference,
+    val sizeBytes: Long = 0L
+)
+
+/** Top-level bundled catalog index: metadata only, decodable from the template_bundle/manifest.json shape. */
+@Serializable
+data class TemplateCatalogIndex(
+    val version: Int = 1,
+    val count: Int = 0,
+    val updatedAt: String = "",
+    val packages: List<TemplateCatalogIndexEntry> = emptyList()
+)
+
+/**
+ * Builds a minimal metadata-derived recipe so gallery cards render: a gradient backdrop,
+ * sample title/subtitle from the index, and slots distributed so totalDurationMs and
+ * slotCount match the index metadata exactly (no real template payloads bundled).
+ */
+private fun defaultRecipe(entry: TemplateCatalogIndexEntry): TemplateRecipe {
+    return TemplateRecipe(
+        aspectRatio = entry.aspectRatio,
+        beatMs = 500L,
+        slots = buildSlots(entry.durationMs, entry.slotCount),
+        themeBackground = TemplateThemeBackground(
+            mode = "GRADIENT",
+            name = entry.name,
+            fallbackStartArgb = 0xFF000000L,
+            fallbackEndArgb = 0xFF111114L
+        ),
+        textStyle = TemplateTextStyle(
+            sampleTitle = entry.name,
+            sampleSubtitle = entry.category
+        ),
+        musicTrack = entry.musicTrack
+    )
+}
+
+private fun buildSlots(durationMs: Long, slotCount: Int): List<TemplateSlot> {
+    if (slotCount <= 0 || durationMs < slotCount) {
+        return listOf(TemplateSlot(index = 0, durationMs = durationMs.coerceAtLeast(1), transition = "cross_dissolve", effect = "none", filter = "none"))
+    }
+    val base = durationMs / slotCount
+    val remainder = durationMs % slotCount
+    return (0 until slotCount).map { i ->
+        val d = if (i == slotCount - 1) base + remainder else base
+        TemplateSlot(index = i, durationMs = d, transition = "cross_dissolve", effect = "none", filter = "none")
+    }
 }
 
 /** Minimal logger so the repository compiles without depending on app logger. */

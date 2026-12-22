@@ -1,0 +1,91 @@
+{
+  "id": "tpl_education_026",
+  "name": "Education 026",
+  "category": "education",
+  "durationMs": 11500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_026",
+  "packageSha256": "2da35ee1767efb8767b05ecd6e6d1c8746094f4e7b338e3f87bedbbcb66a1876",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_026_preview",
+  "previewImageSha256": "86091bfbd64fa45abdd7e86eed5a5c4e472b1a3f2a0bae28ebfa04224c1a3250",
+  "musicTrack": {
+    "id": "mu_study_focus",
+    "title": "Study Focus",
+    "source": "royalty",
+    "bpm": 85,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.4,
+        "speed": 1.04,
+        "filter": "laser_grid",
+        "filterIntensity": 0.59
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.27,
+        "speed": 1.1,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.45,
+        "speed": 1.03,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.64
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Education Theme",
+      "fallbackStartArgb": 4289895823,
+      "fallbackEndArgb": 4294967295,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.1,
+      "subtitleSizeScale": 0.82,
+      "sampleTitle": "Education 026",
+      "sampleSubtitle": "Education template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_study_focus",
+      "title": "Study Focus",
+      "source": "royalty",
+      "bpm": 85,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2343
+}

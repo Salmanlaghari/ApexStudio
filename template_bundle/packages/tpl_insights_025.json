@@ -1,0 +1,113 @@
+{
+  "id": "tpl_insights_025",
+  "name": "Insights 025",
+  "category": "insights",
+  "durationMs": 17500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_025",
+  "packageSha256": "1513b3d5fae6f2a7951aa4f0ebca854e9b932211f2457f9d75f16e781adec7c2",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_025_preview",
+  "previewImageSha256": "6111b729c1fc763240204d52565de0d1bd52bdbcd69535d9b8be4f2db9cee74e",
+  "musicTrack": {
+    "id": "mu_insight_ambient",
+    "title": "Insight Ambient",
+    "source": "royalty",
+    "bpm": 80,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.4,
+        "speed": 0.9,
+        "filter": "teal_orange",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.58,
+        "speed": 1.1,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.71
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.47,
+        "speed": 1.0,
+        "filter": "laser_grid",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.58,
+        "speed": 1.13,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.25,
+        "speed": 0.99,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.83
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Insights Theme",
+      "fallbackStartArgb": 4289895823,
+      "fallbackEndArgb": 4294967291,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.31,
+      "subtitleSizeScale": 0.84,
+      "sampleTitle": "Insights 025",
+      "sampleSubtitle": "Insights template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_insight_ambient",
+      "title": "Insight Ambient",
+      "source": "royalty",
+      "bpm": 80,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2926
+}

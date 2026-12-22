@@ -1,0 +1,113 @@
+{
+  "id": "tpl_gaming_041",
+  "name": "Gaming 041",
+  "category": "gaming",
+  "durationMs": 15000,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_041",
+  "packageSha256": "45cb960a4fe0d1b5e1b7782bf2bc76e21ebe76f6f440e7bee471a915bbaa870d",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_041_preview",
+  "previewImageSha256": "9610299eb249c66b99e205e9e63c4506e7e47e3419b1ad8d2018af892ddc7382",
+  "musicTrack": {
+    "id": "mu_gaming_synth",
+    "title": "Gaming Synth",
+    "source": "royalty",
+    "bpm": 140,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.54,
+        "speed": 1.08,
+        "filter": "vintage",
+        "filterIntensity": 0.81
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.25,
+        "speed": 1.03,
+        "filter": "vivid",
+        "filterIntensity": 0.5
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.58,
+        "speed": 1.09,
+        "filter": "vintage",
+        "filterIntensity": 0.76
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.51,
+        "speed": 0.94,
+        "filter": "teal_orange",
+        "filterIntensity": 0.68
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.52,
+        "speed": 1.07,
+        "filter": "cinematic",
+        "filterIntensity": 0.73
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Gaming Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4283498448,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.43,
+      "subtitleSizeScale": 0.73,
+      "sampleTitle": "Gaming 041",
+      "sampleSubtitle": "Gaming template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_gaming_synth",
+      "title": "Gaming Synth",
+      "source": "royalty",
+      "bpm": 140,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2869
+}

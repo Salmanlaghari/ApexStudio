@@ -1,0 +1,91 @@
+{
+  "id": "tpl_anniversary_007",
+  "name": "Anniversary 007",
+  "category": "anniversary",
+  "durationMs": 7000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_007",
+  "packageSha256": "49b3aa1590415c7b84a76997fb691d044faaaaa88cc4077d3d5fcc26a5052b6e",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_007_preview",
+  "previewImageSha256": "8e10ed19072540f4dc6b9e34c3786462e483253d9b95294f296f03127c90bab4",
+  "musicTrack": {
+    "id": "mu_anniv_strings",
+    "title": "Celebration Strings",
+    "source": "royalty",
+    "bpm": 92,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.32,
+        "speed": 0.96,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.6,
+        "speed": 1.08,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.7
+      },
+      {
+        "index": 2,
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.6,
+        "speed": 1.08,
+        "filter": "teal_orange",
+        "filterIntensity": 0.65
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Anniversary Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4294236159,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.26,
+      "subtitleSizeScale": 0.62,
+      "sampleTitle": "Anniversary 007",
+      "sampleSubtitle": "Anniversary template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_anniv_strings",
+      "title": "Celebration Strings",
+      "source": "royalty",
+      "bpm": 92,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2378
+}

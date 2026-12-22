@@ -1,0 +1,113 @@
+{
+  "id": "tpl_wedding_004",
+  "name": "Wedding 004",
+  "category": "wedding",
+  "durationMs": 15500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_004",
+  "packageSha256": "ab971c76ea9a11a1baeb780707b86f2f16c5d2fdba7a134c9dd55e181bdf7238",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_004_preview",
+  "previewImageSha256": "8d9535a6278c4fdadf41ae44991acce713587583b23483b29852b565227d5565",
+  "musicTrack": {
+    "id": "mu_wedding_organ",
+    "title": "Wedding Organ",
+    "source": "royalty",
+    "bpm": 70,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.56,
+        "speed": 1.05,
+        "filter": "laser_grid",
+        "filterIntensity": 0.82
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.43,
+        "speed": 0.99,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.5
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.38,
+        "speed": 0.98,
+        "filter": "cinematic",
+        "filterIntensity": 0.58
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.58,
+        "speed": 1.02,
+        "filter": "laser_grid",
+        "filterIntensity": 0.69
+      },
+      {
+        "index": 4,
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.39,
+        "speed": 0.94,
+        "filter": "laser_grid",
+        "filterIntensity": 0.74
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Wedding Theme",
+      "fallbackStartArgb": 4293411731,
+      "fallbackEndArgb": 4289300991,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.21,
+      "subtitleSizeScale": 0.76,
+      "sampleTitle": "Wedding 004",
+      "sampleSubtitle": "Wedding template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_wedding_organ",
+      "title": "Wedding Organ",
+      "source": "royalty",
+      "bpm": 70,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2902
+}

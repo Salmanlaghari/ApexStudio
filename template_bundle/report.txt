@@ -1,0 +1,47 @@
+ApexStudio Drive Template Bundle Report
+========================================
+Bundle directory: /workspace/app/template_bundle
+Total packages: 1000
+Categories: 23
+Package JSON total bytes: 2,884,010
+Preview images total bytes: 6,057,077
+Manifest bytes: 754,643
+Approx bundle disk bytes: 9,695,730
+Manifest SHA-256: af470b0e9584c4574bc9ddbe7cb790c174c3e65d3d31dbb34d5c80f0f15cda8b
+
+Per-category counts:
+  anniversary: 44
+  birthday: 44
+  business: 44
+  calendar: 44
+  education: 44
+  effects: 44
+  fashion: 44
+  fitness: 44
+  food: 44
+  gaming: 44
+  holiday: 44
+  industry: 43
+  insights: 43
+  music: 43
+  others: 43
+  quotes: 43
+  real_estate: 43
+  record: 43
+  social: 43
+  travel: 43
+  trending: 43
+  vlog: 43
+  wedding: 43
+
+Layout:
+  /workspace/app/template_bundle/manifest.json   # catalog manifest
+  /workspace/app/template_bundle/index.json      # package index (same as manifest)
+  /workspace/app/template_bundle/packages/<id>.json   # 1000 recipe packages
+  /workspace/app/template_bundle/previews/<id>.png    # 1000 rendered previews
+
+Notes:
+  - No Drive upload or credentials used here.
+  - Drive upload + test-APK Drive link handled outside Kilo.
+  - Wire Drive file IDs/links into TemplateCatalogRepository.catalogUrl
+    before merge (remote config).

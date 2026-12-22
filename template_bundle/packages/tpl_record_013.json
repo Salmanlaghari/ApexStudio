@@ -1,0 +1,113 @@
+{
+  "id": "tpl_record_013",
+  "name": "Record 013",
+  "category": "record",
+  "durationMs": 18500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_013",
+  "packageSha256": "ffa07e2baa28ea7a6af724b4a66d191305733934487893b2e6ebf345214a1f7f",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_013_preview",
+  "previewImageSha256": "7857ada2cc2f89855669c6d61cfef0ff399173d8f56efdcfeba1ff3082aa5791",
+  "musicTrack": {
+    "id": "mu_record_scratch",
+    "title": "Record Scratch",
+    "source": "royalty",
+    "bpm": 95,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.36,
+        "speed": 1.05,
+        "filter": "vintage",
+        "filterIntensity": 0.74
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.45,
+        "speed": 1.03,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.58,
+        "speed": 1.09,
+        "filter": "vivid",
+        "filterIntensity": 0.56
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.2,
+        "speed": 1.03,
+        "filter": "cinematic",
+        "filterIntensity": 0.54
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.26,
+        "speed": 0.97,
+        "filter": "teal_orange",
+        "filterIntensity": 0.75
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Record Theme",
+      "fallbackStartArgb": 4281152566,
+      "fallbackEndArgb": 4288923818,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.71,
+      "sampleTitle": "Record 013",
+      "sampleSubtitle": "Record template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_record_scratch",
+      "title": "Record Scratch",
+      "source": "royalty",
+      "bpm": 95,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2892
+}

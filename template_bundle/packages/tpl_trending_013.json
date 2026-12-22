@@ -1,0 +1,102 @@
+{
+  "id": "tpl_trending_013",
+  "name": "Trending 013",
+  "category": "trending",
+  "durationMs": 16500,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_013",
+  "packageSha256": "fd9d1f75b606c885d0da7ffdc18b683bcd960b52a721f277e53f912dfed5d657",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_013_preview",
+  "previewImageSha256": "b1fbaa6c9cdb9a6f4f84440d2b069786105a1a9b67fce5efae6eea7ca84451cb",
+  "musicTrack": {
+    "id": "mu_trending_phonk",
+    "title": "Trending Phonk",
+    "source": "royalty",
+    "bpm": 145,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.43,
+        "speed": 1.09,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.45,
+        "speed": 1.04,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.89
+      },
+      {
+        "index": 2,
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.34,
+        "speed": 1.03,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.44,
+        "speed": 1.12,
+        "filter": "teal_orange",
+        "filterIntensity": 0.66
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Trending Theme",
+      "fallbackStartArgb": 4278237332,
+      "fallbackEndArgb": 4294942155,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.45,
+      "subtitleSizeScale": 0.64,
+      "sampleTitle": "Trending 013",
+      "sampleSubtitle": "Trending template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_trending_phonk",
+      "title": "Trending Phonk",
+      "source": "royalty",
+      "bpm": 145,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2655
+}

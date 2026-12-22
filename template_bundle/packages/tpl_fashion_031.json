@@ -1,0 +1,91 @@
+{
+  "id": "tpl_fashion_031",
+  "name": "Fashion 031",
+  "category": "fashion",
+  "durationMs": 11000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_031",
+  "packageSha256": "02857b9da8fe93cb22ab6d2b1d1413fdd7bd48c9b96ff49febee6ff557bfc701",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_031_preview",
+  "previewImageSha256": "68b5edb2646498d9ab963ec80f1d314c813dd1d8165c48832857ac1e53e6c7d4",
+  "musicTrack": {
+    "id": "mu_runway_house",
+    "title": "Runway House",
+    "source": "royalty",
+    "bpm": 124,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.23,
+        "speed": 0.93,
+        "filter": "vivid",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.26,
+        "speed": 0.93,
+        "filter": "laser_grid",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.56,
+        "speed": 1.13,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.62
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Fashion Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4294929329,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.14,
+      "subtitleSizeScale": 0.71,
+      "sampleTitle": "Fashion 031",
+      "sampleSubtitle": "Fashion template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_runway_house",
+      "title": "Runway House",
+      "source": "royalty",
+      "bpm": 124,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2334
+}

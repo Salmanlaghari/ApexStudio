@@ -1,0 +1,124 @@
+{
+  "id": "tpl_music_005",
+  "name": "Music 005",
+  "category": "music",
+  "durationMs": 21000,
+  "slotCount": 6,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_005",
+  "packageSha256": "1d2dcb35f3ba83bc51006ce9f569357f59de10b9a90316c4a1505d72359ef8ef",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_005_preview",
+  "previewImageSha256": "82716cea3eb49531a55f7c3eb10d72c617a86f5717e05c9e4e60c8e4770fe35f",
+  "musicTrack": {
+    "id": "mu_music_vinyl",
+    "title": "Music Vinyl",
+    "source": "royalty",
+    "bpm": 90,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.43,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.63
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.53,
+        "speed": 1.01,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.82
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.43,
+        "speed": 0.92,
+        "filter": "laser_grid",
+        "filterIntensity": 0.53
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.25,
+        "speed": 1.11,
+        "filter": "teal_orange",
+        "filterIntensity": 0.8
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.51,
+        "speed": 1.12,
+        "filter": "laser_grid",
+        "filterIntensity": 0.56
+      },
+      {
+        "index": 5,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.25,
+        "speed": 1.01,
+        "filter": "teal_orange",
+        "filterIntensity": 0.69
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Music Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4293316095,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.18,
+      "subtitleSizeScale": 0.75,
+      "sampleTitle": "Music 005",
+      "sampleSubtitle": "Music template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_music_vinyl",
+      "title": "Music Vinyl",
+      "source": "royalty",
+      "bpm": 90,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 3159
+}

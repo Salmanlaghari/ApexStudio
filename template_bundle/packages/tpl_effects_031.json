@@ -1,0 +1,102 @@
+{
+  "id": "tpl_effects_031",
+  "name": "Effects 031",
+  "category": "effects",
+  "durationMs": 14000,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_031",
+  "packageSha256": "9d8c8786d431c893377d90019a1505853727e047f800c2b72daef9a2ccdc3613",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_031_preview",
+  "previewImageSha256": "f6fb93a6e366e51f9dc4af8984c31f2262d2c83fe518902b5796e3e0f04e33a6",
+  "musicTrack": {
+    "id": "mu_fx_sweep",
+    "title": "FX Sweep",
+    "source": "royalty",
+    "bpm": 128,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.44,
+        "speed": 1.0,
+        "filter": "cinematic",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.34,
+        "speed": 1.0,
+        "filter": "cinematic",
+        "filterIntensity": 0.88
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.54,
+        "speed": 0.98,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.66
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.35,
+        "speed": 1.03,
+        "filter": "vivid",
+        "filterIntensity": 0.52
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Effects Theme",
+      "fallbackStartArgb": 4278237332,
+      "fallbackEndArgb": 4288413682,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.48,
+      "subtitleSizeScale": 0.62,
+      "sampleTitle": "Effects 031",
+      "sampleSubtitle": "Effects template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_fx_sweep",
+      "title": "FX Sweep",
+      "source": "royalty",
+      "bpm": 128,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2590
+}

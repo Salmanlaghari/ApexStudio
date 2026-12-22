@@ -1,0 +1,113 @@
+{
+  "id": "tpl_food_042",
+  "name": "Food 042",
+  "category": "food",
+  "durationMs": 19500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_042",
+  "packageSha256": "8bfd1e0d1ce6772d21fd57b36f7f575a928e8c5691800be381f7e5d814d52cd9",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_042_preview",
+  "previewImageSha256": "8298541d10a6d8200395a99a1a6f71ea4d0275d38655e4457c82b2eb4d54211f",
+  "musicTrack": {
+    "id": "mu_foodie_ukulele",
+    "title": "Foodie Ukulele",
+    "source": "royalty",
+    "bpm": 115,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.59,
+        "speed": 0.91,
+        "filter": "vintage",
+        "filterIntensity": 0.65
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.48,
+        "speed": 0.94,
+        "filter": "vivid",
+        "filterIntensity": 0.86
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.43,
+        "speed": 1.13,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.44,
+        "speed": 0.99,
+        "filter": "vintage",
+        "filterIntensity": 0.65
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.46,
+        "speed": 1.02,
+        "filter": "cinematic",
+        "filterIntensity": 0.8
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Food Theme",
+      "fallbackStartArgb": 4292964437,
+      "fallbackEndArgb": 4294967262,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.29,
+      "subtitleSizeScale": 0.71,
+      "sampleTitle": "Food 042",
+      "sampleSubtitle": "Food template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_foodie_ukulele",
+      "title": "Foodie Ukulele",
+      "source": "royalty",
+      "bpm": 115,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2886
+}

@@ -1,0 +1,91 @@
+{
+  "id": "tpl_wedding_027",
+  "name": "Wedding 027",
+  "category": "wedding",
+  "durationMs": 9000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_027",
+  "packageSha256": "46fd95f9d723e30025d2b520c0377cd9a9d973e2403e47120d625abe7d82a14b",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_027_preview",
+  "previewImageSha256": "142bfbe1b8af4ffdde8ef56483b02821ed079d0b701a1435f668ff2510df21f1",
+  "musicTrack": {
+    "id": "mu_wedding_organ",
+    "title": "Wedding Organ",
+    "source": "royalty",
+    "bpm": 70,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.58,
+        "speed": 1.11,
+        "filter": "vintage",
+        "filterIntensity": 0.68
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.2,
+        "speed": 0.96,
+        "filter": "cinematic",
+        "filterIntensity": 0.89
+      },
+      {
+        "index": 2,
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.28,
+        "speed": 1.14,
+        "filter": "laser_grid",
+        "filterIntensity": 0.74
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Wedding Theme",
+      "fallbackStartArgb": 4293411731,
+      "fallbackEndArgb": 4288067327,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.2,
+      "subtitleSizeScale": 0.69,
+      "sampleTitle": "Wedding 027",
+      "sampleSubtitle": "Wedding template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_wedding_organ",
+      "title": "Wedding Organ",
+      "source": "royalty",
+      "bpm": 70,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2330
+}

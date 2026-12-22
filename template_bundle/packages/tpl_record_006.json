@@ -1,0 +1,91 @@
+{
+  "id": "tpl_record_006",
+  "name": "Record 006",
+  "category": "record",
+  "durationMs": 9000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_006",
+  "packageSha256": "d66a5cc6040422236555089eb9952261166092806b4156ac39613e2f8241ca36",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_006_preview",
+  "previewImageSha256": "c22157496c8d5d50faa84796243274e8bde0a8b918d99ee36964a98cb80ddb1e",
+  "musicTrack": {
+    "id": "mu_record_scratch",
+    "title": "Record Scratch",
+    "source": "royalty",
+    "bpm": 95,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.4,
+        "speed": 1.04,
+        "filter": "vintage",
+        "filterIntensity": 0.82
+      },
+      {
+        "index": 1,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.51,
+        "speed": 1.01,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 2,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.26,
+        "speed": 1.08,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.84
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Record Theme",
+      "fallbackStartArgb": 4281152566,
+      "fallbackEndArgb": 4289635733,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.48,
+      "subtitleSizeScale": 0.66,
+      "sampleTitle": "Record 006",
+      "sampleSubtitle": "Record template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_record_scratch",
+      "title": "Record Scratch",
+      "source": "royalty",
+      "bpm": 95,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2332
+}

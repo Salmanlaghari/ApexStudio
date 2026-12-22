@@ -1,0 +1,91 @@
+{
+  "id": "tpl_social_022",
+  "name": "Social 022",
+  "category": "social",
+  "durationMs": 9500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_social_022",
+  "packageSha256": "4e0ddd4315ee4f0caab8b2e2c4b24740fdb87f0d6b5262230ac66b9b96f5605f",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_social_022_preview",
+  "previewImageSha256": "709ad95ac0b844066c131e5c8e75bb548235e40fa125e151a917149ea6299492",
+  "musicTrack": {
+    "id": "mu_social_pop",
+    "title": "Social Pop",
+    "source": "royalty",
+    "bpm": 125,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.45,
+        "speed": 1.07,
+        "filter": "vintage",
+        "filterIntensity": 0.73
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.59,
+        "speed": 1.05,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.79
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.21,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.83
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Social Theme",
+      "fallbackStartArgb": 4278813923,
+      "fallbackEndArgb": 4294935782,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.41,
+      "subtitleSizeScale": 0.81,
+      "sampleTitle": "Social 022",
+      "sampleSubtitle": "Social template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_social_pop",
+      "title": "Social Pop",
+      "source": "royalty",
+      "bpm": 125,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2332
+}

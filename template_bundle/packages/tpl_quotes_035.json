@@ -1,0 +1,124 @@
+{
+  "id": "tpl_quotes_035",
+  "name": "Quotes 035",
+  "category": "quotes",
+  "durationMs": 22000,
+  "slotCount": 6,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_035",
+  "packageSha256": "f162ddb7f8ff4e9a6c684dca6af7d573d0370033a3f578520ca5b5f81753c63a",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_035_preview",
+  "previewImageSha256": "7bbb14322359581aa511365195089e4814df369e70a9ac2445d696573acd55f2",
+  "musicTrack": {
+    "id": "mu_quote_soft",
+    "title": "Quote Soft",
+    "source": "royalty",
+    "bpm": 75,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.46,
+        "speed": 1.13,
+        "filter": "vivid",
+        "filterIntensity": 0.67
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.58,
+        "speed": 0.93,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.37,
+        "speed": 0.95,
+        "filter": "vintage",
+        "filterIntensity": 0.66
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.57,
+        "speed": 1.05,
+        "filter": "cinematic",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.56,
+        "speed": 1.01,
+        "filter": "teal_orange",
+        "filterIntensity": 0.53
+      },
+      {
+        "index": 5,
+        "durationMs": 5000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.37,
+        "speed": 0.99,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.59
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Quotes Theme",
+      "fallbackStartArgb": 4292227121,
+      "fallbackEndArgb": 4294945919,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.25,
+      "subtitleSizeScale": 0.64,
+      "sampleTitle": "Quotes 035",
+      "sampleSubtitle": "Quotes template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_quote_soft",
+      "title": "Quote Soft",
+      "source": "royalty",
+      "bpm": 75,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 3179
+}

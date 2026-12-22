@@ -1,0 +1,113 @@
+{
+  "id": "tpl_real_estate_002",
+  "name": "Real_Estate 002",
+  "category": "real_estate",
+  "durationMs": 15500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_002",
+  "packageSha256": "484c9ec421d0c70667decc1929a3d126287f1ad58b1fec01ecdf15873dd888b2",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_002_preview",
+  "previewImageSha256": "3b24edc324405901ed28bc67db42ddac9047ac0f86f81e060933623da68978c5",
+  "musicTrack": {
+    "id": "mu_estate_brass",
+    "title": "Estate Brass",
+    "source": "royalty",
+    "bpm": 95,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.24,
+        "speed": 1.03,
+        "filter": "vintage",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.48,
+        "speed": 1.08,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.27,
+        "speed": 1.04,
+        "filter": "cinematic",
+        "filterIntensity": 0.67
+      },
+      {
+        "index": 3,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.28,
+        "speed": 1.11,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.76
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.32,
+        "speed": 1.08,
+        "filter": "cinematic",
+        "filterIntensity": 0.82
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Real_Estate Theme",
+      "fallbackStartArgb": 4278813923,
+      "fallbackEndArgb": 4288929023,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.25,
+      "subtitleSizeScale": 0.71,
+      "sampleTitle": "Real_Estate 002",
+      "sampleSubtitle": "Real_Estate template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_estate_brass",
+      "title": "Estate Brass",
+      "source": "royalty",
+      "bpm": 95,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2933
+}

@@ -1,0 +1,113 @@
+{
+  "id": "tpl_education_039",
+  "name": "Education 039",
+  "category": "education",
+  "durationMs": 13000,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_039",
+  "packageSha256": "b5b982fe5eed6f6921817313cc216d244c637a7091ae4474d00c39f3eaff4bbb",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_039_preview",
+  "previewImageSha256": "448da08e30e27f52f7b7b094b4f47e5890d81d7328d563e347ebb4347cbc724f",
+  "musicTrack": {
+    "id": "mu_study_focus",
+    "title": "Study Focus",
+    "source": "royalty",
+    "bpm": 85,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.45,
+        "speed": 0.94,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.52,
+        "speed": 1.0,
+        "filter": "laser_grid",
+        "filterIntensity": 0.65
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.56,
+        "speed": 0.93,
+        "filter": "laser_grid",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 3,
+        "durationMs": 2000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.21,
+        "speed": 1.07,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.5
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.52,
+        "speed": 1.14,
+        "filter": "vivid",
+        "filterIntensity": 0.77
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Education Theme",
+      "fallbackStartArgb": 4289895823,
+      "fallbackEndArgb": 4294967295,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.32,
+      "subtitleSizeScale": 0.62,
+      "sampleTitle": "Education 039",
+      "sampleSubtitle": "Education template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_study_focus",
+      "title": "Study Focus",
+      "source": "royalty",
+      "bpm": 85,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2908
+}

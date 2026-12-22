@@ -1,0 +1,91 @@
+{
+  "id": "tpl_travel_003",
+  "name": "Travel 003",
+  "category": "travel",
+  "durationMs": 10500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_travel_003",
+  "packageSha256": "49a5fa8aa1473c3b47b71166b30c63c98fc8ec8282d42121ded10b43256f3093",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_travel_003_preview",
+  "previewImageSha256": "1eaded26cf7f02bb31f9f0b1da1999e9e95c888d430cd2218020246e5816597c",
+  "musicTrack": {
+    "id": "mu_travel_guitar",
+    "title": "Travel Guitar",
+    "source": "royalty",
+    "bpm": 100,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.6,
+        "speed": 1.1,
+        "filter": "cinematic",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.33,
+        "speed": 1.14,
+        "filter": "laser_grid",
+        "filterIntensity": 0.76
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.3,
+        "speed": 0.93,
+        "filter": "vintage",
+        "filterIntensity": 0.55
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Travel Theme",
+      "fallbackStartArgb": 4278237332,
+      "fallbackEndArgb": 4289389055,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.44,
+      "subtitleSizeScale": 0.83,
+      "sampleTitle": "Travel 003",
+      "sampleSubtitle": "Travel template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_travel_guitar",
+      "title": "Travel Guitar",
+      "source": "royalty",
+      "bpm": 100,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2320
+}

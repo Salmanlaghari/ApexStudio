@@ -1,0 +1,91 @@
+{
+  "id": "tpl_quotes_025",
+  "name": "Quotes 025",
+  "category": "quotes",
+  "durationMs": 10500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_025",
+  "packageSha256": "0b312af6f3217aa4c5b4d1047a86f570b38cf077a1a243fd2fdc743166ac0939",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_025_preview",
+  "previewImageSha256": "dcaf3d1132eb1e4332368bc22371a751f0cee68bba6f82938f608ed599edc465",
+  "musicTrack": {
+    "id": "mu_quote_soft",
+    "title": "Quote Soft",
+    "source": "royalty",
+    "bpm": 75,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.47,
+        "speed": 1.04,
+        "filter": "vintage",
+        "filterIntensity": 0.86
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.42,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.71
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.24,
+        "speed": 1.11,
+        "filter": "laser_grid",
+        "filterIntensity": 0.67
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Quotes Theme",
+      "fallbackStartArgb": 4292227121,
+      "fallbackEndArgb": 4294951089,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.26,
+      "subtitleSizeScale": 0.68,
+      "sampleTitle": "Quotes 025",
+      "sampleSubtitle": "Quotes template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_quote_soft",
+      "title": "Quote Soft",
+      "source": "royalty",
+      "bpm": 75,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2324
+}

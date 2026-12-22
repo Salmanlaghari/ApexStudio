@@ -1,0 +1,91 @@
+{
+  "id": "tpl_gaming_030",
+  "name": "Gaming 030",
+  "category": "gaming",
+  "durationMs": 9500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_030",
+  "packageSha256": "733348c75c8f565c2613d098a0849e1bec63bf8956b7b5784114549c62da6274",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_030_preview",
+  "previewImageSha256": "5585ba628b19e6486fa808ddf3b56f25f9b7c81bbae7e7301bc7161b5f62b741",
+  "musicTrack": {
+    "id": "mu_gaming_synth",
+    "title": "Gaming Synth",
+    "source": "royalty",
+    "bpm": 140,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2500,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.59,
+        "speed": 1.09,
+        "filter": "cinematic",
+        "filterIntensity": 0.53
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.38,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.54
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.28,
+        "speed": 1.02,
+        "filter": "cinematic",
+        "filterIntensity": 0.61
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Gaming Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4282375087,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.43,
+      "subtitleSizeScale": 0.69,
+      "sampleTitle": "Gaming 030",
+      "sampleSubtitle": "Gaming template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_gaming_synth",
+      "title": "Gaming Synth",
+      "source": "royalty",
+      "bpm": 140,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2311
+}

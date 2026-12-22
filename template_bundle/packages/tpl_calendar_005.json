@@ -1,0 +1,91 @@
+{
+  "id": "tpl_calendar_005",
+  "name": "Calendar 005",
+  "category": "calendar",
+  "durationMs": 12000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_005",
+  "packageSha256": "72b5be152012330db242597126f6b1f3ae13a29f16ff2c76b24c6434b6b87e61",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_005_preview",
+  "previewImageSha256": "9cbf99f813a6734acaed08427cde30fc73570b2bc8045b5e21984f0e5aeaccaa",
+  "musicTrack": {
+    "id": "mu_planner_beat",
+    "title": "Planner Beat",
+    "source": "royalty",
+    "bpm": 110,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.36,
+        "speed": 0.98,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.26,
+        "speed": 0.95,
+        "filter": "laser_grid",
+        "filterIntensity": 0.62
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.5,
+        "speed": 1.1,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.87
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Calendar Theme",
+      "fallbackStartArgb": 4285182028,
+      "fallbackEndArgb": 4291166207,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.4,
+      "subtitleSizeScale": 0.69,
+      "sampleTitle": "Calendar 005",
+      "sampleSubtitle": "Calendar template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_planner_beat",
+      "title": "Planner Beat",
+      "source": "royalty",
+      "bpm": 110,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2347
+}

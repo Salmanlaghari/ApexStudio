@@ -1,0 +1,102 @@
+{
+  "id": "tpl_others_022",
+  "name": "Others 022",
+  "category": "others",
+  "durationMs": 15500,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_022",
+  "packageSha256": "4def1694df1e88b97bac7b8d4a86181608d27b2da6449fe37ef0418b6fe05bfb",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_022_preview",
+  "previewImageSha256": "bb367698ed449bbd369f4c85ddf9367266f457757dc0fee6afc36b993a4d3096",
+  "musicTrack": {
+    "id": "mu_misc_lofi",
+    "title": "Misc Lo-Fi",
+    "source": "royalty",
+    "bpm": 85,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.41,
+        "speed": 1.04,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.66
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.25,
+        "speed": 0.91,
+        "filter": "vintage",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.53,
+        "speed": 0.9,
+        "filter": "laser_grid",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 3,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.56,
+        "speed": 0.92,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.84
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Others Theme",
+      "fallbackStartArgb": 4284706418,
+      "fallbackEndArgb": 4294311423,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.2,
+      "subtitleSizeScale": 0.62,
+      "sampleTitle": "Others 022",
+      "sampleSubtitle": "Others template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_misc_lofi",
+      "title": "Misc Lo-Fi",
+      "source": "royalty",
+      "bpm": 85,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2588
+}

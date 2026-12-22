@@ -1,0 +1,91 @@
+{
+  "id": "tpl_birthday_011",
+  "name": "Birthday 011",
+  "category": "birthday",
+  "durationMs": 11000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_011",
+  "packageSha256": "43ade5f79ada58141043ed4d06bceee46913af06fc5a94c88f24d81f4556763d",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_011_preview",
+  "previewImageSha256": "9908e3daf27203e7192830a81ec89c834c28ad72b944633fed60c01e800521c2",
+  "musicTrack": {
+    "id": "mu_birthday_horns",
+    "title": "Birthday Horns",
+    "source": "royalty",
+    "bpm": 120,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.33,
+        "speed": 1.08,
+        "filter": "teal_orange",
+        "filterIntensity": 0.75
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.38,
+        "speed": 1.1,
+        "filter": "teal_orange",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.42,
+        "speed": 0.91,
+        "filter": "cinematic",
+        "filterIntensity": 0.53
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Birthday Theme",
+      "fallbackStartArgb": 4293411731,
+      "fallbackEndArgb": 4294953434,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.37,
+      "subtitleSizeScale": 0.8,
+      "sampleTitle": "Birthday 011",
+      "sampleSubtitle": "Birthday template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_birthday_horns",
+      "title": "Birthday Horns",
+      "source": "royalty",
+      "bpm": 120,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2340
+}

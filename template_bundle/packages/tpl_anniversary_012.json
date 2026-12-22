@@ -1,0 +1,113 @@
+{
+  "id": "tpl_anniversary_012",
+  "name": "Anniversary 012",
+  "category": "anniversary",
+  "durationMs": 16500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_012",
+  "packageSha256": "28c2d9c59028f7ec75f32f156f88fc30491b4571fc7108b984195d9fbe4b00c7",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_012_preview",
+  "previewImageSha256": "bba4121adc389fcd8677a1b3620a758df3603315d95495d0b593cbbfbc65d769",
+  "musicTrack": {
+    "id": "mu_anniv_strings",
+    "title": "Celebration Strings",
+    "source": "royalty",
+    "bpm": 92,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.52,
+        "speed": 1.07,
+        "filter": "cinematic",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.45,
+        "speed": 1.12,
+        "filter": "teal_orange",
+        "filterIntensity": 0.52
+      },
+      {
+        "index": 2,
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.53,
+        "speed": 1.02,
+        "filter": "vintage",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.25,
+        "speed": 1.01,
+        "filter": "vintage",
+        "filterIntensity": 0.55
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.5,
+        "speed": 1.15,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.78
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Anniversary Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4292604159,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.24,
+      "subtitleSizeScale": 0.78,
+      "sampleTitle": "Anniversary 012",
+      "sampleSubtitle": "Anniversary template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_anniv_strings",
+      "title": "Celebration Strings",
+      "source": "royalty",
+      "bpm": 92,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2961
+}

@@ -1,0 +1,91 @@
+{
+  "id": "tpl_others_034",
+  "name": "Others 034",
+  "category": "others",
+  "durationMs": 11000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_034",
+  "packageSha256": "67b761e18ff8fb609e67663b76483fef1d5df9d625005a38c3ca9c338c7b2875",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_034_preview",
+  "previewImageSha256": "db580b975a061f0342291bc62ad8d4cb7e6acdb9f67ff2c9c3e20e0047c1bd9a",
+  "musicTrack": {
+    "id": "mu_misc_lofi",
+    "title": "Misc Lo-Fi",
+    "source": "royalty",
+    "bpm": 85,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.48,
+        "speed": 1.03,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 1,
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.41,
+        "speed": 1.04,
+        "filter": "cinematic",
+        "filterIntensity": 0.56
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.36,
+        "speed": 1.05,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.54
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Others Theme",
+      "fallbackStartArgb": 4284706418,
+      "fallbackEndArgb": 4294964195,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.18,
+      "subtitleSizeScale": 0.81,
+      "sampleTitle": "Others 034",
+      "sampleSubtitle": "Others template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_misc_lofi",
+      "title": "Misc Lo-Fi",
+      "source": "royalty",
+      "bpm": 85,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2338
+}

@@ -1,0 +1,113 @@
+{
+  "id": "tpl_holiday_030",
+  "name": "Holiday 030",
+  "category": "holiday",
+  "durationMs": 16500,
+  "slotCount": 5,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_030",
+  "packageSha256": "d03d36ad5a64d93e675d6e8dc4dd9e7af350cc15c27f46f3d21eac30031e75fe",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_030_preview",
+  "previewImageSha256": "7c2457ae0854a8b849c2b928006acf6c0266ab68d19e02a006ede9293d5b3a61",
+  "musicTrack": {
+    "id": "mu_holiday_bells",
+    "title": "Holiday Bells",
+    "source": "royalty",
+    "bpm": 108,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.52,
+        "speed": 1.07,
+        "filter": "cinematic",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.26,
+        "speed": 1.06,
+        "filter": "teal_orange",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.31,
+        "speed": 0.91,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.53
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.53,
+        "speed": 0.98,
+        "filter": "vintage",
+        "filterIntensity": 0.74
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.57,
+        "speed": 0.99,
+        "filter": "laser_grid",
+        "filterIntensity": 0.82
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Holiday Theme",
+      "fallbackStartArgb": 4293411731,
+      "fallbackEndArgb": 4294923084,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.38,
+      "subtitleSizeScale": 0.78,
+      "sampleTitle": "Holiday 030",
+      "sampleSubtitle": "Holiday template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_holiday_bells",
+      "title": "Holiday Bells",
+      "source": "royalty",
+      "bpm": 108,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2899
+}

@@ -1,0 +1,91 @@
+{
+  "id": "tpl_music_012",
+  "name": "Music 012",
+  "category": "music",
+  "durationMs": 6500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_012",
+  "packageSha256": "35d5f14bd482cd04acea914019a02f01a45a49bd084f0115431e9279f0f60416",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_012_preview",
+  "previewImageSha256": "26fdf3ba802e79b38a0195473c3dffa368592811d215b35d3c81b6353b89d6be",
+  "musicTrack": {
+    "id": "mu_music_vinyl",
+    "title": "Music Vinyl",
+    "source": "royalty",
+    "bpm": 90,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.56,
+        "speed": 1.12,
+        "filter": "teal_orange",
+        "filterIntensity": 0.9
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.39,
+        "speed": 1.15,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 2,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.35,
+        "speed": 1.05,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.55
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Music Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4292604159,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.45,
+      "subtitleSizeScale": 0.78,
+      "sampleTitle": "Music 012",
+      "sampleSubtitle": "Music template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_music_vinyl",
+      "title": "Music Vinyl",
+      "source": "royalty",
+      "bpm": 90,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2322
+}

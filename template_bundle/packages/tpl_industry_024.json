@@ -1,0 +1,102 @@
+{
+  "id": "tpl_industry_024",
+  "name": "Industry 024",
+  "category": "industry",
+  "durationMs": 13500,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_industry_024",
+  "packageSha256": "7c83b79ef36df4115ae11339c07450077887f3fdffe5366c1448d30a1088491e",
+  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_industry_024_preview",
+  "previewImageSha256": "9ae3332ca7e642eab13e56dd3e9dca87432dbc3ebe58251a9514dcf0d27c2cca",
+  "musicTrack": {
+    "id": "mu_factory_loops",
+    "title": "Factory Loops",
+    "source": "royalty",
+    "bpm": 100,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.36,
+        "speed": 1.0,
+        "filter": "cinematic",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 1,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.58,
+        "speed": 0.93,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.79
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.57,
+        "speed": 0.9,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 3,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.48,
+        "speed": 1.0,
+        "filter": "teal_orange",
+        "filterIntensity": 0.84
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Industry Theme",
+      "fallbackStartArgb": 4281152566,
+      "fallbackEndArgb": 4290034123,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.21,
+      "subtitleSizeScale": 0.7,
+      "sampleTitle": "Industry 024",
+      "sampleSubtitle": "Industry template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_factory_loops",
+      "title": "Factory Loops",
+      "source": "royalty",
+      "bpm": 100,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2630
+}

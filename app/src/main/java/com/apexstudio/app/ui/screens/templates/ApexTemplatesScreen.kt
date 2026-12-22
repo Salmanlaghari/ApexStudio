@@ -72,10 +72,10 @@ import com.apexstudio.app.data.packs.download.ManifestItemDownloads
 import com.apexstudio.app.data.packs.download.PackManifestRepo
 import com.apexstudio.app.data.packs.download.PackPreviewCatalogs
 import com.apexstudio.app.data.template.ApexTemplate
-import com.apexstudio.app.data.template.ApexTemplateCatalog
-import com.apexstudio.app.data.template.ApexTemplateLoadResult
 import com.apexstudio.app.data.template.ApexTemplateMath
 import com.apexstudio.app.data.template.ApexTemplateProjectFactory
+import com.apexstudio.app.data.template.TemplateCatalogRepository
+import com.apexstudio.app.data.template.TemplatePackage
 import com.apexstudio.app.ui.screens.editor.rememberTextFontFamily
 import com.apexstudio.app.ui.theme.ApexPalette
 import kotlinx.coroutines.Dispatchers
@@ -105,10 +105,69 @@ fun ApexTemplatesScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val catalog by produceState<ApexTemplateLoadResult?>(initialValue = null) {
-        value = withContext(Dispatchers.IO) { ApexTemplateCatalog.loadFromCode() }
+    val packages by produceState<List<TemplatePackage>>(initialValue = emptyList()) {
+        value = withContext(Dispatchers.IO) {
+            TemplateCatalogRepository.loadCatalog(context)
+        }
     }
-    val templates = catalog?.templates.orEmpty()
+    val templates = packages.map { p ->
+        ApexTemplate(
+            id = p.id,
+            name = p.name,
+            category = p.category,
+            aspectRatio = p.aspectRatio,
+            beatMs = p.recipe.beatMs,
+            clipSlots = p.recipe.slots.map { s ->
+                ApexClipSlot(
+                    durationMs = s.durationMs,
+                    transition = s.transition,
+                    transitionDurationMs = s.transitionDurationMs,
+                    effect = s.effect,
+                    effectIntensity = s.effectIntensity,
+                    speed = s.speed,
+                    filter = s.filter,
+                    filterIntensity = s.filterIntensity
+                )
+            },
+            musicTrack = ApexMusicTrack(
+                id = p.musicTrack.id,
+                source = p.musicTrack.source,
+                title = p.musicTrack.title,
+                bpm = p.musicTrack.bpm,
+                durationMs = p.musicTrack.durationMs
+            ),
+            themeBackground = ApexThemeBackground(
+                wallpaperAssetId = "",
+                assetPath = p.previewImageUrl,
+                sha256 = p.previewImageSha256,
+                name = p.name,
+                fallbackStartArgb = p.recipe.themeBackground.fallbackStartArgb,
+                fallbackEndArgb = p.recipe.themeBackground.fallbackEndArgb,
+                inset = p.recipe.themeBackground.inset,
+                mode = p.recipe.themeBackground.mode
+            ),
+            textStyle = ApexTextStyle(
+                fontFamily = p.recipe.textStyle.fontFamily,
+                titleColorArgb = p.recipe.textStyle.titleColorArgb,
+                subtitleColorArgb = p.recipe.textStyle.subtitleColorArgb,
+                titleAnimation = p.recipe.textStyle.titleAnimation,
+                subtitleAnimation = p.recipe.textStyle.subtitleAnimation,
+                titleSizeScale = p.recipe.textStyle.titleSizeScale,
+                subtitleSizeScale = p.recipe.textStyle.subtitleSizeScale,
+                sampleTitle = p.recipe.textStyle.sampleTitle,
+                sampleSubtitle = p.recipe.textStyle.sampleSubtitle,
+                textAlign = p.recipe.textStyle.textAlign,
+                isBold = p.recipe.textStyle.isBold,
+                isItalic = p.recipe.textStyle.isItalic,
+                letterSpacingEm = p.recipe.textStyle.letterSpacingEm,
+                bgArgb = p.recipe.textStyle.bgArgb,
+                titleX = p.recipe.textStyle.titleX,
+                titleY = p.recipe.textStyle.titleY,
+                subtitleX = p.recipe.textStyle.subtitleX,
+                subtitleY = p.recipe.textStyle.subtitleY
+            )
+        )
+    }
 
     var query by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf<String?>(null) }
@@ -396,8 +455,8 @@ private fun TemplateBackdropImage(
                             BitmapFactory.Options().apply { inSampleSize = 4 }
                         )
                     else -> {
-                        // Real licensed card image from assets (demo-1000/<slug>/card_N.jpg),
-                        // with the procedural opaque gradient as offline / failure fallback.
+                        // Template card preview image (remote URL / cached preview).
+                        // The procedural opaque gradient is the offline / failure fallback.
                         val assetPath = template.themeBackground.assetPath
                         var assetBitmap: Bitmap? = null
                         if (assetPath.isNotEmpty()) {

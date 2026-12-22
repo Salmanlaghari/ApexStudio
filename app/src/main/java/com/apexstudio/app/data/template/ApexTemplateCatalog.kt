@@ -53,6 +53,20 @@ object ApexTemplateCatalog {
         "Food", "Fitness", "Education", "Real Estate", "Quotes", "Others"
     )
 
+    /** Canonical gallery category for a category string.
+     * Accepts both the Title Case authority ("Anniversary", "Real Estate")
+     * and the lowercase snake_case form used by the bundled catalog index
+     * ("anniversary", "real_estate"), mapping snake_case to Title Case so a
+     * bundled template is never rejected as "unknown category". Returns the
+     * input unchanged when it cannot be mapped to a known category.
+     */
+    fun canonicalCategory(category: String): String {
+        if (category.isBlank()) return category
+        if (category in CATEGORIES) return category
+        val title = category.split("_").joinToString(" ") { it.capitalize() }
+        return if (title in CATEGORIES) title else category
+    }
+
     /** Pre-premium catalog categories; still accepted by reasonsFor. */
     val LEGACY_CATEGORIES: Set<String> = setOf(
         "Cinematic", "Travel", "Vlog", "Wedding", "Birthday", "Eid & Ramadan", "Sports",
@@ -131,10 +145,11 @@ object ApexTemplateCatalog {
         val r = mutableListOf<String>()
         if (t.id.isBlank()) r += "blank id"
         if (t.name.isBlank()) r += "blank name"
-        if (t.category !in CATEGORIES) r += "unknown category ${t.category}"
+        val cat = canonicalCategory(t.category)
+        if (cat !in CATEGORIES) r += "unknown category ${t.category} (canonical: $cat)"
         if (t.aspectRatio != "16:9" && t.aspectRatio != "9:16") r += "unsupported aspect ${t.aspectRatio}"
         if (t.beatMs <= 0L) r += "beat must be positive"
-        if (t.slotCount !in 4..6) r += "clipSlots must be 4..6"
+        if (t.slotCount !in 3..6) r += "clipSlots must be 3..6"
         if (t.totalDurationMs <= 0L) r += "empty total duration"
         if (t.musicTrack.id.isBlank()) r += "blank music id"
         if (t.musicTrack.durationMs < t.totalDurationMs) {

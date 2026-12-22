@@ -38,7 +38,6 @@ import com.apexstudio.app.ui.screens.community.CommunityScreen
 import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
 import com.apexstudio.app.ui.screens.templates.ApexTemplatesScreen
-import com.apexstudio.app.ui.screens.templates.ShortsTemplatesScreen
 
 /** Select a workspace; editor-owned workspaces release preview codecs before exporting. */
 internal fun apexContentTab(currentTab: String, showExportSettings: Boolean): String =
@@ -124,13 +123,6 @@ fun ApexRoot() {
                             }
                         }
                     )
-                    is Overlay.ShortTemplates -> ShortsTemplatesScreen(
-                        onBack = { overlay = null },
-                        onUseTemplate = { templateId ->
-                            pendingShortsTemplateId = templateId
-                            overlay = null
-                        },
-                    )
                     is Overlay.Apex512Templates -> ApexTemplatesScreen(
                         onBack = { overlay = null },
                         onUseTemplate = { templateId ->
@@ -156,7 +148,7 @@ fun ApexRoot() {
                                 editorEntryWorkspace = entryWorkspace
                                 currentTab = "edit"
                             },
-                            onOpenShortsTemplates = { overlay = Overlay.Apex512Templates },
+                            onOpenTemplates = { overlay = Overlay.Apex512Templates },
                             onOpenPacks = {
                                 packsReturnToSettings = false
                                 overlay = Overlay.Packs
@@ -333,7 +325,6 @@ private sealed class Overlay {
     data object Settings : Overlay()
     data object Diagnostics : Overlay()
     data object Packs : Overlay()
-    data object ShortTemplates : Overlay()
     data object Apex512Templates : Overlay()
     data object Community : Overlay()
 }

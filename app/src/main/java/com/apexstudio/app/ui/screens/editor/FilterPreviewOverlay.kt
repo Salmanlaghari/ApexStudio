@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import com.apexstudio.app.data.filter.LutBitmapCache
 import com.apexstudio.app.data.filter.LutPreviewSampler
 import com.apexstudio.app.domain.model.VideoAdjustments
@@ -102,7 +103,7 @@ private fun FilterGradeLayer(filterId: String, intensity: Float) {
     }
 
     if (lutGrade != null) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
             val k = intensity.coerceIn(0f, 1f)
             // 1. True midtone color cast of the LUT.
             drawRect(
@@ -303,223 +304,225 @@ private fun LegacyFilterGradeWash(filterId: String, intensity: Float) {
     }
 }
 
+/**
+ * Single-pass GPU-accelerated adjustment compositor (CapCut-style).
+ * Collapses all 14 adjustments into ONE hardware-layered [Canvas] draw pass
+ * using accurate filmic [BlendMode] operations (Screen, Multiply, Overlay,
+ * Softlight, Color, Saturation, Lighten) instead of 14 stacked Box layers.
+ */
 @Composable
 private fun AdjustmentsLayer(adjustments: VideoAdjustments, saturationMultiplier: Float = 1f) {
-    // 1. Exposure (-1..1)
-    if (adjustments.exposure != 0f) {
-        val exp = adjustments.exposure.coerceIn(-1f, 1f)
-        val color = if (exp > 0f) Color.White else Color.Black
-        val alpha = (kotlin.math.abs(exp) * 0.40f).coerceIn(0f, 0.70f)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color.copy(alpha = alpha))
-        )
+    val dotOffsets = remember {
+        val rng = kotlin.random.Random(1987)
+        List(180) { Offset(rng.nextFloat(), rng.nextFloat()) to (rng.nextFloat() * 1.1f + 0.55f) }
     }
 
-    // 2. Brightness (-1..1)
-    if (adjustments.brightness != 0f) {
-        val b = adjustments.brightness.coerceIn(-1f, 1f)
-        val color = if (b > 0f) Color.White else Color.Black
-        val alpha = (kotlin.math.abs(b) * 0.35f).coerceIn(0f, 0.65f)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color.copy(alpha = alpha))
-        )
-    }
+    Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
+        val w = size.width
+        val h = size.height
+        if (w <= 1f || h <= 1f) return@Canvas
 
-    // 3. Contrast (0..2, default 1.0)
-    if (adjustments.contrast != 1f) {
-        val cDiff = adjustments.contrast - 1f
-        if (cDiff > 0f) {
-            // High contrast: darken shadows, brighten highlights via dual gradient
-            val alpha = (cDiff * 0.30f).coerceIn(0f, 0.5f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = alpha * 0.5f),
-                                Color.Transparent,
-                                Color.Black.copy(alpha = alpha)
-                            )
-                        )
-                    )
-            )
-        } else {
-            // Low contrast: wash out with subtle neutral gray
-            val alpha = (kotlin.math.abs(cDiff) * 0.35f).coerceIn(0f, 0.6f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF808080).copy(alpha = alpha))
+        // 1. Exposure (-1..1) — Screen lift / Multiply stop crush
+        if (adjustments.exposure != 0f) {
+            val exp = adjustments.exposure.coerceIn(-1f, 1f)
+            if (exp > 0f) {
+                drawRect(
+                    color = Color.White,
+                    alpha = (exp * 0.42f).coerceIn(0f, 0.70f),
+                    blendMode = BlendMode.Screen
+                )
+            } else {
+                drawRect(
+                    color = Color.Black,
+                    alpha = (-exp * 0.48f).coerceIn(0f, 0.75f),
+                    blendMode = BlendMode.Multiply
+                )
+            }
+        }
+
+        // 2. Brightness (-1..1) — Softlight exposure bias
+        if (adjustments.brightness != 0f) {
+            val b = adjustments.brightness.coerceIn(-1f, 1f)
+            drawRect(
+                color = if (b > 0f) Color.White else Color.Black,
+                alpha = (kotlin.math.abs(b) * 0.45f).coerceIn(0f, 0.65f),
+                blendMode = BlendMode.Softlight
             )
         }
-    }
 
-    // 4. Saturation (0..2, default 1.0) — effective = global x
-    // keyframed factor, so a saturation keyframe of 0f desaturates
-    // even when the global grade is untouched.
-    val effectiveSaturation = adjustments.saturation * saturationMultiplier
-    if (effectiveSaturation != 1f) {
-        val sDiff = effectiveSaturation - 1f
-        if (sDiff < 0f) {
-            // Desaturation: gray overlay
-            val alpha = (kotlin.math.abs(sDiff) * 0.75f).coerceIn(0f, 0.85f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF757575).copy(alpha = alpha))
-            )
-        } else {
-            // High saturation: vibrant cyan-magenta tint
-            val alpha = (sDiff * 0.22f).coerceIn(0f, 0.45f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.radialGradient(
-                            listOf(
-                                Color(0xFFFF0055).copy(alpha = alpha * 0.5f),
-                                Color(0xFF00E5FF).copy(alpha = alpha * 0.5f)
-                            )
-                        )
-                    )
+        // 3. Contrast (0..2, default 1.0) — True Overlay punch / Softlight flatten
+        if (adjustments.contrast != 1f) {
+            val cDiff = (adjustments.contrast - 1f).coerceIn(-1f, 1f)
+            if (cDiff > 0f) {
+                drawRect(
+                    color = Color.Black,
+                    alpha = (cDiff * 0.34f).coerceIn(0f, 0.48f),
+                    blendMode = BlendMode.Overlay
+                )
+                drawRect(
+                    color = Color.White,
+                    alpha = (cDiff * 0.16f).coerceIn(0f, 0.25f),
+                    blendMode = BlendMode.Softlight
+                )
+            } else {
+                drawRect(
+                    color = Color(0xFF808080),
+                    alpha = (-cDiff * 0.42f).coerceIn(0f, 0.62f),
+                    blendMode = BlendMode.Lighten
+                )
+            }
+        }
+
+        // 4. Saturation (0..2, default 1.0) * saturationMultiplier — True Saturation & clean vibrance
+        val effSat = (adjustments.saturation * saturationMultiplier).coerceIn(0f, 2f)
+        if (effSat != 1f) {
+            val sDiff = (effSat - 1f).coerceIn(-1f, 1f)
+            if (sDiff < 0f) {
+                drawRect(
+                    color = Color.Gray,
+                    alpha = (-sDiff * 0.90f).coerceIn(0f, 0.95f),
+                    blendMode = BlendMode.Saturation
+                )
+            } else {
+                drawRect(
+                    color = Color(0xFFFFD8B0),
+                    alpha = (sDiff * 0.12f).coerceIn(0f, 0.22f),
+                    blendMode = BlendMode.Softlight
+                )
+                drawRect(
+                    color = Color(0xFF1A1A1A),
+                    alpha = (sDiff * 0.14f).coerceIn(0f, 0.24f),
+                    blendMode = BlendMode.Overlay
+                )
+            }
+        }
+
+        // 5. Brilliance (-1..1) — Midtone luminous lift / compression
+        if (adjustments.brilliance != 0f) {
+            val br = adjustments.brilliance.coerceIn(-1f, 1f)
+            drawRect(
+                color = if (br > 0f) Color(0xFFFFF8EC) else Color(0xFF1B1B22),
+                alpha = (kotlin.math.abs(br) * 0.36f).coerceIn(0f, 0.55f),
+                blendMode = if (br > 0f) BlendMode.Softlight else BlendMode.Multiply
             )
         }
-    }
 
-    // 5. Brilliance (-1..1)
-    if (adjustments.brilliance != 0f) {
-        val br = adjustments.brilliance.coerceIn(-1f, 1f)
-        val alpha = (kotlin.math.abs(br) * 0.32f).coerceIn(0f, 0.55f)
-        val color = if (br > 0f) Color(0xFFFFF7E6) else Color(0xFF1E1E24)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color.copy(alpha = alpha))
-        )
-    }
-
-    // 6. Highlights (-1..1)
-    if (adjustments.highlights != 0f) {
-        val h = adjustments.highlights.coerceIn(-1f, 1f)
-        val alpha = (kotlin.math.abs(h) * 0.38f).coerceIn(0f, 0.60f)
-        val color = if (h > 0f) Color.White else Color(0xFF333333)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to color.copy(alpha = alpha),
-                        0.7f to Color.Transparent
-                    )
-                )
-        )
-    }
-
-    // 7. Shadows (-1..1)
-    if (adjustments.shadows != 0f) {
-        val sh = adjustments.shadows.coerceIn(-1f, 1f)
-        val alpha = (kotlin.math.abs(sh) * 0.40f).coerceIn(0f, 0.65f)
-        val color = if (sh > 0f) Color(0xFF4A4A4A) else Color.Black
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.3f to Color.Transparent,
-                        1f to color.copy(alpha = alpha)
-                    )
-                )
-        )
-    }
-
-    // 8. Temperature (-1..1: Warm vs Cool)
-    if (adjustments.temperature != 0f) {
-        val t = adjustments.temperature.coerceIn(-1f, 1f)
-        val color = if (t > 0f) Color(0xFFFF8C00) else Color(0xFF00BFFF)
-        val alpha = (kotlin.math.abs(t) * 0.32f).coerceIn(0f, 0.60f)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color.copy(alpha = alpha))
-        )
-    }
-
-    // 9. Tint (-1..1: Magenta vs Green)
-    if (adjustments.tint != 0f) {
-        val tint = adjustments.tint.coerceIn(-1f, 1f)
-        val color = if (tint > 0f) Color(0xFFFF007F) else Color(0xFF00FF7F)
-        val alpha = (kotlin.math.abs(tint) * 0.28f).coerceIn(0f, 0.50f)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(color.copy(alpha = alpha))
-        )
-    }
-
-    // 11. Sharpness (0..1)
-    if (adjustments.sharpness > 0f) {
-        val sh = adjustments.sharpness.coerceIn(0f, 1f)
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            // High frequency fine edge contrast accent
-            drawLine(
-                color = Color.White.copy(alpha = 0.15f * sh),
-                start = Offset(0f, 0f),
-                end = Offset(size.width, size.height),
-                strokeWidth = 1f
+        // 6. Highlights (-1..1) — Upper tonal curve lift/recovery
+        if (adjustments.highlights != 0f) {
+            val hl = adjustments.highlights.coerceIn(-1f, 1f)
+            val color = if (hl > 0f) Color.White else Color(0xFF3A3A3A)
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0f to color.copy(alpha = (kotlin.math.abs(hl) * 0.42f).coerceIn(0f, 0.58f)),
+                    0.72f to Color.Transparent
+                ),
+                blendMode = if (hl > 0f) BlendMode.Screen else BlendMode.Multiply
             )
         }
-    }
 
-    // 12. Fade (0..1)
-    if (adjustments.fade > 0f) {
-        val f = adjustments.fade.coerceIn(0f, 1f)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF2C2C34).copy(alpha = 0.45f * f))
-        )
-    }
+        // 7. Shadows (-1..1) — Lower tonal lift / cinema crush
+        if (adjustments.shadows != 0f) {
+            val sh = adjustments.shadows.coerceIn(-1f, 1f)
+            val color = if (sh > 0f) Color(0xFF606060) else Color.Black
+            drawRect(
+                brush = Brush.verticalGradient(
+                    0.28f to Color.Transparent,
+                    1f to color.copy(alpha = (kotlin.math.abs(sh) * 0.44f).coerceIn(0f, 0.65f))
+                ),
+                blendMode = if (sh > 0f) BlendMode.Screen else BlendMode.Multiply
+            )
+        }
 
-    // 13. Vignette (0..1)
-    if (adjustments.vignette > 0f) {
-        val v = adjustments.vignette.coerceIn(0f, 1f)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    brush = Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0.35f to Color.Transparent,
-                            0.70f to Color.Black.copy(alpha = 0.45f * v),
-                            1.00f to Color.Black.copy(alpha = 0.90f * v)
-                        )
+        // 8. Temperature (-1..1: Warm amber vs Cool cyan) — True Color blend
+        if (adjustments.temperature != 0f) {
+            val t = adjustments.temperature.coerceIn(-1f, 1f)
+            drawRect(
+                color = if (t > 0f) Color(0xFFFF9800) else Color(0xFF00B4FF),
+                alpha = (kotlin.math.abs(t) * 0.36f).coerceIn(0f, 0.55f),
+                blendMode = BlendMode.Color
+            )
+        }
+
+        // 9. Tint (-1..1: Magenta vs Green) — True Color blend
+        if (adjustments.tint != 0f) {
+            val tint = adjustments.tint.coerceIn(-1f, 1f)
+            drawRect(
+                color = if (tint > 0f) Color(0xFFFF2A85) else Color(0xFF2EE680),
+                alpha = (kotlin.math.abs(tint) * 0.26f).coerceIn(0f, 0.42f),
+                blendMode = BlendMode.Color
+            )
+        }
+
+        // 10. HDR+ (0..1) — Micro-contrast punch + warm highlight sheen
+        if (adjustments.hdr > 0f) {
+            val hdr = adjustments.hdr.coerceIn(0f, 1f)
+            drawRect(
+                color = Color.Black,
+                alpha = (0.18f * hdr).coerceIn(0f, 0.28f),
+                blendMode = BlendMode.Overlay
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    listOf(
+                        Color(0xFFFFFAEE).copy(alpha = 0.26f * hdr),
+                        Color(0xFF00E5FF).copy(alpha = 0.10f * hdr),
+                        Color.Transparent
+                    )
+                ),
+                blendMode = BlendMode.Softlight
+            )
+        }
+
+        // 11. Sharpness (0..1) — Optical clarity edge lift
+        if (adjustments.sharpness > 0f) {
+            val sh = adjustments.sharpness.coerceIn(0f, 1f)
+            drawRect(
+                brush = Brush.radialGradient(
+                    listOf(
+                        Color.White.copy(alpha = 0.11f * sh),
+                        Color.Transparent,
+                        Color.Black.copy(alpha = 0.10f * sh)
+                    )
+                ),
+                blendMode = BlendMode.Overlay
+            )
+        }
+
+        // 12. Fade (0..1) — Matte cinema black lift
+        if (adjustments.fade > 0f) {
+            val f = adjustments.fade.coerceIn(0f, 1f)
+            drawRect(
+                color = Color(0xFF34343C),
+                alpha = (0.50f * f).coerceIn(0f, 0.58f),
+                blendMode = BlendMode.Lighten
+            )
+        }
+
+        // 13. Vignette (0..1) — Smooth lens falloff
+        if (adjustments.vignette > 0f) {
+            val v = adjustments.vignette.coerceIn(0f, 1f)
+            drawRect(
+                brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0.32f to Color.Transparent,
+                        0.72f to Color.Black.copy(alpha = 0.44f * v),
+                        1.00f to Color.Black.copy(alpha = 0.90f * v)
                     )
                 )
-        )
-    }
+            )
+        }
 
-    // 14. Film Grain (0..1) — capped deterministic scatter avoids per-frame jank
-    if (adjustments.grain > 0f) {
-        val g = adjustments.grain.coerceIn(0f, 1f)
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val alpha = (0.20f * g).coerceIn(0f, 0.35f)
-            val w = size.width
-            val h = size.height
-            val dotCount = (80 + (140f * g).toInt()).coerceAtMost(220)
-            for (i in 0 until dotCount) {
-                val hx = (((i * 73856093) xor (i * 19349663)) and 0xFFFF) / 65535f
-                val hy = (((i * 83492791) xor (i * 297121507)) and 0xFFFF) / 65535f
-                val dotAlpha = alpha * (0.45f + 0.55f * ((i * 31) and 0xF) / 15f)
-                val dotColor = if (i % 3 == 0) Color.Black else Color.White
+        // 14. Film Grain (0..1) — Fast capped deterministic scatter
+        if (adjustments.grain > 0f) {
+            val g = adjustments.grain.coerceIn(0f, 1f)
+            val dotColor = Color.White.copy(alpha = (0.19f * g).coerceIn(0f, 0.34f))
+            val count = (dotOffsets.size * g).toInt().coerceIn(20, dotOffsets.size)
+            for (i in 0 until count) {
+                val (norm, r) = dotOffsets[i]
                 drawCircle(
-                    color = dotColor.copy(alpha = dotAlpha),
-                    radius = 0.8f + (i % 3) * 0.45f,
-                    center = Offset(hx * w, hy * h)
+                    color = dotColor,
+                    radius = r,
+                    center = Offset(norm.x * w, norm.y * h)
                 )
             }
         }

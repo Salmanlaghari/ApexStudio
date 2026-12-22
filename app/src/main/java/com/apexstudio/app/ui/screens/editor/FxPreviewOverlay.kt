@@ -11,6 +11,18 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+
+private val STATIC_FX_IDS = setOf(
+    "vignette", "scanlines", "crt_phosphor", "interlaced",
+    "chromatic", "prism", "bloom", "glow_diffuse", "sparkle",
+    "bleach_bypass", "solarize", "invert_fx", "halftone", "comic_dots",
+    "neon_edge", "edge_neon", "thermal", "thermal_vision", "radial_blur",
+    "edge_glow", "neon_wireframe", "hologram_glitch", "fire_ember",
+    "film_burn", "glitch_rgb_displace", "glitch_block", "speed_lines",
+    "mirror_split", "water_ripple", "heatwave_warp", "black_hole_warp",
+    "ghost_trail", "double_exposure", "color_isolation"
+)
 import com.apexstudio.app.data.fx.DownloadedFxEffect
 import kotlin.random.Random
 
@@ -36,39 +48,40 @@ fun FxPreviewOverlay(
     val clampedIntensity = intensity.coerceIn(0f, 1f)
     val clampedSpeed = speed.coerceIn(0.1f, 4f)
 
-    // Running animation time ticker for dynamic FX (VHS roll, grain flicker, glitch jitter)
-    val infiniteTransition = rememberInfiniteTransition(label = "fx_time")
-    val animProgress by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "fx_anim"
-    )
+    val isStaticFx = fxId in STATIC_FX_IDS
+    val animProgress = if (!isStaticFx && isPlaying) {
+        val infiniteTransition = rememberInfiniteTransition(label = "fx_time")
+        infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "fx_anim"
+        ).value
+    } else {
+        0f
+    }
 
-    // Wall-clock ticker for animated colour filters (0 → 3600s over an
-    // hour, so long previews never show a visible loop jump). Driven by
-    // real time so it animates whether the player is playing or paused.
+    // VSync-locked wall-clock ticker for animated FX (eliminates 20fps delay(50) stutter)
     var tSec by remember { mutableFloatStateOf(0f) }
-    // Read the latest speed inside the running ticker so slider drags take
-    // effect without restarting the coroutine.
     val currentSpeed by rememberUpdatedState(clampedSpeed)
-    LaunchedEffect(isPlaying) {
-        val start = System.nanoTime()
-        var last = 0f
+    LaunchedEffect(isPlaying, isStaticFx) {
+        if (isStaticFx || !isPlaying) return@LaunchedEffect
+        var lastNanos = 0L
         while (true) {
-            val elapsed = (System.nanoTime() - start) / 1_000_000_000f
-            // Advance by wall-clock delta scaled by speed; wrap at 1h.
-            val delta = (elapsed - last).coerceAtLeast(0f)
-            last = elapsed
-            tSec = (tSec + delta * currentSpeed) % 3600f
-            kotlinx.coroutines.delay(50)
+            withFrameNanos { frameNanos ->
+                if (lastNanos != 0L) {
+                    val deltaSec = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.1f)
+                    tSec = (tSec + deltaSec * currentSpeed) % 3600f
+                }
+                lastNanos = frameNanos
+            }
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
+    Box(modifier = modifier.fillMaxSize().graphicsLayer()) {
         if (downloadedEffect?.id == fxId) {
             DownloadedEffectComposePreview(downloadedEffect, clampedIntensity, animProgress)
         } else if (fxId.startsWith("creator_")) {

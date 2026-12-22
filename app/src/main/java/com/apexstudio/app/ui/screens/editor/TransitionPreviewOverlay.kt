@@ -110,8 +110,11 @@ fun TransitionPreviewOverlay(
     val p = remember(active.spec.id) { active.spec.params.sanitized() }
     val tintColor = remember(p.tintArgb) { Color(p.tintArgb) }
     val clampedProgress = active.progress.coerceIn(0f, 1f)
-    val env = sin(clampedProgress * PI.toFloat()).coerceIn(0f, 1f)
-    val eased = p.easing.apply(clampedProgress)
+    // Quintic smoothstep blended with sine for buttery CapCut-grade optical motion
+    val q = clampedProgress * clampedProgress * clampedProgress *
+        (clampedProgress * (clampedProgress * 6f - 15f) + 10f)
+    val env = sin(q * PI.toFloat()).coerceIn(0f, 1f)
+    val eased = p.easing.apply(q)
 
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(
@@ -185,12 +188,31 @@ fun TransitionPreviewOverlay(
                     val cy = (0.5f + oy * 0.5f) * h
                     drawRect(
                         brush = Brush.radialGradient(
-                            listOf(Color.White.copy(alpha = 0.35f * env), Color.Transparent),
+                            listOf(Color.White.copy(alpha = 0.28f * env), tintColor.copy(alpha = 0.14f * env), Color.Transparent),
                             center = Offset(cx, cy),
-                            radius = max(w, h) * 0.6f
+                            radius = max(w, h) * 0.68f
                         ),
                         size = size
                     )
+                    if (abs(p.dirX) >= abs(p.dirY)) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.16f * env), Color.Transparent),
+                                startX = (cx - w * 0.28f).coerceAtLeast(0f),
+                                endX = (cx + w * 0.28f).coerceAtMost(w)
+                            ),
+                            size = size
+                        )
+                    } else {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.16f * env), Color.Transparent),
+                                startY = (cy - h * 0.28f).coerceAtLeast(0f),
+                                endY = (cy + h * 0.28f).coerceAtMost(h)
+                            ),
+                            size = size
+                        )
+                    }
                 }
 
                 TransitionShaderMode.ZOOM_BLUR -> {
@@ -366,6 +388,17 @@ fun DrawScope.drawTransitionDualFrame(
     val env = sin(progress * PI.toFloat()).coerceIn(0f, 1f)
     val tint = Color(p.tintArgb)
 
+    val fallbackA = Brush.linearGradient(
+        DEFAULT_TRANSITION_COLORS_A,
+        start = Offset.Zero,
+        end = Offset(w, h)
+    )
+    val fallbackB = Brush.linearGradient(
+        DEFAULT_TRANSITION_COLORS_B,
+        start = Offset.Zero,
+        end = Offset(w, h)
+    )
+
     fun drawA(alpha: Float = 1f, topLeft: Offset = Offset.Zero, drawSize: Size = Size(w, h)) {
         val a = alpha.coerceIn(0f, 1f)
         if (a <= 0.001f) return
@@ -377,12 +410,7 @@ fun DrawScope.drawTransitionDualFrame(
                 alpha = a
             )
         } else {
-            val brushA = Brush.linearGradient(
-                listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF0F172A)),
-                start = Offset.Zero,
-                end = Offset(w, h)
-            )
-            drawRect(brush = brushA, alpha = a, topLeft = topLeft, size = drawSize)
+            drawRect(brush = fallbackA, alpha = a, topLeft = topLeft, size = drawSize)
         }
     }
 
@@ -397,12 +425,7 @@ fun DrawScope.drawTransitionDualFrame(
                 alpha = a
             )
         } else {
-            val brushB = Brush.linearGradient(
-                listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490)),
-                start = Offset.Zero,
-                end = Offset(w, h)
-            )
-            drawRect(brush = brushB, alpha = a, topLeft = topLeft, size = drawSize)
+            drawRect(brush = fallbackB, alpha = a, topLeft = topLeft, size = drawSize)
         }
     }
 
@@ -614,3 +637,6 @@ fun DrawScope.drawTransitionDualFrame(
         }
     }
 }
+
+private val DEFAULT_TRANSITION_COLORS_A = listOf(Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF0F172A))
+private val DEFAULT_TRANSITION_COLORS_B = listOf(Color(0xFF065F46), Color(0xFF047857), Color(0xFF0E7490))

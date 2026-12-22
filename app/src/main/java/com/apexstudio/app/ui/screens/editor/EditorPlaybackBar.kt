@@ -209,7 +209,7 @@ fun PlaybackControlBar(
                 TransportIconButton(Icons.Default.SkipNext, "Next clip boundary", canNavigate, onNext, buttonWidth = iconWidth)
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (showInlineKeyframe) {
+                if (showInlineKeyframe && canEditKeyframe) {
                     KeyframeDiamondAddButton(
                         hasKeyframeAtPlayhead = hasKeyframeAtPlayhead,
                         enabled = canEditKeyframe,

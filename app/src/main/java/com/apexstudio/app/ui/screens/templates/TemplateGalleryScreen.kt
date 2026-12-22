@@ -7,15 +7,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -23,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
@@ -35,7 +40,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,9 +57,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.viewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.apexstudio.app.data.template.TemplateCatalogRepository
 import com.apexstudio.app.data.template.TemplatePackage
+import com.apexstudio.app.presentation.viewmodel.TemplateGalleryViewModel
 import com.apexstudio.app.presentation.viewmodel.TemplateGalleryViewModelFactory
 import com.apexstudio.app.ui.theme.ApexPalette
 import kotlinx.coroutines.Dispatchers
@@ -71,7 +82,7 @@ fun TemplateGalleryScreen(
     modifier: Modifier = Modifier,
     viewModelFactory: TemplateGalleryViewModelFactory,
 ) {
-    val viewModel = androidx.lifecycle.compose.viewModel(
+    val viewModel: TemplateGalleryViewModel = viewModel(
         factory = viewModelFactory
     )
     val context = LocalContext.current
@@ -166,7 +177,7 @@ fun TemplateGalleryScreen(
         // Duration filter chips: 10 / 15 / 30 sec.
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(
@@ -186,7 +197,7 @@ fun TemplateGalleryScreen(
         // Category chips: All + 23 categories.
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(
@@ -244,19 +255,17 @@ private fun TemplateCard(
     onApply: () -> Unit,
     context: Context,
 ) {
-    val previewBitmap by remember(pkg.id) {
-        var bitmap by androidx.compose.runtime.mutableStateOf<Bitmap?>(null)
-        androidx.compose.runtime.LaunchedEffect(pkg.id, pkg.previewImageSha256) {
-            bitmap = null
-            val file = withContext(Dispatchers.IO) {
-                TemplateCatalogRepository.previewImageFile(context, pkg)
-            }
-            if (file != null) {
-                bitmap = BitmapFactory.decodeFile(file.absolutePath)
+    val previewBitmap = produceState<Bitmap?>(
+        initialValue = null,
+        pkg.id,
+        pkg.previewImageSha256
+    ) {
+        value = withContext(Dispatchers.IO) {
+            TemplateCatalogRepository.previewImageFile(context, pkg)?.let { file ->
+                BitmapFactory.decodeFile(file.absolutePath)
             }
         }
-        bitmap
-    }
+    }.value
 
     Column(
         modifier = Modifier
@@ -291,7 +300,7 @@ private fun TemplateCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                            Brush.verticalGradient(
                                 listOf(
                                     Color(pkg.recipe.themeBackground.fallbackStartArgb.toInt()),
                                     Color(pkg.recipe.themeBackground.fallbackEndArgb.toInt())
@@ -340,7 +349,11 @@ private fun TemplateCard(
             overflow = TextOverflow.Ellipsis
         )
         Button(onClick = onApply, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-            Text("Apply — ${pkg.durationMs / 1000} sec template", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "Apply — ${pkg.durationMs / 1000} sec template",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -359,19 +372,18 @@ private fun TemplateFullScreenPreview(
             .background(ApexPalette.BgBase)
     ) {
         // Background: lazy cached preview or theme gradient.
-        val previewBitmap by remember(template.id) {
-            var bitmap by androidx.compose.runtime.mutableStateOf<Bitmap?>(null)
-            androidx.compose.runtime.LaunchedEffect(template.id, template.previewImageSha256) {
-                bitmap = null
-                val file = withContext(Dispatchers.IO) {
-                    TemplateCatalogRepository.previewImageFile(context, template)
-                }
-                if (file != null) {
-                    bitmap = BitmapFactory.decodeFile(file.absolutePath)
+        val previewBitmap = produceState<Bitmap?>(
+            initialValue = null,
+            template.id,
+            template.previewImageSha256
+        ) {
+            value = withContext(Dispatchers.IO) {
+                TemplateCatalogRepository.previewImageFile(context, template)?.let { file ->
+                    BitmapFactory.decodeFile(file.absolutePath)
                 }
             }
-            bitmap
-        }
+        }.value
+
         Box(modifier = Modifier.fillMaxSize()) {
             if (previewBitmap != null) {
                 Image(
@@ -385,7 +397,7 @@ private fun TemplateFullScreenPreview(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            androidx.compose.ui.graphics.Brush.verticalGradient(
+                            Brush.verticalGradient(
                                 listOf(
                                     Color(template.recipe.themeBackground.fallbackStartArgb.toInt()),
                                     Color(template.recipe.themeBackground.fallbackEndArgb.toInt())
@@ -396,7 +408,7 @@ private fun TemplateFullScreenPreview(
             }
             Box(
                 modifier = Modifier.fillMaxSize().background(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                    Brush.verticalGradient(
                         listOf(
                             Color.Black.copy(alpha = 0.45f),
                             Color.Transparent,
@@ -415,25 +427,70 @@ private fun TemplateFullScreenPreview(
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.45f))) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White, modifier = Modifier.size(22.dp))
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black.copy(alpha = 0.45f))
+                ) {
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
                 }
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(template.name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${template.category} · ${template.durationMs / 1000}s · ${template.aspectRatio} · ${template.musicTrack.title} · ${template.musicTrack.bpm} BPM",
-                        color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        template.name,
+                        color = Color.White,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        "${template.category} · ${template.durationMs / 1000}s · ${template.aspectRatio} · ${template.musicTrack.title} · ${template.musicTrack.bpm} BPM",
+                        color = Color.White.copy(alpha = 0.85f),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
             Spacer(Modifier.weight(1f))
-            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(template.recipe.textStyle.sampleTitle, color = Color(template.recipe.textStyle.titleColorArgb.toInt()), fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(template.recipe.textStyle.sampleSubtitle, color = Color(template.recipe.textStyle.subtitleColorArgb.toInt()), fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    template.recipe.textStyle.sampleTitle,
+                    color = Color(template.recipe.textStyle.titleColorArgb.toInt()),
+                    fontSize = 30.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    template.recipe.textStyle.sampleSubtitle,
+                    color = Color(template.recipe.textStyle.subtitleColorArgb.toInt()),
+                    fontSize = 16.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             Spacer(Modifier.weight(1f))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                template.recipe.slots.forEachIndexed { index, s ->
-                    Box(modifier = Modifier.weight(s.durationMs.toFloat()).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color.White.copy(alpha = 0.35f)))
+                template.recipe.slots.forEach { s ->
+                    Box(
+                        modifier = Modifier
+                            .weight(s.durationMs.toFloat())
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.White.copy(alpha = 0.35f))
+                    )
                 }
             }
             Spacer(Modifier.height(14.dp))

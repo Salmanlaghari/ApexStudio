@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -39,7 +40,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -443,7 +443,7 @@ private fun TemplateBackdropImage(
     refreshKey: Int = 0
 ) {
     val context = LocalContext.current
-    val backdrop = produceState<Bitmap?>(initialValue = null, template.id, refreshKey.value) {
+    val backdrop = produceState<Bitmap?>(initialValue = null, template.id, refreshKey) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 val installed = if (template.themeBackground.mode == "WALLPAPER") {
@@ -485,7 +485,7 @@ private fun TemplateBackdropImage(
                 }
             }.getOrNull()
         }
-    }.collectAsState().value
+    }.value
     Box(
         modifier = modifier.background(
             Brush.verticalGradient(
@@ -630,7 +630,7 @@ private fun TemplateFullScreenPreview(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (downloading) {
+                if (downloading.value) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         color = Color(0xFF00E5FF),

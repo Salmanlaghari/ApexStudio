@@ -1,9 +1,9 @@
 package com.apexstudio.app.ui.screens.templates
 
 import android.content.Context
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,15 +12,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.canvas.Canvas
-import androidx.compose.canvas.drawArc
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -31,21 +30,25 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.stroke
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.theme.ApexPalette
+import kotlin.math.min
 
 /**
  * Premium advanced exporting screen.
@@ -63,7 +66,7 @@ fun TemplateExportingScreen(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var state by remember { mutableStateOf<ExportState>(ExportState.Preparing) }
+    var state by remember { mutableStateOf(ExportState.Preparing) }
     var progress by remember { mutableFloatStateOf(0f) }
     var stageLabel by remember { mutableStateOf("Preparing export…") }
     var etaMs by remember { mutableLongStateOf(0L) }
@@ -83,17 +86,43 @@ fun TemplateExportingScreen(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(ApexPalette.BgElevated)) {
-                Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = ApexPalette.TextPrimary, modifier = Modifier.size(24.dp))
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ApexPalette.BgElevated)
+            ) {
+                Icon(
+                    Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = ApexPalette.TextPrimary,
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(templateName, color = ApexPalette.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("Exporting… please don't close the app", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                Text(
+                    templateName,
+                    color = ApexPalette.TextPrimary,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                Text(
+                    "Exporting… please don't close the app",
+                    color = ApexPalette.TextSecondary,
+                    fontSize = 12.sp
+                )
             }
             if (state == ExportState.Exporting) {
-                IconButton(onClick = { confirmCancel = true }, modifier = Modifier.size(40.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = "Cancel", tint = ApexPalette.TextSecondary, modifier = Modifier.size(24.dp))
+                IconButton(onClick = { confirmCancel = true }, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Cancel",
+                        tint = ApexPalette.TextSecondary,
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
         }
@@ -111,29 +140,42 @@ fun TemplateExportingScreen(
             contentAlignment = Alignment.Center
         ) {
             Canvas(modifier = Modifier.matchParentSize()) {
-                val center = size.center
+                val arcCenter = center
                 val radius = min(size.width, size.height) / 2f
                 drawArc(
                     color = Color(0xFF00E5FF),
                     startAngle = 270f,
                     sweepAngle = 360f * progress,
                     useCenter = false,
-                    style = stroke(width = 6.dp.toPx()),
-                    topLeft = Offset(center.x - radius, center.y - radius),
+                    style = Stroke(width = 6.dp.toPx()),
+                    topLeft = Offset(arcCenter.x - radius, arcCenter.y - radius),
                     size = Size(radius * 2, radius * 2)
                 )
             }
-            Text("${(progress * 100).toInt()}%", color = ApexPalette.TextPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "${(progress * 100).toInt()}%",
+                color = ApexPalette.TextPrimary,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spaceBetween) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Text(stageLabel, color = ApexPalette.TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(if (etaMs > 0) "ETA ${formatEta(etaMs)}" else "—", color = ApexPalette.TextSecondary, fontSize = 13.sp)
+            Text(
+                if (etaMs > 0) "ETA ${formatEta(etaMs)}" else "—",
+                color = ApexPalette.TextSecondary,
+                fontSize = 13.sp
+            )
         }
         Spacer(modifier = Modifier.height(6.dp))
         LinearProgressIndicator(
-            progress = progress,
+            progress = { progress },
             modifier = Modifier.fillMaxWidth().height(6.dp),
             color = Color(0xFF00E5FF)
         )
@@ -171,11 +213,14 @@ fun TemplateExportingScreen(
             ExportState.Failed -> {
                 Text(error ?: "Export failed", color = ApexPalette.Danger, fontSize = 14.sp)
                 Spacer(modifier = Modifier.height(12.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spaceBetween) {
-                    Button(onClick = onBack, modifier = Modifier.fillMaxWidth().width(160.dp).height(48.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Button(onClick = onBack, modifier = Modifier.weight(1f).height(48.dp)) {
                         Text("Retry", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
-                    Button(onClick = onDone, modifier = Modifier.fillMaxWidth().weight(1f).height(48.dp)) {
+                    Button(onClick = onDone, modifier = Modifier.weight(1f).height(48.dp)) {
                         Text("Done", fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
@@ -186,7 +231,11 @@ fun TemplateExportingScreen(
                     enabled = state != ExportState.Exporting,
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
-                    Text(if (state == ExportState.Exporting) "Cancel export" else "Cancel", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (state == ExportState.Exporting) "Cancel export" else "Cancel",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

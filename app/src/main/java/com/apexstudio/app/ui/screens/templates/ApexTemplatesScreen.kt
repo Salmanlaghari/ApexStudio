@@ -39,7 +39,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -108,14 +107,14 @@ fun ApexTemplatesScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val catalogState = produceState<ApexTemplateLoadResult?>(initialValue = null) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
+    var catalog by remember { mutableStateOf<ApexTemplateLoadResult?>(null) }
+    LaunchedEffect(Unit) {
+        catalog = runCatching {
+            withContext(Dispatchers.IO) {
                 ApexTemplateLoadResult(TemplateCatalogRepository.loadCatalog(context))
-            }.getOrNull()
-        }
-    }.collectAsState()
-    val catalog = catalogState.value
+            }
+        }.getOrNull()
+    }
     val packages = catalog?.templates.orEmpty()
     val templates = remember(packages) {
         packages.map { p ->

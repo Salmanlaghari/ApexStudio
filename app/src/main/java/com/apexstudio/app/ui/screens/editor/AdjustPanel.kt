@@ -119,6 +119,10 @@ fun AdjustPanel(
     val tabItems = TAB_TOOLS[activeTab].orEmpty().mapNotNull { ITEM_BY_ID[it] }
     val activeItem = ITEM_BY_ID[selectedAdjustId] ?: tabItems.firstOrNull() ?: ADJUST_ITEMS.first()
     val currentValue = activeItem.getValue(adjustments)
+    // Live slider value: keyed on activeItem.id only so a committed
+    // currentValue never resets an in-progress drag. Readout, minus,
+    // slider thumb and plus all drive off this live value.
+    var liveSliderValue by remember(activeItem.id) { mutableFloatStateOf(currentValue) }
 
     Column(
         modifier = modifier
@@ -417,10 +421,6 @@ fun AdjustPanel(
                     ) {
                         Text("Reset", color = ApexPalette.TextSecondary, fontSize = 9.sp)
                     }
-
-            // Zero-latency CapCut slider: tracks finger immediately, commits cleanly.
-            // Keyed on activeItem.id only so a committed currentValue never resets a live drag.
-            var liveSliderValue by remember(activeItem.id) { mutableFloatStateOf(currentValue) }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
@@ -494,7 +494,8 @@ fun AdjustPanel(
                         .background(ApexPalette.BgElevated)
                         .border(1.dp, ApexPalette.BorderGlass, CircleShape)
                         .clickable {
-                            val nextVal = (currentValue + activeItem.step).coerceIn(activeItem.valueRange)
+                            val nextVal = (liveSliderValue + activeItem.step).coerceIn(activeItem.valueRange)
+                            liveSliderValue = nextVal
                             onUpdate { current -> activeItem.updateValue(current, nextVal) }
                         },
                     contentAlignment = Alignment.Center

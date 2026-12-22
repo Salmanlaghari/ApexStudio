@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import com.apexstudio.app.data.filter.GpuFilterConfig
 import com.apexstudio.app.data.filter.StylisticEffectType
 
@@ -56,7 +57,7 @@ fun GpuVideoFilterOverlay(
         // video the Media3 AdjustmentsGlEffect stage renders the real
         // grade, so drawing these blend rects too would double-apply
         // and wash out the slider preview — Prince, 19 Dec 2026).
-        if (renderParametricGrade) Canvas(modifier = Modifier.fillMaxSize()) {
+        if (renderParametricGrade) Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
             val width = size.width
             val height = size.height
 
@@ -128,7 +129,7 @@ fun GpuVideoFilterOverlay(
             val effIntensity = config.stylisticIntensity.coerceIn(0f, 1f)
             val param = config.effectParam.coerceIn(0f, 1f)
 
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
                 val center = Offset(size.width * 0.5f, size.height * 0.5f)
                 val maxDim = kotlin.math.max(size.width, size.height)
 
@@ -186,7 +187,7 @@ fun GpuVideoFilterOverlay(
 
                     StylisticEffectType.HALFTONE -> {
                         // Comic halftone dot grid
-                        val step = (12f + param * 28f).toInt()
+                        val step = (20f + param * 28f).toInt().coerceAtLeast(20)
                         val dotMaxRadius = (step * 0.42f).coerceAtLeast(1f)
                         for (x in 0 until size.width.toInt() step step) {
                             for (y in 0 until size.height.toInt() step step) {
@@ -201,7 +202,7 @@ fun GpuVideoFilterOverlay(
 
                     StylisticEffectType.PIXELATION -> {
                         // 8-bit retro pixel block grid
-                        val gridSize = 16f + param * 40f
+                        val gridSize = (22f + param * 40f).coerceAtLeast(22f)
                         for (x in 0 until size.width.toInt() step gridSize.toInt()) {
                             drawLine(
                                 color = Color.Black.copy(alpha = effIntensity * 0.25f),
@@ -285,7 +286,7 @@ fun GpuVideoFilterOverlay(
                     }
 
                     StylisticEffectType.CROSSHATCH -> {
-                        val spacing = (12f + param * 20f).toInt()
+                        val spacing = (18f + param * 22f).toInt().coerceAtLeast(18)
                         for (d in 0 until (size.width + size.height).toInt() step spacing) {
                             drawLine(
                                 color = Color.Black.copy(alpha = effIntensity * 0.25f),

@@ -1,5 +1,6 @@
 package com.apexstudio.app.ui.screens.capcutux
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Hd
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.MovieCreation
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.rounded.Add
@@ -71,8 +72,13 @@ import com.apexstudio.app.data.capcutux.CapCutQuickTool
 import com.apexstudio.app.ui.theme.ApexPalette
 
 /**
- * CapCut-style Home / Edit dashboard shell with hero CTAs (New video / Edit photo),
- * 3x3 quick tools grid, recent projects strip, and 5-tab bottom navigation bar.
+ * Authentic CapCut-style mobile dark Home dashboard:
+ * - True pitch-black cinema background
+ * - Crisp top bar with ApexStudio wordmark + subtle offline badge
+ * - Iconic quick-tool square icon tiles (AutoCut, Retouch, Captions, AI UHD, etc.)
+ * - Signature full-width electric cyan "New project" card + compact "Edit photo" button
+ * - Clean vertical CapCut-style Projects list
+ * - Minimalist pitch-black 5-tab bottom navigation bar
  */
 @Composable
 fun CapCutStyleHomeScreen(
@@ -85,71 +91,78 @@ fun CapCutStyleHomeScreen(
     onTool: (CapCutQuickTool) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val colorScheme = MaterialTheme.colorScheme
+    val bgBlack = Color.Black
+    val tileSurface = ApexPalette.BgDeep
+    val dividerLine = ApexPalette.Divider
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(colorScheme.background)
+            .background(bgBlack)
             .statusBarsPadding()
             .testTag("capcut_home_screen")
     ) {
-        // Header row
+        // Minimalist CapCut header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(
-                            Brush.linearGradient(
-                                listOf(ApexPalette.NeonCyan, ApexPalette.NeonPurple)
-                            )
-                        ),
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.White),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
+                        imageVector = Icons.Outlined.ContentCut,
                         contentDescription = null,
-                        tint = ApexPalette.BgDeep,
-                        modifier = Modifier.size(20.dp)
+                        tint = Color.Black,
+                        modifier = Modifier.size(16.dp)
                     )
                 }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "ApexStudio",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp
-                        ),
-                        color = colorScheme.onBackground
-                    )
-                    Text(
-                        text = "100% Free · No Watermark",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = ApexPalette.NeonCyan
-                    )
-                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "ApexStudio",
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        letterSpacing = (-0.4).sp
+                    ),
+                    color = Color.White
+                )
             }
 
             Surface(
                 shape = RoundedCornerShape(999.dp),
-                color = ApexPalette.BgElevated,
-                border = androidx.compose.foundation.BorderStroke(1.dp, ApexPalette.BorderGlass)
+                color = ApexPalette.BgSurface,
+                border = BorderStroke(0.5.dp, dividerLine)
             ) {
-                Text(
-                    text = "Offline Studio",
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = ApexPalette.TextSecondary,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(ApexPalette.NeonCyan)
+                    )
+                    Text(
+                        text = "FREE · OFFLINE",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.4.sp
+                        ),
+                        color = Color.White.copy(alpha = 0.85f)
+                    )
+                }
             }
         }
 
@@ -157,223 +170,212 @@ fun CapCutStyleHomeScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Hero creation row: New video + Edit photo
+            // Iconic CapCut quick tools strip (compact square icons + crisp labels)
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                val rows = ApexCapCutNav.quickTools.chunked(4)
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    rows.forEach { rowTools ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowTools.forEach { tool ->
+                                CapCutQuickToolTile(
+                                    tool = tool,
+                                    onClick = { onTool(tool) },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            repeat(4 - rowTools.size) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Signature CapCut "New project" full-width hero + "Edit photo" action
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(
                         modifier = Modifier
-                            .weight(1.45f)
-                            .height(112.dp)
-                            .clip(RoundedCornerShape(22.dp))
+                            .fillMaxWidth()
+                            .height(108.dp)
+                            .clip(RoundedCornerShape(18.dp))
                             .background(
-                                Brush.linearGradient(
-                                    listOf(ApexPalette.NeonCyan, ApexPalette.NeonPurple)
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        ApexPalette.NeonCyan,
+                                        ApexPalette.NeonCyanGlow
+                                    )
                                 )
                             )
                             .clickable(onClick = onNewVideo)
-                            .padding(16.dp)
-                            .testTag("capcut_new_video_button")
+                            .testTag("capcut_new_video_button"),
+                        contentAlignment = Alignment.Center
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(ApexPalette.BgDeep.copy(alpha = 0.22f)),
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(Color.Black),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.Add,
-                                    contentDescription = "New video",
-                                    tint = ApexPalette.BgDeep,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "New video",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold
-                                    ),
-                                    color = ApexPalette.BgDeep
-                                )
-                                Text(
-                                    text = "Multi-track · 4K ready",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ApexPalette.BgDeep.copy(alpha = 0.78f)
-                                )
-                            }
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(112.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(ApexPalette.BgElevated)
-                            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(22.dp))
-                            .clickable(onClick = onEditPhoto)
-                            .padding(16.dp)
-                            .testTag("capcut_edit_photo_button")
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(ApexPalette.NeonCyan.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Image,
-                                    contentDescription = "Edit photo",
-                                    tint = ApexPalette.NeonCyan,
+                                    contentDescription = "New project",
+                                    tint = Color.White,
                                     modifier = Modifier.size(22.dp)
                                 )
                             }
-                            Column {
-                                Text(
-                                    text = "Edit photo",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "Enhance & crop",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ApexPalette.TextSecondary
-                                )
-                            }
+                            Text(
+                                text = "New project",
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.sp
+                                ),
+                                color = Color.Black
+                            )
                         }
                     }
-                }
-            }
 
-            // 3x3 quick tools grid
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = "Quick tools",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
-                    val rows = ApexCapCutNav.quickTools.chunked(3)
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rows.forEach { rowTools ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                rowTools.forEach { tool ->
-                                    QuickToolTile(
-                                        tool = tool,
-                                        onClick = { onTool(tool) },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                                repeat(3 - rowTools.size) {
-                                    Spacer(modifier = Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Recent projects strip
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Compact secondary action row: Edit photo + AutoCut
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(tileSurface)
+                                .border(0.8.dp, dividerLine, RoundedCornerShape(12.dp))
+                                .clickable(onClick = onEditPhoto)
+                                .padding(horizontal = 14.dp)
+                                .testTag("capcut_edit_photo_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Image,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Edit photo",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = Color.White
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(tileSurface)
+                                .border(0.8.dp, dividerLine, RoundedCornerShape(12.dp))
+                                .clickable { onTool(ApexCapCutNav.autoCutTool) }
+                                .padding(horizontal = 14.dp)
+                                .testTag("capcut_autocut_button"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AutoFixHigh,
+                                contentDescription = null,
+                                tint = ApexPalette.NeonCyan,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "AutoCut",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp
+                                ),
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Projects header
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, start = 2.dp, end = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Projects",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        ),
+                        color = Color.White
+                    )
+                    Text(
+                        text = "${recentProjects.size}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = ApexPalette.TextSecondary
+                    )
+                }
+            }
+
+            if (recentProjects.isEmpty()) {
+                item {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(tileSurface)
+                            .padding(vertical = 28.dp, horizontal = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            text = "Recent projects",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = colorScheme.onBackground
+                        Icon(
+                            imageVector = Icons.Outlined.FolderOpen,
+                            contentDescription = null,
+                            tint = ApexPalette.TextSecondary,
+                            modifier = Modifier.size(30.dp)
                         )
                         Text(
-                            text = if (recentProjects.isEmpty()) "0" else "${recentProjects.size}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ApexPalette.TextSecondary
+                            text = "No projects yet",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Tap New project to start editing with smooth transitions and AI Text FX.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ApexPalette.TextSecondary,
+                            textAlign = TextAlign.Center
                         )
                     }
-
-                    if (recentProjects.isEmpty()) {
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            color = ApexPalette.BgSurface,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, ApexPalette.BorderGlass)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(ApexPalette.BgElevated),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.FolderOpen,
-                                        contentDescription = null,
-                                        tint = ApexPalette.NeonCyan,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = "Start your first edit",
-                                        style = MaterialTheme.typography.bodyMedium.copy(
-                                            fontWeight = FontWeight.SemiBold
-                                        ),
-                                        color = colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "Tap New video or pick a quick tool above.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ApexPalette.TextSecondary
-                                    )
-                                }
-                            }
-                        }
-                    } else {
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            itemsIndexed(recentProjects) { index, name ->
-                                RecentProjectCard(
-                                    title = name,
-                                    index = index,
-                                    onClick = { onOpenProject(name) }
-                                )
-                            }
-                        }
-                    }
+                }
+            } else {
+                itemsIndexed(recentProjects) { index, name ->
+                    CapCutProjectRow(
+                        title = name,
+                        index = index,
+                        onClick = { onOpenProject(name) }
+                    )
                 }
             }
         }
@@ -386,135 +388,140 @@ fun CapCutStyleHomeScreen(
 }
 
 @Composable
-private fun QuickToolTile(
+private fun CapCutQuickToolTile(
     tool: CapCutQuickTool,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Column(
         modifier = modifier
-            .heightIn(min = 84.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
+            .padding(vertical = 4.dp)
             .testTag("capcut_tool_${tool.id}"),
-        shape = RoundedCornerShape(16.dp),
-        color = ApexPalette.BgSurface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, ApexPalette.BorderGlass)
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Box(modifier = Modifier.padding(10.dp)) {
-            if (tool.badge != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            if (tool.badge.equals("New", ignoreCase = true)) {
-                                ApexPalette.NeonPurple.copy(alpha = 0.25f)
-                            } else {
-                                ApexPalette.NeonCyan.copy(alpha = 0.18f)
-                            }
-                        )
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = tool.badge,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = if (tool.badge.equals("New", ignoreCase = true)) {
-                            ApexPalette.NeonPurple
-                        } else {
-                            ApexPalette.NeonCyan
-                        }
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+        Box(contentAlignment = Alignment.TopEnd) {
+            Box(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(ApexPalette.BgSurface)
+                    .border(0.6.dp, ApexPalette.Divider, RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center
             ) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(ApexPalette.BgElevated),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = quickToolIcon(tool.id),
-                        contentDescription = tool.label,
-                        tint = ApexPalette.NeonCyan,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-                Text(
-                    text = tool.label,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.Center
+                Icon(
+                    imageVector = quickToolIcon(tool.id),
+                    contentDescription = tool.label,
+                    tint = if (tool.id == "magic" || tool.id == "hd_enhance") {
+                        ApexPalette.NeonCyan
+                    } else {
+                        Color.White
+                    },
+                    modifier = Modifier.size(22.dp)
                 )
             }
+            if (tool.badge != null && tool.badge.equals("New", ignoreCase = true)) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(ApexPalette.NeonPink)
+                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = "NEW",
+                        color = Color.White,
+                        fontSize = 7.5.sp,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+            }
         }
+
+        Text(
+            text = tool.label,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = Color.White.copy(alpha = 0.88f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
-private fun RecentProjectCard(
+private fun CapCutProjectRow(
     title: String,
     index: Int,
     onClick: () -> Unit
 ) {
-    val gradients = listOf(
-        listOf(ApexPalette.NeonPurpleGlow, ApexPalette.BgElevated),
-        listOf(ApexPalette.NeonCyanGlow.copy(alpha = 0.65f), ApexPalette.BgElevated),
-        listOf(ApexPalette.NeonPink.copy(alpha = 0.55f), ApexPalette.BgElevated)
+    val thumbColors = listOf(
+        listOf(ApexPalette.BgElevated, ApexPalette.NeonCyanGlow.copy(alpha = 0.45f)),
+        listOf(ApexPalette.BgElevated, ApexPalette.NeonPurpleGlow.copy(alpha = 0.5f)),
+        listOf(ApexPalette.BgElevated, ApexPalette.NeonPink.copy(alpha = 0.4f))
     )
-    val bg = gradients[index % gradients.size]
+    val grad = thumbColors[index % thumbColors.size]
 
-    Column(
+    Row(
         modifier = Modifier
-            .width(126.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(ApexPalette.BgSurface)
-            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(16.dp))
+            .fillMaxWidth()
+            .heightIn(min = 68.dp)
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .testTag("capcut_recent_project_$index")
+            .padding(vertical = 6.dp, horizontal = 2.dp)
+            .testTag("capcut_recent_project_$index"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(78.dp)
-                .background(Brush.linearGradient(bg)),
+                .size(64.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Brush.linearGradient(grad))
+                .border(0.6.dp, ApexPalette.Divider, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = null,
-                tint = ApexPalette.TextPrimary.copy(alpha = 0.85f),
-                modifier = Modifier.size(26.dp)
+                tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.size(22.dp)
             )
         }
-        Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp
+                ),
+                color = Color.White,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "Tap to continue",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                text = "Local project · Tap to edit",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                 color = ApexPalette.TextSecondary,
                 maxLines = 1
             )
         }
+
+        Icon(
+            imageVector = Icons.Outlined.MoreHoriz,
+            contentDescription = "Open project",
+            tint = ApexPalette.TextSecondary,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -531,7 +538,7 @@ private fun quickToolIcon(id: String): ImageVector = when (id) {
     else -> Icons.Outlined.AutoAwesome
 }
 
-/** Shared 5-tab CapCut-style bottom navigation bar with proper navigation-bar insets. */
+/** Pitch-black CapCut-style 5-tab bottom navigation bar with safe navigation-bar insets. */
 @Composable
 fun CapCutStyleBottomNavBar(
     selectedTab: String,
@@ -540,15 +547,20 @@ fun CapCutStyleBottomNavBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = ApexPalette.BgDeep,
-        tonalElevation = 4.dp
+        color = Color.Black,
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(width = 0.5.dp, color = ApexPalette.Divider)
                 .windowInsetsPadding(WindowInsets.navigationBars)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(0.5.dp)
+                    .background(ApexPalette.Divider)
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -577,31 +589,23 @@ private fun BottomNavTabItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val tint = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary
+    val tint = if (selected) Color.White else ApexPalette.TextTertiary
     Column(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp)
             .testTag("capcut_nav_${tab.id}"),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.14f) else Color.Transparent)
-                .padding(horizontal = 14.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = navTabIcon(tab.id, selected),
-                contentDescription = tab.label,
-                tint = tint,
-                modifier = Modifier.size(22.dp)
-            )
-        }
+        Icon(
+            imageVector = navTabIcon(tab.id, selected),
+            contentDescription = tab.label,
+            tint = if (selected && tab.id == ApexCapCutNav.TAB_EDIT) ApexPalette.NeonCyan else tint,
+            modifier = Modifier.size(22.dp)
+        )
         Text(
             text = tab.label,
             style = MaterialTheme.typography.labelSmall.copy(

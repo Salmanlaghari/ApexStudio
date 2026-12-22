@@ -49,10 +49,12 @@ class ColorGradingProcessorTest {
         // Well inside the box -> full strength, sharp or soft.
         assertEquals(1f, ColorGradingProcessor.hslAreaMask(sharp, 0.5f, 0.5f), 0f)
         assertEquals(1f, ColorGradingProcessor.hslAreaMask(soft, 0.5f, 0.5f), 0f)
-        // On the box edge with feather > 0 the mask is partial (soft edge),
-        // while a sharp (feather = 0) mask is already at full inside.
-        val softEdge = ColorGradingProcessor.hslAreaMask(soft, 0.8f, 0.5f)
+        // Probe inside the feather falloff zone (dist in [1-feather, 1+feather]
+        // = [0.5, 1.5] for feather 0.5): the soft mask is partial (soft edge)
+        // while the sharp mask is still full at that point.
+        val softEdge = ColorGradingProcessor.hslAreaMask(soft, 0.725f, 0.5f)
         assertTrue("soft edge should be partial, was $softEdge", softEdge > 0f && softEdge < 1f)
+        assertEquals(1f, ColorGradingProcessor.hslAreaMask(sharp, 0.725f, 0.5f), 0f)
         // Far outside the box -> no grade for both.
         assertEquals(0f, ColorGradingProcessor.hslAreaMask(sharp, 0f, 0f), 0f)
         assertEquals(0f, ColorGradingProcessor.hslAreaMask(soft, 0f, 0f), 0f)

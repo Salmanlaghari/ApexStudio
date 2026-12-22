@@ -59,7 +59,8 @@ object ApexTemplates1000 {
     )
 
     /** All templates: 1090 unique entries. */
-    val ALL: List<ApexTemplate> = listOf(
+        private fun allChunk1(): List<ApexTemplate> = listOf(
+
         ApexTemplate(
             id = "tpl_trending_0001",
             name = "Neon Beat 01",
@@ -3528,6 +3529,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.86f,
             )
         ),
+    )
+    private fun allChunk2(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_trending_0069",
             name = "Neon Beat 69",
@@ -7042,6 +7045,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.82f,
             )
         ),
+    )
+    private fun allChunk3(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_holiday_0008",
             name = "Holiday Glow 08",
@@ -10526,6 +10531,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.84f,
             )
         ),
+    )
+    private fun allChunk4(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_calendar_0032",
             name = "Calendar Moments 32",
@@ -14021,6 +14028,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.86f,
             )
         ),
+    )
+    private fun allChunk5(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_record_0021",
             name = "Vinyl Record 21",
@@ -17539,6 +17548,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.88f,
             )
         ),
+    )
+    private fun allChunk6(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_effects_0040",
             name = "Fx Pulse 40",
@@ -21054,6 +21065,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.8f,
             )
         ),
+    )
+    private fun allChunk7(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_business_0009",
             name = "Business Brief 09",
@@ -24552,6 +24565,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.82f,
             )
         ),
+    )
+    private fun allChunk8(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_insights_0028",
             name = "Insights Focus 28",
@@ -28045,6 +28060,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.84f,
             )
         ),
+    )
+    private fun allChunk9(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_birthday_0007",
             name = "Birthday Bash 07",
@@ -31544,6 +31561,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.8f,
             )
         ),
+    )
+    private fun allChunk10(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_travel_0031",
             name = "Travel Diary 31",
@@ -35040,6 +35059,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.84f,
             )
         ),
+    )
+    private fun allChunk11(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_vlog_0045",
             name = "Vlog Story 45",
@@ -38555,6 +38576,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.86f,
             )
         ),
+    )
+    private fun allChunk12(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_gaming_0014",
             name = "Gaming Hype 14",
@@ -42059,6 +42082,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.8f,
             )
         ),
+    )
+    private fun allChunk13(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_fashion_0033",
             name = "Fashion Flash 33",
@@ -45548,6 +45573,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.86f,
             )
         ),
+    )
+    private fun allChunk14(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_fitness_0012",
             name = "Fitness Rep 12",
@@ -49052,6 +49079,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.8f,
             )
         ),
+    )
+    private fun allChunk15(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_education_0031",
             name = "Education Clip 31",
@@ -52536,6 +52565,8 @@ object ApexTemplates1000 {
                 subtitleY = 0.86f,
             )
         ),
+    )
+    private fun allChunk16(): List<ApexTemplate> = listOf(
         ApexTemplate(
             id = "tpl_quotes_0020",
             name = "Quote Card 20",
@@ -55366,6 +55397,7 @@ object ApexTemplates1000 {
         ),
     )
 
+    val ALL: List<ApexTemplate> = allChunk1() + allChunk2() + allChunk3() + allChunk4() + allChunk5() + allChunk6() + allChunk7() + allChunk8() + allChunk9() + allChunk10() + allChunk11() + allChunk12() + allChunk13() + allChunk14() + allChunk15() + allChunk16()
     /** Count of templates in the library. */
     val size: Int get() = ALL.size
 

@@ -65,6 +65,7 @@ fun MagicPanel(
     compareMode: Boolean,
     onSelectPreset: (MagicPreset) -> Unit,
     onUpdateConfig: (MagicEnhanceConfig) -> Unit,
+    onUpdateConfigFinished: (MagicEnhanceConfig) -> Unit = {},
     onSelectTargetFps: (Int) -> Unit,
     onToggleCompare: () -> Unit,
     onReset: () -> Unit,
@@ -312,7 +313,8 @@ fun MagicPanel(
                     range = 0f..1f,
                     displayValue = "${(config.hdrStrength * 100).roundToInt()}%",
                     testTag = "magic_slider_hdr",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", hdrStrength = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", hdrStrength = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", hdrStrength = it)) }
                 )
                 MagicSliderRow(
                     label = "Pixel Clean (Denoise)",
@@ -320,7 +322,8 @@ fun MagicPanel(
                     range = 0f..1f,
                     displayValue = "${(config.pixelClean * 100).roundToInt()}%",
                     testTag = "magic_slider_clean",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", pixelClean = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", pixelClean = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", pixelClean = it)) }
                 )
                 MagicSliderRow(
                     label = "HD Edge Sharpen",
@@ -328,7 +331,8 @@ fun MagicPanel(
                     range = 0f..1f,
                     displayValue = "${(config.sharpness * 100).roundToInt()}%",
                     testTag = "magic_slider_sharpen",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", sharpness = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", sharpness = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", sharpness = it)) }
                 )
                 MagicSliderRow(
                     label = "Micro-Contrast Clarity",
@@ -336,7 +340,8 @@ fun MagicPanel(
                     range = 0f..1f,
                     displayValue = "${(config.clarity * 100).roundToInt()}%",
                     testTag = "magic_slider_clarity",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", clarity = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", clarity = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", clarity = it)) }
                 )
                 MagicSliderRow(
                     label = "Skin-Safe Vibrance",
@@ -344,7 +349,8 @@ fun MagicPanel(
                     range = 0f..1f,
                     displayValue = "${(config.vibrance * 100).roundToInt()}%",
                     testTag = "magic_slider_vibrance",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", vibrance = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", vibrance = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", vibrance = it)) }
                 )
                 MagicSliderRow(
                     label = "Shadow Lift",
@@ -352,7 +358,8 @@ fun MagicPanel(
                     range = 0f..1f,
                     displayValue = "${(config.shadowLift * 100).roundToInt()}%",
                     testTag = "magic_slider_shadows",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", shadowLift = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", shadowLift = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", shadowLift = it)) }
                 )
                 MagicSliderRow(
                     label = "Highlight Recover",
@@ -360,7 +367,8 @@ fun MagicPanel(
                     range = 0f..1f,
                     displayValue = "${(config.highlightRecover * 100).roundToInt()}%",
                     testTag = "magic_slider_highlights",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", highlightRecover = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", highlightRecover = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", highlightRecover = it)) }
                 )
                 MagicSliderRow(
                     label = "Warmth Balance",
@@ -368,7 +376,8 @@ fun MagicPanel(
                     range = -1f..1f,
                     displayValue = "${(config.warmth * 100).roundToInt()}",
                     testTag = "magic_slider_warmth",
-                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", warmth = it)) }
+                    onChange = { onUpdateConfig(config.copy(enabled = true, presetId = "custom", warmth = it)) },
+                    onChangeFinished = { onUpdateConfigFinished(config.copy(enabled = true, presetId = "custom", warmth = it)) }
                 )
             }
         }
@@ -461,7 +470,8 @@ private fun MagicSliderRow(
     range: ClosedFloatingPointRange<Float>,
     displayValue: String,
     testTag: String,
-    onChange: (Float) -> Unit
+    onChange: (Float) -> Unit,
+    onChangeFinished: (Float) -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -475,6 +485,7 @@ private fun MagicSliderRow(
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onChange,
+            onValueChangeFinished = onChangeFinished,
             valueRange = range,
             colors = SliderDefaults.colors(
                 thumbColor = ApexPalette.NeonCyan,

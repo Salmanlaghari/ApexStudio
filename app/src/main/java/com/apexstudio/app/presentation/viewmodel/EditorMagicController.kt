@@ -40,7 +40,24 @@ fun EditorViewModel.updateMagicConfig(config: MagicEnhanceConfig) {
         )
     }
     _export.update { it.copy(settings = it.settings.copy(frameRate = clean.targetFps)) }
+    // Commit to undo history only once the user releases the slider, not
+    // on every drag tick (preview stays live via the GL uniforms).
     persistProject()
+}
+
+/** Drag-time update: keeps the Magic preview live (GL uniforms read the
+ * config every frame) without thrashing the undo history. History is
+ * committed on release via [updateMagicConfig]. */
+fun EditorViewModel.updateMagicConfigPreview(config: MagicEnhanceConfig) {
+    val clean = config.sanitized()
+    _state.update { s ->
+        val updatedProject = s.project?.copy(magicConfig = clean, fps = clean.targetFps)
+        s.copy(
+            magicConfig = clean,
+            project = updatedProject
+        )
+    }
+    _export.update { it.copy(settings = it.settings.copy(frameRate = clean.targetFps)) }
 }
 
 fun EditorViewModel.setMagicTargetFps(fps: Int) {

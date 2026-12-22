@@ -617,9 +617,7 @@ object MusicExportMixer {
                 // infer the MP4 display transform from the input MediaFormat.
                 // Keep portrait/rotated clips upright after adding the AAC track.
                 val rotation = if (videoFormat.containsKey(MediaFormat.KEY_ROTATION)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        videoFormat.getInteger(MediaFormat.KEY_ROTATION)
-                    } else 0
+                    videoFormat.getInteger(MediaFormat.KEY_ROTATION)
                 } else 0
                 if (rotation == 90 || rotation == 180 || rotation == 270) {
                     muxer.setOrientationHint(rotation)
@@ -632,9 +630,7 @@ object MusicExportMixer {
                 // declared — 4K keyframes can exceed a small fixed buffer — but
                 // cap it: extractors can report absurd values that would OOM.
                 val maxInputSize = if (videoFormat.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        videoFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
-                    } else 0
+                    videoFormat.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
                 } else 0
                 val vBuf = ByteBuffer.allocate(
                     maxOf(8 * 1024 * 1024, min(maxInputSize, 64 * 1024 * 1024))
@@ -828,15 +824,11 @@ object MusicExportMixer {
 
         private fun updateFormat(format: MediaFormat) {
             if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
-                val rate = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                } else null
+                val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
                 inSampleRate = rate?.takeIf { it > 0 } ?: SAMPLE_RATE
             }
             if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) {
-                val ch = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-                } else null
+                val ch = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
                 inChannels = ch?.takeIf { it > 0 } ?: CHANNELS
             }
             // "pcm-encoding" string key avoids the API-28+ constant; 2 = 16-bit.

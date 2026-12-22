@@ -139,7 +139,7 @@ class TemplateCatalogRepositoryTest {
     fun bundledCatalogEveryEntryValidatesCleanly() {
         val stream = javaClass.classLoader?.getResourceAsStream("templates/catalog_index.json")
             ?: error("templates/catalog_index.json not found on test classpath")
-        val index: TemplateCatalogIndex = Json { ignoreUnknownKeys = true; coerceInputValues = true }
+        val index: TemplateCatalogIndex = Json { ignoreUnknownKeys = true }
             .decodeFromString(stream.bufferedReader().use { it.readText() })
 
         assertTrue("bundled catalog must contain entries", index.packages.isNotEmpty())

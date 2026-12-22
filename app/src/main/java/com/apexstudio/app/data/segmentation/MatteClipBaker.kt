@@ -160,24 +160,15 @@ object MatteClipBaker {
             }
             val format = videoFormat
             ext.selectTrack(videoTrack)
-            val srcW = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_WIDTH)
-            } else 0
-            val srcH = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_HEIGHT)
-            } else 0
+            val srcW = if (format.containsKey(MediaFormat.KEY_WIDTH)) format.getInteger(MediaFormat.KEY_WIDTH) else 0
+            val srcH = if (format.containsKey(MediaFormat.KEY_HEIGHT)) format.getInteger(MediaFormat.KEY_HEIGHT) else 0
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 format.getLong(MediaFormat.KEY_DURATION)
             } else {
                 readDurationUs(appContext, sourceUri)
             }
             if (durationUs <= 0L) throw IllegalStateException("Could not read this video's duration.")
-            val fps = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                val rate = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    format.getInteger(MediaFormat.KEY_FRAME_RATE)
-                } else 30
-                rate.coerceIn(1, 120)
-            } else 30
+            val fps = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) format.getInteger(MediaFormat.KEY_FRAME_RATE).coerceIn(1, 120) else 30
             val mime = format.getString(MediaFormat.KEY_MIME)!!
 
             // YUV→RGB must match the source's colour standard + range;
@@ -553,16 +544,8 @@ object MatteClipBaker {
     }
 
     internal fun yuvParamsFor(format: MediaFormat): YuvParams {
-        val standard = if (format.containsKey(MediaFormat.KEY_COLOR_STANDARD)) {
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_COLOR_STANDARD)
-            } else 0
-        } else 0
-        val fullRange = if (format.containsKey(MediaFormat.KEY_COLOR_RANGE)) {
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_COLOR_RANGE) == MediaFormat.COLOR_RANGE_FULL
-            } else false
-        } else false
+        val standard = if (format.containsKey(MediaFormat.KEY_COLOR_STANDARD)) format.getInteger(MediaFormat.KEY_COLOR_STANDARD) else 0
+        val fullRange = if (format.containsKey(MediaFormat.KEY_COLOR_RANGE)) format.getInteger(MediaFormat.KEY_COLOR_RANGE) == MediaFormat.COLOR_RANGE_FULL else false
         return when (standard) {
             MediaFormat.COLOR_STANDARD_BT709 ->
                 if (fullRange) YuvParams.BT709_FULL else YuvParams.BT709_LIMITED

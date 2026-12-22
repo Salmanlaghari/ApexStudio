@@ -47,12 +47,8 @@ class MediaAnalyzer {
             extractor.selectTrack(trackIndex)
             val format = extractor.getTrackFormat(trackIndex)
             val mime = format.getString(MediaFormat.KEY_MIME) ?: return@withContext emptyWaveform(sampleCount)
-            val sampleRate = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-            } else 0
-            val channelCount = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-            } else 0
+            val sampleRate = if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else 0
+            val channelCount = if (format.containsKey(MediaFormat.KEY_CHANNEL_COUNT)) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 0
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 format.getLong(MediaFormat.KEY_DURATION)
             } else 0L

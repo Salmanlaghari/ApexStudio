@@ -1,0 +1,91 @@
+{
+  "id": "tpl_effects_009",
+  "name": "Effects 009",
+  "category": "effects",
+  "durationMs": 9000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_effects_009.json",
+  "packageSha256": "27197dc6d2f390af018f705b6240066b5d89e48fa093656ffd0669d0332753b7",
+  "previewPath": "previews/tpl_effects_009.png",
+  "previewImageSha256": "4939ea86cf0f2cc31d799180e6a2519e31a061dbcebd87f40acbf1b3d8f3fbe8",
+  "musicTrack": {
+    "id": "mu_fx_sweep",
+    "title": "FX Sweep",
+    "source": "royalty",
+    "bpm": 128,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.44,
+        "speed": 1.1,
+        "filter": "vintage",
+        "filterIntensity": 0.67
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.58,
+        "speed": 0.97,
+        "filter": "laser_grid",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.27,
+        "speed": 0.93,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.74
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Effects Theme",
+      "fallbackStartArgb": 4278237332,
+      "fallbackEndArgb": 4290117631,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.31,
+      "subtitleSizeScale": 0.8,
+      "sampleTitle": "Effects 009",
+      "sampleSubtitle": "Effects template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_fx_sweep",
+      "title": "FX Sweep",
+      "source": "royalty",
+      "bpm": 128,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2232
+}

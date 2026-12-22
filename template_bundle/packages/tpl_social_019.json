@@ -1,0 +1,102 @@
+{
+  "id": "tpl_social_019",
+  "name": "Social 019",
+  "category": "social",
+  "durationMs": 14500,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_social_019.json",
+  "packageSha256": "23c52587ec9a4eece823f7cd57e55ee58fb01f78a82dfe9a2ff1e39804755717",
+  "previewPath": "previews/tpl_social_019.png",
+  "previewImageSha256": "3feaf59fc67ef0ba9cf4ebba7431ae721f58dd780d3cdb29ff556ca9e1f6111d",
+  "musicTrack": {
+    "id": "mu_social_pop",
+    "title": "Social Pop",
+    "source": "royalty",
+    "bpm": 125,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.55,
+        "speed": 0.96,
+        "filter": "teal_orange",
+        "filterIntensity": 0.55
+      },
+      {
+        "index": 1,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.36,
+        "speed": 1.09,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 2,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.35,
+        "speed": 1.09,
+        "filter": "laser_grid",
+        "filterIntensity": 0.59
+      },
+      {
+        "index": 3,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.31,
+        "speed": 1.09,
+        "filter": "teal_orange",
+        "filterIntensity": 0.56
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Social Theme",
+      "fallbackStartArgb": 4278813923,
+      "fallbackEndArgb": 4294931933,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.63,
+      "sampleTitle": "Social 019",
+      "sampleSubtitle": "Social template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_social_pop",
+      "title": "Social Pop",
+      "source": "royalty",
+      "bpm": 125,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2533
+}

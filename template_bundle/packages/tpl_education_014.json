@@ -1,0 +1,102 @@
+{
+  "id": "tpl_education_014",
+  "name": "Education 014",
+  "category": "education",
+  "durationMs": 10000,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_education_014.json",
+  "packageSha256": "550fe6f4b0f52c64dd101e5fe02607ac668bdb28b94787aef725519e2beae31c",
+  "previewPath": "previews/tpl_education_014.png",
+  "previewImageSha256": "49ae895d80f87faa430274221b2a6e95b85e4dc0155d5ba6eed37e092fd4c9be",
+  "musicTrack": {
+    "id": "mu_study_focus",
+    "title": "Study Focus",
+    "source": "royalty",
+    "bpm": 85,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.35,
+        "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.47,
+        "speed": 1.11,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.67
+      },
+      {
+        "index": 2,
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.44,
+        "speed": 1.15,
+        "filter": "vivid",
+        "filterIntensity": 0.55
+      },
+      {
+        "index": 3,
+        "durationMs": 2000,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.51,
+        "speed": 1.05,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.63
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Education Theme",
+      "fallbackStartArgb": 4289895823,
+      "fallbackEndArgb": 4294967295,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.14,
+      "subtitleSizeScale": 0.68,
+      "sampleTitle": "Education 014",
+      "sampleSubtitle": "Education template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_study_focus",
+      "title": "Study Focus",
+      "source": "royalty",
+      "bpm": 85,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2543
+}

@@ -1,0 +1,60 @@
+ApexStudio Drive Template Bundle Report
+========================================
+Bundle directory: /workspace/app/template_bundle
+Total packages: 1000
+Categories: 23
+Package JSON total bytes: 2,806,544
+Preview images total bytes: 6,052,773
+Manifest bytes: 672,639
+Approx bundle disk bytes: 9,531,956
+Manifest SHA-256: 54bea94205a72aed99a700e999496b1e8e3a7ab116b372b65a39de205d9067ff
+
+Per-category counts:
+  anniversary: 44
+  birthday: 44
+  business: 44
+  calendar: 44
+  education: 44
+  effects: 44
+  fashion: 44
+  fitness: 44
+  food: 44
+  gaming: 44
+  holiday: 44
+  industry: 43
+  insights: 43
+  music: 43
+  others: 43
+  quotes: 43
+  real_estate: 43
+  record: 43
+  social: 43
+  travel: 43
+  trending: 43
+  vlog: 43
+  wedding: 43
+
+Layout:
+  /workspace/app/template_bundle/manifest.json   # catalog manifest
+  /workspace/app/template_bundle/index.json      # package index (same as manifest)
+  /workspace/app/template_bundle/packages/<id>.json   # 1000 recipe packages
+  /workspace/app/template_bundle/previews/<id>.png    # 1000 rendered previews
+
+Notes:
+  - Remote config uses a base-URL + relative-path design. Manifest entries use
+    relative packagePath/previewPath (e.g. packages/<id>.json,
+    previews/<id>.png) resolved against TemplateCatalogRepository.catalogUrl,
+    so only the catalog manifest base URL (and optionally one archive URL)
+    needs wiring — no per-template Drive file IDs.
+  - No Drive upload or credentials used here.
+  - Drive upload + test-APK Drive link handled outside Kilo.
+  - Single upload archive: /workspace/app/template_bundle.zip
+    (manifest + index + 1000 packages + 1000 previews, deflate-compressed).
+    Archive size: 4,839,263 bytes (~4.8 MB).
+    Archive SHA-256: 695ff3b729a3dddabec046753ca115d8ae4a925f45e31668b4015d5820aea686.
+  - Wire the catalog base URL into TemplateCatalogRepository.catalogUrl before
+    merge (remote config). At gallery open the app downloads the manifest from
+    <baseUrl>/manifest.json; at apply it downloads the selected template's
+    package (<baseUrl>/<packagePath>) and preview (<baseUrl>/<previewPath>),
+    each SHA-256 verified and cached. No template payloads are bundled in the
+    APK, so app size does not grow.

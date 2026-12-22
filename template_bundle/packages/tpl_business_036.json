@@ -1,0 +1,91 @@
+{
+  "id": "tpl_business_036",
+  "name": "Business 036",
+  "category": "business",
+  "durationMs": 9000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_business_036.json",
+  "packageSha256": "5602b2169308b5596b7268024bf90617c0d9b059eeb2fc692210243653299661",
+  "previewPath": "previews/tpl_business_036.png",
+  "previewImageSha256": "1ba21c430865ab461893d7ce6cdf81c62349433f51d220aa2e3d65eca62924eb",
+  "musicTrack": {
+    "id": "mu_business_piano",
+    "title": "Corporate Piano",
+    "source": "royalty",
+    "bpm": 100,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.55,
+        "speed": 1.1,
+        "filter": "vintage",
+        "filterIntensity": 0.54
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.45,
+        "speed": 0.97,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.38,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.65
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Business Theme",
+      "fallbackStartArgb": 4278813923,
+      "fallbackEndArgb": 4288805631,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "monospace",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.83,
+      "sampleTitle": "Business 036",
+      "sampleSubtitle": "Business template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_business_piano",
+      "title": "Corporate Piano",
+      "source": "royalty",
+      "bpm": 100,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2269
+}

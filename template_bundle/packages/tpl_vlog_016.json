@@ -1,0 +1,91 @@
+{
+  "id": "tpl_vlog_016",
+  "name": "Vlog 016",
+  "category": "vlog",
+  "durationMs": 13000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_vlog_016.json",
+  "packageSha256": "02fef9734a10ea7cacfeeb2bd25ceed3a933cb337de2ccaae0bce44ca42edbc0",
+  "previewPath": "previews/tpl_vlog_016.png",
+  "previewImageSha256": "d1637f8e5253af1637636af7debe60055e6fe3e8ed75833ff173253e65611733",
+  "musicTrack": {
+    "id": "mu_vlog_acoustic",
+    "title": "Vlog Acoustic",
+    "source": "royalty",
+    "bpm": 110,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.47,
+        "speed": 0.94,
+        "filter": "teal_orange",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 1,
+        "durationMs": 5000,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.4,
+        "speed": 0.9,
+        "filter": "vivid",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.43,
+        "speed": 1.11,
+        "filter": "vintage",
+        "filterIntensity": 0.55
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Vlog Theme",
+      "fallbackStartArgb": 4294567839,
+      "fallbackEndArgb": 4294939542,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.19,
+      "subtitleSizeScale": 0.65,
+      "sampleTitle": "Vlog 016",
+      "sampleSubtitle": "Vlog template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_vlog_acoustic",
+      "title": "Vlog Acoustic",
+      "source": "royalty",
+      "bpm": 110,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2228
+}

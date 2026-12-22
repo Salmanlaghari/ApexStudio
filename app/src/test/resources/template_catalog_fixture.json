@@ -1,0 +1,211 @@
+{
+  "version": 1,
+  "count": 2,
+  "updatedAt": "2026-12-22T00:00:00Z",
+  "packages": [
+    {
+      "id": "tpl_trending_0001",
+      "name": "Neon Beat 01",
+      "category": "Trending",
+      "durationMs": 12000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl1.json",
+      "packageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "previewPath": "previews/tpl1.png",
+      "previewImageSha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "musicTrack": {
+        "id": "mu_edm_phonk",
+        "title": "Night Drive",
+        "source": "royalty",
+        "bpm": 145,
+        "durationMs": 60000
+      },
+      "recipe": {
+        "aspectRatio": "9:16",
+        "beatMs": 200,
+        "slots": [
+          {
+            "index": 0,
+            "durationMs": 3000,
+            "transition": "cross_dissolve",
+            "transitionDurationMs": 400,
+            "effect": "rgb_jitter",
+            "effectIntensity": 0.27,
+            "speed": 1.01,
+            "filter": "neon_contrast",
+            "filterIntensity": 0.62
+          },
+          {
+            "index": 1,
+            "durationMs": 3000,
+            "transition": "glitch",
+            "transitionDurationMs": 400,
+            "effect": "glitch",
+            "effectIntensity": 0.28,
+            "speed": 1.02,
+            "filter": "laser_grid",
+            "filterIntensity": 0.63
+          },
+          {
+            "index": 2,
+            "durationMs": 3000,
+            "transition": "cross_dissolve",
+            "transitionDurationMs": 400,
+            "effect": "rgb_jitter",
+            "effectIntensity": 0.27,
+            "speed": 1.01,
+            "filter": "neon_contrast",
+            "filterIntensity": 0.62
+          },
+          {
+            "index": 3,
+            "durationMs": 3000,
+            "transition": "cross_dissolve",
+            "transitionDurationMs": 400,
+            "effect": "rgb_jitter",
+            "effectIntensity": 0.27,
+            "speed": 1.01,
+            "filter": "neon_contrast",
+            "filterIntensity": 0.62
+          }
+        ],
+        "themeBackground": {
+          "mode": "GRADIENT",
+          "name": "Trending Card",
+          "fallbackStartArgb": 4278851112,
+          "fallbackEndArgb": 4290058142,
+          "inset": 0.06
+        },
+        "textStyle": {
+          "fontFamily": "sans",
+          "titleColorArgb": 4294967295,
+          "subtitleColorArgb": 4294967295,
+          "titleAnimation": "FADE_IN",
+          "subtitleAnimation": "SLIDE_UP",
+          "titleSizeScale": 1.28,
+          "subtitleSizeScale": 0.72,
+          "sampleTitle": "Neon Beat",
+          "sampleSubtitle": "01",
+          "textAlign": "CENTER",
+          "isBold": true,
+          "isItalic": false,
+          "titleX": 0.5,
+          "titleY": 0.1,
+          "subtitleX": 0.5,
+          "subtitleY": 0.92
+        },
+        "musicTrack": {
+          "id": "mu_edm_phonk",
+          "title": "Night Drive",
+          "source": "royalty",
+          "bpm": 145,
+          "durationMs": 60000
+        }
+      },
+      "sizeBytes": 12345
+    },
+    {
+      "id": "tpl_wedding_0001",
+      "name": "Aisle Walk 01",
+      "category": "Wedding",
+      "durationMs": 12000,
+      "slotCount": 4,
+      "aspectRatio": "9:16",
+      "packagePath": "packages/tpl2.json",
+      "packageSha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "previewPath": "previews/tpl2.png",
+      "previewImageSha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "musicTrack": {
+        "id": "mu_wedding_organ",
+        "title": "Aisle Walk",
+        "source": "royalty",
+        "bpm": 70,
+        "durationMs": 60000
+      },
+      "recipe": {
+        "aspectRatio": "9:16",
+        "beatMs": 200,
+        "slots": [
+          {
+            "index": 0,
+            "durationMs": 3000,
+            "transition": "cross_dissolve",
+            "transitionDurationMs": 400,
+            "effect": "bloom",
+            "effectIntensity": 0.12,
+            "speed": 1.0,
+            "filter": "blockbuster_warm",
+            "filterIntensity": 0.5
+          },
+          {
+            "index": 1,
+            "durationMs": 3000,
+            "transition": "cross_dissolve",
+            "transitionDurationMs": 400,
+            "effect": "bloom",
+            "effectIntensity": 0.12,
+            "speed": 1.0,
+            "filter": "blockbuster_warm",
+            "filterIntensity": 0.5
+          },
+          {
+            "index": 2,
+            "durationMs": 3000,
+            "transition": "cross_dissolve",
+            "transitionDurationMs": 400,
+            "effect": "bloom",
+            "effectIntensity": 0.12,
+            "speed": 1.0,
+            "filter": "blockbuster_warm",
+            "filterIntensity": 0.5
+          },
+          {
+            "index": 3,
+            "durationMs": 3000,
+            "transition": "cross_dissolve",
+            "transitionDurationMs": 400,
+            "effect": "bloom",
+            "effectIntensity": 0.12,
+            "speed": 1.0,
+            "filter": "blockbuster_warm",
+            "filterIntensity": 0.5
+          }
+        ],
+        "themeBackground": {
+          "mode": "GRADIENT",
+          "name": "Wedding Card",
+          "fallbackStartArgb": 4278190080,
+          "fallbackEndArgb": 4294967295,
+          "inset": 0.06
+        },
+        "textStyle": {
+          "fontFamily": "bebas",
+          "titleColorArgb": 4294967295,
+          "subtitleColorArgb": 4294967295,
+          "titleAnimation": "SLIDE_UP",
+          "subtitleAnimation": "FADE_IN",
+          "titleSizeScale": 1.4,
+          "subtitleSizeScale": 0.8,
+          "sampleTitle": "Aisle Walk",
+          "sampleSubtitle": "01",
+          "textAlign": "CENTER",
+          "isBold": true,
+          "isItalic": false,
+          "titleX": 0.5,
+          "titleY": 0.1,
+          "subtitleX": 0.5,
+          "subtitleY": 0.92
+        },
+        "musicTrack": {
+          "id": "mu_wedding_organ",
+          "title": "Aisle Walk",
+          "source": "royalty",
+          "bpm": 70,
+          "durationMs": 60000
+        }
+      },
+      "sizeBytes": 6789
+    }
+  ]
+}

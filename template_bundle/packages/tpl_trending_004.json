@@ -1,0 +1,91 @@
+{
+  "id": "tpl_trending_004",
+  "name": "Trending 004",
+  "category": "trending",
+  "durationMs": 11000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_trending_004.json",
+  "packageSha256": "436c537be49e770ab9ca0f0a8887f0eec714990de6dcc6ad2deed8f95b605957",
+  "previewPath": "previews/tpl_trending_004.png",
+  "previewImageSha256": "a55a91473674adf6a40a4c119da68bd187bd915640e54910670bd441ea0a7a13",
+  "musicTrack": {
+    "id": "mu_trending_phonk",
+    "title": "Trending Phonk",
+    "source": "royalty",
+    "bpm": 145,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.42,
+        "speed": 1.11,
+        "filter": "laser_grid",
+        "filterIntensity": 0.65
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.4,
+        "speed": 0.98,
+        "filter": "vintage",
+        "filterIntensity": 0.63
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.34,
+        "speed": 0.95,
+        "filter": "laser_grid",
+        "filterIntensity": 0.58
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Trending Theme",
+      "fallbackStartArgb": 4278237332,
+      "fallbackEndArgb": 4294930608,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.17,
+      "subtitleSizeScale": 0.62,
+      "sampleTitle": "Trending 004",
+      "sampleSubtitle": "Trending template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_trending_phonk",
+      "title": "Trending Phonk",
+      "source": "royalty",
+      "bpm": 145,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2269
+}

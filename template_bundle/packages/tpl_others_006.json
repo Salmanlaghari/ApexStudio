@@ -1,0 +1,124 @@
+{
+  "id": "tpl_others_006",
+  "name": "Others 006",
+  "category": "others",
+  "durationMs": 18500,
+  "slotCount": 6,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_others_006.json",
+  "packageSha256": "590cdc69445a4e29ab0512bfd7a03a67119413550f821371230f48b6edd867a0",
+  "previewPath": "previews/tpl_others_006.png",
+  "previewImageSha256": "f37c0767f9e6f90ab639e91f2ba22d41f15ba6b72076426af695f1e7cb227b04",
+  "musicTrack": {
+    "id": "mu_misc_lofi",
+    "title": "Misc Lo-Fi",
+    "source": "royalty",
+    "bpm": 85,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.23,
+        "speed": 1.11,
+        "filter": "teal_orange",
+        "filterIntensity": 0.78
+      },
+      {
+        "index": 1,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.25,
+        "speed": 1.09,
+        "filter": "teal_orange",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 2,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.51,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.87
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.42,
+        "speed": 1.15,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.56
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.21,
+        "speed": 0.91,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.8
+      },
+      {
+        "index": 5,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.23,
+        "speed": 1.07,
+        "filter": "vintage",
+        "filterIntensity": 0.65
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Others Theme",
+      "fallbackStartArgb": 4284706418,
+      "fallbackEndArgb": 4294833119,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.32,
+      "subtitleSizeScale": 0.74,
+      "sampleTitle": "Others 006",
+      "sampleSubtitle": "Others template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_misc_lofi",
+      "title": "Misc Lo-Fi",
+      "source": "royalty",
+      "bpm": 85,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 3091
+}

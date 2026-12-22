@@ -1,0 +1,91 @@
+{
+  "id": "tpl_quotes_012",
+  "name": "Quotes 012",
+  "category": "quotes",
+  "durationMs": 8000,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_quotes_012.json",
+  "packageSha256": "0a3c484b7bce61cbea2109189243af1fc991c7ee1568a6764d466d83f83db94d",
+  "previewPath": "previews/tpl_quotes_012.png",
+  "previewImageSha256": "104dd74ab110ad2484a6f3ae6e2183c070d7b8a27be5d36404f0103187b19c66",
+  "musicTrack": {
+    "id": "mu_quote_soft",
+    "title": "Quote Soft",
+    "source": "royalty",
+    "bpm": 75,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 200,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.34,
+        "speed": 0.94,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.73
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.34,
+        "speed": 0.97,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.69
+      },
+      {
+        "index": 2,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.23,
+        "speed": 0.94,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.83
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Quotes Theme",
+      "fallbackStartArgb": 4292227121,
+      "fallbackEndArgb": 4294952330,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.14,
+      "subtitleSizeScale": 0.74,
+      "sampleTitle": "Quotes 012",
+      "sampleSubtitle": "Quotes template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_quote_soft",
+      "title": "Quote Soft",
+      "source": "royalty",
+      "bpm": 75,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2238
+}

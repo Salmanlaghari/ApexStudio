@@ -1,0 +1,91 @@
+{
+  "id": "tpl_real_estate_041",
+  "name": "Real_Estate 041",
+  "category": "real_estate",
+  "durationMs": 9500,
+  "slotCount": 3,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_real_estate_041.json",
+  "packageSha256": "d515aefade5c6658f8ffc50110256f9f790041a69fc2f09a1b96014189fd1afc",
+  "previewPath": "previews/tpl_real_estate_041.png",
+  "previewImageSha256": "62f1a953dc8541b8b7946093ea4b7ea62e90decef4310d9f6ceed45de0e9b30f",
+  "musicTrack": {
+    "id": "mu_estate_brass",
+    "title": "Estate Brass",
+    "source": "royalty",
+    "bpm": 95,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 250,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.51,
+        "speed": 1.12,
+        "filter": "laser_grid",
+        "filterIntensity": 0.81
+      },
+      {
+        "index": 1,
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.35,
+        "speed": 1.0,
+        "filter": "teal_orange",
+        "filterIntensity": 0.63
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.27,
+        "speed": 1.0,
+        "filter": "vintage",
+        "filterIntensity": 0.76
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Real_Estate Theme",
+      "fallbackStartArgb": 4278813923,
+      "fallbackEndArgb": 4291100671,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "sans",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.46,
+      "subtitleSizeScale": 0.8,
+      "sampleTitle": "Real_Estate 041",
+      "sampleSubtitle": "Real_Estate template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_estate_brass",
+      "title": "Estate Brass",
+      "source": "royalty",
+      "bpm": 95,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2267
+}

@@ -45,7 +45,7 @@ enum class TemplateTilePosition(
     CENTRE(centerX = 0.5f, centerY = 0.5f, scale = 0.6f)
 }
 
-data class TemplateSlot(
+data class EngineTemplateSlot(
     val startMs: Long,
     val durationMs: Long,
     val position: TemplateTilePosition,
@@ -72,7 +72,7 @@ data class SlotTemplate(
     val plainDescription: String,
     val aspectRatio: Float,
     val beatMs: Long = 500,
-    val slots: List<TemplateSlot>,
+    val slots: List<EngineTemplateSlot>,
     val texts: List<TemplateTextSpec>,
     val totalDurationMs: Long,
     val slotsNeededText: String
@@ -94,32 +94,32 @@ object TemplateEngine {
             aspectRatio = 9f / 16f,
             beatMs = 500,
             slots = listOf(
-                TemplateSlot(startMs = 0, durationMs = 2000, position = TemplateTilePosition.FULL),
-                TemplateSlot(
+                EngineTemplateSlot(startMs = 0, durationMs = 2000, position = TemplateTilePosition.FULL),
+                EngineTemplateSlot(
                     startMs = 2000,
                     durationMs = 4500,
                     position = TemplateTilePosition.TOP_LEFT,
                     fadeOutAtEndMs = 500
                 ),
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 2500,
                     durationMs = 4000,
                     position = TemplateTilePosition.TOP_RIGHT,
                     fadeOutAtEndMs = 500
                 ),
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 3000,
                     durationMs = 3500,
                     position = TemplateTilePosition.BOTTOM_RIGHT,
                     fadeOutAtEndMs = 500
                 ),
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 3500,
                     durationMs = 3000,
                     position = TemplateTilePosition.BOTTOM_LEFT,
                     fadeOutAtEndMs = 500
                 ),
-                TemplateSlot(startMs = 6000, durationMs = 2000, position = TemplateTilePosition.FULL)
+                EngineTemplateSlot(startMs = 6000, durationMs = 2000, position = TemplateTilePosition.FULL)
             ),
             texts = listOf(
                 TemplateTextSpec(
@@ -158,14 +158,14 @@ object TemplateEngine {
             aspectRatio = 9f / 16f,
             beatMs = 500,
             slots = listOf(
-                TemplateSlot(startMs = 0, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
-                TemplateSlot(startMs = 500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
-                TemplateSlot(startMs = 1000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
-                TemplateSlot(startMs = 1500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
-                TemplateSlot(startMs = 2000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
-                TemplateSlot(startMs = 2500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
-                TemplateSlot(startMs = 3000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
-                TemplateSlot(startMs = 3500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150)
+                EngineTemplateSlot(startMs = 0, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                EngineTemplateSlot(startMs = 500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                EngineTemplateSlot(startMs = 1000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                EngineTemplateSlot(startMs = 1500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                EngineTemplateSlot(startMs = 2000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                EngineTemplateSlot(startMs = 2500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                EngineTemplateSlot(startMs = 3000, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150),
+                EngineTemplateSlot(startMs = 3500, durationMs = 500, position = TemplateTilePosition.FULL, revealMs = 150)
             ),
             texts = listOf(
                 TemplateTextSpec(
@@ -188,25 +188,25 @@ object TemplateEngine {
             aspectRatio = 1f,
             beatMs = 500,
             slots = listOf(
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 0,
                     durationMs = 5000,
                     position = TemplateTilePosition.TOP_LEFT,
                     fadeOutAtEndMs = 500
                 ),
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 500,
                     durationMs = 4500,
                     position = TemplateTilePosition.TOP_RIGHT,
                     fadeOutAtEndMs = 500
                 ),
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 1000,
                     durationMs = 4000,
                     position = TemplateTilePosition.BOTTOM_RIGHT,
                     fadeOutAtEndMs = 500
                 ),
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 1500,
                     durationMs = 3500,
                     position = TemplateTilePosition.BOTTOM_LEFT,
@@ -234,9 +234,9 @@ object TemplateEngine {
             aspectRatio = 9f / 16f,
             beatMs = 500,
             slots = listOf(
-                TemplateSlot(startMs = 0, durationMs = 1500, position = TemplateTilePosition.FULL),
-                TemplateSlot(startMs = 1500, durationMs = 2000, position = TemplateTilePosition.LEFT_HALF),
-                TemplateSlot(startMs = 2000, durationMs = 1500, position = TemplateTilePosition.RIGHT_HALF)
+                EngineTemplateSlot(startMs = 0, durationMs = 1500, position = TemplateTilePosition.FULL),
+                EngineTemplateSlot(startMs = 1500, durationMs = 2000, position = TemplateTilePosition.LEFT_HALF),
+                EngineTemplateSlot(startMs = 2000, durationMs = 1500, position = TemplateTilePosition.RIGHT_HALF)
             ),
             texts = listOf(
                 TemplateTextSpec(
@@ -259,7 +259,7 @@ object TemplateEngine {
             aspectRatio = 9f / 16f,
             beatMs = 500,
             slots = List(6) { index ->
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = index * 2000L,
                     durationMs = 2000,
                     position = TemplateTilePosition.FULL,
@@ -289,7 +289,7 @@ object TemplateEngine {
             aspectRatio = 9f / 16f,
             beatMs = 500,
             slots = List(8) { index ->
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = index * 1000L,
                     durationMs = 1000,
                     position = TemplateTilePosition.FULL,
@@ -308,7 +308,7 @@ object TemplateEngine {
             aspectRatio = 9f / 16f,
             beatMs = 500,
             slots = List(5) { index ->
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = index * 3000L,
                     durationMs = 3000,
                     position = TemplateTilePosition.FULL,
@@ -328,7 +328,7 @@ object TemplateEngine {
             aspectRatio = 9f / 16f,
             beatMs = 500,
             slots = listOf(
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 0,
                     durationMs = 9000,
                     position = TemplateTilePosition.FULL,
@@ -336,7 +336,7 @@ object TemplateEngine {
                     fadeOutAtEndMs = 500,
                     zoomTo = 1.12f
                 ),
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = 9000,
                     durationMs = 9000,
                     position = TemplateTilePosition.FULL,
@@ -428,7 +428,7 @@ object TemplateEngine {
         val baseZoom = template.slots.firstOrNull()?.zoomTo?.takeIf { it != 1f } ?: 1.15f
         return template.copy(
             slots = List(count) { index ->
-                TemplateSlot(
+                EngineTemplateSlot(
                     startMs = index * effectivePhotoMs,
                     durationMs = effectivePhotoMs,
                     position = TemplateTilePosition.FULL,

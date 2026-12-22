@@ -1,0 +1,102 @@
+{
+  "id": "tpl_music_030",
+  "name": "Music 030",
+  "category": "music",
+  "durationMs": 15000,
+  "slotCount": 4,
+  "aspectRatio": "9:16",
+  "packagePath": "packages/tpl_music_030.json",
+  "packageSha256": "bf3cd452da22f2f0893adee9b5c3e91af6eb823fd3a8a5b152259efdc8cf8e2f",
+  "previewPath": "previews/tpl_music_030.png",
+  "previewImageSha256": "906814e2a21b3cc1bed66ebfa5dabd8dfe2e8797dc8b4b428efda8d9685d0280",
+  "musicTrack": {
+    "id": "mu_music_vinyl",
+    "title": "Music Vinyl",
+    "source": "royalty",
+    "bpm": 90,
+    "durationMs": 60000
+  },
+  "recipe": {
+    "aspectRatio": "9:16",
+    "beatMs": 500,
+    "slots": [
+      {
+        "index": 0,
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.26,
+        "speed": 0.94,
+        "filter": "laser_grid",
+        "filterIntensity": 0.56
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.36,
+        "speed": 1.02,
+        "filter": "laser_grid",
+        "filterIntensity": 0.69
+      },
+      {
+        "index": 2,
+        "durationMs": 2000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.6,
+        "speed": 1.09,
+        "filter": "teal_orange",
+        "filterIntensity": 0.77
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.23,
+        "speed": 0.94,
+        "filter": "teal_orange",
+        "filterIntensity": 0.82
+      }
+    ],
+    "themeBackground": {
+      "mode": "GRADIENT",
+      "name": "Music Theme",
+      "fallbackStartArgb": 4285291751,
+      "fallbackEndArgb": 4292984575,
+      "inset": 0.06
+    },
+    "textStyle": {
+      "fontFamily": "bebas",
+      "titleColorArgb": 4294967295,
+      "subtitleColorArgb": 4294967295,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.21,
+      "subtitleSizeScale": 0.73,
+      "sampleTitle": "Music 030",
+      "sampleSubtitle": "Music template",
+      "textAlign": "CENTER",
+      "isBold": true,
+      "isItalic": false,
+      "titleX": 0.5,
+      "titleY": 0.1,
+      "subtitleX": 0.5,
+      "subtitleY": 0.92
+    },
+    "musicTrack": {
+      "id": "mu_music_vinyl",
+      "title": "Music Vinyl",
+      "source": "royalty",
+      "bpm": 90,
+      "durationMs": 60000
+    }
+  },
+  "sizeBytes": 2507
+}

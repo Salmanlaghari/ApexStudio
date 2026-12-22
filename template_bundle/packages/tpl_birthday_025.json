@@ -2,13 +2,13 @@
   "id": "tpl_birthday_025",
   "name": "Birthday 025",
   "category": "birthday",
-  "durationMs": 23500,
-  "slotCount": 6,
+  "durationMs": 12000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_025",
-  "packageSha256": "bc8a7e97b6c94256025dea93c0f0716809ae6f919455ecb72e4ba2175cb0efe7",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_025_preview",
-  "previewImageSha256": "baf11cbc9033bcfa703d8d9c8edd7468ff75a0a698ef322a8bb7f6af8dda2549",
+  "packagePath": "packages/tpl_birthday_025.json",
+  "packageSha256": "b6e7ab36f85181bc216118dc05c8cb29b06dcb8f9cda6f114608b5026c1a6de9",
+  "previewPath": "previews/tpl_birthday_025.png",
+  "previewImageSha256": "a9ee86e9edca6ec032fcb1b5b1e8ce72e07626f895053bd8bff3650581872098",
   "musicTrack": {
     "id": "mu_birthday_horns",
     "title": "Birthday Horns",
@@ -22,69 +22,47 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 5000,
-        "transition": "blur",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.55,
-        "speed": 1.07,
-        "filter": "laser_grid",
-        "filterIntensity": 0.51
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.22,
+        "speed": 1.1,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.81
       },
       {
         "index": 1,
-        "durationMs": 3500,
+        "durationMs": 3000,
         "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.52,
-        "speed": 0.93,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.61
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.33,
+        "speed": 0.95,
+        "filter": "cinematic",
+        "filterIntensity": 0.6
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "cross_dissolve",
+        "durationMs": 4000,
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.25,
+        "effect": "grain",
+        "effectIntensity": 0.51,
         "speed": 0.91,
         "filter": "vintage",
-        "filterIntensity": 0.67
+        "filterIntensity": 0.53
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.21,
-        "speed": 1.05,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.77
-      },
-      {
-        "index": 4,
-        "durationMs": 3500,
-        "transition": "spin",
+        "durationMs": 2000,
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.59,
-        "speed": 1.13,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.86
-      },
-      {
-        "index": 5,
-        "durationMs": 3000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.31,
-        "speed": 0.92,
-        "filter": "teal_orange",
-        "filterIntensity": 0.77
+        "effect": "mirror",
+        "effectIntensity": 0.29,
+        "speed": 1.09,
+        "filter": "laser_grid",
+        "filterIntensity": 0.56
       }
     ],
     "themeBackground": {
@@ -95,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.22,
-      "subtitleSizeScale": 0.8,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.12,
+      "subtitleSizeScale": 0.73,
       "sampleTitle": "Birthday 025",
       "sampleSubtitle": "Birthday template",
       "textAlign": "CENTER",
@@ -120,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3212
+  "sizeBytes": 2542
 }

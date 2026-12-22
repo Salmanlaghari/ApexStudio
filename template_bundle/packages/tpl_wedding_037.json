@@ -2,13 +2,13 @@
   "id": "tpl_wedding_037",
   "name": "Wedding 037",
   "category": "wedding",
-  "durationMs": 19000,
-  "slotCount": 6,
+  "durationMs": 10500,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_037",
-  "packageSha256": "482514e7bdf20e85cff0a526cefb1f0bbff230d46b4680e97e0e57cd4c669ed1",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_037_preview",
-  "previewImageSha256": "40e87e07ae101b3081346a7137be086d763c16dc70e31e9f8604e2c00cba63f9",
+  "packagePath": "packages/tpl_wedding_037.json",
+  "packageSha256": "e1adee212bcd98a4180d9ad2c99645dfc345fa098eb45f24ac8a19e6072380c2",
+  "previewPath": "previews/tpl_wedding_037.png",
+  "previewImageSha256": "552b030360672d73eaf9093b3e3a64a5eab546c981b57f856d8e39090604afe0",
   "musicTrack": {
     "id": "mu_wedding_organ",
     "title": "Wedding Organ",
@@ -18,73 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "blur",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.21,
-        "speed": 1.14,
-        "filter": "vivid",
-        "filterIntensity": 0.72
+        "durationMs": 2500,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.51,
+        "speed": 1.13,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.6
       },
       {
         "index": 1,
-        "durationMs": 2500,
+        "durationMs": 5000,
         "transition": "cross_dissolve",
-        "transitionDurationMs": 400,
+        "transitionDurationMs": 300,
         "effect": "vignette",
-        "effectIntensity": 0.57,
-        "speed": 1.14,
-        "filter": "vivid",
-        "filterIntensity": 0.72
+        "effectIntensity": 0.48,
+        "speed": 0.96,
+        "filter": "laser_grid",
+        "filterIntensity": 0.81
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.46,
-        "speed": 0.99,
-        "filter": "laser_grid",
-        "filterIntensity": 0.64
-      },
-      {
-        "index": 3,
-        "durationMs": 2000,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.48,
-        "speed": 1.08,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.83
-      },
-      {
-        "index": 4,
-        "durationMs": 5000,
+        "durationMs": 3000,
         "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.55,
-        "speed": 0.93,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.67
-      },
-      {
-        "index": 5,
-        "durationMs": 2500,
-        "transition": "cross_dissolve",
         "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.35,
-        "speed": 0.97,
-        "filter": "teal_orange",
-        "filterIntensity": 0.76
+        "effect": "glitch",
+        "effectIntensity": 0.26,
+        "speed": 1.04,
+        "filter": "vivid",
+        "filterIntensity": 0.54
       }
     ],
     "themeBackground": {
@@ -95,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.44,
-      "subtitleSizeScale": 0.61,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.31,
+      "subtitleSizeScale": 0.83,
       "sampleTitle": "Wedding 037",
       "sampleSubtitle": "Wedding template",
       "textAlign": "CENTER",
@@ -120,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3210
+  "sizeBytes": 2257
 }

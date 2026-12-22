@@ -2,13 +2,13 @@
   "id": "tpl_fashion_002",
   "name": "Fashion 002",
   "category": "fashion",
-  "durationMs": 16500,
-  "slotCount": 5,
+  "durationMs": 11500,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_002",
-  "packageSha256": "73e037dbd85d54e6cfdd860d9a9553923a62bd118b7919c7f9f7b77efa5a5871",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_002_preview",
-  "previewImageSha256": "b576c13ac56a00340a119154538d86678011e2b110b2878aebc29a6c945a4f12",
+  "packagePath": "packages/tpl_fashion_002.json",
+  "packageSha256": "3a68eb3e499c33d6138dd0d7ff8bc0d659159fa0cb59ede87513fc3379c6ec33",
+  "previewPath": "previews/tpl_fashion_002.png",
+  "previewImageSha256": "10721d9de8b5d8d1bf498869023eb75522eb35f5c863aa8bd0199e39b668109a",
   "musicTrack": {
     "id": "mu_runway_house",
     "title": "Runway House",
@@ -18,62 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.22,
-        "speed": 0.9,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.73
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.56,
+        "speed": 1.06,
+        "filter": "vivid",
+        "filterIntensity": 0.52
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.26,
-        "speed": 0.92,
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.39,
+        "speed": 1.02,
         "filter": "neon_contrast",
-        "filterIntensity": 0.61
+        "filterIntensity": 0.51
       },
       {
         "index": 2,
         "durationMs": 5000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
         "effectIntensity": 0.43,
-        "speed": 0.93,
-        "filter": "cinematic",
-        "filterIntensity": 0.87
-      },
-      {
-        "index": 3,
-        "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.56,
-        "speed": 0.99,
-        "filter": "cinematic",
-        "filterIntensity": 0.6
-      },
-      {
-        "index": 4,
-        "durationMs": 3500,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.45,
-        "speed": 0.96,
-        "filter": "teal_orange",
-        "filterIntensity": 0.53
+        "speed": 0.94,
+        "filter": "laser_grid",
+        "filterIntensity": 0.56
       }
     ],
     "themeBackground": {
@@ -84,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.18,
-      "subtitleSizeScale": 0.76,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.1,
+      "subtitleSizeScale": 0.79,
       "sampleTitle": "Fashion 002",
       "sampleSubtitle": "Fashion template",
       "textAlign": "CENTER",
@@ -109,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2908
+  "sizeBytes": 2252
 }

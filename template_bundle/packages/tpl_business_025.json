@@ -2,13 +2,13 @@
   "id": "tpl_business_025",
   "name": "Business 025",
   "category": "business",
-  "durationMs": 18500,
-  "slotCount": 5,
+  "durationMs": 22000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_025",
-  "packageSha256": "f2b489af7de7361ba6a91cb21877dc25d9d541057ad26d530b05e6ced8ed24cb",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_025_preview",
-  "previewImageSha256": "f334108092c20c190a75a7620cb89ebba694eceb7e08e3bdf8dc02b303123255",
+  "packagePath": "packages/tpl_business_025.json",
+  "packageSha256": "47028042b772ddb26d00ecc0398d38b10529a03f436fb3746849e18fa9227739",
+  "previewPath": "previews/tpl_business_025.png",
+  "previewImageSha256": "adaae4018efa99c62a62b0bcf0bb382079bf080f91f106612499ca7beccd8cd5",
   "musicTrack": {
     "id": "mu_business_piano",
     "title": "Corporate Piano",
@@ -22,58 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "blur",
-        "transitionDurationMs": 400,
-        "effect": "vignette",
-        "effectIntensity": 0.3,
-        "speed": 1.06,
-        "filter": "cinematic",
-        "filterIntensity": 0.83
+        "durationMs": 5000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.36,
+        "speed": 0.91,
+        "filter": "laser_grid",
+        "filterIntensity": 0.55
       },
       {
         "index": 1,
-        "durationMs": 3000,
+        "durationMs": 3500,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.47,
+        "speed": 1.14,
+        "filter": "vivid",
+        "filterIntensity": 0.74
+      },
+      {
+        "index": 2,
+        "durationMs": 2500,
         "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
+        "effect": "vignette",
         "effectIntensity": 0.31,
-        "speed": 1.02,
+        "speed": 1.09,
         "filter": "blockbuster_warm",
         "filterIntensity": 0.78
       },
       {
-        "index": 2,
-        "durationMs": 4000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.34,
-        "speed": 0.94,
-        "filter": "laser_grid",
-        "filterIntensity": 0.89
-      },
-      {
         "index": 3,
         "durationMs": 5000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.3,
-        "speed": 1.15,
-        "filter": "vintage",
-        "filterIntensity": 0.59
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.49,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.54
       },
       {
         "index": 4,
-        "durationMs": 3000,
-        "transition": "spin",
+        "durationMs": 2500,
+        "transition": "fade",
         "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.6,
-        "speed": 1.08,
+        "effect": "grain",
+        "effectIntensity": 0.25,
+        "speed": 1.07,
         "filter": "blockbuster_warm",
-        "filterIntensity": 0.86
+        "filterIntensity": 0.73
+      },
+      {
+        "index": 5,
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.43,
+        "speed": 1.11,
+        "filter": "vintage",
+        "filterIntensity": 0.52
       }
     ],
     "themeBackground": {
@@ -87,10 +98,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
+      "titleAnimation": "TYPEWRITER",
       "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.42,
-      "subtitleSizeScale": 0.71,
+      "titleSizeScale": 1.45,
+      "subtitleSizeScale": 0.77,
       "sampleTitle": "Business 025",
       "sampleSubtitle": "Business template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2927
+  "sizeBytes": 3116
 }

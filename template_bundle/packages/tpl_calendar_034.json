@@ -2,13 +2,13 @@
   "id": "tpl_calendar_034",
   "name": "Calendar 034",
   "category": "calendar",
-  "durationMs": 12500,
+  "durationMs": 10000,
   "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_034",
-  "packageSha256": "537a8cc65e08c928a101e83caa07e68a6248c2d03a49515b3aabaa1fd80e31ce",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_034_preview",
-  "previewImageSha256": "2bdd52fe6028d014954b38662722a7e19ac64f63a2b95b47609de974b09ec599",
+  "packagePath": "packages/tpl_calendar_034.json",
+  "packageSha256": "dacaf5d4799f8e9186d9ec55ba20871a840656f08445bfe24ba9fb0633e9d52e",
+  "previewPath": "previews/tpl_calendar_034.png",
+  "previewImageSha256": "5e5ad07103d16be6cf3f4fd9e8e2289225a60e0ee2ef54351d539f965f3c6c16",
   "musicTrack": {
     "id": "mu_planner_beat",
     "title": "Planner Beat",
@@ -18,40 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
         "durationMs": 5000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
+        "transition": "fade",
+        "transitionDurationMs": 500,
         "effect": "grain",
-        "effectIntensity": 0.38,
-        "speed": 1.15,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.74
+        "effectIntensity": 0.5,
+        "speed": 0.9,
+        "filter": "vintage",
+        "filterIntensity": 0.58
       },
       {
         "index": 1,
-        "durationMs": 4000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.3,
-        "speed": 1.09,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.72
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.56,
+        "speed": 1.03,
+        "filter": "cinematic",
+        "filterIntensity": 0.86
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "zoom",
-        "transitionDurationMs": 400,
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
         "effect": "vignette",
-        "effectIntensity": 0.36,
-        "speed": 0.99,
+        "effectIntensity": 0.29,
+        "speed": 1.02,
         "filter": "neon_contrast",
-        "filterIntensity": 0.53
+        "filterIntensity": 0.68
       }
     ],
     "themeBackground": {
@@ -62,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.29,
-      "subtitleSizeScale": 0.8,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.36,
+      "subtitleSizeScale": 0.78,
       "sampleTitle": "Calendar 034",
       "sampleSubtitle": "Calendar template",
       "textAlign": "CENTER",
@@ -87,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2348
+  "sizeBytes": 2257
 }

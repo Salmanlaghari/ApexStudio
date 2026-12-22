@@ -2,13 +2,13 @@
   "id": "tpl_fitness_016",
   "name": "Fitness 016",
   "category": "fitness",
-  "durationMs": 18000,
-  "slotCount": 5,
+  "durationMs": 16500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_fitness_016",
-  "packageSha256": "bce46f7ab05113036ed186e2aca9403741e37c231ee5363485ff2fbb4b57e19c",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_fitness_016_preview",
-  "previewImageSha256": "07e77dfe450037598ae3bd4ef49adc20dbb15dafa191ccf716d3cf9afc2918d8",
+  "packagePath": "packages/tpl_fitness_016.json",
+  "packageSha256": "0fb1c721d28b980128d3cde839d54291df5b12b1b3b0aa8d7d242f1bc8b2c82e",
+  "previewPath": "previews/tpl_fitness_016.png",
+  "previewImageSha256": "9d849abc585ab178663eb727d4e1b0fc7d3f171f2f17547a2b7d499fca4aa168",
   "musicTrack": {
     "id": "mu_gym_drums",
     "title": "Gym Drums",
@@ -18,62 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
         "effectIntensity": 0.23,
-        "speed": 1.02,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.89
+        "speed": 0.95,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.64
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.41,
-        "speed": 0.99,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.36,
+        "speed": 1.02,
         "filter": "laser_grid",
-        "filterIntensity": 0.71
+        "filterIntensity": 0.66
       },
       {
         "index": 2,
-        "durationMs": 5000,
-        "transition": "cross_dissolve",
+        "durationMs": 2000,
+        "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.4,
-        "speed": 1.14,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.22,
+        "speed": 0.98,
         "filter": "neon_contrast",
-        "filterIntensity": 0.71
+        "filterIntensity": 0.58
       },
       {
         "index": 3,
-        "durationMs": 3500,
-        "transition": "blur",
+        "durationMs": 2500,
+        "transition": "spin",
         "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.47,
-        "speed": 0.98,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.7
+        "effect": "bloom",
+        "effectIntensity": 0.21,
+        "speed": 1.08,
+        "filter": "teal_orange",
+        "filterIntensity": 0.86
       },
       {
         "index": 4,
-        "durationMs": 2000,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.37,
-        "speed": 1.0,
-        "filter": "teal_orange",
-        "filterIntensity": 0.52
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.2,
+        "speed": 1.09,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.65
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.57,
+        "speed": 0.97,
+        "filter": "vintage",
+        "filterIntensity": 0.7
       }
     ],
     "themeBackground": {
@@ -87,10 +98,10 @@
       "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.4,
-      "subtitleSizeScale": 0.8,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.38,
+      "subtitleSizeScale": 0.84,
       "sampleTitle": "Fitness 016",
       "sampleSubtitle": "Fitness template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2906
+  "sizeBytes": 3096
 }

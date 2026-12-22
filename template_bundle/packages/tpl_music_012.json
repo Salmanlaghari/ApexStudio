@@ -2,13 +2,13 @@
   "id": "tpl_music_012",
   "name": "Music 012",
   "category": "music",
-  "durationMs": 6500,
-  "slotCount": 3,
+  "durationMs": 21500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_012",
-  "packageSha256": "35d5f14bd482cd04acea914019a02f01a45a49bd084f0115431e9279f0f60416",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_012_preview",
-  "previewImageSha256": "26fdf3ba802e79b38a0195473c3dffa368592811d215b35d3c81b6353b89d6be",
+  "packagePath": "packages/tpl_music_012.json",
+  "packageSha256": "f0fcea5d21394724a849c7c031fe3f6bf904f4438810ea8bc2c70acacb393554",
+  "previewPath": "previews/tpl_music_012.png",
+  "previewImageSha256": "33b839754b17cc01de15ae891546135d2144da5eacbd30152cdcd8e94d7abd85",
   "musicTrack": {
     "id": "mu_music_vinyl",
     "title": "Music Vinyl",
@@ -18,40 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.56,
-        "speed": 1.12,
-        "filter": "teal_orange",
-        "filterIntensity": 0.9
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.33,
+        "speed": 1.13,
+        "filter": "vintage",
+        "filterIntensity": 0.61
       },
       {
         "index": 1,
-        "durationMs": 2000,
+        "durationMs": 4000,
         "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.39,
-        "speed": 1.15,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.51
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.32,
+        "speed": 1.05,
+        "filter": "vivid",
+        "filterIntensity": 0.85
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "glitch",
+        "durationMs": 5000,
+        "transition": "fade",
         "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.59,
+        "speed": 1.0,
+        "filter": "laser_grid",
+        "filterIntensity": 0.88
+      },
+      {
+        "index": 3,
+        "durationMs": 2000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
         "effect": "vignette",
-        "effectIntensity": 0.35,
-        "speed": 1.05,
+        "effectIntensity": 0.37,
+        "speed": 1.01,
+        "filter": "teal_orange",
+        "filterIntensity": 0.78
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.56,
+        "speed": 0.94,
         "filter": "neon_contrast",
-        "filterIntensity": 0.55
+        "filterIntensity": 0.67
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.45,
+        "speed": 1.1,
+        "filter": "teal_orange",
+        "filterIntensity": 0.79
       }
     ],
     "themeBackground": {
@@ -62,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
+      "titleAnimation": "SCALE_UP",
       "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.45,
-      "subtitleSizeScale": 0.78,
+      "titleSizeScale": 1.4,
+      "subtitleSizeScale": 0.61,
       "sampleTitle": "Music 012",
       "sampleSubtitle": "Music template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2322
+  "sizeBytes": 3073
 }

@@ -2,13 +2,13 @@
   "id": "tpl_travel_038",
   "name": "Travel 038",
   "category": "travel",
-  "durationMs": 10500,
-  "slotCount": 3,
+  "durationMs": 14000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_travel_038",
-  "packageSha256": "e3a4b4d2f98065c42a1cd1c31b152b73277e8d53f51433db0058789f1e5f2f99",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_travel_038_preview",
-  "previewImageSha256": "faad65ddbaf0f96aaa38d92ddcbee552626abb3612051623664d79fbbeb7ce44",
+  "packagePath": "packages/tpl_travel_038.json",
+  "packageSha256": "c2292d76692fa3fbca9fe45d3d61bb960a5aaa06fee92c423ae155a27265a411",
+  "previewPath": "previews/tpl_travel_038.png",
+  "previewImageSha256": "d8cfcfe5c7fc6de6f99e6f2fe3bc4dd1edb3e2b76feeeb9a9d9c4e31c3e39c9c",
   "musicTrack": {
     "id": "mu_travel_guitar",
     "title": "Travel Guitar",
@@ -18,40 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.3,
-        "speed": 1.1,
-        "filter": "laser_grid",
-        "filterIntensity": 0.56
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.31,
+        "speed": 0.96,
+        "filter": "vintage",
+        "filterIntensity": 0.8
       },
       {
         "index": 1,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.32,
-        "speed": 1.04,
+        "durationMs": 2000,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.4,
+        "speed": 1.14,
         "filter": "blockbuster_warm",
-        "filterIntensity": 0.51
+        "filterIntensity": 0.86
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "blur",
-        "transitionDurationMs": 400,
-        "effect": "bloom",
-        "effectIntensity": 0.51,
-        "speed": 1.08,
-        "filter": "vintage",
-        "filterIntensity": 0.84
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.45,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.62
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.37,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.83
       }
     ],
     "themeBackground": {
@@ -62,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "TYPEWRITER",
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "BOUNCE",
       "titleSizeScale": 1.18,
-      "subtitleSizeScale": 0.74,
+      "subtitleSizeScale": 0.85,
       "sampleTitle": "Travel 038",
       "sampleSubtitle": "Travel template",
       "textAlign": "CENTER",
@@ -87,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2330
+  "sizeBytes": 2524
 }

@@ -2,13 +2,13 @@
   "id": "tpl_trending_006",
   "name": "Trending 006",
   "category": "trending",
-  "durationMs": 16500,
-  "slotCount": 5,
+  "durationMs": 13000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_006",
-  "packageSha256": "b36558da91b126ddbd1b27544453d9f1171bfd171a91f63f96588f795815c8a3",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_006_preview",
-  "previewImageSha256": "0268dfcddba2423b83a3b0173f75823d20720ece61d9f511b15ce7471e1287c8",
+  "packagePath": "packages/tpl_trending_006.json",
+  "packageSha256": "c78dce8f233acac5d9e60e4967ce862b1de87a8802ba18842b89c1f93e67b8b7",
+  "previewPath": "previews/tpl_trending_006.png",
+  "previewImageSha256": "3d88a9a57c53d0002a5a3b79830de52f1db4ab96d39dc6c071ff104c91979ab0",
   "musicTrack": {
     "id": "mu_trending_phonk",
     "title": "Trending Phonk",
@@ -18,62 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.45,
+        "speed": 0.98,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 1,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.26,
+        "speed": 1.14,
+        "filter": "vivid",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 2,
+        "durationMs": 2500,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.42,
+        "speed": 1.09,
+        "filter": "cinematic",
+        "filterIntensity": 0.67
+      },
+      {
+        "index": 3,
         "durationMs": 3000,
         "transition": "blur",
         "transitionDurationMs": 300,
         "effect": "bloom",
         "effectIntensity": 0.26,
-        "speed": 1.08,
-        "filter": "vivid",
-        "filterIntensity": 0.67
-      },
-      {
-        "index": 1,
-        "durationMs": 2000,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.45,
-        "speed": 0.93,
+        "speed": 1.09,
         "filter": "neon_contrast",
-        "filterIntensity": 0.71
-      },
-      {
-        "index": 2,
-        "durationMs": 3000,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.31,
-        "speed": 1.02,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.81
-      },
-      {
-        "index": 3,
-        "durationMs": 3500,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.25,
-        "speed": 1.03,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.69
-      },
-      {
-        "index": 4,
-        "durationMs": 5000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.52,
-        "speed": 1.07,
-        "filter": "vintage",
-        "filterIntensity": 0.69
+        "filterIntensity": 0.84
       }
     ],
     "themeBackground": {
@@ -87,10 +76,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
+      "titleAnimation": "TYPEWRITER",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.39,
-      "subtitleSizeScale": 0.82,
+      "titleSizeScale": 1.49,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Trending 006",
       "sampleSubtitle": "Trending template",
       "textAlign": "CENTER",
@@ -109,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2915
+  "sizeBytes": 2543
 }

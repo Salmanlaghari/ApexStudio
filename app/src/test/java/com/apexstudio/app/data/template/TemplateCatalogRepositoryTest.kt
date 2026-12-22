@@ -51,8 +51,8 @@ class TemplateCatalogRepositoryTest {
         manifest.packages.forEach { pkg ->
             assertTrue(pkg.packageSha256.isNotBlank())
             assertTrue(pkg.previewImageSha256.isNotBlank())
-            assertTrue(pkg.packageUrl.isNotBlank())
-            assertTrue(pkg.previewImageUrl.isNotBlank())
+            assertTrue(pkg.packagePath.isNotBlank())
+            assertTrue(pkg.previewPath.isNotBlank())
             assertTrue(pkg.musicTrack.id.isNotBlank())
         }
     }

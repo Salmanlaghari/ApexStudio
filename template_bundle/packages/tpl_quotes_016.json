@@ -2,13 +2,13 @@
   "id": "tpl_quotes_016",
   "name": "Quotes 016",
   "category": "quotes",
-  "durationMs": 18000,
+  "durationMs": 24000,
   "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_016",
-  "packageSha256": "deb0618de80ab605b9c21c534a728a5fe4ecf9584140ad9bc03af78ce653c430",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_016_preview",
-  "previewImageSha256": "f20267f8a4849306d43effee00bdbc5bf32d012ff7551590d48c4d05adefb6fe",
+  "packagePath": "packages/tpl_quotes_016.json",
+  "packageSha256": "efad896923d9d5aadea7dd567b7c946a23dba7777db8fb670c98b0c6cf9da81f",
+  "previewPath": "previews/tpl_quotes_016.png",
+  "previewImageSha256": "e6058c438952915283df1f096f223647491669cafb4b81193e2c587c3ab0ac25",
   "musicTrack": {
     "id": "mu_quote_soft",
     "title": "Quote Soft",
@@ -18,73 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "zoom",
+        "durationMs": 4000,
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.47,
-        "speed": 1.1,
-        "filter": "vivid",
-        "filterIntensity": 0.77
+        "effect": "grain",
+        "effectIntensity": 0.43,
+        "speed": 0.97,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.9
       },
       {
         "index": 1,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
         "effect": "glitch",
-        "effectIntensity": 0.59,
-        "speed": 0.9,
-        "filter": "laser_grid",
-        "filterIntensity": 0.7
+        "effectIntensity": 0.27,
+        "speed": 1.11,
+        "filter": "teal_orange",
+        "filterIntensity": 0.8
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.31,
-        "speed": 1.07,
-        "filter": "vintage",
-        "filterIntensity": 0.64
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.26,
+        "speed": 1.13,
+        "filter": "vivid",
+        "filterIntensity": 0.67
       },
       {
         "index": 3,
-        "durationMs": 2000,
+        "durationMs": 5000,
         "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.2,
-        "speed": 1.01,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.69
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.26,
+        "speed": 1.08,
+        "filter": "teal_orange",
+        "filterIntensity": 0.86
       },
       {
         "index": 4,
-        "durationMs": 2500,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.35,
-        "speed": 0.98,
-        "filter": "teal_orange",
-        "filterIntensity": 0.61
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.25,
+        "speed": 1.14,
+        "filter": "vivid",
+        "filterIntensity": 0.88
       },
       {
         "index": 5,
-        "durationMs": 2000,
-        "transition": "zoom",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.32,
-        "speed": 1.01,
-        "filter": "vintage",
-        "filterIntensity": 0.66
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.24,
+        "speed": 1.11,
+        "filter": "vivid",
+        "filterIntensity": 0.89
       }
     ],
     "themeBackground": {
@@ -95,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.38,
-      "subtitleSizeScale": 0.73,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.44,
+      "subtitleSizeScale": 0.76,
       "sampleTitle": "Quotes 016",
       "sampleSubtitle": "Quotes template",
       "textAlign": "CENTER",
@@ -120,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3137
+  "sizeBytes": 3058
 }

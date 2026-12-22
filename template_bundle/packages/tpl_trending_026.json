@@ -2,13 +2,13 @@
   "id": "tpl_trending_026",
   "name": "Trending 026",
   "category": "trending",
-  "durationMs": 9500,
-  "slotCount": 3,
+  "durationMs": 19500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_026",
-  "packageSha256": "fcbdf7ee1ca894d57bc533022ae36ca2779bcfea2b20afdd6ce1cc5e4843f5c9",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_026_preview",
-  "previewImageSha256": "e2067e9ce99c481cc8be1927b665c73a11d1634ceb2b5f79a84ce7e8243e0301",
+  "packagePath": "packages/tpl_trending_026.json",
+  "packageSha256": "d5311d5278dfb5b89f257f980605a17296b0041fe392744a17d0f6fb1e573e18",
+  "previewPath": "previews/tpl_trending_026.png",
+  "previewImageSha256": "c10275792fadb470d6a4159279dd11ed753e165d1018e4a4b5177009643c7652",
   "musicTrack": {
     "id": "mu_trending_phonk",
     "title": "Trending Phonk",
@@ -18,40 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 5000,
-        "transition": "spin",
+        "durationMs": 3000,
+        "transition": "zoom",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.54,
-        "speed": 0.93,
-        "filter": "vintage",
-        "filterIntensity": 0.61
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.3,
+        "speed": 0.91,
+        "filter": "teal_orange",
+        "filterIntensity": 0.68
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.33,
-        "speed": 0.93,
-        "filter": "cinematic",
-        "filterIntensity": 0.84
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.27,
+        "speed": 1.03,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.75
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "cross_dissolve",
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.52,
+        "speed": 0.92,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.58
+      },
+      {
+        "index": 3,
+        "durationMs": 3500,
+        "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "vignette",
+        "effect": "neon_outline",
+        "effectIntensity": 0.47,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.9
+      },
+      {
+        "index": 4,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.43,
+        "speed": 1.07,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.58
+      },
+      {
+        "index": 5,
+        "durationMs": 2500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
         "effectIntensity": 0.21,
-        "speed": 0.99,
-        "filter": "vivid",
-        "filterIntensity": 0.87
+        "speed": 1.07,
+        "filter": "vintage",
+        "filterIntensity": 0.86
       }
     ],
     "themeBackground": {
@@ -62,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
+      "titleAnimation": "FADE_IN",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.45,
-      "subtitleSizeScale": 0.68,
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.85,
       "sampleTitle": "Trending 026",
       "sampleSubtitle": "Trending template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2351
+  "sizeBytes": 3113
 }

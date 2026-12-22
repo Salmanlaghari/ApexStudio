@@ -2,13 +2,13 @@
   "id": "tpl_insights_006",
   "name": "Insights 006",
   "category": "insights",
-  "durationMs": 19000,
+  "durationMs": 20500,
   "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_006",
-  "packageSha256": "f0467c8f9e49b9664177d586b09654d3361728507a5e4ea794000a28d8596d35",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_006_preview",
-  "previewImageSha256": "20f76d6777bb2a159ce6812ccf69033fa7de5760ffc03e113c6abdfb2697a3a6",
+  "packagePath": "packages/tpl_insights_006.json",
+  "packageSha256": "01abd8bfa0e703d95a25e54386bc4f897f8f78933a4c87c7633ee7195a7b2a3b",
+  "previewPath": "previews/tpl_insights_006.png",
+  "previewImageSha256": "00dd29f967cfed9131fa3d76e0a170889ec8652763222c7e5c6b488ef717f589",
   "musicTrack": {
     "id": "mu_insight_ambient",
     "title": "Insight Ambient",
@@ -22,69 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "blur",
+        "durationMs": 3500,
+        "transition": "zoom",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.38,
-        "speed": 1.08,
-        "filter": "vivid",
-        "filterIntensity": 0.83
+        "effect": "grain",
+        "effectIntensity": 0.46,
+        "speed": 0.97,
+        "filter": "laser_grid",
+        "filterIntensity": 0.51
       },
       {
         "index": 1,
-        "durationMs": 3000,
+        "durationMs": 5000,
         "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.39,
-        "speed": 1.0,
-        "filter": "laser_grid",
-        "filterIntensity": 0.74
+        "effect": "grain",
+        "effectIntensity": 0.23,
+        "speed": 0.93,
+        "filter": "cinematic",
+        "filterIntensity": 0.88
       },
       {
         "index": 2,
-        "durationMs": 3500,
+        "durationMs": 2000,
         "transition": "blur",
-        "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.36,
-        "speed": 0.97,
-        "filter": "vintage",
-        "filterIntensity": 0.67
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.34,
+        "speed": 1.0,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.85
       },
       {
         "index": 3,
-        "durationMs": 2500,
-        "transition": "zoom",
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.53,
-        "speed": 1.07,
-        "filter": "teal_orange",
-        "filterIntensity": 0.53
+        "effect": "vignette",
+        "effectIntensity": 0.43,
+        "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.73
       },
       {
         "index": 4,
-        "durationMs": 3000,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.42,
-        "speed": 1.06,
-        "filter": "teal_orange",
-        "filterIntensity": 0.74
+        "durationMs": 2500,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.51,
+        "speed": 0.98,
+        "filter": "vivid",
+        "filterIntensity": 0.88
       },
       {
         "index": 5,
-        "durationMs": 4000,
-        "transition": "zoom",
+        "durationMs": 2500,
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "mirror",
+        "effect": "vignette",
         "effectIntensity": 0.57,
-        "speed": 1.07,
-        "filter": "vivid",
-        "filterIntensity": 0.89
+        "speed": 0.91,
+        "filter": "laser_grid",
+        "filterIntensity": 0.64
       }
     ],
     "themeBackground": {
@@ -98,10 +98,10 @@
       "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
+      "titleAnimation": "SLIDE_UP",
       "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.27,
-      "subtitleSizeScale": 0.72,
+      "titleSizeScale": 1.26,
+      "subtitleSizeScale": 0.8,
       "sampleTitle": "Insights 006",
       "sampleSubtitle": "Insights template",
       "textAlign": "CENTER",
@@ -120,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3193
+  "sizeBytes": 3117
 }

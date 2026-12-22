@@ -85,13 +85,18 @@ object TemplateCatalogRepository {
         pkg: TemplatePackage
     ): File? {
         return withContext(Dispatchers.IO) {
+            val baseUrl = catalogUrl.ifBlank {
+                Logger.w("TemplateCatalogRepository", "No Drive catalog base URL wired; cannot load preview ${pkg.id}")
+                return@withContext null
+            }
+            val previewUrl = pkg.previewImageUrl(baseUrl)
             val cacheDir = context.cacheDir
             val cached = File(cacheDir, "preview_${pkg.previewImageSha256}.jpg")
             if (cached.exists() && cached.length() > 0L) {
                 cached
             } else {
                 val bytes = try {
-                    downloadBytes(pkg.previewImageUrl)
+                    downloadBytes(previewUrl)
                 } catch (e: Exception) {
                     Logger.w("TemplateCatalogRepository", "Preview download failed for ${pkg.id}: ${e.message}")
                     null

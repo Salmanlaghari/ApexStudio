@@ -2,13 +2,13 @@
   "id": "tpl_music_029",
   "name": "Music 029",
   "category": "music",
-  "durationMs": 21000,
-  "slotCount": 6,
+  "durationMs": 11000,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_029",
-  "packageSha256": "0d3a4558507b3f78ef8ea0d0d6a8376d1c700121cdfa52b4f7b679be14119604",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_029_preview",
-  "previewImageSha256": "ce016b9993f0467797b89a7b421848ba58b9984d7426d852830ce386955a44c0",
+  "packagePath": "packages/tpl_music_029.json",
+  "packageSha256": "ed77f00f983dcf7131160e193e25b2d0c73a55d38631aa44386ebc436e7f5d18",
+  "previewPath": "previews/tpl_music_029.png",
+  "previewImageSha256": "c0902f4e1b0717dced19699be2812f7a2469bff2af0f0bc586e4fcb387cacf63",
   "musicTrack": {
     "id": "mu_music_vinyl",
     "title": "Music Vinyl",
@@ -18,73 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.55,
-        "speed": 1.02,
-        "filter": "vivid",
-        "filterIntensity": 0.65
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.52,
+        "speed": 1.04,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.86
       },
       {
         "index": 1,
         "durationMs": 3000,
-        "transition": "cross_dissolve",
+        "transition": "blur",
         "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.55,
-        "speed": 1.12,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.76
+        "effect": "bloom",
+        "effectIntensity": 0.38,
+        "speed": 0.91,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.87
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.37,
-        "speed": 1.04,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.5
-      },
-      {
-        "index": 3,
-        "durationMs": 4000,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.23,
-        "speed": 1.05,
-        "filter": "teal_orange",
-        "filterIntensity": 0.54
-      },
-      {
-        "index": 4,
-        "durationMs": 2000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.42,
-        "speed": 1.04,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.6
-      },
-      {
-        "index": 5,
         "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.42,
-        "speed": 1.13,
-        "filter": "laser_grid",
-        "filterIntensity": 0.84
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.24,
+        "speed": 1.07,
+        "filter": "vintage",
+        "filterIntensity": 0.63
       }
     ],
     "themeBackground": {
@@ -98,10 +65,10 @@
       "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
+      "titleAnimation": "BOUNCE",
       "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.35,
-      "subtitleSizeScale": 0.66,
+      "titleSizeScale": 1.15,
+      "subtitleSizeScale": 0.83,
       "sampleTitle": "Music 029",
       "sampleSubtitle": "Music template",
       "textAlign": "CENTER",
@@ -120,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3168
+  "sizeBytes": 2239
 }

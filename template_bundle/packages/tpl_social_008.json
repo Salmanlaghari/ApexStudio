@@ -2,13 +2,13 @@
   "id": "tpl_social_008",
   "name": "Social 008",
   "category": "social",
-  "durationMs": 7000,
-  "slotCount": 3,
+  "durationMs": 14500,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_social_008",
-  "packageSha256": "4af2a0e554e1d2d88d848e7d27f5b3dfe2a547e1c2cfbadeb9a1ed22349b1839",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_social_008_preview",
-  "previewImageSha256": "22475f0463f991e7193123d24ef78f44cda2b6615efa56469f6da90690239408",
+  "packagePath": "packages/tpl_social_008.json",
+  "packageSha256": "6122a3e176699940b0d56ec835fcbbd1f00b2ca22e5e3c8484473f6edaf9c9fd",
+  "previewPath": "previews/tpl_social_008.png",
+  "previewImageSha256": "023bdc4c24f25d2dd826de3838744bd5749fead349b56a0fb7fa7ae175734ba9",
   "musicTrack": {
     "id": "mu_social_pop",
     "title": "Social Pop",
@@ -22,36 +22,47 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "fade",
+        "durationMs": 4000,
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.38,
-        "speed": 1.03,
-        "filter": "cinematic",
-        "filterIntensity": 0.69
+        "effect": "vignette",
+        "effectIntensity": 0.51,
+        "speed": 1.13,
+        "filter": "teal_orange",
+        "filterIntensity": 0.81
       },
       {
         "index": 1,
-        "durationMs": 2500,
-        "transition": "spin",
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.23,
-        "speed": 0.9,
-        "filter": "teal_orange",
-        "filterIntensity": 0.82
+        "effect": "neon_outline",
+        "effectIntensity": 0.54,
+        "speed": 1.12,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.59
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "glitch",
+        "durationMs": 3500,
+        "transition": "blur",
         "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.52,
+        "speed": 1.08,
+        "filter": "teal_orange",
+        "filterIntensity": 0.68
+      },
+      {
+        "index": 3,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
         "effect": "mirror",
-        "effectIntensity": 0.4,
-        "speed": 0.93,
-        "filter": "laser_grid",
-        "filterIntensity": 0.78
+        "effectIntensity": 0.42,
+        "speed": 1.02,
+        "filter": "vintage",
+        "filterIntensity": 0.67
       }
     ],
     "themeBackground": {
@@ -62,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.22,
-      "subtitleSizeScale": 0.69,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.37,
+      "subtitleSizeScale": 0.63,
       "sampleTitle": "Social 008",
       "sampleSubtitle": "Social template",
       "textAlign": "CENTER",
@@ -87,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2309
+  "sizeBytes": 2533
 }

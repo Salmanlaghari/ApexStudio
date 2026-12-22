@@ -2,13 +2,13 @@
   "id": "tpl_travel_021",
   "name": "Travel 021",
   "category": "travel",
-  "durationMs": 11000,
-  "slotCount": 5,
+  "durationMs": 18500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_travel_021",
-  "packageSha256": "4df1c573708e31759636d0d02d41f036c2a1b0e2d9b5924518428882dd74597b",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_travel_021_preview",
-  "previewImageSha256": "1accb300624e454366025123015c4ef976d0e8eaabe698a27b72ec9ab7e06578",
+  "packagePath": "packages/tpl_travel_021.json",
+  "packageSha256": "5369db9b1ded09a4bef4bd4e745457a9df6e1c9a915f7b088a4669dbe2165fe1",
+  "previewPath": "previews/tpl_travel_021.png",
+  "previewImageSha256": "e4beba9208c6d0f0a86ab878cedd23200d51790297cd2039fc74cfa2f284ea3b",
   "musicTrack": {
     "id": "mu_travel_guitar",
     "title": "Travel Guitar",
@@ -18,62 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.59,
-        "speed": 1.0,
+        "durationMs": 3000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.57,
+        "speed": 1.01,
         "filter": "neon_contrast",
-        "filterIntensity": 0.9
+        "filterIntensity": 0.87
       },
       {
         "index": 1,
-        "durationMs": 2000,
+        "durationMs": 2500,
         "transition": "spin",
         "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.32,
-        "speed": 1.02,
-        "filter": "vivid",
-        "filterIntensity": 0.55
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.46,
+        "speed": 0.99,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.59
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "glitch",
+        "durationMs": 2000,
+        "transition": "spin",
         "transitionDurationMs": 400,
-        "effect": "bloom",
-        "effectIntensity": 0.44,
-        "speed": 1.03,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.81
+        "effect": "neon_outline",
+        "effectIntensity": 0.53,
+        "speed": 1.12,
+        "filter": "vivid",
+        "filterIntensity": 0.68
       },
       {
         "index": 3,
-        "durationMs": 2000,
-        "transition": "spin",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.44,
-        "speed": 1.12,
-        "filter": "vivid",
-        "filterIntensity": 0.78
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.51,
+        "speed": 0.97,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.77
       },
       {
         "index": 4,
-        "durationMs": 2000,
-        "transition": "blur",
+        "durationMs": 2500,
+        "transition": "zoom",
         "transitionDurationMs": 400,
-        "effect": "vignette",
-        "effectIntensity": 0.39,
-        "speed": 1.0,
-        "filter": "vivid",
-        "filterIntensity": 0.71
+        "effect": "glitch",
+        "effectIntensity": 0.56,
+        "speed": 1.1,
+        "filter": "teal_orange",
+        "filterIntensity": 0.78
+      },
+      {
+        "index": 5,
+        "durationMs": 5000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.26,
+        "speed": 1.04,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.58
       }
     ],
     "themeBackground": {
@@ -84,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.2,
-      "subtitleSizeScale": 0.75,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.12,
+      "subtitleSizeScale": 0.67,
       "sampleTitle": "Travel 021",
       "sampleSubtitle": "Travel template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2883
+  "sizeBytes": 3106
 }

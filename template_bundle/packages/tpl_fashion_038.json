@@ -2,13 +2,13 @@
   "id": "tpl_fashion_038",
   "name": "Fashion 038",
   "category": "fashion",
-  "durationMs": 19000,
-  "slotCount": 5,
+  "durationMs": 24500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_038",
-  "packageSha256": "62e6812f2ae323ab4a0dcb467ad61d693fb46d83a1779122b36bf60137dfbd98",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_038_preview",
-  "previewImageSha256": "210ce0c7b62ae71e9b32d7b5edfa2a58c1fab648019b4514bad6fd8a6f74b44b",
+  "packagePath": "packages/tpl_fashion_038.json",
+  "packageSha256": "7512d2bf4b6c425a45acd5aebf9d9d3ceb0f037fd58ab84d04b868cb4773996c",
+  "previewPath": "previews/tpl_fashion_038.png",
+  "previewImageSha256": "c4d1bcfb3ca51afaa3e0a99d8b2ca0298856afafef503a4b5aa94257af3c867f",
   "musicTrack": {
     "id": "mu_runway_house",
     "title": "Runway House",
@@ -18,62 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
         "durationMs": 5000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.37,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.41,
         "speed": 1.1,
         "filter": "laser_grid",
-        "filterIntensity": 0.71
+        "filterIntensity": 0.79
       },
       {
         "index": 1,
-        "durationMs": 4000,
-        "transition": "zoom",
+        "durationMs": 3000,
+        "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.56,
-        "speed": 0.97,
+        "effect": "vignette",
+        "effectIntensity": 0.28,
+        "speed": 1.05,
         "filter": "teal_orange",
-        "filterIntensity": 0.76
+        "filterIntensity": 0.54
       },
       {
         "index": 2,
-        "durationMs": 5000,
-        "transition": "glitch",
+        "durationMs": 2500,
+        "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.56,
-        "speed": 1.13,
-        "filter": "vintage",
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.44,
+        "speed": 0.98,
+        "filter": "teal_orange",
         "filterIntensity": 0.88
       },
       {
         "index": 3,
-        "durationMs": 2000,
-        "transition": "fade",
+        "durationMs": 4000,
+        "transition": "zoom",
         "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.37,
-        "speed": 0.97,
-        "filter": "teal_orange",
-        "filterIntensity": 0.89
+        "effect": "neon_outline",
+        "effectIntensity": 0.36,
+        "speed": 1.04,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.54
       },
       {
         "index": 4,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
         "effect": "neon_outline",
-        "effectIntensity": 0.4,
-        "speed": 0.95,
-        "filter": "vivid",
-        "filterIntensity": 0.51
+        "effectIntensity": 0.22,
+        "speed": 1.08,
+        "filter": "cinematic",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 5,
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.41,
+        "speed": 1.07,
+        "filter": "laser_grid",
+        "filterIntensity": 0.52
       }
     ],
     "themeBackground": {
@@ -84,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.16,
-      "subtitleSizeScale": 0.73,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.13,
+      "subtitleSizeScale": 0.71,
       "sampleTitle": "Fashion 038",
       "sampleSubtitle": "Fashion template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2890
+  "sizeBytes": 3122
 }

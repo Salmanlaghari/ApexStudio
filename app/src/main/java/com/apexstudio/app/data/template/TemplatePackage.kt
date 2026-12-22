@@ -8,12 +8,16 @@ import kotlinx.serialization.Serializable
  *
  * A template is no longer bundled in the APK. Instead it lives as a
  * downloadable package on Drive: a JSON recipe ([TemplatePackage.recipe])
- * plus a preview image ([TemplatePackage.previewImageUrl]) and the package
- * itself ([TemplatePackage.packageUrl]). The app downloads the recipe,
- * verifies its [sha256], then applies it as a real editable timeline.
+ * plus a preview image ([TemplatePackage.previewPath]) and the package
+ * itself ([TemplatePackage.packagePath]). Paths are relative to the
+ * configurable catalog base URL ([TemplateCatalogRepository.catalogUrl]);
+ * the app resolves them at download time so only the manifest base URL
+ * needs wiring (Drive upload + test-APK link handled outside Kilo).
  *
- * Every field is intentional and verified at load time; a malformed package
- * is rejected outright rather than rendering a blank/letterboxed frame.
+ * The app downloads the recipe, verifies its [sha256], then applies it as a
+ * real editable timeline. Every field is intentional and verified at load
+ * time; a malformed package is rejected outright rather than rendering a
+ * blank/letterboxed frame.
  */
 @Serializable
 data class TemplatePackage(
@@ -29,12 +33,12 @@ data class TemplatePackage(
     val slotCount: Int,
     /** Aspect ratio, e.g. "9:16" (portrait) or "16:9". */
     val aspectRatio: String = "9:16",
-    /** Direct-download URL of the recipe package JSON (Drive or mirror). */
-    val packageUrl: String,
+    /** Relative path of the recipe package JSON, resolved against the catalog base URL. */
+    val packagePath: String,
     /** SHA-256 of the recipe package bytes, for integrity verification. */
     val packageSha256: String,
-    /** Direct-download URL of the card/preview image (Drive or mirror). */
-    val previewImageUrl: String,
+    /** Relative path of the card/preview image, resolved against the catalog base URL. */
+    val previewPath: String,
     /** SHA-256 of the preview image bytes, for integrity verification. */
     val previewImageSha256: String,
     /** Type-matched royalty-free music track reference. */
@@ -46,6 +50,17 @@ data class TemplatePackage(
     val sizeBytes: Long = 0L
 ) {
     val totalDurationMs: Long get() = recipe.totalDurationMs
+
+    /** Full download URL of the recipe package (catalog base URL + relative path). */
+    fun packageUrl(baseUrl: String): String = resolve(baseUrl, packagePath)
+    /** Full download URL of the preview image (catalog base URL + relative path). */
+    fun previewImageUrl(baseUrl: String): String = resolve(baseUrl, previewPath)
+}
+
+private fun resolve(baseUrl: String, relativePath: String): String {
+    val base = baseUrl.trimEnd { it == '/' }
+    val path = relativePath.trimStart { it == '/' }
+    return "$base/$path"
 }
 
 /** Type-matched royalty-free music reference stored inside a package. */

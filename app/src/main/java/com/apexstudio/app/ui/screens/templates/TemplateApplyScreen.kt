@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,8 +14,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,25 +33,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.picker.MediaMetadata
 import com.apexstudio.app.data.picker.MediaPickerHelper
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.ui.theme.ApexPalette
-import androidx.compose.ui.text.style.TextOverflow
 
 /**
  * Template Apply screen: pick device media for the template's slots.
@@ -58,9 +60,9 @@ import androidx.compose.ui.text.style.TextOverflow
  * Tabs: Recent / All / Videos / Photos. A device media grid shows the
  * available items (backed by [MediaPickerHelper]); the user picks up to
  * `slotCount` items and they map one-per-slot in a bottom strip showing
- * each slot's seconds + an order badge. Tap Next to hand the ordered media
- * to the adding/apply flow. No fake apply: media must be chosen before
- * proceeding.
+ * each slot's seconds and an order badge. Tap Next to hand the ordered
+ * media to the adding/apply flow. No fake apply: media must be chosen
+ * before proceeding.
  */
 @Composable
 fun TemplateApplyScreen(
@@ -77,7 +79,7 @@ fun TemplateApplyScreen(
     // Permission handling for reading device media (Android 13+ uses
     // READ_MEDIA_IMAGES/VIDEO; older uses READ_EXTERNAL_STORAGE).
     var permissionGranted by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
+    androidx.compose.runtime.LaunchedEffect(Unit) {
         permissionGranted = hasMediaPermission(context)
     }
     var permissionDenied by remember { mutableStateOf(false) }
@@ -88,19 +90,13 @@ fun TemplateApplyScreen(
         permissionDenied = !granted
     }
 
-    var selectedUris by remember { mutableListOf<MediaMetadata>() }
-    var searchQuery by remember { mutableStateOf("") }
+    var selected by remember { mutableStateOf<List<MediaMetadata>>(emptyList()) }
 
-    val filteredMedia = remember(selectedUris, searchQuery) {
-        // Placeholder device media list. In production this is backed by a
-        // MediaStore query via MediaPickerHelper; here we surface the picker
-        // result batch once the user picks. The grid shows picked items as
-        // the selectable set so the UI is functional without a MediaStore
-        // query dependency in this module.
-        selectedUris
-    }
+    // Grid shows the picked items as the selectable set so the UI is
+    // functional without a MediaStore query dependency in this module.
+    val filteredMedia = selected
 
-    val canNext = selectedUris.size >= slotCount.coerceAtLeast(1) && selectedUris.size <= 15
+    val canNext = selected.size >= slotCount.coerceAtLeast(1) && selected.size <= 15
 
     Column(
         modifier = modifier
@@ -122,7 +118,7 @@ fun TemplateApplyScreen(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text("Select media for $templateId", color = ApexPalette.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("${selectedUris.size} of $slotCount slots filled · max 15 items", color = ApexPalette.TextSecondary, fontSize = 12.sp)
+                Text("${selected.size} of $slotCount slots filled · max 15 items", color = ApexPalette.TextSecondary, fontSize = 12.sp)
             }
         }
 
@@ -161,8 +157,8 @@ fun TemplateApplyScreen(
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             listOf("Recent", "All", "Videos", "Photos").forEach { tab ->
-                val selectedTab = tab == "All"  // single active tab placeholder
-                androidx.compose.material3.FilterChip(
+                val selectedTab = tab == "All"
+                FilterChip(
                     selected = selectedTab,
                     onClick = { },
                     label = { Text(tab) },
@@ -181,12 +177,12 @@ fun TemplateApplyScreen(
             items(filteredMedia, key = { it.uri }) { media ->
                 TemplateApplyMediaItem(
                     media = media,
-                    selected = selectedUris.any { it.uri == media.uri },
+                    selected = selected.any { it.uri == media.uri },
                     onClick = {
-                        if (selectedUris.any { it.uri == media.uri }) {
-                            selectedUris = selectedUris.filter { it.uri != media.uri }
-                        } else if (selectedUris.size < 15) {
-                            selectedUris = selectedUris + media
+                        if (selected.any { it.uri == media.uri }) {
+                            selected = selected.filter { it.uri != media.uri }
+                        } else if (selected.size < 15) {
+                            selected = selected + media
                         }
                     },
                 )
@@ -203,7 +199,7 @@ fun TemplateApplyScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spaceBetween) {
                     Text("Slot strip — tap a slot, then pick its media", color = ApexPalette.TextSecondary, fontSize = 11.sp)
-                    Text("Max 15 items · ${selectedUris.size} selected", color = ApexPalette.TextSecondary, fontSize = 11.sp)
+                    Text("Max 15 items · ${selected.size} selected", color = ApexPalette.TextSecondary, fontSize = 11.sp)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -211,7 +207,7 @@ fun TemplateApplyScreen(
                 ) {
                     slotDurationsMs.indices.forEach { index ->
                         val slotSec = slotDurationsMs[index] / 1000L
-                        val assigned = selectedUris.getOrNull(index)
+                        val assigned = selected.getOrNull(index)
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -241,7 +237,7 @@ fun TemplateApplyScreen(
             horizontalArrangement = Arrangement.End
         ) {
             Button(
-                onClick = { if (canNext) onNext(selectedUris.toList()) },
+                onClick = { if (canNext) onNext(selected.toList()) },
                 enabled = canNext,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
@@ -283,7 +279,12 @@ private fun TemplateApplyMediaItem(
             if (media.type == ClipType.IMAGE) {
                 val bitmap = BitmapFactory.decodeFile(media.uri.removePrefix("file://"))
                 if (bitmap != null) {
-                    Image(bitmap = bitmap.asImageBitmap(), contentDescription = "Media thumbnail", modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = "Media thumbnail",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
                 } else {
                     Icon(Icons.Default.Image, contentDescription = null, tint = ApexPalette.TextSecondary, modifier = Modifier.size(28.dp))
                 }
@@ -292,7 +293,7 @@ private fun TemplateApplyMediaItem(
             }
         }
         Spacer(modifier = Modifier.height(4.dp))
-        Text(media.name.take(14), color = ApexPalette.TextPrimary, fontSize = 10.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        Text(media.name.take(14), color = ApexPalette.TextPrimary, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text("${media.durationMs / 1000}s", color = ApexPalette.TextSecondary, fontSize = 9.sp)
     }
 }

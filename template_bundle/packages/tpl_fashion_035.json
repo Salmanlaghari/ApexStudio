@@ -2,13 +2,13 @@
   "id": "tpl_fashion_035",
   "name": "Fashion 035",
   "category": "fashion",
-  "durationMs": 18500,
-  "slotCount": 6,
+  "durationMs": 8000,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_035",
-  "packageSha256": "22b3d2af87f7d458809c9ac56fcf1aaa5d77c5f34cf41580d99ea3f735ca05a1",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_035_preview",
-  "previewImageSha256": "d84a8cfbe7fcb6e0267746f581a441e4826752c5472ea58f8c25e348a32ff346",
+  "packagePath": "packages/tpl_fashion_035.json",
+  "packageSha256": "c24f20abae34fbcad0d0e3520d943562393c81a48aa75c4773a474d730c61b3f",
+  "previewPath": "previews/tpl_fashion_035.png",
+  "previewImageSha256": "74b582f42b0e8801531d4b14825d288be076d3458d6f53843ca3f590c54f6ca6",
   "musicTrack": {
     "id": "mu_runway_house",
     "title": "Runway House",
@@ -18,73 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "vignette",
-        "effectIntensity": 0.23,
-        "speed": 1.11,
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.33,
+        "speed": 0.94,
         "filter": "vintage",
-        "filterIntensity": 0.8
+        "filterIntensity": 0.81
       },
       {
         "index": 1,
         "durationMs": 2000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.24,
-        "speed": 0.99,
-        "filter": "laser_grid",
-        "filterIntensity": 0.64
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.5,
+        "speed": 1.09,
+        "filter": "cinematic",
+        "filterIntensity": 0.55
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.3,
-        "speed": 0.92,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.5
-      },
-      {
-        "index": 3,
-        "durationMs": 5000,
-        "transition": "zoom",
+        "durationMs": 4000,
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.32,
-        "speed": 0.99,
-        "filter": "vintage",
-        "filterIntensity": 0.63
-      },
-      {
-        "index": 4,
-        "durationMs": 3000,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.34,
-        "speed": 1.01,
-        "filter": "teal_orange",
-        "filterIntensity": 0.79
-      },
-      {
-        "index": 5,
-        "durationMs": 2000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 300,
-        "effect": "grain",
+        "effect": "mirror",
         "effectIntensity": 0.27,
-        "speed": 0.92,
-        "filter": "teal_orange",
-        "filterIntensity": 0.55
+        "speed": 0.95,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.59
       }
     ],
     "themeBackground": {
@@ -95,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
+      "titleAnimation": "TYPEWRITER",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.38,
-      "subtitleSizeScale": 0.81,
+      "titleSizeScale": 1.33,
+      "subtitleSizeScale": 0.73,
       "sampleTitle": "Fashion 035",
       "sampleSubtitle": "Fashion template",
       "textAlign": "CENTER",
@@ -120,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3173
+  "sizeBytes": 2255
 }

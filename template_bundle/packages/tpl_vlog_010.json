@@ -2,13 +2,13 @@
   "id": "tpl_vlog_010",
   "name": "Vlog 010",
   "category": "vlog",
-  "durationMs": 13500,
-  "slotCount": 4,
+  "durationMs": 19000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_010",
-  "packageSha256": "4f8dd51c4d157582b91f3d91a7067250cdfc861b41f8c93d29465e0dc52d4ebc",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_010_preview",
-  "previewImageSha256": "9a5c5e84aa79205493fb471245b18d28a8e5543e53c1fa6000b580437c8f50cc",
+  "packagePath": "packages/tpl_vlog_010.json",
+  "packageSha256": "1c78aaa51d1a0d6c9251541e942a165923f03f979967028cc5240a448acde221",
+  "previewPath": "previews/tpl_vlog_010.png",
+  "previewImageSha256": "cd395656854bb11b427c098388a922cb0ecca76d17e747b3a49fab752167a2ca",
   "musicTrack": {
     "id": "mu_vlog_acoustic",
     "title": "Vlog Acoustic",
@@ -22,47 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
         "effectIntensity": 0.34,
-        "speed": 1.1,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.57
+        "speed": 0.93,
+        "filter": "cinematic",
+        "filterIntensity": 0.52
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.4,
-        "speed": 0.92,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.67
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.43,
+        "speed": 1.03,
+        "filter": "vintage",
+        "filterIntensity": 0.59
       },
       {
         "index": 2,
-        "durationMs": 5000,
+        "durationMs": 2500,
         "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.58,
-        "speed": 1.03,
-        "filter": "teal_orange",
-        "filterIntensity": 0.7
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.21,
+        "speed": 1.07,
+        "filter": "cinematic",
+        "filterIntensity": 0.62
       },
       {
         "index": 3,
-        "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.24,
-        "speed": 1.02,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.35,
+        "speed": 1.13,
         "filter": "laser_grid",
-        "filterIntensity": 0.7
+        "filterIntensity": 0.78
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.32,
+        "speed": 1.14,
+        "filter": "cinematic",
+        "filterIntensity": 0.72
+      },
+      {
+        "index": 5,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.56,
+        "speed": 1.15,
+        "filter": "cinematic",
+        "filterIntensity": 0.51
       }
     ],
     "themeBackground": {
@@ -77,9 +99,9 @@
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.26,
-      "subtitleSizeScale": 0.79,
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.27,
+      "subtitleSizeScale": 0.78,
       "sampleTitle": "Vlog 010",
       "sampleSubtitle": "Vlog template",
       "textAlign": "CENTER",
@@ -98,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2607
+  "sizeBytes": 3072
 }

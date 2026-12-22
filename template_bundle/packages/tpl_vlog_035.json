@@ -2,13 +2,13 @@
   "id": "tpl_vlog_035",
   "name": "Vlog 035",
   "category": "vlog",
-  "durationMs": 13000,
-  "slotCount": 4,
+  "durationMs": 15500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_035",
-  "packageSha256": "95d60cd3335bb92d33c19bf0302b819cf6320ba018080824da27dda706736e0a",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_035_preview",
-  "previewImageSha256": "231942c0633682d07f0d20f72807be8db8b66f8f51c40ce6bb608f89ebb4bf22",
+  "packagePath": "packages/tpl_vlog_035.json",
+  "packageSha256": "3193c5b8d775e28178865ebdfbe3caa22f299c41696a23e2d405e9f34136bac4",
+  "previewPath": "previews/tpl_vlog_035.png",
+  "previewImageSha256": "22eef724dafe85c6674d612f53a3a544983114ca816cb6e54ee378abeee144a0",
   "musicTrack": {
     "id": "mu_vlog_acoustic",
     "title": "Vlog Acoustic",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.25,
-        "speed": 1.12,
+        "durationMs": 5000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.22,
+        "speed": 0.98,
         "filter": "neon_contrast",
-        "filterIntensity": 0.56
+        "filterIntensity": 0.8
       },
       {
         "index": 1,
         "durationMs": 2000,
-        "transition": "glitch",
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.52,
-        "speed": 1.02,
-        "filter": "laser_grid",
-        "filterIntensity": 0.86
+        "effect": "grain",
+        "effectIntensity": 0.34,
+        "speed": 1.12,
+        "filter": "vivid",
+        "filterIntensity": 0.76
       },
       {
         "index": 2,
-        "durationMs": 4000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "bloom",
-        "effectIntensity": 0.47,
-        "speed": 0.9,
-        "filter": "vivid",
-        "filterIntensity": 0.7
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.56,
+        "speed": 1.05,
+        "filter": "teal_orange",
+        "filterIntensity": 0.65
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.36,
-        "speed": 1.0,
-        "filter": "teal_orange",
-        "filterIntensity": 0.54
+        "durationMs": 3500,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.55,
+        "speed": 0.91,
+        "filter": "vintage",
+        "filterIntensity": 0.5
+      },
+      {
+        "index": 4,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.45,
+        "speed": 0.97,
+        "filter": "vintage",
+        "filterIntensity": 0.68
       }
     ],
     "themeBackground": {
@@ -73,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.48,
-      "subtitleSizeScale": 0.83,
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.24,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Vlog 035",
       "sampleSubtitle": "Vlog template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2588
+  "sizeBytes": 2785
 }

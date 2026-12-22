@@ -2,13 +2,13 @@
   "id": "tpl_anniversary_004",
   "name": "Anniversary 004",
   "category": "anniversary",
-  "durationMs": 17500,
-  "slotCount": 5,
+  "durationMs": 10500,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_004",
-  "packageSha256": "639e5b87cf108ec110fd23b4b61bd94f183344969b465c9b9b8e94c4bd7de3f4",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_004_preview",
-  "previewImageSha256": "0ac93b4379dfff44f83af62183484e9a88e629bf84a52c139521b2473643349c",
+  "packagePath": "packages/tpl_anniversary_004.json",
+  "packageSha256": "69d508478254d1781b79d20a536b9b1b563918130d8e16ad92c67c9a935cd982",
+  "previewPath": "previews/tpl_anniversary_004.png",
+  "previewImageSha256": "2b5d8d05132ea593a1c1ec708d3f20a7e5d44a0de7ba829eb3984fb3b2be4b7c",
   "musicTrack": {
     "id": "mu_anniv_strings",
     "title": "Celebration Strings",
@@ -22,58 +22,36 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "blur",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.42,
-        "speed": 0.93,
-        "filter": "teal_orange",
-        "filterIntensity": 0.85
+        "durationMs": 2000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.59,
+        "speed": 1.14,
+        "filter": "vintage",
+        "filterIntensity": 0.89
       },
       {
         "index": 1,
-        "durationMs": 2500,
+        "durationMs": 3500,
         "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.58,
-        "speed": 1.11,
-        "filter": "teal_orange",
-        "filterIntensity": 0.89
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.34,
+        "speed": 1.07,
+        "filter": "vivid",
+        "filterIntensity": 0.82
       },
       {
         "index": 2,
         "durationMs": 5000,
-        "transition": "glitch",
+        "transition": "fade",
         "transitionDurationMs": 300,
-        "effect": "vignette",
+        "effect": "grain",
         "effectIntensity": 0.24,
-        "speed": 0.91,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.59
-      },
-      {
-        "index": 3,
-        "durationMs": 4000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.24,
-        "speed": 1.05,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.73
-      },
-      {
-        "index": 4,
-        "durationMs": 3500,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.43,
-        "speed": 0.98,
-        "filter": "vivid",
-        "filterIntensity": 0.58
+        "speed": 1.14,
+        "filter": "cinematic",
+        "filterIntensity": 0.87
       }
     ],
     "themeBackground": {
@@ -87,10 +65,10 @@
       "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.45,
-      "subtitleSizeScale": 0.78,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.65,
       "sampleTitle": "Anniversary 004",
       "sampleSubtitle": "Anniversary template",
       "textAlign": "CENTER",
@@ -109,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2978
+  "sizeBytes": 2282
 }

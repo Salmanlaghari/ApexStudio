@@ -2,13 +2,13 @@
   "id": "tpl_anniversary_022",
   "name": "Anniversary 022",
   "category": "anniversary",
-  "durationMs": 18000,
-  "slotCount": 5,
+  "durationMs": 22500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_022",
-  "packageSha256": "1cd139366605db402cd502605281246c963fb0404bee48df771d959454042feb",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_022_preview",
-  "previewImageSha256": "7dc2b0d71e04fef67cd813b0e1fa228e3c346c49548d0423672e01116e42d206",
+  "packagePath": "packages/tpl_anniversary_022.json",
+  "packageSha256": "552924c255deb708c7e84db05076e186d524cac9dac7a75408d5415a00ec9f61",
+  "previewPath": "previews/tpl_anniversary_022.png",
+  "previewImageSha256": "030e2fb575dc539d0f88cf03bfe4d8054446d0bb02c36720de0a5e7c5a850738",
   "musicTrack": {
     "id": "mu_anniv_strings",
     "title": "Celebration Strings",
@@ -23,57 +23,68 @@
       {
         "index": 0,
         "durationMs": 3000,
-        "transition": "spin",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.49,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.32,
         "speed": 0.95,
-        "filter": "cinematic",
-        "filterIntensity": 0.54
+        "filter": "teal_orange",
+        "filterIntensity": 0.84
       },
       {
         "index": 1,
         "durationMs": 3500,
-        "transition": "glitch",
+        "transition": "spin",
         "transitionDurationMs": 500,
-        "effect": "glitch",
+        "effect": "vignette",
         "effectIntensity": 0.21,
-        "speed": 0.95,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.89
+        "speed": 0.9,
+        "filter": "laser_grid",
+        "filterIntensity": 0.65
       },
       {
         "index": 2,
         "durationMs": 5000,
-        "transition": "slide",
+        "transition": "blur",
         "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.44,
-        "speed": 0.92,
-        "filter": "teal_orange",
-        "filterIntensity": 0.86
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.51,
+        "speed": 1.07,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.53
       },
       {
         "index": 3,
-        "durationMs": 3500,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.3,
-        "speed": 1.1,
-        "filter": "vivid",
-        "filterIntensity": 0.84
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.37,
+        "speed": 0.92,
+        "filter": "vintage",
+        "filterIntensity": 0.52
       },
       {
         "index": 4,
-        "durationMs": 3000,
+        "durationMs": 4000,
         "transition": "slide",
         "transitionDurationMs": 400,
         "effect": "grain",
-        "effectIntensity": 0.55,
-        "speed": 1.02,
-        "filter": "vintage",
-        "filterIntensity": 0.73
+        "effectIntensity": 0.51,
+        "speed": 0.9,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.86
+      },
+      {
+        "index": 5,
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.53,
+        "speed": 0.91,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.63
       }
     ],
     "themeBackground": {
@@ -84,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
+      "titleAnimation": "SLIDE_UP",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.34,
-      "subtitleSizeScale": 0.62,
+      "titleSizeScale": 1.37,
+      "subtitleSizeScale": 0.63,
       "sampleTitle": "Anniversary 022",
       "sampleSubtitle": "Anniversary template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2925
+  "sizeBytes": 3179
 }

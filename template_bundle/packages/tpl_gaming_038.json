@@ -2,13 +2,13 @@
   "id": "tpl_gaming_038",
   "name": "Gaming 038",
   "category": "gaming",
-  "durationMs": 19000,
-  "slotCount": 6,
+  "durationMs": 12000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_038",
-  "packageSha256": "6154274802ddd3cbf9d4bfad9f68f71d911a0c847c52b50063b31b11a6caec04",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_038_preview",
-  "previewImageSha256": "0f8d074bd83bee19ed7e81ffbfb8c8f29096f46936c45036fb67a6e776545a75",
+  "packagePath": "packages/tpl_gaming_038.json",
+  "packageSha256": "8637cf609f7bc8d55eb480c01536df717dda84e478abd8eb831b4395dc29ff87",
+  "previewPath": "previews/tpl_gaming_038.png",
+  "previewImageSha256": "e6364980780878d14429d906332b4f3f78fd51fcd53fa240da187332942300e5",
   "musicTrack": {
     "id": "mu_gaming_synth",
     "title": "Gaming Synth",
@@ -18,73 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.33,
-        "speed": 1.11,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.32,
+        "speed": 0.95,
         "filter": "vintage",
-        "filterIntensity": 0.56
+        "filterIntensity": 0.86
       },
       {
         "index": 1,
         "durationMs": 3000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.46,
-        "speed": 1.06,
-        "filter": "laser_grid",
-        "filterIntensity": 0.69
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.41,
+        "speed": 0.93,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.52
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.23,
-        "speed": 0.95,
-        "filter": "vintage",
-        "filterIntensity": 0.52
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.4,
+        "speed": 1.11,
+        "filter": "laser_grid",
+        "filterIntensity": 0.51
       },
       {
         "index": 3,
         "durationMs": 2500,
-        "transition": "cross_dissolve",
+        "transition": "zoom",
         "transitionDurationMs": 400,
         "effect": "bloom",
-        "effectIntensity": 0.56,
-        "speed": 0.95,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.78
-      },
-      {
-        "index": 4,
-        "durationMs": 4000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.38,
-        "speed": 1.0,
-        "filter": "vivid",
-        "filterIntensity": 0.74
-      },
-      {
-        "index": 5,
-        "durationMs": 3500,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.24,
-        "speed": 1.09,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.75
+        "effectIntensity": 0.31,
+        "speed": 1.07,
+        "filter": "cinematic",
+        "filterIntensity": 0.85
       }
     ],
     "themeBackground": {
@@ -98,10 +76,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.17,
-      "subtitleSizeScale": 0.74,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.39,
+      "subtitleSizeScale": 0.66,
       "sampleTitle": "Gaming 038",
       "sampleSubtitle": "Gaming template",
       "textAlign": "CENTER",
@@ -120,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3187
+  "sizeBytes": 2516
 }

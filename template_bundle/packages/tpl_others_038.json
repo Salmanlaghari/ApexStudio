@@ -2,13 +2,13 @@
   "id": "tpl_others_038",
   "name": "Others 038",
   "category": "others",
-  "durationMs": 19000,
-  "slotCount": 5,
+  "durationMs": 13000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_038",
-  "packageSha256": "559b520fb0ff0ac0e52b6acea109705c5c32f519a16078692ac3f92fb7103069",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_038_preview",
-  "previewImageSha256": "7ea0cd027facd6bfa095a2f0f2dab972ea59814d46410f2cbdc283ac0c49a575",
+  "packagePath": "packages/tpl_others_038.json",
+  "packageSha256": "d6e8ace794f622f6902ce67fa617d3390a0962a9362e207c7f1e7e3d4704661d",
+  "previewPath": "previews/tpl_others_038.png",
+  "previewImageSha256": "2dcbed33f8bea8f332b693fc071d53d3290c4cd59180f07ba8c8873ef4d6dfac",
   "musicTrack": {
     "id": "mu_misc_lofi",
     "title": "Misc Lo-Fi",
@@ -18,62 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.46,
-        "speed": 1.06,
-        "filter": "cinematic",
-        "filterIntensity": 0.76
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.47,
+        "speed": 1.01,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.6
       },
       {
         "index": 1,
-        "durationMs": 3000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.3,
-        "speed": 0.92,
-        "filter": "laser_grid",
-        "filterIntensity": 0.72
+        "durationMs": 5000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.52,
+        "speed": 0.94,
+        "filter": "cinematic",
+        "filterIntensity": 0.52
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "fade",
+        "durationMs": 2000,
+        "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.22,
-        "speed": 1.1,
-        "filter": "vintage",
-        "filterIntensity": 0.5
+        "effect": "neon_outline",
+        "effectIntensity": 0.34,
+        "speed": 1.07,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.73
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "bloom",
-        "effectIntensity": 0.58,
-        "speed": 0.98,
-        "filter": "vintage",
-        "filterIntensity": 0.86
-      },
-      {
-        "index": 4,
-        "durationMs": 5000,
-        "transition": "glitch",
-        "transitionDurationMs": 400,
-        "effect": "bloom",
-        "effectIntensity": 0.48,
-        "speed": 0.94,
-        "filter": "teal_orange",
-        "filterIntensity": 0.82
+        "durationMs": 3000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.6,
+        "speed": 0.99,
+        "filter": "laser_grid",
+        "filterIntensity": 0.78
       }
     ],
     "themeBackground": {
@@ -84,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.42,
-      "subtitleSizeScale": 0.79,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.2,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Others 038",
       "sampleSubtitle": "Others template",
       "textAlign": "CENTER",
@@ -109,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2879
+  "sizeBytes": 2509
 }

@@ -2,13 +2,13 @@
   "id": "tpl_birthday_019",
   "name": "Birthday 019",
   "category": "birthday",
-  "durationMs": 15500,
-  "slotCount": 4,
+  "durationMs": 19500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_019",
-  "packageSha256": "04eb9370b32fffa66ea1544827eef979c9280b083177ba487fb2aeac826e25c3",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_019_preview",
-  "previewImageSha256": "db17157d13d1b9e08d3cc05591e62fe8771cb6e9d370aba0f8da02004c084843",
+  "packagePath": "packages/tpl_birthday_019.json",
+  "packageSha256": "4598646d49058a5f5855b0d075302d69dc06816ce83997deb96cdf097b83f58c",
+  "previewPath": "previews/tpl_birthday_019.png",
+  "previewImageSha256": "23560a7cce5ee163dec04d57e13e151505c13e78c330a00b4c73703ca2ee43b1",
   "musicTrack": {
     "id": "mu_birthday_horns",
     "title": "Birthday Horns",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.25,
+        "speed": 0.93,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.79
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
         "effect": "grain",
-        "effectIntensity": 0.4,
+        "effectIntensity": 0.23,
+        "speed": 1.15,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.67
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.35,
         "speed": 1.12,
         "filter": "laser_grid",
         "filterIntensity": 0.57
       },
       {
-        "index": 1,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.5,
-        "speed": 1.06,
-        "filter": "cinematic",
-        "filterIntensity": 0.61
-      },
-      {
-        "index": 2,
-        "durationMs": 2500,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.44,
-        "speed": 0.97,
-        "filter": "cinematic",
-        "filterIntensity": 0.62
-      },
-      {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "zoom",
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.39,
+        "speed": 0.91,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.82
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "slide",
         "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.54,
-        "speed": 1.05,
-        "filter": "cinematic",
-        "filterIntensity": 0.84
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.23,
+        "speed": 1.11,
+        "filter": "teal_orange",
+        "filterIntensity": 0.9
       }
     ],
     "themeBackground": {
@@ -73,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.34,
-      "subtitleSizeScale": 0.83,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.23,
+      "subtitleSizeScale": 0.79,
       "sampleTitle": "Birthday 019",
       "sampleSubtitle": "Birthday template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2615
+  "sizeBytes": 2853
 }

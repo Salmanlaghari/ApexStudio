@@ -2,13 +2,13 @@
   "id": "tpl_education_013",
   "name": "Education 013",
   "category": "education",
-  "durationMs": 15500,
-  "slotCount": 5,
+  "durationMs": 11000,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_013",
-  "packageSha256": "4120f57cd3973002abfe481f99aa3ed4fce68b5e91d37a9b0753fd6f394560be",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_013_preview",
-  "previewImageSha256": "276f576b1eea0a500d4f7801efda0f06aab380783a8e18276b2c83770e5bb325",
+  "packagePath": "packages/tpl_education_013.json",
+  "packageSha256": "95763337260b8c5368be50e3bdc328edf76b15ca81ed2afdea4582bbceca2c7e",
+  "previewPath": "previews/tpl_education_013.png",
+  "previewImageSha256": "3d823b51e8e5137e29aaa920e37a60217aa09b01361c04ad759abfa5dd6912b4",
   "musicTrack": {
     "id": "mu_study_focus",
     "title": "Study Focus",
@@ -18,62 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
         "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.27,
-        "speed": 1.07,
-        "filter": "laser_grid",
-        "filterIntensity": 0.55
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.41,
+        "speed": 0.97,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.75
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.56,
-        "speed": 1.08,
-        "filter": "vintage",
-        "filterIntensity": 0.78
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.22,
+        "speed": 1.01,
+        "filter": "cinematic",
+        "filterIntensity": 0.63
       },
       {
         "index": 2,
-        "durationMs": 4000,
-        "transition": "zoom",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.27,
-        "speed": 0.92,
-        "filter": "laser_grid",
-        "filterIntensity": 0.64
-      },
-      {
-        "index": 3,
-        "durationMs": 2500,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.43,
-        "speed": 1.02,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.84
-      },
-      {
-        "index": 4,
         "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.43,
-        "speed": 0.95,
-        "filter": "vintage",
-        "filterIntensity": 0.68
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.29,
+        "speed": 1.05,
+        "filter": "teal_orange",
+        "filterIntensity": 0.61
       }
     ],
     "themeBackground": {
@@ -84,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.3,
-      "subtitleSizeScale": 0.65,
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.1,
+      "subtitleSizeScale": 0.75,
       "sampleTitle": "Education 013",
       "sampleSubtitle": "Education template",
       "textAlign": "CENTER",
@@ -109,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2904
+  "sizeBytes": 2280
 }

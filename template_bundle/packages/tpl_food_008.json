@@ -2,13 +2,13 @@
   "id": "tpl_food_008",
   "name": "Food 008",
   "category": "food",
-  "durationMs": 10000,
-  "slotCount": 4,
+  "durationMs": 21000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_008",
-  "packageSha256": "d7f1dd1fb9141c922de3928a603e035b9b509348099e51f8fbee9ca6587d1bcb",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_008_preview",
-  "previewImageSha256": "a6132fa6076ac4a4c795940cc7fb8ebf19e2f009799bd5aa3b730ede4d822d26",
+  "packagePath": "packages/tpl_food_008.json",
+  "packageSha256": "0148efe1c63ea1066606012b3d1bd189212fc098ad8c50694e9bb0ca67031af8",
+  "previewPath": "previews/tpl_food_008.png",
+  "previewImageSha256": "eac8e1bcccf8fb3fb87d91d4f3589b2c2ceacda6f7505f611120f51dc42869b9",
   "musicTrack": {
     "id": "mu_foodie_ukulele",
     "title": "Foodie Ukulele",
@@ -22,47 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "slide",
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 300,
         "effect": "grain",
-        "effectIntensity": 0.43,
-        "speed": 0.95,
-        "filter": "cinematic",
-        "filterIntensity": 0.74
+        "effectIntensity": 0.51,
+        "speed": 1.1,
+        "filter": "teal_orange",
+        "filterIntensity": 0.84
       },
       {
         "index": 1,
         "durationMs": 2500,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.56,
-        "speed": 0.99,
-        "filter": "cinematic",
-        "filterIntensity": 0.52
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.41,
+        "speed": 1.11,
+        "filter": "laser_grid",
+        "filterIntensity": 0.66
       },
       {
         "index": 2,
-        "durationMs": 2500,
+        "durationMs": 3000,
         "transition": "zoom",
         "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.24,
-        "speed": 1.07,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.51
+        "effect": "glitch",
+        "effectIntensity": 0.27,
+        "speed": 0.94,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.77
       },
       {
         "index": 3,
-        "durationMs": 3000,
-        "transition": "cross_dissolve",
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.25,
+        "speed": 0.92,
+        "filter": "vintage",
+        "filterIntensity": 0.52
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "zoom",
         "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.21,
-        "speed": 1.03,
+        "effect": "vignette",
+        "effectIntensity": 0.49,
+        "speed": 0.9,
         "filter": "vivid",
-        "filterIntensity": 0.69
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.55,
+        "speed": 0.92,
+        "filter": "cinematic",
+        "filterIntensity": 0.6
       }
     ],
     "themeBackground": {
@@ -76,10 +98,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.4,
-      "subtitleSizeScale": 0.69,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.42,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Food 008",
       "sampleSubtitle": "Food template",
       "textAlign": "CENTER",
@@ -98,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2618
+  "sizeBytes": 3082
 }

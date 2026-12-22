@@ -2,13 +2,13 @@
   "id": "tpl_others_028",
   "name": "Others 028",
   "category": "others",
-  "durationMs": 18500,
-  "slotCount": 5,
+  "durationMs": 17500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_028",
-  "packageSha256": "128f13a199ad52f7845f76b5f566af8a784bf6cca01c014924c39bc1958a10e8",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_028_preview",
-  "previewImageSha256": "016928505212b1220583187d767c180ebee0d05090c590d15dd617fecc883f60",
+  "packagePath": "packages/tpl_others_028.json",
+  "packageSha256": "562b9168dcfbccfa5e56c9eafb776059c3cde711fd14711a939a2fbfefaa47a6",
+  "previewPath": "previews/tpl_others_028.png",
+  "previewImageSha256": "646d6a9479255664919d4b77f4c2217d7d6667ef5f9445dab11a64d1404d8795",
   "musicTrack": {
     "id": "mu_misc_lofi",
     "title": "Misc Lo-Fi",
@@ -22,58 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "blur",
-        "transitionDurationMs": 300,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
         "effect": "grain",
         "effectIntensity": 0.3,
-        "speed": 0.92,
-        "filter": "teal_orange",
-        "filterIntensity": 0.53
+        "speed": 1.1,
+        "filter": "vintage",
+        "filterIntensity": 0.81
       },
       {
         "index": 1,
-        "durationMs": 2500,
-        "transition": "blur",
+        "durationMs": 2000,
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.21,
-        "speed": 0.95,
-        "filter": "vintage",
-        "filterIntensity": 0.52
+        "effect": "bloom",
+        "effectIntensity": 0.25,
+        "speed": 1.04,
+        "filter": "cinematic",
+        "filterIntensity": 0.88
       },
       {
         "index": 2,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.25,
-        "speed": 0.94,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.88
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.22,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.75
       },
       {
         "index": 3,
         "durationMs": 5000,
         "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.37,
-        "speed": 1.05,
-        "filter": "teal_orange",
-        "filterIntensity": 0.81
+        "effect": "bloom",
+        "effectIntensity": 0.3,
+        "speed": 1.0,
+        "filter": "cinematic",
+        "filterIntensity": 0.8
       },
       {
         "index": 4,
-        "durationMs": 3000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.21,
-        "speed": 0.93,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.59,
+        "speed": 0.98,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.88
+      },
+      {
+        "index": 5,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.35,
+        "speed": 0.92,
         "filter": "cinematic",
-        "filterIntensity": 0.6
+        "filterIntensity": 0.57
       }
     ],
     "themeBackground": {
@@ -87,10 +98,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.49,
-      "subtitleSizeScale": 0.77,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.2,
+      "subtitleSizeScale": 0.85,
       "sampleTitle": "Others 028",
       "sampleSubtitle": "Others template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2874
+  "sizeBytes": 3070
 }

@@ -2,13 +2,13 @@
   "id": "tpl_others_029",
   "name": "Others 029",
   "category": "others",
-  "durationMs": 14000,
+  "durationMs": 12000,
   "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_029",
-  "packageSha256": "1aa0ff59bd5d9bd024ed585a9b22406ae5c2360006611c70e3612e186a637812",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_029_preview",
-  "previewImageSha256": "bf627137147f8637e4f5a7cd65759197a3e77979cf7106ae1616f74e3f019e1a",
+  "packagePath": "packages/tpl_others_029.json",
+  "packageSha256": "cb94c740e53d2e1f6672431d60ec498014b967e0ba7cd8bee43aaece9c20cab4",
+  "previewPath": "previews/tpl_others_029.png",
+  "previewImageSha256": "b2423adfed3f82689b6b20c9b712a09abaaefbc87d1ac853bde90a84379a4793",
   "musicTrack": {
     "id": "mu_misc_lofi",
     "title": "Misc Lo-Fi",
@@ -18,51 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.24,
-        "speed": 1.0,
-        "filter": "vintage",
-        "filterIntensity": 0.7
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.59,
+        "speed": 1.1,
+        "filter": "vivid",
+        "filterIntensity": 0.66
       },
       {
         "index": 1,
-        "durationMs": 3000,
-        "transition": "cross_dissolve",
+        "durationMs": 2500,
+        "transition": "blur",
         "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.48,
-        "speed": 1.04,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.42,
+        "speed": 1.03,
         "filter": "vivid",
-        "filterIntensity": 0.54
+        "filterIntensity": 0.76
       },
       {
         "index": 2,
-        "durationMs": 4000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.55,
-        "speed": 0.97,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.78
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.25,
+        "speed": 0.98,
+        "filter": "cinematic",
+        "filterIntensity": 0.88
       },
       {
         "index": 3,
-        "durationMs": 4000,
+        "durationMs": 2000,
         "transition": "spin",
         "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.37,
-        "speed": 1.02,
-        "filter": "laser_grid",
-        "filterIntensity": 0.89
+        "effect": "grain",
+        "effectIntensity": 0.43,
+        "speed": 0.99,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.65
       }
     ],
     "themeBackground": {
@@ -73,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.19,
-      "subtitleSizeScale": 0.79,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.22,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Others 029",
       "sampleSubtitle": "Others template",
       "textAlign": "CENTER",
@@ -98,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2623
+  "sizeBytes": 2495
 }

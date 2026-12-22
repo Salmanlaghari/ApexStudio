@@ -2,13 +2,13 @@
   "id": "tpl_record_018",
   "name": "Record 018",
   "category": "record",
-  "durationMs": 13000,
-  "slotCount": 3,
+  "durationMs": 21000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_018",
-  "packageSha256": "6444fbd7823ed87c5f888655f56155880247c8bf152ad74e265524cbadb29c92",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_018_preview",
-  "previewImageSha256": "0b06ab4775d658607acba1624a98263eadb755303714ba07a1294135599d72b9",
+  "packagePath": "packages/tpl_record_018.json",
+  "packageSha256": "e876729ca27080a22a9445ac28d5366da34727d2a54b565522f840358dbdcd53",
+  "previewPath": "previews/tpl_record_018.png",
+  "previewImageSha256": "eb1bbf427405acf8c06de2e82fe47b5377b5f5aedfed87fc0deb1a1e8ce15624",
   "musicTrack": {
     "id": "mu_record_scratch",
     "title": "Record Scratch",
@@ -23,35 +23,68 @@
       {
         "index": 0,
         "durationMs": 5000,
-        "transition": "blur",
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.31,
-        "speed": 0.96,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.76
+        "effect": "bloom",
+        "effectIntensity": 0.36,
+        "speed": 1.11,
+        "filter": "teal_orange",
+        "filterIntensity": 0.71
       },
       {
         "index": 1,
-        "durationMs": 3000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.36,
-        "speed": 1.12,
-        "filter": "cinematic",
-        "filterIntensity": 0.61
+        "durationMs": 2000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.51,
+        "speed": 1.13,
+        "filter": "vintage",
+        "filterIntensity": 0.74
       },
       {
         "index": 2,
-        "durationMs": 5000,
+        "durationMs": 2000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.38,
+        "speed": 0.99,
+        "filter": "vivid",
+        "filterIntensity": 0.72
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.24,
+        "speed": 1.15,
+        "filter": "teal_orange",
+        "filterIntensity": 0.86
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
         "transition": "cross_dissolve",
         "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.52,
+        "speed": 0.95,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.81
+      },
+      {
+        "index": 5,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
         "effect": "grain",
-        "effectIntensity": 0.35,
-        "speed": 1.1,
+        "effectIntensity": 0.32,
+        "speed": 1.14,
         "filter": "vintage",
-        "filterIntensity": 0.89
+        "filterIntensity": 0.57
       }
     ],
     "themeBackground": {
@@ -65,10 +98,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.48,
-      "subtitleSizeScale": 0.73,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.26,
+      "subtitleSizeScale": 0.63,
       "sampleTitle": "Record 018",
       "sampleSubtitle": "Record template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2342
+  "sizeBytes": 3091
 }

@@ -2,13 +2,13 @@
   "id": "tpl_anniversary_030",
   "name": "Anniversary 030",
   "category": "anniversary",
-  "durationMs": 23500,
-  "slotCount": 6,
+  "durationMs": 12500,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_030",
-  "packageSha256": "04e3321d425093b6bbdcb36ab1cc2b1366c32132d02104e520da4bd18fbf3c69",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_anniversary_030_preview",
-  "previewImageSha256": "3cbf85eb2bcbb04467ff9928d307f28f629a55f11123c4be2271819cc3d8f02f",
+  "packagePath": "packages/tpl_anniversary_030.json",
+  "packageSha256": "62625ced2254ab59dddcb163eef2706ca47632a1c8a04bd008ba958d40603093",
+  "previewPath": "previews/tpl_anniversary_030.png",
+  "previewImageSha256": "01c07f78a5ac4f352735e86ff6ec6172d899a32b414e509ca86af8abf70e6520",
   "musicTrack": {
     "id": "mu_anniv_strings",
     "title": "Celebration Strings",
@@ -23,68 +23,35 @@
       {
         "index": 0,
         "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.35,
-        "speed": 1.03,
-        "filter": "teal_orange",
-        "filterIntensity": 0.77
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.22,
+        "speed": 0.91,
+        "filter": "cinematic",
+        "filterIntensity": 0.87
       },
       {
         "index": 1,
-        "durationMs": 5000,
-        "transition": "fade",
+        "durationMs": 2500,
+        "transition": "slide",
         "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.51,
-        "speed": 1.12,
-        "filter": "vivid",
-        "filterIntensity": 0.72
+        "effect": "vignette",
+        "effectIntensity": 0.21,
+        "speed": 1.01,
+        "filter": "teal_orange",
+        "filterIntensity": 0.76
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.27,
-        "speed": 0.91,
-        "filter": "vintage",
-        "filterIntensity": 0.79
-      },
-      {
-        "index": 3,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.56,
-        "speed": 0.9,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.68
-      },
-      {
-        "index": 4,
-        "durationMs": 4000,
-        "transition": "zoom",
-        "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.26,
-        "speed": 1.06,
-        "filter": "laser_grid",
-        "filterIntensity": 0.71
-      },
-      {
-        "index": 5,
-        "durationMs": 4000,
+        "durationMs": 5000,
         "transition": "spin",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.53,
-        "speed": 0.99,
-        "filter": "laser_grid",
-        "filterIntensity": 0.86
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.44,
+        "speed": 1.13,
+        "filter": "cinematic",
+        "filterIntensity": 0.51
       }
     ],
     "themeBackground": {
@@ -95,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.27,
-      "subtitleSizeScale": 0.69,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.22,
+      "subtitleSizeScale": 0.83,
       "sampleTitle": "Anniversary 030",
       "sampleSubtitle": "Anniversary template",
       "textAlign": "CENTER",
@@ -120,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3227
+  "sizeBytes": 2301
 }

@@ -2,13 +2,13 @@
   "id": "tpl_wedding_034",
   "name": "Wedding 034",
   "category": "wedding",
-  "durationMs": 19000,
-  "slotCount": 5,
+  "durationMs": 15500,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_034",
-  "packageSha256": "b8ffff9bc1ca9002cd7e01e10a31f74233cf5f3010435d0077f27c5369bbc39b",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_034_preview",
-  "previewImageSha256": "f224857a3313953e01afc04f51964b33dc2fd36b966d11ff95cc10239095b35f",
+  "packagePath": "packages/tpl_wedding_034.json",
+  "packageSha256": "0d812815e856cd75c562a41893b3b9eede509137e0a583017b99801452c880f7",
+  "previewPath": "previews/tpl_wedding_034.png",
+  "previewImageSha256": "d0e74f85fa344e50fe7b0dc7395d514f6097e0176cf2b92bcc45902c4142bbd9",
   "musicTrack": {
     "id": "mu_wedding_organ",
     "title": "Wedding Organ",
@@ -18,62 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
+        "durationMs": 4000,
         "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.32,
-        "speed": 0.93,
-        "filter": "vivid",
-        "filterIntensity": 0.76
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.53,
+        "speed": 1.15,
+        "filter": "vintage",
+        "filterIntensity": 0.66
       },
       {
         "index": 1,
-        "durationMs": 5000,
-        "transition": "slide",
+        "durationMs": 4000,
+        "transition": "zoom",
         "transitionDurationMs": 400,
         "effect": "glitch",
-        "effectIntensity": 0.4,
-        "speed": 1.04,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.53
+        "effectIntensity": 0.46,
+        "speed": 1.0,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.55
       },
       {
         "index": 2,
-        "durationMs": 4000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.26,
-        "speed": 1.04,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.61
+        "durationMs": 2500,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.35,
+        "speed": 1.09,
+        "filter": "cinematic",
+        "filterIntensity": 0.79
       },
       {
         "index": 3,
-        "durationMs": 3000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.36,
-        "speed": 1.06,
-        "filter": "cinematic",
-        "filterIntensity": 0.81
-      },
-      {
-        "index": 4,
         "durationMs": 5000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.4,
-        "speed": 1.02,
-        "filter": "cinematic",
-        "filterIntensity": 0.77
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.31,
+        "speed": 1.14,
+        "filter": "laser_grid",
+        "filterIntensity": 0.83
       }
     ],
     "themeBackground": {
@@ -84,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.39,
-      "subtitleSizeScale": 0.77,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.65,
       "sampleTitle": "Wedding 034",
       "sampleSubtitle": "Wedding template",
       "textAlign": "CENTER",
@@ -109,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2888
+  "sizeBytes": 2539
 }

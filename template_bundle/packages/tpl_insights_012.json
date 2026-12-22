@@ -2,13 +2,13 @@
   "id": "tpl_insights_012",
   "name": "Insights 012",
   "category": "insights",
-  "durationMs": 15000,
-  "slotCount": 5,
+  "durationMs": 20500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_012",
-  "packageSha256": "53b0d9e6e9636f9aba48faa9a740bbb75c8607ef4c9fdb556babafbe963a1e25",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_012_preview",
-  "previewImageSha256": "cd8e31783557a9454c8f80674864f6eccc9d9eb5a02f0aeb7b626143c8b34971",
+  "packagePath": "packages/tpl_insights_012.json",
+  "packageSha256": "b90289c3c3a25567a86afa37dc486c10cc47d2b8184c32fa88beb6f11e139575",
+  "previewPath": "previews/tpl_insights_012.png",
+  "previewImageSha256": "6a5aa847b8c9cc755c33317b99d0f3f55f98079a49bfe660498cd45db5339f8e",
   "musicTrack": {
     "id": "mu_insight_ambient",
     "title": "Insight Ambient",
@@ -18,62 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
+        "durationMs": 4000,
         "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.59,
-        "speed": 1.11,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.61
+        "effect": "glitch",
+        "effectIntensity": 0.53,
+        "speed": 1.05,
+        "filter": "vivid",
+        "filterIntensity": 0.74
       },
       {
         "index": 1,
-        "durationMs": 2500,
+        "durationMs": 3500,
         "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "vignette",
-        "effectIntensity": 0.29,
-        "speed": 1.12,
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.6,
+        "speed": 0.96,
         "filter": "teal_orange",
-        "filterIntensity": 0.64
+        "filterIntensity": 0.77
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "zoom",
+        "durationMs": 2000,
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.57,
+        "effect": "mirror",
+        "effectIntensity": 0.25,
         "speed": 1.1,
-        "filter": "cinematic",
-        "filterIntensity": 0.53
+        "filter": "laser_grid",
+        "filterIntensity": 0.58
       },
       {
         "index": 3,
-        "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.57,
-        "speed": 1.13,
-        "filter": "cinematic",
-        "filterIntensity": 0.66
+        "durationMs": 5000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.4,
+        "speed": 1.11,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.77
       },
       {
         "index": 4,
-        "durationMs": 3000,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.34,
-        "speed": 0.92,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.42,
+        "speed": 1.0,
         "filter": "vintage",
-        "filterIntensity": 0.51
+        "filterIntensity": 0.72
+      },
+      {
+        "index": 5,
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.3,
+        "speed": 1.08,
+        "filter": "vintage",
+        "filterIntensity": 0.67
       }
     ],
     "themeBackground": {
@@ -84,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.22,
-      "subtitleSizeScale": 0.65,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.39,
+      "subtitleSizeScale": 0.82,
       "sampleTitle": "Insights 012",
       "sampleSubtitle": "Insights template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2917
+  "sizeBytes": 3117
 }

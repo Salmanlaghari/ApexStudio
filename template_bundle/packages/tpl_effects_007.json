@@ -2,13 +2,13 @@
   "id": "tpl_effects_007",
   "name": "Effects 007",
   "category": "effects",
-  "durationMs": 10500,
-  "slotCount": 3,
+  "durationMs": 12000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_007",
-  "packageSha256": "534a8bd9014e922ff66f45a360f1d4f378a77b2f3bbb68a474ef37a26693ed97",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_007_preview",
-  "previewImageSha256": "3c933897765a06297d24996d56bca8dbd779b23e064f97827d58be6b0401540f",
+  "packagePath": "packages/tpl_effects_007.json",
+  "packageSha256": "89be0b1cc6821a8019f012192d2f68dcd485ddc1940c3496112a5b6ace2eae45",
+  "previewPath": "previews/tpl_effects_007.png",
+  "previewImageSha256": "2dcf8206f53adc9f78d62403c4fae9c14e705a90a5ec57f795caf1e3a508f9b0",
   "musicTrack": {
     "id": "mu_fx_sweep",
     "title": "FX Sweep",
@@ -18,40 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.47,
-        "speed": 1.13,
-        "filter": "teal_orange",
-        "filterIntensity": 0.87
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.46,
+        "speed": 0.9,
+        "filter": "vintage",
+        "filterIntensity": 0.85
       },
       {
         "index": 1,
-        "durationMs": 5000,
+        "durationMs": 2500,
         "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.21,
-        "speed": 0.93,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.8
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.26,
+        "speed": 1.08,
+        "filter": "cinematic",
+        "filterIntensity": 0.56
       },
       {
         "index": 2,
         "durationMs": 3000,
-        "transition": "cross_dissolve",
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.32,
+        "speed": 0.99,
+        "filter": "cinematic",
+        "filterIntensity": 0.62
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.26,
-        "speed": 1.14,
-        "filter": "teal_orange",
-        "filterIntensity": 0.74
+        "effect": "grain",
+        "effectIntensity": 0.31,
+        "speed": 0.95,
+        "filter": "vintage",
+        "filterIntensity": 0.76
       }
     ],
     "themeBackground": {
@@ -65,10 +76,10 @@
       "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.39,
-      "subtitleSizeScale": 0.62,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.15,
+      "subtitleSizeScale": 0.81,
       "sampleTitle": "Effects 007",
       "sampleSubtitle": "Effects template",
       "textAlign": "CENTER",
@@ -87,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2324
+  "sizeBytes": 2508
 }

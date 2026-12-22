@@ -2,13 +2,13 @@
   "id": "tpl_holiday_039",
   "name": "Holiday 039",
   "category": "holiday",
-  "durationMs": 7500,
-  "slotCount": 3,
+  "durationMs": 14000,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_039",
-  "packageSha256": "4416d87d731b12a966ca954d0af9c04000b5335dfda8024b0c6a54237a01c536",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_039_preview",
-  "previewImageSha256": "164e8ad80bb71b9a5fd9eff1fd76b294c6384209fdec089b34c7e55cf5c6eb92",
+  "packagePath": "packages/tpl_holiday_039.json",
+  "packageSha256": "fee3c26c74a3c8592d42658e196fa51c50555e3871ebe15a1047c1e3a1a68c04",
+  "previewPath": "previews/tpl_holiday_039.png",
+  "previewImageSha256": "dc8e8e6e229e6cf1e567d442120b0e481427890909e6b47ab40a4fc7ca5fbb12",
   "musicTrack": {
     "id": "mu_holiday_bells",
     "title": "Holiday Bells",
@@ -18,40 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "glitch",
+        "durationMs": 2000,
+        "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.31,
-        "speed": 1.14,
-        "filter": "vintage",
-        "filterIntensity": 0.77
+        "effect": "vignette",
+        "effectIntensity": 0.35,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.52
       },
       {
         "index": 1,
-        "durationMs": 3000,
-        "transition": "fade",
+        "durationMs": 4000,
+        "transition": "glitch",
         "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.48,
-        "speed": 0.98,
-        "filter": "teal_orange",
-        "filterIntensity": 0.76
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.53,
+        "speed": 0.93,
+        "filter": "laser_grid",
+        "filterIntensity": 0.65
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "fade",
+        "durationMs": 3500,
+        "transition": "zoom",
         "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.29,
+        "effect": "glitch",
+        "effectIntensity": 0.58,
         "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.88
+      },
+      {
+        "index": 3,
+        "durationMs": 2500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.46,
+        "speed": 1.06,
+        "filter": "vintage",
+        "filterIntensity": 0.53
+      },
+      {
+        "index": 4,
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.48,
+        "speed": 1.1,
         "filter": "cinematic",
-        "filterIntensity": 0.54
+        "filterIntensity": 0.61
       }
     ],
     "themeBackground": {
@@ -62,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.44,
-      "subtitleSizeScale": 0.81,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.41,
+      "subtitleSizeScale": 0.64,
       "sampleTitle": "Holiday 039",
       "sampleSubtitle": "Holiday template",
       "textAlign": "CENTER",
@@ -87,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2330
+  "sizeBytes": 2815
 }

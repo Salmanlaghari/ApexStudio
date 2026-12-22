@@ -2,13 +2,13 @@
   "id": "tpl_vlog_004",
   "name": "Vlog 004",
   "category": "vlog",
-  "durationMs": 21000,
-  "slotCount": 6,
+  "durationMs": 13500,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_004",
-  "packageSha256": "e53e2a03a8a8c8fc78a92a3cf0e895286b96ecb75123219c44c09320e3f9da8c",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_004_preview",
-  "previewImageSha256": "5d35c57000b4b4a34239413614114ced76242b4841de992c50a024eef52da34e",
+  "packagePath": "packages/tpl_vlog_004.json",
+  "packageSha256": "d5a6333d2bc5bab6527d5242e2d90a9d97fb39e66a14f4534e01e2a883774be1",
+  "previewPath": "previews/tpl_vlog_004.png",
+  "previewImageSha256": "e659c84652d892774699cd48631334729c9cb5406978b7445e8761e5d11b702d",
   "musicTrack": {
     "id": "mu_vlog_acoustic",
     "title": "Vlog Acoustic",
@@ -22,69 +22,47 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 5000,
-        "transition": "blur",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.42,
-        "speed": 1.11,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.54
+        "durationMs": 3500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.41,
+        "speed": 0.9,
+        "filter": "teal_orange",
+        "filterIntensity": 0.62
       },
       {
         "index": 1,
         "durationMs": 3000,
-        "transition": "zoom",
-        "transitionDurationMs": 400,
+        "transition": "blur",
+        "transitionDurationMs": 500,
         "effect": "rgb_jitter",
-        "effectIntensity": 0.37,
-        "speed": 1.14,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.8
+        "effectIntensity": 0.33,
+        "speed": 0.98,
+        "filter": "laser_grid",
+        "filterIntensity": 0.76
       },
       {
         "index": 2,
-        "durationMs": 3500,
+        "durationMs": 4000,
         "transition": "fade",
         "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.53,
-        "speed": 0.99,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.67
+        "effect": "glitch",
+        "effectIntensity": 0.5,
+        "speed": 1.02,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.6
       },
       {
         "index": 3,
-        "durationMs": 4000,
-        "transition": "blur",
+        "durationMs": 3000,
+        "transition": "fade",
         "transitionDurationMs": 400,
         "effect": "bloom",
-        "effectIntensity": 0.52,
-        "speed": 0.93,
-        "filter": "vivid",
-        "filterIntensity": 0.82
-      },
-      {
-        "index": 4,
-        "durationMs": 3500,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.42,
-        "speed": 1.14,
-        "filter": "vivid",
-        "filterIntensity": 0.79
-      },
-      {
-        "index": 5,
-        "durationMs": 2000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.6,
-        "speed": 0.9,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.69
+        "effectIntensity": 0.24,
+        "speed": 1.01,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.6
       }
     ],
     "themeBackground": {
@@ -95,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
+      "titleAnimation": "SLIDE_UP",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.44,
-      "subtitleSizeScale": 0.7,
+      "titleSizeScale": 1.37,
+      "subtitleSizeScale": 0.81,
       "sampleTitle": "Vlog 004",
       "sampleSubtitle": "Vlog template",
       "textAlign": "CENTER",
@@ -120,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3187
+  "sizeBytes": 2512
 }

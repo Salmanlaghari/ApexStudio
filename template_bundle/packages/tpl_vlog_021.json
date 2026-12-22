@@ -2,13 +2,13 @@
   "id": "tpl_vlog_021",
   "name": "Vlog 021",
   "category": "vlog",
-  "durationMs": 11000,
-  "slotCount": 3,
+  "durationMs": 12500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_021",
-  "packageSha256": "3ecc823a56be6442d4f511e48d9cd4fd6fcbb80cc6c66e95ee4b342374dc1cc6",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_vlog_021_preview",
-  "previewImageSha256": "067d248ea9352d0b2e2861ec2692fa19021d0516782804de7cf2aba6ea429d5f",
+  "packagePath": "packages/tpl_vlog_021.json",
+  "packageSha256": "72b9fdc5468b1ea2e454ba28776ef32f50b7006b9d1b88774511803283613b6d",
+  "previewPath": "previews/tpl_vlog_021.png",
+  "previewImageSha256": "c1cabe7a7144a1e75017284b19a39f5cd2cd2f673003a57841be45da43cc76ea",
   "musicTrack": {
     "id": "mu_vlog_acoustic",
     "title": "Vlog Acoustic",
@@ -18,40 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.56,
-        "speed": 1.09,
-        "filter": "vintage",
-        "filterIntensity": 0.74
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.28,
+        "speed": 1.05,
+        "filter": "laser_grid",
+        "filterIntensity": 0.76
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.58,
-        "speed": 1.14,
+        "durationMs": 3000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.41,
+        "speed": 1.03,
         "filter": "vivid",
-        "filterIntensity": 0.74
+        "filterIntensity": 0.84
       },
       {
         "index": 2,
-        "durationMs": 5000,
-        "transition": "zoom",
+        "durationMs": 2500,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.53,
-        "speed": 0.95,
-        "filter": "cinematic",
-        "filterIntensity": 0.71
+        "effect": "neon_outline",
+        "effectIntensity": 0.37,
+        "speed": 1.1,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.74
+      },
+      {
+        "index": 3,
+        "durationMs": 2500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.59,
+        "speed": 1.14,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.6
+      },
+      {
+        "index": 4,
+        "durationMs": 2000,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.52,
+        "speed": 1.03,
+        "filter": "vivid",
+        "filterIntensity": 0.51
       }
     ],
     "themeBackground": {
@@ -65,10 +87,10 @@
       "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.5,
-      "subtitleSizeScale": 0.72,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.48,
+      "subtitleSizeScale": 0.75,
       "sampleTitle": "Vlog 021",
       "sampleSubtitle": "Vlog template",
       "textAlign": "CENTER",
@@ -87,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2313
+  "sizeBytes": 2817
 }

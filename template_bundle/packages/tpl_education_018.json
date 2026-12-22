@@ -2,13 +2,13 @@
   "id": "tpl_education_018",
   "name": "Education 018",
   "category": "education",
-  "durationMs": 16500,
-  "slotCount": 5,
+  "durationMs": 21500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_018",
-  "packageSha256": "3cc0f736da28b7d59f4e32eb250f839e82ef9fff0bff5587cd1cf562b6b48168",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_018_preview",
-  "previewImageSha256": "b36173da32361ecc2120ef141aae106eab1c5b5bcfadf80d83eefd2a3d9dfc0e",
+  "packagePath": "packages/tpl_education_018.json",
+  "packageSha256": "b0042c7b2ed15d332bd99ef2d43da55e0026c2312fde55b9f609119e553f3b91",
+  "previewPath": "previews/tpl_education_018.png",
+  "previewImageSha256": "b9726a50fd90fb7512e1e2826231706e5b899e9965cec6935bfcfe6c872b656d",
   "musicTrack": {
     "id": "mu_study_focus",
     "title": "Study Focus",
@@ -22,58 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.23,
-        "speed": 0.94,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.61
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.4,
+        "speed": 0.91,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.67
       },
       {
         "index": 1,
-        "durationMs": 2500,
-        "transition": "cross_dissolve",
+        "durationMs": 3500,
+        "transition": "zoom",
         "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.26,
-        "speed": 1.06,
+        "effect": "vignette",
+        "effectIntensity": 0.4,
+        "speed": 1.14,
         "filter": "vivid",
-        "filterIntensity": 0.86
+        "filterIntensity": 0.59
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "fade",
+        "durationMs": 4000,
+        "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.37,
-        "speed": 0.9,
-        "filter": "neon_contrast",
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.25,
+        "speed": 1.15,
+        "filter": "cinematic",
         "filterIntensity": 0.57
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.55,
-        "speed": 1.1,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.5,
+        "speed": 0.96,
         "filter": "vintage",
-        "filterIntensity": 0.74
+        "filterIntensity": 0.88
       },
       {
         "index": 4,
         "durationMs": 4000,
-        "transition": "spin",
+        "transition": "cross_dissolve",
         "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.52,
-        "speed": 1.05,
-        "filter": "vintage",
-        "filterIntensity": 0.89
+        "effect": "mirror",
+        "effectIntensity": 0.57,
+        "speed": 0.94,
+        "filter": "teal_orange",
+        "filterIntensity": 0.61
+      },
+      {
+        "index": 5,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.32,
+        "speed": 1.0,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.72
       }
     ],
     "themeBackground": {
@@ -84,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.36,
-      "subtitleSizeScale": 0.64,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.39,
+      "subtitleSizeScale": 0.83,
       "sampleTitle": "Education 018",
       "sampleSubtitle": "Education template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2908
+  "sizeBytes": 3110
 }

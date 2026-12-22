@@ -2,13 +2,13 @@
   "id": "tpl_trending_010",
   "name": "Trending 010",
   "category": "trending",
-  "durationMs": 9000,
-  "slotCount": 3,
+  "durationMs": 22000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_010",
-  "packageSha256": "21a6206a7d2cd40ac85906bb3ce1d692f652403d59571451c548f9555ceafd36",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_trending_010_preview",
-  "previewImageSha256": "04f12352381598df8d2bf400b0f5642864c4677c5229ecfc7befc78d11df7e65",
+  "packagePath": "packages/tpl_trending_010.json",
+  "packageSha256": "c3ac7b944d52c2bac67ac24e9d165944f2637bb2772c7766fe9b5d00cc2aad7c",
+  "previewPath": "previews/tpl_trending_010.png",
+  "previewImageSha256": "24d7f7f894d66181cfe0e2148b51d12752fada7d4f65aa56b21d06a4d8d747c7",
   "musicTrack": {
     "id": "mu_trending_phonk",
     "title": "Trending Phonk",
@@ -22,36 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.38,
-        "speed": 1.05,
-        "filter": "laser_grid",
-        "filterIntensity": 0.81
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.29,
+        "speed": 1.14,
+        "filter": "cinematic",
+        "filterIntensity": 0.77
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 500,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
         "effect": "mirror",
-        "effectIntensity": 0.42,
-        "speed": 0.96,
-        "filter": "cinematic",
-        "filterIntensity": 0.54
+        "effectIntensity": 0.52,
+        "speed": 1.02,
+        "filter": "vivid",
+        "filterIntensity": 0.55
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "cross_dissolve",
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.58,
+        "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.8
+      },
+      {
+        "index": 3,
+        "durationMs": 5000,
+        "transition": "blur",
         "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.5,
-        "speed": 0.96,
+        "effect": "grain",
+        "effectIntensity": 0.51,
+        "speed": 1.11,
+        "filter": "cinematic",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 4,
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.27,
+        "speed": 1.06,
         "filter": "teal_orange",
-        "filterIntensity": 0.72
+        "filterIntensity": 0.54
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.22,
+        "speed": 1.13,
+        "filter": "cinematic",
+        "filterIntensity": 0.71
       }
     ],
     "themeBackground": {
@@ -62,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.13,
-      "subtitleSizeScale": 0.75,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.14,
+      "subtitleSizeScale": 0.67,
       "sampleTitle": "Trending 010",
       "sampleSubtitle": "Trending template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2351
+  "sizeBytes": 3097
 }

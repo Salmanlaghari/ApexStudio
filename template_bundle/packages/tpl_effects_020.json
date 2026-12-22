@@ -2,13 +2,13 @@
   "id": "tpl_effects_020",
   "name": "Effects 020",
   "category": "effects",
-  "durationMs": 11500,
-  "slotCount": 4,
+  "durationMs": 17500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_020",
-  "packageSha256": "741d33a4dc7ee5d1bf26bbb24debd1c17c5e82a883ee771ce3213d14d31e7fc2",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_020_preview",
-  "previewImageSha256": "101446d594142de0ad32ee2f284d98dbbff70a2498e2adde616143182f3effe4",
+  "packagePath": "packages/tpl_effects_020.json",
+  "packageSha256": "92f6550111c879da5ccb39344fa8c79e5976474bbf50d0440a686ea9d8ba43ba",
+  "previewPath": "previews/tpl_effects_020.png",
+  "previewImageSha256": "10cebe2d2af09c0ecfe1a1a3fe4e96f5122b8ddd095d8be64cfbfbe34652916e",
   "musicTrack": {
     "id": "mu_fx_sweep",
     "title": "FX Sweep",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.46,
-        "speed": 0.9,
+        "durationMs": 2500,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.24,
+        "speed": 1.14,
         "filter": "laser_grid",
-        "filterIntensity": 0.58
+        "filterIntensity": 0.85
       },
       {
         "index": 1,
         "durationMs": 4000,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.29,
-        "speed": 1.1,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.59
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.31,
+        "speed": 1.13,
+        "filter": "cinematic",
+        "filterIntensity": 0.78
       },
       {
         "index": 2,
-        "durationMs": 2000,
+        "durationMs": 3500,
         "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.22,
-        "speed": 1.11,
-        "filter": "vintage",
-        "filterIntensity": 0.6
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.2,
+        "speed": 1.02,
+        "filter": "laser_grid",
+        "filterIntensity": 0.58
       },
       {
         "index": 3,
         "durationMs": 3500,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.39,
-        "speed": 0.94,
-        "filter": "vivid",
-        "filterIntensity": 0.85
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.26,
+        "speed": 1.11,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.51
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "bloom",
+        "effectIntensity": 0.52,
+        "speed": 0.99,
+        "filter": "vintage",
+        "filterIntensity": 0.8
       }
     ],
     "themeBackground": {
@@ -76,10 +87,10 @@
       "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.36,
-      "subtitleSizeScale": 0.75,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.43,
+      "subtitleSizeScale": 0.8,
       "sampleTitle": "Effects 020",
       "sampleSubtitle": "Effects template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2608
+  "sizeBytes": 2801
 }

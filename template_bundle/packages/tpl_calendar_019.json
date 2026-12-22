@@ -2,13 +2,13 @@
   "id": "tpl_calendar_019",
   "name": "Calendar 019",
   "category": "calendar",
-  "durationMs": 19500,
-  "slotCount": 5,
+  "durationMs": 20000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_019",
-  "packageSha256": "ebb15a3ccb2f3f262173eadf3766ac9d7a7b2c074e7b8c8e04d040cb46411e96",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_019_preview",
-  "previewImageSha256": "1e958f39aaedf944977ab6aed1223a363ab19ff06163fa5d300711d4e3e527bb",
+  "packagePath": "packages/tpl_calendar_019.json",
+  "packageSha256": "180269b00d1fae976c5c7fd0a377f5fdfb77defe5c953767456b09c596f89b50",
+  "previewPath": "previews/tpl_calendar_019.png",
+  "previewImageSha256": "c6c8c25a4f6eee9a48723bd31de8726e6aebdf721819a788a53ce30803123a53",
   "musicTrack": {
     "id": "mu_planner_beat",
     "title": "Planner Beat",
@@ -22,58 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.54,
-        "speed": 0.96,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.68
-      },
-      {
-        "index": 1,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.58,
-        "speed": 0.95,
-        "filter": "vintage",
-        "filterIntensity": 0.71
-      },
-      {
-        "index": 2,
-        "durationMs": 5000,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.55,
-        "speed": 1.02,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.73
-      },
-      {
-        "index": 3,
         "durationMs": 2000,
         "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.31,
-        "speed": 0.92,
-        "filter": "laser_grid",
-        "filterIntensity": 0.53
+        "effect": "neon_outline",
+        "effectIntensity": 0.43,
+        "speed": 1.07,
+        "filter": "cinematic",
+        "filterIntensity": 0.59
+      },
+      {
+        "index": 1,
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.41,
+        "speed": 0.9,
+        "filter": "vintage",
+        "filterIntensity": 0.74
+      },
+      {
+        "index": 2,
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.34,
+        "speed": 0.94,
+        "filter": "vivid",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.21,
+        "speed": 1.09,
+        "filter": "cinematic",
+        "filterIntensity": 0.55
       },
       {
         "index": 4,
-        "durationMs": 5000,
-        "transition": "blur",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.22,
-        "speed": 1.01,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.59
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.48,
+        "speed": 1.02,
+        "filter": "vivid",
+        "filterIntensity": 0.5
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.44,
+        "speed": 0.95,
+        "filter": "vivid",
+        "filterIntensity": 0.76
       }
     ],
     "themeBackground": {
@@ -88,9 +99,9 @@
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.4,
-      "subtitleSizeScale": 0.84,
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.62,
       "sampleTitle": "Calendar 019",
       "sampleSubtitle": "Calendar template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2907
+  "sizeBytes": 3094
 }

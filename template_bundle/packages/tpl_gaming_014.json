@@ -2,13 +2,13 @@
   "id": "tpl_gaming_014",
   "name": "Gaming 014",
   "category": "gaming",
-  "durationMs": 12000,
-  "slotCount": 4,
+  "durationMs": 18000,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_014",
-  "packageSha256": "ae7b39d917acf5e96db5b803c3e89c6fedd694b562f49f64e5d99b156e68ae7e",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_gaming_014_preview",
-  "previewImageSha256": "5ddce7cfcab38c43b8b40ac8c9c8f6f4b29ec2a76388ccd08fd1c466a0c01ea3",
+  "packagePath": "packages/tpl_gaming_014.json",
+  "packageSha256": "0e46cbb5c86ff756a5348b17aff71eba4f6443ab7e9fff5364386fc9f5f5ab7d",
+  "previewPath": "previews/tpl_gaming_014.png",
+  "previewImageSha256": "44071f5aaface1b76ddcbc546417f3b73463004005299bc4574e33b1ed4914b9",
   "musicTrack": {
     "id": "mu_gaming_synth",
     "title": "Gaming Synth",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "fade",
+        "durationMs": 2500,
+        "transition": "spin",
         "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.45,
-        "speed": 1.04,
-        "filter": "vintage",
-        "filterIntensity": 0.71
+        "effect": "grain",
+        "effectIntensity": 0.52,
+        "speed": 0.91,
+        "filter": "laser_grid",
+        "filterIntensity": 0.58
       },
       {
         "index": 1,
-        "durationMs": 3500,
+        "durationMs": 3000,
         "transition": "cross_dissolve",
-        "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.23,
-        "speed": 0.92,
-        "filter": "cinematic",
-        "filterIntensity": 0.68
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.4,
+        "speed": 1.02,
+        "filter": "laser_grid",
+        "filterIntensity": 0.58
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.52,
-        "speed": 1.14,
-        "filter": "laser_grid",
-        "filterIntensity": 0.9
+        "durationMs": 3500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.23,
+        "speed": 0.9,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.89
       },
       {
         "index": 3,
-        "durationMs": 4000,
-        "transition": "spin",
+        "durationMs": 5000,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.52,
-        "speed": 0.91,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.51
+        "effect": "grain",
+        "effectIntensity": 0.23,
+        "speed": 1.11,
+        "filter": "cinematic",
+        "filterIntensity": 0.66
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.35,
+        "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.66
       }
     ],
     "themeBackground": {
@@ -73,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.14,
-      "subtitleSizeScale": 0.63,
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.23,
+      "subtitleSizeScale": 0.8,
       "sampleTitle": "Gaming 014",
       "sampleSubtitle": "Gaming template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2620
+  "sizeBytes": 2817
 }

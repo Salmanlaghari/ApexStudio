@@ -2,13 +2,13 @@
   "id": "tpl_holiday_007",
   "name": "Holiday 007",
   "category": "holiday",
-  "durationMs": 19000,
-  "slotCount": 6,
+  "durationMs": 18500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_007",
-  "packageSha256": "91f909a676be1058af0655df55bd419a00b593da127e81add3ffc341464c253e",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_007_preview",
-  "previewImageSha256": "a9108bc549ccbc57d5926022d0ca6ad24104313f82c8abd527fd5ed3fd248013",
+  "packagePath": "packages/tpl_holiday_007.json",
+  "packageSha256": "747500f1cafc0bc2b6ad6aa690ff9d198e99b9f7a177e6e4b7634c23f1563717",
+  "previewPath": "previews/tpl_holiday_007.png",
+  "previewImageSha256": "fea9dec8f898278a2e90f9f0d0f83eb0a92a5ac8ed92ea964567c803b1d858e9",
   "musicTrack": {
     "id": "mu_holiday_bells",
     "title": "Holiday Bells",
@@ -22,69 +22,58 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "glitch",
+        "durationMs": 5000,
+        "transition": "slide",
         "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.26,
-        "speed": 1.06,
-        "filter": "laser_grid",
-        "filterIntensity": 0.7
+        "effect": "neon_outline",
+        "effectIntensity": 0.39,
+        "speed": 1.08,
+        "filter": "teal_orange",
+        "filterIntensity": 0.76
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "fade",
+        "durationMs": 3000,
+        "transition": "spin",
         "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.51,
+        "effect": "glitch",
+        "effectIntensity": 0.4,
         "speed": 1.13,
-        "filter": "teal_orange",
-        "filterIntensity": 0.67
+        "filter": "laser_grid",
+        "filterIntensity": 0.64
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.54,
-        "speed": 1.09,
-        "filter": "teal_orange",
-        "filterIntensity": 0.74
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.29,
+        "speed": 1.03,
+        "filter": "vivid",
+        "filterIntensity": 0.88
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "vignette",
-        "effectIntensity": 0.44,
-        "speed": 0.99,
-        "filter": "cinematic",
-        "filterIntensity": 0.84
+        "durationMs": 3500,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.47,
+        "speed": 1.13,
+        "filter": "vintage",
+        "filterIntensity": 0.55
       },
       {
         "index": 4,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.48,
-        "speed": 0.92,
-        "filter": "teal_orange",
-        "filterIntensity": 0.59
-      },
-      {
-        "index": 5,
-        "durationMs": 2500,
-        "transition": "fade",
+        "durationMs": 5000,
+        "transition": "spin",
         "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.43,
-        "speed": 1.13,
-        "filter": "cinematic",
-        "filterIntensity": 0.77
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.55,
+        "speed": 1.0,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.68
       }
     ],
     "themeBackground": {
@@ -99,9 +88,9 @@
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.36,
-      "subtitleSizeScale": 0.64,
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.45,
+      "subtitleSizeScale": 0.8,
       "sampleTitle": "Holiday 007",
       "sampleSubtitle": "Holiday template",
       "textAlign": "CENTER",
@@ -120,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3177
+  "sizeBytes": 2814
 }

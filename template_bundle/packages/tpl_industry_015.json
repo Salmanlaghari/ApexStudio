@@ -2,13 +2,13 @@
   "id": "tpl_industry_015",
   "name": "Industry 015",
   "category": "industry",
-  "durationMs": 12000,
-  "slotCount": 5,
+  "durationMs": 18500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_industry_015",
-  "packageSha256": "12aa7b34fc9320f9ba1e57fadbd8b67273aea053228ccaebe90b7c4069b2a7f8",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_industry_015_preview",
-  "previewImageSha256": "7ff9d033905d37eaad973c78192099f7757aeb749a92c2edaef0fa665086190c",
+  "packagePath": "packages/tpl_industry_015.json",
+  "packageSha256": "99bdeb7d9dd64dd5d09837ff3f19abf232f806ef213efa0df465d8bba4dd82b8",
+  "previewPath": "previews/tpl_industry_015.png",
+  "previewImageSha256": "22674498863a123defaf4f0384b919f2100a82ac4c1bc49898bfe162dd1ab18a",
   "musicTrack": {
     "id": "mu_factory_loops",
     "title": "Factory Loops",
@@ -22,58 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.47,
-        "speed": 1.03,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.75
-      },
-      {
-        "index": 1,
-        "durationMs": 2000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.51,
-        "speed": 0.98,
-        "filter": "teal_orange",
-        "filterIntensity": 0.67
-      },
-      {
-        "index": 2,
         "durationMs": 3500,
         "transition": "spin",
         "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.44,
-        "speed": 0.9,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.39,
+        "speed": 1.14,
         "filter": "vintage",
-        "filterIntensity": 0.57
+        "filterIntensity": 0.87
+      },
+      {
+        "index": 1,
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.5,
+        "speed": 0.98,
+        "filter": "cinematic",
+        "filterIntensity": 0.73
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.32,
+        "speed": 0.99,
+        "filter": "vintage",
+        "filterIntensity": 0.89
       },
       {
         "index": 3,
-        "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.48,
-        "speed": 1.0,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.86
+        "durationMs": 3000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.5,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.78
       },
       {
         "index": 4,
-        "durationMs": 2500,
+        "durationMs": 3000,
         "transition": "glitch",
-        "transitionDurationMs": 300,
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.55,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
         "effect": "rgb_jitter",
-        "effectIntensity": 0.34,
-        "speed": 1.08,
+        "effectIntensity": 0.27,
+        "speed": 0.94,
         "filter": "neon_contrast",
-        "filterIntensity": 0.77
+        "filterIntensity": 0.68
       }
     ],
     "themeBackground": {
@@ -84,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.5,
-      "subtitleSizeScale": 0.72,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.16,
+      "subtitleSizeScale": 0.62,
       "sampleTitle": "Industry 015",
       "sampleSubtitle": "Industry template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2925
+  "sizeBytes": 3112
 }

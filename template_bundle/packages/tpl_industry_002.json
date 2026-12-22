@@ -2,13 +2,13 @@
   "id": "tpl_industry_002",
   "name": "Industry 002",
   "category": "industry",
-  "durationMs": 14500,
-  "slotCount": 5,
+  "durationMs": 13500,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_industry_002",
-  "packageSha256": "4a28f79fcfb63581f71e7364335192bf0ea03db86702f84a9934060aae796c1b",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_industry_002_preview",
-  "previewImageSha256": "e2de3b8972d361f5811ec2218cc06cc2c7eabac5d5eb2ece336607cdd38bd336",
+  "packagePath": "packages/tpl_industry_002.json",
+  "packageSha256": "d0c7f3ac7a6c9b014d0087128c3d908f8d2cfddf63305a3236c8e82e3935908e",
+  "previewPath": "previews/tpl_industry_002.png",
+  "previewImageSha256": "cf0e31212bc5d1b23c5fe4568fd71c6247c06eeb65c949a3a58f1aa2018e8928",
   "musicTrack": {
     "id": "mu_factory_loops",
     "title": "Factory Loops",
@@ -18,62 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "blur",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.35,
-        "speed": 1.03,
+        "durationMs": 3500,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.29,
+        "speed": 1.12,
         "filter": "neon_contrast",
-        "filterIntensity": 0.53
+        "filterIntensity": 0.66
       },
       {
         "index": 1,
-        "durationMs": 4000,
-        "transition": "blur",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.44,
-        "speed": 1.05,
-        "filter": "cinematic",
-        "filterIntensity": 0.8
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.51,
+        "speed": 1.14,
+        "filter": "teal_orange",
+        "filterIntensity": 0.65
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.52,
-        "speed": 1.05,
-        "filter": "teal_orange",
-        "filterIntensity": 0.64
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.5,
+        "speed": 1.06,
+        "filter": "cinematic",
+        "filterIntensity": 0.83
       },
       {
         "index": 3,
         "durationMs": 3000,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.24,
-        "speed": 0.95,
-        "filter": "teal_orange",
-        "filterIntensity": 0.56
-      },
-      {
-        "index": 4,
-        "durationMs": 2000,
-        "transition": "slide",
-        "transitionDurationMs": 400,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
         "effect": "bloom",
-        "effectIntensity": 0.25,
-        "speed": 0.97,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.82
+        "effectIntensity": 0.22,
+        "speed": 1.09,
+        "filter": "vintage",
+        "filterIntensity": 0.8
       }
     ],
     "themeBackground": {
@@ -84,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.38,
-      "subtitleSizeScale": 0.81,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.13,
+      "subtitleSizeScale": 0.7,
       "sampleTitle": "Industry 002",
       "sampleSubtitle": "Industry template",
       "textAlign": "CENTER",
@@ -109,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2916
+  "sizeBytes": 2542
 }

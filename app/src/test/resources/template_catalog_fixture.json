@@ -10,9 +10,9 @@
       "durationMs": 12000,
       "slotCount": 4,
       "aspectRatio": "9:16",
-      "packageUrl": "https://drive.usercontent.google.com/download?id=tpl1",
+      "packagePath": "packages/tpl1.json",
       "packageSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl1prev",
+      "previewPath": "previews/tpl1.png",
       "previewImageSha256": "1111111111111111111111111111111111111111111111111111111111111111",
       "musicTrack": {
         "id": "mu_edm_phonk",
@@ -41,9 +41,9 @@
       "durationMs": 12000,
       "slotCount": 4,
       "aspectRatio": "9:16",
-      "packageUrl": "https://drive.usercontent.google.com/download?id=tpl2",
+      "packagePath": "packages/tpl2.json",
       "packageSha256": "2222222222222222222222222222222222222222222222222222222222222222",
-      "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl2prev",
+      "previewPath": "previews/tpl2.png",
       "previewImageSha256": "3333333333333333333333333333333333333333333333333333333333333333",
       "musicTrack": {
         "id": "mu_wedding_organ",

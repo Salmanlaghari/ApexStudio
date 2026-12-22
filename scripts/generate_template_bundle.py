@@ -177,9 +177,9 @@ class TemplatePackage:
     durationMs: int
     slotCount: int
     aspectRatio: str
-    packageUrl: str
+    packagePath: str
     packageSha256: str
-    previewImageUrl: str
+    previewPath: str
     previewImageSha256: str
     musicTrack: MusicReference
     recipe: Recipe
@@ -604,9 +604,9 @@ def build_template(idx: int, category: str, seq: int) -> TemplatePackage:
         durationMs=duration_ms,
         slotCount=slot_count,
         aspectRatio="9:16",
-        packageUrl=f"https://drive.usercontent.google.com/download?id={tid}",
+        packagePath=f"packages/{tid}.json",
         packageSha256="",  # filled after package JSON is written
-        previewImageUrl=f"https://drive.usercontent.google.com/download?id={tid}_preview",
+        previewPath=f"previews/{tid}.png",
         previewImageSha256="",  # filled after preview is rendered
         musicTrack=music,
         recipe=recipe,
@@ -630,9 +630,9 @@ def package_to_json(pkg: TemplatePackage) -> dict:
         "durationMs": pkg.durationMs,
         "slotCount": pkg.slotCount,
         "aspectRatio": pkg.aspectRatio,
-        "packageUrl": pkg.packageUrl,
+        "packagePath": pkg.packagePath,
         "packageSha256": pkg.packageSha256,
-        "previewImageUrl": pkg.previewImageUrl,
+        "previewPath": pkg.previewPath,
         "previewImageSha256": pkg.previewImageSha256,
         "musicTrack": {
             "id": pkg.musicTrack.id, "title": pkg.musicTrack.title,
@@ -731,8 +731,8 @@ def main() -> int:
                 "id": p.id, "name": p.name, "category": p.category,
                 "durationMs": p.durationMs, "slotCount": p.slotCount,
                 "aspectRatio": p.aspectRatio,
-                "packageUrl": p.packageUrl, "packageSha256": p.packageSha256,
-                "previewImageUrl": p.previewImageUrl, "previewImageSha256": p.previewImageSha256,
+                "packagePath": p.packagePath, "packageSha256": p.packageSha256,
+                "previewPath": p.previewPath, "previewImageSha256": p.previewImageSha256,
                 "musicTrack": {
                     "id": p.musicTrack.id, "title": p.musicTrack.title,
                     "source": p.musicTrack.source, "bpm": p.musicTrack.bpm,

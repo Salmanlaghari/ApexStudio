@@ -3,11 +3,11 @@ ApexStudio Drive Template Bundle Report
 Bundle directory: /workspace/app/template_bundle
 Total packages: 1000
 Categories: 23
-Package JSON total bytes: 2,884,010
-Preview images total bytes: 6,057,077
-Manifest bytes: 754,643
-Approx bundle disk bytes: 9,695,730
-Manifest SHA-256: af470b0e9584c4574bc9ddbe7cb790c174c3e65d3d31dbb34d5c80f0f15cda8b
+Package JSON total bytes: 2,806,544
+Preview images total bytes: 6,052,773
+Manifest bytes: 672,639
+Approx bundle disk bytes: 9,531,956
+Manifest SHA-256: 54bea94205a72aed99a700e999496b1e8e3a7ab116b372b65a39de205d9067ff
 
 Per-category counts:
   anniversary: 44
@@ -41,7 +41,20 @@ Layout:
   /workspace/app/template_bundle/previews/<id>.png    # 1000 rendered previews
 
 Notes:
+  - Remote config uses a base-URL + relative-path design. Manifest entries use
+    relative packagePath/previewPath (e.g. packages/<id>.json,
+    previews/<id>.png) resolved against TemplateCatalogRepository.catalogUrl,
+    so only the catalog manifest base URL (and optionally one archive URL)
+    needs wiring — no per-template Drive file IDs.
   - No Drive upload or credentials used here.
   - Drive upload + test-APK Drive link handled outside Kilo.
-  - Wire Drive file IDs/links into TemplateCatalogRepository.catalogUrl
-    before merge (remote config).
+  - Single upload archive: /workspace/app/template_bundle.zip
+    (manifest + index + 1000 packages + 1000 previews, deflate-compressed).
+    Archive size: 4,839,263 bytes (~4.8 MB).
+    Archive SHA-256: 695ff3b729a3dddabec046753ca115d8ae4a925f45e31668b4015d5820aea686.
+  - Wire the catalog base URL into TemplateCatalogRepository.catalogUrl before
+    merge (remote config). At gallery open the app downloads the manifest from
+    <baseUrl>/manifest.json; at apply it downloads the selected template's
+    package (<baseUrl>/<packagePath>) and preview (<baseUrl>/<previewPath>),
+    each SHA-256 verified and cached. No template payloads are bundled in the
+    APK, so app size does not grow.

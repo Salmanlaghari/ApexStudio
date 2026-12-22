@@ -70,9 +70,9 @@ class TemplateBundleValidationTest {
         id = id, name = "Template $id", category = category,
         durationMs = slots.sumOf { it.durationMs },
         slotCount = slots.size, aspectRatio = "9:16",
-        packageUrl = "https://drive.usercontent.google.com/download?id=$id",
+        packagePath = "packages/$id.json",
         packageSha256 = "a".repeat(64),
-        previewImageUrl = "https://drive.usercontent.google.com/download?id=${id}_prev",
+        previewPath = "previews/${id}.png",
         previewImageSha256 = "b".repeat(64),
         musicTrack = music(), recipe = recipe(slots), sizeBytes = 1000
     )
@@ -157,9 +157,9 @@ class TemplateBundleValidationTest {
     @Test
     fun every_package_has_download_checksums() {
         val p = pkg("tpl_5", "music", listOf(slot(0)))
-        assertFalse(p.packageUrl.isBlank())
+        assertFalse(p.packagePath.isBlank())
         assertFalse(p.packageSha256.isBlank())
-        assertFalse(p.previewImageUrl.isBlank())
+        assertFalse(p.previewPath.isBlank())
         assertFalse(p.previewImageSha256.isBlank())
         assertEquals(64, p.packageSha256.length)
         assertEquals(64, p.previewImageSha256.length)
@@ -259,10 +259,10 @@ class TemplateBundleValidationTest {
             assertTrue(p.slotCount > 0)
             assertEquals(p.slotCount, p.recipe.slots.size)
             assertEquals(p.durationMs, p.totalDurationMs)
-            assertFalse(p.packageUrl.isBlank())
+            assertFalse(p.packagePath.isBlank())
             assertFalse(p.packageSha256.isBlank())
             assertEquals(64, p.packageSha256.length)
-            assertFalse(p.previewImageUrl.isBlank())
+            assertFalse(p.previewPath.isBlank())
             assertFalse(p.previewImageSha256.isBlank())
             assertEquals(64, p.previewImageSha256.length)
             assertFalse(p.musicTrack.id.isBlank())

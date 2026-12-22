@@ -2,13 +2,13 @@
   "id": "tpl_birthday_011",
   "name": "Birthday 011",
   "category": "birthday",
-  "durationMs": 11000,
-  "slotCount": 3,
+  "durationMs": 13000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_011",
-  "packageSha256": "43ade5f79ada58141043ed4d06bceee46913af06fc5a94c88f24d81f4556763d",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_011_preview",
-  "previewImageSha256": "9908e3daf27203e7192830a81ec89c834c28ad72b944633fed60c01e800521c2",
+  "packagePath": "packages/tpl_birthday_011.json",
+  "packageSha256": "d83848f1fe1323a711d17c7c7ac1a91e619bb1ca86711d2ad06e264da7ea8439",
+  "previewPath": "previews/tpl_birthday_011.png",
+  "previewImageSha256": "330afcd59e9da3bf283bd74b3131173992b5ca4675bce8cf03256ec65134c7d6",
   "musicTrack": {
     "id": "mu_birthday_horns",
     "title": "Birthday Horns",
@@ -24,34 +24,45 @@
         "index": 0,
         "durationMs": 5000,
         "transition": "fade",
-        "transitionDurationMs": 300,
+        "transitionDurationMs": 500,
         "effect": "grain",
-        "effectIntensity": 0.33,
-        "speed": 1.08,
+        "effectIntensity": 0.25,
+        "speed": 1.14,
         "filter": "teal_orange",
-        "filterIntensity": 0.75
+        "filterIntensity": 0.84
       },
       {
         "index": 1,
         "durationMs": 2000,
-        "transition": "slide",
+        "transition": "glitch",
         "transitionDurationMs": 400,
-        "effect": "bloom",
-        "effectIntensity": 0.38,
-        "speed": 1.1,
-        "filter": "teal_orange",
-        "filterIntensity": 0.85
+        "effect": "mirror",
+        "effectIntensity": 0.21,
+        "speed": 0.97,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.75
       },
       {
         "index": 2,
-        "durationMs": 4000,
-        "transition": "glitch",
+        "durationMs": 2500,
+        "transition": "spin",
         "transitionDurationMs": 400,
         "effect": "rgb_jitter",
-        "effectIntensity": 0.42,
-        "speed": 0.91,
-        "filter": "cinematic",
-        "filterIntensity": 0.53
+        "effectIntensity": 0.49,
+        "speed": 1.0,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.55
+      },
+      {
+        "index": 3,
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.47,
+        "speed": 0.99,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.57
       }
     ],
     "themeBackground": {
@@ -65,10 +76,10 @@
       "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.37,
-      "subtitleSizeScale": 0.8,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.28,
+      "subtitleSizeScale": 0.73,
       "sampleTitle": "Birthday 011",
       "sampleSubtitle": "Birthday template",
       "textAlign": "CENTER",
@@ -87,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2340
+  "sizeBytes": 2557
 }

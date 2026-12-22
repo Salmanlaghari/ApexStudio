@@ -23,22 +23,28 @@ object TemplatePackageDownloader {
 
     /**
      * Download (or reuse from cache) the raw package bytes for [pkg], verifying
-     * SHA-256 against the manifest. Returns the verified bytes.
+     * SHA-256 against the manifest. The package URL is resolved as
+     * [catalog base URL]/[pkg.packagePath]. Returns the verified bytes.
      *
      * Call off the main thread. Deserialization is handled by the caller using
      * a shared [kotlinx.serialization.json.Json] instance.
      */
-    suspend fun downloadAndVerify(context: Context, pkg: TemplatePackage): ByteArray {
+    suspend fun downloadAndVerify(
+        context: Context,
+        pkg: TemplatePackage,
+        baseUrl: String = TemplateCatalogRepository.catalogUrl
+    ): ByteArray {
         return withContext(Dispatchers.IO) {
             val dir = File(context.cacheDir, "template_packages").apply { mkdirs() }
             val file = File(dir, "${pkg.id}.json")
 
+            val packageUrl = pkg.packageUrl(baseUrl)
             val bytes = if (file.exists() && file.length() > 0L &&
                 sha256OfFile(file) == pkg.packageSha256) {
                 // Offline reuse of a verified cached template.
                 file.readBytes()
             } else {
-                downloadBytesWithRetry(pkg.packageUrl, file)
+                downloadBytesWithRetry(packageUrl, file)
             }
             // Final integrity gate on the bytes we are about to parse.
             val actual = sha256(bytes)

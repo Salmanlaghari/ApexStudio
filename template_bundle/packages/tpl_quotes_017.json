@@ -2,13 +2,13 @@
   "id": "tpl_quotes_017",
   "name": "Quotes 017",
   "category": "quotes",
-  "durationMs": 8000,
-  "slotCount": 3,
+  "durationMs": 20000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_017",
-  "packageSha256": "1aa5f9489401d5195e504e44c02e452006043bb609fa366d1629a83a4477d24b",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_017_preview",
-  "previewImageSha256": "9eb746af4e141a6cf36f14e95f74859adc82fcef08a494bbe71c391112657679",
+  "packagePath": "packages/tpl_quotes_017.json",
+  "packageSha256": "91d9bbd817af9ab0b65855c0c365c539b6ac8ef704316983331eee2eaa0e95ac",
+  "previewPath": "previews/tpl_quotes_017.png",
+  "previewImageSha256": "97b9ec0b6c78f1cfd5c64f5339a4f29692ca9331caa071015553d70826ef5399",
   "musicTrack": {
     "id": "mu_quote_soft",
     "title": "Quote Soft",
@@ -22,36 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.4,
-        "speed": 1.02,
-        "filter": "cinematic",
-        "filterIntensity": 0.83
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.28,
+        "speed": 0.98,
+        "filter": "vintage",
+        "filterIntensity": 0.88
       },
       {
         "index": 1,
-        "durationMs": 3000,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.27,
-        "speed": 1.07,
-        "filter": "laser_grid",
-        "filterIntensity": 0.76
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.41,
+        "speed": 0.96,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.65
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "zoom",
+        "durationMs": 3500,
+        "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.27,
-        "speed": 1.08,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.52
+        "effect": "grain",
+        "effectIntensity": 0.28,
+        "speed": 0.93,
+        "filter": "teal_orange",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.32,
+        "speed": 0.95,
+        "filter": "vintage",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.32,
+        "speed": 1.02,
+        "filter": "laser_grid",
+        "filterIntensity": 0.59
+      },
+      {
+        "index": 5,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.57,
+        "speed": 0.98,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.62
       }
     ],
     "themeBackground": {
@@ -65,10 +98,10 @@
       "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.33,
-      "subtitleSizeScale": 0.77,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.44,
+      "subtitleSizeScale": 0.8,
       "sampleTitle": "Quotes 017",
       "sampleSubtitle": "Quotes template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2309
+  "sizeBytes": 3086
 }

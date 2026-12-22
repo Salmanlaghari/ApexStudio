@@ -2,13 +2,13 @@
   "id": "tpl_birthday_037",
   "name": "Birthday 037",
   "category": "birthday",
-  "durationMs": 19000,
-  "slotCount": 6,
+  "durationMs": 11000,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_037",
-  "packageSha256": "68cb7a806c5a89f584ef02929f39233a5d790f2f4a9d8468549040e33d99c0ad",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_birthday_037_preview",
-  "previewImageSha256": "526422372dbe9e4053a3bfd9aa84d51fc5910a14e73412d42c8f5363ffac6549",
+  "packagePath": "packages/tpl_birthday_037.json",
+  "packageSha256": "9c99cc1630bb32418f51262dcf3f2f84381db856692c4a1d8d3a9026e893f82e",
+  "previewPath": "previews/tpl_birthday_037.png",
+  "previewImageSha256": "813809375101765b47278484e6f6981daac0ddd42faa41d53584662388ba634d",
   "musicTrack": {
     "id": "mu_birthday_horns",
     "title": "Birthday Horns",
@@ -18,73 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
+        "durationMs": 5000,
         "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.57,
-        "speed": 0.97,
-        "filter": "cinematic",
-        "filterIntensity": 0.62
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.28,
+        "speed": 1.12,
+        "filter": "laser_grid",
+        "filterIntensity": 0.63
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 500,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
         "effect": "mirror",
-        "effectIntensity": 0.42,
-        "speed": 1.0,
-        "filter": "laser_grid",
-        "filterIntensity": 0.62
+        "effectIntensity": 0.6,
+        "speed": 0.99,
+        "filter": "cinematic",
+        "filterIntensity": 0.54
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "fade",
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
+        "effect": "bloom",
         "effectIntensity": 0.36,
-        "speed": 0.91,
-        "filter": "vintage",
-        "filterIntensity": 0.7
-      },
-      {
-        "index": 3,
-        "durationMs": 3000,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.38,
-        "speed": 1.13,
-        "filter": "teal_orange",
-        "filterIntensity": 0.65
-      },
-      {
-        "index": 4,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.33,
-        "speed": 1.06,
+        "speed": 0.99,
         "filter": "neon_contrast",
-        "filterIntensity": 0.9
-      },
-      {
-        "index": 5,
-        "durationMs": 2500,
-        "transition": "blur",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.39,
-        "speed": 1.14,
-        "filter": "vintage",
-        "filterIntensity": 0.59
+        "filterIntensity": 0.8
       }
     ],
     "themeBackground": {
@@ -95,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.43,
-      "subtitleSizeScale": 0.68,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.25,
+      "subtitleSizeScale": 0.74,
       "sampleTitle": "Birthday 037",
       "sampleSubtitle": "Birthday template",
       "textAlign": "CENTER",
@@ -120,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3178
+  "sizeBytes": 2279
 }

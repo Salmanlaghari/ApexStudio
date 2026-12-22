@@ -2,13 +2,13 @@
   "id": "tpl_education_038",
   "name": "Education 038",
   "category": "education",
-  "durationMs": 20000,
-  "slotCount": 6,
+  "durationMs": 17500,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_038",
-  "packageSha256": "487c77d2dcb99706efa532121a3231ff834aedddd5c7525aa955af41ade6543d",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_education_038_preview",
-  "previewImageSha256": "62fcdfaf35f852b694d6172e812c5f2f3573090c1b56ccfd78c0c048b3980506",
+  "packagePath": "packages/tpl_education_038.json",
+  "packageSha256": "8e5f2ac4d7ff87116dd501096fabdeb7f36e4d30869ac529ea7177c3411585e5",
+  "previewPath": "previews/tpl_education_038.png",
+  "previewImageSha256": "26e893aa4753d47c4fff14268b92b683c5f0e9a4a140fe75af0b22b3654ade7f",
   "musicTrack": {
     "id": "mu_study_focus",
     "title": "Study Focus",
@@ -23,68 +23,46 @@
       {
         "index": 0,
         "durationMs": 3500,
-        "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.44,
-        "speed": 0.93,
-        "filter": "vintage",
-        "filterIntensity": 0.79
-      },
-      {
-        "index": 1,
-        "durationMs": 4000,
         "transition": "cross_dissolve",
         "transitionDurationMs": 400,
         "effect": "mirror",
-        "effectIntensity": 0.34,
-        "speed": 0.93,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.73
+        "effectIntensity": 0.56,
+        "speed": 1.05,
+        "filter": "laser_grid",
+        "filterIntensity": 0.76
+      },
+      {
+        "index": 1,
+        "durationMs": 5000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.59,
+        "speed": 0.94,
+        "filter": "vintage",
+        "filterIntensity": 0.7
       },
       {
         "index": 2,
         "durationMs": 5000,
-        "transition": "glitch",
+        "transition": "zoom",
         "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.24,
-        "speed": 0.95,
+        "effect": "grain",
+        "effectIntensity": 0.25,
+        "speed": 0.94,
         "filter": "blockbuster_warm",
-        "filterIntensity": 0.85
+        "filterIntensity": 0.55
       },
       {
         "index": 3,
-        "durationMs": 3000,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.4,
-        "speed": 0.97,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.72
-      },
-      {
-        "index": 4,
-        "durationMs": 2500,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.53,
-        "speed": 0.93,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.6
-      },
-      {
-        "index": 5,
-        "durationMs": 2000,
-        "transition": "blur",
-        "transitionDurationMs": 300,
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
         "effect": "glitch",
-        "effectIntensity": 0.53,
-        "speed": 0.93,
-        "filter": "laser_grid",
-        "filterIntensity": 0.79
+        "effectIntensity": 0.43,
+        "speed": 1.03,
+        "filter": "teal_orange",
+        "filterIntensity": 0.51
       }
     ],
     "themeBackground": {
@@ -98,10 +76,10 @@
       "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.16,
-      "subtitleSizeScale": 0.66,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.43,
+      "subtitleSizeScale": 0.85,
       "sampleTitle": "Education 038",
       "sampleSubtitle": "Education template",
       "textAlign": "CENTER",
@@ -120,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3219
+  "sizeBytes": 2549
 }

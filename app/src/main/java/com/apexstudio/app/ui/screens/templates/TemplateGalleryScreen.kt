@@ -283,13 +283,13 @@ private fun TemplateCard(
                 Image(
                     bitmap = previewBitmap.asImageBitmap(),
                     contentDescription = "Template preview",
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
             } else {
                 Box(
                     modifier = Modifier
-                        .matchParentSize()
+                        .fillMaxSize()
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
                                 listOf(
@@ -372,18 +372,18 @@ private fun TemplateFullScreenPreview(
             }
             bitmap
         }
-        Box(modifier = Modifier.matchParentSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
             if (previewBitmap != null) {
                 Image(
                     bitmap = previewBitmap.asImageBitmap(),
                     contentDescription = "Template preview",
-                    modifier = Modifier.matchParentSize(),
+                    modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
             } else {
                 Box(
                     modifier = Modifier
-                        .matchParentSize()
+                        .fillMaxSize()
                         .background(
                             androidx.compose.ui.graphics.Brush.verticalGradient(
                                 listOf(
@@ -395,7 +395,7 @@ private fun TemplateFullScreenPreview(
                 )
             }
             Box(
-                modifier = Modifier.matchParentSize().background(
+                modifier = Modifier.fillMaxSize().background(
                     androidx.compose.ui.graphics.Brush.verticalGradient(
                         listOf(
                             Color.Black.copy(alpha = 0.45f),

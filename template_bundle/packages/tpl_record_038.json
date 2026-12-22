@@ -2,13 +2,13 @@
   "id": "tpl_record_038",
   "name": "Record 038",
   "category": "record",
-  "durationMs": 14500,
-  "slotCount": 4,
+  "durationMs": 18500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_038",
-  "packageSha256": "41b2a54d9b1b77bd12e74a5a03aac7d09ca84a278babd138fa59317c670ea5cd",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_record_038_preview",
-  "previewImageSha256": "d5868619ba8a4acfd74d6315feeca5601a5e09dda8cfdae1d980e997043b8c58",
+  "packagePath": "packages/tpl_record_038.json",
+  "packageSha256": "2c510104c29ff4215a2815dff45153ec9ce73a8b3b81d16b5a8a197cadd69098",
+  "previewPath": "previews/tpl_record_038.png",
+  "previewImageSha256": "784cc7a27edd0f852ec46551abc86528a0ce95eff8eeb6d47ab5affa27c8b972",
   "musicTrack": {
     "id": "mu_record_scratch",
     "title": "Record Scratch",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
         "durationMs": 4000,
-        "transition": "zoom",
+        "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.5,
-        "speed": 0.95,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.69
+        "effect": "vignette",
+        "effectIntensity": 0.39,
+        "speed": 0.99,
+        "filter": "laser_grid",
+        "filterIntensity": 0.72
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
+        "durationMs": 4000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
         "effect": "mirror",
-        "effectIntensity": 0.23,
-        "speed": 0.92,
-        "filter": "cinematic",
-        "filterIntensity": 0.61
+        "effectIntensity": 0.48,
+        "speed": 0.99,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.67
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "glitch",
-        "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.46,
-        "speed": 0.91,
-        "filter": "vivid",
-        "filterIntensity": 0.89
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.44,
+        "speed": 0.9,
+        "filter": "teal_orange",
+        "filterIntensity": 0.54
       },
       {
         "index": 3,
+        "durationMs": 2500,
+        "transition": "zoom",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.43,
+        "speed": 1.07,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.9
+      },
+      {
+        "index": 4,
         "durationMs": 5000,
-        "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.4,
-        "speed": 1.11,
-        "filter": "teal_orange",
-        "filterIntensity": 0.7
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.41,
+        "speed": 0.99,
+        "filter": "vivid",
+        "filterIntensity": 0.62
       }
     ],
     "themeBackground": {
@@ -73,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.38,
-      "subtitleSizeScale": 0.63,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.21,
+      "subtitleSizeScale": 0.84,
       "sampleTitle": "Record 038",
       "sampleSubtitle": "Record template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2613
+  "sizeBytes": 2826
 }

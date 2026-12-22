@@ -2,13 +2,13 @@
   "id": "tpl_fashion_012",
   "name": "Fashion 012",
   "category": "fashion",
-  "durationMs": 11500,
-  "slotCount": 4,
+  "durationMs": 18000,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_012",
-  "packageSha256": "3981175b0c3f374b75f624daeda23f721f12589b324b5af56c5435d83b22b96d",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_fashion_012_preview",
-  "previewImageSha256": "fca374d4d694b1e8c8987c8b48507fe471df48066d6b88e5465fa85e0ad723fd",
+  "packagePath": "packages/tpl_fashion_012.json",
+  "packageSha256": "a60d5575d617a1c4bd6b9596a3616dc92da7bb2f2e1a35fdc7cce82b14a8bd7e",
+  "previewPath": "previews/tpl_fashion_012.png",
+  "previewImageSha256": "4164f6c4d97730541a9389e12fd5d5dd00411ad97f3f4768b133c095f1f147ec",
   "musicTrack": {
     "id": "mu_runway_house",
     "title": "Runway House",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "blur",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.38,
-        "speed": 0.92,
-        "filter": "vivid",
-        "filterIntensity": 0.58
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.24,
+        "speed": 0.99,
+        "filter": "cinematic",
+        "filterIntensity": 0.66
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.45,
-        "speed": 1.14,
-        "filter": "laser_grid",
-        "filterIntensity": 0.65
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.47,
+        "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.56
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.53,
-        "speed": 1.14,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.87
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.3,
+        "speed": 1.15,
+        "filter": "cinematic",
+        "filterIntensity": 0.76
       },
       {
         "index": 3,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 500,
+        "durationMs": 4000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
         "effect": "vignette",
-        "effectIntensity": 0.23,
-        "speed": 1.06,
-        "filter": "vivid",
-        "filterIntensity": 0.54
+        "effectIntensity": 0.38,
+        "speed": 1.02,
+        "filter": "cinematic",
+        "filterIntensity": 0.84
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.54,
+        "speed": 0.95,
+        "filter": "teal_orange",
+        "filterIntensity": 0.73
       }
     ],
     "themeBackground": {
@@ -76,10 +87,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.22,
-      "subtitleSizeScale": 0.65,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.46,
+      "subtitleSizeScale": 0.64,
       "sampleTitle": "Fashion 012",
       "sampleSubtitle": "Fashion template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2618
+  "sizeBytes": 2814
 }

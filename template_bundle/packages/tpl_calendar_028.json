@@ -2,13 +2,13 @@
   "id": "tpl_calendar_028",
   "name": "Calendar 028",
   "category": "calendar",
-  "durationMs": 15000,
-  "slotCount": 4,
+  "durationMs": 12500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_028",
-  "packageSha256": "c71c1e9fc61dcddb0e147f81da822611e1586d17d6deeb1977d9e24d5ba1b85b",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_calendar_028_preview",
-  "previewImageSha256": "f00127b1aab3afb3d6410bf68244cc3ca1c1f68f0f29c79c1f788ed83b2fa966",
+  "packagePath": "packages/tpl_calendar_028.json",
+  "packageSha256": "921062a72cef17669cd21fe76b733edfc26390d3cd4adad4b233d65a23a9f3bb",
+  "previewPath": "previews/tpl_calendar_028.png",
+  "previewImageSha256": "d62b1816c6180a3c707ea78f3629c11c8edf83d31871d9f687a2a1544acff766",
   "musicTrack": {
     "id": "mu_planner_beat",
     "title": "Planner Beat",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.58,
-        "speed": 1.06,
-        "filter": "cinematic",
-        "filterIntensity": 0.63
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.4,
+        "speed": 0.98,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.75
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "fade",
+        "durationMs": 2000,
+        "transition": "blur",
         "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.38,
-        "speed": 0.93,
-        "filter": "vintage",
-        "filterIntensity": 0.52
+        "effect": "mirror",
+        "effectIntensity": 0.28,
+        "speed": 1.1,
+        "filter": "teal_orange",
+        "filterIntensity": 0.77
       },
       {
         "index": 2,
-        "durationMs": 3500,
-        "transition": "slide",
-        "transitionDurationMs": 400,
+        "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
         "effect": "bloom",
-        "effectIntensity": 0.33,
-        "speed": 0.95,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.76
+        "effectIntensity": 0.51,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.59
       },
       {
         "index": 3,
-        "durationMs": 4000,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.41,
-        "speed": 0.93,
-        "filter": "laser_grid",
-        "filterIntensity": 0.69
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "mirror",
+        "effectIntensity": 0.55,
+        "speed": 0.95,
+        "filter": "teal_orange",
+        "filterIntensity": 0.55
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.28,
+        "speed": 1.03,
+        "filter": "cinematic",
+        "filterIntensity": 0.54
       }
     ],
     "themeBackground": {
@@ -73,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.17,
-      "subtitleSizeScale": 0.71,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.14,
+      "subtitleSizeScale": 0.64,
       "sampleTitle": "Calendar 028",
       "sampleSubtitle": "Calendar template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2622
+  "sizeBytes": 2817
 }

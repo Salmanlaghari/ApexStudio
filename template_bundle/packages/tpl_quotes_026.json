@@ -2,13 +2,13 @@
   "id": "tpl_quotes_026",
   "name": "Quotes 026",
   "category": "quotes",
-  "durationMs": 14500,
-  "slotCount": 4,
+  "durationMs": 18500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_026",
-  "packageSha256": "a57fcd38d0032014863a5c06b394ad1f94805cf5fb68972c281c94f3a4a88873",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_quotes_026_preview",
-  "previewImageSha256": "570a02f8ee354953f12eb70b0bb6661274c9a083ded2ddf7e39b545dd5093eda",
+  "packagePath": "packages/tpl_quotes_026.json",
+  "packageSha256": "19210a5e89c3ad7e92f8ea429a2f12e52a6eea789940c14730c4fa3f3a00032c",
+  "previewPath": "previews/tpl_quotes_026.png",
+  "previewImageSha256": "c8f3817e1539facce018627b33bb7d0d6b066d13d01edadd09c92f6c73fc5d24",
   "musicTrack": {
     "id": "mu_quote_soft",
     "title": "Quote Soft",
@@ -18,51 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.56,
-        "speed": 0.95,
-        "filter": "laser_grid",
-        "filterIntensity": 0.64
+        "durationMs": 4000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.31,
+        "speed": 0.91,
+        "filter": "cinematic",
+        "filterIntensity": 0.61
       },
       {
         "index": 1,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.58,
-        "speed": 1.0,
-        "filter": "vintage",
-        "filterIntensity": 0.63
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.51,
+        "speed": 1.07,
+        "filter": "vivid",
+        "filterIntensity": 0.54
       },
       {
         "index": 2,
         "durationMs": 5000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.33,
-        "speed": 0.91,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.35,
+        "speed": 1.15,
         "filter": "neon_contrast",
-        "filterIntensity": 0.78
+        "filterIntensity": 0.84
       },
       {
         "index": 3,
-        "durationMs": 3500,
-        "transition": "cross_dissolve",
+        "durationMs": 3000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.56,
+        "speed": 1.14,
+        "filter": "vivid",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "fade",
         "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.6,
-        "speed": 1.09,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.53
+        "effect": "bloom",
+        "effectIntensity": 0.34,
+        "speed": 1.04,
+        "filter": "teal_orange",
+        "filterIntensity": 0.73
       }
     ],
     "themeBackground": {
@@ -73,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.11,
-      "subtitleSizeScale": 0.73,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.25,
+      "subtitleSizeScale": 0.74,
       "sampleTitle": "Quotes 026",
       "sampleSubtitle": "Quotes template",
       "textAlign": "CENTER",
@@ -98,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2604
+  "sizeBytes": 2790
 }

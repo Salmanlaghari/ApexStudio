@@ -2,13 +2,13 @@
   "id": "tpl_real_estate_015",
   "name": "Real_Estate 015",
   "category": "real_estate",
-  "durationMs": 14500,
-  "slotCount": 4,
+  "durationMs": 22000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_015",
-  "packageSha256": "adf4080aae1d5851350cc7d75f1aa6421874703e04b4897ea9897e13ab9ef262",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_015_preview",
-  "previewImageSha256": "1d0d3d1b12264a97494b75eee98ced61fbaac03665170f1c001d7cb0dca25184",
+  "packagePath": "packages/tpl_real_estate_015.json",
+  "packageSha256": "7e21c10d22e2e342dcfd2e91410add14cea652028eb6851339bb038295db69dd",
+  "previewPath": "previews/tpl_real_estate_015.png",
+  "previewImageSha256": "66bd9b945978742c7cbb1d724e0afeee6436d6576d9010fb38e7be6e2b56d9d2",
   "musicTrack": {
     "id": "mu_estate_brass",
     "title": "Estate Brass",
@@ -18,51 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "zoom",
+        "durationMs": 2500,
+        "transition": "slide",
         "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.24,
-        "speed": 0.9,
-        "filter": "laser_grid",
-        "filterIntensity": 0.79
+        "effect": "neon_outline",
+        "effectIntensity": 0.28,
+        "speed": 1.01,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.87
       },
       {
         "index": 1,
-        "durationMs": 2500,
+        "durationMs": 5000,
         "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.51,
-        "speed": 1.08,
-        "filter": "vintage",
-        "filterIntensity": 0.64
+        "transitionDurationMs": 400,
+        "effect": "mirror",
+        "effectIntensity": 0.32,
+        "speed": 0.9,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.9
       },
       {
         "index": 2,
-        "durationMs": 4000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.59,
-        "speed": 0.95,
-        "filter": "cinematic",
-        "filterIntensity": 0.64
+        "durationMs": 2000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.25,
+        "speed": 1.02,
+        "filter": "teal_orange",
+        "filterIntensity": 0.66
       },
       {
         "index": 3,
         "durationMs": 4000,
-        "transition": "zoom",
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.51,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 4,
+        "durationMs": 5000,
+        "transition": "blur",
         "transitionDurationMs": 400,
         "effect": "rgb_jitter",
         "effectIntensity": 0.52,
-        "speed": 1.11,
+        "speed": 0.94,
+        "filter": "vivid",
+        "filterIntensity": 0.57
+      },
+      {
+        "index": 5,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.29,
+        "speed": 1.04,
         "filter": "laser_grid",
-        "filterIntensity": 0.82
+        "filterIntensity": 0.6
       }
     ],
     "themeBackground": {
@@ -73,12 +95,12 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.34,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.31,
       "subtitleSizeScale": 0.78,
       "sampleTitle": "Real_Estate 015",
       "sampleSubtitle": "Real_Estate template",
@@ -98,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2630
+  "sizeBytes": 3145
 }

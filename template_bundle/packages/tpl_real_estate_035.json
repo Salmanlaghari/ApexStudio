@@ -2,13 +2,13 @@
   "id": "tpl_real_estate_035",
   "name": "Real_Estate 035",
   "category": "real_estate",
-  "durationMs": 9000,
-  "slotCount": 3,
+  "durationMs": 18000,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_035",
-  "packageSha256": "e8d7863553af298c10c75ba50654ab7f95c510b742b6283da5f5b935b2aab66d",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_035_preview",
-  "previewImageSha256": "d1a507e5e54d5c87307db3e3fe477c284fb2168ca06444690334d6898af6ad3f",
+  "packagePath": "packages/tpl_real_estate_035.json",
+  "packageSha256": "f6f277bb522eb110a615b5889693a96a4cba11c7e478d59a7dbabd91caf424c2",
+  "previewPath": "previews/tpl_real_estate_035.png",
+  "previewImageSha256": "4e3f9a627893dec74bd660c8ecd6b5e48648aacf8b321086775cd39bb4afe6f2",
   "musicTrack": {
     "id": "mu_estate_brass",
     "title": "Estate Brass",
@@ -18,40 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.6,
-        "speed": 0.91,
-        "filter": "laser_grid",
-        "filterIntensity": 0.62
+        "durationMs": 5000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.37,
+        "speed": 1.12,
+        "filter": "vintage",
+        "filterIntensity": 0.61
       },
       {
         "index": 1,
-        "durationMs": 2500,
-        "transition": "glitch",
+        "durationMs": 3500,
+        "transition": "blur",
         "transitionDurationMs": 400,
-        "effect": "vignette",
-        "effectIntensity": 0.5,
-        "speed": 0.91,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.62
+        "effect": "neon_outline",
+        "effectIntensity": 0.48,
+        "speed": 0.93,
+        "filter": "vivid",
+        "filterIntensity": 0.84
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "spin",
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "neon_outline",
+        "effectIntensity": 0.34,
+        "speed": 1.05,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.79
+      },
+      {
+        "index": 3,
+        "durationMs": 2000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.21,
+        "speed": 1.13,
+        "filter": "cinematic",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.24,
-        "speed": 1.1,
-        "filter": "vivid",
-        "filterIntensity": 0.59
+        "effect": "neon_outline",
+        "effectIntensity": 0.52,
+        "speed": 1.11,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.67
       }
     ],
     "themeBackground": {
@@ -62,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
+      "titleAnimation": "TYPEWRITER",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.39,
-      "subtitleSizeScale": 0.82,
+      "titleSizeScale": 1.1,
+      "subtitleSizeScale": 0.78,
       "sampleTitle": "Real_Estate 035",
       "sampleSubtitle": "Real_Estate template",
       "textAlign": "CENTER",
@@ -87,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2355
+  "sizeBytes": 2870
 }

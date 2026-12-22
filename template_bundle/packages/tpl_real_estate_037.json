@@ -2,13 +2,13 @@
   "id": "tpl_real_estate_037",
   "name": "Real_Estate 037",
   "category": "real_estate",
-  "durationMs": 18000,
-  "slotCount": 5,
+  "durationMs": 18500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_037",
-  "packageSha256": "482a63b8d6df55f890d7bf7ad4483cb97b722e5478b7de2f9f5db89d72c461f7",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_037_preview",
-  "previewImageSha256": "13de0780cfc73b57e49dcbb793c88f21809460b2a3f62fc74ac6e23f6e169f22",
+  "packagePath": "packages/tpl_real_estate_037.json",
+  "packageSha256": "9ae61d089eaad1c72bfb7c20fddffbc89e440f8c7737b4dbe15bdad647873330",
+  "previewPath": "previews/tpl_real_estate_037.png",
+  "previewImageSha256": "30d4534b8d2bbed4072a5553b5ce3256bdd7f7ce03d0c20885fa9b1fd4be60df",
   "musicTrack": {
     "id": "mu_estate_brass",
     "title": "Estate Brass",
@@ -22,58 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "blur",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.34,
-        "speed": 1.1,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.7
+        "durationMs": 5000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.52,
+        "speed": 1.0,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.89
       },
       {
         "index": 1,
-        "durationMs": 4000,
-        "transition": "glitch",
+        "durationMs": 2000,
+        "transition": "spin",
         "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.53,
-        "speed": 0.94,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.85
+        "effect": "neon_outline",
+        "effectIntensity": 0.42,
+        "speed": 0.96,
+        "filter": "cinematic",
+        "filterIntensity": 0.9
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.26,
+        "durationMs": 2000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.22,
         "speed": 1.02,
-        "filter": "cinematic",
-        "filterIntensity": 0.85
+        "filter": "teal_orange",
+        "filterIntensity": 0.61
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "glitch",
+        "durationMs": 2500,
+        "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.22,
-        "speed": 1.1,
-        "filter": "teal_orange",
-        "filterIntensity": 0.81
+        "effect": "glitch",
+        "effectIntensity": 0.55,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.57
       },
       {
         "index": 4,
-        "durationMs": 2500,
-        "transition": "cross_dissolve",
+        "durationMs": 3500,
+        "transition": "fade",
         "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.22,
-        "speed": 1.02,
+        "effect": "bloom",
+        "effectIntensity": 0.25,
+        "speed": 0.96,
         "filter": "vintage",
-        "filterIntensity": 0.82
+        "filterIntensity": 0.7
+      },
+      {
+        "index": 5,
+        "durationMs": 3500,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.29,
+        "speed": 0.96,
+        "filter": "teal_orange",
+        "filterIntensity": 0.55
       }
     ],
     "themeBackground": {
@@ -87,10 +98,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.31,
-      "subtitleSizeScale": 0.65,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.32,
+      "subtitleSizeScale": 0.79,
       "sampleTitle": "Real_Estate 037",
       "sampleSubtitle": "Real_Estate template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2946
+  "sizeBytes": 3139
 }

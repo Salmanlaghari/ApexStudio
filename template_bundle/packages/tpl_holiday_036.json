@@ -2,13 +2,13 @@
   "id": "tpl_holiday_036",
   "name": "Holiday 036",
   "category": "holiday",
-  "durationMs": 12500,
-  "slotCount": 4,
+  "durationMs": 19500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_036",
-  "packageSha256": "a317960abc8a89281537e35184b7b35481faff0ad48652073cf7dbab47354a82",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_holiday_036_preview",
-  "previewImageSha256": "a911c412e1cf61b4f3b8c95de9c66d62ae303d99be2504be2a2068d69d3bed5c",
+  "packagePath": "packages/tpl_holiday_036.json",
+  "packageSha256": "9c0bc65dfe109953b984d32546622f4460aaf851dffeef3a30ea465d7e1730cc",
+  "previewPath": "previews/tpl_holiday_036.png",
+  "previewImageSha256": "b09e78cda1c814d8a62913dc3fa62e81fce367b020e9f1de4978ad47a087323c",
   "musicTrack": {
     "id": "mu_holiday_bells",
     "title": "Holiday Bells",
@@ -18,51 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "grain",
         "effectIntensity": 0.46,
         "speed": 1.06,
         "filter": "vivid",
-        "filterIntensity": 0.64
+        "filterIntensity": 0.69
       },
       {
         "index": 1,
         "durationMs": 5000,
-        "transition": "cross_dissolve",
+        "transition": "zoom",
         "transitionDurationMs": 500,
         "effect": "neon_outline",
-        "effectIntensity": 0.25,
-        "speed": 1.15,
-        "filter": "vintage",
-        "filterIntensity": 0.59
+        "effectIntensity": 0.27,
+        "speed": 1.03,
+        "filter": "cinematic",
+        "filterIntensity": 0.51
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.43,
-        "speed": 1.14,
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.23,
+        "speed": 0.93,
         "filter": "teal_orange",
-        "filterIntensity": 0.56
+        "filterIntensity": 0.66
       },
       {
         "index": 3,
+        "durationMs": 2500,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.24,
+        "speed": 0.92,
+        "filter": "cinematic",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 4,
         "durationMs": 2000,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.26,
+        "speed": 1.0,
+        "filter": "vintage",
+        "filterIntensity": 0.63
+      },
+      {
+        "index": 5,
+        "durationMs": 2500,
         "transition": "fade",
         "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.22,
-        "speed": 1.15,
-        "filter": "vivid",
-        "filterIntensity": 0.65
+        "effect": "bloom",
+        "effectIntensity": 0.23,
+        "speed": 1.0,
+        "filter": "vintage",
+        "filterIntensity": 0.72
       }
     ],
     "themeBackground": {
@@ -73,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "BOUNCE",
       "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.38,
-      "subtitleSizeScale": 0.77,
+      "titleSizeScale": 1.22,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Holiday 036",
       "sampleSubtitle": "Holiday template",
       "textAlign": "CENTER",
@@ -98,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2627
+  "sizeBytes": 3086
 }

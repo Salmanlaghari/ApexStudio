@@ -2,13 +2,13 @@
   "id": "tpl_food_032",
   "name": "Food 032",
   "category": "food",
-  "durationMs": 14500,
-  "slotCount": 4,
+  "durationMs": 19500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_032",
-  "packageSha256": "c4d1278f7dfa6712ec17828f70a95d4659b4ee9739d827916f3dd36fb3294039",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_032_preview",
-  "previewImageSha256": "bbfb33d5fc60f5f7cb6353a367bc402b6677ed5250a78a8daf16aa35e1783c52",
+  "packagePath": "packages/tpl_food_032.json",
+  "packageSha256": "f1fa2156975ecb18954a17dc478724fd53d53f5e0af5cf23c5291bfeb2826737",
+  "previewPath": "previews/tpl_food_032.png",
+  "previewImageSha256": "cdbb07548656c69ecac4cb4a18611103ebafeca73b87f6cc954d80ec1f9a7866",
   "musicTrack": {
     "id": "mu_foodie_ukulele",
     "title": "Foodie Ukulele",
@@ -22,47 +22,69 @@
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
+        "durationMs": 3500,
         "transition": "glitch",
-        "transitionDurationMs": 500,
+        "transitionDurationMs": 400,
         "effect": "rgb_jitter",
-        "effectIntensity": 0.59,
-        "speed": 0.96,
-        "filter": "vivid",
-        "filterIntensity": 0.81
+        "effectIntensity": 0.2,
+        "speed": 0.94,
+        "filter": "laser_grid",
+        "filterIntensity": 0.69
       },
       {
         "index": 1,
-        "durationMs": 4000,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "bloom",
-        "effectIntensity": 0.38,
-        "speed": 0.99,
-        "filter": "teal_orange",
-        "filterIntensity": 0.69
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.52,
+        "speed": 0.9,
+        "filter": "vivid",
+        "filterIntensity": 0.74
       },
       {
         "index": 2,
         "durationMs": 4000,
         "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.42,
-        "speed": 1.06,
-        "filter": "vintage",
-        "filterIntensity": 0.85
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.39,
+        "speed": 1.12,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.64
       },
       {
         "index": 3,
-        "durationMs": 3500,
-        "transition": "blur",
+        "durationMs": 2500,
+        "transition": "spin",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.42,
+        "speed": 1.12,
+        "filter": "teal_orange",
+        "filterIntensity": 0.73
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
         "transitionDurationMs": 300,
         "effect": "neon_outline",
-        "effectIntensity": 0.53,
-        "speed": 0.97,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.56
+        "effectIntensity": 0.24,
+        "speed": 1.04,
+        "filter": "vivid",
+        "filterIntensity": 0.64
+      },
+      {
+        "index": 5,
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.4,
+        "speed": 1.15,
+        "filter": "vivid",
+        "filterIntensity": 0.88
       }
     ],
     "themeBackground": {
@@ -76,10 +98,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.38,
-      "subtitleSizeScale": 0.65,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SLIDE_UP",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.71,
       "sampleTitle": "Food 032",
       "sampleSubtitle": "Food template",
       "textAlign": "CENTER",
@@ -98,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2595
+  "sizeBytes": 3082
 }

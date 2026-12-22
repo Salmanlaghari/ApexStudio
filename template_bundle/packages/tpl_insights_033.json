@@ -5,10 +5,10 @@
   "durationMs": 16000,
   "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_033",
-  "packageSha256": "5affc1bf6de03fc43c48afaa316a640fd13bbc0f9a1ff1b1eec2127d57fd6ed7",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_033_preview",
-  "previewImageSha256": "b3078dd99e9ee6d6411a32f05e1f27a07375ca88b01a4ad1a22d6d36aa1f7f66",
+  "packagePath": "packages/tpl_insights_033.json",
+  "packageSha256": "ed70fd08c8e8500099558823cd0d89bb8d8b2d12afb9f82c9070e7b73631ffa1",
+  "previewPath": "previews/tpl_insights_033.png",
+  "previewImageSha256": "8b574d7b20681d247d74d5a1324aacd21b825c051741ac82b1dc346e3b6f5325",
   "musicTrack": {
     "id": "mu_insight_ambient",
     "title": "Insight Ambient",
@@ -18,62 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "blur",
+        "durationMs": 2500,
+        "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.23,
-        "speed": 0.97,
-        "filter": "vintage",
-        "filterIntensity": 0.68
+        "effect": "mirror",
+        "effectIntensity": 0.55,
+        "speed": 1.13,
+        "filter": "laser_grid",
+        "filterIntensity": 0.7
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.22,
-        "speed": 1.1,
-        "filter": "laser_grid",
-        "filterIntensity": 0.9
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.52,
+        "speed": 1.14,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.82
       },
       {
         "index": 2,
-        "durationMs": 5000,
-        "transition": "slide",
+        "durationMs": 4000,
+        "transition": "zoom",
         "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.31,
-        "speed": 1.08,
-        "filter": "vintage",
-        "filterIntensity": 0.56
+        "effect": "neon_outline",
+        "effectIntensity": 0.32,
+        "speed": 1.12,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.53
       },
       {
         "index": 3,
-        "durationMs": 2000,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.59,
-        "speed": 1.0,
-        "filter": "vintage",
-        "filterIntensity": 0.56
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.5,
+        "speed": 1.05,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.89
       },
       {
         "index": 4,
-        "durationMs": 3500,
+        "durationMs": 4000,
         "transition": "fade",
         "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.43,
-        "speed": 0.9,
-        "filter": "vivid",
-        "filterIntensity": 0.63
+        "effect": "vignette",
+        "effectIntensity": 0.4,
+        "speed": 0.98,
+        "filter": "cinematic",
+        "filterIntensity": 0.67
       }
     ],
     "themeBackground": {
@@ -84,13 +84,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.46,
-      "subtitleSizeScale": 0.81,
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.29,
+      "subtitleSizeScale": 0.84,
       "sampleTitle": "Insights 033",
       "sampleSubtitle": "Insights template",
       "textAlign": "CENTER",
@@ -109,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2892
+  "sizeBytes": 2856
 }

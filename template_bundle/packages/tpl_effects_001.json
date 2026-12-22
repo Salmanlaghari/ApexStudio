@@ -2,13 +2,13 @@
   "id": "tpl_effects_001",
   "name": "Effects 001",
   "category": "effects",
-  "durationMs": 6500,
-  "slotCount": 3,
+  "durationMs": 19500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_001",
-  "packageSha256": "eb185984f259bb1aa03eb09afc8a9b00eebbe8756b0431f0f85346b5fa0d3332",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_001_preview",
-  "previewImageSha256": "dca86bba9b7a2d63024cc03bfeab54313fe320fb57e627f25c2772fdc8467e05",
+  "packagePath": "packages/tpl_effects_001.json",
+  "packageSha256": "badb2235a5b0a94653a217e87390811da35f5a7763309dbcae4b93a6bca495cf",
+  "previewPath": "previews/tpl_effects_001.png",
+  "previewImageSha256": "ba05371d0c45dbfbd9f65b2879aba37f99f08fb5eff44b34e22bc7d23f2b8d85",
   "musicTrack": {
     "id": "mu_fx_sweep",
     "title": "FX Sweep",
@@ -23,35 +23,68 @@
       {
         "index": 0,
         "durationMs": 2500,
-        "transition": "blur",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.32,
-        "speed": 1.02,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.6
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.56,
+        "speed": 1.03,
+        "filter": "cinematic",
+        "filterIntensity": 0.83
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.44,
-        "speed": 1.02,
-        "filter": "teal_orange",
-        "filterIntensity": 0.78
+        "durationMs": 3000,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.27,
+        "speed": 1.09,
+        "filter": "vivid",
+        "filterIntensity": 0.62
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.24,
-        "speed": 0.95,
-        "filter": "teal_orange",
-        "filterIntensity": 0.73
+        "durationMs": 3500,
+        "transition": "fade",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.49,
+        "speed": 1.08,
+        "filter": "vivid",
+        "filterIntensity": 0.87
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.36,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.74
+      },
+      {
+        "index": 4,
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "grain",
+        "effectIntensity": 0.43,
+        "speed": 1.11,
+        "filter": "vivid",
+        "filterIntensity": 0.77
+      },
+      {
+        "index": 5,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.55,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.56
       }
     ],
     "themeBackground": {
@@ -62,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.43,
-      "subtitleSizeScale": 0.67,
+      "titleAnimation": "FADE_IN",
+      "subtitleAnimation": "BOUNCE",
+      "titleSizeScale": 1.31,
+      "subtitleSizeScale": 0.74,
       "sampleTitle": "Effects 001",
       "sampleSubtitle": "Effects template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2322
+  "sizeBytes": 3052
 }

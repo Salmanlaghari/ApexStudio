@@ -2,13 +2,13 @@
   "id": "tpl_real_estate_028",
   "name": "Real_Estate 028",
   "category": "real_estate",
-  "durationMs": 20500,
-  "slotCount": 6,
+  "durationMs": 9500,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_028",
-  "packageSha256": "9cab9a6c2c51355f3a9f071d9cd5ab3510265f03723236d86660e8766bb41c2b",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_real_estate_028_preview",
-  "previewImageSha256": "628027af19e1faa0fe542f195f83b082627e865d7a5509b4717084ed0ea8d7b5",
+  "packagePath": "packages/tpl_real_estate_028.json",
+  "packageSha256": "44b4008e7d9465746e8f1ecd8bc68d07d3db164da933aa923db08b702f5d978f",
+  "previewPath": "previews/tpl_real_estate_028.png",
+  "previewImageSha256": "ce77b7014cc220589c3fa33305a169d0bea25a784a7497364433b0340b486819",
   "musicTrack": {
     "id": "mu_estate_brass",
     "title": "Estate Brass",
@@ -18,73 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "spin",
+        "durationMs": 2500,
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "mirror",
-        "effectIntensity": 0.5,
-        "speed": 0.99,
+        "effect": "bloom",
+        "effectIntensity": 0.34,
+        "speed": 1.05,
         "filter": "teal_orange",
-        "filterIntensity": 0.63
+        "filterIntensity": 0.51
       },
       {
         "index": 1,
-        "durationMs": 5000,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.47,
-        "speed": 1.11,
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 500,
+        "effect": "mirror",
+        "effectIntensity": 0.26,
+        "speed": 1.08,
         "filter": "laser_grid",
-        "filterIntensity": 0.72
+        "filterIntensity": 0.66
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "blur",
+        "durationMs": 3500,
+        "transition": "fade",
         "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.48,
-        "speed": 1.03,
-        "filter": "cinematic",
-        "filterIntensity": 0.59
-      },
-      {
-        "index": 3,
-        "durationMs": 4000,
-        "transition": "slide",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.53,
-        "speed": 1.15,
+        "effect": "glitch",
+        "effectIntensity": 0.33,
+        "speed": 1.05,
         "filter": "laser_grid",
-        "filterIntensity": 0.58
-      },
-      {
-        "index": 4,
-        "durationMs": 2500,
-        "transition": "slide",
-        "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.23,
-        "speed": 0.95,
-        "filter": "cinematic",
-        "filterIntensity": 0.8
-      },
-      {
-        "index": 5,
-        "durationMs": 4000,
-        "transition": "zoom",
-        "transitionDurationMs": 400,
-        "effect": "bloom",
-        "effectIntensity": 0.58,
-        "speed": 1.1,
-        "filter": "vivid",
-        "filterIntensity": 0.6
+        "filterIntensity": 0.7
       }
     ],
     "themeBackground": {
@@ -95,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.46,
-      "subtitleSizeScale": 0.63,
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.35,
+      "subtitleSizeScale": 0.61,
       "sampleTitle": "Real_Estate 028",
       "sampleSubtitle": "Real_Estate template",
       "textAlign": "CENTER",
@@ -120,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3193
+  "sizeBytes": 2273
 }

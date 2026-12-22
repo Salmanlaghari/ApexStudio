@@ -2,13 +2,13 @@
   "id": "tpl_wedding_020",
   "name": "Wedding 020",
   "category": "wedding",
-  "durationMs": 12500,
-  "slotCount": 4,
+  "durationMs": 20000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_020",
-  "packageSha256": "4e8387bc4c76de114e1ef0e06ca60b8f49ef0773f119306009202f8514d856d4",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_020_preview",
-  "previewImageSha256": "9b2ad8502f315d48c69de2ef070c234a52bfafc347a9cddbcfe5c41a5de249d7",
+  "packagePath": "packages/tpl_wedding_020.json",
+  "packageSha256": "8098412fc89e204fc8dc3707e823bfddfe31ac80bfaa225d224cdc1535cc92c2",
+  "previewPath": "previews/tpl_wedding_020.png",
+  "previewImageSha256": "580d1a757aeccf2ea6bca9e07a6428c1e5186e0431799fe584fba0bbc253d400",
   "musicTrack": {
     "id": "mu_wedding_organ",
     "title": "Wedding Organ",
@@ -23,46 +23,68 @@
       {
         "index": 0,
         "durationMs": 2500,
-        "transition": "blur",
-        "transitionDurationMs": 400,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
         "effect": "rgb_jitter",
-        "effectIntensity": 0.6,
-        "speed": 0.98,
-        "filter": "vivid",
-        "filterIntensity": 0.62
+        "effectIntensity": 0.51,
+        "speed": 1.1,
+        "filter": "laser_grid",
+        "filterIntensity": 0.51
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "blur",
+        "durationMs": 2500,
+        "transition": "slide",
         "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.22,
-        "speed": 1.13,
-        "filter": "cinematic",
-        "filterIntensity": 0.62
-      },
-      {
-        "index": 2,
-        "durationMs": 3000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
+        "effect": "neon_outline",
         "effectIntensity": 0.44,
-        "speed": 0.92,
+        "speed": 1.04,
         "filter": "vintage",
         "filterIntensity": 0.88
       },
       {
+        "index": 2,
+        "durationMs": 5000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.32,
+        "speed": 0.93,
+        "filter": "cinematic",
+        "filterIntensity": 0.56
+      },
+      {
         "index": 3,
         "durationMs": 3500,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.39,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.58,
+        "speed": 1.13,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.85
+      },
+      {
+        "index": 4,
+        "durationMs": 3000,
+        "transition": "spin",
+        "transitionDurationMs": 300,
+        "effect": "vignette",
+        "effectIntensity": 0.56,
+        "speed": 0.92,
+        "filter": "vintage",
+        "filterIntensity": 0.81
+      },
+      {
+        "index": 5,
+        "durationMs": 3500,
+        "transition": "spin",
+        "transitionDurationMs": 500,
+        "effect": "glitch",
+        "effectIntensity": 0.45,
         "speed": 0.94,
-        "filter": "teal_orange",
-        "filterIntensity": 0.62
+        "filter": "neon_contrast",
+        "filterIntensity": 0.71
       }
     ],
     "themeBackground": {
@@ -73,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
+      "titleAnimation": "FADE_IN",
       "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.23,
-      "subtitleSizeScale": 0.64,
+      "titleSizeScale": 1.33,
+      "subtitleSizeScale": 0.61,
       "sampleTitle": "Wedding 020",
       "sampleSubtitle": "Wedding template",
       "textAlign": "CENTER",
@@ -98,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2616
+  "sizeBytes": 3111
 }

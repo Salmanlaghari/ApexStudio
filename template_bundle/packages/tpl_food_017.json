@@ -5,10 +5,10 @@
   "durationMs": 8500,
   "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_017",
-  "packageSha256": "2a63ce8f1aa4247d534ac04fa5f3d1b2304d9f4a6118a6a3a539ca6fb90cb261",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_food_017_preview",
-  "previewImageSha256": "e980e5bee3e4d2b6e53533dcd404f3751d37ee5d5e19f4564c27fe54f3066d64",
+  "packagePath": "packages/tpl_food_017.json",
+  "packageSha256": "7df729653b7acb232edad1aacbc8021e4e70b963cc88fbcb03dd4da8518925c2",
+  "previewPath": "previews/tpl_food_017.png",
+  "previewImageSha256": "df088bb62ffaf4fb24f044949e597b69104577768092ced1ed23c38e41a7d199",
   "musicTrack": {
     "id": "mu_foodie_ukulele",
     "title": "Foodie Ukulele",
@@ -18,40 +18,40 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 400,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
         "effect": "grain",
-        "effectIntensity": 0.51,
-        "speed": 0.95,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.69
+        "effectIntensity": 0.53,
+        "speed": 1.14,
+        "filter": "cinematic",
+        "filterIntensity": 0.63
       },
       {
         "index": 1,
-        "durationMs": 4000,
-        "transition": "spin",
+        "durationMs": 3500,
+        "transition": "blur",
         "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.22,
-        "speed": 0.92,
-        "filter": "vintage",
-        "filterIntensity": 0.6
+        "effect": "grain",
+        "effectIntensity": 0.4,
+        "speed": 0.9,
+        "filter": "laser_grid",
+        "filterIntensity": 0.78
       },
       {
         "index": 2,
         "durationMs": 2500,
-        "transition": "glitch",
+        "transition": "fade",
         "transitionDurationMs": 400,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.52,
-        "speed": 1.1,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.67
+        "effect": "bloom",
+        "effectIntensity": 0.51,
+        "speed": 0.92,
+        "filter": "teal_orange",
+        "filterIntensity": 0.59
       }
     ],
     "themeBackground": {
@@ -65,10 +65,10 @@
       "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
+      "titleAnimation": "TYPEWRITER",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.19,
-      "subtitleSizeScale": 0.78,
+      "titleSizeScale": 1.37,
+      "subtitleSizeScale": 0.62,
       "sampleTitle": "Food 017",
       "sampleSubtitle": "Food template",
       "textAlign": "CENTER",
@@ -87,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2334
+  "sizeBytes": 2223
 }

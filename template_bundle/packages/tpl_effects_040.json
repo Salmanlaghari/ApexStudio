@@ -2,13 +2,13 @@
   "id": "tpl_effects_040",
   "name": "Effects 040",
   "category": "effects",
-  "durationMs": 25500,
-  "slotCount": 6,
+  "durationMs": 15500,
+  "slotCount": 5,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_040",
-  "packageSha256": "e39edd28aca4a640bfc2fd64258ae1b72594252c23375243c8cc01de383b80af",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_effects_040_preview",
-  "previewImageSha256": "9f39913b20a1ee9b52b785b90ad43f8ea301478c1709b8c25831fe6e66ddd4f1",
+  "packagePath": "packages/tpl_effects_040.json",
+  "packageSha256": "19960fd1703b4fe652ee5efd5131d5c47202a0010064d7033233132a93a36a50",
+  "previewPath": "previews/tpl_effects_040.png",
+  "previewImageSha256": "28c1041a37eaf11b3b237cf3f399612e811199d71177e92a56d8200fc117fa16",
   "musicTrack": {
     "id": "mu_fx_sweep",
     "title": "FX Sweep",
@@ -18,73 +18,62 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
         "durationMs": 3500,
-        "transition": "blur",
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.55,
-        "speed": 1.04,
+        "effect": "bloom",
+        "effectIntensity": 0.49,
+        "speed": 1.14,
         "filter": "laser_grid",
-        "filterIntensity": 0.58
+        "filterIntensity": 0.56
       },
       {
         "index": 1,
-        "durationMs": 5000,
-        "transition": "spin",
+        "durationMs": 3500,
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.51,
-        "speed": 1.0,
-        "filter": "cinematic",
-        "filterIntensity": 0.61
+        "effect": "vignette",
+        "effectIntensity": 0.24,
+        "speed": 1.05,
+        "filter": "vivid",
+        "filterIntensity": 0.51
       },
       {
         "index": 2,
-        "durationMs": 4000,
-        "transition": "blur",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.41,
-        "speed": 1.01,
-        "filter": "cinematic",
-        "filterIntensity": 0.77
+        "durationMs": 3500,
+        "transition": "slide",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.56,
+        "speed": 1.13,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.82
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.51,
-        "speed": 1.15,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.79
+        "durationMs": 3000,
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.52,
+        "speed": 1.08,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.53
       },
       {
         "index": 4,
-        "durationMs": 4000,
+        "durationMs": 2000,
         "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.24,
-        "speed": 0.98,
-        "filter": "cinematic",
-        "filterIntensity": 0.5
-      },
-      {
-        "index": 5,
-        "durationMs": 4000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.37,
-        "speed": 0.96,
-        "filter": "laser_grid",
-        "filterIntensity": 0.88
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.27,
+        "speed": 0.92,
+        "filter": "vintage",
+        "filterIntensity": 0.84
       }
     ],
     "themeBackground": {
@@ -98,10 +87,10 @@
       "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SLIDE_UP",
-      "subtitleAnimation": "BOUNCE",
-      "titleSizeScale": 1.28,
-      "subtitleSizeScale": 0.68,
+      "titleAnimation": "BOUNCE",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.34,
+      "subtitleSizeScale": 0.78,
       "sampleTitle": "Effects 040",
       "sampleSubtitle": "Effects template",
       "textAlign": "CENTER",
@@ -120,5 +109,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3155
+  "sizeBytes": 2807
 }

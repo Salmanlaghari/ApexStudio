@@ -5,10 +5,10 @@
   "durationMs": 12000,
   "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_005",
-  "packageSha256": "71939200e65c8cad3ff4a6ecd9c34e7b03ae02714c5ce9edc266f28f38f7b328",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_wedding_005_preview",
-  "previewImageSha256": "2f406459950d3fa9cdd0d5f93cb539046f1731eccd2ea5e552b1bc78e84318ff",
+  "packagePath": "packages/tpl_wedding_005.json",
+  "packageSha256": "c165126ff476a28b600e32ec7ed135c08c474de8afda39730c734ee0a28ba425",
+  "previewPath": "previews/tpl_wedding_005.png",
+  "previewImageSha256": "6a6fcbcd9ce330c7cbca0ab969580617ecdccf44156d2aa8a4cebf030a87c8cb",
   "musicTrack": {
     "id": "mu_wedding_organ",
     "title": "Wedding Organ",
@@ -18,51 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
         "effect": "vignette",
-        "effectIntensity": 0.22,
-        "speed": 1.12,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.74
+        "effectIntensity": 0.47,
+        "speed": 0.98,
+        "filter": "vivid",
+        "filterIntensity": 0.83
       },
       {
         "index": 1,
-        "durationMs": 5000,
+        "durationMs": 4000,
         "transition": "fade",
         "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.49,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.54,
         "speed": 1.07,
-        "filter": "vintage",
-        "filterIntensity": 0.71
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.9
       },
       {
         "index": 2,
         "durationMs": 2000,
-        "transition": "blur",
-        "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.29,
-        "speed": 0.95,
-        "filter": "vintage",
-        "filterIntensity": 0.87
+        "transition": "zoom",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.45,
+        "speed": 1.05,
+        "filter": "laser_grid",
+        "filterIntensity": 0.84
       },
       {
         "index": 3,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.39,
-        "speed": 1.03,
-        "filter": "vintage",
-        "filterIntensity": 0.76
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.4,
+        "speed": 0.93,
+        "filter": "laser_grid",
+        "filterIntensity": 0.83
       }
     ],
     "themeBackground": {
@@ -73,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "sans",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "BOUNCE",
-      "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.26,
-      "subtitleSizeScale": 0.6,
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.45,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Wedding 005",
       "sampleSubtitle": "Wedding template",
       "textAlign": "CENTER",
@@ -98,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2612
+  "sizeBytes": 2535
 }

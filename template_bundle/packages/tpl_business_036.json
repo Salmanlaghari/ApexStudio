@@ -2,13 +2,13 @@
   "id": "tpl_business_036",
   "name": "Business 036",
   "category": "business",
-  "durationMs": 13500,
-  "slotCount": 5,
+  "durationMs": 9000,
+  "slotCount": 3,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_036",
-  "packageSha256": "ba704d7ad6f4e4ee717e4b51d40765701cda58dcd0dbd27386b220f14d86ae51",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_036_preview",
-  "previewImageSha256": "0e3aefbd510ec160017a2eeb4a3dad3736adc1491a7198c3c4337490a5833784",
+  "packagePath": "packages/tpl_business_036.json",
+  "packageSha256": "5602b2169308b5596b7268024bf90617c0d9b059eeb2fc692210243653299661",
+  "previewPath": "previews/tpl_business_036.png",
+  "previewImageSha256": "1ba21c430865ab461893d7ce6cdf81c62349433f51d220aa2e3d65eca62924eb",
   "musicTrack": {
     "id": "mu_business_piano",
     "title": "Corporate Piano",
@@ -23,57 +23,35 @@
       {
         "index": 0,
         "durationMs": 2000,
-        "transition": "fade",
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.54,
-        "speed": 1.09,
-        "filter": "cinematic",
-        "filterIntensity": 0.83
+        "effect": "mirror",
+        "effectIntensity": 0.55,
+        "speed": 1.1,
+        "filter": "vintage",
+        "filterIntensity": 0.54
       },
       {
         "index": 1,
-        "durationMs": 2000,
-        "transition": "slide",
-        "transitionDurationMs": 500,
-        "effect": "grain",
-        "effectIntensity": 0.23,
-        "speed": 0.99,
-        "filter": "laser_grid",
-        "filterIntensity": 0.85
+        "durationMs": 3000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.45,
+        "speed": 0.97,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.84
       },
       {
         "index": 2,
-        "durationMs": 2500,
-        "transition": "zoom",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.33,
-        "speed": 1.05,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.78
-      },
-      {
-        "index": 3,
-        "durationMs": 3500,
-        "transition": "blur",
+        "durationMs": 4000,
+        "transition": "fade",
         "transitionDurationMs": 300,
         "effect": "glitch",
-        "effectIntensity": 0.29,
-        "speed": 1.13,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.55
-      },
-      {
-        "index": 4,
-        "durationMs": 3500,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.32,
-        "speed": 1.01,
-        "filter": "teal_orange",
-        "filterIntensity": 0.72
+        "effectIntensity": 0.38,
+        "speed": 1.03,
+        "filter": "laser_grid",
+        "filterIntensity": 0.65
       }
     ],
     "themeBackground": {
@@ -84,13 +62,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.4,
-      "subtitleSizeScale": 0.68,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.11,
+      "subtitleSizeScale": 0.83,
       "sampleTitle": "Business 036",
       "sampleSubtitle": "Business template",
       "textAlign": "CENTER",
@@ -109,5 +87,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2917
+  "sizeBytes": 2269
 }

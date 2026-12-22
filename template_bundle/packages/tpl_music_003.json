@@ -2,13 +2,13 @@
   "id": "tpl_music_003",
   "name": "Music 003",
   "category": "music",
-  "durationMs": 13000,
-  "slotCount": 4,
+  "durationMs": 18000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_003",
-  "packageSha256": "81fa4bb1032548fa48e856f856b29210a0b7327d6f36a42ca5be6186cbc86622",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_music_003_preview",
-  "previewImageSha256": "9e9b9ea59918bf736a120e452ace48658c5e1cc15b0c636c468fead0674f2bfe",
+  "packagePath": "packages/tpl_music_003.json",
+  "packageSha256": "5f7519e305e41709aee0b6810435e213d94b8626dd9166dffd32becc8d1bb118",
+  "previewPath": "previews/tpl_music_003.png",
+  "previewImageSha256": "947ee096de2bc8a0dc23a4df39117ccc87b90e34de3d611b0cf9310bd50d7aa4",
   "musicTrack": {
     "id": "mu_music_vinyl",
     "title": "Music Vinyl",
@@ -18,51 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "blur",
+        "durationMs": 2000,
+        "transition": "zoom",
         "transitionDurationMs": 400,
-        "effect": "grain",
-        "effectIntensity": 0.27,
-        "speed": 0.92,
-        "filter": "laser_grid",
-        "filterIntensity": 0.7
+        "effect": "neon_outline",
+        "effectIntensity": 0.54,
+        "speed": 1.04,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.55
       },
       {
         "index": 1,
-        "durationMs": 2500,
-        "transition": "fade",
+        "durationMs": 2000,
+        "transition": "slide",
         "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.41,
-        "speed": 1.0,
-        "filter": "vintage",
-        "filterIntensity": 0.57
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.54,
+        "speed": 1.12,
+        "filter": "cinematic",
+        "filterIntensity": 0.78
       },
       {
         "index": 2,
         "durationMs": 4000,
-        "transition": "blur",
+        "transition": "glitch",
         "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.24,
-        "speed": 1.01,
-        "filter": "cinematic",
-        "filterIntensity": 0.63
+        "effect": "vignette",
+        "effectIntensity": 0.43,
+        "speed": 1.09,
+        "filter": "vintage",
+        "filterIntensity": 0.77
       },
       {
         "index": 3,
         "durationMs": 3000,
-        "transition": "cross_dissolve",
-        "transitionDurationMs": 500,
-        "effect": "vignette",
-        "effectIntensity": 0.55,
-        "speed": 1.1,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.35,
+        "speed": 0.97,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.83
+      },
+      {
+        "index": 4,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.32,
+        "speed": 1.08,
         "filter": "teal_orange",
-        "filterIntensity": 0.52
+        "filterIntensity": 0.53
+      },
+      {
+        "index": 5,
+        "durationMs": 4000,
+        "transition": "blur",
+        "transitionDurationMs": 300,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.53,
+        "speed": 0.92,
+        "filter": "teal_orange",
+        "filterIntensity": 0.57
       }
     ],
     "themeBackground": {
@@ -73,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "bebas",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
       "titleAnimation": "SLIDE_UP",
       "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.17,
-      "subtitleSizeScale": 0.7,
+      "titleSizeScale": 1.26,
+      "subtitleSizeScale": 0.72,
       "sampleTitle": "Music 003",
       "sampleSubtitle": "Music template",
       "textAlign": "CENTER",
@@ -98,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2596
+  "sizeBytes": 3091
 }

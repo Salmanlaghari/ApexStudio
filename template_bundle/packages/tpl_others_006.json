@@ -2,13 +2,13 @@
   "id": "tpl_others_006",
   "name": "Others 006",
   "category": "others",
-  "durationMs": 16000,
-  "slotCount": 5,
+  "durationMs": 18500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_006",
-  "packageSha256": "b7d448b8923b664edb8099a1819d3656f1284fe8242779857f6eebdafcc0b419",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_others_006_preview",
-  "previewImageSha256": "d2737eb30acc48edf271c36e68ba66ac4b205a85c575318f495db484bfa1e26b",
+  "packagePath": "packages/tpl_others_006.json",
+  "packageSha256": "590cdc69445a4e29ab0512bfd7a03a67119413550f821371230f48b6edd867a0",
+  "previewPath": "previews/tpl_others_006.png",
+  "previewImageSha256": "f37c0767f9e6f90ab639e91f2ba22d41f15ba6b72076426af695f1e7cb227b04",
   "musicTrack": {
     "id": "mu_misc_lofi",
     "title": "Misc Lo-Fi",
@@ -18,62 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 250,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.43,
-        "speed": 0.99,
-        "filter": "laser_grid",
-        "filterIntensity": 0.51
+        "durationMs": 2000,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.23,
+        "speed": 1.11,
+        "filter": "teal_orange",
+        "filterIntensity": 0.78
       },
       {
         "index": 1,
         "durationMs": 5000,
-        "transition": "spin",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.38,
-        "speed": 1.01,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.67
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.25,
+        "speed": 1.09,
+        "filter": "teal_orange",
+        "filterIntensity": 0.57
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "zoom",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.47,
-        "speed": 1.1,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.59
-      },
-      {
-        "index": 3,
-        "durationMs": 4000,
-        "transition": "fade",
-        "transitionDurationMs": 400,
-        "effect": "glitch",
-        "effectIntensity": 0.53,
-        "speed": 1.12,
-        "filter": "teal_orange",
-        "filterIntensity": 0.51
-      },
-      {
-        "index": 4,
-        "durationMs": 2000,
+        "durationMs": 3500,
         "transition": "slide",
         "transitionDurationMs": 300,
         "effect": "neon_outline",
-        "effectIntensity": 0.57,
-        "speed": 0.94,
-        "filter": "vivid",
-        "filterIntensity": 0.84
+        "effectIntensity": 0.51,
+        "speed": 0.97,
+        "filter": "cinematic",
+        "filterIntensity": 0.87
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.42,
+        "speed": 1.15,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.56
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 400,
+        "effect": "glitch",
+        "effectIntensity": 0.21,
+        "speed": 0.91,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.8
+      },
+      {
+        "index": 5,
+        "durationMs": 2500,
+        "transition": "glitch",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.23,
+        "speed": 1.07,
+        "filter": "vintage",
+        "filterIntensity": 0.65
       }
     ],
     "themeBackground": {
@@ -87,10 +98,10 @@
       "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "TYPEWRITER",
-      "subtitleAnimation": "SCALE_UP",
-      "titleSizeScale": 1.4,
-      "subtitleSizeScale": 0.72,
+      "titleAnimation": "SCALE_UP",
+      "subtitleAnimation": "FADE_IN",
+      "titleSizeScale": 1.32,
+      "subtitleSizeScale": 0.74,
       "sampleTitle": "Others 006",
       "sampleSubtitle": "Others template",
       "textAlign": "CENTER",
@@ -109,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2877
+  "sizeBytes": 3091
 }

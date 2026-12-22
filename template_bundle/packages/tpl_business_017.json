@@ -2,13 +2,13 @@
   "id": "tpl_business_017",
   "name": "Business 017",
   "category": "business",
-  "durationMs": 8000,
-  "slotCount": 3,
+  "durationMs": 20500,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_017",
-  "packageSha256": "932051164c2fe55d6f871d54d5187039b2e919b819d5353fee97b7fea7c8ba4a",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_017_preview",
-  "previewImageSha256": "79659986910209f0a15f65a1834b5711c486b7097251d22d41188e67a92cfa31",
+  "packagePath": "packages/tpl_business_017.json",
+  "packageSha256": "8823f91c0ae19876bc43180f83e61990188162c89cc30bd3295f15c4ad71f292",
+  "previewPath": "previews/tpl_business_017.png",
+  "previewImageSha256": "0bb516c9fee195790e2f1f05a0388115bef146bb6cf3ef35ca456f4c118f4088",
   "musicTrack": {
     "id": "mu_business_piano",
     "title": "Corporate Piano",
@@ -18,40 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 250,
     "slots": [
       {
         "index": 0,
-        "durationMs": 2000,
-        "transition": "glitch",
+        "durationMs": 3000,
+        "transition": "spin",
         "transitionDurationMs": 300,
-        "effect": "vignette",
-        "effectIntensity": 0.26,
-        "speed": 1.13,
-        "filter": "teal_orange",
-        "filterIntensity": 0.58
+        "effect": "bloom",
+        "effectIntensity": 0.4,
+        "speed": 0.93,
+        "filter": "vintage",
+        "filterIntensity": 0.82
       },
       {
         "index": 1,
-        "durationMs": 3000,
+        "durationMs": 4000,
         "transition": "blur",
-        "transitionDurationMs": 500,
+        "transitionDurationMs": 300,
         "effect": "bloom",
-        "effectIntensity": 0.55,
-        "speed": 1.14,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.85
+        "effectIntensity": 0.54,
+        "speed": 1.11,
+        "filter": "teal_orange",
+        "filterIntensity": 0.86
       },
       {
         "index": 2,
-        "durationMs": 3000,
-        "transition": "zoom",
+        "durationMs": 2000,
+        "transition": "glitch",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.56,
+        "speed": 1.05,
+        "filter": "neon_contrast",
+        "filterIntensity": 0.59
+      },
+      {
+        "index": 3,
+        "durationMs": 4000,
+        "transition": "blur",
         "transitionDurationMs": 300,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.49,
-        "speed": 1.08,
+        "effect": "bloom",
+        "effectIntensity": 0.26,
+        "speed": 1.09,
         "filter": "blockbuster_warm",
-        "filterIntensity": 0.8
+        "filterIntensity": 0.73
+      },
+      {
+        "index": 4,
+        "durationMs": 2500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 500,
+        "effect": "vignette",
+        "effectIntensity": 0.44,
+        "speed": 1.01,
+        "filter": "cinematic",
+        "filterIntensity": 0.89
+      },
+      {
+        "index": 5,
+        "durationMs": 5000,
+        "transition": "slide",
+        "transitionDurationMs": 300,
+        "effect": "grain",
+        "effectIntensity": 0.26,
+        "speed": 1.14,
+        "filter": "teal_orange",
+        "filterIntensity": 0.68
       }
     ],
     "themeBackground": {
@@ -62,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "sans",
+      "fontFamily": "monospace",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
+      "titleAnimation": "BOUNCE",
       "subtitleAnimation": "TYPEWRITER",
-      "titleSizeScale": 1.44,
-      "subtitleSizeScale": 0.8,
+      "titleSizeScale": 1.41,
+      "subtitleSizeScale": 0.66,
       "sampleTitle": "Business 017",
       "sampleSubtitle": "Business template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2360
+  "sizeBytes": 3121
 }

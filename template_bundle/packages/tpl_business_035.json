@@ -2,13 +2,13 @@
   "id": "tpl_business_035",
   "name": "Business 035",
   "category": "business",
-  "durationMs": 19500,
-  "slotCount": 5,
+  "durationMs": 12500,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_035",
-  "packageSha256": "4fc4ee05cedd4acaeac99cd6dd91b45f75ba527d6ee6ae0da50c187d275c091b",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_business_035_preview",
-  "previewImageSha256": "c4e5155b4d899fa6a74e5ef9518ed34b0ff5361a2ecc8e09ec2fdc143da381e3",
+  "packagePath": "packages/tpl_business_035.json",
+  "packageSha256": "248331886d69e4ea5cbf610588468407ed600378115fbd021335c90f407d4451",
+  "previewPath": "previews/tpl_business_035.png",
+  "previewImageSha256": "6b1db71d9777707012e6d391737a640500eb2c64dacd621b02231da57b3eaad7",
   "musicTrack": {
     "id": "mu_business_piano",
     "title": "Corporate Piano",
@@ -18,62 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 4000,
-        "transition": "zoom",
-        "transitionDurationMs": 300,
-        "effect": "neon_outline",
-        "effectIntensity": 0.59,
-        "speed": 1.0,
-        "filter": "laser_grid",
-        "filterIntensity": 0.77
+        "durationMs": 3500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "bloom",
+        "effectIntensity": 0.51,
+        "speed": 1.15,
+        "filter": "teal_orange",
+        "filterIntensity": 0.55
       },
       {
         "index": 1,
-        "durationMs": 3500,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "grain",
-        "effectIntensity": 0.22,
-        "speed": 0.94,
-        "filter": "laser_grid",
-        "filterIntensity": 0.79
+        "durationMs": 2500,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "neon_outline",
+        "effectIntensity": 0.46,
+        "speed": 0.95,
+        "filter": "cinematic",
+        "filterIntensity": 0.61
       },
       {
         "index": 2,
-        "durationMs": 5000,
-        "transition": "glitch",
+        "durationMs": 4000,
+        "transition": "blur",
         "transitionDurationMs": 400,
-        "effect": "vignette",
-        "effectIntensity": 0.54,
-        "speed": 1.09,
-        "filter": "laser_grid",
-        "filterIntensity": 0.88
+        "effect": "bloom",
+        "effectIntensity": 0.53,
+        "speed": 1.02,
+        "filter": "blockbuster_warm",
+        "filterIntensity": 0.68
       },
       {
         "index": 3,
-        "durationMs": 5000,
-        "transition": "spin",
-        "transitionDurationMs": 400,
+        "durationMs": 2500,
+        "transition": "fade",
+        "transitionDurationMs": 300,
         "effect": "vignette",
-        "effectIntensity": 0.43,
-        "speed": 1.04,
-        "filter": "cinematic",
-        "filterIntensity": 0.84
-      },
-      {
-        "index": 4,
-        "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "glitch",
-        "effectIntensity": 0.4,
-        "speed": 0.97,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.81
+        "effectIntensity": 0.36,
+        "speed": 1.05,
+        "filter": "teal_orange",
+        "filterIntensity": 0.78
       }
     ],
     "themeBackground": {
@@ -84,13 +73,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "FADE_IN",
-      "subtitleAnimation": "SLIDE_UP",
-      "titleSizeScale": 1.14,
-      "subtitleSizeScale": 0.81,
+      "titleAnimation": "TYPEWRITER",
+      "subtitleAnimation": "TYPEWRITER",
+      "titleSizeScale": 1.32,
+      "subtitleSizeScale": 0.65,
       "sampleTitle": "Business 035",
       "sampleSubtitle": "Business template",
       "textAlign": "CENTER",
@@ -109,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2921
+  "sizeBytes": 2568
 }

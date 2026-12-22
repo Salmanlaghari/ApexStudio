@@ -2,13 +2,13 @@
   "id": "tpl_fitness_042",
   "name": "Fitness 042",
   "category": "fitness",
-  "durationMs": 10000,
-  "slotCount": 3,
+  "durationMs": 20000,
+  "slotCount": 6,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_fitness_042",
-  "packageSha256": "5a03cdc89941fdf777caad9c31b7d4a6a4d8c648619a9ee29cea67cc9891493c",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_fitness_042_preview",
-  "previewImageSha256": "db0ea8c5fa324eb01cc0066bd9ad5f68adaf62a23af3c2f6a467efe744f3b4f1",
+  "packagePath": "packages/tpl_fitness_042.json",
+  "packageSha256": "e1d69212b10a3a54f52ddfed6c5393cddf9284ecca8e0b2da1fce321ad8002e5",
+  "previewPath": "previews/tpl_fitness_042.png",
+  "previewImageSha256": "d55155b0358a23d0fcada877b365c70006b0ac6ed72f1bc1c8a263e72e555a27",
   "musicTrack": {
     "id": "mu_gym_drums",
     "title": "Gym Drums",
@@ -18,40 +18,73 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 500,
+    "beatMs": 200,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3000,
-        "transition": "glitch",
+        "durationMs": 2500,
+        "transition": "fade",
         "transitionDurationMs": 500,
         "effect": "vignette",
-        "effectIntensity": 0.34,
-        "speed": 1.07,
+        "effectIntensity": 0.52,
+        "speed": 0.95,
         "filter": "blockbuster_warm",
-        "filterIntensity": 0.61
+        "filterIntensity": 0.58
       },
       {
         "index": 1,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "mirror",
-        "effectIntensity": 0.56,
-        "speed": 0.95,
-        "filter": "vintage",
-        "filterIntensity": 0.61
+        "durationMs": 4000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "vignette",
+        "effectIntensity": 0.23,
+        "speed": 1.06,
+        "filter": "cinematic",
+        "filterIntensity": 0.68
       },
       {
         "index": 2,
-        "durationMs": 2000,
-        "transition": "zoom",
+        "durationMs": 4000,
+        "transition": "glitch",
         "transitionDurationMs": 400,
-        "effect": "neon_outline",
-        "effectIntensity": 0.21,
+        "effect": "bloom",
+        "effectIntensity": 0.33,
         "speed": 1.05,
-        "filter": "teal_orange",
-        "filterIntensity": 0.85
+        "filter": "neon_contrast",
+        "filterIntensity": 0.81
+      },
+      {
+        "index": 3,
+        "durationMs": 3000,
+        "transition": "fade",
+        "transitionDurationMs": 300,
+        "effect": "neon_outline",
+        "effectIntensity": 0.33,
+        "speed": 0.95,
+        "filter": "vivid",
+        "filterIntensity": 0.74
+      },
+      {
+        "index": 4,
+        "durationMs": 4000,
+        "transition": "zoom",
+        "transitionDurationMs": 500,
+        "effect": "bloom",
+        "effectIntensity": 0.59,
+        "speed": 1.02,
+        "filter": "vintage",
+        "filterIntensity": 0.79
+      },
+      {
+        "index": 5,
+        "durationMs": 2500,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 300,
+        "effect": "glitch",
+        "effectIntensity": 0.44,
+        "speed": 1.13,
+        "filter": "vivid",
+        "filterIntensity": 0.54
       }
     ],
     "themeBackground": {
@@ -62,13 +95,13 @@
       "inset": 0.06
     },
     "textStyle": {
-      "fontFamily": "monospace",
+      "fontFamily": "bebas",
       "titleColorArgb": 4294967295,
       "subtitleColorArgb": 4294967295,
-      "titleAnimation": "SCALE_UP",
-      "subtitleAnimation": "FADE_IN",
-      "titleSizeScale": 1.43,
-      "subtitleSizeScale": 0.68,
+      "titleAnimation": "SLIDE_UP",
+      "subtitleAnimation": "SCALE_UP",
+      "titleSizeScale": 1.46,
+      "subtitleSizeScale": 0.62,
       "sampleTitle": "Fitness 042",
       "sampleSubtitle": "Fitness template",
       "textAlign": "CENTER",
@@ -87,5 +120,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 2330
+  "sizeBytes": 3096
 }

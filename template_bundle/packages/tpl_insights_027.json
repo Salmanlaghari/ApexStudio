@@ -2,13 +2,13 @@
   "id": "tpl_insights_027",
   "name": "Insights 027",
   "category": "insights",
-  "durationMs": 22500,
-  "slotCount": 6,
+  "durationMs": 10000,
+  "slotCount": 4,
   "aspectRatio": "9:16",
-  "packageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_027",
-  "packageSha256": "a55e601a0481742a1404322833949ccc3f8f1da7e79c6f1b1c9bade22bec31fd",
-  "previewImageUrl": "https://drive.usercontent.google.com/download?id=tpl_insights_027_preview",
-  "previewImageSha256": "07b43b555e6f507ec3b84ccc41d09b897e00afc3105ccc6a7d7a7c4553a1e7fb",
+  "packagePath": "packages/tpl_insights_027.json",
+  "packageSha256": "42edf4ed1ed89a3d798b6580d15e7174b69d2fd8675795fa7aa38b62d0e35841",
+  "previewPath": "previews/tpl_insights_027.png",
+  "previewImageSha256": "6a2bf3126dc7577f7bb385959350d855a7f1d4e989913150cf50848cbbd76c09",
   "musicTrack": {
     "id": "mu_insight_ambient",
     "title": "Insight Ambient",
@@ -18,73 +18,51 @@
   },
   "recipe": {
     "aspectRatio": "9:16",
-    "beatMs": 200,
+    "beatMs": 500,
     "slots": [
       {
         "index": 0,
-        "durationMs": 3500,
-        "transition": "fade",
+        "durationMs": 2500,
+        "transition": "glitch",
         "transitionDurationMs": 500,
-        "effect": "rgb_jitter",
-        "effectIntensity": 0.43,
-        "speed": 1.14,
+        "effect": "glitch",
+        "effectIntensity": 0.21,
+        "speed": 1.0,
         "filter": "vintage",
-        "filterIntensity": 0.85
+        "filterIntensity": 0.69
       },
       {
         "index": 1,
         "durationMs": 2000,
-        "transition": "glitch",
-        "transitionDurationMs": 500,
-        "effect": "neon_outline",
-        "effectIntensity": 0.23,
-        "speed": 1.05,
-        "filter": "cinematic",
-        "filterIntensity": 0.55
-      },
-      {
-        "index": 2,
-        "durationMs": 5000,
-        "transition": "glitch",
-        "transitionDurationMs": 300,
-        "effect": "bloom",
-        "effectIntensity": 0.53,
-        "speed": 1.14,
-        "filter": "laser_grid",
-        "filterIntensity": 0.78
-      },
-      {
-        "index": 3,
-        "durationMs": 3000,
-        "transition": "glitch",
-        "transitionDurationMs": 400,
-        "effect": "mirror",
-        "effectIntensity": 0.27,
-        "speed": 1.04,
-        "filter": "blockbuster_warm",
-        "filterIntensity": 0.82
-      },
-      {
-        "index": 4,
-        "durationMs": 5000,
-        "transition": "fade",
-        "transitionDurationMs": 300,
-        "effect": "glitch",
-        "effectIntensity": 0.47,
-        "speed": 1.11,
-        "filter": "vintage",
-        "filterIntensity": 0.62
-      },
-      {
-        "index": 5,
-        "durationMs": 4000,
         "transition": "blur",
         "transitionDurationMs": 500,
         "effect": "grain",
-        "effectIntensity": 0.27,
-        "speed": 0.98,
-        "filter": "neon_contrast",
-        "filterIntensity": 0.53
+        "effectIntensity": 0.38,
+        "speed": 1.07,
+        "filter": "vintage",
+        "filterIntensity": 0.63
+      },
+      {
+        "index": 2,
+        "durationMs": 3000,
+        "transition": "cross_dissolve",
+        "transitionDurationMs": 400,
+        "effect": "grain",
+        "effectIntensity": 0.59,
+        "speed": 1.1,
+        "filter": "teal_orange",
+        "filterIntensity": 0.58
+      },
+      {
+        "index": 3,
+        "durationMs": 2500,
+        "transition": "blur",
+        "transitionDurationMs": 400,
+        "effect": "rgb_jitter",
+        "effectIntensity": 0.23,
+        "speed": 0.95,
+        "filter": "vintage",
+        "filterIntensity": 0.56
       }
     ],
     "themeBackground": {
@@ -101,7 +79,7 @@
       "titleAnimation": "BOUNCE",
       "subtitleAnimation": "BOUNCE",
       "titleSizeScale": 1.18,
-      "subtitleSizeScale": 0.66,
+      "subtitleSizeScale": 0.64,
       "sampleTitle": "Insights 027",
       "sampleSubtitle": "Insights template",
       "textAlign": "CENTER",
@@ -120,5 +98,5 @@
       "durationMs": 60000
     }
   },
-  "sizeBytes": 3195
+  "sizeBytes": 2541
 }

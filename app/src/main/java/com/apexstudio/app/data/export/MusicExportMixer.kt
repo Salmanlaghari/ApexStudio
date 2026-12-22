@@ -832,7 +832,8 @@ object MusicExportMixer {
                     .takeIf { it > 0 } ?: CHANNELS
             }
             // "pcm-encoding" string key avoids the API-28+ constant; 2 = 16-bit.
-            pcmEncoding = format.getInteger("pcm-encoding", 2)
+            // getInteger(key, default) is API 29; guard it for minSdk 26 with a real fallback.
+            pcmEncoding = if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger("pcm-encoding", 2) else 2
             ExportPcmSamples.bytesPerSample(pcmEncoding)
         }
 

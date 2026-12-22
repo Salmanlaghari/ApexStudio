@@ -130,11 +130,6 @@ fun ApexRoot() {
                             pendingShortsTemplateId = templateId
                             overlay = null
                         },
-                        onUseSlotTemplate = { templateId, options ->
-                            pendingSlotTemplateId = templateId
-                            pendingSlideshowOptions = options
-                            overlay = null
-                        },
                     )
                     is Overlay.Apex512Templates -> ApexTemplatesScreen(
                         onBack = { overlay = null },

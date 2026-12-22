@@ -239,8 +239,8 @@ object BackgroundReplaceEngine {
             }
             val format = videoFormat
             ext.selectTrack(videoTrack)
-            val srcW = format.getInteger(MediaFormat.KEY_WIDTH)
-            val srcH = format.getInteger(MediaFormat.KEY_HEIGHT)
+            val srcW = if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger(MediaFormat.KEY_WIDTH) else 0
+            val srcH = if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger(MediaFormat.KEY_HEIGHT) else 0
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) {
                 format.getLong(MediaFormat.KEY_DURATION)
             } else {
@@ -248,7 +248,7 @@ object BackgroundReplaceEngine {
             }
             if (durationUs <= 0L) throw IllegalStateException("Could not read this video's duration.")
             val fps = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                format.getInteger(MediaFormat.KEY_FRAME_RATE).coerceIn(1, 120)
+                (if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger(MediaFormat.KEY_FRAME_RATE) else 30).coerceIn(1, 120)
             } else 30
             val mime = format.getString(MediaFormat.KEY_MIME)!!
 

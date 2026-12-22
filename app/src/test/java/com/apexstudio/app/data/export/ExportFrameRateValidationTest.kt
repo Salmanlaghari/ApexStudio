@@ -177,6 +177,21 @@ class ExportFrameRateValidationTest {
     }
 
     @Test
+    fun `accepts measured 120 fps constant cadence`() {
+        val audit = auditEncodedFrameTimestamps(
+            timestampsUs = (0 until 120).map { it * 8_333L },
+            outputDurationMs = 1_000L,
+            requestedFps = 120
+        )
+
+        assertEquals(120, audit.sampleCount)
+        assertEquals(120.0, audit.encodedAverageFps!!, 0.1)
+        assertEquals(8_333L, audit.maxTimestampGapUs)
+        assertEquals(8_333L, audit.minPositiveTimestampGapUs)
+        assertNull(audit.warning)
+    }
+
+    @Test
     fun `rejects output below requested 60 fps`() {
         val audit = auditEncodedFrameTimestamps(
             timestampsUs = (0 until 30).map { it * 33_333L },

@@ -751,12 +751,6 @@ private fun PickerTransitionPreview(
     modifier: Modifier,
 ) {
     val context = LocalContext.current
-    val builtinIndex = remember(selectedType) {
-        com.apexstudio.app.data.gl.PackedTransitionGlEffect.builtinTypeIndex(selectedType)
-    }
-    val glId = remember(selectedType) {
-        selectedType.takeIf { it.startsWith("glpro_") }?.removePrefix("glpro_")
-    }
     // Real preview for EVERY transition: builtin via CPU composite of
     // the export shader math, GL Pro via offscreen render of the exact
     // export shader — both on the user's own boundary frames. When the
@@ -803,7 +797,6 @@ private fun PickerTransitionPreview(
         val t = progress.coerceIn(0f, 1f)
         t * t * t * (t * (t * 6f - 15f) + 10f) // quintic smoothstep
     }
-    val tKey = remember(selectedType) { selectedType.lowercase() }
     Column(modifier) {
         Box(
             Modifier.fillMaxWidth().height(110.dp)
@@ -819,15 +812,21 @@ private fun PickerTransitionPreview(
                     Text("No transition · straight cut", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp))
                 }
                 fromImg != null && toImg != null -> {
-                    val isFadeBlack = tKey.contains("fade_black") || tKey.contains("fadeblack") || tKey.contains("fadecolor")
-                    val isFadeWhite = tKey.contains("white") || tKey.contains("flash")
-                    val isSlideLeft = tKey.contains("slide_left") || tKey.contains("push_left") || tKey.contains("directional")
-                    val isSlideRight = tKey.contains("slide_right") || tKey.contains("push_right")
-                    val isSlideUp = tKey.contains("slide_up") || tKey.contains("push_up")
-                    val isSlideDown = tKey.contains("slide_down") || tKey.contains("push_down")
-                    val isZoom = tKey.contains("zoom") || tKey.contains("scale")
-                    val isSpin = tKey.contains("spin") || tKey.contains("rotate") || tKey.contains("swirl")
-                    val isWipe = tKey.contains("wipe")
+                    val spec = com.apexstudio.app.data.gl.TransitionCatalog.byId(selectedType)
+                    val dirX = spec?.params?.dirX ?: 0f
+                    val dirY = spec?.params?.dirY ?: 0f
+                    val isSolidMidpoint =
+                        com.apexstudio.app.data.gl.TransitionWindowMath.isIntentionalSolidFrame(selectedType, eased)
+                    val isFadeBlack = selectedType == "fade_black" || selectedType == "dip_black"
+                    val isFadeWhite = selectedType == "fade_white" || selectedType == "flash" || selectedType == "dip_white"
+                    val isSlideLeft = dirX < 0f
+                    val isSlideRight = dirX > 0f
+                    val isSlideUp = dirY < 0f
+                    val isSlideDown = dirY > 0f
+                    val isZoom = selectedType == "zoom_blur" || selectedType == "zoom" || selectedType == "zoom_push"
+                    val isSpin = selectedType == "glitch" || selectedType.contains("spin") || selectedType.contains("swirl")
+                    val isWipe = selectedType == "wipe_left" || selectedType == "wipe_right" ||
+                        selectedType == "wipe_up" || selectedType == "wipe_down" || selectedType == "clock_wipe"
 
                     Box(Modifier.fillMaxSize()) {
                         androidx.compose.foundation.Image(
@@ -835,7 +834,7 @@ private fun PickerTransitionPreview(
                             contentDescription = "Clip A",
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 when {
-                                    isFadeBlack || isFadeWhite -> alpha = (1f - eased * 2f).coerceIn(0f, 1f)
+                                    isSolidMidpoint -> alpha = (1f - eased * 2f).coerceIn(0f, 1f)
                                     isSlideLeft -> { translationX = -size.width * eased; alpha = 1f - eased * 0.25f }
                                     isSlideRight -> { translationX = size.width * eased; alpha = 1f - eased * 0.25f }
                                     isSlideUp -> { translationY = -size.height * eased; alpha = 1f - eased * 0.25f }
@@ -853,7 +852,7 @@ private fun PickerTransitionPreview(
                             contentDescription = "Clip B",
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 when {
-                                    isFadeBlack || isFadeWhite -> alpha = ((eased - 0.5f) * 2f).coerceIn(0f, 1f)
+                                    isSolidMidpoint -> alpha = ((eased - 0.5f) * 2f).coerceIn(0f, 1f)
                                     isSlideLeft -> translationX = size.width * (1f - eased)
                                     isSlideRight -> translationX = -size.width * (1f - eased)
                                     isSlideUp -> translationY = size.height * (1f - eased)

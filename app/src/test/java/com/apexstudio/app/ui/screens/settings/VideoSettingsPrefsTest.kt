@@ -22,7 +22,7 @@ class VideoSettingsPrefsTest {
                 defaultExportFps = 60,
                 previewQuality = "Auto",
                 ultraHdrDefault = false,
-                showFrameStepButtons = true,
+                showFrameStepButtons = false,
                 autosaveEnabled = true,
                 autosaveIntervalSec = 30,
                 slideshowPhotoSec = 2,

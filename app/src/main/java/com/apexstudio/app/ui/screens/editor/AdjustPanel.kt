@@ -425,7 +425,7 @@ fun AdjustPanel(
                             .padding(horizontal = 8.dp, vertical = 2.dp)
                     ) {
                         Text(
-                            activeItem.formatValue(currentValue),
+                            activeItem.formatValue(liveSliderValue),
                             color = ApexPalette.NeonCyan,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -445,7 +445,8 @@ fun AdjustPanel(
             Spacer(Modifier.height(4.dp))
 
             // Zero-latency CapCut slider: tracks finger immediately, commits cleanly.
-            var liveSliderValue by remember(activeItem.id, currentValue) { mutableFloatStateOf(currentValue) }
+            // Keyed on activeItem.id only so a committed currentValue never resets a live drag.
+            var liveSliderValue by remember(activeItem.id) { mutableFloatStateOf(currentValue) }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

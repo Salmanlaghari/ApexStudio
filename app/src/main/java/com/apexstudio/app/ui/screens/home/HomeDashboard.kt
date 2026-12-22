@@ -1,6 +1,5 @@
 package com.apexstudio.app.ui.screens.home
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,9 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,9 +52,9 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Dark premium palette for Home/Library (Prince, 11 Dec 2026: Nova-like
- * structure, our own colours). Deep near-black violet surfaces with a
- * strong violet accent; text colours keep at least 4.5:1 contrast on
- * [background]/[surface]. The editor keeps its own theme.
+ * structure, our own colours). Pitch-black background with near-black
+ * surfaces and a strong electric-cyan accent; text colours keep at least
+ * 4.5:1 contrast on [background]/[surface]. The editor keeps its own theme.
  */
 internal object HomePalette {
     val background = Color(0xFF000000)
@@ -173,9 +170,9 @@ private fun homeToolColors(toolId: String): Pair<Color, Color> = when (toolId) {
 }
 
 /**
- * Original ApexStudio hero: brand gradient + the app's own mountain
- * artwork, welcome line, tagline and one big "+ New video" button —
- * the single obvious way to start.
+ * Pitch-black hero: electric-cyan "+ New project" card above a clean
+ * secondary Free Stock / Store action bar — the single obvious way to
+ * start on a CapCut-style home.
  */
 @Composable
 internal fun HomeHeroBanner(onCreateVideo: () -> Unit, compactPhone: Boolean, onFreeStock: () -> Unit = {}) {

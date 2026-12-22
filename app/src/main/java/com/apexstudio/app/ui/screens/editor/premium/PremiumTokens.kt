@@ -56,6 +56,7 @@ object PremiumTokens {
     val RadiusCard = 18.dp
     val RadiusPanel = 20.dp
     val RadiusDock = 24.dp
+    /** 1px hairline stroke for premium glass panels; override per site when a site intentionally opts out of the aurora border. */
     val Stroke = 1.dp
 
     // Compact header budget (single line, no separate view-mode row).
@@ -97,8 +98,8 @@ enum class PremiumClipTool(val label: String) {
 fun Modifier.premiumGlass(
     shape: Shape = RoundedCornerShape(PremiumTokens.RadiusPanel),
     fill: Brush = PremiumTokens.GlassFill,
-    border: Brush = Brush.horizontalGradient(listOf(PremiumTokens.Hairline, PremiumTokens.Hairline)),
-    stroke: Dp = 0.5.dp,
+    border: Brush = PremiumTokens.Aurora,
+    stroke: Dp = PremiumTokens.Stroke,
     contentPadding: PaddingValues? = null
 ): Modifier = this
     .clip(shape)

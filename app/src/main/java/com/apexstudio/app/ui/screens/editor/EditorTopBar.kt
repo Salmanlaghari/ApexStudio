@@ -49,14 +49,13 @@ import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.ui.components.BuildIdentityDialog
 import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 import com.apexstudio.app.ui.screens.editor.premium.PremiumViewModeBox
-import com.apexstudio.app.ui.screens.editor.premium.premiumGlass
 import com.apexstudio.app.ui.theme.EditorPalette
 
 /**
  * Branded editor header: identity is in the mark, while project details remain semantic.
  *
- * The row sits inside a premium glass panel with an aurora border, while remaining
- * exactly EditorLayoutMetrics.TopBarHeight tall (inner row height = 52dp - 8dp vertical padding).
+ * The row sits on the Space background panel while remaining exactly
+ * EditorLayoutMetrics.TopBarHeight tall (inner row height = 52dp - 8dp vertical padding).
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

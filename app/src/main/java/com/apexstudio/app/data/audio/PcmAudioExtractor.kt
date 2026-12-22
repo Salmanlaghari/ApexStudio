@@ -86,8 +86,8 @@ object PcmAudioExtractor {
             var inputDone = false
             var outputDone = false
             var emittedSamples = 0
-            var sampleRate = trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-            var channels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            var sampleRate = if (android.os.Build.VERSION.SDK_INT >= 29) trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE) else 44100
+            var channels = if (android.os.Build.VERSION.SDK_INT >= 29) trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else 2
             var pcmEncoding = AudioFormat.ENCODING_PCM_16BIT
             var resampler: StreamingLinearResampler? = null
             var resamplerSourceRate = 0
@@ -131,10 +131,10 @@ object PcmAudioExtractor {
                     outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         lastProgressNs = System.nanoTime()
                         val format = codec.outputFormat
-                        sampleRate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                        channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                        sampleRate = if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger(MediaFormat.KEY_SAMPLE_RATE) else sampleRate
+                        channels = if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) else channels
                         pcmEncoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
-                            format.getInteger(MediaFormat.KEY_PCM_ENCODING)
+                            if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
                         } else {
                             AudioFormat.ENCODING_PCM_16BIT
                         }

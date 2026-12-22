@@ -711,7 +711,7 @@ private fun readBoundedText(input: java.io.InputStream, capBytes: Int): String? 
             out.write(chunk, 0, n)
         }
     }
-    return out.toString(Charsets.UTF_8)
+    return String(out.toByteArray(), Charsets.UTF_8)
 }
 
 /** Mega Pack bottom-sheet overlay (mirrors the Edit Pack overlay). */
@@ -794,7 +794,7 @@ fun MegaPackPanelOverlay(state: EditorState, vm: EditorViewModel) {
                     }.getOrNull()
                     val isZip = bytes != null && bytes.size > 2 &&
                         bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
-                    val text = bytes?.toString(Charsets.UTF_8)
+                    val text = bytes?.toByteArray()?.let { String(it, Charsets.UTF_8) }
                     val isCube = fileName.endsWith(".cube", ignoreCase = true) ||
                         (text?.contains("LUT_3D_SIZE") == true)
                     when {

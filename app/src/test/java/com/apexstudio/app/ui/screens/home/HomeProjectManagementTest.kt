@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.Project
@@ -54,8 +55,8 @@ class HomeProjectManagementTest {
             }
         }
 
-        compose.onNodeWithTag("home-hero-banner").assertIsDisplayed()
-        compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
+        compose.onNodeWithTag("home-hero-banner").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("home-hero-new-video").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("home-templates-banner").assertIsDisplayed()
         // Banner pushes quick cards below the fold on a phone;
         // LazyColumn semantics existence proves wiring (Kilo #563).

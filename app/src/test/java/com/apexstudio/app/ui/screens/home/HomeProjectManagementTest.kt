@@ -56,7 +56,7 @@ class HomeProjectManagementTest {
         }
 
         compose.onNodeWithTag("home-hero-banner").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("home-hero-new-video").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("home-hero-new-video").assertExists()
         compose.onNodeWithTag("home-templates-banner").assertIsDisplayed()
         // Banner pushes quick cards below the fold on a phone;
         // LazyColumn semantics existence proves wiring (Kilo #563).

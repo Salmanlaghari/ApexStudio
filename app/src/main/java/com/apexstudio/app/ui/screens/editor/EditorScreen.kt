@@ -105,6 +105,11 @@ internal fun toggleCoverFitMode(isCoverMode: Boolean): Boolean = !isCoverMode
 internal fun sourceVideoPreviewVolume(clipVolume: Float, originalVideoMuted: Boolean): Float =
     if (originalVideoMuted) 0f else clipVolume.coerceIn(0f, 2f)
 
+/** Playback tick period in ms. 16ms ≈ 60Hz so the playhead (and text
+ *  animation time) tracks per-frame instead of the old 30Hz (33ms) poll
+ *  that stepped Pop-spring/Fade-out previews. Keep >=16 to stay <=60Hz. */
+private const val FRAME_TICK_MS = 16L
+
 @Composable
 fun EditorScreen(
     projectId: String,
@@ -2335,7 +2340,7 @@ private fun EditorScreenContent(
                     (player?.currentMediaItem?.mediaId != timedClip.id ||
                         (projectTransitionPlan.entryAt(vm.playerPositionFlow.value)?.clip
                             ?: timelinePreviewClip(state.project?.clips.orEmpty(), vm.playerPositionFlow.value))?.id != timedClip.id)) {
-                    delay(33)
+                    delay(FRAME_TICK_MS)
                     continue
                 }
                 val mainEnd = projectTransitionPlan.durationMs
@@ -2432,7 +2437,7 @@ private fun EditorScreenContent(
             } else {
                 lastTime = android.os.SystemClock.uptimeMillis()
             }
-            delay(33)
+            delay(FRAME_TICK_MS)
         }
     }
 

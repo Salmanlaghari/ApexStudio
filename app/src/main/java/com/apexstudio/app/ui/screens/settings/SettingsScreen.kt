@@ -63,7 +63,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.BuildConfig
-import com.apexstudio.app.data.magic.MagicStudioDesignimport com.apexstudio.app.data.auth.AuthRepository
+import com.apexstudio.app.data.magic.MagicStudioDesign
+import com.apexstudio.app.data.auth.AuthRepository
 import com.apexstudio.app.data.auth.DeleteAccountResult
 import com.apexstudio.app.ui.components.AppTopBar
 import com.apexstudio.app.ui.components.BuildIdentity
@@ -97,7 +98,8 @@ fun SettingsScreen(
     val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
     val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
     val magicDesignFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
-    val magicDesign by magicDesignFlow.collectAsState(initial = MagicStudioDesign.TABLE)    var showBuildIdentity by remember { mutableStateOf(false) }
+    val magicDesign by magicDesignFlow.collectAsState(initial = MagicStudioDesign.TABLE)
+    var showBuildIdentity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
     var showThemes by remember { mutableStateOf(false) }

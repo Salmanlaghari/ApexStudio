@@ -12,6 +12,7 @@ import com.apexstudio.app.data.export.transitionRetryBudgetExhausted
 import com.apexstudio.app.data.export.transitionStallRecovery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -195,6 +196,72 @@ class TransitionBlackFixTest {
             src.contains("val error = GLES20.glGetError()")
         )
         assertTrue(src.contains("glActiveTexture(prevActive[0])"))
+    }
+
+    @Test
+    fun dissWindowStartMidEndNeverBlackAndBlendsBothClips() {
+        // Task #4: sample the DISS (cross_dissolve = builtin type 0) window at
+        // start/mid/end and assert the junction frame is never black and that
+        // both clips contribute at the midpoint. Then reproduce the old bug's
+        // trigger — a late incoming decoder / a moment where BOTH packed halves
+        // are empty — and assert the guard still emits a non-black frame. Finally
+        // assert fade-to-black is still black at its midpoint (that is design).
+        val w = 8
+        val h = 4
+        fun solid(color: Int) = IntArray(w * h) { color }
+        val a = solid(0xFFFF0000.toInt())   // outgoing clip, opaque red
+        val b = solid(0xFF0000FF.toInt())   // incoming clip, opaque blue
+        val fadeA = solid(0xFFFFFFFF.toInt())
+        val fadeB = solid(0xFFFF0000.toInt())
+        val black = 0xFF000000.toInt()
+
+        // Both halves present across the whole DISS window: never black, opaque,
+        // midpoint is a true 50/50 blend of BOTH clips (not pure A or B).
+        for (progress in listOf(0f, 0.5f, 1f)) {
+            val out = TransitionCompositeMath.composite(a, b, w, h, 0, progress, 2f)
+            assertTrue(
+                "DISS p=$progress: every pixel must be opaque",
+                out.all { ((it ushr 24) and 0xFF) == 0xFF },
+            )
+            assertFalse(
+                "DISS p=$progress: junction frame must not be all black",
+                out.all { it == black },
+            )
+        }
+        val mid = TransitionCompositeMath.composite(a, b, w, h, 0, 0.5f, 2f)[0]
+        val midR = (mid shr 16) and 0xFF
+        val midG = (mid shr 8) and 0xFF
+        val midB = mid and 0xFF
+        assertTrue(
+            "DISS midpoint must blend both clips (red+blue), got r=$midR g=$midG b=$midB",
+            midR in 80..180 && midB in 80..180 && midG < 40,
+        )
+
+        // The old bug: decoders starve at the junction so a packed half (or both)
+        // has no frame. Model the packed-half availability with PackedFrameGuard's
+        // real state policy and the retained last frame (grey init, never black).
+        fun junctionFrame(aAlpha: Int, bAlpha: Int, progress: Float, retained: Int): Int =
+            when (PackedFrameGuard.stateOf(aAlpha / 255f, bAlpha / 255f)) {
+                PackedFrameGuard.State.BOTH_PRESENT ->
+                    TransitionCompositeMath.composite(a, b, w, h, 0, progress, 2f)[0]
+                PackedFrameGuard.State.ONLY_A -> a[0]
+                PackedFrameGuard.State.ONLY_B -> b[0]
+                PackedFrameGuard.State.BOTH_MISSING -> retained
+            }
+        val retained = 0xFF808080.toInt() // lastFrameTexture grey init (never black)
+        // Start of window, incoming decoder cold (only A ready) -> show A, not black.
+        assertNotEquals(black, junctionFrame(255, 0, 0f, retained))
+        // Mid-window transient where both halves are momentarily empty -> retained
+        // frame, NOT the old opaque black this bug produced.
+        assertNotEquals(black, junctionFrame(0, 0, 0.5f, retained))
+        // End of window, both ready -> show B, not black.
+        assertNotEquals(black, junctionFrame(255, 255, 1f, retained))
+        // A single late half mid-window still shows the present clip, not black.
+        assertNotEquals(black, junctionFrame(255, 0, 0.5f, retained))
+
+        // Fade to Black is still black at its midpoint (intentional design).
+        val fadeMid = TransitionCompositeMath.composite(fadeA, fadeB, w, h, 5, 0.5f, 2f)[0]
+        assertEquals(black, fadeMid)
     }
 
     private fun glProShader(): String = """

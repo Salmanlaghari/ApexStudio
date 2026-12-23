@@ -256,6 +256,14 @@ object WorkspaceFilterPresets {
         WorkspaceFilterPreset(WorkspaceEffectPresets.COOL_BLUE, "Cool Blue", "Clean cool-blue grade with cool shadows", 0xFF7FB2D9)
     ) + WorkspaceFilterPresetAdditions.presets
     fun find(id: String): WorkspaceFilterPreset? = all.firstOrNull { it.id == id }
+
+    /** Catalog entry for a verified Drive filter recipe (kept out of the static list). */
+    fun newPreset(
+        id: String,
+        label: String,
+        description: String,
+        swatchArgb: Long,
+    ): WorkspaceFilterPreset = WorkspaceFilterPreset(id, label, description, swatchArgb)
 }
 
 /** Pure half-open range check shared by preview/export and regression tests. */

@@ -39,8 +39,13 @@ internal object WorkspaceFilterThumbnailGenerator {
 
     /** Deterministic, testable CPU mirror of the shared GLSL color-look branches. */
     internal fun applyPreset(source: Bitmap, id: String, strength: Float = 0.82f): Bitmap {
-        require(id in WorkspaceEffectPresets.all) { "Unsupported workspace effect preview: $id" }
-        if (id !in WorkspaceEffectPresets.filterIds) return applyShaderEffect(source, id, strength)
+        val downloaded = DownloadedWorkspaceFilters.find(id)
+        require(id in WorkspaceEffectPresets.all || downloaded != null) {
+            "Unsupported workspace effect preview: $id"
+        }
+        if (id !in WorkspaceEffectPresets.filterIds && downloaded == null) {
+            return applyShaderEffect(source, id, strength)
+        }
         val width = source.width.coerceAtLeast(1)
         val height = source.height.coerceAtLeast(1)
         val input = IntArray(width * height)
@@ -48,6 +53,7 @@ internal object WorkspaceFilterThumbnailGenerator {
         source.getPixels(input, 0, width, 0, 0, width, height)
         val blend = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
         val addition = WorkspaceFilterPresetAdditions.find(id)?.parameters
+            ?: downloaded?.parameters
         for (index in input.indices) {
             val pixel = input[index]
             val r = Color.red(pixel) / 255f
@@ -107,6 +113,56 @@ internal object WorkspaceFilterThumbnailGenerator {
                     max0(pb * params.gainB + params.offsetB).pow(1f / params.gamma.coerceAtLeast(0.05f)),
                 )
             } ?: basePreset(id, r, g, b, luma)
+            output[index] = color(pixel, r, g, b, graded, blend)
+        }
+        return Bitmap.createBitmap(output, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /** Bundled photographic sample used by the Drive catalog cards. */
+    internal suspend fun sampleForPreview(context: Context): Bitmap = withContext(Dispatchers.Default) {
+        bundledSample(context)
+    }
+
+    /** Real sample look for a Drive manifest preview, before its file is downloaded. */
+    internal suspend fun generateSinglePreview(
+        context: Context,
+        parameters: WorkspaceFilterPresetAdditions.Parameters,
+    ): Bitmap = withContext(Dispatchers.Default) {
+        val base = centerCrop(bundledSample(context))
+        val filtered = applyParameters(base, parameters, 0.82f)
+        if (!base.isRecycled) base.recycle()
+        filtered
+    }
+
+    /** Shared CPU grade math: saturation > contrast > gain/offset > gamma > strength blend. */
+    private fun applyParameters(
+        source: Bitmap,
+        params: WorkspaceFilterPresetAdditions.Parameters,
+        strength: Float,
+    ): Bitmap {
+        val width = source.width.coerceAtLeast(1)
+        val height = source.height.coerceAtLeast(1)
+        val input = IntArray(width * height)
+        val output = IntArray(input.size)
+        source.getPixels(input, 0, width, 0, 0, width, height)
+        val blend = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+        for (index in input.indices) {
+            val pixel = input[index]
+            val r = Color.red(pixel) / 255f
+            val g = Color.green(pixel) / 255f
+            val b = Color.blue(pixel) / 255f
+            val luma = 0.299f * r + 0.587f * g + 0.114f * b
+            var pr = luma + (r - luma) * params.saturation
+            var pg = luma + (g - luma) * params.saturation
+            var pb = luma + (b - luma) * params.saturation
+            pr = (pr - 0.5f) * params.contrast + 0.5f
+            pg = (pg - 0.5f) * params.contrast + 0.5f
+            pb = (pb - 0.5f) * params.contrast + 0.5f
+            val graded = floatArrayOf(
+                max0(pr * params.gainR + params.offsetR).pow(1f / params.gamma.coerceAtLeast(0.05f)),
+                max0(pg * params.gainG + params.offsetG).pow(1f / params.gamma.coerceAtLeast(0.05f)),
+                max0(pb * params.gainB + params.offsetB).pow(1f / params.gamma.coerceAtLeast(0.05f)),
+            )
             output[index] = color(pixel, r, g, b, graded, blend)
         }
         return Bitmap.createBitmap(output, width, height, Bitmap.Config.ARGB_8888)

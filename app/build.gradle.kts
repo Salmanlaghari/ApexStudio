@@ -144,6 +144,10 @@ android {
     buildConfigField("String", "BUILD_RUN", buildString(buildRun))
     // Royalty-free music library: free Jamendo API client ID (empty = offline mode).
     buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${musicApiKey("JAMENDO_CLIENT_ID")}\"")
+    // Google Drive manifest file id for the ApexStudio Filters Effects folder.
+    // Set APEX_DRIVE_MANIFEST_ID as an env var or a local.properties key after
+    // uploading apexstudio-drive-manifest.json (see packs/drive-studio/README.md).
+    buildConfigField("String", "DRIVE_MANIFEST_FILE_ID", buildString(musicApiKey("APEX_DRIVE_MANIFEST_ID")))
   }
 
   sourceSets.getByName("main").assets.setSrcDirs(listOf(stagedAssets, identityAssets))

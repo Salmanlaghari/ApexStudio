@@ -1,0 +1,19 @@
+{
+  "schema": "apexstudio_grade_v1",
+  "version": 1,
+  "id": "sunlit_skin",
+  "name": "Sunlit Skin",
+  "description": "Warm daylight skin with clean whites and low contrast",
+  "swatchArgb": -1525366,
+  "parameters": {
+    "gainR": 1.12,
+    "gainG": 1.03,
+    "gainB": 0.93,
+    "offsetR": 0.02,
+    "offsetG": 0.012,
+    "offsetB": 0.004,
+    "contrast": 0.96,
+    "saturation": 1.04,
+    "gamma": 0.94
+  }
+}

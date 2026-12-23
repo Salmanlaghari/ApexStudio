@@ -1,0 +1,194 @@
+{
+  "schema": "apexstudio_drive_v1",
+  "version": 1,
+  "folderId": "1mOmFuuGjhd5JOUXsKKe1i33Aa_tj1tys",
+  "updatedAt": "2026-12-23",
+  "items": [
+    {
+      "id": "velvet_night",
+      "name": "Velvet Night",
+      "kind": "filter",
+      "category": "Cinematic",
+      "description": "Deep teal shadows, soft warm highlights and restrained chroma",
+      "fileId": "PASTE_DRIVE_FILE_ID_VELVET_NIGHT",
+      "fileName": "drive_filter_velvet_night.json",
+      "sizeBytes": 423,
+      "sha256": "9bc6834df65fbeabb02711c52048c596604db96b9ca0102f104a2c7715ecf679",
+      "format": "grade_profile_v1",
+      "isNew": true,
+      "preview": {
+        "swatchArgb": -9810298,
+        "parameters": {
+          "gainR": 1.06,
+          "gainG": 0.97,
+          "gainB": 1.12,
+          "offsetR": 0.012,
+          "offsetG": -0.004,
+          "offsetB": 0.022,
+          "contrast": 1.18,
+          "saturation": 0.82,
+          "gamma": 1.06
+        }
+      }
+    },
+    {
+      "id": "coastal_film",
+      "name": "Coastal Film",
+      "kind": "filter",
+      "category": "Film",
+      "description": "Cool sea light, lifted black point and gentle film contrast",
+      "fileId": "PASTE_DRIVE_FILE_ID_COASTAL_FILM",
+      "fileName": "drive_filter_coastal_film.json",
+      "sizeBytes": 420,
+      "sha256": "ddb22426f3e2fda65ebf3d93919b43a0d0398808ae25222e1f130469a0e8be61",
+      "format": "grade_profile_v1",
+      "isNew": true,
+      "preview": {
+        "swatchArgb": -8406605,
+        "parameters": {
+          "gainR": 0.94,
+          "gainG": 1.04,
+          "gainB": 1.08,
+          "offsetR": 0.035,
+          "offsetG": 0.045,
+          "offsetB": 0.052,
+          "contrast": 0.86,
+          "saturation": 0.72,
+          "gamma": 0.98
+        }
+      }
+    },
+    {
+      "id": "sunlit_skin",
+      "name": "Sunlit Skin",
+      "kind": "filter",
+      "category": "Portrait",
+      "description": "Warm daylight skin with clean whites and low contrast",
+      "fileId": "PASTE_DRIVE_FILE_ID_SUNLIT_SKIN",
+      "fileName": "drive_filter_sunlit_skin.json",
+      "sizeBytes": 411,
+      "sha256": "0ffd9361033afe75753467a4cbf4a0522e4735238291e0997d9c63d3fc45262a",
+      "format": "grade_profile_v1",
+      "isNew": true,
+      "preview": {
+        "swatchArgb": -1525366,
+        "parameters": {
+          "gainR": 1.12,
+          "gainG": 1.03,
+          "gainB": 0.93,
+          "offsetR": 0.02,
+          "offsetG": 0.012,
+          "offsetB": 0.004,
+          "contrast": 0.96,
+          "saturation": 1.04,
+          "gamma": 0.94
+        }
+      }
+    },
+    {
+      "id": "steel_rain",
+      "name": "Steel Rain",
+      "kind": "filter",
+      "category": "Mood",
+      "description": "Cold blue steel, strong contrast and almost no color",
+      "fileId": "PASTE_DRIVE_FILE_ID_STEEL_RAIN",
+      "fileName": "drive_filter_steel_rain.json",
+      "sizeBytes": 408,
+      "sha256": "6d5f0bc3385b100e1b622b80bf3f2ceac3164881cbd4a420acce339a6475be1d",
+      "format": "grade_profile_v1",
+      "isNew": true,
+      "preview": {
+        "swatchArgb": -9074534,
+        "parameters": {
+          "gainR": 0.88,
+          "gainG": 0.97,
+          "gainB": 1.12,
+          "offsetR": -0.02,
+          "offsetG": -0.01,
+          "offsetB": 0.02,
+          "contrast": 1.28,
+          "saturation": 0.38,
+          "gamma": 1.08
+        }
+      }
+    },
+    {
+      "id": "aurora_glass",
+      "name": "Aurora Glass",
+      "kind": "effect",
+      "category": "Light & Color",
+      "description": "Aurora Glass real-time effect for the Effects panel",
+      "fileId": "PASTE_DRIVE_FILE_ID_AURORA_GLASS",
+      "fileName": "drive_effect_aurora_glass.json",
+      "sizeBytes": 273,
+      "sha256": "591594b5587d78f1c638cf6d921f17a8a224702b0901da5c714bdf011198adbb",
+      "format": "fx_profile_v1",
+      "isNew": true,
+      "preview": {
+        "family": "PRISM",
+        "a": 2.0,
+        "b": 0.18,
+        "c": 0.42,
+        "tint": [
+          0.18,
+          0.92,
+          0.78
+        ],
+        "animated": true,
+        "speed": 0.8
+      }
+    },
+    {
+      "id": "ember_halo",
+      "name": "Ember Halo",
+      "kind": "effect",
+      "category": "Light & Color",
+      "description": "Ember Halo real-time effect for the Effects panel",
+      "fileId": "PASTE_DRIVE_FILE_ID_EMBER_HALO",
+      "fileName": "drive_effect_ember_halo.json",
+      "sizeBytes": 271,
+      "sha256": "57c987b0dfc72f406b814370633afac481f03469a2c0e00f7bf784871fab6a89",
+      "format": "fx_profile_v1",
+      "isNew": true,
+      "preview": {
+        "family": "HALATION",
+        "a": 0.32,
+        "b": 8.5,
+        "c": 0.7,
+        "tint": [
+          1.0,
+          0.58,
+          0.16
+        ],
+        "animated": false,
+        "speed": 1.0
+      }
+    },
+    {
+      "id": "violet_scan",
+      "name": "Violet Scan",
+      "kind": "effect",
+      "category": "Retro Screen",
+      "description": "Violet Scan real-time effect for the Effects panel",
+      "fileId": "PASTE_DRIVE_FILE_ID_VIOLET_SCAN",
+      "fileName": "drive_effect_violet_scan.json",
+      "sizeBytes": 269,
+      "sha256": "4dbbb9b3f0c3be8b221f60c48c55f25577d5cb29fe82b8425c28cd603e26c016",
+      "format": "fx_profile_v1",
+      "isNew": true,
+      "preview": {
+        "family": "CRT",
+        "a": 160.0,
+        "b": 0.22,
+        "c": 0.14,
+        "tint": [
+          0.72,
+          0.42,
+          1.0
+        ],
+        "animated": true,
+        "speed": 1.2
+      }
+    }
+  ]
+}

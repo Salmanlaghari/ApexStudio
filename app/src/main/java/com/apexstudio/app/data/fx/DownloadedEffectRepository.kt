@@ -50,6 +50,19 @@ object DownloadedEffectRepository {
     )
     @Volatile private var verifiedSources: Map<String, VerifiedSource> = emptyMap()
 
+    /** A single downloaded Drive effect file (one effect per file, 1 MiB cap). */
+    data class DriveEffectSource(
+        val effect: DownloadedFxEffect,
+        val file: File,
+        val sizeBytes: Long,
+        val sha256: String,
+    )
+
+    private val _driveEffects = MutableStateFlow<List<DriveEffectSource>>(emptyList())
+    internal val driveEffects: StateFlow<List<DriveEffectSource>> = _driveEffects.asStateFlow()
+    @Volatile private var driveSources: Map<String, DriveEffectSource> = emptyMap()
+    @Volatile private var packEffects: List<DownloadedFxEffect> = emptyList()
+
     /**
      * Pure in-memory lookup: no file I/O, no state mutation, safe to call
      * from any thread (including synchronous state updates and export
@@ -61,7 +74,7 @@ object DownloadedEffectRepository {
      */
     fun find(id: String?): DownloadedFxEffect? {
         val target = id ?: return null
-        if (!verifiedSources.containsKey(target)) return null
+        if (!verifiedSources.containsKey(target) && !driveSources.containsKey(target)) return null
         return _effects.value.firstOrNull { it.id == target }
     }
 
@@ -77,12 +90,52 @@ object DownloadedEffectRepository {
     suspend fun findVerified(id: String?): DownloadedFxEffect? = withContext(Dispatchers.IO) {
         val target = id ?: return@withContext null
         val effect = find(target) ?: return@withContext null
+        val driveSource = driveSources[target]
+        if (driveSource != null) {
+            if (!isDriveSourceCurrent(driveSource)) {
+                removeDriveEffect(target, driveSource)
+                return@withContext null
+            }
+            return@withContext effect
+        }
         val source = verifiedSources[target] ?: return@withContext null
         if (!isSourceCurrent(source)) {
             invalidatePack(source.packId)
             return@withContext null
         }
         effect
+    }
+
+    /** Replaces Drive-sourced effects after a verified download or cache scan. */
+    internal fun replaceDriveEffects(sources: List<DriveEffectSource>) {
+        val sanitized = sources.filter {
+            it.effect.id.startsWith("drive_fx_") &&
+                it.sizeBytes in 1L..(1024L * 1024L) && SAFE_HASH.matches(it.sha256.lowercase())
+        }.distinctBy { it.effect.id }
+        driveSources = sanitized.associateBy { it.effect.id }
+        _driveEffects.value = sanitized
+        _effects.value = (packEffects + sanitized.map { it.effect }).distinctBy { it.id }
+    }
+
+    private fun removeDriveEffect(id: String, source: DriveEffectSource) {
+        driveSources = driveSources - id
+        _driveEffects.value = _driveEffects.value.filterNot { it.effect.id == id }
+        _effects.value = _effects.value.filterNot { it.id == id }
+        source.file.takeIf { it.isFile }?.delete()
+    }
+
+    private fun isDriveSourceCurrent(source: DriveEffectSource): Boolean = runCatching {
+        source.file.isFile && source.file.length() == source.sizeBytes &&
+            source.sizeBytes in 1L..(1024L * 1024L) &&
+            sha256(source.file.readBytes()) == source.sha256
+    }.getOrDefault(false)
+
+    fun resetForTesting() {
+        verifiedSources = emptyMap()
+        driveSources = emptyMap()
+        packEffects = emptyList()
+        _driveEffects.value = emptyList()
+        _effects.value = emptyList()
     }
 
     /** Resolve the requested FX only after rechecking its installed pack digest. */
@@ -129,7 +182,8 @@ object DownloadedEffectRepository {
             parsed
         }.distinctBy { it.id }
         verifiedSources = sources
-        _effects.value = loaded
+        packEffects = loaded
+        _effects.value = (loaded + driveSources.values.map { it.effect }).distinctBy { it.id }
         loaded.size
     }
 
@@ -142,7 +196,8 @@ object DownloadedEffectRepository {
     private fun invalidatePack(packId: String) {
         val prefix = "dl_${packId}_"
         verifiedSources = verifiedSources.filterKeys { !it.startsWith(prefix) }
-        _effects.value = _effects.value.filterNot { it.id.startsWith(prefix) }
+        packEffects = packEffects.filterNot { it.id.startsWith(prefix) }
+        _effects.value = (packEffects + driveSources.values.map { it.effect }).distinctBy { it.id }
     }
 
     /** Shared by runtime loading and tests; never accepts arbitrary GLSL or file paths. */
@@ -218,7 +273,8 @@ object DownloadedEffectRepository {
         return value.takeIf { it.isFinite() && it in 0.0..1.0 }?.toFloat()
     }
 
-    private fun parametersInRange(family: String, a: Float, b: Float, c: Float): Boolean = when (family) {
+    /** Shared strict bounds for every downloaded numeric effect profile. */
+    internal fun parametersInRange(family: String, a: Float, b: Float, c: Float): Boolean = when (family) {
         "PRISM" -> a in 0.1f..8f && b in 0f..0.5f && c in 0f..1f
         "SPLIT_TONE" -> a in 0f..1f && b in 0.01f..0.9f && c in 0f..1f && a + b <= 0.99f
         "RIPPLE" -> a in 0.1f..12f && b in 0f..0.05f && c in 0.1f..12f

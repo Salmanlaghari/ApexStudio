@@ -1,0 +1,18 @@
+{
+  "schema": "apexstudio_fx_v1",
+  "version": 1,
+  "id": "ember_halo",
+  "name": "Ember Halo",
+  "category": "Light & Color",
+  "family": "HALATION",
+  "a": 0.32,
+  "b": 8.5,
+  "c": 0.7,
+  "tint": [
+    1.0,
+    0.58,
+    0.16
+  ],
+  "animated": false,
+  "speed": 1.0
+}

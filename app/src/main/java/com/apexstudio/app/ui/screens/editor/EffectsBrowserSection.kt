@@ -173,6 +173,8 @@ fun EffectsBrowserSection(
             }
         }
         Spacer(Modifier.height(6.dp))
+        DriveStudioEffectRow(activeFxId = activeFxId, onSelect = onFxSelected)
+        Spacer(Modifier.height(6.dp))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().testTag("fx-source-list")

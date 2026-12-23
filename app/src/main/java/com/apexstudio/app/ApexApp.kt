@@ -45,6 +45,11 @@ class ApexApp : Application() {
                 }
             }
                 .onFailure { Log.w("ApexApp", "Installed downloadable packs could not be loaded", it) }
+            // Restore verified Drive filters/effects so saved projects render
+            // with the same look before any editor panel is opened.
+            runCatching {
+                com.apexstudio.app.data.drive.DriveStudioRepository.rehydrate(this@ApexApp)
+            }.onFailure { Log.w("ApexApp", "Drive studio cache could not be loaded", it) }
         }
 
         // A leftover breadcrumb is useful context, but cannot prove a native crash.

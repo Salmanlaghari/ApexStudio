@@ -1,0 +1,19 @@
+{
+  "schema": "apexstudio_grade_v1",
+  "version": 1,
+  "id": "coastal_film",
+  "name": "Coastal Film",
+  "description": "Cool sea light, lifted black point and gentle film contrast",
+  "swatchArgb": -8406605,
+  "parameters": {
+    "gainR": 0.94,
+    "gainG": 1.04,
+    "gainB": 1.08,
+    "offsetR": 0.035,
+    "offsetG": 0.045,
+    "offsetB": 0.052,
+    "contrast": 0.86,
+    "saturation": 0.72,
+    "gamma": 0.98
+  }
+}

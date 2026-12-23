@@ -1,0 +1,18 @@
+{
+  "schema": "apexstudio_fx_v1",
+  "version": 1,
+  "id": "violet_scan",
+  "name": "Violet Scan",
+  "category": "Retro Screen",
+  "family": "CRT",
+  "a": 160.0,
+  "b": 0.22,
+  "c": 0.14,
+  "tint": [
+    0.72,
+    0.42,
+    1.0
+  ],
+  "animated": true,
+  "speed": 1.2
+}

@@ -43,8 +43,8 @@ import androidx.compose.runtime.remember
 import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import com.apexstudio.app.data.magic.MagicStudioDesign
-import com.apexstudio.app.ui.screens.settings.SettingsPreferencesimport androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
+import com.apexstudio.app.ui.screens.settings.SettingsPreferences
+import androidx.compose.runtime.collectAsStateimport androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf

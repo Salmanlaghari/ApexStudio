@@ -656,8 +656,20 @@ class ExportEngine(private val context: Context) {
                     val projectWatermarkEffects = if (config.apexWatermarkEnabled) {
                         buildApexWatermarkExportEffects(outputWidth.toFloat() / outputHeight)
                     } else emptyList()
-                    val compositionProjectEffects =
-                        compositionProjectStickerEffects + projectWatermarkEffects
+                    // Keep a simple one-clip project with no transitions on Media3's direct-item
+                    // path so its source presentation timestamps stay intact. The watermark is
+                    // applied exactly once: inline on that item, or at composition level otherwise.
+                    val inlineProjectWatermark = projectWatermarkEffects.isNotEmpty() &&
+                        plan.entries.size == 1 &&
+                        !plan.entries.single().clip.isFreezeFrame &&
+                        plan.entries.single().timelineStartMs == 0L &&
+                        plan.transitions.isEmpty() &&
+                        compositionProjectStickerEffects.isEmpty()
+                    val inlineProjectWatermarkEffects = if (inlineProjectWatermark) {
+                        projectWatermarkEffects
+                    } else emptyList()
+                    val compositionProjectEffects = compositionProjectStickerEffects +
+                        if (inlineProjectWatermark) emptyList() else projectWatermarkEffects
                     val sourceFormatsByUri = mutableMapOf<String, SourceVideoFormatAudit>()
                     fun sourceFormatFor(uri: String, clipId: String): SourceVideoFormatAudit =
                         sourceFormatsByUri.getOrPut(uri) {
@@ -1082,6 +1094,7 @@ class ExportEngine(private val context: Context) {
                                 ))
                             }
                             inlineProjectStickerEffects.forEach { effect -> add(effect) }
+                            inlineProjectWatermarkEffects.forEach { effect -> add(effect) }
                         }
                         val audioProcessors = buildVideoExportAudioProcessors(itemConfig, speedPair?.first)
                         val input = MediaItem.Builder()
@@ -2389,7 +2402,7 @@ class ExportEngine(private val context: Context) {
             TextOverlayGlEffect(
                 context,
                 TextOverlay(
-                    id = "apexstudio-watermark",
+                    id = com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID,
                     text = "ApexStudio",
                     x = 0.97f,
                     y = 0.952f,

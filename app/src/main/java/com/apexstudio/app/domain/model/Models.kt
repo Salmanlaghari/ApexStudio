@@ -753,6 +753,8 @@ data class TextMaskKeyframe(
     }
 }
 
+const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
+
 @Serializable
 data class TextOverlay(
     val id: String,

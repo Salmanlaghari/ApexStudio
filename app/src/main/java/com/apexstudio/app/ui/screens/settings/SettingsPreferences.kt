@@ -74,6 +74,7 @@ object SettingsPreferences {
     private val showTransformBoxKey = booleanPreferencesKey("editor_show_transform_box")
     private val premiumChromeKey = booleanPreferencesKey("editor_premium_chrome")
     private val magicStudioDesignKey = stringPreferencesKey("magic_studio_design")
+
     fun localCreatorProfile(context: Context): Flow<LocalCreatorProfile> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
             if (error is IOException) emit(emptyPreferences()) else throw error

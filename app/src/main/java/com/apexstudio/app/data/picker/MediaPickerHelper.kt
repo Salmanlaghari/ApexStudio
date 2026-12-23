@@ -219,7 +219,7 @@ private suspend fun persistStandardQualityVideo(
     val displayW = if (rotated) metadata.height else metadata.width
     val displayH = if (rotated) metadata.width else metadata.height
     val target = computeStandardImportSize(displayW, displayH)
-    if (!target.needsDownscale) return@withContext null
+    if (!target.needsDownscale) return null
 
     val dir = File(context.filesDir, "project_media").apply { mkdirs() }
     val baseName = metadata.name.substringBeforeLast('.')

@@ -14,7 +14,7 @@ internal fun videoExportSettingsUnsupportedReason(
     isPhotoExport: Boolean = false
 ): String? {
     val canonicalResolution = ExportResolution.canonical(resolution)
-    if (resolution != canonicalResolution) return "Choose a supported output resolution (720P, 1080P, 1440P, 4K, or device-supported 8K)."
+    if (resolution != canonicalResolution) return "Choose a supported output resolution (480P, 720P, 1080P, 2K/1440P, 4K, or device-supported 8K)."
     if (fps !in 24..120) return "Selected-clip export supports frame rates from 24 to 120 fps."
     if (quality.lowercase() !in setOf("low", "medium", "high")) {
         return "Choose Low, Medium, or High quality."

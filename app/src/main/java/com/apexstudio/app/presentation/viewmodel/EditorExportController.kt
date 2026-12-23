@@ -307,6 +307,7 @@ fun EditorViewModel.startExport(
         sliceReveal = selected?.sliceReveal,
             textOverlays = selected?.textOverlays ?: emptyList(),
             signature = s.project?.signature,
+            apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled,
             isProjectColorGradeTarget = selectedColorGradeTarget,
             colorStudioGrade = s.project?.colorStudioGrade.takeIf { selectedColorGradeTarget },
             stickers = stickers,
@@ -574,7 +575,10 @@ fun EditorViewModel.startPhotoExport(
     }
     // Freeze project layers and settings before the asynchronous photo encoding.
     val snapshot = _state.value
-    val config = buildPhotoExportConfig(snapshot, clip, resolution, fps, quality, aspectRatio, bitrateMbps)
+    val config = buildPhotoExportConfig(
+        snapshot, clip, resolution, fps, quality, aspectRatio, bitrateMbps,
+        apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled
+    )
     val run = Any()
     photoExportRun = run
     _export.update { it.copy(isExporting = true, progress = 0f, stage = null, error = null, outputUri = null) }
@@ -668,7 +672,8 @@ internal fun buildPhotoExportConfig(
     fps: Int,
     quality: String,
     aspectRatio: String,
-    bitrateMbps: Int
+    bitrateMbps: Int,
+    apexWatermarkEnabled: Boolean = true
 ): ExportEngine.ExportConfig {
     val stickers = (s.project?.stickers ?: emptyList()) + clip.stickers
     val pipOverlays = buildPipOverlayExportConfigs(s.project?.clips.orEmpty(), s.hiddenVideoLayers)
@@ -712,6 +717,7 @@ internal fun buildPhotoExportConfig(
         arFilterCustomText = s.arFilterCustomText,
         textOverlays = clip.textOverlays,
         signature = s.project?.signature,
+        apexWatermarkEnabled = apexWatermarkEnabled,
         stickers = stickers,
         videoDrawings = selectedExportDrawings(s, clip.id),
         videoDrawingClipId = clip.id,

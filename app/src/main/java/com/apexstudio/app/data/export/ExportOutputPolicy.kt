@@ -22,6 +22,7 @@ internal fun exportTargetBitrate(config: ExportEngine.ExportConfig): Int {
         "4k", "2160p" -> 50_000_000
         "1440p" -> 24_000_000
         "720p" -> 6_000_000
+        "480p" -> 3_000_000
         else -> 18_000_000
     }
     // An explicit bitrate is authoritative; quality only adjusts the automatic preset.

@@ -303,6 +303,8 @@ class ExportEngine(private val context: Context) {
         val textOverlays: List<TextOverlay> = emptyList(),
         /** Project branding is appended after every other visual composition layer. */
         val signature: Signature? = null,
+        /** ApexStudio corner watermark for this export; see ExportSettings.apexWatermarkEnabled. */
+        val apexWatermarkEnabled: Boolean = false,
         /** Active artwork layers for selected-clip export; callers filter to global + selected clip. */
         val videoDrawings: List<VideoDrawingLayer> = emptyList(),
         /** Source clip id used by VideoDrawingRenderer to include matching clip-specific layers. */
@@ -1057,6 +1059,9 @@ class ExportEngine(private val context: Context) {
                             }
                             config.signature?.let { signature ->
                                 addAll(buildSignatureExportEffects(signature, aspect))
+                            }
+                            if (config.apexWatermarkEnabled) {
+                                addAll(buildApexWatermarkExportEffects(aspect))
                             }
                             val itemDrawings = projectDrawingLayersForClipExport(config.videoDrawings, clip.id)
                             if (itemDrawings.isNotEmpty()) {
@@ -2012,7 +2017,7 @@ class ExportEngine(private val context: Context) {
                 // 7. Caption / Text Overlays & Stickers
                 val captionOverlays = config.textOverlays.filter { it.text.isNotBlank() } +
                     listOfNotNull(buildArGreetingOverlay(config))
-                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null) {
+                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null || config.apexWatermarkEnabled) {
                     val (width, height) = AspectCropTransformation.targetSizeFor(config.resolution, config.aspectRatio)
                     val aspect = config.faceCropConfig?.track?.outputAspectRatio
                         ?: if (config.preserveInputAspectRatio) queryAspectRatio(inputUri) else width.toFloat() / height
@@ -2039,6 +2044,9 @@ class ExportEngine(private val context: Context) {
                     }
                     config.signature?.let { signature ->
                         foregroundEffects.addAll(buildSignatureExportEffects(signature, aspect))
+                    }
+                    if (config.apexWatermarkEnabled) {
+                        foregroundEffects.addAll(buildApexWatermarkExportEffects(aspect))
                     }
                 }
 
@@ -2361,6 +2369,38 @@ class ExportEngine(private val context: Context) {
                 .createStaticBitmapOverlay(context, logoUri, settings)
             add(androidx.media3.effect.OverlayEffect(listOf(bitmapOverlay)))
         }
+    }
+
+    /**
+     * Small ApexStudio corner watermark, appended above every other layer.
+     * Position is normalized to the output frame, so it stays in the bottom-right
+     * corner in 16:9, 9:16 and 1:1 and does not cover centre content. It is a
+     * plain text overlay (same sprite renderer as captions), not an AI effect.
+     */
+    internal fun buildApexWatermarkExportEffects(
+        aspectRatio: Float
+    ): List<androidx.media3.common.Effect> {
+        if (!aspectRatio.isFinite() || aspectRatio <= 0f) return emptyList()
+        return listOf(
+            TextOverlayGlEffect(
+                context,
+                TextOverlay(
+                    id = "apexstudio-watermark",
+                    text = "ApexStudio",
+                    x = 0.97f,
+                    y = 0.952f,
+                    sizeScale = 0.36f,
+                    colorArgb = 0xFFFFFFFFL,
+                    fontFamily = "sans",
+                    isBold = true,
+                    startMs = 0L,
+                    endMs = Long.MAX_VALUE,
+                    opacity = 0.82f,
+                    textAlign = "RIGHT"
+                ),
+                aspectRatio
+            )
+        )
     }
 
     /** Build fresh, independently processed Media3 items for either standalone or overlay audio. */

@@ -65,6 +65,8 @@ fun TopAppBarSection(
     canRedo: Boolean = false,
     resolution: String = "1080P",
     onSelectResolution: (String) -> Unit = {},
+    /** When set, tapping the resolution pill opens the export settings sheet. */
+    onResolutionClick: (() -> Unit)? = null,
     isCoverMode: Boolean = DEFAULT_PREVIEW_COVER_MODE,
     onToggleCoverMode: () -> Unit = {},
     onFullscreenToggle: () -> Unit = {},
@@ -203,7 +205,9 @@ fun TopAppBarSection(
                         .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
                         .clickable(
                             enabled = resolutionEnabled,
-                            onClick = { showResolutionDropdown = true },
+                            onClick = {
+                                if (onResolutionClick != null) onResolutionClick() else showResolutionDropdown = true
+                            },
                             role = Role.Button
                         )
                         .semantics {

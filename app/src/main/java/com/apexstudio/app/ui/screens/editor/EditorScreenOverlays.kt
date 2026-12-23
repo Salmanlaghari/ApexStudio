@@ -3163,7 +3163,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.78f))
+                    .background(ApexPalette.BgElevated)
+                    .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
                     .clickable(onClick = onFullscreenToggle, role = Role.Button)
                     .semantics { contentDescription = "Exit fullscreen preview" }
                     .padding(horizontal = 12.dp, vertical = 9.dp)
@@ -3995,28 +3996,28 @@ fun NestProgressOverlay(
             modifier = Modifier
                 .padding(24.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF1F2430))
+                .background(ApexPalette.DialogSurface)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.nestInProgress) {
-                Text("Nesting clips…", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Nesting clips…", color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     "Rendering the selected span into one clip. This flattens the clips — the nested clip cannot be re-opened for editing.",
-                    color = Color(0xFFC7CEDA), fontSize = 12.sp
+                    color = ApexPalette.TextSecondary, fontSize = 12.sp
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 LinearProgressIndicator(progress = { state.nestProgress }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = { vm.cancelNest() }) {
-                    Text("Cancel", color = Color(0xFFFFB300))
+                    Text("Cancel", color = ApexPalette.Accent)
                 }
             } else {
-                Text(state.nestMessage ?: "", color = Color.White, fontSize = 13.sp)
+                Text(state.nestMessage ?: "", color = ApexPalette.TextPrimary, fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = { vm.clearNestMessage() }) {
-                    Text("OK", color = Color(0xFFFFB300))
+                    Text("OK", color = ApexPalette.Accent)
                 }
             }
         }

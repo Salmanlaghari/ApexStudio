@@ -377,21 +377,7 @@ internal fun partitionAudioTracksForTimeline(tracks: List<AudioTrack>): Timeline
         voiceAndSfx = tracks.filter { it.kind == AudioTrack.Kind.SFX },
     )
 
-/** Reference-aligned timeline surfaces (Prince 12 Dec 2026 reference level): near-black canvas, bright timecode, white playhead. */
-internal val TIMELINE_RULER_BACKGROUND = Color(0xFF16161C)
-internal val TIMELINE_RULER_LABEL_COLOR = Color(0xFFE8E8EC)
-internal val TIMELINE_RULER_TICK_COLOR = Color(0xFF5A5A64)
-internal val TIMELINE_RULER_MAJOR_TICK_COLOR = Color(0xFF9A9AA4)
-internal val TIMELINE_RULER_BASELINE_COLOR = Color(0xFF2A2A32)
-internal val TIMELINE_CANVAS_BACKGROUND = Color(0xFF101014)
-internal val TIMELINE_TEXT_LANE_BACKGROUND = Color(0xFF2A1608)
-internal val TIMELINE_AUDIO_LANE_BACKGROUND = Color(0xFF0C2422)
-internal val TIMELINE_TEXT_CLIP_COLOR = Color(0xFFB85C1E)
-
-internal val TIMELINE_RULER_DOT_COLOR = Color(0xFF6A6A74)
-internal val TIMELINE_SELECTED_TRIM_COLOR = Color(0xFFFFFFFF)
-// Soft neutral end of the selected trim grip gradient.
-internal val TIMELINE_TRIM_GRIP_END_COLOR = Color(0xFFD8D8DE)
+/** Timeline surfaces come from the active theme palette (EditorPalette.Timeline). */
 
 /** Compact single-row header; all actions remain wired to the existing callbacks. */
 @Composable
@@ -407,11 +393,15 @@ private fun CompactTimelineHeader(
 ) {
     val hasKeyframe = headerKeyframeClip?.keyframes?.keyframes
         ?.any { abs(it.timeMs - playheadMs) <= 150L } == true
+    val tc = EditorPalette.Timeline
+    val accent = EditorPalette.Accent
+    val accentSecondary = EditorPalette.AccentSecondary
+    val onAccent = EditorPalette.OnAccent
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(TIMELINE_HEADER_HEIGHT_DP.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xFF182235), Color(0xFF101622))))
+            .background(Brush.verticalGradient(listOf(tc.header, tc.canvas)))
             .padding(horizontal = 8.dp)
             .testTag("timeline-header"),
         verticalAlignment = Alignment.CenterVertically,
@@ -424,7 +414,7 @@ private fun CompactTimelineHeader(
         Text(
             text = "Timeline",
             style = TextStyle(
-                brush = Brush.linearGradient(listOf(Color(0xFF72E9DE), Color(0xFFAB8AFF))),
+                color = tc.laneText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
             ),
@@ -433,7 +423,7 @@ private fun CompactTimelineHeader(
         )
         Text(
             text = TimeFormat.msToShort(durationMs),
-            color = Color(0xFF8998B3),
+            color = tc.rulerText,
             fontSize = 9.sp,
             fontFamily = FontFamily.Monospace,
             maxLines = 1,
@@ -442,7 +432,7 @@ private fun CompactTimelineHeader(
         if (headerKeyframeClip != null) {
             IconButton(
                 onClick = { onToggleKeyframe(headerKeyframeClip.id) },
-                modifier = Modifier.timelineHeaderActionSurface(Color(0xFF59DED7))
+                modifier = Modifier.timelineHeaderActionSurface(accent)
                     .testTag("timeline-header-keyframe"),
             ) {
                 Canvas(Modifier.size(19.dp).semantics {
@@ -458,10 +448,10 @@ private fun CompactTimelineHeader(
                         lineTo(cx - radius, cy)
                         close()
                     }
-                    drawPath(diamond, Color(0xFF37DCD4).copy(alpha = 0.14f))
+                    drawPath(diamond, accent.copy(alpha = 0.18f))
                     drawPath(
                         diamond,
-                        Brush.linearGradient(listOf(Color(0xFF62E8DF), Color(0xFF9A82FF))),
+                        Brush.linearGradient(listOf(accent, accentSecondary)),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()),
                     )
                     val mark = Path().apply {
@@ -472,27 +462,27 @@ private fun CompactTimelineHeader(
                             lineTo(cx, cy + 3.dp.toPx())
                         }
                     }
-                    drawPath(mark, Color(0xFFB7FFF8), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+                    drawPath(mark, onAccent, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
                 }
             }
         }
         IconButton(
             onClick = onRevealPlayhead,
-            modifier = Modifier.timelineHeaderActionSurface(Color(0xFF9B86FF))
+            modifier = Modifier.timelineHeaderActionSurface(accent)
                 .testTag("timeline-reveal-playhead"),
         ) {
-            Icon(Icons.Default.CenterFocusStrong, "Reveal playhead", tint = Color(0xFF9A91FF), modifier = Modifier.size(19.dp))
+            Icon(Icons.Default.CenterFocusStrong, "Reveal playhead", tint = accent, modifier = Modifier.size(19.dp))
         }
         IconButton(
             onClick = onToggleMultiSelect,
             modifier = Modifier.timelineHeaderActionSurface(
-                if (multiSelectMode) Color(0xFF59DED7) else Color(0xFF8A9AB3),
+                if (multiSelectMode) accent else EditorPalette.BorderGlass,
             ).testTag("timeline-multiselect"),
         ) {
             Icon(
                 Icons.Default.DoneAll,
                 if (multiSelectMode) "Exit multi-select" else "Select multiple clips",
-            tint = if (multiSelectMode) Color(0xFF67E5DD) else Color(0xFFB1BDD1),
+                tint = if (multiSelectMode) onAccent else tc.laneText,
                 modifier = Modifier.size(19.dp),
             )
         }
@@ -502,16 +492,16 @@ private fun CompactTimelineHeader(
                 .widthIn(min = 88.dp)
                 .shadow(4.dp, RoundedCornerShape(11.dp))
                 .clip(RoundedCornerShape(11.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF38DCCE), Color(0xFF796EEA))))
-                .border(1.dp, Color(0xFFA8FFF5).copy(alpha = 0.75f), RoundedCornerShape(11.dp))
+                .background(Brush.linearGradient(listOf(accent, accentSecondary)))
+                .border(1.dp, onAccent.copy(alpha = 0.25f), RoundedCornerShape(11.dp))
                 .clickable(onClick = onAddMedia)
                 .semantics { contentDescription = "Add media" }
                 .testTag("timeline-header-add-media")
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Default.Add, contentDescription = null, tint = Color(0xFFF5FFFF), modifier = Modifier.size(21.dp))
-            Text("Add media", color = Color(0xFFF5FFFF), fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
+            Icon(Icons.Default.Add, contentDescription = null, tint = onAccent, modifier = Modifier.size(21.dp))
+            Text("Add media", color = onAccent, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(start = 4.dp), maxLines = 1)
         }
     }
@@ -2101,8 +2091,8 @@ fun VideoTimeline(
                                         .width(stripWidthDp)
                                         .height(waveformStripHeight.dp)
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(Color(0xFF20164C))
-                                        .border(1.dp, Color(0xFF765BDB).copy(alpha = 0.7f), RoundedCornerShape(7.dp))
+                                        .background(EditorPalette.BgElevated)
+                                        .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(7.dp))
                                         .semantics(mergeDescendants = true) { contentDescription = "Source audio waveform" }
                                 ) {
                                     AudioWaveformBars(
@@ -2610,11 +2600,11 @@ fun VideoTimeline(
                     DropdownMenuItem(text = { Text("Group selected") }, onClick = { actionsExpanded = false; onGroupSelectedClips() }, modifier = Modifier.testTag("timeline-action-group"))
                     DropdownMenuItem(text = { Text("Nest selected (flatten)") }, onClick = { actionsExpanded = false; onNestSelectedClips() }, modifier = Modifier.testTag("timeline-action-nest"))
                     DropdownMenuItem(text = { Text("Delete selected") }, onClick = { actionsExpanded = false; onDeleteClips(selectedClipIds); onClearMultiSelection() }, modifier = Modifier.testTag("timeline-action-delete"))
-                    Text("Speed", color = Color(0xFF64748B), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    Text("Speed", color = EditorPalette.TextTertiary, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
                     listOf(0.5f, 1f, 1.5f, 2f).forEach { speed ->
                         DropdownMenuItem(text = { Text("${speed}x") }, onClick = { actionsExpanded = false; onApplySpeedToSelectedClips(speed) }, modifier = Modifier.testTag("timeline-action-speed-${speed}x"))
                     }
-                    Text("Filters/LUTs", color = Color(0xFF64748B), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    Text("Filters/LUTs", color = EditorPalette.TextTertiary, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     stylisticChoices.forEach { effect ->
                         DropdownMenuItem(
                             text = { Text("Filter: ${effect.title}") },
@@ -2907,10 +2897,11 @@ private fun TimelineTimeRuler(
     modifier: Modifier = Modifier
 ) {
     val theme = ApexThemeTokens.current
+    val tc = EditorPalette.Timeline
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-            .background(TIMELINE_RULER_BACKGROUND)
+            .background(EditorPalette.Timeline.ruler)
     ) {
         val totalSec = (durationMs / 1000L).toInt().coerceAtLeast(1)
         val labelStyle = remember {
@@ -2944,7 +2935,7 @@ private fun TimelineTimeRuler(
                             val fMs = secStartMs + (f * 33.33f).toLong()
                             val fXPx = (fMs * msToDp).dp.toPx()
                             drawLine(
-                                color = TIMELINE_RULER_TICK_COLOR.copy(alpha = 0.55f),
+                                color = tc.tick.copy(alpha = 0.55f),
                                 start = Offset(fXPx, h - 3f),
                                 end = Offset(fXPx, h),
                                 strokeWidth = 1f
@@ -2960,7 +2951,7 @@ private fun TimelineTimeRuler(
                             val fMs = secStartMs + (f5 * 166.7f).toLong()
                             val fXPx = (fMs * msToDp).dp.toPx()
                             drawLine(
-                                color = TIMELINE_RULER_MAJOR_TICK_COLOR,
+                                color = tc.tick,
                                 start = Offset(fXPx, h - 5.5f),
                                 end = Offset(fXPx, h),
                                 strokeWidth = 1f
@@ -2972,7 +2963,7 @@ private fun TimelineTimeRuler(
                 // Half-second tick (15 frames at 30fps)
                 val halfXPx = ((secStartMs + 500L) * msToDp).dp.toPx()
                 drawLine(
-                    color = if (secondWidthDp >= 180.dp) theme.primary.copy(alpha = 0.8f) else TIMELINE_RULER_TICK_COLOR,
+                    color = if (secondWidthDp >= 180.dp) theme.primary.copy(alpha = 0.8f) else tc.tick,
                     start = Offset(halfXPx, h - if (secondWidthDp >= 180.dp) 8f else 6f),
                     end = Offset(halfXPx, h),
                     strokeWidth = if (secondWidthDp >= 180.dp) 1.5f else 1f
@@ -2980,7 +2971,7 @@ private fun TimelineTimeRuler(
 
                 // Full second tick
                 drawLine(
-                    color = TIMELINE_RULER_MAJOR_TICK_COLOR,
+                    color = tc.tick,
                     start = Offset(secXPx, h - 12f),
                     end = Offset(secXPx, h),
                     strokeWidth = 1.5f
@@ -2989,7 +2980,7 @@ private fun TimelineTimeRuler(
 
             // Neutral baseline keeps timing separate from clip selection accents.
             drawLine(
-                color = TIMELINE_RULER_BASELINE_COLOR,
+                color = tc.tick,
                 start = Offset(0f, h - 0.75f),
                 end = Offset(size.width, h - 0.75f),
                 strokeWidth = 1.5f
@@ -3059,7 +3050,7 @@ private fun TimelineTimeRuler(
                     Text(
                         // CapCut-style: compact MM:SS majors at every step.
                         text = TimeFormat.msToShort(sec * 1000L),
-                        color = TIMELINE_RULER_LABEL_COLOR,
+                        color = EditorPalette.Timeline.rulerText,
                         style = labelStyle,
                         modifier = Modifier.testTag("timeline-ruler-label-$sec")
                     )
@@ -3071,7 +3062,7 @@ private fun TimelineTimeRuler(
                             .padding(top = 6.dp)
                             .size(3.dp)
                             .clip(CircleShape)
-                            .background(TIMELINE_RULER_DOT_COLOR)
+                            .background(EditorPalette.Timeline.tick)
                             .testTag("timeline-ruler-dot-$sec")
                     )
                 }
@@ -3091,7 +3082,7 @@ private fun TimelineTimeRuler(
                     ) {
                         Text(
                             text = "${TimeFormat.msToShort(halfMs)}.5",
-                            color = TIMELINE_RULER_LABEL_COLOR.copy(alpha = 0.75f),
+                            color = EditorPalette.Timeline.rulerText.copy(alpha = 0.75f),
                             style = labelStyle,
                             modifier = Modifier.testTag("timeline-ruler-label-half-$sec")
                         )
@@ -3323,7 +3314,7 @@ private fun TimelineAddRow(
             .height(TIMELINE_ADD_ROW_HEIGHT_DP.dp)
             // No clip(): the label is offset into the leading-pad area
             // and clipping hid it entirely (invisible add-rows).
-            .background(Color(0xFF0D1626), RoundedCornerShape(4.dp))
+            .background(EditorPalette.Timeline.addRow, RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
             .semantics { contentDescription = label },
@@ -3337,18 +3328,18 @@ private fun TimelineAddRow(
             Icon(
                 icon,
                 contentDescription = null,
-                tint = Color(0xFF9FB6D8),
+                tint = EditorPalette.TextSecondary,
                 modifier = Modifier.size(14.dp)
             )
             Icon(
                 Icons.Default.Add,
                 contentDescription = null,
-                tint = Color(0xFF9FB6D8),
+                tint = EditorPalette.TextSecondary,
                 modifier = Modifier.size(12.dp)
             )
             Text(
                 text = label,
-                color = Color(0xFF9FB6D8),
+                color = EditorPalette.TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1
@@ -3370,7 +3361,7 @@ private fun TimelineLeftControl(
             .width(48.dp)
             .height(48.dp)
             .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xE6121E33))
+            .background(EditorPalette.Timeline.addTile)
             .clickable(onClick = onClick)
             .testTag(testTag)
             .semantics { contentDescription = label }
@@ -3381,12 +3372,12 @@ private fun TimelineLeftControl(
         Icon(
             icon,
             contentDescription = null,
-            tint = Color(0xFFD7E6F3),
+            tint = EditorPalette.Timeline.laneText,
             modifier = Modifier.size(16.dp)
         )
         Text(
             text = label,
-            color = Color(0xFFD7E6F3),
+            color = EditorPalette.Timeline.laneText,
             fontSize = 9.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1
@@ -3413,8 +3404,8 @@ private fun TimelineAddTile(
             .fillMaxHeight()
             .padding(vertical = 6.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF16233A))
-            .border(1.dp, Color(0xFF2E4A6B), RoundedCornerShape(8.dp))
+            .background(EditorPalette.Timeline.addTile)
+            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
             .testTag(testTag)
             .semantics { this.contentDescription = contentDescription },
@@ -3423,7 +3414,7 @@ private fun TimelineAddTile(
         Icon(
             Icons.Default.Add,
             contentDescription = null,
-            tint = Color(0xFF9FB6D8),
+            tint = EditorPalette.Accent,
             modifier = Modifier.size(20.dp)
         )
     }
@@ -3441,7 +3432,7 @@ private fun TimelineEmptyMainAddRow(
     modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = modifier.background(TIMELINE_CANVAS_BACKGROUND),
+        modifier = modifier.background(EditorPalette.Timeline.canvas),
         contentAlignment = Alignment.CenterStart
     ) {
         TimelineAddTile(
@@ -3451,7 +3442,7 @@ private fun TimelineEmptyMainAddRow(
         )
         Text(
             text = "Add media",
-            color = Color(0xFF9FB6D8),
+            color = EditorPalette.TextSecondary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(
@@ -3533,13 +3524,13 @@ private fun TimelineVideoLayerRow(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (isHidden) Color(0xFF111827) else Color(0xFF0A1B2D))
+            .background(EditorPalette.Timeline.textLane)
             .padding(vertical = 4.dp)
     ) {
         if (isHidden) {
             Text(
                 "Layer OVL$layerIndex hidden",
-                color = Color(0xFF64748B),
+                color = EditorPalette.TextTertiary,
                 fontSize = 10.sp,
                 modifier = Modifier.padding(start = 8.dp, top = 2.dp)
             )
@@ -4291,7 +4282,7 @@ private fun TimelineTextLane(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(4.dp))
-            .background(TIMELINE_TEXT_LANE_BACKGROUND)
+            .background(EditorPalette.Timeline.textLane)
             // Overlapping segments occupy separate slim subrows.
     ) {
         textLayers.forEachIndexed { itemIndex, layer ->
@@ -4386,10 +4377,10 @@ private fun TimelineTextLane(
                         .width(ovWidthDp)
                         .height(32.dp)
                         .clip(RoundedCornerShape(7.dp))
-                        .background(Brush.horizontalGradient(listOf(TIMELINE_TEXT_CLIP_COLOR, Color(0xFFD97A2B))))
+                        .background(Brush.horizontalGradient(listOf(EditorPalette.Timeline.chip, EditorPalette.Timeline.chipSecondary)))
                         .border(
                             width = if (isSelected) 1.5.dp else 1.dp,
-                            color = if (isSelected) Color.White else TIMELINE_TEXT_CLIP_COLOR.copy(alpha = 0.8f),
+                            color = if (isSelected) EditorPalette.Timeline.chipText else EditorPalette.Timeline.chipText.copy(alpha = 0.85f),
                             shape = RoundedCornerShape(7.dp)
                         )
                         .pointerInput(textOverlay.id, ovWidthDp, density) {
@@ -4819,7 +4810,7 @@ private fun KeyframeDiamondStrip(
     Box(
         modifier = modifier
             .width(stripWidthDp)
-            .then(if (showLaneBackground) Modifier.background(TIMELINE_TEXT_LANE_BACKGROUND) else Modifier)
+            .then(if (showLaneBackground) Modifier.background(EditorPalette.Timeline.textLane) else Modifier)
     ) {
         val spanDur = spanDurationMs.coerceAtLeast(1L)
         keyframes.forEach { kf ->
@@ -5041,7 +5032,7 @@ private fun TimelineVideoTrack(
     // as the boundary marker between them.
     Box(
         modifier = modifier
-            .background(TIMELINE_CANVAS_BACKGROUND)
+            .background(EditorPalette.Timeline.canvas)
     ) {
             if (videoClips.isNotEmpty()) {
                 // Round-2 (LN-8): leading "+" tile BEFORE the first
@@ -5496,7 +5487,7 @@ private fun TimelineVideoTrack(
                             Box(
                                 modifier = Modifier
                                     .size(width = 6.dp, height = 30.dp)
-                                    .background(Brush.verticalGradient(listOf(TIMELINE_SELECTED_TRIM_COLOR, TIMELINE_TRIM_GRIP_END_COLOR)), RoundedCornerShape(3.dp))
+                                    .background(Brush.verticalGradient(listOf(EditorPalette.Timeline.chip, EditorPalette.Timeline.trimGripEnd)), RoundedCornerShape(3.dp))
                             )
                         }
                         // Right grip: trim end
@@ -5556,7 +5547,7 @@ private fun TimelineVideoTrack(
                             Box(
                                 modifier = Modifier
                                     .size(width = 6.dp, height = 30.dp)
-                                    .background(Brush.verticalGradient(listOf(TIMELINE_SELECTED_TRIM_COLOR, TIMELINE_TRIM_GRIP_END_COLOR)), RoundedCornerShape(3.dp))
+                                    .background(Brush.verticalGradient(listOf(EditorPalette.Timeline.chip, EditorPalette.Timeline.trimGripEnd)), RoundedCornerShape(3.dp))
                             )
                         }
                     }
@@ -5755,7 +5746,7 @@ private fun TimelineStickerLane(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF0A1B2D))
+            .background(EditorPalette.Timeline.textLane)
     ) {
         stickerLayers.forEachIndexed { itemIndex, layer ->
             val sticker = layer.sticker
@@ -6202,7 +6193,7 @@ private fun TimelineFxTrack(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(4.dp))
-            .background(Color(0xFF10182A))
+            .background(EditorPalette.Timeline.canvas)
             .padding(horizontal = 4.dp, vertical = 2.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -6251,7 +6242,7 @@ private fun TimelineFxTrack(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(10.dp)
-                        .background(TIMELINE_TEXT_LANE_BACKGROUND)
+                        .background(EditorPalette.Timeline.textLane)
                 ) {
                     fxKeyframes.forEach { kf ->
                         val frac = (kf.timeMs.toFloat() / durationMs.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
@@ -6432,7 +6423,7 @@ private fun TimelineAudioTrack(
         modifier = Modifier
             .fillMaxSize()
             .clip(RoundedCornerShape(4.dp))
-            .background(TIMELINE_AUDIO_LANE_BACKGROUND)
+            .background(EditorPalette.Timeline.audioLane)
             .padding(vertical = 3.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
@@ -6803,8 +6794,8 @@ private fun AudioTrackLaneRow(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(Icons.Default.MusicNote, contentDescription = null, tint = accent, modifier = Modifier.size(12.dp))
-                Text(track.name.ifBlank { "Audio" }, color = Color(0xFFD7E6F3), fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
-                if (track.isMuted) Icon(Icons.Default.VolumeOff, contentDescription = "Muted", tint = Color(0xFF64748B), modifier = Modifier.size(12.dp))
+                Text(track.name.ifBlank { "Audio" }, color = EditorPalette.Timeline.laneText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
+                if (track.isMuted) Icon(Icons.Default.VolumeOff, contentDescription = "Muted", tint = EditorPalette.TextTertiary, modifier = Modifier.size(12.dp))
             }
             Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
             Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))

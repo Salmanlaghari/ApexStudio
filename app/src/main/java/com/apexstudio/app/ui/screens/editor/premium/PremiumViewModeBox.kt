@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,6 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 @Composable
 fun PremiumViewModeBox(
@@ -36,10 +37,10 @@ fun PremiumViewModeBox(
 ) {
     Row(
         modifier = modifier
-            .premiumGlass(
-                shape = RoundedCornerShape(14.dp),
-                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 3.dp)
-            )
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.verticalGradient(listOf(ApexPalette.BgSurface, ApexPalette.BgElevated)))
+            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(14.dp))
+            .padding(horizontal = 2.dp, vertical = 3.dp)
             .height(PremiumTokens.ViewBoxHeight),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -67,7 +68,7 @@ fun PremiumViewModeBox(
             Icon(
                 imageVector = Icons.Filled.Fullscreen,
                 contentDescription = null,
-                tint = PremiumTokens.TextSecondary,
+                tint = ApexPalette.TextSecondary,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -85,10 +86,13 @@ private fun ViewModeSegment(
         modifier = Modifier
             .height(22.dp)
             .clip(RoundedCornerShape(10.dp))
-            .background(if (isActive) PremiumTokens.Aurora else androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Transparent)))
+            .background(
+                if (isActive) Brush.linearGradient(listOf(ApexPalette.Accent, ApexPalette.AccentSecondary))
+                else Brush.verticalGradient(listOf(ApexPalette.BgElevated, ApexPalette.BgElevated))
+            )
             .border(
                 width = 1.dp,
-                brush = if (isActive) PremiumTokens.Aurora else androidx.compose.ui.graphics.Brush.linearGradient(listOf(PremiumTokens.HairlineStrong, PremiumTokens.HairlineStrong)),
+                color = if (isActive) ApexPalette.Accent.copy(alpha = 0.5f) else ApexPalette.BorderGlass,
                 shape = RoundedCornerShape(10.dp)
             )
             .clickable(onClick = onClick, role = Role.Button)
@@ -98,7 +102,7 @@ private fun ViewModeSegment(
     ) {
         Text(
             text = label,
-            color = if (isActive) PremiumTokens.OnGradient else PremiumTokens.TextSecondary,
+            color = if (isActive) ApexPalette.OnAccent else ApexPalette.TextSecondary,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,

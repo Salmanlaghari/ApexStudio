@@ -273,12 +273,12 @@ private fun VideoGroupSection(
                     Icon(
                         Icons.Default.AutoAwesome,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = ApexPalette.TextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         preset.name,
-                        color = Color.White,
+                        color = ApexPalette.TextPrimary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
@@ -376,7 +376,7 @@ private fun EffectsDiscoverySection(state: EditorState, vm: EditorViewModel) {
                 ) {
                     Text(
                         collection.name,
-                        color = Color.White,
+                        color = ApexPalette.TextPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -384,7 +384,7 @@ private fun EffectsDiscoverySection(state: EditorState, vm: EditorViewModel) {
                     )
                     Text(
                         collection.description,
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = ApexPalette.TextSecondary,
                         fontSize = 10.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -600,13 +600,13 @@ private fun BodyGroupSection(state: EditorState, vm: EditorViewModel) {
                     Icon(
                         Icons.Default.Person,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = ApexPalette.TextPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                     Column {
                         Text(
                             entry.label,
-                            color = Color.White,
+                            color = ApexPalette.TextPrimary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
@@ -614,7 +614,7 @@ private fun BodyGroupSection(state: EditorState, vm: EditorViewModel) {
                         )
                         Text(
                             entry.description,
-                            color = Color.White.copy(alpha = 0.75f),
+                            color = ApexPalette.TextSecondary,
                             fontSize = 9.sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
@@ -750,12 +750,12 @@ private fun PhotoGroupSection(
                     Icon(
                         Icons.Default.Photo,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = ApexPalette.TextPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
                         preset.label,
-                        color = Color.White,
+                        color = ApexPalette.TextPrimary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,

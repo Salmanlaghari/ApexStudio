@@ -163,16 +163,16 @@ fun MediaLibrarySheet(
             value = searchQuery,
             onValueChange = { searchQuery = it },
             placeholder = { Text("Find footage...", color = ApexPalette.TextTertiary, fontSize = 12.sp) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(18.dp)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = ApexPalette.Accent, modifier = Modifier.size(18.dp)) },
             modifier = Modifier.fillMaxWidth().height(48.dp),
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = ApexPalette.NeonCyan,
+                focusedBorderColor = ApexPalette.Accent,
                 unfocusedBorderColor = ApexPalette.BorderGlass,
                 focusedContainerColor = ApexPalette.BgBase,
                 unfocusedContainerColor = ApexPalette.BgBase,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                focusedTextColor = ApexPalette.TextPrimary,
+                unfocusedTextColor = ApexPalette.TextPrimary
             ),
             singleLine = true
         )

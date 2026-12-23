@@ -40,7 +40,6 @@ import com.apexstudio.app.ui.screens.community.CommunityScreen
 import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
 import com.apexstudio.app.ui.screens.templates.ApexTemplatesScreen
-import com.apexstudio.app.ui.screens.templates.ShortsTemplatesScreen
 
 /** Select a workspace; editor-owned workspaces release preview codecs before exporting. */
 internal fun apexContentTab(currentTab: String, showExportSettings: Boolean): String =
@@ -70,7 +69,7 @@ fun ApexRoot() {
     BackHandler(enabled = overlay != null) {
         overlay = when (overlay) {
             is Overlay.Packs -> if (packsReturnToSettings) Overlay.Settings else null
-            is Overlay.Apex512Templates -> Overlay.ShortTemplates
+            is Overlay.Apex512Templates -> null
             else -> null
         }
     }
@@ -126,21 +125,8 @@ fun ApexRoot() {
                             }
                         }
                     )
-                    is Overlay.ShortTemplates -> ShortsTemplatesScreen(
-                        onBack = { overlay = null },
-                        onUseTemplate = { templateId ->
-                            pendingShortsTemplateId = templateId
-                            overlay = null
-                        },
-                        onUseSlotTemplate = { templateId, options ->
-                            pendingSlotTemplateId = templateId
-                            pendingSlideshowOptions = options
-                            overlay = null
-                        },
-                        onOpen512Gallery = { overlay = Overlay.Apex512Templates }
-                    )
                     is Overlay.Apex512Templates -> ApexTemplatesScreen(
-                        onBack = { overlay = Overlay.ShortTemplates },
+                        onBack = { overlay = null },
                         onUseTemplate = { templateId ->
                             pendingApex512TemplateId = templateId
                             overlay = null
@@ -164,7 +150,7 @@ fun ApexRoot() {
                                 editorEntryWorkspace = entryWorkspace
                                 currentTab = "edit"
                             },
-                            onOpenShortsTemplates = { overlay = Overlay.ShortTemplates },
+                            onOpenTemplates = { overlay = Overlay.Apex512Templates },
                             onOpenPacks = {
                                 packsReturnToSettings = false
                                 overlay = Overlay.Packs
@@ -313,7 +299,7 @@ fun ApexRoot() {
                             currentTab = "home"
                             createRequest++
                         }
-                        "templates" -> overlay = Overlay.ShortTemplates
+                        "templates" -> overlay = Overlay.Apex512Templates
                         "community" -> {
                             showExportSettings = false
                             communityAutoSignIn = false
@@ -343,7 +329,6 @@ private sealed class Overlay {
     data object Settings : Overlay()
     data object Diagnostics : Overlay()
     data object Packs : Overlay()
-    data object ShortTemplates : Overlay()
     data object Apex512Templates : Overlay()
     data object Community : Overlay()
 }

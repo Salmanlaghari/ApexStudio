@@ -274,7 +274,7 @@ object RangeTimeRenderer {
                 if (mime.startsWith("video/")) {
                     hasVideo = true
                     if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                        val rate = if (android.os.Build.VERSION.SDK_INT >= 29) format.getInteger(MediaFormat.KEY_FRAME_RATE) else 60
+                        val rate = format.getInteger(MediaFormat.KEY_FRAME_RATE)
                         if (rate > 0) frameRate = rate
                     }
                 }

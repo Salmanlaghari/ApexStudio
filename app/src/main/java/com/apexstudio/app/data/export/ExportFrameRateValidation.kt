@@ -22,11 +22,8 @@ internal fun inspectSourceVideoFormat(context: Context, inputUri: String): Sourc
             val format = extractor.getTrackFormat(index)
             if (!format.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("video/")) continue
             val fps = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                val frameRate = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    format.getInteger(MediaFormat.KEY_FRAME_RATE)
-                } else null
                 // Container extractors may expose this Number as either an integer or float.
-                runCatching { frameRate?.toFloat() }
+                runCatching { format.getInteger(MediaFormat.KEY_FRAME_RATE)?.toFloat() }
                     .getOrElse { runCatching { format.getFloat(MediaFormat.KEY_FRAME_RATE) }.getOrDefault(Float.NaN) }
                     ?.takeIf { it.isFinite() && it > 0f }
             } else null
@@ -304,16 +301,10 @@ internal fun inspectEncodedVideo(
                 videoTrack = index
                 videoMimeType = mime
                 val codedWidth = if (format.containsKey(MediaFormat.KEY_WIDTH)) {
-                    val width = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        format.getInteger(MediaFormat.KEY_WIDTH)
-                    } else null
-                    runCatching { width }.getOrNull()?.takeIf { it > 0 }
+                    runCatching { format.getInteger(MediaFormat.KEY_WIDTH) }.getOrNull()?.takeIf { it > 0 }
                 } else null
                 val codedHeight = if (format.containsKey(MediaFormat.KEY_HEIGHT)) {
-                    val height = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        format.getInteger(MediaFormat.KEY_HEIGHT)
-                    } else null
-                    runCatching { height }.getOrNull()?.takeIf { it > 0 }
+                    runCatching { format.getInteger(MediaFormat.KEY_HEIGHT) }.getOrNull()?.takeIf { it > 0 }
                 } else null
                 // Report DISPLAY dimensions: a portrait export may be
                 // stored landscape with 90/270 rotation metadata. The
@@ -323,10 +314,7 @@ internal fun inspectEncodedVideo(
                 // "changed dimensions" and failed the whole export
                 // (Prince, 16 Dec 2026, 1080p/60FPS).
                 val rotation = if (format.containsKey(MediaFormat.KEY_ROTATION)) {
-                    val rot = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        format.getInteger(MediaFormat.KEY_ROTATION)
-                    } else null
-                    runCatching { rot }.getOrNull() ?: 0
+                    runCatching { format.getInteger(MediaFormat.KEY_ROTATION) }.getOrNull() ?: 0
                 } else 0
                 val display = displayVideoDimensions(codedWidth, codedHeight, rotation)
                 videoWidth = display.first

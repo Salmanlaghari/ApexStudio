@@ -126,23 +126,11 @@ object HdVideoPlanner {
                 ((raw % 360) + 360) % 360
             } catch (_: Exception) { 0 }
             HdSourceProbe(
-                width = if (format.containsKey(MediaFormat.KEY_WIDTH)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        format.getInteger(MediaFormat.KEY_WIDTH)
-                    } else 0
-                } else 0,
-                height = if (format.containsKey(MediaFormat.KEY_HEIGHT)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        format.getInteger(MediaFormat.KEY_HEIGHT)
-                    } else 0
-                } else 0,
+                width = if (format.containsKey(MediaFormat.KEY_WIDTH)) format.getInteger(MediaFormat.KEY_WIDTH) else 0,
+                height = if (format.containsKey(MediaFormat.KEY_HEIGHT)) format.getInteger(MediaFormat.KEY_HEIGHT) else 0,
                 rotation = rotation,
                 durationMs = (durationUs + 999L) / 1000L,
-                frameRate = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        format.getInteger(MediaFormat.KEY_FRAME_RATE)
-                    } else 0
-                } else 0,
+                frameRate = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) format.getInteger(MediaFormat.KEY_FRAME_RATE) else 0,
                 audioMime = audioMime,
                 audioTrackCount = audioTracks
             )

@@ -309,23 +309,12 @@ object VideoUpscaleEngine {
             var audioEos = false
             val audioTrackDurationUs = audioFormat?.let { if (it.containsKey(MediaFormat.KEY_DURATION)) it.getLong(MediaFormat.KEY_DURATION) else null }
             val nominalAudioPacketDurationUs = audioFormat?.let {
-                val sampleRate = if (it.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        it.getInteger(MediaFormat.KEY_SAMPLE_RATE)
-                    } else 0
-                } else 0
-                val profile = if (it.containsKey(MediaFormat.KEY_AAC_PROFILE)) {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        it.getInteger(MediaFormat.KEY_AAC_PROFILE)
-                    } else null
-                } else null
+                val sampleRate = if (it.containsKey(MediaFormat.KEY_SAMPLE_RATE)) it.getInteger(MediaFormat.KEY_SAMPLE_RATE) else 0
+                val profile = if (it.containsKey(MediaFormat.KEY_AAC_PROFILE)) it.getInteger(MediaFormat.KEY_AAC_PROFILE) else null
                 aacPacketDurationUs(sampleRate, profile)
             }
             val declaredAudioBufferSize = if (audioFormat?.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE) == true) {
-                val maxInput = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    audioFormat!!.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE)
-                } else 1
-                maxInput.coerceAtLeast(1)
+                audioFormat!!.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE).coerceAtLeast(1)
             } else 256 * 1024
             require(declaredAudioBufferSize <= MAX_AUDIO_SAMPLE_BYTES) { "Audio packets exceed the safe passthrough buffer limit." }
             val audioBuffer = ByteBuffer.allocate(maxOf(256 * 1024, declaredAudioBufferSize))
@@ -540,12 +529,8 @@ object VideoUpscaleEngine {
                 if (candidateMime.startsWith("video/")) { mime = candidateMime; format = candidate; break }
             }
             val f = format ?: throw IllegalArgumentException("No video track in this clip.")
-            val width = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                f.getInteger(MediaFormat.KEY_WIDTH)
-            } else 0
-            val height = if (android.os.Build.VERSION.SDK_INT >= 29) {
-                f.getInteger(MediaFormat.KEY_HEIGHT)
-            } else 0
+            val width = if (f.containsKey(MediaFormat.KEY_WIDTH)) f.getInteger(MediaFormat.KEY_WIDTH) else 0
+            val height = if (f.containsKey(MediaFormat.KEY_HEIGHT)) f.getInteger(MediaFormat.KEY_HEIGHT) else 0
             val durationUs = if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else {
                 retriever.setDataSource(context, Uri.parse(uri))
                 (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L) * 1000L
@@ -563,21 +548,9 @@ object VideoUpscaleEngine {
                 retriever.setDataSource(context, Uri.parse(uri))
                 (retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0).let { ((it % 360) + 360) % 360 }
             } catch (_: Exception) { 0 }
-            val fps = if (f.containsKey(MediaFormat.KEY_FRAME_RATE)) {
-                if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    f.getInteger(MediaFormat.KEY_FRAME_RATE)
-                } else 30
-            } else 30
-            val bitDepth = if (f.containsKey("bit-depth")) {
-                if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    f.getInteger("bit-depth")
-                } else 8
-            } else 8
-            val profile = if (f.containsKey(MediaFormat.KEY_PROFILE)) {
-                if (android.os.Build.VERSION.SDK_INT >= 29) {
-                    f.getInteger(MediaFormat.KEY_PROFILE)
-                } else -1
-            } else -1
+            val fps = if (f.containsKey(MediaFormat.KEY_FRAME_RATE)) f.getInteger(MediaFormat.KEY_FRAME_RATE) else 30
+            val bitDepth = if (f.containsKey("bit-depth")) f.getInteger("bit-depth") else 8
+            val profile = if (f.containsKey(MediaFormat.KEY_PROFILE)) f.getInteger(MediaFormat.KEY_PROFILE) else -1
             val tenBitProfile = when (mime) {
                 "video/avc" -> profile == 16 // AVC High 10
                 "video/hevc" -> profile == 2 || profile == 4096 || profile == 8192 // HEVC Main 10 / HDR10 / HDR10+
@@ -586,12 +559,8 @@ object VideoUpscaleEngine {
                 else -> false
             }
             val hasHdr = bitDepth > 8 || tenBitProfile || f.containsKey("hdr-static-info") ||
-                (f.containsKey(MediaFormat.KEY_COLOR_TRANSFER) && {
-                    if (android.os.Build.VERSION.SDK_INT >= 29) {
-                        f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) in
-                            setOf(MediaFormat.COLOR_TRANSFER_ST2084, MediaFormat.COLOR_TRANSFER_HLG)
-                    } else false
-                }())
+                (f.containsKey(MediaFormat.KEY_COLOR_TRANSFER) && f.getInteger(MediaFormat.KEY_COLOR_TRANSFER) in
+                    setOf(MediaFormat.COLOR_TRANSFER_ST2084, MediaFormat.COLOR_TRANSFER_HLG))
             require(!hasHdr) { "HDR and 10-bit video are not supported; use SDR 8-bit source media." }
             val range = EnhanceRangeMath.effectiveRange(
                 durationMs, rangeStartMs,
@@ -645,16 +614,8 @@ object VideoUpscaleEngine {
     private data class YuvParams(val yOffset: Int, val yScale: Int, val rV: Int, val gU: Int, val gV: Int, val bU: Int)
 
     private fun yuvParamsFor(format: MediaFormat): YuvParams {
-        val standard = if (format.containsKey(MediaFormat.KEY_COLOR_STANDARD)) {
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_COLOR_STANDARD)
-            } else 0
-        } else 0
-        val full = if (format.containsKey(MediaFormat.KEY_COLOR_RANGE)) {
-            if (android.os.Build.VERSION.SDK_INT >= 29) {
-                format.getInteger(MediaFormat.KEY_COLOR_RANGE) == MediaFormat.COLOR_RANGE_FULL
-            } else false
-        } else false
+        val standard = if (format.containsKey(MediaFormat.KEY_COLOR_STANDARD)) format.getInteger(MediaFormat.KEY_COLOR_STANDARD) else 0
+        val full = if (format.containsKey(MediaFormat.KEY_COLOR_RANGE)) format.getInteger(MediaFormat.KEY_COLOR_RANGE) == MediaFormat.COLOR_RANGE_FULL else false
         return when (standard) {
             MediaFormat.COLOR_STANDARD_BT709 -> if (full) YuvParams(0, 256, 403, -48, -120, 475) else YuvParams(16, 298, 459, -55, -136, 541)
             MediaFormat.COLOR_STANDARD_BT2020 -> if (full) YuvParams(0, 256, 377, -42, -146, 482) else YuvParams(16, 298, 430, -48, -166, 548)

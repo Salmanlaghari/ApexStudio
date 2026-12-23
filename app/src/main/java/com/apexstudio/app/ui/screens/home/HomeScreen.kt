@@ -90,7 +90,7 @@ fun HomeScreen(
     slotTemplateRequestId: String? = null,
     slideshowOptions: com.apexstudio.app.data.template.SlideshowOptions? = null,
     onSlotTemplateRequestConsumed: () -> Unit = {},
-    onOpenShortsTemplates: () -> Unit = {},
+    onOpenTemplates: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenProjects: () -> Unit = {},
     createRequest: Int = 0,
@@ -642,7 +642,7 @@ fun HomeScreen(
      */
     fun openHomeTool(tool: HomeTool) {
         when (tool.action) {
-            HomeToolAction.TEMPLATES -> onOpenShortsTemplates()
+            HomeToolAction.TEMPLATES -> onOpenTemplates()
             HomeToolAction.PACKS -> onOpenPacks()
             HomeToolAction.IMPORT_PROJECT -> showImportChooser = true
             HomeToolAction.EDITOR_TOOL -> {

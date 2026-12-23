@@ -202,7 +202,7 @@ fun EditorViewModel.startWholeProjectExport() {
     val clips = projectMainExportClips(snapshot)
     val config = buildProjectExportConfig(snapshot, audioSnapshot, settings, filterPreset, encoderPlan = encoderPlan)
     val projectId = snapshot.project?.id ?: "project"
-    val exportFileName = "apex_studio_project_${projectId}_${System.currentTimeMillis()}.mp4"
+    val exportFileName = com.apexstudio.app.data.export.ExportFileNames.projectExport(projectId, System.currentTimeMillis())
     _export.update { it.copy(isExporting = true, progress = 0f, stage = ExportProgressStage.PREPARING, error = null, outputUri = null, warning = null) }
     // Background removal (PR-B): bake eligible clips with the matte
     // applied first, then export — see MatteExportBake.kt.

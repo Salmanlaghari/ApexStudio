@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
+import java.io.File
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,5 +48,18 @@ class MediaPermissionPolicyTest {
         ).forEach { permission ->
             assertFalse("Video/photo picker must not request $permission", permission in permissions)
         }
+
+        // Legacy READ_EXTERNAL_STORAGE is gated by maxSdkVersion=32 in the manifest, so verify
+        // the declaration itself (the @Config(sdk=[34]) run never exposes it in requestedPermissions).
+        val manifestFile = listOf("app/src/main/AndroidManifest.xml", "src/main/AndroidManifest.xml")
+            .map { File(it) }
+            .firstOrNull { it.exists() }
+        assertTrue("AndroidManifest.xml not found", manifestFile != null)
+        val manifestText = manifestFile!!.readText()
+        assertTrue(
+            "READ_EXTERNAL_STORAGE must be declared with maxSdkVersion=32",
+            Regex("""READ_EXTERNAL_STORAGE"[\s\S]*?maxSdkVersion\s*=\s*"32"""").containsMatchIn(manifestText) ||
+                Regex("""maxSdkVersion\s*=\s*"32"[\s\S]*?READ_EXTERNAL_STORAGE""").containsMatchIn(manifestText)
+        )
     }
 }

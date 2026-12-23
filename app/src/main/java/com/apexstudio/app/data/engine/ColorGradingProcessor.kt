@@ -49,9 +49,17 @@ object ColorGradingProcessor {
 
         for (i in pixels.indices) {
             val p = pixels[i]
-            var r = (AndroidColor.red(p) / 255f) * expFactor + params.brightness
-            var g = (AndroidColor.green(p) / 255f) * expFactor + params.brightness
-            var b = (AndroidColor.blue(p) / 255f) * expFactor + params.brightness
+            // Source before any adjustment — the whole Adjust grade
+            // (exposure, brightness, contrast, saturation, Pixel HD Look,
+            // selective HSL, …) is gated by the area mask + invert below,
+            // so a box with Invert ON grades only outside and Invert OFF
+            // grades only inside; skin outside the chosen area stays natural.
+            val sr = AndroidColor.red(p) / 255f
+            val sg = AndroidColor.green(p) / 255f
+            val sb = AndroidColor.blue(p) / 255f
+            var r = sr * expFactor + params.brightness
+            var g = sg * expFactor + params.brightness
+            var b = sb * expFactor + params.brightness
 
             // Contrast with S-Curve midpoint at 0.5
             r = (r - 0.5f) * params.contrast + 0.5f
@@ -115,12 +123,16 @@ object ColorGradingProcessor {
             b = b * (1f - params.fade) + params.fade * 0.2f
 
             SelectiveHslMath.apply(r, g, b, params.selectiveHsl, hslOutput)
-            // Manual area: only inside changes, outside stays same.
-            // centerY is GL space (0 = bottom); CPU rows run top-down.
+            r = hslOutput[0]
+            g = hslOutput[1]
+            b = hslOutput[2]
+            // Manual area: gate the WHOLE Adjust grade (not just selective
+            // HSL) by the box + invert. Invert OFF grades inside the box,
+            // Invert ON grades outside; feather softens the edge.
             val areaMask = hslAreaMask(hslArea, (i % w + 0.5f) / w, 1f - (i / w + 0.5f) / h)
-            r += (hslOutput[0] - r) * areaMask
-            g += (hslOutput[1] - g) * areaMask
-            b += (hslOutput[2] - b) * areaMask
+            r = sr + (r - sr) * areaMask
+            g = sg + (g - sg) * areaMask
+            b = sb + (b - sb) * areaMask
 
             val ir = (r.coerceIn(0f, 1f) * 255f).toInt()
             val ig = (g.coerceIn(0f, 1f) * 255f).toInt()

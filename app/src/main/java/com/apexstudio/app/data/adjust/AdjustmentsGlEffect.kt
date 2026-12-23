@@ -687,8 +687,12 @@ class AdjustmentsGlEffect(
                 );
                 vec3 target = uMatchMeanRef + (lab - uMatchMeanSrc) * ratio;
                 target.x = clamp(target.x, lab.x - 45.0, lab.x + 45.0);
-                target.y = clamp(target.y, lab.y - 18.0, lab.y + 18.0);
-                target.z = clamp(target.z, lab.z - 18.0, lab.z + 18.0);
+                // Chroma is a 2D vector: cap its length to keep the
+                // reference hue direction (mirrors ColorMatchMath).
+                vec2 chromaDelta = target.yz - lab.yz;
+                float chromaShift = length(chromaDelta);
+                if (chromaShift > 18.0) chromaDelta *= 18.0 / chromaShift;
+                target.yz = lab.yz + chromaDelta;
                 // Skin guard: keep skin chroma close to the source; tone may move.
                 float keep = clamp(skinWeight(base) * uMatchSkin * 0.88, 0.0, 0.95);
                 target.yz = mix(target.yz, lab.yz, keep);

@@ -51,14 +51,23 @@ class ColorMatchMathTest {
         val output = ColorMatchMath.applyTransfer(input, profile, 1f)
 
         assertNotEquals(input[0], output[0], 0.005f)
-        // The transfer must push the warm grey toward the cooler reference.
-        assertTrue("blue-green channel should drop", output[2] < input[2] - 0.01f)
+        // Teal is high green + high blue with almost no red, so a real
+        // match removes red and adds cyan. It must not dim the blue
+        // channel: that would be a warm/orange grade, the opposite move.
+        assertTrue("red channel should drop toward teal", output[0] < input[0] - 0.05f)
+        assertTrue("green channel should rise toward teal", output[1] > input[1] + 0.05f)
+        assertTrue("blue channel should rise toward teal", output[2] > input[2] + 0.05f)
         val labIn = ColorMatchMath.rgbToLab(input[0], input[1], input[2])
         val labOut = ColorMatchMath.rgbToLab(output[0], output[1], output[2])
         val refMean = profile.referenceMean
         val beforeDistance = abs(labIn[2] - refMean[2]) + abs(labIn[1] - refMean[1])
         val afterDistance = abs(labOut[2] - refMean[2]) + abs(labOut[1] - refMean[1])
         assertTrue("output should sit closer to the reference mean", afterDistance < beforeDistance)
+        assertTrue("output chroma should land on the teal side", labOut[1] < 0f && labOut[2] <= 0f)
+        // The chroma cap must keep the hue direction, not bend it.
+        val shiftA = labOut[1] - labIn[1]
+        val shiftB = labOut[2] - labIn[2]
+        assertTrue("chroma shift should stay within the cap", kotlin.math.sqrt(shiftA * shiftA + shiftB * shiftB) <= 18.1f)
     }
 
     @Test

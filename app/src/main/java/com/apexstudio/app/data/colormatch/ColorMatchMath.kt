@@ -163,14 +163,30 @@ object ColorMatchMath {
     ): FloatArray {
         val safe = profile.sanitized()
         val out = FloatArray(3)
-        for (i in 0..2) {
-            val ratio = (safe.referenceStd[i] / safe.sourceStd[i].coerceAtLeast(0.75f))
+        // Lightness moves on its own, capped so the clip keeps its exposure.
+        run {
+            val ratio = (safe.referenceStd[0] / safe.sourceStd[0].coerceAtLeast(0.75f))
                 .coerceIn(0.2f, 5f)
-            var value = safe.referenceMean[i] + (labIn[i] - safe.sourceMean[i]) * ratio
-            val limit = if (i == 0) LUMA_LIMIT else CHROMA_LIMIT
-            value = (value - labIn[i]).coerceIn(-limit, limit) + labIn[i]
-            out[i] = value
+            val value = safe.referenceMean[0] + (labIn[0] - safe.sourceMean[0]) * ratio
+            val delta = (value - labIn[0]).coerceIn(-LUMA_LIMIT, LUMA_LIMIT)
+            out[0] = labIn[0] + delta
         }
+        // Chroma is one 2D vector, not two independent channels: cap its
+        // length so a strong palette shift keeps the reference's hue
+        // direction instead of rotating it (clamping a and b separately
+        // bends teal toward green or blue).
+        val targetA = transferChromaTarget(labIn[1], 1, safe)
+        val targetB = transferChromaTarget(labIn[2], 2, safe)
+        var deltaA = targetA - labIn[1]
+        var deltaB = targetB - labIn[2]
+        val shift = sqrt(deltaA * deltaA + deltaB * deltaB)
+        if (shift > CHROMA_LIMIT) {
+            val scale = CHROMA_LIMIT / shift
+            deltaA *= scale
+            deltaB *= scale
+        }
+        out[1] = labIn[1] + deltaA
+        out[2] = labIn[2] + deltaB
         // Skin guard: keep skin chroma near the original; only tone may move.
         val skin = skinWeight(
             labToRgb(labIn[0], labIn[1], labIn[2])
@@ -182,6 +198,12 @@ object ColorMatchMath {
         }
         out[0] = out[0].coerceIn(LAB_L_MIN, LAB_L_MAX)
         return out
+    }
+
+    private fun transferChromaTarget(value: Float, index: Int, profile: ColorMatchProfile): Float {
+        val ratio = (profile.referenceStd[index] / profile.sourceStd[index].coerceAtLeast(0.75f))
+            .coerceIn(0.2f, 5f)
+        return profile.referenceMean[index] + (value - profile.sourceMean[index]) * ratio
     }
 
     /**

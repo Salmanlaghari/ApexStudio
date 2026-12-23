@@ -632,7 +632,15 @@ class WorkspaceEffectGlEffect(
                 val provider: ((Long) -> WorkspaceEffect?)? = frameEffectProvider?.let { latest ->
                     { timeUs: Long -> latest(index, timeUs) }
                 }
-                WorkspaceEffectGlEffect(effect, sourceTimeOffsetMs, frameIntensityProvider, provider)
+                val shader = com.apexstudio.app.data.drive.DownloadedShaderStore
+                    .find(effect.id)?.takeIf {
+                        it.kind == com.apexstudio.app.data.drive.DriveStudioRepository.Kind.FILTER
+                    }
+                if (shader != null) {
+                    GlslShaderGlEffect(effect, shader.source, sourceTimeOffsetMs, provider)
+                } else {
+                    WorkspaceEffectGlEffect(effect, sourceTimeOffsetMs, frameIntensityProvider, provider)
+                }
             }
         }
 

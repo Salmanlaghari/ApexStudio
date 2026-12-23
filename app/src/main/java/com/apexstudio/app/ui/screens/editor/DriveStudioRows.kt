@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudDownload
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,20 +42,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.apexstudio.app.data.drive.DriveEffectPreview
+import com.apexstudio.app.data.drive.DownloadedShaderStore
 import com.apexstudio.app.data.drive.DriveStudioRepository
 import com.apexstudio.app.data.drive.DriveStudioRepository.ItemState
 import com.apexstudio.app.data.drive.DriveStudioRepository.Kind
 import com.apexstudio.app.data.drive.DriveStudioRepository.ManifestState
+import com.apexstudio.app.data.drive.ShaderBlendModes
+import com.apexstudio.app.data.drive.ShaderSettings
+import com.apexstudio.app.data.drive.ShaderSettingsStore
 import com.apexstudio.app.data.effect.WorkspaceFilterThumbnailGenerator
 import com.apexstudio.app.ui.theme.EditorPalette
 import kotlinx.coroutines.launch
@@ -59,10 +66,11 @@ import kotlinx.coroutines.launch
 /**
  * "New from Drive" rows for the real editor Filters/Effects screens.
  *
- * Cards show the actual manifest preview look, the exact file size and the
- * download state. A tap downloads only that card's file; nothing applies
- * until the SHA-256 and size check pass. A failure shows a message and a
- * Retry action, never a half-applied effect.
+ * Every item is one GLSL shader file. A tap downloads only that card's file.
+ * Nothing applies until size, SHA-256 and shader source checks pass. Thumbnails
+ * are rendered by GL from the downloaded shader, and the selected shader shows
+ * its strength + 15 settings controls. The same shader and settings run in
+ * preview and export.
  */
 
 @Composable
@@ -109,29 +117,49 @@ private fun DriveStudioRowScaffold(
     val items by DriveStudioRepository.items.collectAsStateWithLifecycle()
     val states by DriveStudioRepository.itemStates.collectAsStateWithLifecycle()
     val manifestState by DriveStudioRepository.manifestState.collectAsStateWithLifecycle()
-    val visible = remember(items, kind) { items.filter { it.kind == kind } }
+    val downloadedEntries by DownloadedShaderStore.entries.collectAsStateWithLifecycle()
+    val allSettings by ShaderSettingsStore.settings.collectAsStateWithLifecycle()
+    var query by remember(kind) { mutableStateOf("") }
+    var category by remember(kind) { mutableStateOf("All") }
     var previews by remember(kind) { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
+    var selectedKey by remember(kind) { mutableStateOf<String?>(null) }
     var retrying by remember { mutableStateOf(false) }
 
     LaunchedEffect(kind) {
         DriveStudioRepository.refresh(context, forceRefresh = false)
     }
-    LaunchedEffect(visible) {
-        previews = visible.mapNotNull { item ->
-            val bitmap = when (kind) {
-                Kind.FILTER -> item.filterPreview?.let {
-                    WorkspaceFilterThumbnailGenerator.generateSinglePreview(context, it.parameters)
-                }
-                Kind.EFFECT -> item.effectPreview?.let {
-                    DriveEffectPreview.render(context, it)
-                }
-            }
-            bitmap?.let { item.id to it.asImageBitmap() }
-        }.toMap()
+    val scoped = remember(items, kind) {
+        items.filter { it.kind == kind }.sortedWith(
+            compareByDescending<DriveStudioRepository.DriveStudioItem> { it.isNew }.thenBy { it.name.lowercase() },
+        )
+    }
+    val categories = remember(scoped) {
+        listOf("All") + scoped.map { it.category }.distinct().sorted()
+    }
+    val visible = remember(scoped, query, category) {
+        val q = query.trim().lowercase()
+        scoped.filter { item ->
+            (category == "All" || item.category == category) &&
+                (q.isEmpty() || (item.name + " " + item.category + " " + item.id).lowercase().contains(q))
+        }
+    }
+    val downloadedIds = remember(downloadedEntries, visible, allSettings) {
+        visible.map { it.registryId }.filter { id -> downloadedEntries.any { it.id == id } }
+    }
+    val settingsKey = remember(allSettings, downloadedIds) {
+        downloadedIds.joinToString("|") { it + ":" + ShaderSettingsStore.get(it).hashCode() }
+    }
+    LaunchedEffect(downloadedIds, settingsKey) {
+        if (downloadedIds.isNotEmpty()) {
+            previews = previews + WorkspaceFilterThumbnailGenerator.generateShaderThumbnails(
+                context = context,
+                ids = downloadedIds,
+            )
+        }
     }
 
     if (manifestState is ManifestState.NotConfigured) return
-    if (visible.isEmpty() && manifestState !is ManifestState.Failed) return
+    if (scoped.isEmpty() && manifestState !is ManifestState.Failed) return
 
     Column(modifier = modifier.fillMaxWidth().testTag(tag)) {
         Row(
@@ -146,7 +174,7 @@ private fun DriveStudioRowScaffold(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                "max 1 MB · download on tap",
+                "${scoped.size} shaders · max 1 MB · tap to get",
                 color = EditorPalette.TextTertiary,
                 fontSize = 9.sp,
             )
@@ -200,36 +228,98 @@ private fun DriveStudioRowScaffold(
             }
             return@Column
         }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(EditorPalette.BgSurface)
+                    .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (query.isEmpty()) {
+                    Text("Search ${kind.wire}s…", color = EditorPalette.TextTertiary, fontSize = 10.sp)
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    textStyle = TextStyle(color = EditorPalette.TextPrimary, fontSize = 10.sp),
+                    cursorBrush = SolidColor(EditorPalette.NeonCyan),
+                    modifier = Modifier.fillMaxWidth().testTag("$tag-search"),
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Text("${visible.size}/${scoped.size}", color = EditorPalette.TextTertiary, fontSize = 9.sp)
+        }
+        if (categories.size > 2) {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                categories.forEach { name ->
+                    val selected = category == name
+                    Text(
+                        name,
+                        color = if (selected) EditorPalette.BgDeep else EditorPalette.TextSecondary,
+                        fontSize = 9.sp,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) EditorPalette.NeonCyan else EditorPalette.BgSurface)
+                            .clickable { category = name }
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+        }
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
         ) {
             items(visible, key = { it.id }) { item ->
                 val state = states[item.id] ?: ItemState.Available
-                val selected = kind == Kind.EFFECT && activeId == item.effectId
+                val registryId = item.registryId
+                val selected = if (kind == Kind.EFFECT) activeId == registryId else selectedKey == registryId
                 DriveCard(
                     itemKey = item.id,
                     title = item.name,
                     sizeBytes = item.sizeBytes,
                     isNew = item.isNew,
-                    preview = previews[item.id],
+                    isUploaded = item.isUploaded,
+                    preview = previews[registryId],
                     state = state,
                     selected = selected,
                     tag = if (kind == Kind.FILTER) "drive-filter-card" else "drive-effect-card",
                     onTap = {
                         if (state == ItemState.Downloaded) {
-                            onUse(if (kind == Kind.FILTER) item.filterPresetId else item.effectId)
+                            selectedKey = registryId
+                            onUse(registryId)
                         } else if (state !is ItemState.Downloading) {
                             scope.launch {
                                 val result = DriveStudioRepository.downloadItem(context, item)
                                 if (result == ItemState.Downloaded) {
-                                    onUse(if (kind == Kind.FILTER) item.filterPresetId else item.effectId)
+                                    selectedKey = registryId
+                                    onUse(registryId)
                                 }
                             }
                         }
                     },
                 )
             }
+        }
+        val settingsId = if (kind == Kind.EFFECT) activeId else selectedKey
+        val settingsEntry = downloadedEntries.firstOrNull { it.id == settingsId }
+        if (settingsEntry != null) {
+            ShaderSettingsPanel(
+                itemId = settingsEntry.id,
+                title = settingsEntry.name,
+                modifier = Modifier.padding(top = 4.dp).testTag("$tag-settings"),
+            )
         }
     }
 }
@@ -240,6 +330,7 @@ private fun DriveCard(
     title: String,
     sizeBytes: Long,
     isNew: Boolean,
+    isUploaded: Boolean,
     preview: ImageBitmap?,
     state: ItemState,
     selected: Boolean,
@@ -271,9 +362,17 @@ private fun DriveCard(
             if (preview != null) {
                 Image(
                     bitmap = preview,
-                    contentDescription = "$title real preview",
-                    contentScale = ContentScale.Crop,
+                    contentDescription = "$title shader preview",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
+                )
+            } else if (state == ItemState.Downloaded) {
+                Text(
+                    "GLSL",
+                    color = EditorPalette.NeonPurple,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
             if (isNew) {
@@ -294,7 +393,7 @@ private fun DriveCard(
                     tint = EditorPalette.NeonCyan,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).size(14.dp),
                 )
-            } else if (state !is ItemState.Downloading) {
+            } else if (state !is ItemState.Downloading && isUploaded) {
                 Icon(
                     Icons.Default.CloudDownload,
                     contentDescription = "Download",
@@ -319,17 +418,18 @@ private fun DriveCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        val status = when (state) {
-            ItemState.Downloaded -> "Ready · ${formatBytes(sizeBytes)}"
-            is ItemState.Downloading -> "${(state.fraction * 100).toInt()}%"
-            is ItemState.Failed -> "Retry · ${formatBytes(sizeBytes)}"
-            ItemState.Available -> "Get ${formatBytes(sizeBytes)}"
+        val status = when {
+            !isUploaded && state !is ItemState.Downloaded -> "Not uploaded"
+            state == ItemState.Downloaded -> "Ready · ${formatBytes(sizeBytes)}"
+            state is ItemState.Downloading -> "${(state.fraction * 100).toInt()}%"
+            state is ItemState.Failed -> "Retry · ${formatBytes(sizeBytes)}"
+            else -> "Get ${formatBytes(sizeBytes)}"
         }
         Text(
             status,
-            color = when (state) {
-                is ItemState.Failed -> EditorPalette.Warning
-                ItemState.Downloaded -> EditorPalette.NeonCyan
+            color = when {
+                state is ItemState.Failed -> EditorPalette.Warning
+                state == ItemState.Downloaded -> EditorPalette.NeonCyan
                 else -> EditorPalette.TextTertiary
             },
             fontSize = 8.sp,
@@ -347,6 +447,126 @@ private fun DriveCard(
         }
     }
 }
+
+/** Strength + the 15 pack settings. Changes are live in preview, export and thumbnails. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ShaderSettingsPanel(
+    itemId: String,
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    val current = ShaderSettingsStore.get(itemId)
+    val update: (ShaderSettings) -> Unit = { next -> ShaderSettingsStore.update(itemId, next) }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(EditorPalette.BgSurface)
+            .padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Shader settings · $title",
+                color = EditorPalette.TextSecondary,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                if (current.compareBypass) "Before" else "Reset",
+                color = EditorPalette.NeonCyan,
+                fontSize = 9.sp,
+                modifier = Modifier.clickable {
+                    if (current.compareBypass) update(current.copy(compareBypass = false))
+                    else ShaderSettingsStore.reset(itemId)
+                }.padding(horizontal = 4.dp),
+            )
+        }
+        SettingSlider("Strength", current.strength, 0f..1f, "s-strength") { update(current.copy(strength = it)) }
+        SettingSlider("Speed", current.speed, 0f..3f, "s-speed") { update(current.copy(speed = it)) }
+        SettingSlider("Size / Scale", current.size, 0.25f..4f, "s-size") { update(current.copy(size = it)) }
+        SettingSlider("Angle", current.angle, -180f..180f, "s-angle") { update(current.copy(angle = it)) }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Tint", color = EditorPalette.TextTertiary, fontSize = 8.sp, modifier = Modifier.width(62.dp))
+            TINT_CHOICES.forEach { hex ->
+                val on = current.tintHex == hex
+                Box(
+                    modifier = Modifier
+                        .size(16.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(parseTint(hex))
+                        .border(if (on) 2.dp else 1.dp, if (on) EditorPalette.NeonCyan else EditorPalette.BorderGlass, RoundedCornerShape(8.dp))
+                        .clickable { update(current.copy(tintHex = hex)) },
+                )
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Blend", color = EditorPalette.TextTertiary, fontSize = 8.sp, modifier = Modifier.width(62.dp))
+            ShaderBlendModes.names.forEachIndexed { index, name ->
+                val on = current.blendMode == index
+                Text(
+                    name.take(4),
+                    color = if (on) EditorPalette.BgDeep else EditorPalette.TextSecondary,
+                    fontSize = 8.sp,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(if (on) EditorPalette.NeonCyan else EditorPalette.BgDeep)
+                        .clickable { update(current.copy(blendMode = index)) }
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                )
+            }
+        }
+        SettingSlider("Brightness", current.brightness, -0.5f..0.5f, "s-brightness") { update(current.copy(brightness = it)) }
+        SettingSlider("Contrast", current.contrast, 0.5f..1.8f, "s-contrast") { update(current.copy(contrast = it)) }
+        SettingSlider("Saturation", current.saturation, 0f..2f, "s-saturation") { update(current.copy(saturation = it)) }
+        SettingSlider("Temperature", current.temperature, -1f..1f, "s-temperature") { update(current.copy(temperature = it)) }
+        SettingSlider("Tint Shift", current.tintShift, -1f..1f, "s-tintShift") { update(current.copy(tintShift = it)) }
+        SettingSlider("Sharpness", current.sharpness, 0f..2f, "s-sharpness") { update(current.copy(sharpness = it)) }
+        SettingSlider("Vignette", current.vignette, 0f..1f, "s-vignette") { update(current.copy(vignette = it)) }
+        SettingSlider("Grain", current.grain, 0f..1f, "s-grain") { update(current.copy(grain = it)) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable { update(current.copy(compareBypass = !current.compareBypass)) },
+        ) {
+            Text("Compare (Before)", color = EditorPalette.TextSecondary, fontSize = 9.sp, modifier = Modifier.weight(1f))
+            Text(
+                if (current.compareBypass) "ON" else "OFF",
+                color = if (current.compareBypass) EditorPalette.NeonCyan else EditorPalette.TextTertiary,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.testTag("s-compare"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    tag: String,
+    onChange: (Float) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = EditorPalette.TextTertiary, fontSize = 8.sp, modifier = Modifier.width(62.dp))
+        Slider(
+            value = value.coerceIn(range.start, range.endInclusive),
+            onValueChange = onChange,
+            valueRange = range,
+            modifier = Modifier.weight(1f).height(22.dp).testTag(tag),
+        )
+        Text("%.2f".format(value), color = EditorPalette.TextSecondary, fontSize = 8.sp, modifier = Modifier.width(34.dp))
+    }
+}
+
+private fun parseTint(hex: String): androidx.compose.ui.graphics.Color = runCatching {
+    androidx.compose.ui.graphics.Color(android.graphics.Color.parseColor(hex))
+}.getOrDefault(androidx.compose.ui.graphics.Color.White)
+
+private val TINT_CHOICES = listOf("#ffffff", "#ffd6a5", "#ff8fa3", "#8ecbff", "#b8f2b0", "#d0b3ff")
 
 private fun formatBytes(bytes: Long): String = when {
     bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / (1024f * 1024f))

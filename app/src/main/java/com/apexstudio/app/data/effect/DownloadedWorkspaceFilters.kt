@@ -22,6 +22,10 @@ object DownloadedWorkspaceFilters {
         val sizeBytes: Long,
         val sha256: String,
         val parameters: WorkspaceFilterPresetAdditions.Parameters,
+        /** Downloaded GLSL fragment shader source; null for legacy numeric recipes. */
+        val shaderSource: String? = null,
+        val isAnimated: Boolean = false,
+        val category: String = "New",
     )
 
     /** Largest accepted grade recipe file. */

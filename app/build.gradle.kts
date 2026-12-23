@@ -115,6 +115,17 @@ fun musicApiKey(name: String): String {
   return props.getProperty(name, "")
 }
 
+// Drive config: env var, then local.properties, then gradle.properties.
+fun driveConfig(name: String): String {
+  musicApiKey(name).takeIf { it.isNotBlank() }?.let { return it }
+  val props = Properties()
+  val gradleProps = rootProject.file("gradle.properties")
+  if (gradleProps.exists()) {
+    gradleProps.inputStream().use { props.load(it) }
+  }
+  return props.getProperty(name, "")
+}
+
 android {
   namespace = "com.apexstudio.app"
   compileSdk = 36
@@ -147,7 +158,9 @@ android {
     // Google Drive manifest file id for the ApexStudio Filters Effects folder.
     // Set APEX_DRIVE_MANIFEST_ID as an env var or a local.properties key after
     // uploading apexstudio-drive-manifest.json (see packs/drive-studio/README.md).
-    buildConfigField("String", "DRIVE_MANIFEST_FILE_ID", buildString(musicApiKey("APEX_DRIVE_MANIFEST_ID")))
+    buildConfigField("String", "DRIVE_MANIFEST_FILE_ID", buildString(driveConfig("APEX_DRIVE_MANIFEST_ID")))
+    // Full manifest download URL (optional). When set it wins over the file id.
+    buildConfigField("String", "DRIVE_MANIFEST_URL", buildString(driveConfig("APEX_DRIVE_MANIFEST_URL")))
   }
 
   sourceSets.getByName("main").assets.setSrcDirs(listOf(stagedAssets, identityAssets))

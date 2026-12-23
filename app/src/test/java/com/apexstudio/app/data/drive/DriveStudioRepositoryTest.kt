@@ -28,6 +28,7 @@ class DriveStudioRepositoryTest {
     @Before
     fun setUp() {
         DriveStudioRepository.resetForTesting()
+        ShaderSettingsStore.resetForTesting()
         context.filesDir.resolve("drive_studio").deleteRecursively()
         DriveStudioRepository.manifestIdOverride = "TestManifestFileId_123456"
     }
@@ -35,30 +36,40 @@ class DriveStudioRepositoryTest {
     @After
     fun tearDown() {
         DriveStudioRepository.resetForTesting()
+        ShaderSettingsStore.resetForTesting()
         context.filesDir.resolve("drive_studio").deleteRecursively()
     }
 
     @Test
     fun `manifest keeps the exact item order with the new item first`() {
         val manifest = DriveStudioRepository.parseManifest(manifestJson(
-            filterItem("first_new", CONTENT_A) + "," + effectItem("second_new", EFFECT_CONTENT),
+            filterItem("first_new", SHADER_A) + "," + effectItem("second_new", SHADER_FX),
         ))
         assertEquals(listOf("first_new", "second_new"), manifest.items.map { it.id })
         assertEquals(DriveStudioRepository.Kind.FILTER, manifest.items[0].kind)
         assertEquals(DriveStudioRepository.Kind.EFFECT, manifest.items[1].kind)
         assertTrue(manifest.items.all { it.isNew })
-        assertNotNull(manifest.items[0].filterPreview)
-        assertNotNull(manifest.items[1].effectPreview)
+        assertTrue(manifest.items[1].isAnimated)
+        assertEquals("glsl_shader_v1", manifest.items[0].format)
+        assertTrue(manifest.items[0].isUploaded)
     }
 
     @Test
     fun `manifest rejects an item larger than one mebibyte`() {
-        val oversized = filterItem("too_big", CONTENT_A)
-            .replace("\"sizeBytes\": ${CONTENT_A.toByteArray().size}", "\"sizeBytes\": 1048577")
+        val oversized = filterItem("too_big", SHADER_A)
+            .replace("\"sizeBytes\": ${SHADER_A.toByteArray().size}", "\"sizeBytes\": 1048577")
         val error = assertThrows(IllegalArgumentException::class.java) {
             DriveStudioRepository.parseManifest(manifestJson(oversized))
         }
         assertTrue(error.message.orEmpty().contains("1 MiB"))
+    }
+
+    @Test
+    fun `manifest rejects the old numeric profile format`() {
+        val legacy = filterItem("old_item", SHADER_A).replace("glsl_shader_v1", "grade_profile_v1")
+        assertThrows(IllegalArgumentException::class.java) {
+            DriveStudioRepository.parseManifest(manifestJson(legacy))
+        }
     }
 
     @Test
@@ -70,9 +81,9 @@ class DriveStudioRepositoryTest {
     }
 
     @Test
-    fun `download fetches only the tapped item and never downloads it twice`() = kotlinx.coroutines.runBlocking {
+    fun `download fetches only the tapped shader and never downloads it twice`() = kotlinx.coroutines.runBlocking {
         val fetcher = FakeFetcher(manifestJson(
-            filterItem("first_new", CONTENT_A) + "," + filterItem("second_new", CONTENT_B),
+            filterItem("first_new", SHADER_A) + "," + filterItem("second_new", SHADER_B),
         ))
         DriveStudioRepository.refresh(context, fetcher, forceRefresh = true)
         assertEquals(2, DriveStudioRepository.items.value.size)
@@ -84,8 +95,10 @@ class DriveStudioRepositoryTest {
         val state = DriveStudioRepository.downloadItem(context, first, fetcher)
         assertEquals(DriveStudioRepository.ItemState.Downloaded, state)
         assertEquals(listOf("item_first_new"), fetcher.itemRequests)
-        assertNotNull(DownloadedWorkspaceFilters.find(first.filterPresetId))
-        assertNull(DownloadedWorkspaceFilters.find(DriveStudioRepository.items.value[1].filterPresetId))
+        assertNotNull(DownloadedShaderStore.find(first.filterPresetId))
+        assertNotNull(DownloadedWorkspaceFilters.find(first.filterPresetId)?.shaderSource)
+        assertTrue(DownloadedWorkspaceFilters.find(first.filterPresetId)!!.shaderSource!!.contains("shaderA"))
+        assertNull(DownloadedShaderStore.find(DriveStudioRepository.items.value[1].filterPresetId))
 
         val again = DriveStudioRepository.downloadItem(context, first, fetcher)
         assertEquals(DriveStudioRepository.ItemState.Downloaded, again)
@@ -95,7 +108,7 @@ class DriveStudioRepositoryTest {
     @Test
     fun `failed download keeps the item unavailable and shows a retry state`() = kotlinx.coroutines.runBlocking {
         val fetcher = FakeFetcher(
-            manifestJson(filterItem("first_new", CONTENT_A)),
+            manifestJson(filterItem("first_new", SHADER_A)),
             failItems = true,
         )
         DriveStudioRepository.refresh(context, fetcher, forceRefresh = true)
@@ -103,22 +116,61 @@ class DriveStudioRepositoryTest {
         val state = DriveStudioRepository.downloadItem(context, item, fetcher)
         assertTrue(state is DriveStudioRepository.ItemState.Failed)
         assertTrue((state as DriveStudioRepository.ItemState.Failed).canRetry)
+        assertNull(DownloadedShaderStore.find(item.filterPresetId))
         assertNull(DownloadedWorkspaceFilters.find(item.filterPresetId))
         assertTrue(DriveStudioRepository.itemFile(context, item).let { !it.exists() })
     }
 
     @Test
-    fun `downloaded effect is registered and its cached file verifies`() = kotlinx.coroutines.runBlocking {
-        val content = EFFECT_CONTENT
-        val fetcher = FakeFetcher(manifestJson(effectItem("aurora_glass", content)))
+    fun `malformed shader with a disallowed uniform is rejected and deleted`() = kotlinx.coroutines.runBlocking {
+        val bad = SHADER_A.replace("uniform float u_bypass;", "uniform float u_bypass;\nuniform float u_evil;")
+        val fetcher = FakeFetcher(manifestJson(filterItem("bad_one", bad)))
+        DriveStudioRepository.refresh(context, fetcher, forceRefresh = true)
+        val item = DriveStudioRepository.items.value.single()
+        val state = DriveStudioRepository.downloadItem(context, item, fetcher)
+        assertTrue(state is DriveStudioRepository.ItemState.Failed)
+        assertNull(DownloadedShaderStore.find(item.filterPresetId))
+        assertTrue(DriveStudioRepository.itemFile(context, item).let { !it.exists() })
+    }
+
+    @Test
+    fun `item without a Drive file id fails cleanly without a network call`() = kotlinx.coroutines.runBlocking {
+        val fetcher = FakeFetcher(manifestJson(filterItem("not_uploaded", SHADER_A, fileId = "")))
+        DriveStudioRepository.refresh(context, fetcher, forceRefresh = true)
+        val item = DriveStudioRepository.items.value.single()
+        assertTrue(!item.isUploaded)
+        val state = DriveStudioRepository.downloadItem(context, item, fetcher)
+        assertTrue(state is DriveStudioRepository.ItemState.Failed)
+        assertTrue(fetcher.itemRequests.isEmpty())
+    }
+
+    @Test
+    fun `downloaded effect is registered with its GLSL source and verifies`() = kotlinx.coroutines.runBlocking {
+        val fetcher = FakeFetcher(manifestJson(effectItem("aurora_glass", SHADER_FX)))
         DriveStudioRepository.refresh(context, fetcher, forceRefresh = true)
         val item = DriveStudioRepository.items.value.single()
         val state = DriveStudioRepository.downloadItem(context, item, fetcher)
         assertEquals(DriveStudioRepository.ItemState.Downloaded, state)
         val effect = DownloadedEffectRepository.find(item.effectId)
         assertNotNull(effect)
-        assertEquals("PRISM", effect!!.family)
+        assertEquals("GLSL", effect!!.family)
+        assertNotNull(effect.shaderSource)
+        assertTrue(effect.shaderSource!!.contains("shaderFx"))
         assertNotNull(DownloadedEffectRepository.findVerified(item.effectId))
+        assertEquals(1, DownloadedShaderStore.all().size)
+    }
+
+    @Test
+    fun `cached verified shaders register again on rehydrate`() = kotlinx.coroutines.runBlocking {
+        val fetcher = FakeFetcher(manifestJson(filterItem("first_new", SHADER_A)))
+        DriveStudioRepository.refresh(context, fetcher, forceRefresh = true)
+        val item = DriveStudioRepository.items.value.single()
+        assertEquals(DriveStudioRepository.ItemState.Downloaded, DriveStudioRepository.downloadItem(context, item, fetcher))
+        DownloadedShaderStore.resetForTesting()
+        DownloadedWorkspaceFilters.resetForTesting()
+        DriveStudioRepository.rehydrate(context)
+        assertNotNull(DownloadedShaderStore.find(item.filterPresetId))
+        assertEquals(DriveStudioRepository.ItemState.Downloaded, DriveStudioRepository.itemStates.value[item.id])
     }
 
     private fun manifestJson(items: String): String = """
@@ -139,19 +191,13 @@ class DriveStudioRepositoryTest {
           "category": "Cinematic",
           "description": "Test filter",
           "fileId": "$fileId",
-          "fileName": "drive_filter_$id.json",
+          "fileName": "$id.frag",
           "sizeBytes": ${content.toByteArray().size},
           "sha256": "${sha(content)}",
-          "format": "grade_profile_v1",
+          "format": "glsl_shader_v1",
           "isNew": true,
-          "preview": {
-            "swatchArgb": -9810298,
-            "parameters": {
-              "gainR": 1.06, "gainG": 0.97, "gainB": 1.12,
-              "offsetR": 0.012, "offsetG": -0.004, "offsetB": 0.022,
-              "contrast": 1.18, "saturation": 0.82, "gamma": 1.06
-            }
-          }
+          "isAnimated": false,
+          "uniforms": ["u_tex", "u_texel", "u_strength", "u_brightness", "u_contrast", "u_saturation", "u_bypass"]
         }
     """.trimIndent()
 
@@ -160,18 +206,16 @@ class DriveStudioRepositoryTest {
           "id": "$id",
           "name": "Effect $id",
           "kind": "effect",
-          "category": "Light & Color",
+          "category": "animated_glow",
           "description": "Test effect",
           "fileId": "FileId_${id}_123456",
-          "fileName": "drive_effect_$id.json",
+          "fileName": "$id.frag",
           "sizeBytes": ${content.toByteArray().size},
           "sha256": "${sha(content)}",
-          "format": "fx_profile_v1",
+          "format": "glsl_shader_v1",
           "isNew": true,
-          "preview": {
-            "family": "PRISM", "a": 2.0, "b": 0.18, "c": 0.42,
-            "tint": [0.18, 0.92, 0.78], "animated": true, "speed": 0.8
-          }
+          "isAnimated": true,
+          "uniforms": ["u_tex", "u_texel", "u_strength", "u_time", "u_bypass"]
         }
     """.trimIndent()
 
@@ -197,16 +241,17 @@ class DriveStudioRepositoryTest {
                 onProgress(manifest.length.toLong(), manifest.length.toLong())
                 return DownloadEngine.Result.Success(destFile)
             }
-            val id = url.substringAfter("id=").substringBefore('&')
             if (failItems) {
                 return DownloadEngine.Result.Failed("Simulated offline", canRetry = true)
             }
+            val id = url.substringAfter("id=").substringBefore('&')
             val item = DriveStudioRepository.items.value.first { it.fileId == id }
             itemRequests += "item_${item.id}"
             val content = when (item.id) {
-                "first_new" -> CONTENT_A
-                "second_new" -> CONTENT_B
-                "aurora_glass" -> EFFECT_CONTENT
+                "first_new" -> SHADER_A
+                "second_new" -> SHADER_B
+                "bad_one" -> SHADER_A.replace("uniform float u_bypass;", "uniform float u_bypass;\nuniform float u_evil;")
+                "aurora_glass" -> SHADER_FX
                 else -> error("unexpected item ${item.id}")
             }
             destFile.parentFile?.mkdirs()
@@ -217,8 +262,18 @@ class DriveStudioRepositoryTest {
     }
 
     companion object {
-        private const val CONTENT_A = """{"schema":"apexstudio_grade_v1","version":1,"id":"first_new","name":"First","description":"One","swatchArgb":-9810298,"parameters":{"gainR":1.06,"gainG":0.97,"gainB":1.12,"offsetR":0.012,"offsetG":-0.004,"offsetB":0.022,"contrast":1.18,"saturation":0.82,"gamma":1.06}}"""
-        private const val CONTENT_B = """{"schema":"apexstudio_grade_v1","version":1,"id":"second_new","name":"Second","description":"Two","swatchArgb":-9810298,"parameters":{"gainR":0.94,"gainG":1.04,"gainB":1.08,"offsetR":0.035,"offsetG":0.045,"offsetB":0.052,"contrast":0.86,"saturation":0.72,"gamma":0.98}}"""
-        private const val EFFECT_CONTENT = """{"schema":"apexstudio_fx_v1","version":1,"id":"aurora_glass","name":"Aurora Glass","category":"Light & Color","family":"PRISM","a":2.0,"b":0.18,"c":0.42,"tint":[0.18,0.92,0.78],"animated":true,"speed":0.8}"""
+        private const val SHADER_HEAD = """precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+uniform vec2 u_texel;
+uniform float u_strength;
+uniform float u_brightness;
+uniform float u_contrast;
+uniform float u_saturation;
+uniform float u_bypass;
+"""
+        private val SHADER_A = SHADER_HEAD + "void main(){ gl_FragColor = vec4(texture2D(u_tex, v_uv).rgb * 1.1, 1.0); } // shaderA"
+        private val SHADER_B = SHADER_HEAD + "void main(){ gl_FragColor = vec4(texture2D(u_tex, v_uv).rgb * 0.9, 1.0); } // shaderB"
+        private val SHADER_FX = SHADER_HEAD + "uniform float u_time;\nvoid main(){ gl_FragColor = vec4(texture2D(u_tex, v_uv).rgb * 1.2, 1.0); } // shaderFx"
     }
 }

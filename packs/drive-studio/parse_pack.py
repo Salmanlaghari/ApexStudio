@@ -8,6 +8,7 @@ Outputs:
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 import sys
 from pathlib import Path
@@ -247,7 +248,70 @@ def main() -> int:
     }
     (DIST / "pack-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (DIST / "shader-index.json").write_text(json.dumps({"settings": settings, "items": manifest_items}, indent=2), encoding="utf-8")
+
+    # Drive manifest: real upload IDs come from drive-ids.json (fileName -> fileId).
+    ids_file = ROOT / "drive-ids.json"
+    supplied_ids = {}
+    if ids_file.is_file():
+        raw_ids = json.loads(ids_file.read_text(encoding="utf-8"))
+        for fname, fid in raw_ids.items():
+            if not re.fullmatch(r"[A-Za-z0-9_-]{10,200}", str(fid)):
+                raise SystemExit(f"Invalid Drive file id for {fname}: {fid!r}")
+            supplied_ids[fname] = fid
+    # Rebuild a stable manifest order: FlowMusic filters, FlowMusic effects, core shaders.
+    ordered = ([i for i in manifest_items if i["kind"] == "filter" and i["category"] != "core"] +
+               [i for i in manifest_items if i["kind"] == "effect"] +
+               [i for i in manifest_items if i["kind"] == "filter" and i["category"] == "core"])
+    upload_rows = []
+    final_items = []
+    for item in ordered:
+        fname = item["file"]
+        fid = supplied_ids.get(fname, "")
+        final_items.append({
+            "id": item["id"],
+            "name": item["name"],
+            "kind": item["kind"],
+            "category": item["category"],
+            "description": f"{item['name']} - original ApexStudio GLSL {'effect' if item['kind'] == 'effect' else 'filter'}",
+            "format": "glsl_shader_v1",
+            "fileId": fid,
+            "fileName": fname,
+            "sizeBytes": item["byteSize"],
+            "sha256": hashlib.sha256((sdir / fname).read_bytes()).hexdigest(),
+            "isNew": True,
+            "isAnimated": item["isAnimated"],
+            "uniforms": item["uniforms"],
+        })
+        upload_rows.append((fname, item["byteSize"], final_items[-1]["sha256"], fid))
+    manifest = {
+        "schema": "apexstudio_drive_v1",
+        "version": 1,
+        "folderId": "1mOmFuuGjhd5JOUXsKKe1i33Aa_tj1tys",
+        "updatedAt": "2026-12-23",
+        "items": final_items,
+    }
+    (DIST / "apexstudio-drive-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    lines = [
+        "# Drive upload list",
+        "",
+        "Folder: ApexStudio Filters Effects (`1mOmFuuGjhd5JOUXsKKe1i33Aa_tj1tys`)",
+        "",
+        f"Upload all {len(upload_rows)} `.frag` files from `packs/drive-studio/dist/shaders/`",
+        "to that folder (flat, same file names). Then put each real Drive file id into",
+        "`packs/drive-studio/drive-ids.json` as `{\"<file>.frag\": \"<DRIVE_FILE_ID>\"}`,",
+        "run `python3 packs/drive-studio/parse_pack.py`, upload",
+        "`dist/apexstudio-drive-manifest.json`, and set `APEX_DRIVE_MANIFEST_ID` to the",
+        "manifest's Drive file id. Do not invent ids.",
+        "",
+        "| # | File | Bytes | SHA-256 | Drive file id |",
+        "|---|------|-------|---------|---------------|",
+    ]
+    for idx, (fname, size, digest, fid) in enumerate(upload_rows, 1):
+        lines.append(f"| {idx} | {fname} | {size} | `{digest}` | {fid or '(pending)'} |")
+    (DIST / "UPLOAD-LIST.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Wrote {len(list(sdir.glob('*.frag')))} .frag files to {sdir}")
+    print(f"Manifest items: {len(final_items)}  with real Drive ids: {sum(1 for i in final_items if i['fileId'])}")
     return 0 if not dupes and not bad else 1
 
 

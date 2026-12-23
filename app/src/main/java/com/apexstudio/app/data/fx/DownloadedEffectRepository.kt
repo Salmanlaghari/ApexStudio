@@ -27,7 +27,9 @@ data class DownloadedFxEffect(
     val tintG: Float,
     val tintB: Float,
     val isAnimated: Boolean,
-    val defaultSpeed: Float
+    val defaultSpeed: Float,
+    /** Downloaded GLSL fragment shader source; null for built-in numeric families. */
+    val shaderSource: String? = null
 )
 
 /** Loads only hash-verified, bounded parameter profiles for existing shader families. */

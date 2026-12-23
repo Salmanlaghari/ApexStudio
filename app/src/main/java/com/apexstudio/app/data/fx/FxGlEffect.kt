@@ -43,7 +43,8 @@ class FxGlEffect private constructor(
 
     constructor(effect: DownloadedFxEffect, intensity: Float, speed: Float = 1f) : this(
         effect.id,
-        ModernFxShaders.shaderFor(effect)
+        effect.shaderSource?.let { com.apexstudio.app.data.drive.ShaderPackAdapter.toFxGlsl(it) }
+            ?: ModernFxShaders.shaderFor(effect)
             ?: throw IllegalArgumentException("Unsupported downloaded FX family: ${effect.family}"),
         intensity,
         speed
@@ -94,7 +95,10 @@ class FxGlEffect private constructor(
             // Query once after linking; animation metadata cannot establish presence.
             activeOptionalUniforms = setOf(
                 "uIntensity", "uTime", "uSpeed", "uTexel",
-                "uProgress", "uRatio", "uAudio", "uAmount", "uRadius", "uMix"
+                "uProgress", "uRatio", "uAudio", "uAmount", "uRadius", "uMix",
+                "u_strength", "u_time", "u_brightness", "u_contrast", "u_saturation",
+                "u_bypass", "u_size", "u_angle", "u_tint", "u_temp", "u_tintShift",
+                "u_sharpness", "u_vignette", "u_grain", "u_blend"
             )
                 .filter { glProgram.getUniformLocation(it) >= 0 }
                 .toSet()
@@ -184,6 +188,28 @@ class FxGlEffect private constructor(
                         )
                     )
                 }
+                // Downloaded GLSL pack shaders: all 15 settings are read live so
+                // preview and export share the same values.
+                val packSettings = com.apexstudio.app.data.drive.ShaderSettingsStore.get(effectId)
+                if ("u_strength" in activeOptionalUniforms) {
+                    glProgram.setFloatUniform("u_strength", (intensity * packSettings.strength).coerceIn(0f, 1f))
+                }
+                if ("u_time" in activeOptionalUniforms) {
+                    glProgram.setFloatUniform("u_time", presentationTimeUs / 1_000_000f * speed * packSettings.speed)
+                }
+                if ("u_brightness" in activeOptionalUniforms) glProgram.setFloatUniform("u_brightness", packSettings.brightness)
+                if ("u_contrast" in activeOptionalUniforms) glProgram.setFloatUniform("u_contrast", packSettings.contrast)
+                if ("u_saturation" in activeOptionalUniforms) glProgram.setFloatUniform("u_saturation", packSettings.saturation)
+                if ("u_bypass" in activeOptionalUniforms) glProgram.setFloatUniform("u_bypass", if (packSettings.compareBypass) 1f else 0f)
+                if ("u_size" in activeOptionalUniforms) glProgram.setFloatUniform("u_size", packSettings.size)
+                if ("u_angle" in activeOptionalUniforms) glProgram.setFloatUniform("u_angle", Math.toRadians(packSettings.angle.toDouble()).toFloat())
+                if ("u_temp" in activeOptionalUniforms) glProgram.setFloatUniform("u_temp", packSettings.temperature)
+                if ("u_tintShift" in activeOptionalUniforms) glProgram.setFloatUniform("u_tintShift", packSettings.tintShift)
+                if ("u_sharpness" in activeOptionalUniforms) glProgram.setFloatUniform("u_sharpness", packSettings.sharpness)
+                if ("u_vignette" in activeOptionalUniforms) glProgram.setFloatUniform("u_vignette", packSettings.vignette)
+                if ("u_grain" in activeOptionalUniforms) glProgram.setFloatUniform("u_grain", packSettings.grain)
+                if ("u_blend" in activeOptionalUniforms) glProgram.setFloatUniform("u_blend", packSettings.blendMode.toFloat())
+                if ("u_tint" in activeOptionalUniforms) glProgram.setFloatsUniform("u_tint", packSettings.tintRgb)
                 glProgram.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             } catch (e: GlUtil.GlException) {

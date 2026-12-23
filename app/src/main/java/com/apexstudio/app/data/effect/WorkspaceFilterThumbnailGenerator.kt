@@ -31,9 +31,39 @@ internal object WorkspaceFilterThumbnailGenerator {
     ): Map<String, ImageBitmap> = withContext(Dispatchers.Default) {
         val base = source?.let(::centerCrop) ?: bundledSample(context)
         val result = presetIds.distinct().associateWith { id ->
-            applyPreset(base, id, strength).asImageBitmap()
+            val shader = com.apexstudio.app.data.drive.DownloadedShaderStore.find(id)
+            if (shader != null) {
+                com.apexstudio.app.data.drive.ShaderThumbnailRenderer.render(
+                    shaderSource = shader.source,
+                    sample = base,
+                    settings = com.apexstudio.app.data.drive.ShaderSettingsStore.get(id)
+                        .copy(strength = strength),
+                    animated = shader.isAnimated,
+                )?.asImageBitmap() ?: base.asImageBitmap()
+            } else {
+                applyPreset(base, id, strength).asImageBitmap()
+            }
         }
         if (base !== source && !base.isRecycled) base.recycle()
+        result
+    }
+
+    /** Real GL thumbnail for one downloaded shader entry (filters and effects). */
+    suspend fun generateShaderThumbnails(
+        context: Context,
+        ids: List<String>,
+    ): Map<String, ImageBitmap> = withContext(Dispatchers.Default) {
+        val base = centerCrop(bundledSample(context))
+        val result = ids.distinct().mapNotNull { id ->
+            val shader = com.apexstudio.app.data.drive.DownloadedShaderStore.find(id) ?: return@mapNotNull null
+            com.apexstudio.app.data.drive.ShaderThumbnailRenderer.render(
+                shaderSource = shader.source,
+                sample = base,
+                settings = com.apexstudio.app.data.drive.ShaderSettingsStore.get(id),
+                animated = shader.isAnimated,
+            )?.let { id to it.asImageBitmap() }
+        }.toMap()
+        if (!base.isRecycled) base.recycle()
         result
     }
 
@@ -43,6 +73,8 @@ internal object WorkspaceFilterThumbnailGenerator {
         require(id in WorkspaceEffectPresets.all || downloaded != null) {
             "Unsupported workspace effect preview: $id"
         }
+        // Downloaded GLSL shaders render through ShaderThumbnailRenderer (real GL).
+        if (downloaded?.shaderSource != null) return source
         if (id !in WorkspaceEffectPresets.filterIds && downloaded == null) {
             return applyShaderEffect(source, id, strength)
         }

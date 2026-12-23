@@ -3,6 +3,7 @@ package com.apexstudio.app.data.picker
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,10 +26,18 @@ class MediaPermissionPolicyTest {
         listOf(
             Manifest.permission.READ_MEDIA_IMAGES,
             Manifest.permission.READ_MEDIA_VIDEO,
-            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-            Manifest.permission.READ_EXTERNAL_STORAGE
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
         ).forEach { permission ->
             assertTrue("In-app MediaStore picker requires $permission", permission in permissions)
+        }
+
+        // Legacy READ_EXTERNAL_STORAGE is declared with android:maxSdkVersion=32 in the
+        // manifest, so it is only present in requestedPermissions on SDK <= 32.
+        if (Build.VERSION.SDK_INT <= 32) {
+            assertTrue(
+                "In-app MediaStore picker requires ${Manifest.permission.READ_EXTERNAL_STORAGE}",
+                Manifest.permission.READ_EXTERNAL_STORAGE in permissions
+            )
         }
 
         // Unneeded broad permissions remain forbidden.

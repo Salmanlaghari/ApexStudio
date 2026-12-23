@@ -44,8 +44,8 @@ import android.content.Context
 import androidx.compose.ui.platform.LocalContext
 import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.ui.screens.settings.SettingsPreferences
-import androidx.compose.runtime.collectAsStateimport androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValueimport androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.withFrameMillis
@@ -87,9 +87,7 @@ import com.apexstudio.app.presentation.state.clipLayerAnchor
 import com.apexstudio.app.presentation.state.keyframeAnchor
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.*
-import com.apexstudio.app.ui.screens.settings.SettingsPreferences
-import com.apexstudio.app.ui.screens.settings.VideoSettingsPrefs
-import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
+import com.apexstudio.app.ui.screens.settings.VideoSettingsPrefsimport com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.components.compactTimelineHeight
 import com.apexstudio.app.presentation.viewmodel.generateAutoCaptions
 import com.apexstudio.app.presentation.viewmodel.clearAutoCaptions

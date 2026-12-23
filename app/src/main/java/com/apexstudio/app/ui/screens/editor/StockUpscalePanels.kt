@@ -175,7 +175,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
 
     fun load(queryOverride: String? = null, tabOverride: String? = null) {
         loadJob?.cancel()
-        if ((tabOverride ?: tab) == "Saved" || (tabOverride ?: tab) == "Boards") {
+        if ((tabOverride ?: tab) == "Recent") {
             busy = false
             items = savedItems(context)
             loadFailed = false
@@ -270,7 +270,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf("For You", "Videos", "Images", "Saved", "Boards").forEach { t ->
+                listOf("Recent", "Stock").forEach { t ->
                     if (t == tab) {
                         Button(
                             onClick = { tab = t },
@@ -302,11 +302,11 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                listOf("nature", "beach", "city", "animals", "sunset", "waterfall", "mountains", "food", "forest").forEach { cat ->
+                listOf("Trending", "Christmas", "Green Screen").forEach { cat ->
                     OutlinedButton(
                         onClick = {
                             query = cat
-                            val targetTab = if (tab == "Saved" || tab == "Boards") "Videos" else tab
+                            val targetTab = if (tab == "Recent") "Stock" else tab
                             val tabChanged = targetTab != tab
                             tab = targetTab
                             // LaunchedEffect(tab) reloads on tab change;

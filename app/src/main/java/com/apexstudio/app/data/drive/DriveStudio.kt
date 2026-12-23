@@ -139,7 +139,7 @@ object DriveStudioRepository {
     )
 
     /** Allows tests to supply a local fake instead of a network request. */
-    internal interface FileFetcher {
+    interface FileFetcher {
         suspend fun fetch(
             url: String,
             destFile: File,
@@ -148,7 +148,7 @@ object DriveStudioRepository {
         ): DownloadEngine.Result
     }
 
-    internal object EngineFetcher : FileFetcher {
+    object EngineFetcher : FileFetcher {
         override suspend fun fetch(
             url: String,
             destFile: File,
@@ -324,7 +324,7 @@ object DriveStudioRepository {
             id = item.id,
             name = name,
             description = description,
-            swatchArgb = root.optLong("swatchArgb", item.filterPreview?.swatchArgb ?: 0xFF8C91A0).toInt(),
+            swatchArgb = root.optLong("swatchArgb", (item.filterPreview?.swatchArgb ?: 0xFF8C91A0.toInt()).toLong()).toInt(),
             parameters = parameters,
         )
     }
@@ -588,7 +588,7 @@ object DriveStudioRepository {
                                     "The effect file is not valid. Retry after the upload is fixed."
                                 } else {
                                     val others = DownloadedEffectRepository.driveEffects.value
-                                        .filterNot { it.id == item.effectId }
+                                        .filterNot { it.effect.id == item.effectId }
                                     DownloadedEffectRepository.replaceDriveEffects(
                                         others + DownloadedEffectRepository.DriveEffectSource(
                                             effect = profile.asDownloadedEffect(item),

@@ -470,7 +470,7 @@ class ExportEngine(private val context: Context) {
     fun startProjectExport(
         clips: List<MediaClip>,
         config: ExportConfig,
-        outputFileName: String = "apex_studio_project_export.mp4",
+        outputFileName: String = "apex_studio_project_${System.currentTimeMillis()}.mp4",
         outputDirectory: File? = null
     ) {
         val run = ProjectExportRun()

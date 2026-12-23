@@ -43,8 +43,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Textimport androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -96,7 +96,8 @@ fun SettingsScreen(
     val videoPrefs by videoSettingsFlow.collectAsState(initial = VideoSettingsPrefs())
     val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
     val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
-    var showBuildIdentity by remember { mutableStateOf(false) }
+    val magicDesignFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
+    val magicDesign by magicDesignFlow.collectAsState(initial = com.apexstudio.app.data.magic.MagicStudioDesign.TABLE)    var showBuildIdentity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
     var showThemes by remember { mutableStateOf(false) }
@@ -354,6 +355,13 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(14.dp))
 
+                Text("Magic Studio design", fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = magicDesign == com.apexstudio.app.data.magic.MagicStudioDesign.CARDS, onClick = { scope.launch { SettingsPreferences.setMagicStudioDesign(context, com.apexstudio.app.data.magic.MagicStudioDesign.CARDS) } }, label = { Text("Cards") })
+                    FilterChip(selected = magicDesign == com.apexstudio.app.data.magic.MagicStudioDesign.TABLE, onClick = { scope.launch { SettingsPreferences.setMagicStudioDesign(context, com.apexstudio.app.data.magic.MagicStudioDesign.TABLE) } }, label = { Text("Table") })
+                }
+                Spacer(Modifier.height(14.dp))
                 VideoToggleRow(
                     title = "Autosave",
                     subtitle = "Save your project automatically while you edit.",

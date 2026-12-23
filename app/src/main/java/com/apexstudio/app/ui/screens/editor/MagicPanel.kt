@@ -22,13 +22,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import com.apexstudio.app.data.magic.MagicStudioDesignimport androidx.compose.foundation.rememberScrollState
+import com.apexstudio.app.data.magic.MagicStudioDesign
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ViewModuleimport androidx.compose.material.icons.filled.Compare
+import androidx.compose.material.icons.filled.ViewModule
+import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults

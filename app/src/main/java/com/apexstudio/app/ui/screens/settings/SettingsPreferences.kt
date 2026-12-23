@@ -10,7 +10,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.apexstudio.app.data.captions.CaptionFillerDetector
 import com.apexstudio.app.data.magic.MagicStudioDesign
-import com.apexstudio.app.ui.theme.ApexThemeOptionimport java.io.IOException
+import com.apexstudio.app.ui.theme.ApexThemeOption
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map

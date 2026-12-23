@@ -92,7 +92,7 @@ private fun ViewModeSegment(
             )
             .border(
                 width = 1.dp,
-                brush = if (isActive) ApexPalette.Accent.copy(alpha = 0.5f) else ApexPalette.BorderGlass,
+                color = if (isActive) ApexPalette.Accent.copy(alpha = 0.5f) else ApexPalette.BorderGlass,
                 shape = RoundedCornerShape(10.dp)
             )
             .clickable(onClick = onClick, role = Role.Button)

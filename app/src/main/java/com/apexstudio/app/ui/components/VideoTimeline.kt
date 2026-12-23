@@ -4763,6 +4763,7 @@ private fun TimelineTextLane(
                                     )
                             )
                         }
+                    }
                     handle(isStart = true)
                     handle(isStart = false)
                 }

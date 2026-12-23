@@ -50,6 +50,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -4036,6 +4038,7 @@ fun MagicPanelOverlay(
     val scope = rememberCoroutineScope()
     val designFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
     val design by designFlow.collectAsState(initial = com.apexstudio.app.data.magic.MagicStudioDesign.TABLE)
+    var sheetHeight by remember { mutableStateOf(520f) }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -4044,7 +4047,22 @@ fun MagicPanelOverlay(
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-            MagicPanel(
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(20.dp)
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures { _, dragAmount ->
+                                sheetHeight = (sheetHeight - dragAmount).coerceIn(260f, 700f)
+                            }
+                        }
+                        .testTag("magic_drag_handle"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.4f)))
+                }
+                MagicPanel(
                 config = state.magicConfig,
                 compareMode = state.magicCompareMode,
                 design = design,
@@ -4059,6 +4077,7 @@ fun MagicPanelOverlay(
                 onReset = { vm.resetMagicConfig() },
                 onClose = { vm.closeMagicPanel() }
             )
+            }
         }
     }
 }

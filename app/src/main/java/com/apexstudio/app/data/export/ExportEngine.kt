@@ -470,7 +470,7 @@ class ExportEngine(private val context: Context) {
     fun startProjectExport(
         clips: List<MediaClip>,
         config: ExportConfig,
-        outputFileName: String = "apex_studio_project_export.mp4",
+        outputFileName: String = "apex_studio_project_${System.currentTimeMillis()}.mp4",
         outputDirectory: File? = null
     ) {
         val run = ProjectExportRun()
@@ -1524,7 +1524,7 @@ class ExportEngine(private val context: Context) {
     fun startExport(
         inputUri: String,
         config: ExportConfig,
-        outputFileName: String = "apex_studio_export.mp4"
+        outputFileName: String = "apex_studio_export_${System.currentTimeMillis()}.mp4"
     ) {
         val run = reserveNonProjectExport() ?: return
         val capabilityFailure = Export8kCapability.configFailure(context, config)
@@ -2483,7 +2483,7 @@ class ExportEngine(private val context: Context) {
      */
     fun startTemplateExport(
         template: TimelineTemplate,
-        outputFileName: String = "apex_template_export.mp4"
+        outputFileName: String = "apex_template_export_${System.currentTimeMillis()}.mp4"
     ) {
         val run = reserveNonProjectExport() ?: return
         exportPreparationJob = CoroutineScope(Dispatchers.IO).launch {

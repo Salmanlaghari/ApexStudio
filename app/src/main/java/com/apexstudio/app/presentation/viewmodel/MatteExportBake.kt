@@ -194,7 +194,8 @@ fun EditorViewModel.startMatteBakedSelectedExport(
 fun EditorViewModel.startMatteBakedProjectExport(
     clips: List<MediaClip>,
     bakeClips: List<MediaClip>,
-    config: ExportEngine.ExportConfig
+    config: ExportEngine.ExportConfig,
+    outputFileName: String = "apex_studio_project_${System.currentTimeMillis()}.mp4"
 ) {
     val engine = exportEngine ?: run {
         _export.update { it.copy(isExporting = false, error = "Export engine is not ready.", outputUri = null) }
@@ -225,7 +226,7 @@ fun EditorViewModel.startMatteBakedProjectExport(
             withContext(Dispatchers.Main.immediate) {
                 coroutineContext.ensureActive()
                 if (matteExportRun !== run) throw CancellationException("Matte export superseded")
-                engine.startProjectExport(substituted, config)
+                engine.startProjectExport(substituted, config, outputFileName)
             }
             awaitMatteEngineTerminal(engine, previousEngineState)
         } catch (cancelled: CancellationException) {

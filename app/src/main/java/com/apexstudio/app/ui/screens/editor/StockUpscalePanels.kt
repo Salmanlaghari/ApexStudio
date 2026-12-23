@@ -326,6 +326,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
             if (loadFailed) {
                 Button(onClick = { load() }, enabled = !busy) { Text("Dobara try karo", maxLines = 1, softWrap = false) }
             }
+            Button(onClick = { selectedIds = selectedIds }, enabled = selectedIds.isNotEmpty()) { Text("Add selected (" + selectedIds.size + ")") }
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
@@ -370,6 +371,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                             )
                             // Thumb load fail ho jaye tab bhi video tile par
                             // ye label dikhega — blank tile nahi lagegi.
+                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).clickable { selectedIds = if (selectedIds.contains(item.id)) selectedIds - item.id else selectedIds + item.id }) { Text(if (selectedIds.contains(item.id)) "●" else "○", color = Color.White) }
                             if (item.isVideo) {
                                 Text(
                                     "▶",

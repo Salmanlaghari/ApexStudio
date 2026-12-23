@@ -451,9 +451,13 @@ fun EditorViewModel.moveTextOverlay(
     persist: Boolean = true
 ) {
     updateTextOverlay(clipId, overlayId, persist = persist) {
+        // Size-aware clamp: keep the text centre far enough from the
+        // frame edges that even long titles (auto-fit to ~90% of frame
+        // width at sizeScale 1) cannot overflow. Previous 0.04/0.96
+        // margin let wide text spill past the frame.
         it.copy(
-            x = (it.x + dx).coerceIn(0.04f, 0.96f),
-            y = (it.y + dy).coerceIn(0.06f, 0.94f)
+            x = (it.x + dx).coerceIn(0.12f, 0.88f),
+            y = (it.y + dy).coerceIn(0.12f, 0.88f)
         )
     }
 }

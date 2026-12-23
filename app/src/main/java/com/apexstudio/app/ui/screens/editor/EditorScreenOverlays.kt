@@ -4032,10 +4032,14 @@ fun MagicPanelOverlay(
     vm: EditorViewModel
 ) {
     if (!state.magicPanelOpen) return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val designFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
+    val design by designFlow.collectAsState(initial = com.apexstudio.app.data.magic.MagicStudioDesign.TABLE)
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.42f))
+            .background(Color.Black.copy(alpha = 0.12f))
             .clickable { vm.closeMagicPanel() },
         contentAlignment = Alignment.BottomCenter
     ) {
@@ -4043,6 +4047,10 @@ fun MagicPanelOverlay(
             MagicPanel(
                 config = state.magicConfig,
                 compareMode = state.magicCompareMode,
+                design = design,
+                onDesignChange = { newDesign ->
+                    scope.launch { SettingsPreferences.setMagicStudioDesign(context, newDesign) }
+                },
                 onSelectPreset = { vm.applyMagicPreset(it) },
                 onUpdateConfig = { vm.updateMagicConfigPreview(it) },
                 onUpdateConfigFinished = { vm.updateMagicConfig(it) },

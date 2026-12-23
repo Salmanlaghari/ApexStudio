@@ -63,7 +63,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.BuildConfig
-import com.apexstudio.app.data.auth.AuthRepository
+import com.apexstudio.app.data.magic.MagicStudioDesignimport com.apexstudio.app.data.auth.AuthRepository
 import com.apexstudio.app.data.auth.DeleteAccountResult
 import com.apexstudio.app.ui.components.AppTopBar
 import com.apexstudio.app.ui.components.BuildIdentity
@@ -96,7 +96,8 @@ fun SettingsScreen(
     val videoPrefs by videoSettingsFlow.collectAsState(initial = VideoSettingsPrefs())
     val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
     val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
-    var showBuildIdentity by remember { mutableStateOf(false) }
+    val magicDesignFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
+    val magicDesign by magicDesignFlow.collectAsState(initial = MagicStudioDesign.TABLE)    var showBuildIdentity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
     var showThemes by remember { mutableStateOf(false) }
@@ -262,8 +263,47 @@ fun SettingsScreen(
             cornerRadius = 22.dp
         ) {
             Column {
-                SettingsSectionTitle("Video")
+                SettingsSectionTitle("Magic Studio design")
                 Spacer(Modifier.height(8.dp))
+                Text(
+                    "Choose how Magic Studio grades are displayed.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(MagicStudioDesign.CARDS, MagicStudioDesign.TABLE).forEach { option ->
+                        val selected = option == magicDesign
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
+                                .border(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f), RoundedCornerShape(50))
+                                .clickable { scope.launch { SettingsPreferences.setMagicStudioDesign(context, option) } }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                                .testTag("settings-magic-design-" + option.storedValue),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                option.storedValue.replaceFirstChar { it.uppercase() },
+                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        GlassCard(
+            modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(),
+            cornerRadius = 22.dp
+        ) {
+            Column {
+                SettingsSectionTitle("Video")                Spacer(Modifier.height(8.dp))
 
                 VideoChoiceRow(
                     title = "Default export quality",

@@ -155,7 +155,7 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
 internal data class CtxToolItem(
     val label: String,
     val icon: ImageVector? = null,
-    val tint: Color = ApexPalette.Accent,
+    val tint: Color,
     val onClick: () -> Unit,
     val contentDescription: String? = null,
     /** Conditionally-invalid items render dimmed and non-clickable (TB-14). */
@@ -508,7 +508,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("Settings", Icons.Default.Settings, tint = ApexPalette.NeonCyan, onClick = onAdvancedSettings),
         CtxToolItem("History", Icons.Default.History, tint = ApexPalette.NeonCyan, onClick = onHistory),
         CtxToolItem("Signature", Icons.Default.Verified, tint = ApexPalette.NeonCyan, onClick = onSignature),
-        CtxToolItem("Help", Icons.Outlined.Info, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai")
+        CtxToolItem("Help", Icons.Outlined.Info, tint = ApexPalette.NeonCyan, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai")
     )
     check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
     check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
@@ -694,8 +694,8 @@ fun ContextualBottomToolbar(
         ToolbarSelectionKind.AUDIO -> buildList {
             add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled))
             add(CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim))
-            if (!isLegacyAudioClipSelected) add(CtxToolItem("Fade", Icons.Default.Tune, onClick = onFade))
-            add(CtxToolItem("Replace", Icons.Default.SwapHoriz, onClick = onReplace))
+            if (!isLegacyAudioClipSelected) add(CtxToolItem("Fade", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onFade))
+            add(CtxToolItem("Replace", Icons.Default.SwapHoriz, tint = ApexPalette.NeonCyan, onClick = onReplace))
             if (!isLegacyAudioClipSelected) {
                 add(CtxToolItem(
                     if (beatsAnalyzing) "Beats…" else "Beats",
@@ -703,18 +703,19 @@ fun ContextualBottomToolbar(
                     if (beatsActive) ApexPalette.NeonCyan else ApexPalette.TextMuted,
                     onBeats
                 ))
-                add(CtxToolItem("Volume", Icons.Default.VolumeUp, onClick = onVolume))
+                add(CtxToolItem("Volume", Icons.Default.VolumeUp, tint = ApexPalette.NeonCyan, onClick = onVolume))
             }
-            add(CtxToolItem("Audio Mix", Icons.Default.LibraryMusic, onClick = onAudioMix))
-            add(CtxToolItem("Royalty Music", Icons.Default.MusicNote, onClick = onRoyaltyMusic))
+            add(CtxToolItem("Audio Mix", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onAudioMix))
+            add(CtxToolItem("Royalty Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onRoyaltyMusic))
             add(CtxToolItem("Sound FX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary))
-            add(CtxToolItem("Device Music", Icons.Default.LibraryMusic, onClick = onDeviceAudio))
-            add(CtxToolItem("Record", Icons.Default.Mic, onClick = onRecord))
+            add(CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio))
+            add(CtxToolItem("Record", Icons.Default.Mic, tint = ApexPalette.NeonCyan, onClick = onRecord))
             if (!isLegacyAudioClipSelected) {
                 // Mute/Unmute affects project audio tracks only.
                 add(CtxToolItem(
                     if (isTrackMuted) "Unmute" else "Mute",
                     if (isTrackMuted) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                    tint = ApexPalette.NeonCyan,
                     onClick = onToggleTrackMute
                 ))
                 add(CtxToolItem(
@@ -727,9 +728,9 @@ fun ContextualBottomToolbar(
             if (!isLegacyAudioClipSelected) {
                 // Direct per-track actions that previously lived only
                 // inside this track's mixer card.
-                add(CtxToolItem("Normalize", Icons.Default.GraphicEq, onClick = onNormalizeAudio))
-                add(CtxToolItem("Fit to Video", Icons.Default.VideoLibrary, onClick = onFitAudioToProject))
-                add(CtxToolItem("Remove Silence", Icons.Default.VolumeOff, onClick = onRemoveAudioSilence))
+                add(CtxToolItem("Normalize", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onNormalizeAudio))
+                add(CtxToolItem("Fit to Video", Icons.Default.VideoLibrary, tint = ApexPalette.NeonCyan, onClick = onFitAudioToProject))
+                add(CtxToolItem("Remove Silence", Icons.Default.VolumeOff, tint = ApexPalette.NeonCyan, onClick = onRemoveAudioSilence))
                 add(CtxToolItem("Vol Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onAddAudioVolumeKeyframe))
             }
             // T3 (TB-11): audio bars gain Duplicate (track → duplicateAudioTrack,
@@ -742,9 +743,9 @@ fun ContextualBottomToolbar(
             CtxToolItem("Crop", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCrop),
             CtxToolItem("Split", Icons.Default.ContentCut, ApexPalette.NeonCyan, onSplit, enabled = splitEnabled),
             CtxToolItem("Trim", Icons.Default.Edit, ApexPalette.NeonCyan, onTrim),
-            CtxToolItem("Adjust", Icons.Default.Tune, onClick = onPhotoAdjust),
-            CtxToolItem("Filters", Icons.Default.AutoAwesome, onClick = onPhotoFilters),
-            CtxToolItem("Rotate", Icons.Default.RotateRight, onClick = onPhotoRotate),
+            CtxToolItem("Adjust", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onPhotoAdjust),
+            CtxToolItem("Filters", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onPhotoFilters),
+            CtxToolItem("Rotate", Icons.Default.RotateRight, tint = ApexPalette.NeonCyan, onClick = onPhotoRotate),
             // Photo-sheet tabs + clip features that had no bar entry:
             // Motion / Canvas / AI Enhance tabs, keyframe Animation,
             // project Effects, Mask and Replace — all wired to the

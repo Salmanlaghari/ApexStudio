@@ -357,6 +357,7 @@ private fun KeyframeDiamondAddButton(
     val diamondBrush = Brush.linearGradient(
         colors = listOf(EditorPalette.Accent, EditorPalette.AccentSecondary)
     )
+    val onAccent = EditorPalette.OnAccent
     Box(
         Modifier
             .size(width = buttonWidth, height = 44.dp)
@@ -403,7 +404,7 @@ private fun KeyframeDiamondAddButton(
                     // Subtle crisp minus bar inside filled diamond
                     val arm = r * 0.42f
                     drawLine(
-                        color = EditorPalette.OnAccent,
+                        color = onAccent,
                         start = Offset(cx - arm, cy),
                         end = Offset(cx + arm, cy),
                         strokeWidth = 1.8.dp.toPx(),

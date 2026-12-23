@@ -55,6 +55,16 @@ object EditorPalette {
     val BorderGlass: Color
         @Composable @ReadOnlyComposable get() = selected.border
 
+    /** Editor chrome surfaces derived from the active palette. */
+    val ToolbarSurface: Color
+        @Composable @ReadOnlyComposable get() = selected.toolbarSurface
+    val ToolbarElevated: Color
+        @Composable @ReadOnlyComposable get() = selected.toolbarElevated
+    val MenuSurface: Color
+        @Composable @ReadOnlyComposable get() = selected.menuSurface
+    val DialogSurface: Color
+        @Composable @ReadOnlyComposable get() = selected.dialogSurface
+
     /** Timeline chrome derived from the active theme palette. */
     data class EditorTimelineColors(
         val canvas: Color,

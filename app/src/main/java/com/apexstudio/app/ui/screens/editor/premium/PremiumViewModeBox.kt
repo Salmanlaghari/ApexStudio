@@ -88,7 +88,7 @@ private fun ViewModeSegment(
             .clip(RoundedCornerShape(10.dp))
             .background(
                 if (isActive) Brush.linearGradient(listOf(ApexPalette.Accent, ApexPalette.AccentSecondary))
-                else ApexPalette.BgElevated
+                else Brush.verticalGradient(listOf(ApexPalette.BgElevated, ApexPalette.BgElevated))
             )
             .border(
                 width = 1.dp,

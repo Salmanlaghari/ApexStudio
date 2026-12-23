@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.apexstudio.app.data.picker.PickerMediaFilter
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.stock.StockMediaApi
 import com.apexstudio.app.data.video.ImageUpscaleEngine
@@ -161,9 +162,43 @@ private fun fallbackForTab(tab: String): List<StockItem> = when (tab) {
 @Composable
 fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
     if (!state.stockLibraryOpen) return
+    ModalBottomSheet(
+        onDismissRequest = { vm.closeStockLibrary() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        containerColor = ApexPalette.BgSurface
+    ) {
+        StockLibraryContent(
+            onStockDownloaded = { title, file, isVideo ->
+                vm.addDownloadedMediaClip(title.ifBlank { "Stock" }, file.absolutePath, isVideo)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        )
+    }
+}
+
+/**
+ * Reusable body of the real free stock library (Openverse images,
+ * Wikimedia Commons videos), shared by [StockLibraryOverlay] and the
+ * CapCut-style media picker's Stock tab.
+ */
+@Composable
+fun StockLibraryContent(
+    onStockDownloaded: (title: String, file: File, isVideo: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    allowedFilter: PickerMediaFilter = PickerMediaFilter.ALL
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableStateOf("For You") }
+    val availableTabs = remember(allowedFilter) {
+        when (allowedFilter) {
+            PickerMediaFilter.VIDEO_ONLY -> listOf("Videos", "Saved")
+            PickerMediaFilter.PHOTO_ONLY -> listOf("Images", "Saved")
+            PickerMediaFilter.ALL -> listOf("For You", "Videos", "Images", "Saved", "Boards")
+        }
+    }
+    var tab by remember(availableTabs) { mutableStateOf(availableTabs.first()) }
     var query by remember { mutableStateOf("") }
     var items by remember { mutableStateOf<List<StockItem>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -173,11 +208,17 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
     var loadJob by remember { mutableStateOf<Job?>(null) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
 
+    fun filterForCaller(raw: List<StockItem>): List<StockItem> = when (allowedFilter) {
+        PickerMediaFilter.VIDEO_ONLY -> raw.filter { it.isVideo }
+        PickerMediaFilter.PHOTO_ONLY -> raw.filter { !it.isVideo }
+        PickerMediaFilter.ALL -> raw
+    }
+
     fun load(queryOverride: String? = null, tabOverride: String? = null) {
         loadJob?.cancel()
         if ((tabOverride ?: tab) == "Saved" || (tabOverride ?: tab) == "Boards") {
             busy = false
-            items = savedItems(context)
+            items = filterForCaller(savedItems(context))
             loadFailed = false
             status = if (items.isEmpty()) {
                 "Saved khali hai — kisi item par Save dabao, yahan aa jayega."
@@ -213,13 +254,13 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
 
             if (bothFailed || singleFailed) {
                 val error = (imagesResult.exceptionOrNull() ?: videosResult.exceptionOrNull())
-                val cached = loadCache(context, currentTab, currentQuery)
+                val cached = filterForCaller(loadCache(context, currentTab, currentQuery))
                 if (cached.isNotEmpty()) {
                     items = cached
                     status = "Internet nahi mila — pichle saved items dikha raha hun. Dobara try karo."
                     loadFailed = true
                 } else {
-                    val fallback = fallbackForTab(currentTab)
+                    val fallback = filterForCaller(fallbackForTab(currentTab))
                     if (fallback.isNotEmpty()) {
                         items = fallback
                         status = if (currentQuery.isNotBlank() && !currentQuery.trim().equals("nature", ignoreCase = true)) {
@@ -235,7 +276,7 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                     }
                 }
             } else {
-                val loaded = imageItems + videoItems
+                val loaded = filterForCaller(imageItems + videoItems)
                 val partialFailed = currentTab == "For You" &&
                     (imagesResult.isFailure != videosResult.isFailure)
                 items = loaded
@@ -253,137 +294,128 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
             busy = false
         }
     }
-    LaunchedEffect(tab) { load() }
+    LaunchedEffect(tab, allowedFilter) { load() }
 
-    ModalBottomSheet(
-        onDismissRequest = { vm.closeStockLibrary() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-        containerColor = ApexPalette.BgSurface
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Free Stock — video aur images", style = MaterialTheme.typography.titleLarge)
-            Text("Sab license-free hai, sign-in nahi chahiye. Tap karo, download hokar timeline par lag jayega. Creator aur license har item par likha hai.",
-                style = MaterialTheme.typography.bodySmall)
-            // 5 chips ek hi Row mein weight(1f) — scroll bina Saved/Boards
-            // pura dikhega (LazyRow mein aakhiri chip kata hua dikhta tha).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf("For You", "Videos", "Images", "Saved", "Boards").forEach { t ->
-                    if (t == tab) {
-                        Button(
-                            onClick = { tab = t },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 2.dp)
-                        ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
-                    } else {
-                        OutlinedButton(
-                            onClick = { tab = t },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 2.dp)
-                        ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    query,
-                    { query = it },
-                    label = { Text("Search — nature, city, food…") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
-                )
-                Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf("nature", "beach", "city", "animals", "sunset", "waterfall", "mountains", "food", "forest").forEach { cat ->
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Free Stock — video aur images", style = MaterialTheme.typography.titleLarge)
+        Text("Sab license-free hai, sign-in nahi chahiye. Tap karo, download hokar timeline par lag jayega. Creator aur license har item par likha hai.",
+            style = MaterialTheme.typography.bodySmall)
+        // Chips share a single Row with weight(1f) so none are clipped.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            availableTabs.forEach { t ->
+                if (t == tab) {
+                    Button(
+                        onClick = { tab = t },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
+                } else {
                     OutlinedButton(
-                        onClick = {
-                            query = cat
-                            val targetTab = if (tab == "Saved" || tab == "Boards") "Videos" else tab
-                            val tabChanged = targetTab != tab
-                            tab = targetTab
-                            // LaunchedEffect(tab) reloads on tab change;
-                            // only load directly when the tab stays put.
-                            if (!tabChanged) load(queryOverride = cat, tabOverride = targetTab)
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                    ) { Text(cat.replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                        onClick = { tab = t },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
                 }
             }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            progress?.let { p ->
-                LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())
-                TextButton(onClick = { downloadJob?.cancel(); progress = null; status = "Download rok diya." }) { Text("Cancel") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                query,
+                { query = it },
+                label = { Text("Search — nature, city, food…") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
+            )
+            Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            listOf("nature", "beach", "city", "animals", "sunset", "waterfall", "mountains", "food", "forest").forEach { cat ->
+                OutlinedButton(
+                    onClick = {
+                        query = cat
+                        val targetTab = if (tab == "Saved" || tab == "Boards") availableTabs.first() else tab
+                        val tabChanged = targetTab != tab
+                        tab = targetTab
+                        // LaunchedEffect(tab) reloads on tab change;
+                        // only load directly when the tab stays put.
+                        if (!tabChanged) load(queryOverride = cat, tabOverride = targetTab)
+                    },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                ) { Text(cat.replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false) }
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (loadFailed) {
-                Button(onClick = { load() }, enabled = !busy) { Text("Dobara try karo", maxLines = 1, softWrap = false) }
-            }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(items) { item ->
-                    Column(Modifier.clickable {
-                        downloadJob = scope.launch {
-                            progress = 0f; status = null; loadFailed = false
-                            runCatching {
-                                val dir = File(context.filesDir, "stock").apply { mkdirs() }
-                                val ext = item.downloadUrl.substringAfterLast('.', "jpg").take(4)
-                                val dest = File(dir, "stock-${item.id.hashCode()}.$ext")
-                                StockMediaApi.download(item.downloadUrl, dest) { progress = it }
-                                dest
-                            }.onSuccess { file ->
-                                progress = null
-                                vm.addDownloadedMediaClip(item.title.ifBlank { "Stock" }, file.absolutePath, item.isVideo)
-                            }.onFailure {
-                                progress = null
-                                status = "Download nahi hua — internet check karke dobara tap karo."
-                            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        progress?.let { p ->
+            LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())
+            TextButton(onClick = { downloadJob?.cancel(); progress = null; status = "Download rok diya." }) { Text("Cancel") }
+        }
+        status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (loadFailed) {
+            Button(onClick = { load() }, enabled = !busy) { Text("Dobara try karo", maxLines = 1, softWrap = false) }
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(items) { item ->
+                Column(Modifier.clickable {
+                    downloadJob = scope.launch {
+                        progress = 0f; status = null; loadFailed = false
+                        runCatching {
+                            val dir = File(context.filesDir, "stock").apply { mkdirs() }
+                            val ext = item.downloadUrl.substringAfterLast('.', "jpg").take(4)
+                            val dest = File(dir, "stock-${item.id.hashCode()}.$ext")
+                            StockMediaApi.download(item.downloadUrl, dest) { progress = it }
+                            dest
+                        }.onSuccess { file ->
+                            progress = null
+                            onStockDownloaded(item.title.ifBlank { "Stock" }, file, item.isVideo)
+                        }.onFailure {
+                            progress = null
+                            status = "Download nahi hua — internet check karke dobara tap karo."
                         }
-                    }.testTag("stock_${item.id}")) {
-                        val thumbDark = Color(0xFF26282E)
-                        Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f).background(thumbDark),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(item.thumbUrl)
-                                    .addHeader("User-Agent", "ApexStudio/1.0")
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = item.title,
-                                modifier = Modifier.matchParentSize(),
-                                contentScale = ContentScale.Crop,
-                                placeholder = ColorPainter(thumbDark),
-                                error = ColorPainter(thumbDark)
-                            )
-                            // Thumb load fail ho jaye tab bhi video tile par
-                            // ye label dikhega — blank tile nahi lagegi.
-                            if (item.isVideo) {
-                                Text(
-                                    "▶",
-                                    color = Color.White,
-                                    fontSize = 28.sp,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.align(Alignment.Center)
-                                )
-                            }
-                        }
-                        Text(if (item.isVideo) "▶ Video" else "Image", style = MaterialTheme.typography.labelSmall)
-                        Text("${item.creator} · ${item.license}", style = MaterialTheme.typography.labelSmall, maxLines = 2)
-                        TextButton(onClick = { saveItem(context, item); status = "Saved mein lag gaya." }) { Text("Save") }
                     }
+                }.testTag("stock_${item.id}")) {
+                    val thumbDark = Color(0xFF26282E)
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(1f).background(thumbDark),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(item.thumbUrl)
+                                .addHeader("User-Agent", "ApexStudio/1.0")
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = item.title,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop,
+                            placeholder = ColorPainter(thumbDark),
+                            error = ColorPainter(thumbDark)
+                        )
+                        if (item.isVideo) {
+                            Text(
+                                "▶",
+                                color = Color.White,
+                                fontSize = 28.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.align(Alignment.Center)
+                            )
+                        }
+                    }
+                    Text(if (item.isVideo) "▶ Video" else "Image", style = MaterialTheme.typography.labelSmall)
+                    Text("${item.creator} · ${item.license}", style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                    TextButton(onClick = { saveItem(context, item); status = "Saved mein lag gaya." }) { Text("Save") }
                 }
             }
         }

@@ -1565,6 +1565,7 @@ fun EditorBottomToolbarSection(
         )
     },
     onOverlay: (() -> Unit)? = null,
+    onOpenVisualPicker: ((com.apexstudio.app.data.picker.MediaPickerRequest) -> Unit)? = null,
     referenceToolMode: Boolean = false,
     referenceActiveTool: String? = null,
     onReferenceTrim: () -> Unit = { vm.openTrimPanel() },
@@ -1763,21 +1764,37 @@ fun EditorBottomToolbarSection(
             vm.setPendingAddToLayer(null)
             vm.setPendingAddAsOverlay(true)
             vm.setPendingAddAsAudio(false)
-            mediaPicker.pickMultipleMedia.launch(
-                androidx.activity.result.PickVisualMediaRequest(
-                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
-                )
+            val request = com.apexstudio.app.data.picker.MediaPickerRequest(
+                filter = com.apexstudio.app.data.picker.PickerMediaFilter.PHOTO_ONLY,
+                initialTab = com.apexstudio.app.data.picker.PickerMediaTab.PHOTOS
             )
+            if (onOpenVisualPicker != null) {
+                onOpenVisualPicker(request)
+            } else {
+                mediaPicker.pickMultipleMedia.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                    )
+                )
+            }
         },
         onAddOverlayVideo = {
             vm.setPendingAddToLayer(null)
             vm.setPendingAddAsOverlay(true)
             vm.setPendingAddAsAudio(false)
-            mediaPicker.pickMultipleMedia.launch(
-                androidx.activity.result.PickVisualMediaRequest(
-                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
-                )
+            val request = com.apexstudio.app.data.picker.MediaPickerRequest(
+                filter = com.apexstudio.app.data.picker.PickerMediaFilter.VIDEO_ONLY,
+                initialTab = com.apexstudio.app.data.picker.PickerMediaTab.VIDEOS
             )
+            if (onOpenVisualPicker != null) {
+                onOpenVisualPicker(request)
+            } else {
+                mediaPicker.pickMultipleMedia.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
+                    )
+                )
+            }
         },
         // Overlay properties panel (only shown in the clip bar when
         // the selected clip is an overlay — see isOverlaySelected).
@@ -1808,16 +1825,31 @@ fun EditorBottomToolbarSection(
                     val clip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
                     if (clip != null) {
                         vm.setPendingReplaceClip(clip.id)
-                        val request = if (clip.isOverlayLayerClip) {
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                        if (onOpenVisualPicker != null) {
+                            val filter = if (clip.isOverlayLayerClip) {
+                                com.apexstudio.app.data.picker.PickerMediaFilter.ALL
+                            } else {
+                                com.apexstudio.app.data.picker.PickerMediaFilter.VIDEO_ONLY
+                            }
+                            onOpenVisualPicker(
+                                com.apexstudio.app.data.picker.MediaPickerRequest(
+                                    filter = filter,
+                                    initialTab = com.apexstudio.app.data.picker.PickerMediaTab.VIDEOS,
+                                    maxSelection = 1
+                                )
                             )
                         } else {
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
-                            )
+                            val request = if (clip.isOverlayLayerClip) {
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                                )
+                            } else {
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
+                                )
+                            }
+                            mediaPicker.pickMultipleMedia.launch(request)
                         }
-                        mediaPicker.pickMultipleMedia.launch(request)
                     }
                 }
                 ToolbarSelectionKind.AUDIO -> {
@@ -1847,11 +1879,21 @@ fun EditorBottomToolbarSection(
                     val clip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
                     if (clip != null) {
                         vm.setPendingReplaceClip(clip.id)
-                        mediaPicker.pickMultipleMedia.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                        if (onOpenVisualPicker != null) {
+                            onOpenVisualPicker(
+                                com.apexstudio.app.data.picker.MediaPickerRequest(
+                                    filter = com.apexstudio.app.data.picker.PickerMediaFilter.PHOTO_ONLY,
+                                    initialTab = com.apexstudio.app.data.picker.PickerMediaTab.PHOTOS,
+                                    maxSelection = 1
+                                )
                             )
-                        )
+                        } else {
+                            mediaPicker.pickMultipleMedia.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        }
                     }
                 }
             }

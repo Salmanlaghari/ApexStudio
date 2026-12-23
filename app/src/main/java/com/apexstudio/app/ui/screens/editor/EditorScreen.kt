@@ -43,6 +43,10 @@ import com.apexstudio.app.data.export.toProjectExportAdjustments
 import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.data.media.MediaUriResolver
 import com.apexstudio.app.data.picker.MediaPickerHelper
+import com.apexstudio.app.data.picker.MediaPickerRequest
+import com.apexstudio.app.data.picker.PickerMediaFilter
+import com.apexstudio.app.data.picker.PickerMediaTab
+import com.apexstudio.app.ui.screens.picker.CapCutMediaPickerDialog
 import com.apexstudio.app.data.picker.PreviewStartupLatency
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.ClipType
@@ -314,7 +318,12 @@ private fun EditorScreenContent(
     // Dedicated muted player for the live video PiP overlay preview.
     // Bound to the active V2 video overlay clip by EditorPreviewSection.
     var overlayPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
-    var showAddMediaMenu by remember { mutableStateOf(false) }
+    var activeMediaPickerRequest by remember { mutableStateOf<MediaPickerRequest?>(null) }
+    var pendingBgReplaceImagePick by remember { mutableStateOf(false) }
+    var pendingCoverImagePick by remember { mutableStateOf(false) }
+    val openMediaPicker: (MediaPickerRequest) -> Unit = { req ->
+        activeMediaPickerRequest = req
+    }
     var showRoyaltyFreeSheet by remember { mutableStateOf(false) }
     var activeEditorPanel by remember(projectId) { mutableStateOf<EditorPanelKey?>(null) }
     val activateLocalEditorPanel: (EditorPanelKey) -> Unit = { panel ->
@@ -608,15 +617,6 @@ private fun EditorScreenContent(
         }
     }
 
-    // PR-G: replacement-image picker for the per-clip Background panel.
-    // The picked image is stored on the panel state (pending Apply),
-    // never applied immediately.
-    val bgReplaceImagePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { vm.setBackgroundReplaceImageUri(it.toString()) }
-    }
-
     mediaPicker.registerLaunchers(onCancelled = { vm.clearPendingReplace() })
 
     // Make bundled OFL text fonts available to the preview + export renderers.
@@ -647,6 +647,14 @@ private fun EditorScreenContent(
                         return@collect
                     }
                     when {
+                        pendingBgReplaceImagePick -> {
+                            pendingBgReplaceImagePick = false
+                            vm.setBackgroundReplaceImageUri(metadataList.first().uri)
+                        }
+                        pendingCoverImagePick -> {
+                            pendingCoverImagePick = false
+                            vm.setCoverCustomUri(metadataList.first().uri)
+                        }
                         // CapCut-style Replace flow: swap the selected clip/track
                         // media instead of adding new media to the timeline.
                         s.pendingReplaceClipId != null ->
@@ -2565,8 +2573,8 @@ private fun EditorScreenContent(
             }
             when (action) {
                 PremiumDockAction.MEDIA -> {
-                    showAddMediaMenu = true
-                    activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
+                    prepareMainMediaPickerLaunch(vm)
+                    openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                 }
                 PremiumDockAction.AUDIO -> importPhoneMusic()
                 PremiumDockAction.AUDIO_MIX -> vm.openAudioMixer()
@@ -2578,9 +2586,7 @@ private fun EditorScreenContent(
                         vm.setPendingAddAsOverlay(true)
                         vm.setPendingAddAsAudio(false)
                         prepareMainMediaPickerLaunch(vm)
-                        mediaPicker.pickMultipleMedia.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                        )
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     } else {
                         android.widget.Toast.makeText(
                             context,
@@ -2823,8 +2829,8 @@ private fun EditorScreenContent(
             previewTierHeight = previewTierSize.height,
             seekPlayerAndState = seekPlayerAndState,
             onOpenAddMediaMenu = {
-                showAddMediaMenu = true
-                activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
+                prepareMainMediaPickerLaunch(vm)
+                openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
             },
             overlayPlayer = overlayPlayer,
             overlayIsVideo = overlayIsVideo,
@@ -2871,9 +2877,7 @@ private fun EditorScreenContent(
                     if (type == ClipType.OVERLAY) {
                         vm.setPendingAddAsOverlay(true)
                         vm.setPendingAddAsAudio(false)
-                        mediaPicker.pickMultipleMedia.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                        )
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     } else if (type == ClipType.AUDIO) {
                         // A1 lane "+" — audio goes straight to the audio
                         // picker and lands in project.audioTracks (A1 lane).
@@ -2883,8 +2887,8 @@ private fun EditorScreenContent(
                     } else {
                         vm.setPendingAddAsOverlay(false)
                         vm.setPendingAddAsAudio(false)
-                        showAddMediaMenu = true
-                        activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
+                        prepareMainMediaPickerLaunch(vm)
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     }
                 }
             )
@@ -2994,12 +2998,7 @@ private fun EditorScreenContent(
                         vm.setPendingAddAsOverlay(true)
                         vm.setPendingAddAsAudio(false)
                         prepareMainMediaPickerLaunch(vm)
-                        mediaPicker.pickMultipleMedia.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts
-                                    .PickVisualMedia.ImageAndVideo
-                            )
-                        )
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     } else {
                         android.widget.Toast.makeText(
                             context,
@@ -3008,6 +3007,11 @@ private fun EditorScreenContent(
                         ).show()
                     }
                 },
+                onMedia = {
+                    prepareMainMediaPickerLaunch(vm)
+                    openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
+                },
+                onOpenVisualPicker = openMediaPicker,
                 onCrop = {
                     showCropPanel = true
                     activateLocalEditorPanel(EditorPanelKey.CROP)
@@ -3326,11 +3330,39 @@ private fun EditorScreenContent(
     NovaToolsOverlay(state = state, vm = vm)
     LayoutPickerOverlay(state = state, vm = vm)
     AdvancedSettingsOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
+    if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(
+        state = state,
+        vm = vm,
+        mediaPicker = mediaPicker,
+        onOpenImagePicker = {
+            openMediaPicker(
+                MediaPickerRequest(
+                    filter = PickerMediaFilter.PHOTO_ONLY,
+                    initialTab = PickerMediaTab.PHOTOS,
+                    maxSelection = 1,
+                    allowStock = false
+                )
+            )
+        }
+    )
     if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
+    if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(
+        state = state,
+        vm = vm,
+        mediaPicker = mediaPicker,
+        onOpenImagePicker = {
+            pendingCoverImagePick = true
+            openMediaPicker(
+                MediaPickerRequest(
+                    filter = PickerMediaFilter.PHOTO_ONLY,
+                    initialTab = PickerMediaTab.PHOTOS,
+                    maxSelection = 1
+                )
+            )
+        }
+    )
     if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
@@ -3345,13 +3377,6 @@ private fun EditorScreenContent(
     )
     if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
-    if (showAddMediaMenu && activeEditorPanel == EditorPanelKey.ADD_MEDIA_MENU) AddMediaMenuSheetOverlay(
-        show = showAddMediaMenu,
-        vm = vm,
-        mediaPicker = mediaPicker,
-        onImportLocalAudio = importPhoneMusic,
-        onDismiss = { showAddMediaMenu = false }
-    )
 
     // ---- Phase 3 overlays ----
     // Compound clips: nest render progress (with cancel) + result message.
@@ -3373,7 +3398,14 @@ private fun EditorScreenContent(
         state = state,
         vm = vm,
         onPickBackgroundImage = {
-            bgReplaceImagePickerLauncher.launch("image/*")
+            pendingBgReplaceImagePick = true
+            openMediaPicker(
+                MediaPickerRequest(
+                    filter = PickerMediaFilter.PHOTO_ONLY,
+                    initialTab = PickerMediaTab.PHOTOS,
+                    maxSelection = 1
+                )
+            )
         }
     )
     if (activeEditorPanel == EditorPanelKey.AUTO_CLIP) AutoClipPanelOverlay(
@@ -3416,6 +3448,35 @@ private fun EditorScreenContent(
         state = state,
         vm = vm,
         projects = savedProjects
+    )
+    CapCutMediaPickerDialog(
+        request = activeMediaPickerRequest,
+        onDismiss = {
+            activeMediaPickerRequest = null
+            pendingBgReplaceImagePick = false
+            pendingCoverImagePick = false
+            vm.clearPendingReplace()
+        },
+        onConfirm = { uris, originalQuality ->
+            val req = activeMediaPickerRequest ?: return@CapCutMediaPickerDialog
+            activeMediaPickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = uris,
+                originalQuality = originalQuality,
+                filter = req.filter
+            )
+        },
+        onStockFilePicked = { file, _, _ ->
+            val req = activeMediaPickerRequest ?: return@CapCutMediaPickerDialog
+            activeMediaPickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = listOf(Uri.fromFile(file)),
+                originalQuality = true,
+                filter = req.filter
+            )
+        }
     )
 }
 

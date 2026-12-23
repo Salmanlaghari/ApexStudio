@@ -1217,7 +1217,8 @@ fun ArFilterPanelOverlay(
 fun CoverPanelOverlay(
     state: EditorState,
     vm: EditorViewModel,
-    mediaPicker: MediaPickerHelper
+    mediaPicker: MediaPickerHelper,
+    onOpenImagePicker: (() -> Unit)? = null
 ) {
     if (!state.coverPanelOpen) return
     Box(
@@ -1234,7 +1235,11 @@ fun CoverPanelOverlay(
                 customCoverUri = state.project?.coverCustomUri,
                 onSelectFrameAtPlayhead = { vm.setCoverFrame(it) },
                 onSelectCustomCover = {
-                    mediaPicker.pickSingleMedia.launch("image/*")
+                    if (onOpenImagePicker != null) {
+                        onOpenImagePicker()
+                    } else {
+                        mediaPicker.pickSingleMedia.launch("image/*")
+                    }
                     vm.closeCoverPanel()
                 },
                 onClose = { vm.closeCoverPanel() }

@@ -45,9 +45,13 @@ import com.apexstudio.app.data.amimport.AmProjectImporter
 import com.apexstudio.app.data.crashlog.CrashMarker
 import com.apexstudio.app.data.picker.MediaMetadata
 import com.apexstudio.app.data.picker.MediaPickerHelper
+import com.apexstudio.app.data.picker.MediaPickerRequest
+import com.apexstudio.app.data.picker.PickerMediaFilter
+import com.apexstudio.app.data.picker.PickerMediaTab
 import com.apexstudio.app.data.picker.projectAspectRatioFromMedia
 import com.apexstudio.app.data.picker.PreviewStartupLatency
 import com.apexstudio.app.data.picker.persistPickedMediaToAppStorage
+import com.apexstudio.app.ui.screens.picker.CapCutMediaPickerDialog
 import com.apexstudio.app.data.repository.CorruptProjectStoreException
 import com.apexstudio.app.data.repository.MediaRepository
 import com.apexstudio.app.data.repository.ProjectFileIO
@@ -251,7 +255,9 @@ fun HomeScreen(
     }
 
     val mediaPicker = remember { MediaPickerHelper(context) }
-    mediaPicker.registerLaunchers(onCancelled = {
+    val mediaImportProgress by mediaPicker.importProgress.collectAsState()
+    var activePickerRequest by remember { mutableStateOf<MediaPickerRequest?>(null) }
+    val cancelMediaSelection: () -> Unit = {
         pendingEntryWorkspace = null
         if (communityCreatePendingNow) onCommunityCreateSettledNow()
         if (activeShortsTemplateId != null) {
@@ -266,7 +272,8 @@ fun HomeScreen(
             activeSlotTemplateId = null
             onSlotTemplateRequestConsumed()
         }
-    })
+    }
+    mediaPicker.registerLaunchers(onCancelled = cancelMediaSelection)
 
     fun applyShortsTemplateToVideo(templateId: String, metadata: MediaMetadata) {
         val template = ShortsTemplateCatalog.byId(templateId)
@@ -487,8 +494,9 @@ fun HomeScreen(
             shortsApplyCanRetry = false
         } else {
             activeSlotTemplateId = requestedId
-            mediaPicker.pickMultipleMedia.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+            activePickerRequest = MediaPickerRequest(
+                filter = PickerMediaFilter.ALL,
+                initialTab = PickerMediaTab.VIDEOS
             )
         }
         onSlotTemplateRequestConsumed()
@@ -497,8 +505,10 @@ fun HomeScreen(
     LaunchedEffect(apex512TemplateRequestId) {
         val requestedId = apex512TemplateRequestId ?: return@LaunchedEffect
         activeApex512TemplateId = requestedId
-        mediaPicker.pickSingleVisualMedia.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+        activePickerRequest = MediaPickerRequest(
+            filter = PickerMediaFilter.VIDEO_ONLY,
+            initialTab = PickerMediaTab.VIDEOS,
+            maxSelection = 1
         )
         onApex512TemplateRequestConsumed()
     }
@@ -510,8 +520,10 @@ fun HomeScreen(
             shortsApplyCanRetry = false
         } else {
             activeShortsTemplateId = requestedId
-            mediaPicker.pickSingleVisualMedia.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+            activePickerRequest = MediaPickerRequest(
+                filter = PickerMediaFilter.VIDEO_ONLY,
+                initialTab = PickerMediaTab.VIDEOS,
+                maxSelection = 1
             )
         }
         onShortsTemplateRequestConsumed()
@@ -626,12 +638,15 @@ fun HomeScreen(
     }
 
     fun openEditorFor(mediaType: ClipType) {
-        val pickerType = if (mediaType == ClipType.IMAGE) {
-            ActivityResultContracts.PickVisualMedia.ImageOnly
+        val filter = if (mediaType == ClipType.IMAGE) {
+            PickerMediaFilter.PHOTO_ONLY
         } else {
-            ActivityResultContracts.PickVisualMedia.VideoOnly
+            PickerMediaFilter.ALL
         }
-        mediaPicker.pickMultipleMedia.launch(PickVisualMediaRequest(pickerType))
+        activePickerRequest = MediaPickerRequest(
+            filter = filter,
+            initialTab = if (mediaType == ClipType.IMAGE) PickerMediaTab.PHOTOS else PickerMediaTab.VIDEOS
+        )
     }
 
     /**
@@ -768,6 +783,50 @@ fun HomeScreen(
             text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = { projectFileMessage = null }) { Text("OK") }
+            }
+        )
+    }
+
+    CapCutMediaPickerDialog(
+        request = activePickerRequest,
+        onDismiss = {
+            activePickerRequest = null
+            cancelMediaSelection()
+        },
+        onConfirm = { uris, originalQuality ->
+            val req = activePickerRequest ?: return@CapCutMediaPickerDialog
+            activePickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = uris,
+                originalQuality = originalQuality,
+                filter = req.filter
+            )
+        },
+        onStockFilePicked = { file, _, _ ->
+            val req = activePickerRequest ?: return@CapCutMediaPickerDialog
+            activePickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = listOf(android.net.Uri.fromFile(file)),
+                originalQuality = true,
+                filter = req.filter
+            )
+        }
+    )
+
+    if (mediaImportProgress.running) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Importing media") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(mediaImportProgress.text)
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { mediaPicker.cancelImport() }) { Text("Cancel") }
             }
         )
     }

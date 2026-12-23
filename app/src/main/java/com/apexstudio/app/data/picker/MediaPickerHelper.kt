@@ -2,9 +2,13 @@ package com.apexstudio.app.data.picker
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.provider.MediaStore
@@ -15,6 +19,16 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.media3.common.Effect
+import androidx.media3.common.MediaItem
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Presentation
+import androidx.media3.transformer.Composition
+import androidx.media3.transformer.EditedMediaItem
+import androidx.media3.transformer.Effects
+import androidx.media3.transformer.ExportException
+import androidx.media3.transformer.ExportResult
+import androidx.media3.transformer.Transformer
 import com.apexstudio.app.data.crashlog.CrashMarker
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
@@ -29,11 +43,13 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+import kotlin.coroutines.resume
 
 data class MediaMetadata(
     val uri: String,
@@ -88,12 +104,201 @@ data class MediaImportProgress(
 
 /**
  * Keep selected provider media project-owned before the editor turns content URIs
- * into playback URIs. The existing size cap and non-destructive fallback remain
- * in [persistPickedMediaToAppStorage].
+ * into playback URIs.
+ *
+ * - When [originalQuality] is `true` (HD toggle ON), the original file is copied
+ *   byte-for-byte with no downscaling or re-encoding (subject to the existing
+ *   size cap fallback in [persistPickedMediaToAppStorage]).
+ * - When [originalQuality] is `false` (HD toggle OFF), high-resolution media
+ *   whose longest edge exceeds [STANDARD_IMPORT_MAX_LONG_EDGE_PX] (1920px) is
+ *   optimized to 1080p-class dimensions before storing; media already within
+ *   1920px keeps its original bytes unchanged.
  */
-internal suspend fun persistPickedMediaMetadata(context: Context, metadata: MediaMetadata): MediaMetadata {
+internal suspend fun persistPickedMediaMetadata(
+    context: Context,
+    metadata: MediaMetadata,
+    originalQuality: Boolean = true
+): MediaMetadata {
+    if (!originalQuality) {
+        if (metadata.type == ClipType.IMAGE) {
+            persistStandardQualityImage(context, metadata)?.let { return it }
+        } else if (metadata.type == ClipType.VIDEO) {
+            persistStandardQualityVideo(context, metadata)?.let { return it }
+        }
+    }
     val durableUri = persistPickedMediaToAppStorage(context, metadata.uri, metadata.name)
     return if (durableUri == metadata.uri) metadata else metadata.copy(uri = durableUri)
+}
+
+/**
+ * Downscale still images larger than [STANDARD_IMPORT_MAX_LONG_EDGE_PX] (when HD is OFF).
+ * Returns null if the image is already within budget or optimization fails (caller falls
+ * back to verbatim copy).
+ */
+private suspend fun persistStandardQualityImage(
+    context: Context,
+    metadata: MediaMetadata
+): MediaMetadata? = withContext(Dispatchers.IO) {
+    val rotated = metadata.rotationDegrees % 180 != 0
+    val displayW = if (rotated) metadata.height else metadata.width
+    val displayH = if (rotated) metadata.width else metadata.height
+    val target = computeStandardImportSize(displayW, displayH)
+    if (!target.needsDownscale) return@withContext null
+
+    var decoded: Bitmap? = null
+    var oriented: Bitmap? = null
+    var scaled: Bitmap? = null
+    try {
+        val parsed = Uri.parse(metadata.uri)
+        val rawMax = maxOf(metadata.width, metadata.height)
+        var sampleSize = 1
+        while (rawMax / (sampleSize * 2) >= STANDARD_IMPORT_MAX_LONG_EDGE_PX) {
+            sampleSize *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        decoded = context.contentResolver.openInputStream(parsed)?.use { input ->
+            BitmapFactory.decodeStream(input, null, opts)
+        } ?: return@withContext null
+
+        val normRot = ((metadata.rotationDegrees % 360) + 360) % 360
+        oriented = if (normRot != 0) {
+            val matrix = Matrix().apply { postRotate(normRot.toFloat()) }
+            Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        } else {
+            decoded
+        }
+        val finalTarget = computeStandardImportSize(oriented.width, oriented.height)
+        scaled = if (finalTarget.needsDownscale) {
+            Bitmap.createScaledBitmap(oriented, finalTarget.width, finalTarget.height, true)
+        } else {
+            oriented
+        }
+
+        val dir = File(context.filesDir, "project_media").apply { mkdirs() }
+        val baseName = metadata.name.substringBeforeLast('.')
+            .replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .takeLast(56)
+            .ifBlank { "photo" }
+        val dest = File(dir, "${UUID.randomUUID()}_${baseName}_std.jpg")
+        dest.outputStream().use { out ->
+            check(scaled.compress(Bitmap.CompressFormat.JPEG, 88, out)) {
+                "JPEG compress returned false"
+            }
+        }
+        if (dest.length() <= 0L) {
+            dest.delete()
+            return@withContext null
+        }
+        metadata.copy(
+            uri = Uri.fromFile(dest).toString(),
+            width = scaled.width,
+            height = scaled.height,
+            rotationDegrees = 0
+        )
+    } catch (e: Exception) {
+        Log.w("MediaPickerHelper", "Standard image resize failed for ${metadata.uri}: ${e.message}")
+        null
+    } finally {
+        if (scaled != null && scaled !== oriented && scaled !== decoded) scaled.recycle()
+        if (oriented != null && oriented !== decoded) oriented.recycle()
+        decoded?.recycle()
+    }
+}
+
+/**
+ * Transcode videos larger than [STANDARD_IMPORT_MAX_LONG_EDGE_PX] down to 1080p-class
+ * dimensions using Media3 Transformer (when HD is OFF). Returns null if the video is
+ * already within budget or transcoding fails (caller falls back to verbatim copy).
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+private suspend fun persistStandardQualityVideo(
+    context: Context,
+    metadata: MediaMetadata
+): MediaMetadata? {
+    val rotated = metadata.rotationDegrees % 180 != 0
+    val displayW = if (rotated) metadata.height else metadata.width
+    val displayH = if (rotated) metadata.width else metadata.height
+    val target = computeStandardImportSize(displayW, displayH)
+    if (!target.needsDownscale) return@withContext null
+
+    val dir = File(context.filesDir, "project_media").apply { mkdirs() }
+    val baseName = metadata.name.substringBeforeLast('.')
+        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+        .takeLast(56)
+        .ifBlank { "video" }
+    val dest = File(dir, "${UUID.randomUUID()}_${baseName}_std.mp4")
+
+    val ok = try {
+        val mainHandler = Handler(Looper.getMainLooper())
+        suspendCancellableCoroutine<Boolean> { cont ->
+            var transformer: Transformer? = null
+            cont.invokeOnCancellation {
+                mainHandler.post {
+                    try {
+                        transformer?.cancel()
+                    } catch (_: Exception) { }
+                    dest.delete()
+                }
+            }
+            mainHandler.post {
+                if (!cont.isActive) {
+                    dest.delete()
+                    return@post
+                }
+                try {
+                    val listener = object : Transformer.Listener {
+                        override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                            if (cont.isActive) cont.resume(dest.exists() && dest.length() > 0L)
+                        }
+
+                        override fun onError(
+                            composition: Composition,
+                            exportResult: ExportResult,
+                            exportException: ExportException
+                        ) {
+                            Log.w(
+                                "MediaPickerHelper",
+                                "Standard video transcode failed for ${metadata.uri}: ${exportException.message}"
+                            )
+                            dest.delete()
+                            if (cont.isActive) cont.resume(false)
+                        }
+                    }
+                    val presentation: Effect = Presentation.createForWidthAndHeight(
+                        target.width,
+                        target.height,
+                        Presentation.LAYOUT_SCALE_TO_FIT
+                    )
+                    val edited = EditedMediaItem.Builder(MediaItem.fromUri(Uri.parse(metadata.uri)))
+                        .setEffects(Effects(emptyList(), listOf(presentation)))
+                        .build()
+                    val t = Transformer.Builder(context)
+                        .addListener(listener)
+                        .build()
+                    transformer = t
+                    t.start(edited, dest.absolutePath)
+                } catch (e: Exception) {
+                    Log.w("MediaPickerHelper", "Standard video transcode start failed: ${e.message}")
+                    dest.delete()
+                    if (cont.isActive) cont.resume(false)
+                }
+            }
+        }
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        dest.delete()
+        throw cancelled
+    }
+
+    if (!ok) {
+        dest.delete()
+        return null
+    }
+    return metadata.copy(
+        uri = Uri.fromFile(dest).toString(),
+        width = target.width,
+        height = target.height,
+        rotationDegrees = 0
+    )
 }
 
 /** Runs metadata extraction in input order while allowing at most two jobs at once. */
@@ -232,6 +437,47 @@ class MediaPickerHelper(private val context: Context) {
         }
     }
 
+    /**
+     * Import URIs returned by the in-app CapCut-style picker in exact tap order.
+     * Reuses the same extraction, persistence, progress, and atomic batch flow
+     * as the legacy launchers.
+     */
+    fun importSelectedUris(
+        ownerScope: CoroutineScope,
+        uris: List<Uri>,
+        originalQuality: Boolean = true,
+        filter: PickerMediaFilter = PickerMediaFilter.ALL
+    ) {
+        if (uris.isEmpty()) return
+        launchImport(
+            ownerScope = ownerScope,
+            uris = uris,
+            selectionResultElapsedRealtimeMs = SystemClock.elapsedRealtime(),
+            originalQuality = originalQuality
+        ) { meta -> filter.allows(meta.type) }
+    }
+
+    /**
+     * Extract metadata for [uris] in exact order without emitting into [pickedMediaBatch].
+     * Used by callers that receive the list synchronously via callback (e.g. [TemplateApplyScreen]).
+     */
+    suspend fun resolveSelectedMedia(
+        uris: List<Uri>,
+        originalQuality: Boolean = true,
+        filter: PickerMediaFilter = PickerMediaFilter.ALL
+    ): List<MediaMetadata> = withContext(Dispatchers.IO) {
+        val now = SystemClock.elapsedRealtime()
+        extractMetadataBatch(
+            uris = uris,
+            extractor = { uri ->
+                extractMetadata(uri)
+                    ?.takeIf { filter.allows(it.type) }
+                    ?.let { persistPickedMediaMetadata(context, it, originalQuality = originalQuality) }
+                    ?.copy(selectionResultElapsedRealtimeMs = now)
+            }
+        )
+    }
+
     /** Cancels the active import; no partially extracted batch is emitted. */
     fun cancelImport() {
         importJob?.cancel()
@@ -243,6 +489,7 @@ class MediaPickerHelper(private val context: Context) {
         ownerScope: CoroutineScope,
         uris: List<Uri>,
         selectionResultElapsedRealtimeMs: Long,
+        originalQuality: Boolean = true,
         include: (MediaMetadata) -> Boolean
     ) {
         importJob?.cancel()
@@ -258,7 +505,7 @@ class MediaPickerHelper(private val context: Context) {
                     extractor = { uri ->
                         extractMetadata(uri)
                             ?.takeIf(include)
-                            ?.let { persistPickedMediaMetadata(context, it) }
+                            ?.let { persistPickedMediaMetadata(context, it, originalQuality = originalQuality) }
                     }
                 )
                 if (extracted.isEmpty()) {
@@ -294,7 +541,15 @@ class MediaPickerHelper(private val context: Context) {
             // OpenableColumns contract, not MediaStore's video columns. Do
             // not send still images through either MediaStore's duration
             // query or MediaMetadataRetriever (which cannot read JPEG/PNG).
-            val mimeType = context.contentResolver.getType(uri) ?: ""
+            val mimeType = context.contentResolver.getType(uri)?.takeIf { it.isNotBlank() }
+                ?: run {
+                    val ext = android.webkit.MimeTypeMap.getFileExtensionFromUrl(uri.toString())
+                        .ifBlank { uri.lastPathSegment?.substringAfterLast('.', "").orEmpty() }
+                        .lowercase()
+                    if (ext.isNotBlank()) {
+                        android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext)
+                    } else null
+                }.orEmpty()
             if (mimeType.startsWith("image/")) {
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 context.contentResolver.openInputStream(uri)?.use { input ->

@@ -99,8 +99,8 @@ fun SettingsScreen(
     val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
     val magicDesignFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
     val magicDesign by magicDesignFlow.collectAsState(initial = com.apexstudio.app.data.magic.MagicStudioDesign.TABLE)
-    var showBuildIdentity by remember { mutableStateOf(false) }    var showAbout by remember { mutableStateOf(false) }
-    var showPolicy by remember { mutableStateOf(false) }
+    var showBuildIdentity by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }    var showPolicy by remember { mutableStateOf(false) }
     var showThemes by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
     var deleteBusy by remember { mutableStateOf(false) }

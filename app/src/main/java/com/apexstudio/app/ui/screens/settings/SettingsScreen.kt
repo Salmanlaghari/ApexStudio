@@ -305,7 +305,8 @@ fun SettingsScreen(
             cornerRadius = 22.dp
         ) {
             Column {
-                SettingsSectionTitle("Video")                Spacer(Modifier.height(8.dp))
+                SettingsSectionTitle("Video")
+                Spacer(Modifier.height(8.dp))
 
                 VideoChoiceRow(
                     title = "Default export quality",

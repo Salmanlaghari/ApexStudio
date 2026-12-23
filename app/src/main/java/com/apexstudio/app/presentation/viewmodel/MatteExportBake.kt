@@ -195,7 +195,7 @@ fun EditorViewModel.startMatteBakedProjectExport(
     clips: List<MediaClip>,
     bakeClips: List<MediaClip>,
     config: ExportEngine.ExportConfig,
-    outputFileName: String = "apex_studio_project_export.mp4"
+    outputFileName: String = "apex_studio_project_${System.currentTimeMillis()}.mp4"
 ) {
     val engine = exportEngine ?: run {
         _export.update { it.copy(isExporting = false, error = "Export engine is not ready.", outputUri = null) }

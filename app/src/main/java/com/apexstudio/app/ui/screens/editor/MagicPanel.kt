@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.magic.MagicEnhanceCatalog
 import com.apexstudio.app.data.magic.MagicEnhanceConfig
 import com.apexstudio.app.data.magic.MagicPreset
+import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.ui.theme.ApexPalette
 import kotlin.math.roundToInt
 
@@ -63,6 +64,8 @@ import kotlin.math.roundToInt
 fun MagicPanel(
     config: MagicEnhanceConfig,
     compareMode: Boolean,
+    design: MagicStudioDesign = MagicStudioDesign.TABLE,
+    onDesignChange: (MagicStudioDesign) -> Unit = {},
     onSelectPreset: (MagicPreset) -> Unit,
     onUpdateConfig: (MagicEnhanceConfig) -> Unit,
     onUpdateConfigFinished: (MagicEnhanceConfig) -> Unit = {},
@@ -165,6 +168,20 @@ fun MagicPanel(
                 )
             }
             IconButton(
+                onClick = {
+                    val next = if (design == MagicStudioDesign.CARDS) MagicStudioDesign.TABLE else MagicStudioDesign.CARDS
+                    onDesignChange(next)
+                },
+                modifier = Modifier.testTag("magic_design_toggle")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.AutoFixHigh,
+                    contentDescription = "Toggle Magic Studio design",
+                    tint = ApexPalette.NeonCyan,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            IconButton(
                 onClick = onClose,
                 modifier = Modifier.testTag("magic_close_button")
             ) {
@@ -195,20 +212,69 @@ fun MagicPanel(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp
             )
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 2.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("magic_preset_strip")
-            ) {
-                items(MagicEnhanceCatalog.presets, key = { it.id }) { preset ->
-                    val selected = config.enabled && config.presetId == preset.id
-                    MagicPresetCard(
-                        preset = preset,
-                        selected = selected,
-                        onClick = { onSelectPreset(preset) }
-                    )
+            if (design == MagicStudioDesign.CARDS) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("magic_preset_strip")
+                ) {
+                    items(MagicEnhanceCatalog.presets, key = { it.id }) { preset ->
+                        val selected = config.enabled && config.presetId == preset.id
+                        MagicPresetCard(
+                            preset = preset,
+                            selected = selected,
+                            onClick = { onSelectPreset(preset) }
+                        )
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("magic_preset_table"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    MagicEnhanceCatalog.presets.chunked(3).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { preset ->
+                                val selected = config.enabled && config.presetId == preset.id
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Color(0xFF1E2538))
+                                        .border(
+                                            1.dp,
+                                            if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                                            RoundedCornerShape(10.dp)
+                                        )
+                                        .clickable { onSelectPreset(preset) }
+                                        .padding(6.dp)
+                                        .testTag("magic_preset_${preset.id}")
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .background(Brush.linearGradient(listOf(Color(preset.swatchStartArgb), Color(preset.swatchEndArgb))))
+                                        )
+                                        Text(
+                                            text = preset.name,
+                                            color = Color.White,
+                                            fontSize = 9.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
                 }
             }
 

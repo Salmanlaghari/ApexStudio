@@ -51,7 +51,8 @@ class DriveStudioRepositoryTest {
         assertTrue(manifest.items.all { it.isNew })
         assertTrue(manifest.items[1].isAnimated)
         assertEquals("glsl_shader_v1", manifest.items[0].format)
-        assertTrue(manifest.items[0].isUploaded)
+        assertTrue(manifest.items[0].url.startsWith(RAW_BASE))
+        assertTrue(manifest.items[0].url.endsWith("/first_new.frag"))
     }
 
     @Test
@@ -134,14 +135,19 @@ class DriveStudioRepositoryTest {
     }
 
     @Test
-    fun `item without a Drive file id fails cleanly without a network call`() = kotlinx.coroutines.runBlocking {
-        val fetcher = FakeFetcher(manifestJson(filterItem("not_uploaded", SHADER_A, fileId = "")))
-        DriveStudioRepository.refresh(context, fetcher, forceRefresh = true)
-        val item = DriveStudioRepository.items.value.single()
-        assertTrue(!item.isUploaded)
-        val state = DriveStudioRepository.downloadItem(context, item, fetcher)
-        assertTrue(state is DriveStudioRepository.ItemState.Failed)
-        assertTrue(fetcher.itemRequests.isEmpty())
+    fun `manifest rejects a shader URL from another host`() {
+        val foreign = filterItem("bad_host", SHADER_A, url = "https://example.com/bad_host.frag")
+        assertThrows(IllegalArgumentException::class.java) {
+            DriveStudioRepository.parseManifest(manifestJson(foreign))
+        }
+    }
+
+    @Test
+    fun `manifest rejects a URL whose file name does not match`() {
+        val wrong = filterItem("wrong_name", SHADER_A, url = RAW_BASE + "other_file.frag")
+        assertThrows(IllegalArgumentException::class.java) {
+            DriveStudioRepository.parseManifest(manifestJson(wrong))
+        }
     }
 
     @Test
@@ -183,14 +189,14 @@ class DriveStudioRepositoryTest {
         }
     """.trimIndent()
 
-    private fun filterItem(id: String, content: String, fileId: String = "FileId_${id}_123456"): String = """
+    private fun filterItem(id: String, content: String, url: String = RAW_BASE + "$id.frag"): String = """
         {
           "id": "$id",
           "name": "Filter $id",
           "kind": "filter",
           "category": "Cinematic",
           "description": "Test filter",
-          "fileId": "$fileId",
+          "url": "$url",
           "fileName": "$id.frag",
           "sizeBytes": ${content.toByteArray().size},
           "sha256": "${sha(content)}",
@@ -208,7 +214,7 @@ class DriveStudioRepositoryTest {
           "kind": "effect",
           "category": "animated_glow",
           "description": "Test effect",
-          "fileId": "FileId_${id}_123456",
+          "url": "${RAW_BASE}$id.frag",
           "fileName": "$id.frag",
           "sizeBytes": ${content.toByteArray().size},
           "sha256": "${sha(content)}",
@@ -244,8 +250,7 @@ class DriveStudioRepositoryTest {
             if (failItems) {
                 return DownloadEngine.Result.Failed("Simulated offline", canRetry = true)
             }
-            val id = url.substringAfter("id=").substringBefore('&')
-            val item = DriveStudioRepository.items.value.first { it.fileId == id }
+            val item = DriveStudioRepository.items.value.first { it.url == url }
             itemRequests += "item_${item.id}"
             val content = when (item.id) {
                 "first_new" -> SHADER_A
@@ -262,6 +267,8 @@ class DriveStudioRepositoryTest {
     }
 
     companion object {
+        private const val RAW_BASE =
+            "https://raw.githubusercontent.com/Salmanlaghari/ApexStudio/main/packs/drive-studio/dist/shaders/"
         private const val SHADER_HEAD = """precision mediump float;
 varying vec2 v_uv;
 uniform sampler2D u_tex;

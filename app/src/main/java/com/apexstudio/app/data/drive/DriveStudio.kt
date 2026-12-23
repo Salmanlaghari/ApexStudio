@@ -50,6 +50,9 @@ object DriveStudioRepository {
     private val SAFE_FILE_ID = Regex("[A-Za-z0-9_-]{10,200}")
     private val SAFE_HASH = Regex("[0-9a-f]{64}")
     private val SAFE_CATEGORY = Regex("[a-zA-Z0-9 &_-]{1,40}")
+    private val SAFE_RAW_URL = Regex(
+        "https://raw\\.githubusercontent\\.com/Salmanlaghari/ApexStudio/[A-Za-z0-9._/-]+/packs/drive-studio/dist/shaders/[a-z0-9_-]+\\.frag",
+    )
 
     enum class Kind(val wire: String) { FILTER("filter"), EFFECT("effect") }
 
@@ -59,8 +62,8 @@ object DriveStudioRepository {
         val kind: Kind,
         val category: String,
         val description: String,
-        /** Empty when the shader file was not uploaded yet; download then fails cleanly. */
-        val fileId: String,
+        /** GitHub raw URL of this item's .frag file, from the manifest. */
+        val url: String,
         val fileName: String,
         val sizeBytes: Long,
         val sha256: String,
@@ -72,7 +75,6 @@ object DriveStudioRepository {
         val filterPresetId: String get() = FILTER_ID_PREFIX + id
         val effectId: String get() = EFFECT_ID_PREFIX + id
         val registryId: String get() = if (kind == Kind.FILTER) filterPresetId else effectId
-        val isUploaded: Boolean get() = fileId.isNotBlank()
     }
 
     data class DriveStudioManifest(val items: List<DriveStudioItem>, val updatedAt: String)
@@ -187,14 +189,15 @@ object DriveStudioRepository {
         require(SAFE_CATEGORY.matches(category)) { "Invalid Drive item category" }
         val description = o.optString("description").trim()
         require(description.length <= 240) { "Drive item description is too long" }
-        val fileId = o.optString("fileId").trim()
-        require(fileId.isBlank() || SAFE_FILE_ID.matches(fileId)) { "Invalid Drive file id" }
+        val url = o.optString("url").trim()
+        require(SAFE_RAW_URL.matches(url)) { "Invalid shader raw URL" }
         val fileName = o.optString("fileName").trim()
         require(fileName.isNotBlank() && fileName.length <= 120) { "Invalid Drive file name" }
         require('\\' !in fileName && '/' !in fileName && fileName != "." && fileName != "..") {
             "Unsafe Drive file name"
         }
         require(fileName.endsWith(".frag")) { "Drive shader files must end with .frag" }
+        require(url.endsWith("/$fileName")) { "Shader URL does not match its file name" }
         val sizeBytes = o.optLong("sizeBytes", -1L)
         require(sizeBytes in 1L..MAX_ITEM_BYTES) { "Drive item exceeds the 1 MiB limit" }
         val sha256 = o.optString("sha256").lowercase()
@@ -217,7 +220,7 @@ object DriveStudioRepository {
             kind = kind,
             category = category,
             description = description,
-            fileId = fileId,
+            url = url,
             fileName = fileName,
             sizeBytes = sizeBytes,
             sha256 = sha256,
@@ -368,14 +371,6 @@ object DriveStudioRepository {
                 val cached = cachedVerified(context, item)
                 if (cached != null) return@withLock ItemState.Downloaded
             }
-            if (!item.isUploaded) {
-                val failed = ItemState.Failed(
-                    "This shader is not uploaded to Drive yet. Upload ${item.fileName} and update the manifest.",
-                    canRetry = true,
-                )
-                _itemStates.value = _itemStates.value + (item.id to failed)
-                return@withLock failed
-            }
             _itemStates.value = _itemStates.value + (item.id to ItemState.Downloading(0f))
             val dest = itemFile(context, item)
             dest.parentFile?.mkdirs()
@@ -385,7 +380,7 @@ object DriveStudioRepository {
                 return@withLock failed
             }
             val result = runCatching {
-                fetcher.fetch(directDownloadUrl(item.fileId), dest, item.sha256) { done, total ->
+                fetcher.fetch(item.url, dest, item.sha256) { done, total ->
                     val fraction = if (total > 0L) {
                         (done.toFloat() / total.toFloat()).coerceIn(0f, 1f)
                     } else 0.1f

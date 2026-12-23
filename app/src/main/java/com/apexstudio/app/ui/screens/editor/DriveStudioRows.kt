@@ -290,7 +290,6 @@ private fun DriveStudioRowScaffold(
                     title = item.name,
                     sizeBytes = item.sizeBytes,
                     isNew = item.isNew,
-                    isUploaded = item.isUploaded,
                     preview = previews[registryId],
                     state = state,
                     selected = selected,
@@ -330,7 +329,6 @@ private fun DriveCard(
     title: String,
     sizeBytes: Long,
     isNew: Boolean,
-    isUploaded: Boolean,
     preview: ImageBitmap?,
     state: ItemState,
     selected: Boolean,
@@ -393,7 +391,7 @@ private fun DriveCard(
                     tint = EditorPalette.NeonCyan,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).size(14.dp),
                 )
-            } else if (state !is ItemState.Downloading && isUploaded) {
+            } else if (state !is ItemState.Downloading) {
                 Icon(
                     Icons.Default.CloudDownload,
                     contentDescription = "Download",
@@ -419,7 +417,6 @@ private fun DriveCard(
             overflow = TextOverflow.Ellipsis,
         )
         val status = when {
-            !isUploaded && state !is ItemState.Downloaded -> "Not uploaded"
             state == ItemState.Downloaded -> "Ready · ${formatBytes(sizeBytes)}"
             state is ItemState.Downloading -> "${(state.fraction * 100).toInt()}%"
             state is ItemState.Failed -> "Retry · ${formatBytes(sizeBytes)}"

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -28,6 +29,7 @@ import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.presentation.state.EditorState
+import com.apexstudio.app.ui.theme.ApexThemeOption
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import org.junit.Assert.assertEquals
@@ -66,16 +68,37 @@ class TimelineWorkspaceLayoutTest {
     }
 
     @Test
-    fun referenceTimelineUsesDarkRulerAndHighContrastLaneTokens() {
-        assertEquals(Color(0xFF16161C), TIMELINE_RULER_BACKGROUND)
-        assertEquals(Color(0xFFE8E8EC), TIMELINE_RULER_LABEL_COLOR)
-        assertEquals(Color(0xFF101014), TIMELINE_CANVAS_BACKGROUND)
-        assertEquals(Color(0xFF2A1608), TIMELINE_TEXT_LANE_BACKGROUND)
-        assertEquals(Color(0xFFB85C1E), TIMELINE_TEXT_CLIP_COLOR)
+    fun lightTimelineUsesThemeRulerCanvasLaneClipAndTrimTokens() {
+        val light = ApexThemeOption.LIGHT.palette
 
-        assertEquals(Color(0xFF0C2422), TIMELINE_AUDIO_LANE_BACKGROUND)
-        assertEquals(Color(0xFFFFFFFF), TIMELINE_SELECTED_TRIM_COLOR)
-        assertTrue("dark ruler must not regress to the legacy white surface", TIMELINE_RULER_BACKGROUND != Color.White)
+        // Ruler and its labels are the light-theme surfaces, not the old
+        // near-black reference constants.
+        assertEquals(Color(0xFFF1F5F9), light.timelineRuler)
+        assertEquals(Color(0xFF334155), light.timelineRulerText)
+        assertEquals(Color(0xFFFFFFFF), light.timelineCanvas)
+        assertEquals(Color(0xFFFFF7ED), light.timelineTextLane)
+        assertEquals(Color(0xFFC2410C), light.timelineChip)
+        assertEquals(Color(0xFFECFDF5), light.timelineAudioLane)
+
+        // Selected trim gradient: chip accent into the light grip end.
+        assertEquals(Color(0xFFC2410C), light.timelineChip)
+        assertEquals(Color(0xFFE2E8F0), light.timelineTrimGripEnd)
+
+        // Readability: ruler labels and trim-chip text meet 4.5:1.
+        assertTrue(
+            "ruler label contrast",
+            contrastRatio(light.timelineRulerText, light.timelineRuler) >= 4.5
+        )
+        assertTrue(
+            "trim chip text contrast",
+            contrastRatio(light.timelineChipText, light.timelineChip) >= 4.5
+        )
+
+        // The light ruler must not regress to the legacy dark reference
+        // surface or the legacy pure-white canvas.
+        assertTrue("light ruler must not regress to the dark reference surface", light.timelineRuler != Color(0xFF16161C))
+        assertTrue("light ruler must not be the legacy pure-white canvas", light.timelineRuler != Color.White)
+        assertTrue("light ruler must be a light surface", light.timelineRuler.luminance() > 0.5f)
     }
 
     @Test
@@ -631,4 +654,10 @@ class TimelineWorkspaceLayoutTest {
             .assertIsDisplayed()
     }
 
+    private fun contrastRatio(foreground: Color, background: Color): Double {
+        val foregroundLuminance = foreground.luminance().toDouble()
+        val backgroundLuminance = background.luminance().toDouble()
+        return (maxOf(foregroundLuminance, backgroundLuminance) + 0.05) /
+            (minOf(foregroundLuminance, backgroundLuminance) + 0.05)
+    }
 }

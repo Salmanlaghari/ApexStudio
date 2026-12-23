@@ -651,6 +651,13 @@ class ExportEngine(private val context: Context) {
                     val compositionProjectStickerEffects = if (inlineProjectStickers) {
                         emptyList()
                     } else allProjectStickerEffects
+                    // Watermark is added once at composition level so it overlays the
+                    // whole project timeline without repeating in each clip's effect chain.
+                    val projectWatermarkEffects = if (config.apexWatermarkEnabled) {
+                        buildApexWatermarkExportEffects(outputWidth.toFloat() / outputHeight)
+                    } else emptyList()
+                    val compositionProjectEffects =
+                        compositionProjectStickerEffects + projectWatermarkEffects
                     val sourceFormatsByUri = mutableMapOf<String, SourceVideoFormatAudit>()
                     fun sourceFormatFor(uri: String, clipId: String): SourceVideoFormatAudit =
                         sourceFormatsByUri.getOrPut(uri) {
@@ -1060,9 +1067,6 @@ class ExportEngine(private val context: Context) {
                             config.signature?.let { signature ->
                                 addAll(buildSignatureExportEffects(signature, aspect))
                             }
-                            if (config.apexWatermarkEnabled) {
-                                addAll(buildApexWatermarkExportEffects(aspect))
-                            }
                             val itemDrawings = projectDrawingLayersForClipExport(config.videoDrawings, clip.id)
                             if (itemDrawings.isNotEmpty()) {
                                 val drawingBitmap = com.apexstudio.app.ui.screens.editor.VideoDrawingRenderer.renderBitmap(
@@ -1094,15 +1098,15 @@ class ExportEngine(private val context: Context) {
                         .build()
                     }
                     val directSingleItem = items.singleOrNull()?.takeIf {
-                        plan.transitions.isEmpty() && compositionProjectStickerEffects.isEmpty()
+                        plan.transitions.isEmpty() && compositionProjectEffects.isEmpty()
                     }
                     val composition = if (directSingleItem != null) {
                         null
                     } else if (plan.transitions.isEmpty()) {
                         Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
                             .apply {
-                                if (compositionProjectStickerEffects.isNotEmpty()) {
-                                    setEffects(Effects(emptyList(), compositionProjectStickerEffects))
+                                if (compositionProjectEffects.isNotEmpty()) {
+                                    setEffects(Effects(emptyList(), compositionProjectEffects))
                                 }
                             }
                             .build()
@@ -1191,7 +1195,7 @@ class ExportEngine(private val context: Context) {
                             .setEffects(Effects(
                                 emptyList(),
                                 listOf(com.apexstudio.app.data.gl.PackedTransitionGlEffect(plan)) +
-                                    compositionProjectStickerEffects
+                                    compositionProjectEffects
                             ))
                             .build()
                     }

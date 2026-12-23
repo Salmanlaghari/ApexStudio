@@ -89,6 +89,7 @@ import com.apexstudio.app.data.media.VideoThumbnailExtractor
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.ExportResolution
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.cancelCurrentExport
 import com.apexstudio.app.presentation.viewmodel.computeTimelineDurationMs
 import com.apexstudio.app.presentation.viewmodel.projectMainExportClips
 import com.apexstudio.app.presentation.viewmodel.selectedVideoExportUnsupportedReason

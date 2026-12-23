@@ -155,7 +155,7 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
 internal data class CtxToolItem(
     val label: String,
     val icon: ImageVector? = null,
-    val tint: Color = Color(0xFF00E5FF),
+    val tint: Color = ApexPalette.Accent,
     val onClick: () -> Unit,
     val contentDescription: String? = null,
     /** Conditionally-invalid items render dimmed and non-clickable (TB-14). */
@@ -700,7 +700,7 @@ fun ContextualBottomToolbar(
                 add(CtxToolItem(
                     if (beatsAnalyzing) "Beats…" else "Beats",
                     Icons.Default.GraphicEq,
-                    if (beatsActive) ApexPalette.NeonCyan else Color(0xFF9CA3AF),
+                    if (beatsActive) ApexPalette.NeonCyan else ApexPalette.TextMuted,
                     onBeats
                 ))
                 add(CtxToolItem("Volume", Icons.Default.VolumeUp, onClick = onVolume))
@@ -720,7 +720,7 @@ fun ContextualBottomToolbar(
                 add(CtxToolItem(
                     if (isTrackSolo) "Unsolo" else "Solo",
                     Icons.Default.GraphicEq,
-                    if (isTrackSolo) ApexPalette.NeonCyan else Color(0xFF9CA3AF),
+                    if (isTrackSolo) ApexPalette.NeonCyan else ApexPalette.TextMuted,
                     onClick = onToggleTrackSolo
                 ))
             }
@@ -997,7 +997,7 @@ fun ContextualBottomToolbar(
     if (horizontalProjectLayout && !referenceToolMode) {
         Column(
             modifier = modifier.fillMaxWidth()
-                .background(Color(0xFF090F1A))
+                .background(ApexPalette.BgDeep)
                 .padding(horizontal = 7.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -1011,7 +1011,7 @@ fun ContextualBottomToolbar(
             ) {
                 ToolbarBarRow(
                     items = easyClipItems,
-                    surfaceColor = Color(0xFF151F2D),
+                    surfaceColor = ApexPalette.ToolbarSurface,
                     modifier = Modifier.testTag("mobile-editor-clip-options"),
                     itemWidth = 58.dp,
                     fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 6 else null,
@@ -1037,7 +1037,7 @@ fun ContextualBottomToolbar(
             if (showMoreTools) {
                 ToolbarBarRow(
                     items = easyMoreItems,
-                    surfaceColor = Color(0xFF111A28),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-more-tools"),
                     itemWidth = 56.dp,
                     barHeight = 64.dp,
@@ -1056,7 +1056,7 @@ fun ContextualBottomToolbar(
             } else {
                 ToolbarBarRow(
                     items = easyPrimaryItems,
-                    surfaceColor = Color(0xFF101D2D),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-edit-tools"),
                     itemWidth = 64.dp,
                     fitVisibleCount = 6,
@@ -1095,7 +1095,7 @@ fun ContextualBottomToolbar(
             when (key) {
                 "clip-$selectionKind" -> ToolbarBarRow(
                     items = clipPageItems,
-                    surfaceColor = Color(0xFF151F2D),
+                    surfaceColor = ApexPalette.ToolbarSurface,
                     modifier = Modifier.testTag("editor_clip_toolbar"),
                     itemWidth = 58.dp,
                     compact = selectionKind == ToolbarSelectionKind.VIDEO,
@@ -1113,12 +1113,12 @@ fun ContextualBottomToolbar(
                         ) {
                             Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.NeonCyan, modifier = Modifier.size(22.dp))
                         }
-                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
+                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(ApexPalette.BorderGlass))
                     }
                 )
                 "more" -> ToolbarBarRow(
                     items = moreItems,
-                    surfaceColor = Color(0xFF111A28),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("editor_more_toolbar"),
                     itemWidth = 58.dp,
                     leadingContent = {
@@ -1132,12 +1132,12 @@ fun ContextualBottomToolbar(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.NeonCyan, modifier = Modifier.size(22.dp))
                         }
-                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
+                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(ApexPalette.BorderGlass))
                     }
                 )
                 else -> ToolbarBarRow(
                     items = toolsItems,
-                    surfaceColor = Color(0xFF101722),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("editor_global_toolbar"),
                     itemWidth = 38.dp,
                     compact = true,
@@ -1177,7 +1177,7 @@ private fun ToolbarBarRow(
             .fillMaxWidth()
             .height(barHeight)
             .then(if (roundedSurface) Modifier.background(surfaceColor, rowShape)
-                .border(1.dp, Color(0xFF21415D), rowShape) else Modifier.background(Color.Black))
+                .border(1.dp, ApexPalette.BorderGlass, rowShape) else Modifier.background(Color.Black))
             .padding(horizontal = 4.dp)
     ) {
         val leadingWidth = if (leadingContent != null) 45.dp else 0.dp
@@ -1264,7 +1264,7 @@ private fun ToolbarBarRow(
                         .width(20.dp).fillMaxHeight()
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color.Black, Color.Transparent)
+                                listOf(surfaceColor, Color.Transparent)
                             )
                         )
                 )
@@ -1273,7 +1273,7 @@ private fun ToolbarBarRow(
                         .width(20.dp).fillMaxHeight()
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color.Black)
+                                listOf(Color.Transparent, surfaceColor)
                             )
                         )
                 )
@@ -1318,14 +1318,14 @@ fun ClipVolumeSheet(
             Text(title, color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 text = "${(volume / maxVolume * 100).toInt()}%",
-                color = ApexPalette.NeonCyan,
+                color = ApexPalette.Accent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.VolumeDown, contentDescription = null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.VolumeDown, contentDescription = null, tint = ApexPalette.TextMuted, modifier = Modifier.size(20.dp))
             Slider(
                 value = volume,
                 onValueChange = onVolumeChange,
@@ -1336,10 +1336,10 @@ fun ClipVolumeSheet(
                 colors = SliderDefaults.colors(
                     thumbColor = ApexPalette.NeonCyan,
                     activeTrackColor = ApexPalette.NeonCyan,
-                    inactiveTrackColor = Color(0xFF2A2A3C)
+                    inactiveTrackColor = ApexPalette.BgElevated
                 )
             )
-            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = ApexPalette.TextMuted, modifier = Modifier.size(20.dp))
         }
         // Clean Voice (video clips only): one-tap voice noise cleanup.
         // Same processing in preview and export; toggle is instant
@@ -1360,7 +1360,7 @@ fun ClipVolumeSheet(
                     )
                     Text(
                         text = "Removes hiss & hum from this clip's voice",
-                        color = Color(0xFF9CA3AF),
+                        color = ApexPalette.TextMuted,
                         fontSize = 12.sp
                     )
                 }
@@ -1370,8 +1370,8 @@ fun ClipVolumeSheet(
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = ApexPalette.NeonCyan,
-                        uncheckedThumbColor = Color(0xFF9CA3AF),
-                        uncheckedTrackColor = Color(0xFF2A2A3C)
+                        uncheckedThumbColor = ApexPalette.TextMuted,
+                        uncheckedTrackColor = ApexPalette.BgElevated
                     )
                 )
             }
@@ -1395,7 +1395,7 @@ fun ClipVolumeSheet(
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (selected) ApexPalette.NeonCyan.copy(alpha = 0.2f)
-                                    else Color(0xFF2A2A3C)
+                                    else ApexPalette.BgElevated
                                 )
                                 .clickable {
                                     // Chips only render while denoise is
@@ -1409,7 +1409,7 @@ fun ClipVolumeSheet(
                         ) {
                             Text(
                                 text = label,
-                                color = if (selected) ApexPalette.NeonCyan else Color(0xFF9CA3AF),
+                                color = if (selected) ApexPalette.Accent else ApexPalette.TextMuted,
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                             )
@@ -1419,7 +1419,7 @@ fun ClipVolumeSheet(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Strong removes more noise but can thin very quiet speech.",
-                    color = Color(0xFF9CA3AF),
+                    color = ApexPalette.TextMuted,
                     fontSize = 11.sp
                 )
             }
@@ -1427,7 +1427,7 @@ fun ClipVolumeSheet(
         Spacer(Modifier.height(4.dp))
         Text(
             text = "Done",
-            color = ApexPalette.NeonCyan,
+            color = ApexPalette.Accent,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -1475,7 +1475,7 @@ fun AudioFadeSheet(
         Spacer(Modifier.height(4.dp))
         Text(
             text = "Done",
-            color = ApexPalette.NeonCyan,
+            color = ApexPalette.Accent,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -1495,7 +1495,7 @@ private fun FadeSliderRow(
     onChange: (Long) -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Color(0xFF9CA3AF), fontSize = 12.sp, modifier = Modifier.width(64.dp))
+        Text(label, color = ApexPalette.TextMuted, fontSize = 12.sp, modifier = Modifier.width(64.dp))
         Slider(
             value = valueMs.toFloat(),
             onValueChange = { onChange(it.toLong()) },
@@ -1504,7 +1504,7 @@ private fun FadeSliderRow(
             colors = SliderDefaults.colors(
                 thumbColor = ApexPalette.NeonCyan,
                 activeTrackColor = ApexPalette.NeonCyan,
-                inactiveTrackColor = Color(0xFF2A2A3C)
+                inactiveTrackColor = ApexPalette.BgElevated
             )
         )
         Text(

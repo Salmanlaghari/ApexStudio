@@ -55,6 +55,76 @@ object EditorPalette {
     val BorderGlass: Color
         @Composable @ReadOnlyComposable get() = selected.border
 
+    /** Timeline chrome derived from the active theme palette. */
+    data class EditorTimelineColors(
+        val canvas: Color,
+        val header: Color,
+        val ruler: Color,
+        val textLane: Color,
+        val audioLane: Color,
+        val addRow: Color,
+        val addTile: Color,
+        val chip: Color,
+        val chipSecondary: Color,
+        val chipText: Color,
+        val playhead: Color,
+        val tick: Color,
+        val rulerText: Color,
+        val laneText: Color,
+        val trimGripEnd: Color
+    )
+
+    /** Editor chrome (toolbar / menus / dialogs / accent) derived from the active palette. */
+    data class EditorChromeColors(
+        val toolbarSurface: Color,
+        val toolbarElevated: Color,
+        val menuSurface: Color,
+        val dialogSurface: Color,
+        val accent: Color,
+        val onAccent: Color,
+        val accentSoft: Color
+    )
+
+    val Timeline: EditorTimelineColors
+        @Composable @ReadOnlyComposable get() = EditorTimelineColors(
+            canvas = selected.timelineCanvas,
+            header = selected.timelineHeader,
+            ruler = selected.timelineRuler,
+            textLane = selected.timelineTextLane,
+            audioLane = selected.timelineAudioLane,
+            addRow = selected.timelineAddRow,
+            addTile = selected.timelineAddTile,
+            chip = selected.timelineChip,
+            chipSecondary = selected.timelineChipSecondary,
+            chipText = selected.timelineChipText,
+            playhead = selected.timelinePlayhead,
+            tick = selected.timelineTick,
+            rulerText = selected.timelineRulerText,
+            laneText = selected.timelineLaneText,
+            trimGripEnd = selected.timelineTrimGripEnd
+        )
+
+    val Chrome: EditorChromeColors
+        @Composable @ReadOnlyComposable get() = EditorChromeColors(
+            toolbarSurface = selected.toolbarSurface,
+            toolbarElevated = selected.toolbarElevated,
+            menuSurface = selected.menuSurface,
+            dialogSurface = selected.dialogSurface,
+            accent = selected.accent,
+            onAccent = selected.onAccent,
+            accentSoft = selected.accentSoft
+        )
+
+    /** Theme-aware accent for text/icons on light surfaces. */
+    val Accent: Color
+        @Composable @ReadOnlyComposable get() = selected.accent
+    val OnAccent: Color
+        @Composable @ReadOnlyComposable get() = selected.onAccent
+    val AccentSoft: Color
+        @Composable @ReadOnlyComposable get() = selected.accentSoft
+    val AccentSecondary: Color
+        @Composable @ReadOnlyComposable get() = selected.secondary
+
     val TrackVideo = ApexPalette.TrackVideo
     val TrackAudio = ApexPalette.TrackAudio
     val TrackOverlay = ApexPalette.TrackOverlay

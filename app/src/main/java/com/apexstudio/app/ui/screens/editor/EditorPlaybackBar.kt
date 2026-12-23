@@ -93,7 +93,7 @@ fun PlaybackControlBar(
             // No clip layer on the BoxWithConstraints root: a clip here
             // swallowed transport clicks in Robolectric (5 tests). Shaped
             // background + aurora border give the same glass look.
-            .background(Color.Black)
+            .background(EditorPalette.BgDeep)
             .testTag("editor-playback-controls")
     ) {
         val compact = maxWidth < 360.dp
@@ -314,8 +314,8 @@ private fun FrameStepButton(
             .semantics { contentDescription = description }
             .padding(vertical = 6.dp, horizontal = 1.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color.White.copy(alpha = 0.035f))
-            .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(8.dp)),
+            .background(EditorPalette.BgElevated)
+            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -340,22 +340,22 @@ private fun KeyframeDiamondAddButton(
     buttonWidth: Dp = 48.dp,
 ) {
     val pillBg = when {
-        !enabled -> Color(0xFF141720).copy(alpha = 0.55f)
-        hasKeyframeAtPlayhead -> EditorPalette.NeonCyan.copy(alpha = 0.16f)
-        else -> Color(0xFF161C29)
+        !enabled -> EditorPalette.BgElevated.copy(alpha = 0.6f)
+        hasKeyframeAtPlayhead -> EditorPalette.AccentSoft
+        else -> EditorPalette.BgElevated
     }
     val pillBorder = when {
-        !enabled -> Color(0xFF252B3B).copy(alpha = 0.6f)
-        hasKeyframeAtPlayhead -> EditorPalette.NeonCyan.copy(alpha = 0.85f)
-        else -> Color(0xFF324059)
+        !enabled -> EditorPalette.BorderGlass.copy(alpha = 0.6f)
+        hasKeyframeAtPlayhead -> EditorPalette.Accent
+        else -> EditorPalette.BorderGlass
     }
     val strokeColor = when {
         !enabled -> EditorPalette.TextMuted
-        hasKeyframeAtPlayhead -> Color.White
-        else -> EditorPalette.NeonCyan
+        hasKeyframeAtPlayhead -> EditorPalette.Accent
+        else -> EditorPalette.Accent
     }
     val diamondBrush = Brush.linearGradient(
-        colors = listOf(Color(0xFF00E5FF), Color(0xFF6366F1))
+        colors = listOf(EditorPalette.Accent, EditorPalette.AccentSecondary)
     )
     Box(
         Modifier
@@ -403,7 +403,7 @@ private fun KeyframeDiamondAddButton(
                     // Subtle crisp minus bar inside filled diamond
                     val arm = r * 0.42f
                     drawLine(
-                        color = Color(0xFF061018),
+                        color = EditorPalette.OnAccent,
                         start = Offset(cx - arm, cy),
                         end = Offset(cx + arm, cy),
                         strokeWidth = 1.8.dp.toPx(),

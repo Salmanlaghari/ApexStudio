@@ -50,7 +50,7 @@ fun SpeedControlSheet(
     onClose: () -> Unit
 ) {
     androidx.compose.material3.Surface(
-        color = Color(0xFF14141E),
+        color = ApexPalette.BgSurface,
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -72,7 +72,7 @@ fun SpeedControlSheet(
                     Text("Speed Control", color = ApexPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
                 androidx.compose.material3.IconButton(onClick = onClose) {
-                    Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                    Icon(Icons.Default.Close, contentDescription = "Close", tint = ApexPalette.TextPrimary)
                 }
             }
 
@@ -87,14 +87,14 @@ fun SpeedControlSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isSelected) ApexPalette.NeonCyan else Color(0xFF222232))
+                            .background(if (isSelected) ApexPalette.Accent else ApexPalette.BgElevated)
                             .clickable { onSpeedChange(speed) }
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "${speed}x",
-                            color = if (isSelected) Color.Black else ApexPalette.TextPrimary,
+                            color = if (isSelected) ApexPalette.OnAccent else ApexPalette.TextPrimary,
                             fontSize = 12.sp,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                         )
@@ -108,7 +108,7 @@ fun SpeedControlSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Custom Speed", color = Color(0xFF9CA3AF), fontSize = 12.sp)
+                    Text("Custom Speed", color = ApexPalette.TextTertiary, fontSize = 12.sp)
                     Text(String.format(java.util.Locale.US, "%.2fx", currentSpeed), color = ApexPalette.NeonCyan, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 androidx.compose.material3.Slider(
@@ -118,7 +118,7 @@ fun SpeedControlSheet(
                     colors = androidx.compose.material3.SliderDefaults.colors(
                         thumbColor = ApexPalette.NeonCyan,
                         activeTrackColor = ApexPalette.NeonCyan,
-                        inactiveTrackColor = Color(0xFF2A2A3C)
+                        inactiveTrackColor = ApexPalette.BgElevated
                     )
                 )
             }

@@ -33,13 +33,17 @@ internal fun ColumnScope.CenteredTimelineWorkspace(
             .clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF14233A), Color(0xFF0D1524), Color(0xFF0A101C))
+                    listOf(EditorPalette.Timeline.header, EditorPalette.Timeline.canvas)
                 )
             )
             .border(
                 width = 1.dp,
                 brush = Brush.horizontalGradient(
-                    listOf(Color(0x006BE7FF), Color(0x806BE7FF), Color(0x007A6CFF))
+                    listOf(
+                        EditorPalette.Accent.copy(alpha = 0f),
+                        EditorPalette.Accent.copy(alpha = 0.35f),
+                        EditorPalette.Accent.copy(alpha = 0f)
+                    )
                 ),
                 shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp)
             )

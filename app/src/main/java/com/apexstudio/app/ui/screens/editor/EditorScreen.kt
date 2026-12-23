@@ -3243,15 +3243,15 @@ private fun EditorScreenContent(
         }
     }
     if (activeEditorPanel == EditorPanelKey.TRANSITION) TransitionPickerOverlay(state = state, vm = vm)
-        if (activeEditorPanel == EditorPanelKey.TEXT) TextPanelOverlay(
-            state = state,
-            vm = vm,
-            initialTab = if (entryWorkspace == "text-styles") TextPanelTab.PRESETS
-                else TextPanelTab.entries.firstOrNull { it.name == state.textPanelInitialTab }
-                    ?: TextPanelTab.EDIT,
-            initialShowBanners = state.textPanelInitialTab == "BANNERS",
-            onCloseWorkspace = { if (entryWorkspace == "text-styles") onCloseWorkspace() }
-        )
+    if (activeEditorPanel == EditorPanelKey.TEXT) TextPanelOverlay(
+        state = state,
+        vm = vm,
+        initialTab = if (entryWorkspace == "text-styles") TextPanelTab.PRESETS
+            else TextPanelTab.entries.firstOrNull { it.name == state.textPanelInitialTab }
+                ?: TextPanelTab.EDIT,
+        initialShowBanners = state.textPanelInitialTab == "BANNERS",
+        onCloseWorkspace = { if (entryWorkspace == "text-styles") onCloseWorkspace() }
+    )
     // Consolidated Text sheet behind the toolbar Text entry: every
     // entry routes to its real existing flow (see TextHubEntry).
     if (activeEditorPanel == EditorPanelKey.TEXT_HUB) TextHubSheet(

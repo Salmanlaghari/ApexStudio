@@ -103,14 +103,18 @@ data class GpuFilterConfig(
     val sharpness: Float = 0f,
     val activeProfileId: String? = null,
     val profileIntensity: Float = 1.0f,
-    val beauty: BeautySettings = BeautySettings()
+    val beauty: BeautySettings = BeautySettings(),
+    /** Per-clip Colour Match look, saved with the project (non-destructive). */
+    val colorMatch: ColorMatchProfile? = null,
+    val colorMatchIntensity: Float = 1.0f
 ) {
     val isDefault: Boolean
         get() = activeProfileId == null && filterPresetId == null && stylisticEffect == StylisticEffectType.NONE &&
             brightness == 0f && contrast == 1f && saturation == 1f && temperature == 5000f && tint == 0f &&
             exposure == 0f && gamma == 1f && highlights == 1f && shadows == 0f && vibrance == 0f &&
             lightness == 0f && whites == 0f && blacks == 0f && hue == 0f && vignette == 0f && grain == 0f &&
-            clarity == 0f && denoise == 0f && sharpness == 0f && beauty.isDefault
+            clarity == 0f && denoise == 0f && sharpness == 0f && beauty.isDefault &&
+            colorMatch == null
 }
 
 /** Maps the persisted GPU profile config onto the shared Media3 adjustment model. */
@@ -141,5 +145,7 @@ fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     hue = hue,
     clarity = clarity,
     denoise = denoise,
-    vibrance = vibrance
+    vibrance = vibrance,
+    colorMatch = colorMatch?.sanitized(),
+    colorMatchIntensity = colorMatchIntensity.coerceIn(0f, 1f)
 )

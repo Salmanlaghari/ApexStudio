@@ -71,6 +71,9 @@ class AdjustmentsGlEffect(
     private val vibranceProvider: (() -> Float)? = null,
     private val selectiveHslProvider: (() -> SelectiveHslAdjustments)? = null,
     private val hslAreaProvider: (() -> HslAreaMask)? = null,
+    /** Live Colour Match look + intensity (slider drag without rebuilding). */
+    private val colorMatchProvider: (() -> com.apexstudio.app.domain.model.ColorMatchProfile?)? = null,
+    private val colorMatchIntensityProvider: (() -> Float)? = null,
     /** Half-apply mask; defaults to the adjustments' own split fields. */
     private val splitProvider: (() -> com.apexstudio.app.data.filter.SplitApply)? = null
 ) : GlEffect {
@@ -102,6 +105,8 @@ class AdjustmentsGlEffect(
             vibranceProvider = vibranceProvider,
             selectiveHslProvider = selectiveHslProvider,
             hslAreaProvider = hslAreaProvider,
+            colorMatchProvider = colorMatchProvider,
+            colorMatchIntensityProvider = colorMatchIntensityProvider,
             splitProvider = splitProvider,
             useHdr = useHdr
         )
@@ -134,6 +139,8 @@ class AdjustmentsGlEffect(
         private val vibranceProvider: (() -> Float)?,
         private val selectiveHslProvider: (() -> SelectiveHslAdjustments)?,
         private val hslAreaProvider: (() -> HslAreaMask)? = null,
+        private val colorMatchProvider: (() -> com.apexstudio.app.domain.model.ColorMatchProfile?)? = null,
+        private val colorMatchIntensityProvider: (() -> Float)? = null,
         private val splitProvider: (() -> com.apexstudio.app.data.filter.SplitApply)? = null,
         useHdr: Boolean
     ) : BaseGlShaderProgram(useHdr, TEXTURE_POOL_CAPACITY) {
@@ -167,6 +174,8 @@ class AdjustmentsGlEffect(
         private var vibrance: Float = adjustments.vibrance
         private var selectiveHsl: SelectiveHslAdjustments = adjustments.selectiveHsl
         private var hslArea: HslAreaMask = adjustments.hslArea
+        private var colorMatch: com.apexstudio.app.domain.model.ColorMatchProfile? = adjustments.colorMatch
+        private var colorMatchIntensity: Float = adjustments.colorMatchIntensity
         private val staticSplit =
             com.apexstudio.app.data.filter.SplitApply(
                 adjustments.splitMode, adjustments.splitPosition, adjustments.splitFeather
@@ -245,6 +254,8 @@ class AdjustmentsGlEffect(
                 vibranceProvider?.let { vibrance = it() }
                 selectiveHslProvider?.let { selectiveHsl = it() }
                 hslAreaProvider?.let { hslArea = it() }
+                colorMatchProvider?.let { colorMatch = it() }
+                colorMatchIntensityProvider?.let { colorMatchIntensity = it() }
 
                 // A zero input dimension yields a zero texel (see
                 // configure()); disable the spatial ops explicitly rather
@@ -297,6 +308,28 @@ class AdjustmentsGlEffect(
                     )
                 )
                 glProgram.setFloatUniform("uHslAreaStrength", area.strength)
+                val match = colorMatch?.sanitized()
+                glProgram.setFloatsUniform(
+                    "uMatchMeanSrc",
+                    match?.sourceMean?.toFloatArray() ?: NEUTRAL_MEAN
+                )
+                glProgram.setFloatsUniform(
+                    "uMatchStdSrc",
+                    match?.sourceStd?.toFloatArray() ?: NEUTRAL_STD
+                )
+                glProgram.setFloatsUniform(
+                    "uMatchMeanRef",
+                    match?.referenceMean?.toFloatArray() ?: NEUTRAL_MEAN
+                )
+                glProgram.setFloatsUniform(
+                    "uMatchStdRef",
+                    match?.referenceStd?.toFloatArray() ?: NEUTRAL_STD
+                )
+                glProgram.setFloatUniform(
+                    "uMatchIntensity",
+                    if (match != null) colorMatchIntensity.coerceIn(0f, 1f) else 0f
+                )
+                glProgram.setFloatUniform("uMatchSkin", match?.skinProtect ?: 1f)
                 glProgram.setFloatsUniform("uTexelSize", floatArrayOf(texelWidth, texelHeight))
                 glProgram.setSplitUniforms(splitProvider?.invoke() ?: staticSplit)
                 glProgram.setFloatsUniform("uResolution", floatArrayOf(inputResW, inputResH))
@@ -323,6 +356,8 @@ class AdjustmentsGlEffect(
 
     companion object {
         private const val TEXTURE_POOL_CAPACITY = 4
+        private val NEUTRAL_MEAN = floatArrayOf(50f, 0f, 0f)
+        private val NEUTRAL_STD = floatArrayOf(20f, 0f, 0f)
 
         // GLSL ES 1.00 — matches what LutFilterGlEffect and
         // FxGlEffect use (compatible with minSdk 26, no GLES3 needed).
@@ -401,6 +436,12 @@ class AdjustmentsGlEffect(
             uniform vec4 uHslArea;
             uniform vec4 uHslAreaParams;
             uniform float uHslAreaStrength;
+            uniform vec3 uMatchMeanSrc;
+            uniform vec3 uMatchStdSrc;
+            uniform vec3 uMatchMeanRef;
+            uniform vec3 uMatchStdRef;
+            uniform float uMatchIntensity;
+            uniform float uMatchSkin;
             uniform vec2 uTexelSize;
             uniform vec2 uResolution;
             uniform float uSplitMode;
@@ -572,6 +613,89 @@ class AdjustmentsGlEffect(
                 return hslToRgb(hsl);
             }
 
+            // ---- Colour Match (LAB mean/std transfer) ----
+            // Same maths as ColorMatchMath.kt, so the preview, the
+            // exported MP4 and the saved .cube LUT agree.
+            vec3 srgbToLinear3(vec3 c) {
+                vec3 low = c / 12.92;
+                vec3 high = pow((c + 0.055) / 1.055, vec3(2.4));
+                return mix(low, high, step(vec3(0.04045), c));
+            }
+
+            vec3 linearToSrgb3(vec3 c) {
+                c = clamp(c, 0.0, 1.0);
+                vec3 low = c * 12.92;
+                vec3 high = 1.055 * pow(c, vec3(0.4166667)) - 0.055;
+                return mix(low, high, step(vec3(0.0031308), c));
+            }
+
+            float labF(float t) {
+                return t > 0.008856 ? pow(t, 0.3333333) : (7.787 * t + 0.1379310);
+            }
+
+            float labFInv(float t) {
+                float t3 = t * t * t;
+                return t3 > 0.008856 ? t3 : (t - 0.1379310) / 7.787;
+            }
+
+            vec3 rgbToLab(vec3 c) {
+                vec3 lin = srgbToLinear3(clamp(c, 0.0, 1.0));
+                float x = (0.4124564 * lin.r + 0.3575761 * lin.g + 0.1804375 * lin.b) / 0.95047;
+                float y = 0.2126729 * lin.r + 0.7151522 * lin.g + 0.0721750 * lin.b;
+                float z = (0.0193339 * lin.r + 0.1191920 * lin.g + 0.9503041 * lin.b) / 1.08883;
+                float fx = labF(x);
+                float fy = labF(y);
+                float fz = labF(z);
+                return vec3(116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz));
+            }
+
+            vec3 labToRgb(vec3 lab) {
+                float fy = (lab.x + 16.0) / 116.0;
+                float fx = fy + lab.y / 500.0;
+                float fz = fy - lab.z / 200.0;
+                float x = labFInv(fx) * 0.95047;
+                float y = labFInv(fy);
+                float z = labFInv(fz) * 1.08883;
+                float lr = 3.2404542 * x - 1.5371385 * y - 0.4985314 * z;
+                float lg = -0.9692660 * x + 1.8760108 * y + 0.0415560 * z;
+                float lb = 0.0556434 * x - 0.2040259 * y + 1.0572252 * z;
+                return linearToSrgb3(vec3(lr, lg, lb));
+            }
+
+            float skinBand(float x, float a, float b, float c, float d) {
+                return smoothstep(a, b, x) * (1.0 - smoothstep(c, d, x));
+            }
+
+            // Skin likelihood 0..1 (YCbCr), mirrored by ColorMatchMath.skinWeight.
+            float skinWeight(vec3 c) {
+                vec3 rgb = clamp(c, 0.0, 1.0);
+                float cb = -0.168736 * rgb.r - 0.331264 * rgb.g + 0.5 * rgb.b + 0.5;
+                float cr = 0.5 * rgb.r - 0.418688 * rgb.g - 0.081312 * rgb.b + 0.5;
+                float y = 0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b;
+                return skinBand(cb, 0.30, 0.34, 0.50, 0.54) *
+                    skinBand(cr, 0.52, 0.56, 0.68, 0.72) *
+                    skinBand(y, 0.08, 0.14, 0.90, 0.97);
+            }
+
+            vec3 applyColorMatch(vec3 c) {
+                if (uMatchIntensity <= 0.0001) return c;
+                vec3 base = clamp(c, 0.0, 1.0);
+                vec3 lab = rgbToLab(base);
+                vec3 ratio = clamp(
+                    uMatchStdRef / max(uMatchStdSrc, vec3(0.75)),
+                    vec3(0.2), vec3(5.0)
+                );
+                vec3 target = uMatchMeanRef + (lab - uMatchMeanSrc) * ratio;
+                target.x = clamp(target.x, lab.x - 45.0, lab.x + 45.0);
+                target.y = clamp(target.y, lab.y - 18.0, lab.y + 18.0);
+                target.z = clamp(target.z, lab.z - 18.0, lab.z + 18.0);
+                // Skin guard: keep skin chroma close to the source; tone may move.
+                float keep = clamp(skinWeight(base) * uMatchSkin * 0.88, 0.0, 0.95);
+                target.yz = mix(target.yz, lab.yz, keep);
+                target.x = clamp(target.x, 0.0, 100.0);
+                return mix(c, labToRgb(target), uMatchIntensity);
+            }
+
             // Full per-pixel color chain (steps 1-11, then 15-17 below).
             // Denoise and sharpness run every neighbour tap through this
             // same function, so the spatial ops sample the GRADED image
@@ -689,6 +813,8 @@ class AdjustmentsGlEffect(
                 // export because ColorGradingProcessor mirrors this mask.
                 float areaMask = hslAreaMask(vTextureCoord);
                 c = applySelectiveHsl(c);
+                // Colour Match runs last so it targets the fully graded palette.
+                c = applyColorMatch(c);
 
                 return c;
             }

@@ -39,6 +39,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import com.apexstudio.app.data.magic.MagicStudioDesign
+import com.apexstudio.app.ui.screens.settings.SettingsPreferencesimport androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -4032,6 +4038,8 @@ fun MagicPanelOverlay(
     vm: EditorViewModel
 ) {
     if (!state.magicPanelOpen) return
+    val context = LocalContext.current
+    val design by remember(context) { SettingsPreferences.magicStudioDesign(context) }.collectAsState(initial = MagicStudioDesign.TABLE)
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -4043,6 +4051,11 @@ fun MagicPanelOverlay(
             MagicPanel(
                 config = state.magicConfig,
                 compareMode = state.magicCompareMode,
+                design = design,
+                onToggleDesign = {
+                    val next = if (design == MagicStudioDesign.CARDS) MagicStudioDesign.TABLE else MagicStudioDesign.CARDS
+                    kotlinx.coroutines.runBlocking { SettingsPreferences.setMagicStudioDesign(context, next) }
+                },
                 onSelectPreset = { vm.applyMagicPreset(it) },
                 onUpdateConfig = { vm.updateMagicConfigPreview(it) },
                 onUpdateConfigFinished = { vm.updateMagicConfig(it) },

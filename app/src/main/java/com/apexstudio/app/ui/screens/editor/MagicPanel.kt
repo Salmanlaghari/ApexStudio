@@ -19,13 +19,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import com.apexstudio.app.data.magic.MagicStudioDesignimport androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Compare
+import androidx.compose.material.icons.filled.ViewModuleimport androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,6 +66,8 @@ import kotlin.math.roundToInt
 fun MagicPanel(
     config: MagicEnhanceConfig,
     compareMode: Boolean,
+    design: MagicStudioDesign = MagicStudioDesign.TABLE,
+    onToggleDesign: () -> Unit = {},
     onSelectPreset: (MagicPreset) -> Unit,
     onUpdateConfig: (MagicEnhanceConfig) -> Unit,
     onUpdateConfigFinished: (MagicEnhanceConfig) -> Unit = {},
@@ -165,6 +170,17 @@ fun MagicPanel(
                 )
             }
             IconButton(
+                onClick = onToggleDesign,
+                modifier = Modifier.testTag("magic_design_toggle")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ViewModule,
+                    contentDescription = "Switch Magic Studio design",
+                    tint = ApexPalette.TextSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            IconButton(
                 onClick = onClose,
                 modifier = Modifier.testTag("magic_close_button")
             ) {
@@ -195,20 +211,41 @@ fun MagicPanel(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.8.sp
             )
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                contentPadding = PaddingValues(vertical = 2.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("magic_preset_strip")
-            ) {
-                items(MagicEnhanceCatalog.presets, key = { it.id }) { preset ->
-                    val selected = config.enabled && config.presetId == preset.id
-                    MagicPresetCard(
-                        preset = preset,
-                        selected = selected,
-                        onClick = { onSelectPreset(preset) }
-                    )
+            if (design == MagicStudioDesign.CARDS) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(vertical = 2.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("magic_preset_strip")
+                ) {
+                    items(MagicEnhanceCatalog.presets, key = { it.id }) { preset ->
+                        val selected = config.enabled && config.presetId == preset.id
+                        MagicPresetCard(
+                            preset = preset,
+                            selected = selected,
+                            onClick = { onSelectPreset(preset) }
+                        )
+                    }
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 220.dp)
+                        .testTag("magic_preset_strip")
+                ) {
+                    items(MagicEnhanceCatalog.presets, key = { it.id }) { preset ->
+                        val selected = config.enabled && config.presetId == preset.id
+                        MagicPresetCell(
+                            preset = preset,
+                            selected = selected,
+                            onClick = { onSelectPreset(preset) }
+                        )
+                    }
                 }
             }
 
@@ -495,6 +532,33 @@ private fun MagicSliderRow(
             modifier = Modifier
                 .height(28.dp)
                 .testTag(testTag)
+        )
+    }
+}
+
+@Composable
+private fun MagicPresetCell(
+    preset: MagicPreset,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.linearGradient(listOf(Color(preset.swatchStartArgb), Color(preset.swatchEndArgb))))
+            .border(if (selected) 2.dp else 1.dp, if (selected) Color.White else Color.White.copy(alpha = 0.22f), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(4.dp)
+            .testTag("magic_preset_${preset.id}"),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = preset.name,
+            color = Color.White,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

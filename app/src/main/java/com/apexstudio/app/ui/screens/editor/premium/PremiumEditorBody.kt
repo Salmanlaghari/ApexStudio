@@ -273,7 +273,7 @@ private data class Quad(val left: Float, val width: Float, val brush: Brush, val
 @Composable
 fun PremiumTimeline(
     modifier: Modifier = Modifier,
-    playheadFraction: Float = 0.44f,
+    playheadFraction: Float = 0.5f,
     handleSeconds: String = "0.25s"
 ) {
     Column(

@@ -477,15 +477,18 @@ object ApexTemplateProjectFactory {
             val sourceNeeded = (durMs * speed).roundToLong().coerceAtLeast(1L)
             val trimStart: Long
             val trimEnd: Long
+            var effectiveSpeed = speed
             if (sourceNeeded > span) {
                 trimStart = source.trimStartMs
                 trimEnd = source.trimEndMs
+                effectiveSpeed = SpeedCurveMath.sanitizeConstantSpeed(span.toFloat() / durMs.toFloat())
                 srcCursor = 0L
             } else {
                 var start = srcCursor
                 if (start + sourceNeeded > span) start = 0L
                 trimStart = source.trimStartMs + start
                 trimEnd = trimStart + sourceNeeded
+                effectiveSpeed = speed
                 srcCursor = start + sourceNeeded
                 if (srcCursor >= span) srcCursor = 0L
             }
@@ -501,7 +504,7 @@ object ApexTemplateProjectFactory {
                 trackIndex = 1,
                 type = ClipType.OVERLAY,
                 timelineOffsetMs = wStart,
-                speedPoints = emptyList(),
+                speedPoints = if (effectiveSpeed == 1f) emptyList() else SpeedCurveMath.flat(effectiveSpeed),
                 gpuFilterConfig = fxGrade(
                     filterPresetId = slot.filter,
                     filterIntensity = 0.85f,

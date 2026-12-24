@@ -296,13 +296,13 @@ private fun VideoGroupSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
-        AeLaghariPackSection()
+        AeLaghariPackSection(vm = vm)
         videoGroupContent()
     }
 }
 
 @Composable
-private fun AeLaghariPackSection() {
+private fun AeLaghariPackSection(vm: com.apexstudio.app.presentation.viewmodel.EditorViewModel) {
     val categories = remember { AeLaghariPack.ALL.map { it.category }.distinct() }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -342,6 +342,7 @@ private fun AeLaghariPackSection() {
                             .clickable {
                                 selectedId = preset.id
                                 message = "Selected ${preset.name}"
+                                vm.setActiveFx(preset.id)
                             }
                             .semantics { contentDescription = preset.name }
                             .padding(8.dp)

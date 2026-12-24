@@ -1708,4 +1708,9 @@ object AeLaghariPack {
             size = 1f
         )
     )
+
+    fun find(id: String?): AePreset? =
+        if (id.isNullOrBlank()) null else ALL.firstOrNull { it.id == id }
+
+    fun isAePresetId(id: String?): Boolean = find(id) != null
 }

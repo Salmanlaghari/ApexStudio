@@ -50,6 +50,18 @@ class FxGlEffect private constructor(
         speed
     )
 
+    /** AE Laghari Pack preset: rendered through the same FxGlEffect GLSL path. */
+    constructor(
+        preset: com.apexstudio.app.data.aelaghari.AePreset,
+        intensity: Float,
+        speed: Float = 1f
+    ) : this(
+        preset.id,
+        com.apexstudio.app.data.drive.ShaderPackAdapter.toFxGlsl(preset.glsl),
+        intensity,
+        speed
+    )
+
     /** 1632-library effect: shader resolved from the bundled manifest. */
     constructor(
         spec: com.apexstudio.app.data.effects.PackEffectSpec,

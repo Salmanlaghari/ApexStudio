@@ -629,7 +629,8 @@ private fun EditorViewModel.selectFxAfterVerification(id: String?, intensity: Fl
     val projectId = _state.value.project?.id
     val preset = FxPreset.byId(id)
     if (id == null || preset != null ||
-        com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(id)
+        com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(id) ||
+        com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(id)
     ) {
         // 1632-library ids resolve from the bundled manifest in the
         // preview/export GL chain; no download gate on selection

@@ -283,6 +283,8 @@ class ExportEngine(private val context: Context) {
         val downloadedFxEffect: com.apexstudio.app.data.fx.DownloadedFxEffect? = null,
         /** 1632-library effect id; resolved from the bundled manifest. */
         val packFxEffectId: String? = null,
+        /** AE Laghari Pack effect id; resolved against AeLaghariPack. */
+        val aeFxEffectId: String? = null,
         val fxIntensity: Float = 1f,
         val fxSpeed: Float = 1f,
         // AR Face filter (previewed via ArFaceFilterOverlay): the graded
@@ -592,6 +594,13 @@ class ExportEngine(private val context: Context) {
                             .byId(context, packId)
                             ?: throw IllegalStateException(
                                 "Selected library effect is unavailable; " +
+                                    "export stopped rather than dropping the edit."
+                            )
+                    }
+                    val aeFxEffect = config.aeFxEffectId?.let { aeId ->
+                        com.apexstudio.app.data.aelaghari.AeLaghariPack.find(aeId)
+                            ?: throw IllegalStateException(
+                                "Selected AE Laghari effect is unavailable; " +
                                     "export stopped rather than dropping the edit."
                             )
                     }
@@ -931,6 +940,8 @@ class ExportEngine(private val context: Context) {
                                 } ?: packFxEffect?.let {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                                 } ?: verifiedDownloadedFxEffect?.let {
+                                    com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
+                                } ?: aeFxEffect?.let {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                                 }
                                 if (fxEffect != null) add(fxEffect)
@@ -1916,6 +1927,8 @@ class ExportEngine(private val context: Context) {
                     } ?: packFxEffect?.let {
                         FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                     } ?: verifiedDownloadedFxEffect?.let {
+                        FxGlEffect(it, config.fxIntensity, config.fxSpeed)
+                    } ?: aeFxEffect?.let {
                         FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                     }
                     fxEffect?.let(videoEffects::add)

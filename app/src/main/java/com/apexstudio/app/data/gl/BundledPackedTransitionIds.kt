@@ -260,7 +260,7 @@ internal object BundledPackedTransitionIds {
         "lk_stretch_127",
         "lk_stretch_128",
         "lk_stretch_129",
-        "lk_stretch_130"
+        "lk_stretch_130",
         "tr_dis_film_cross",
         "tr_dis_luma_matte",
         "tr_dis_dream_haze",

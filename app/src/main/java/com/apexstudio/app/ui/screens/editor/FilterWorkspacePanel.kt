@@ -302,6 +302,9 @@ internal fun FilterWorkspacePanel(
                                             Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.12f)))
                                         }
                                     }
+                                    if (preset.id.startsWith(DriveStudioRepository.FILTER_ID_PREFIX)) {
+                                        Text("NEW", color = EditorPalette.NeonCyan, fontSize = 8.sp)
+                                    }
                                     Text(preset.label, color = foreground, fontSize = 10.sp,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -623,6 +626,9 @@ internal fun FilterWorkspacePanel(
                                         Box(Modifier.fillMaxWidth().height(if (compactPhone) 46.dp else 56.dp).clip(RoundedCornerShape(6.dp)).background(Color(preset.swatchArgb))) {
                                             Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.12f)))
                                         }
+                                    }
+                                    if (preset.id.startsWith(DriveStudioRepository.FILTER_ID_PREFIX)) {
+                                        Text("NEW", color = EditorPalette.NeonCyan, fontSize = 8.sp)
                                     }
                                     Text(preset.label, color = foreground, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }

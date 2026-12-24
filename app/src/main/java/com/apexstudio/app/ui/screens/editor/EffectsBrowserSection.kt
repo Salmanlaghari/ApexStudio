@@ -683,6 +683,11 @@ private fun DownloadedTile(
             )
         }
         Text(
+            "NEW",
+            color = ApexPalette.NeonCyan,
+            fontSize = 8.sp
+        )
+        Text(
             effect.label,
             color = if (isSelected) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
             fontSize = 10.sp,

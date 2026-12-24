@@ -10,3 +10,10 @@ Received packs (count verified):
 - apex-transition-demo.ts — 24 demo backgrounds, 12 demo pairs
 
 Integration into the Android app (Colour/Grading UI, AE pack, design system, transitions) is tracked as separate PRs. Full wiring is not done in this commit.
+
+Template batch status:
+- Received apex-templates-01.ts .. 05.ts (5 files).
+- Each file header declares 100 templates (b01_ prefix, ids tpl_b01_*).
+- This batch = 500 templates; remaining 5 files (06-10) expected to bring total to 1000.
+- Duplicate check across all 10 files is pending until the remaining files arrive.
+- Template gallery is already a 2-column portrait grid; New badge and replace-old logic are pending.

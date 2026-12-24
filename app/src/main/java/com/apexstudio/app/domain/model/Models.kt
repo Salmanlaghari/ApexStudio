@@ -2291,7 +2291,11 @@ data class VideoAdjustments(
     // look applies to that side only; the other side stays original.
     val splitMode: Int = 0,
     val splitPosition: Float = 0.5f,
-    val splitFeather: Float = 0.05f
+    val splitFeather: Float = 0.05f,
+    /** One-click Colour Match look (LAB mean/std transfer from a reference). */
+    val colorMatch: ColorMatchProfile? = null,
+    /** 0..1 blend of the colour match; 0 = original pixel. */
+    val colorMatchIntensity: Float = 1f
 ) {
     val isDefault: Boolean
         get() = hdr == 0f &&
@@ -2316,7 +2320,8 @@ data class VideoAdjustments(
                 denoise == 0f &&
                 vibrance == 0f &&
                 selectiveHsl.isDefault &&
-                splitMode == 0
+                splitMode == 0 &&
+                colorMatch == null
 
     /**
      * True when any adjustment that can't be expressed as a color matrix is
@@ -2329,7 +2334,7 @@ data class VideoAdjustments(
                 sharpness != 0f || fade != 0f || vignette != 0f || grain != 0f ||
                 lightness != 0f || whites != 0f || blacks != 0f || hue != 0f ||
                 vibrance != 0f || clarity != 0f || denoise != 0f ||
-                !selectiveHsl.isDefault
+                !selectiveHsl.isDefault || colorMatch != null
 }
 
 /**

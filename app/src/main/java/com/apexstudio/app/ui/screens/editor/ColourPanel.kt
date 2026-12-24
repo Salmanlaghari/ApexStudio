@@ -558,16 +558,17 @@ private fun ColourAdjustTab(
     adjustments: VideoAdjustments,
     overlayTarget: Boolean
 ) {
-    var smart by remember { mutableStateOf(true) }
+    var mode by remember { mutableStateOf("smart") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ColourChip("Smart", smart, testTag = "colour_adjust_smart") { smart = true }
-        ColourChip("Customize", !smart, testTag = "colour_adjust_customize") { smart = false }
+        ColourChip("Smart", mode == "smart", testTag = "colour_adjust_smart") { mode = "smart" }
+        ColourChip("Customize", mode == "customize", testTag = "colour_adjust_customize") { mode = "customize" }
+        ColourChip("Colour Match", mode == "match", testTag = "colour_adjust_match") { mode = "match" }
     }
     Spacer(Modifier.height(8.dp))
-    if (smart) {
-        ColourSmartTools(state, vm)
-    } else {
-        ColourCustomizeTools(state, vm, adjustments, overlayTarget)
+    when (mode) {
+        "match" -> ColourMatchCard(state, vm)
+        "customize" -> ColourCustomizeTools(state, vm, adjustments, overlayTarget)
+        else -> ColourSmartTools(state, vm)
     }
 }
 

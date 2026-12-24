@@ -138,7 +138,35 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
                 testTag = "colour_grading_${preset.id}"
             ) {
                 status = if (project != null && targetClip != null) {
-                    vm.updateColourAdjustments { preset.toVideoAdjustments() }
+                    vm.updateColourAdjustments { current ->
+                        val p = preset.toVideoAdjustments()
+                        // Merge the palette grade onto the existing
+                        // adjustments instead of replacing the whole set,
+                        // so split/HSL/area settings survive.
+                        current.copy(
+                            hdr = p.hdr,
+                            brilliance = p.brilliance,
+                            brightness = p.brightness,
+                            contrast = p.contrast,
+                            saturation = p.saturation,
+                            exposure = p.exposure,
+                            highlights = p.highlights,
+                            shadows = p.shadows,
+                            temperature = p.temperature,
+                            tint = p.tint,
+                            sharpness = p.sharpness,
+                            fade = p.fade,
+                            vignette = p.vignette,
+                            grain = p.grain,
+                            lightness = p.lightness,
+                            whites = p.whites,
+                            blacks = p.blacks,
+                            hue = p.hue,
+                            clarity = p.clarity,
+                            denoise = p.denoise,
+                            vibrance = p.vibrance
+                        )
+                    }
                     "Applied ${preset.name}."
                 } else {
                     "Select a video clip first."

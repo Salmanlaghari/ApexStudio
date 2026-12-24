@@ -9,6 +9,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.OffsetDateTime
 
 data class StockItem(
     val id: String,
@@ -18,7 +19,14 @@ data class StockItem(
     val isVideo: Boolean,
     val creator: String,
     val license: String,
-    val source: String
+    val source: String,
+    /** Epoch seconds when the API exposes a date, else null (keep API order). */
+    val dateAddedSec: Long? = null
+)
+
+/** First ISO-8601 date-time in a string, tolerating HTML wrappers/trailing text. */
+private val WIKIMEDIA_ISO_DATE_TIME = Regex(
+    """(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?"""
 )
 
 object StockMediaApi {
@@ -325,6 +333,16 @@ object StockMediaApi {
                 }
             }
 
+            val dateRaw = extMetadata
+                ?.optJSONObject("DateTimeOriginal")
+                ?.optString("value")
+                ?.takeIf { it.isNotBlank() }
+                ?: extMetadata
+                    ?.optJSONObject("DateTime")
+                    ?.optString("value")
+                    ?.takeIf { it.isNotBlank() }
+            val dateAddedSec = parseWikimediaDate(dateRaw)
+
             items.add(
                 StockItem(
                     id = id,
@@ -334,11 +352,48 @@ object StockMediaApi {
                     isVideo = true,
                     creator = creator,
                     license = license,
-                    source = "Wikimedia Commons"
+                    source = "Wikimedia Commons",
+                    dateAddedSec = dateAddedSec
                 )
             )
         }
         return items
+    }
+
+    /**
+     * Parses a Wikimedia Commons extmetadata date (usually `DateTimeOriginal`,
+     * sometimes wrapped in HTML or followed by extra text) into epoch seconds.
+     * Returns null when missing/unparseable so callers keep API order instead
+     * of guessing. Numeric offsets (`+0530`) and missing zones (UTC) are
+     * accepted.
+     */
+    internal fun parseWikimediaDate(value: String?): Long? {
+        val cleaned = value?.replace(Regex("<[^>]*>"), "")?.trim() ?: return null
+        val match = WIKIMEDIA_ISO_DATE_TIME.find(cleaned) ?: return null
+        val date = match.groupValues[1]
+        val time = match.groupValues[2]
+        val zone = match.groupValues[3].ifEmpty { "Z" }
+        val normalizedZone = if (zone.length == 5 && zone[3] != ':') {
+            zone.substring(0, 3) + ":" + zone.substring(3)
+        } else {
+            zone
+        }
+        return runCatching {
+            OffsetDateTime.parse("${date}T$time$normalizedZone").toEpochSecond()
+        }.getOrNull()
+    }
+
+    /**
+     * Newest-first ordering for stock items. When no item has a known date the
+     * input order is returned unchanged (Openverse image results carry no
+     * date); otherwise dated items come first, newest first, and undated items
+     * keep their API order after them. The sort is stable.
+     */
+    fun sortStockNewestFirst(items: List<StockItem>): List<StockItem> {
+        if (items.none { it.dateAddedSec != null }) return items
+        return items.sortedWith(
+            compareByDescending<StockItem> { it.dateAddedSec ?: Long.MIN_VALUE }
+        )
     }
 
     suspend fun searchImages(query: String): List<StockItem> {

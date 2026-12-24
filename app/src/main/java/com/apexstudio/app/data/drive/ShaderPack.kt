@@ -148,7 +148,20 @@ void main() {
     }
 
     /** Source for FxGlEffect: same wrapper, renamed to uTexSampler / vTextureCoord. */
-    fun toFxGlsl(source: String): String = wrapPack(source)
-        .replace(Regex("""\bv_uv\b"""), "vTextureCoord")
-        .replace(Regex("""\bu_tex\b"""), "uTexSampler")
+    fun toFxGlsl(source: String): String {
+        val wrapped = wrapPack(source)
+        // AE Laghari pack shaders use the u_uv / u_progress / u_time
+        // contract; rewrite them to the FxGlEffect host contract.
+        return if (source.contains("varying vec2 u_uv")) {
+            wrapped
+                .replace(Regex("""\bu_uv\b"""), "vTextureCoord")
+                .replace(Regex("""\bu_tex\b"""), "uTexSampler")
+                .replace(Regex("""\bu_progress\b"""), "uProgress")
+                .replace(Regex("""\bu_time\b"""), "uTime")
+        } else {
+            wrapped
+                .replace(Regex("""\bv_uv\b"""), "vTextureCoord")
+                .replace(Regex("""\bu_tex\b"""), "uTexSampler")
+        }
+    }
 }

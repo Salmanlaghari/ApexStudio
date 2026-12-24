@@ -293,6 +293,8 @@ internal fun liveAdjustmentsGlEffect(
     whitesProvider = { live.get().whites },
     blacksProvider = { live.get().blacks },
     hueProvider = { live.get().hue },
+    colorMatchProvider = { live.get().colorMatch },
+    colorMatchIntensityProvider = { live.get().colorMatchIntensity },
 )
 
 

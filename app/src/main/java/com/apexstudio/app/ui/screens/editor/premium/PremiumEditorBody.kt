@@ -77,8 +77,8 @@ fun PremiumPreviewArea(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(330.dp)
-                .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(22.dp))
-                .background(Color.Transparent, RoundedCornerShape(22.dp))
+                .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(PremiumTokens.V2PreviewRadius))
+                .background(Color.Transparent, RoundedCornerShape(PremiumTokens.V2PreviewRadius))
         ) {
             Canvas(Modifier.fillMaxSize()) { drawDissolveScene(progress) }
 
@@ -428,7 +428,7 @@ private fun DrawScope.drawPremiumTracks(playheadFraction: Float) {
     // Playhead (cyan → white → violet glow)
     val px = w * playheadFraction
     drawLine(Brush.verticalGradient(listOf(PremiumTokens.Cyan, Color.White, PremiumTokens.Violet)),
-        Offset(px, 0f), Offset(px, h), 2.dp.toPx())
+        Offset(px, 0f), Offset(px, h), PremiumTokens.V2PlayheadWidth.toPx())
     rotate(45f, Offset(px, 0f)) {
         drawRect(PremiumTokens.Cyan, Offset(px - 6.dp.toPx(), -6.dp.toPx()), Size(12.dp.toPx(), 12.dp.toPx()))
     }

@@ -69,6 +69,54 @@ object PremiumTokens {
     // Content margins shared by every section.
     val ScreenMargin = 18.dp
     val SectionGap = 12.dp
+
+    // V2 'Obsidian Indigo Glass' layout values from apex-editor-premium-v2.ts.
+    // All values are the recovered Px lines; non-recovered values are not guessed.
+    val V2TopBarHeight = 58.dp
+    val V2TopBarPaddingH = 16.dp
+    val V2ExportRadius = 12.dp
+    val V2TitleSize = 17
+    val V2PreviewRadius = 24.dp
+    val V2PreviewMarginH = 16.dp
+    val V2FloatingToolbarHeight = 66.dp
+    val V2FloatingToolbarMarginH = 14.dp
+    val V2FloatingToolbarMarginB = 12.dp
+    val V2FloatingToolbarRadius = 22.dp
+    val V2FloatingToolbarBlur = 24.dp
+    val V2FloatingToolbarIcon = 22.dp
+    val V2FloatingToolbarLabel = 11
+    val V2TimelinePanelRadius = 20.dp
+    val V2TimelinePanelPadding = 12.dp
+    val V2PlayheadWidth = 2.5.dp
+    val V2LaneGap = 8.dp
+    val V2LaneVideoHeight = 56.dp
+    val V2LaneOverlayHeight = 38.dp
+    val V2LaneTextHeight = 34.dp
+    val V2LaneAudioHeight = 38.dp
+    val V2LaneRadius = 12.dp
+    val V2TransitionButtonSize = 26.dp
+    val V2TransitionButtonRadius = 999.dp
+    val V2SelectedClipBorder = 2.dp
+    val V2ToolsSheetTopRadius = 28.dp
+    val V2ToolsSheetBlur = 26.dp
+    val V2ToolsSheetTitleSize = 18
+    val V2SliderTrackHeight = 5.dp
+    val V2SliderThumbSize = 18.dp
+    val V2SliderLabelSize = 14
+    val V2SliderValueSize = 14
+    val V2HomeHeaderHeight = 62.dp
+    val V2HeroCardHeight = 72.dp
+    val V2HeroCardRadius = 22.dp
+    val V2HeroCardTitleSize = 19
+    val V2TemplateCardWidth = 120.dp
+    val V2TemplateCardHeight = 214.dp
+    val V2TemplateCardRadius = 18.dp
+    val V2RecentCardRadius = 18.dp
+    val V2BottomNavHeight = 64.dp
+    val V2BottomNavMarginH = 16.dp
+    val V2BottomNavMarginB = 14.dp
+    val V2BottomNavRadius = 24.dp
+    val V2BottomNavBlur = 24.dp
 }
 
 /** View modes that live in the small box beside Export. */

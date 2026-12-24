@@ -86,7 +86,9 @@ class TransitionBlackFixTest {
         // transition result (never the retained last frame).
         assertTrue("Shader must guard uLastFrame with both alphas < 0.5",
             rewritten.contains("packedA.a < 0.5 && packedB.a < 0.5"))
-        assertTrue(rewritten.contains("packedA.a >= 0.5 && packedB.a >= 0.5"))
+        // BOTH_PRESENT falls through to the transition (no early return);
+        // the guard is expressed by the missing-half early returns above.
+        assertTrue(rewritten.contains("packedTransitionMain();"))
     }
 
     @Test fun `builtin shader guards the both-missing junction`() {

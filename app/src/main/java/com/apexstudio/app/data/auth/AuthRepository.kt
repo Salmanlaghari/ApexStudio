@@ -33,11 +33,9 @@ import kotlin.coroutines.resumeWithException
 /**
  * ApexStudio account (Prince, 11 Dec 2026): Community needs a real
  * sign-in — no guest access. CapCut-style options (Prince, 21 Dec
- * 2026): Google via Credential Manager, email/password, and Facebook
- * via the Facebook Android SDK (Firebase forbids the generic OAuth
- * browser flow for facebook.com — it throws IllegalArgumentException,
- * which crashed build 1.0.3 on 21 Dec 2026). The user always signs
- * in himself, nothing is automated. All backed by Firebase Auth
+ * 2026): Google via Credential Manager, email/password, and TikTok
+ * via Firebase OAuthProvider (custom OIDC provider). The user always
+ * signs in himself, nothing is automated. All backed by Firebase Auth
  * (project `apexstudio-91b12`).
  *
  * Server-side prerequisites (Firebase console, one time):
@@ -147,11 +145,6 @@ object AuthValidation {
         }
     }
 
-    /**
-     * Facebook Login only starts when the Meta app config is really
-     * present: numeric App ID, client token, and the fb<App ID>
-     * return scheme the Custom Tab comes back on.
-     */
 class AuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) {
@@ -352,11 +345,6 @@ class AuthRepository(
     }
 
     /**
-     * Facebook via the Facebook Android SDK, as Firebase requires:
-     * LoginManager gets a Facebook access token (the user signs in
-     * himself in the Facebook app / Custom Tab), then
-     * FacebookAuthProvider exchanges it for a Firebase credential.
-     * The generic OAuthProvider("facebook.com") browser flow must
      /**
      * TikTok sign-in via Firebase OAuthProvider with custom provider "tiktok.com".
      * Setup: Firebase Console > Authentication > Sign-in method > Custom/OIDC

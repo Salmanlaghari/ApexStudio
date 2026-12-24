@@ -380,9 +380,11 @@ private fun EditorScreenContent(
         }
         com.apexstudio.app.data.export.ProjectTransitionTimeline.build(clips, transitions)
     }
-    val framingVideo = (projectTransitionPlan.entryAt(state.playerPositionMs)?.clip
-        ?: timelinePreviewClip(state.project?.clips.orEmpty(), state.playerPositionMs))
-        ?.takeIf { it.type == ClipType.VIDEO }
+    val framingVideo = framingClipForPreview(
+        projectTransitionPlan,
+        state.project?.clips.orEmpty(),
+        state.playerPositionMs
+    )
     val isCoverMode = framingVideo?.let { it.videoFitMode == VideoFitMode.COVER } ?: nonVideoCoverMode
     var showAiPanel by remember { mutableStateOf(false) }
     var aiPanelTargetClipId by remember(projectId) { mutableStateOf<String?>(null) }
@@ -910,6 +912,13 @@ private fun EditorScreenContent(
                 }
             }
         }
+    }
+    // The probe is authoritative, but a plain file URI with a known
+    // extension must not wait for (or fail because) a retriever cannot
+    // answer: fill the gap so the PiP player binding and canvas render
+    // the real media immediately. Definite probe results still win.
+    val effectiveOverlayIsVideo = remember(allOverlayClips, overlayIsVideo) {
+        effectiveOverlayVideoHints(allOverlayClips, overlayIsVideo)
     }
     LaunchedEffect(
         exoPlayer, mainPreviewClip?.id, mainPreviewClip?.uri, mainPreviewClip?.trimStartMs,
@@ -1526,10 +1535,10 @@ private fun EditorScreenContent(
             kotlinx.coroutines.delay(5_000L)
         }
     }
-    val previewVideoTrackCount = remember(state.project?.clips, overlayIsVideo) {
+    val previewVideoTrackCount = remember(state.project?.clips, effectiveOverlayIsVideo) {
         val clips = state.project?.clips.orEmpty()
         val mainTracks = clips.filter { it.type == ClipType.VIDEO }.map { it.trackIndex }.distinct().size
-        val overlayTracks = if (overlayIsVideo.values.any { it }) 1 else 0
+        val overlayTracks = if (effectiveOverlayIsVideo.values.any { it }) 1 else 0
         mainTracks + overlayTracks
     }
     val previewHasGlWork = currentEffects.isNotEmpty() || projectTransitionPlan.transitions.isNotEmpty()
@@ -2844,7 +2853,7 @@ private fun EditorScreenContent(
                 openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
             },
             overlayPlayer = overlayPlayer,
-            overlayIsVideo = overlayIsVideo,
+            overlayIsVideo = effectiveOverlayIsVideo,
             mediaImportProgress = mediaImportProgress,
             onCancelMediaImport = mediaPicker::cancelImport,
             fitAvailableHeight = true,
@@ -3216,7 +3225,7 @@ private fun EditorScreenContent(
     // share the same per-clip PhotoEditSettings pipeline.
     val photoEditClip = currentSelectedClip?.takeIf {
         it.type == ClipType.IMAGE ||
-            (it.type == ClipType.OVERLAY && overlayIsVideo[it.id] == false)
+            (it.type == ClipType.OVERLAY && effectiveOverlayIsVideo[it.id] == false)
     }
     if (activeEditorPanel == EditorPanelKey.PHOTO_EDIT && state.photoEditPanelOpen && photoEditClip != null) {
         PhotoEditSheet(
@@ -3229,7 +3238,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.FX) FxPanelOverlay(
         state = state,
         vm = vm,
-        overlayIsVideo = overlayIsVideo,
+        overlayIsVideo = effectiveOverlayIsVideo,
         onOpenClipWorkspace = { workspaceIsFilters = false; openEffectsWorkspace(false) }
     )
     if (activeEditorPanel == EditorPanelKey.TRANSMISSION) {

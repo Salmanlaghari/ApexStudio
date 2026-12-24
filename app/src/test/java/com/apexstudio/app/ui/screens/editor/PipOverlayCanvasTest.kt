@@ -15,6 +15,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.platform.testTag
@@ -23,6 +24,7 @@ import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import androidx.media3.exoplayer.ExoPlayer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -637,5 +639,98 @@ class PipOverlayCanvasTest {
                 kotlin.math.abs(lastRotationDelta - 90f) < 5f)
             assertTrue("scale must be finite, got $lastScale", lastScale.isFinite())
         }
+    }
+
+    @Test
+    fun videoOverlayWithNullProbeButKnownMp4RendersStillFrameInsteadOfLoadingIcon() {
+        val clip = overlay().copy(
+            id = "pip-video",
+            name = "Clip",
+            uri = "file:///missing/pip-video.mp4"
+        )
+        composeRule.setContent {
+            Box(Modifier.size(400.dp, 300.dp)) {
+                PipOverlayCanvas(
+                    overlayClips = listOf(clip),
+                    selectedOverlayClipId = null,
+                    currentTimeMs = 1_000L,
+                    overlayPlayer = null,
+                    overlayPlayerClipId = null,
+                    onSelectOverlayClip = {},
+                    onMoveOverlayClip = { _, _, _, _ -> },
+                    onScaleOverlayClip = { _, _, _ -> },
+                    onRotateOverlayClip = { _, _, _ -> },
+                    onOverlayGestureEnd = {},
+                    onRemoveOverlayClip = {},
+                    overlayIsVideo = emptyMap(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pip-overlay-video-still-pip-video", useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Loading overlay", useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun unresolvedOverlayWithUnknownExtensionShowsNamedUnavailablePlaceholder() {
+        val clip = overlay().copy(
+            id = "pip-unknown",
+            name = "Clip 4f92",
+            uri = "file:///missing/document-4f92"
+        )
+        composeRule.setContent {
+            Box(Modifier.size(400.dp, 300.dp)) {
+                PipOverlayCanvas(
+                    overlayClips = listOf(clip),
+                    selectedOverlayClipId = null,
+                    currentTimeMs = 1_000L,
+                    overlayPlayer = null,
+                    overlayPlayerClipId = null,
+                    onSelectOverlayClip = {},
+                    onMoveOverlayClip = { _, _, _, _ -> },
+                    onScaleOverlayClip = { _, _, _ -> },
+                    onRotateOverlayClip = { _, _, _ -> },
+                    onOverlayGestureEnd = {},
+                    onRemoveOverlayClip = {},
+                    overlayIsVideo = emptyMap(),
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("pip-overlay-unavailable-pip-unknown", useUnmergedTree = true)
+            .assertIsDisplayed()
+        composeRule.onNodeWithText("Clip 4f92", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Loading overlay", useUnmergedTree = true)
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun effectiveHintsFillUriExtensionGapsButKeepDefinitiveProbeResults() {
+        val video = overlay().copy(
+            id = "hint-video",
+            name = "Clip",
+            uri = "file:///missing/clip.mp4"
+        )
+        val image = overlay().copy(
+            id = "hint-image",
+            name = "Photo",
+            uri = "file:///missing/photo.jpg"
+        )
+        val unknown = overlay().copy(
+            id = "hint-unknown",
+            name = "Doc",
+            uri = "file:///missing/document-4f92"
+        )
+
+        val hints = effectiveOverlayVideoHints(listOf(video, image, unknown), emptyMap())
+        assertEquals(true, hints["hint-video"])
+        assertEquals(false, hints["hint-image"])
+        assertNull(hints["hint-unknown"])
+
+        // A definitive probe beats the filename guess.
+        val overridden = effectiveOverlayVideoHints(listOf(video), mapOf("hint-video" to false))
+        assertEquals(false, overridden["hint-video"])
     }
 }

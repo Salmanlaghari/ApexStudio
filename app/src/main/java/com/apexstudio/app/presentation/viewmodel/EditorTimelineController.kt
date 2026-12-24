@@ -41,7 +41,11 @@ private const val POSITION_STATE_SYNC_MIN_INTERVAL_MS = 100L
 fun EditorViewModel.setVideoFitMode(clipId: String, mode: VideoFitMode) {
     val project = _state.value.project ?: return
     val clip = project.clips.firstOrNull { it.id == clipId } ?: return
-    if (clip.type != ClipType.VIDEO || clip.videoFitMode == mode) return
+    // Main-track stills use the same Fit/Cover framing as video (the preview
+    // and project export both apply clip.videoFitMode to IMAGE clips), so the
+    // top-bar Fit/Cover control must reach photo clips too.
+    val canChangeFit = clip.type == ClipType.VIDEO || clip.type == ClipType.IMAGE
+    if (!canChangeFit || clip.videoFitMode == mode) return
     pushUndo()
     _state.update { state ->
         val current = state.project ?: return@update state
@@ -1628,44 +1632,6 @@ fun EditorViewModel.moveClipToTrack(clipId: String, newType: ClipType, newTrackI
         )
     }
     persistProject(importLegacyAnimation = true, refreshLegacyClipFields = true)
-}
-
-
-fun EditorViewModel.addClipToTrack(type: ClipType, trackIndex: Int) {
-    val ctx = context ?: return
-    viewModelScope.launch {
-        val sampleUri = try {
-            com.apexstudio.app.data.media.SampleVideoGenerator.getOrCreateSampleVideo(ctx)
-        } catch (e: Exception) { "" }
-        val newClip = MediaClip(
-            id = java.util.UUID.randomUUID().toString(),
-            name = when(type) {
-                ClipType.VIDEO -> "Clip_V1.mp4"
-                ClipType.OVERLAY -> "Overlay_V2.mp4"
-                ClipType.AUDIO -> "Track_A1.mp3"
-                ClipType.SFX -> "Sfx_FX.wav"
-                ClipType.IMAGE -> "Photo_P1.jpg"
-            },
-            uri = sampleUri,
-            durationMs = 10_000L,
-            trimStartMs = 0L,
-            trimEndMs = 10_000L,
-            trackIndex = trackIndex,
-            type = type
-        )
-        pushUndo()
-        _state.update { s ->
-            val p = s.project ?: return@update s
-            val updated = p.clips + newClip
-            val newDur = computeTimelineDurationMs(updated, s.project?.audioTracks ?: emptyList(), s.project?.transitions ?: emptyList())
-            s.copy(
-                project = p.copy(clips = updated, durationMs = newDur),
-                durationMs = newDur,
-                selectedClipId = newClip.id
-            )
-        }
-        persistProject(importLegacyAnimation = true, refreshLegacyClipFields = true)
-    }
 }
 
 

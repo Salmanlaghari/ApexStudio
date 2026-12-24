@@ -17,4 +17,3 @@ Template batch status:
 - Total = 1000 templates by file headers and unique batch prefixes.
 - No duplicate batch prefixes across the 10 files.
 - Template gallery is already a 2-column portrait grid; New badge and replace-old logic are pending.
-- apex-features.ts received: 40 features listed (5 per category x 8 categories). Feature builds are separate PRs.

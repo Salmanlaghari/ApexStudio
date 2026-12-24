@@ -86,6 +86,9 @@ object TextAnimationEngine {
      * [TextAnimEngine.compute] applies this, so preview and export match.
      */
     fun smoothAddAlpha(overlay: TextOverlay, timeMs: Long, smoothMs: Long = 250L): Float {
+        // The ApexStudio export watermark must stay pixel-identical on every
+        // frame, including still-image exports; never fade it in.
+        if (overlay.id == com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID) return 1f
         if (TextAnimEngine.normalizeIntro(overlay.animationType) != "NONE" ||
             overlay.captionStyleId != null ||
             overlay.karaokePhraseGroupId != null
@@ -97,7 +100,8 @@ object TextAnimationEngine {
     }
 
     fun isSmoothAdd(overlay: TextOverlay): Boolean =
-        TextAnimEngine.normalizeIntro(overlay.animationType) == "NONE" &&
+        overlay.id != com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID &&
+            TextAnimEngine.normalizeIntro(overlay.animationType) == "NONE" &&
             overlay.captionStyleId == null && overlay.karaokePhraseGroupId == null
 
     /**

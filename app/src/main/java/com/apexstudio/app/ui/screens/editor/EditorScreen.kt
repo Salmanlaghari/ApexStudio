@@ -165,6 +165,10 @@ private fun EditorScreenContent(
     val isColorWorkspace = entryWorkspace == "color"
     val isExportWorkspace = entryWorkspace == "export"
     val previewPlaybackSuspended = isColorWorkspace || isExportWorkspace
+    // CapCut-style export settings sheet, opened from the editor's
+    // resolution pill (1080P) or Export button. Uses the real
+    // EditorViewModel's export controller and encoder capability probe.
+    var showExportSheet by rememberSaveable(projectId) { mutableStateOf(false) }
     // Opt-in premium chrome (Settings → Premium editor layout). The flag only
     // swaps header / transport / dock visuals; every callback below is the
     // same real EditorViewModel action used by the shipped chrome, and the
@@ -2538,8 +2542,9 @@ private fun EditorScreenContent(
     var premiumMoreOpen by remember(projectId) { mutableStateOf(false) }
     val premiumChromeActions = PremiumChromeActions(
         onBack = { if (entryWorkspace == "edit") onBack() else onCloseWorkspace() },
-        onExport = { if (isColorWorkspace) colorExportRequest++ else onExport() },
+        onExport = { if (isColorWorkspace) colorExportRequest++ else showExportSheet = true },
         onSelectResolution = { resolution -> vm.setSelectedResolution(resolution) },
+        onResolutionClick = { if (!previewPlaybackSuspended) showExportSheet = true },
         onViewMode = { mode ->
             when (premiumViewIntent(mode)) {
                 PremiumViewIntent.FIT, PremiumViewIntent.COVER -> {
@@ -2739,6 +2744,7 @@ private fun EditorScreenContent(
                 canRedo = state.canRedo,
                 resolution = state.selectedResolution,
                 onSelectResolution = { vm.setSelectedResolution(it) },
+                onResolutionClick = { if (!previewPlaybackSuspended) showExportSheet = true },
                 isCoverMode = isCoverMode,
                 onToggleCoverMode = {
                     val clip = framingVideo
@@ -2751,7 +2757,7 @@ private fun EditorScreenContent(
                 onUndo = { vm.undo() },
                 onRedo = { vm.redo() },
                 onHelp = { vm.openHelpDialog() },
-                onExport = { if (isColorWorkspace) colorExportRequest++ else onExport() },
+                onExport = { if (isColorWorkspace) colorExportRequest++ else showExportSheet = true },
                 exportEnabled = !isExportWorkspace,
                 resolutionEnabled = !previewPlaybackSuspended,
                 projectSaveStatus = state.projectSaveStatus,
@@ -2915,6 +2921,13 @@ private fun EditorScreenContent(
                 projectId = projectId, onBack = onCloseWorkspace, onExport = onCloseWorkspace,
                 vm = vm, embedded = true,
                 onOpenChromaKey = onCloseWorkspace
+            )
+        }
+        if (showExportSheet && !isExportWorkspace) {
+            com.apexstudio.app.ui.screens.export.ExportSettingsSheet(
+                vm = vm,
+                projectId = projectId,
+                onDismiss = { showExportSheet = false }
             )
         }
         if (editorChromeVisible(state.isFullscreenPreview)) {

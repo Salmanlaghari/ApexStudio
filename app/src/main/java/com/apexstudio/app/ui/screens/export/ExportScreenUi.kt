@@ -51,7 +51,8 @@ internal fun ExportProjectPreviewCard(
     isExporting: Boolean,
     progress: Float,
     completed: Boolean,
-    stage: ExportProgressStage? = null
+    stage: ExportProgressStage? = null,
+    showWatermark: Boolean = true
 ) {
     val context = LocalContext.current
     val clip = remember(project?.clips) {
@@ -104,6 +105,9 @@ internal fun ExportProjectPreviewCard(
                     else -> Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF241146), Color(0xFF10506A)))), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Movie, contentDescription = null, tint = ApexPalette.TextPrimary, modifier = Modifier.size(32.dp))
                     }
+                }
+                if (showWatermark) {
+                    ApexWatermarkPreviewOverlay(Modifier.fillMaxSize())
                 }
                 Box(Modifier.align(Alignment.BottomEnd).clip(RoundedCornerShape(topStart = 8.dp)).background(androidx.compose.ui.graphics.Color.Black.copy(alpha = .75f)).padding(horizontal = 6.dp, vertical = 3.dp)) {
                     Text(TimeFormat.msToShort(project?.durationMs ?: 0L), color = ApexPalette.TextPrimary, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)

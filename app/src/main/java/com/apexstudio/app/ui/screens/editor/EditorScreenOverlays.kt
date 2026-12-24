@@ -3073,6 +3073,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 modifier = Modifier.fillMaxSize(),
                 onTap = { vm.openSignaturePanel() }
             )
+            // Export parity: the ApexStudio corner watermark that the export
+            // engine bakes in is visible in the live editor preview too.
+            if (exportState.settings.apexWatermarkEnabled) {
+                com.apexstudio.app.ui.screens.export.ApexWatermarkPreviewOverlay(Modifier.fillMaxSize())
+            }
         }
 
         when {

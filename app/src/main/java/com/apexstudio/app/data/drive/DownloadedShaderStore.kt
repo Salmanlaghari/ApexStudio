@@ -87,5 +87,6 @@ object DownloadedShaderStore {
     fun resetForTesting() {
         _entries.value = emptyList()
         DownloadedWorkspaceFilters.resetForTesting()
+        DownloadedEffectRepository.resetForTesting()
     }
 }

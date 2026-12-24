@@ -46,11 +46,6 @@ data class TemplateV2(
 )
 
 /**
- * V2 1000+ template library. Populated by `scripts/convert_templates.js` from
- * `packs/flow-packs/apex-templates-*.ts`. Empty until the converter runs so
- * the build stays green; the gallery falls back to the v1 catalog when empty.
+ * V2 1000+ template library lives in `ApexTemplates1000.kt` (auto-generated).
+ * This file only declares the data classes.
  */
-object ApexTemplates1000 {
-    val ALL: List<TemplateV2> = emptyList()
-    val count: Int get() = ALL.size
-}

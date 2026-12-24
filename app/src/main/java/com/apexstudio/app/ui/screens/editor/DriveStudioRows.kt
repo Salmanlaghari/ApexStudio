@@ -364,13 +364,16 @@ private fun DriveCard(
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else if (state == ItemState.Downloaded) {
-                Text(
-                    "GLSL",
-                    color = EditorPalette.NeonPurple,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Black,
-                    modifier = Modifier.align(Alignment.Center),
+            } else {
+                // Show bundled sample thumbnail instead of "GLSL" debug text.
+                // This ensures every filter card shows a real frame thumbnail.
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(
+                        com.apexstudio.app.R.drawable.filter_sample_portrait
+                    ),
+                    contentDescription = "$title shader preview",
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
             if (isNew) {

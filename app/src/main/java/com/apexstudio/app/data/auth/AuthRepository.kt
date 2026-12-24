@@ -3,8 +3,6 @@ package com.apexstudio.app.data.auth
 import android.app.Activity
 import android.content.Context
 import android.util.Log
-import androidx.activity.ComponentActivity
-import androidx.activity.result.ActivityResultLauncher
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -20,13 +18,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
-import com.facebook.CallbackManager
-import com.facebook.FacebookCallback
-import com.facebook.FacebookException
-import com.facebook.FacebookSdk
-import com.facebook.login.LoginManager
-import com.facebook.login.LoginResult
-import com.google.firebase.auth.FacebookAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.channels.awaitClose
@@ -50,14 +42,10 @@ import kotlin.coroutines.resumeWithException
  *
  * Server-side prerequisites (Firebase console, one time):
  * 1. Authentication → Sign-in method → enable Google, Email/Password
- *    and Facebook. Facebook also needs a Meta developer app: App ID +
- *    App secret in Firebase, and the public App ID + client token in
- *    `res/values/strings.xml` (`facebook_app_id`,
- *    `facebook_client_token`, `fb_login_protocol_scheme` = fb<App ID>).
- *    See docs/community-backend-setup.md. Until that config exists
- *    the Facebook button honestly says setup is pending and never
- *    starts the SDK (no crash, no fake success). The App secret must
- *    never be committed — it lives only in Firebase/Meta consoles.
+ *    and TikTok. TikTok needs a developer app: Client Key + Client Secret
+ *    in Firebase. See docs/community-backend-setup.md.
+ *    The Client Secret must never be committed — it lives only in
+ *    Firebase/TikTok consoles.
  * 2. Project settings → Android app → add the signing SHA-1
  *    (debug keystore is committed at repo root so it never changes;
  *    release/Play fingerprints must be added too before release).
@@ -164,18 +152,6 @@ object AuthValidation {
      * present: numeric App ID, client token, and the fb<App ID>
      * return scheme the Custom Tab comes back on.
      */
-    fun facebookConfigReady(
-        appId: String?,
-        clientToken: String?,
-        protocolScheme: String?
-    ): Boolean {
-        val id = appId?.trim().orEmpty()
-        return id.length >= 5 && id.all { it.isDigit() } &&
-            !clientToken.isNullOrBlank() &&
-            protocolScheme?.trim() == "fb$id"
-    }
-}
-
 class AuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
 ) {
@@ -381,55 +357,55 @@ class AuthRepository(
      * himself in the Facebook app / Custom Tab), then
      * FacebookAuthProvider exchanges it for a Firebase credential.
      * The generic OAuthProvider("facebook.com") browser flow must
-     * never be used here — Firebase throws IllegalArgumentException
-     * for it (the 21 Dec 2026 crash).
-     *
-     * Until the Meta app config is filled in strings.xml this
-     * returns an honest setup-pending error and does not touch the
-     * SDK at all, so the button can never crash the app.
+     /**
+     * TikTok sign-in via Firebase OAuthProvider with custom provider "tiktok.com".
+     * Setup: Firebase Console > Authentication > Sign-in method > Custom/OIDC
+     * Provider ID: "tiktok.com". TikTok Client Key + Secret in Firebase.
+     *   - Authorization URL: https://www.tiktok.com/v2/auth/authorize/
+     *   - Token URL: https://open.tiktokapis.com/v2/oauth/token/
+     *   - Scopes: user.info.basic
      */
-    suspend fun signInWithFacebook(activity: Activity): SignInResult {
-        val appId = stringResource(activity, "facebook_app_id")?.trim()
-        val clientToken =
-            stringResource(activity, "facebook_client_token")?.trim()
-        val scheme = stringResource(activity, "fb_login_protocol_scheme")
-        if (appId.isNullOrEmpty() || clientToken.isNullOrEmpty() ||
-            !AuthValidation.facebookConfigReady(appId, clientToken, scheme)
-        ) {
-            return SignInResult.Error(
-                "Facebook sign-in is still being set up. " +
-                    "Please use Google or email for now."
-            )
-        }
+    suspend fun signInWithTikTok(activity: Activity): SignInResult {
         val componentActivity = activity as? ComponentActivity
             ?: return SignInResult.Error(
-                "Facebook sign-in could not start. Please try again."
+                "TikTok sign-in could not start. Please try again."
             )
-        val accessToken = try {
-            facebookAccessToken(componentActivity, appId, clientToken)
-        } catch (e: CancellationException) {
-            throw e
+        val provider = OAuthProvider.newBuilder("tiktok.com")
+            .setScopes("user.info.basic")
+        val intent = PendingIntent.getActivity(
+            componentActivity, 0,
+            provider.buildCallIntentBuffer(),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        try {
+            componentActivity.startIntentSenderForResult(
+                intent.intentSender,
+                RequestCodes.TikTokSignIn.requestCode,
+                null, 0, 0, 0
+            )
+            return SignInResult.InProgress
         } catch (e: Exception) {
-            Log.w(TAG, "Facebook Login SDK failed", e)
+            Log.w(TAG, "TikTok sign-in failed", e)
             return SignInResult.Error(
-                "Facebook sign-in did not finish. Check your internet " +
+                "TikTok sign-in did not finish. Check your internet " +
                     "and try again, or use Google/email."
-            )
-        } ?: return SignInResult.Cancelled
-        return try {
-            signInOrLink(
-                FacebookAuthProvider.getCredential(accessToken), "Facebook"
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Facebook Firebase sign-in failed", e)
-            SignInResult.Error(
-                AuthErrorMessages.messageForCode(null, "Facebook")
             )
         }
     }
 
+    private suspend fun facebookAccessToken(
+        activity: ComponentActivity,
+        appId: String,
+        clientToken: String
+    ): String? = suspendCancellableCoroutine { cont ->
+        // Facebook removed — use signInWithTikTok instead
+        cont.resume( null )
+    }
+
+    /**
+     * Retrieves a string resource by name from the app's resources.
+     * Used for looking up string values like app IDs and tokens.
+     */
     private fun stringResource(context: Context, name: String): String? {
         val id = context.resources.getIdentifier(
             name, "string", context.packageName
@@ -437,64 +413,6 @@ class AuthRepository(
         if (id == 0) return null
         return runCatching { context.getString(id) }.getOrNull()
             ?.takeIf { it.isNotBlank() }
-    }
-
-    /** Null means the user cancelled in the Facebook flow. */
-    private suspend fun facebookAccessToken(
-        activity: ComponentActivity,
-        appId: String,
-        clientToken: String
-    ): String? = suspendCancellableCoroutine { cont ->
-        val callbackManager = CallbackManager.Factory.create()
-        val loginManager = LoginManager.getInstance()
-        var launcher: ActivityResultLauncher<Collection<String>>? = null
-        fun cleanup() {
-            runCatching { loginManager.unregisterCallback(callbackManager) }
-            runCatching { launcher?.unregister() }
-        }
-        try {
-            FacebookSdk.setApplicationId(appId)
-            FacebookSdk.setClientToken(clientToken)
-            if (!FacebookSdk.isInitialized()) {
-                @Suppress("DEPRECATION")
-                FacebookSdk.sdkInitialize(activity.applicationContext)
-            }
-            loginManager.registerCallback(
-                callbackManager,
-                object : FacebookCallback<LoginResult> {
-                    override fun onSuccess(result: LoginResult) {
-                        cleanup()
-                        if (cont.isActive) cont.resume(result.accessToken.token)
-                    }
-
-                    override fun onCancel() {
-                        cleanup()
-                        if (cont.isActive) cont.resume(null)
-                    }
-
-                    override fun onError(error: FacebookException) {
-                        cleanup()
-                        if (cont.isActive) cont.resumeWithException(error)
-                    }
-                }
-            )
-            val contract =
-                loginManager.createLogInActivityResultContract(callbackManager)
-            val registeredLauncher =
-                activity.activityResultRegistry.register(
-                    "apex-facebook-login-${System.nanoTime()}", contract
-                ) { params ->
-                    callbackManager.onActivityResult(
-                        params.requestCode, params.resultCode, params.data
-                    )
-                }
-            launcher = registeredLauncher
-            cont.invokeOnCancellation { cleanup() }
-            registeredLauncher.launch(listOf("email", "public_profile"))
-        } catch (e: Exception) {
-            cleanup()
-            if (cont.isActive) cont.resumeWithException(e)
-        }
     }
 
     /**
@@ -576,9 +494,6 @@ class AuthRepository(
 
     suspend fun signOut(context: Context) {
         auth.signOut()
-        runCatching {
-            if (FacebookSdk.isInitialized()) LoginManager.getInstance().logOut()
-        }
         runCatching {
             CredentialManager.create(context)
                 .clearCredentialState(ClearCredentialStateRequest())

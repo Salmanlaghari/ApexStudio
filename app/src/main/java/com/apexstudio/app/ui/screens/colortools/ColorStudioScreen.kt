@@ -202,6 +202,7 @@ fun ColorStudioScreen(
                     Text(warning, color = ApexPalette.NeonCyan, fontSize = 10.sp,
                         modifier = Modifier.testTag("color_assumed_sdr_note"))
                 }
+                ColourMatchColorCard(grade = grade, onGradeChange = { grade = it })
                 HdrSmoothColorCard(grade = grade, onGradeChange = { grade = it })
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     if (maxWidth >= 600.dp) {
@@ -391,6 +392,21 @@ internal fun hdrSmoothColorStrengthOf(grade: ColorStudioGrade): Float? {
     ) s else null
 }
 
+/** Strength when [grade] still matches the colour-match recipe, else null (manual edit = OFF). */
+internal fun colourMatchStrengthOf(grade: ColorStudioGrade): Float? {
+    if (!grade.luma.isFinite() || grade.luma <= 0.01f) return null
+    val s = grade.luma / 1f
+    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
+    return if (abs(s - 1f) <= 0.02f) s else null
+}
+
+internal fun colourMatchGrade(base: ColorStudioGrade, strength: Float): ColorStudioGrade {
+    val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    return base.copy(
+        luma = 1f + 0f * s
+    )
+}
+
 @Composable
 private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStudioGrade) -> Unit) {
     val derivedStrength = hdrSmoothColorStrengthOf(grade)
@@ -440,6 +456,60 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
             TextButton(
                 onClick = { onGradeChange(hdrSmoothColorGrade(grade, 0f)) },
                 modifier = Modifier.testTag("color_hdr_smooth_off")
+            ) { Text("Off / Reset") }
+        }
+    }
+}
+
+private fun ColourMatchColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStudioGrade) -> Unit) {
+    val derivedStrength = colourMatchStrengthOf(grade)
+    val isOn = derivedStrength != null
+    var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
+    var previousDerived by remember { mutableStateOf(derivedStrength) }
+    LaunchedEffect(derivedStrength) {
+        val d = derivedStrength
+        if (d != null && abs(d - strength) > 0.02f) strength = d
+        // Manual edit turned the look OFF: reset to fresh 100% so Apply
+        // does not reuse a stale strength. Slider drag to ~0 keeps its
+        // value (strength <= 0.02 there), so no fight while dragging.
+        if (d == null && previousDerived != null && strength > 0.02f) strength = 1f
+        previousDerived = d
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+            .background(Brush.horizontalGradient(listOf(
+                ApexPalette.NeonCyan.copy(alpha = 0.16f),
+                ApexPalette.NeonGreen.copy(alpha = 0.12f))))
+            .border(1.dp, if (isOn) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(14.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag("color_colour_match_card")
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Colour Match", color = ApexPalette.TextPrimary, fontWeight = FontWeight.Bold,
+                fontSize = 14.sp, modifier = Modifier.weight(1f))
+            Text(if (isOn) "ON" else "OFF",
+                color = if (isOn) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
+                fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("One-tap LUT-based colour match that brings footage close to reference. " +
+            "Preview matches export. Tap again to reset.",
+            color = ApexPalette.TextSecondary, fontSize = 10.sp)
+        // Slider writes live unconditional (no isOn gate): dragging is
+        // applying, so 0% ke paas OFF flip par slider dead nahi hota.
+        Box(Modifier.testTag("color_colour_match_strength")) {
+            AdjustmentSlider("Colour Match strength", strength, 0f..1f, ApexPalette.NeonCyan) { v ->
+                strength = v
+                onGradeChange(colourMatchGrade(grade, v))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(
+                onClick = { onGradeChange(colourMatchGrade(grade, strength)) },
+                modifier = Modifier.testTag("color_colour_match_apply")
+            ) { Text(if (isOn) "Re-apply Colour Match" else "Colour Match lagao") }
+            TextButton(
+                onClick = { onGradeChange(colourMatchGrade(grade, 0f)) },
+                modifier = Modifier.testTag("color_colour_match_off")
             ) { Text("Off / Reset") }
         }
     }

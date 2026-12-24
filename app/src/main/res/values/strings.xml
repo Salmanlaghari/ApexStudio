@@ -1,12 +1,10 @@
 <resources>
     <string name="app_name">ApexStudio</string>
-    <!-- Facebook Login (Meta app) public identifiers. Empty until
-         Prince creates the Meta app; while empty the Facebook button
-         shows setup-pending and the SDK never starts. Fill all three
-         together: app id, client token (Meta app > Settings >
-         Advanced > Client token), scheme = fb + app id. The App
-         SECRET never goes here or anywhere in the repo. -->
-    <string name="facebook_app_id"></string>
-    <string name="facebook_client_token"></string>
-    <string name="fb_login_protocol_scheme">apexstudio-fb-login-pending</string>
+    <!-- TikTok Sign-in (Firebase custom OIDC). Provider ID: "tiktok.com".
+         Setup: Firebase Console > Authentication > Sign-in method > Custom/OIDC.
+         TikTok developer app: Client Key + Client Secret.
+         The Client Secret never goes here or anywhere in the repo. -->
+    <string name="tiktok_provider_id">tiktok.com</string>
+    <!-- Google OAuth client ID, auto-generated from google-services.json -->
+    <string name="default_web_client_id">1041369961370-shvrqsj9hvlopn3qee22ll8bhmfv2ksf.apps.googleusercontent.com</string>
 </resources>

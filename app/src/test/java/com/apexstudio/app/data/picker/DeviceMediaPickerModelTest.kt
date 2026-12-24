@@ -169,4 +169,84 @@ class DeviceMediaPickerModelTest {
             requiredMediaPermissions(PickerMediaFilter.PHOTO_ONLY, sdkInt = 34)
         )
     }
+
+    // ---------- Newest-first ordering for Recent Videos / Photos ----------
+
+    private fun deviceItem(
+        id: Long,
+        dateAddedSec: Long,
+        dateModifiedSec: Long = 0L
+    ) = DeviceMediaItem(
+        id = id,
+        uri = "content://media/external/video/$id",
+        name = "video_$id",
+        mimeType = "video/mp4",
+        durationMs = 1_000L,
+        width = 1920,
+        height = 1080,
+        rotationDegrees = 0,
+        dateAddedSec = dateAddedSec,
+        dateModifiedSec = dateModifiedSec,
+        type = ClipType.VIDEO
+    )
+
+    @Test
+    fun querySortOrderIsDateAddedDescThenModifiedDescThenIdDesc() {
+        val order = deviceMediaSortOrder()
+        assertTrue(order.contains("date_added DESC"))
+        assertTrue(order.contains("date_modified DESC"))
+        assertTrue(order.contains("_id DESC"))
+        // Newest key must be first so the database returns newest first.
+        assertTrue(order.indexOf("date_added DESC") < order.indexOf("date_modified DESC"))
+        assertTrue(order.indexOf("date_modified DESC") < order.indexOf("_id DESC"))
+    }
+
+    @Test
+    fun sortDeviceMediaNewestFirstPutsNewestFirstAndOldestLast() {
+        val now = 1_800_000_000L
+        val oldest = deviceItem(1, now - 30 * 86_400)
+        val middle = deviceItem(2, now - 10 * 86_400)
+        val newest = deviceItem(3, now - 1 * 86_400)
+
+        val sorted = sortDeviceMediaNewestFirst(listOf(oldest, newest, middle))
+
+        assertEquals(listOf(3L, 2L, 1L), sorted.map { it.id })
+        assertEquals(newest.id, sorted.first().id)
+        assertEquals(oldest.id, sorted.last().id)
+    }
+
+    @Test
+    fun sortDeviceMediaNewestFirstBreaksDateTiesByModifiedThenIdDesc() {
+        val now = 1_800_000_000L
+        val sameAdded = now - 5 * 86_400
+        val olderModified = deviceItem(10, sameAdded, sameAdded - 3_600)
+        val newerModified = deviceItem(11, sameAdded, sameAdded)
+        val highestId = deviceItem(12, sameAdded, sameAdded)
+
+        val sorted = sortDeviceMediaNewestFirst(
+            listOf(highestId, olderModified, newerModified)
+        )
+
+        // Same added+modified: id DESC gives a deterministic order.
+        assertEquals(listOf(12L, 11L, 10L), sorted.map { it.id })
+    }
+
+    // ---------- "New" badge eligibility (7-day window) ----------
+
+    @Test
+    fun isNewItemUsesSevenDayWindowIncludingBoundary() {
+        val now = 1_800_000_000L
+        val day = 86_400L
+
+        assertTrue(isNewItem(now, now))                      // added now
+        assertTrue(isNewItem(now - day, now))                // 1 day ago
+        assertTrue(isNewItem(now - 6 * day - 3_600, now))    // 6d 1h ago
+        assertTrue(isNewItem(now - 7 * day, now))            // exactly 7 days -> new
+        assertFalse(isNewItem(now - 7 * day - 1, now))       // 7d + 1s -> old
+        assertFalse(isNewItem(now - 30 * day, now))          // 30 days ago
+        assertFalse(isNewItem(0L, now))                      // unknown timestamp
+        assertFalse(isNewItem(now + 1, now))                 // future timestamp
+        assertTrue(isNewItem(now - 7 * day, now, windowDays = 7L))
+        assertFalse(isNewItem(now - 8 * day, now, windowDays = 7L))
+    }
 }

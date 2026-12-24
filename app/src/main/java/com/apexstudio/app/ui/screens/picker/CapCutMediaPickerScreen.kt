@@ -175,7 +175,7 @@ fun CapCutMediaPickerScreen(
             return@LaunchedEffect
         }
         loading = true
-        mediaItems = queryDeviceMedia(context, mediaTab)
+        mediaItems = sortDeviceMediaNewestFirst(queryDeviceMedia(context, mediaTab))
         loading = false
     }
 
@@ -352,6 +352,8 @@ fun CapCutMediaPickerScreen(
                     }
                 }
                 else -> {
+                    // Recomputed per recomposition; the badge is purely visual.
+                    val nowSec = System.currentTimeMillis() / 1000L
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
                         modifier = Modifier
@@ -366,6 +368,7 @@ fun CapCutMediaPickerScreen(
                             PickerMediaGridTile(
                                 item = item,
                                 badgeNumber = badge,
+                                isNew = isNewItem(item.dateAddedSec, nowSec),
                                 onToggle = { selection = selection.toggle(item.uri) }
                             )
                         }
@@ -540,6 +543,7 @@ private fun PickerSubTabItem(
 private fun PickerMediaGridTile(
     item: DeviceMediaItem,
     badgeNumber: Int?,
+    isNew: Boolean,
     onToggle: () -> Unit
 ) {
     val context = LocalContext.current
@@ -641,6 +645,26 @@ private fun PickerMediaGridTile(
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        // "New" pill (top-left). The selection badge is top-right and the
+        // duration label is bottom-right, so this never covers either.
+        if (isNew) {
+            Surface(
+                color = ApexPalette.Accent,
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(5.dp)
+            ) {
+                Text(
+                    text = "New",
+                    color = ApexPalette.OnAccent,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                 )
             }
         }

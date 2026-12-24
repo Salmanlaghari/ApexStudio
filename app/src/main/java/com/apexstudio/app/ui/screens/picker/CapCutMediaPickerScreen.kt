@@ -114,7 +114,18 @@ fun CapCutMediaPickerScreen(
     onDismiss: () -> Unit,
     onConfirm: (uris: List<Uri>, originalQuality: Boolean) -> Unit,
     onStockFilePicked: (file: File, title: String, isVideo: Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /**
+     * Injected media list used instead of querying MediaStore. Kept `emptyList()` by default
+     * so production behavior is unchanged (real device queries via [queryDeviceMedia]).
+     * Non-empty bypasses MediaStore/permission gating — a seam for Compose UI tests.
+     */
+    initialMediaItems: List<DeviceMediaItem> = emptyList(),
+    /**
+     * Whether the grid tiles load real images/thumbnails. Kept `true` by default for
+     * production. Tests pass `false` to avoid Coil lifecycle observers and network I/O.
+     */
+    loadImages: Boolean = true
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -157,8 +168,10 @@ fun CapCutMediaPickerScreen(
     }
 
     // Automatically prompt once on open when permission hasn't been granted yet.
-    LaunchedEffect(topTab, request.filter) {
+    // Never prompts when a media list was injected (test seam).
+    LaunchedEffect(topTab, request.filter, initialMediaItems) {
         if (topTab == PickerTopTab.RECENT &&
+            initialMediaItems.isEmpty() &&
             !askedPermissionOnce &&
             mediaPermissionLevel(context, mediaTab) == MediaPermissionLevel.DENIED
         ) {
@@ -168,10 +181,21 @@ fun CapCutMediaPickerScreen(
     }
 
     var loading by remember { mutableStateOf(false) }
-    var mediaItems by remember { mutableStateOf<List<DeviceMediaItem>>(emptyList()) }
+    var mediaItems by remember(initialMediaItems) { mutableStateOf<List<DeviceMediaItem>>(initialMediaItems) }
 
-    LaunchedEffect(topTab, mediaTab, permissionLevel, permissionTick) {
-        if (topTab != PickerTopTab.RECENT || permissionLevel == MediaPermissionLevel.DENIED) {
+    LaunchedEffect(topTab, mediaTab, permissionLevel, permissionTick, initialMediaItems) {
+        if (topTab != PickerTopTab.RECENT) {
+            mediaItems = emptyList()
+            loading = false
+            return@LaunchedEffect
+        }
+        // Injected list (tests): skip MediaStore query and permission gating entirely.
+        if (initialMediaItems.isNotEmpty()) {
+            mediaItems = sortDeviceMediaNewestFirst(initialMediaItems)
+            loading = false
+            return@LaunchedEffect
+        }
+        if (permissionLevel == MediaPermissionLevel.DENIED) {
             mediaItems = emptyList()
             loading = false
             return@LaunchedEffect
@@ -185,10 +209,10 @@ fun CapCutMediaPickerScreen(
 
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .background(ApexPalette.BgBase)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .fillMaxSize()
+            .background(ApexPalette.BgBase)
             .testTag("capcut_media_picker")
     ) {
         // Header: Close + Top Tabs (Recent / Stock).
@@ -307,7 +331,7 @@ fun CapCutMediaPickerScreen(
                 .weight(1f)
         ) {
             when {
-                permissionLevel == MediaPermissionLevel.DENIED -> {
+                permissionLevel == MediaPermissionLevel.DENIED && initialMediaItems.isEmpty() -> {
                     PickerPermissionDeniedState(
                         mediaTab = mediaTab,
                         onGrant = {
@@ -371,6 +395,7 @@ fun CapCutMediaPickerScreen(
                                 item = item,
                                 badgeNumber = badge,
                                 isNew = isNewItem(item.dateAddedSec, nowSec),
+                                loadImages = loadImages,
                                 onToggle = { selection = selection.toggle(item.uri) }
                             )
                         }
@@ -386,7 +411,6 @@ fun CapCutMediaPickerScreen(
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .border(width = 1.dp, color = ApexPalette.BorderGlass)
         ) {
             Row(
@@ -459,7 +483,15 @@ fun CapCutMediaPickerScreen(
                     ),
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                    modifier = Modifier.testTag("picker_add_button")
+                    modifier = Modifier
+                        .testTag("picker_add_button")
+                        .semantics {
+                            contentDescription = if (selection.count > 0) {
+                                "Add ${selection.count} selected media"
+                            } else {
+                                "Add media"
+                            }
+                        }
                 ) {
                     val label = if (selection.count > 0) {
                         "${request.confirmLabel} (${selection.count})"
@@ -546,6 +578,7 @@ private fun PickerMediaGridTile(
     item: DeviceMediaItem,
     badgeNumber: Int?,
     isNew: Boolean,
+    loadImages: Boolean = true,
     onToggle: () -> Unit
 ) {
     val context = LocalContext.current
@@ -561,7 +594,16 @@ private fun PickerMediaGridTile(
             .clickable(onClick = onToggle)
             .testTag("picker_item_${item.id}")
     ) {
-        if (item.type == ClipType.IMAGE) {
+        if (!loadImages) {
+            Icon(
+                imageVector = if (item.type == ClipType.IMAGE) Icons.Default.PhotoLibrary else Icons.Default.Videocam,
+                contentDescription = item.name,
+                tint = ApexPalette.TextTertiary,
+                modifier = Modifier
+                    .size(28.dp)
+                    .align(Alignment.Center)
+            )
+        } else if (item.type == ClipType.IMAGE) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
                     .data(Uri.parse(item.uri))
@@ -619,7 +661,10 @@ private fun PickerMediaGridTile(
                     color = if (isSelected) ApexPalette.Accent else Color.White,
                     shape = CircleShape
                 )
-                .testTag("picker_badge_${item.id}"),
+                .testTag("picker_badge_${item.id}")
+                .semantics(mergeDescendants = true) {
+                    if (badgeNumber != null) contentDescription = badgeNumber.toString()
+                },
             contentAlignment = Alignment.Center
         ) {
             if (badgeNumber != null) {

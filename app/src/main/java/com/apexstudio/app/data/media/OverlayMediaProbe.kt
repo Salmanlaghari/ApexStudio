@@ -3,6 +3,7 @@ package com.apexstudio.app.data.media
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.provider.OpenableColumns
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -55,10 +56,19 @@ object OverlayMediaProbe {
     )
 
     /** Retriever and MIME evidence are authoritative; display name is the final fallback. */
+    /**
+     * Answers "is this overlay URI a video?".
+     *
+     * @param uriFilename basename of a `file:`/`http:`/`https:` URI, or null
+     *   for opaque `content:` URIs. Extension hints from a real filename are
+     *   only used when the display name carries no known extension; a
+     *   content URI path is never scraped for an extension.
+     */
     internal fun resolveVideoAnswer(
         hasVideoTrack: Boolean?,
         mimeType: String?,
-        displayName: String?
+        displayName: String?,
+        uriFilename: String? = null
     ): Boolean? {
         hasVideoTrack?.let { return it }
         val mime = mimeType?.substringBefore(';')?.trim()?.lowercase().orEmpty()
@@ -66,11 +76,22 @@ object OverlayMediaProbe {
             mime.startsWith("video/") -> return true
             mime.startsWith("image/") -> return false
         }
-        // Use the picker/OpenableColumns display name, never an extension
-        // scraped from an opaque content URI path or query.
-        val filename = displayName?.trim()?.substringAfterLast('/')?.takeIf { it.isNotBlank() }
-            ?: return null
-        val extension = filename.substringAfterLast('.', "").substringBefore('?').lowercase()
+        // Use the picker/OpenableColumns display name, then a real
+        // file/URL basename, never an extension scraped from an opaque
+        // content URI path or query.
+        val displayBase = displayName?.trim()?.substringAfterLast('/')
+        val displayExtension = if (displayBase.isNullOrBlank()) "" else
+            displayBase.substringAfterLast('.', "").substringBefore('?').lowercase()
+        val uriFilenameClean = uriFilename
+            ?.substringBefore('?')
+            ?.substringBefore('#')
+        val uriExtension = if (uriFilenameClean.isNullOrBlank()) "" else
+            uriFilenameClean.substringAfterLast('.', "").lowercase()
+        val extension = when {
+            displayExtension in VIDEO_EXTENSIONS || displayExtension in IMAGE_EXTENSIONS -> displayExtension
+            uriExtension in VIDEO_EXTENSIONS || uriExtension in IMAGE_EXTENSIONS -> uriExtension
+            else -> null
+        } ?: return null
         return when {
             extension in VIDEO_EXTENSIONS -> true
             extension in IMAGE_EXTENSIONS -> false
@@ -142,6 +163,7 @@ object OverlayMediaProbe {
         cache[uri]?.let { return it }
         val result = withContext(Dispatchers.IO) {
             var hasVideoTrack: Boolean? = null
+            var retrieverMimeType: String? = null
             // 1. Ask the media itself.
             try {
                 MediaMetadataRetriever().use { retriever ->
@@ -151,6 +173,12 @@ object OverlayMediaProbe {
                     )
                     if (hasVideo != null) {
                         hasVideoTrack = hasVideo == "yes"
+                    } else {
+                        // Some containers omit HAS_VIDEO but still expose a
+                        // MIME type; use it before the ContentResolver lookup.
+                        retrieverMimeType = retriever.extractMetadata(
+                            MediaMetadataRetriever.METADATA_KEY_MIMETYPE
+                        )
                     }
                     // Retriever opened the file but reports no
                     // HAS_VIDEO — fall through to the MIME check.
@@ -173,9 +201,49 @@ object OverlayMediaProbe {
             } catch (_: Exception) {
                 null
             }
-            resolveVideoAnswer(hasVideoTrack, mime, displayName)
+            val effectiveMime = mime ?: retrieverMimeType
+            val effectiveName = effectiveDisplayName(context, uri, displayName)
+            val uriFilename = runCatching { Uri.parse(uri) }.getOrNull()?.let { parsed ->
+                if (parsed.scheme == "file" || parsed.scheme == "http" || parsed.scheme == "https")
+                    parsed.lastPathSegment
+                else null
+            }
+            resolveVideoAnswer(hasVideoTrack, effectiveMime, effectiveName, uriFilename)
         }
         result?.let { cache[uri] = it }
         return result
+    }
+
+    private fun hasKnownMediaExtension(filename: String?): Boolean {
+        val base = filename?.trim()?.substringAfterLast('/')
+        val extension = if (base.isNullOrBlank()) "" else
+            base.substringAfterLast('.', "").substringBefore('?').lowercase()
+        return extension in VIDEO_EXTENSIONS || extension in IMAGE_EXTENSIONS
+    }
+
+    /**
+     * Content URIs carry no filename in their path, so ask the provider for
+     * the display name when the supplied name carries no known extension.
+     * This is the last resolver fallback: a valid image/video behind an
+     * opaque content URI must not fall through to a bare preview placeholder.
+     */
+    private suspend fun effectiveDisplayName(
+        context: Context,
+        uri: String,
+        displayName: String?
+    ): String? {
+        if (displayName != null && hasKnownMediaExtension(displayName)) return displayName
+        val parsed = Uri.parse(uri)
+        if (parsed.scheme != "content") return displayName
+        return try {
+            context.contentResolver.query(
+                parsed,
+                arrayOf(OpenableColumns.DISPLAY_NAME),
+                null, null, null
+            )?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                ?: displayName
+        } catch (_: Exception) {
+            displayName
+        }
     }
 }

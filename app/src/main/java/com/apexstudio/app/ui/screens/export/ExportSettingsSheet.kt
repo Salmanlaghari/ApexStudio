@@ -134,15 +134,6 @@ internal fun ExportSettingsSheet(
     val settings = export.settings
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    // System back must dismiss the sheet, matching the on-screen close button.
-    // Guard against dismissing while an export is in progress.
-    BackHandler(enabled = !export.isExporting) {
-        if (exportSucceeded) {
-            vm.updateExport { it.copy(apexWatermarkEnabled = true) }
-        }
-        onDismiss()
-    }
-
     // ---------------- Encoder capability (real MediaCodec probe) ----------------
     var capability by remember { mutableStateOf(capabilityOverride) }
     LaunchedEffect(settings.aspectRatio) {
@@ -273,6 +264,16 @@ internal fun ExportSettingsSheet(
         (elapsedMs.toDouble() * fraction).toLong().coerceAtLeast(0L)
     } else null
     val exportSucceeded = !export.isExporting && exportRunStarted && export.error == null && export.outputUri != null
+
+    // System back must dismiss the sheet, matching the on-screen close button.
+    // Guard against dismissing while an export is in progress.
+    BackHandler(enabled = !export.isExporting) {
+        if (exportSucceeded) {
+            vm.updateExport { it.copy(apexWatermarkEnabled = true) }
+        }
+        onDismiss()
+    }
+
     var measuredOutputSize by remember(export.outputUri) { mutableStateOf<ActualOutputSize?>(null) }
     LaunchedEffect(export.outputUri) {
         val uri = export.outputUri ?: return@LaunchedEffect

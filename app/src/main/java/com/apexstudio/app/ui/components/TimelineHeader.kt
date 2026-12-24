@@ -46,12 +46,12 @@ internal fun TimelineHeader(
 ) {
     val headerHasKeyframe = headerKeyframeClip?.keyframes?.keyframes
         ?.any { abs(it.timeMs - playheadMs) <= 150L } == true
-        Row(
-            modifier = Modifier.fillMaxWidth().height(TIMELINE_HEADER_HEIGHT_DP.dp)
-                .background(Color(0xFF151F2D)).padding(horizontal = 10.dp)
-                .testTag("timeline-header"),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(TIMELINE_HEADER_HEIGHT_DP.dp)
+            .background(Color(0xFF151F2D)).padding(horizontal = 10.dp)
+            .testTag("timeline-header"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
             Box(Modifier.size(4.dp, 14.dp).background(Color(0xFF39D9D0), RoundedCornerShape(2.dp)))
             Row(
                 modifier = Modifier.weight(1f).padding(start = 8.dp),

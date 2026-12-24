@@ -313,6 +313,25 @@ internal fun FilterWorkspacePanel(
                     Text("Tap a look to preview it. Apply saves it to this video.",
                         fontSize = 9.sp, color = EditorPalette.TextTertiary)
 
+                    if (validRange) {
+                        val rangeStart = ((startMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(0f, 1f)
+                        val rangeEnd = ((endMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(rangeStart, 1f)
+                        RangeSlider(
+                            value = rangeStart..rangeEnd,
+                            onValueChange = { fractions ->
+                                vm.setPlaying(false)
+                                val start = originalClip.trimStartMs + (fractions.start * sourceSpan).toLong()
+                                val end = originalClip.trimStartMs + (fractions.endInclusive * sourceSpan).toLong()
+                                startMs = start.coerceIn(originalClip.trimStartMs, originalClip.trimEndMs - 1L)
+                                endMs = end.coerceIn(startMs + 1L, originalClip.trimEndMs)
+                                if (selectedIndex != null) updateSelected(currentDraft())
+                            },
+                            onValueChangeFinished = { onSeekSource(startMs) },
+                            enabled = enabled && validRange && selectedIndex != null,
+                            modifier = Modifier.fillMaxWidth().height(36.dp).testTag("filter-source-range")
+                        )
+                    }
+
                     TextButton(onClick = { mobileTuningExpanded = !mobileTuningExpanded },
                         modifier = Modifier.fillMaxWidth().height(28.dp).testTag("filter-details-toggle")) {
                         Text(if (mobileTuningExpanded) "Hide range & adjustments" else "Range & adjustments",
@@ -367,20 +386,7 @@ internal fun FilterWorkspacePanel(
                         }, enabled = enabled, modifier = Modifier.testTag("filter-new-range")) {
                             Text(if (selectedIndex == null) "Choose a look for a new range" else "Add another range", fontSize = 11.sp)
                         }
-                        if (validRange) {
-                            val rangeStart = ((startMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(0f, 1f)
-                            val rangeEnd = ((endMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(rangeStart, 1f)
-                            RangeSlider(value = rangeStart..rangeEnd, onValueChange = { fractions ->
-                                vm.setPlaying(false)
-                                val start = originalClip.trimStartMs + (fractions.start * sourceSpan).toLong()
-                                val end = originalClip.trimStartMs + (fractions.endInclusive * sourceSpan).toLong()
-                                startMs = start.coerceIn(originalClip.trimStartMs, originalClip.trimEndMs - 1L)
-                                endMs = end.coerceIn(startMs + 1L, originalClip.trimEndMs)
-                                if (selectedIndex != null) updateSelected(currentDraft())
-                            }, onValueChangeFinished = { onSeekSource(startMs) },
-                                enabled = enabled && validRange && selectedIndex != null,
-                                modifier = Modifier.fillMaxWidth().height(36.dp).testTag("filter-source-range"))
-                        }
+                        // Range slider is always visible above so the draft control stays reachable.
                     }
 
                     Column(Modifier.fillMaxWidth().testTag("filter-tuning-card")) {

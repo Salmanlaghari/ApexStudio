@@ -753,6 +753,8 @@ data class TextMaskKeyframe(
     }
 }
 
+const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
+
 @Serializable
 data class TextOverlay(
     val id: String,
@@ -2075,7 +2077,7 @@ data class LutPreset(
 
 /** Canonical resolution values accepted by the editor and export pipeline. */
 object ExportResolution {
-    val supported: List<String> = listOf("720P", "1080P", "1440P", "4K", "8K")
+    val supported: List<String> = listOf("480P", "720P", "1080P", "1440P", "4K", "8K")
 
     /**
      * Convert current and historical UI labels to a canonical output preset.
@@ -2086,8 +2088,10 @@ object ExportResolution {
         value.isNullOrBlank() -> "1080P"
         value.contains("8k", ignoreCase = true) || value.contains("4320") -> "8K"
         value.contains("4k", ignoreCase = true) || value.contains("2160") -> "4K"
-        value.contains("1440") -> "1440P"
+        value.contains("1440") || value.contains("2k", ignoreCase = true) -> "1440P"
+        value.contains("1080") -> "1080P"
         value.contains("720") -> "720P"
+        value.contains("480") -> "480P"
         else -> "1080P"
     }
 }
@@ -2100,6 +2104,12 @@ data class ExportSettings(
     // Pro Phase 1: aspect ratio + bitrate controls
     val aspectRatio: String = "16:9", // "16:9" | "9:16" | "1:1"
     val bitrateMbps: Int = 0, // 0 = auto (resolution-based default)
+    /**
+     * ApexStudio corner watermark for this export. On by default; it is only
+     * removed for this export after the user shares the official ApexStudio
+     * link and Android confirms the share (RESULT_OK).
+     */
+    val apexWatermarkEnabled: Boolean = true,
     /** Export-sheet "HD Video" enhance toggle: ESPCN upscale (when in envelope) + colour lift. Default off = legacy export. */
     val hdVideoEnabled: Boolean = false,
     /**

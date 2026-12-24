@@ -303,6 +303,8 @@ class ExportEngine(private val context: Context) {
         val textOverlays: List<TextOverlay> = emptyList(),
         /** Project branding is appended after every other visual composition layer. */
         val signature: Signature? = null,
+        /** ApexStudio corner watermark for this export; see ExportSettings.apexWatermarkEnabled. */
+        val apexWatermarkEnabled: Boolean = false,
         /** Active artwork layers for selected-clip export; callers filter to global + selected clip. */
         val videoDrawings: List<VideoDrawingLayer> = emptyList(),
         /** Source clip id used by VideoDrawingRenderer to include matching clip-specific layers. */
@@ -649,6 +651,25 @@ class ExportEngine(private val context: Context) {
                     val compositionProjectStickerEffects = if (inlineProjectStickers) {
                         emptyList()
                     } else allProjectStickerEffects
+                    // Watermark is added once at composition level so it overlays the
+                    // whole project timeline without repeating in each clip's effect chain.
+                    val projectWatermarkEffects = if (config.apexWatermarkEnabled) {
+                        buildApexWatermarkExportEffects(outputWidth.toFloat() / outputHeight)
+                    } else emptyList()
+                    // Keep a simple one-clip project with no transitions on Media3's direct-item
+                    // path so its source presentation timestamps stay intact. The watermark is
+                    // applied exactly once: inline on that item, or at composition level otherwise.
+                    val inlineProjectWatermark = projectWatermarkEffects.isNotEmpty() &&
+                        plan.entries.size == 1 &&
+                        !plan.entries.single().clip.isFreezeFrame &&
+                        plan.entries.single().timelineStartMs == 0L &&
+                        plan.transitions.isEmpty() &&
+                        compositionProjectStickerEffects.isEmpty()
+                    val inlineProjectWatermarkEffects = if (inlineProjectWatermark) {
+                        projectWatermarkEffects
+                    } else emptyList()
+                    val compositionProjectEffects = compositionProjectStickerEffects +
+                        if (inlineProjectWatermark) emptyList() else projectWatermarkEffects
                     val sourceFormatsByUri = mutableMapOf<String, SourceVideoFormatAudit>()
                     fun sourceFormatFor(uri: String, clipId: String): SourceVideoFormatAudit =
                         sourceFormatsByUri.getOrPut(uri) {
@@ -1073,6 +1094,7 @@ class ExportEngine(private val context: Context) {
                                 ))
                             }
                             inlineProjectStickerEffects.forEach { effect -> add(effect) }
+                            inlineProjectWatermarkEffects.forEach { effect -> add(effect) }
                         }
                         val audioProcessors = buildVideoExportAudioProcessors(itemConfig, speedPair?.first)
                         val input = MediaItem.Builder()
@@ -1089,15 +1111,15 @@ class ExportEngine(private val context: Context) {
                         .build()
                     }
                     val directSingleItem = items.singleOrNull()?.takeIf {
-                        plan.transitions.isEmpty() && compositionProjectStickerEffects.isEmpty()
+                        plan.transitions.isEmpty() && compositionProjectEffects.isEmpty()
                     }
                     val composition = if (directSingleItem != null) {
                         null
                     } else if (plan.transitions.isEmpty()) {
                         Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
                             .apply {
-                                if (compositionProjectStickerEffects.isNotEmpty()) {
-                                    setEffects(Effects(emptyList(), compositionProjectStickerEffects))
+                                if (compositionProjectEffects.isNotEmpty()) {
+                                    setEffects(Effects(emptyList(), compositionProjectEffects))
                                 }
                             }
                             .build()
@@ -1186,7 +1208,7 @@ class ExportEngine(private val context: Context) {
                             .setEffects(Effects(
                                 emptyList(),
                                 listOf(com.apexstudio.app.data.gl.PackedTransitionGlEffect(plan)) +
-                                    compositionProjectStickerEffects
+                                    compositionProjectEffects
                             ))
                             .build()
                     }
@@ -2012,7 +2034,7 @@ class ExportEngine(private val context: Context) {
                 // 7. Caption / Text Overlays & Stickers
                 val captionOverlays = config.textOverlays.filter { it.text.isNotBlank() } +
                     listOfNotNull(buildArGreetingOverlay(config))
-                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null) {
+                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null || config.apexWatermarkEnabled) {
                     val (width, height) = AspectCropTransformation.targetSizeFor(config.resolution, config.aspectRatio)
                     val aspect = config.faceCropConfig?.track?.outputAspectRatio
                         ?: if (config.preserveInputAspectRatio) queryAspectRatio(inputUri) else width.toFloat() / height
@@ -2039,6 +2061,9 @@ class ExportEngine(private val context: Context) {
                     }
                     config.signature?.let { signature ->
                         foregroundEffects.addAll(buildSignatureExportEffects(signature, aspect))
+                    }
+                    if (config.apexWatermarkEnabled) {
+                        foregroundEffects.addAll(buildApexWatermarkExportEffects(aspect))
                     }
                 }
 
@@ -2361,6 +2386,38 @@ class ExportEngine(private val context: Context) {
                 .createStaticBitmapOverlay(context, logoUri, settings)
             add(androidx.media3.effect.OverlayEffect(listOf(bitmapOverlay)))
         }
+    }
+
+    /**
+     * Small ApexStudio corner watermark, appended above every other layer.
+     * Position is normalized to the output frame, so it stays in the bottom-right
+     * corner in 16:9, 9:16 and 1:1 and does not cover centre content. It is a
+     * plain text overlay (same sprite renderer as captions), not an AI effect.
+     */
+    internal fun buildApexWatermarkExportEffects(
+        aspectRatio: Float
+    ): List<androidx.media3.common.Effect> {
+        if (!aspectRatio.isFinite() || aspectRatio <= 0f) return emptyList()
+        return listOf(
+            TextOverlayGlEffect(
+                context,
+                TextOverlay(
+                    id = com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID,
+                    text = "ApexStudio",
+                    x = 0.97f,
+                    y = 0.952f,
+                    sizeScale = 0.36f,
+                    colorArgb = 0xFFFFFFFFL,
+                    fontFamily = "sans",
+                    isBold = true,
+                    startMs = 0L,
+                    endMs = Long.MAX_VALUE,
+                    opacity = 0.82f,
+                    textAlign = "RIGHT"
+                ),
+                aspectRatio
+            )
+        )
     }
 
     /** Build fresh, independently processed Media3 items for either standalone or overlay audio. */

@@ -675,7 +675,8 @@ fun ExportScreen(
                 isExporting = export.isExporting,
                 progress = export.progress,
                 completed = export.outputUri != null && export.progress >= 1f,
-                stage = export.stage
+                stage = export.stage,
+                showWatermark = export.settings.apexWatermarkEnabled
             )
             // Completed export: play it and share it right here. This
             // card stays after the completion dialog is dismissed and
@@ -1125,10 +1126,9 @@ fun ExportScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            if (editorState.project?.signature != null)
-                                "Project signature • 100% on-device"
-                            else
-                                "No watermark • 100% on-device",
+                            (if (editorState.project?.signature != null) "Project signature • " else "") +
+                                (if (export.settings.apexWatermarkEnabled) "ApexStudio watermark on" else "ApexStudio watermark removed") +
+                                " • 100% on-device",
                             color = ApexPalette.NeonCyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold

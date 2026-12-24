@@ -68,6 +68,7 @@ internal fun buildProjectExportConfig(
     filterPreset = filterPreset,
     filterIntensity = state.filterIntensity,
     signature = state.project?.signature,
+    apexWatermarkEnabled = settings.apexWatermarkEnabled,
     clipTransitions = state.project?.transitions.orEmpty(),
     videoDrawings = state.project?.videoDrawings.orEmpty(),
     stickers = state.project?.stickers.orEmpty(),

@@ -4646,20 +4646,13 @@ private fun TimelineTextLane(
                         Box(
                             Modifier
                                 .align(if (isStart) Alignment.CenterStart else Alignment.CenterEnd)
-                                // CapCut edge handle: 20dp wide grip,
-                                // full segment height, always visible
-                                // (solid when selected, faint otherwise)
-                                // so duration is drag-to-extend without
-                                // hunting for it (Prince, 16 Dec 2026:
-                                // 12dp handle finger se miss ho jata tha
-                                // aur edit khul jata tha).
-                                .width(20.dp)
+                                // Touch target >= 48dp wide so a finger
+                                // reliably grabs it instead of the lane
+                                // body / timeline scroll. Visual grip stays
+                                // a slim 6dp bar centred inside, clearly
+                                // visible with a grip affordance.
+                                .width(48.dp)
                                 .height(32.dp)
-                                .clip(RoundedCornerShape(3.dp))
-                                .background(
-                                    if (isSelected) Color.White
-                                    else Color.White.copy(alpha = 0.35f)
-                                )
                                 .semantics {
                                     contentDescription = if (isStart) {
                                         "Drag to change text start time"
@@ -4755,7 +4748,21 @@ private fun TimelineTextLane(
                                     )
                                 }
                                 .testTag("timeline-text-range-handle-${if (isStart) "start" else "end"}-${textOverlay.id}")
-                        )
+                        ) {
+                            // Visual grip affordance centred inside the
+                            // 48dp touch target, clearly visible.
+                            Box(
+                                Modifier
+                                    .align(Alignment.Center)
+                                    .width(6.dp)
+                                    .height(20.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(
+                                        if (isSelected) Color.White
+                                        else Color.White.copy(alpha = 0.7f)
+                                    )
+                            )
+                        }
                     }
                     handle(isStart = true)
                     handle(isStart = false)

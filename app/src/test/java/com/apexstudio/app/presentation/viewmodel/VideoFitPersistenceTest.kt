@@ -1,5 +1,6 @@
 package com.apexstudio.app.presentation.viewmodel
 
+import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.VideoFitMode
@@ -41,6 +42,27 @@ class VideoFitPersistenceTest {
         val json = Json { encodeDefaults = true }.encodeToString(Project.serializer(), project)
 
         assertEquals(VideoFitMode.COVER, Json.decodeFromString<Project>(json).clips.single().videoFitMode)
+    }
+
+    @Test
+    fun `fit mode can be switched for a main image clip and undone`() {
+        val image = MediaClip(
+            "img", "photo.jpg", "file:///photo.jpg", 5_000L, trimEndMs = 5_000L,
+            type = ClipType.IMAGE, videoFitMode = VideoFitMode.FIT
+        )
+        val vm = EditorViewModel()
+        vm._state.update {
+            it.copy(
+                project = Project("p", "Photo project", 5_000L, clips = listOf(image)),
+                durationMs = 5_000L
+            )
+        }
+
+        vm.setVideoFitMode(image.id, VideoFitMode.COVER)
+
+        assertEquals(VideoFitMode.COVER, vm.state.value.project!!.clips.single().videoFitMode)
+        vm.undo()
+        assertEquals(VideoFitMode.FIT, vm.state.value.project!!.clips.single().videoFitMode)
     }
 
     @Test

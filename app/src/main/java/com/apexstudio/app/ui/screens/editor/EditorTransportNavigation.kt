@@ -17,6 +17,15 @@ internal fun timelinePreviewClip(clips: List<MediaClip>, projectTimeMs: Long): M
     return main.lastOrNull()
 }
 
+/** The clip whose Fit/Cover framing the preview and top-bar control drive. */
+internal fun framingClipForPreview(
+    plan: com.apexstudio.app.data.export.ProjectTransitionTimeline.Plan,
+    clips: List<MediaClip>,
+    projectTimeMs: Long
+): MediaClip? =
+    (plan.entryAt(projectTimeMs)?.clip ?: timelinePreviewClip(clips, projectTimeMs))
+        ?.takeIf { it.type == ClipType.VIDEO || it.type == ClipType.IMAGE }
+
 /** A visible selected clip may show its keyframe affordance before the playhead reaches it. */
 internal data class SelectedVideoKeyframeTarget(
     val clip: MediaClip,

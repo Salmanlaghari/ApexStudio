@@ -24,7 +24,7 @@ class GlslShaderGlEffect(
     private val effect: WorkspaceEffect,
     private val shaderSource: String,
     private val sourceTimeOffsetMs: Long = 0L,
-    private val frameEffectProvider: ((Long) -> WorkspaceEffect)? = null,
+    private val frameEffectProvider: ((Long) -> WorkspaceEffect?)? = null,
 ) : GlEffect {
     override fun toGlShaderProgram(context: Context, useHdr: Boolean): GlShaderProgram =
         Program(effect, shaderSource, sourceTimeOffsetMs, frameEffectProvider, useHdr)
@@ -34,7 +34,7 @@ class GlslShaderGlEffect(
         private val effect: WorkspaceEffect,
         shaderSource: String,
         private val sourceTimeOffsetMs: Long,
-        private val frameEffectProvider: ((Long) -> WorkspaceEffect)?,
+        private val frameEffectProvider: ((Long) -> WorkspaceEffect?)?,
         useHdr: Boolean,
     ) : BaseGlShaderProgram(useHdr, 4) {
         private val program = try {

@@ -75,7 +75,8 @@ data class DeviceMediaItem(
     val height: Int,
     val rotationDegrees: Int,
     val dateAddedSec: Long,
-    val type: ClipType
+    val type: ClipType,
+    val dateModifiedSec: Long = 0L
 )
 
 /**
@@ -227,6 +228,56 @@ fun mediaPermissionLevel(
 }
 
 /**
+ * MediaStore sort order for the picker grids: newest added/modified first,
+ * ties broken by the highest row id. Shared by [queryDeviceMedia] and
+ * [sortDeviceMediaNewestFirst] so the database clause and the in-memory
+ * safety net cannot drift apart.
+ */
+internal fun deviceMediaSortOrder(): String =
+    "${MediaStore.MediaColumns.DATE_ADDED} DESC, " +
+        "${MediaStore.MediaColumns.DATE_MODIFIED} DESC, " +
+        "${MediaStore.MediaColumns._ID} DESC"
+
+/**
+ * Newest-first ordering for the picker grids, mirroring [deviceMediaSortOrder].
+ *
+ * [queryDeviceMedia] already asks MediaStore for `DATE_ADDED DESC, ...`, but the
+ * grid also sorts the loaded list here so a provider that ignores the sort
+ * clause (or a future source) still renders newest first, oldest last. The
+ * sort is stable, so equal timestamps keep their previous relative order
+ * until the id tie-break is applied.
+ */
+internal fun sortDeviceMediaNewestFirst(
+    items: List<DeviceMediaItem>
+): List<DeviceMediaItem> = items.sortedWith(
+    compareByDescending<DeviceMediaItem> { it.dateAddedSec }
+        .thenByDescending { it.dateModifiedSec }
+        .thenByDescending { it.id }
+)
+
+/** Seconds in one day; used by the picker's "New" window. */
+private const val SECONDS_PER_DAY = 86_400L
+
+/** Age (in days) within which a picker item gets the "New" badge. */
+const val PICKER_NEW_BADGE_DAYS = 7L
+
+/**
+ * True when [dateAddedSec] is inside the last [windowDays] days relative to
+ * [nowSec], inclusive of both ends (an item added exactly 7 days ago is new).
+ * Unknown timestamps (0) and future timestamps are not "new".
+ */
+fun isNewItem(
+    dateAddedSec: Long,
+    nowSec: Long,
+    windowDays: Long = PICKER_NEW_BADGE_DAYS
+): Boolean {
+    if (dateAddedSec <= 0L) return false
+    val ageSec = nowSec - dateAddedSec
+    val windowSec = windowDays.coerceAtLeast(0L) * SECONDS_PER_DAY
+    return ageSec in 0L..windowSec
+}
+
+/**
  * Query real device videos or photos from MediaStore, newest first.
  * Never returns synthetic or hardcoded entries; returns empty on error.
  */
@@ -248,7 +299,8 @@ suspend fun queryDeviceMedia(
             MediaStore.Video.Media.WIDTH,
             MediaStore.Video.Media.HEIGHT,
             MediaStore.Video.Media.ORIENTATION,
-            MediaStore.Video.Media.DATE_ADDED
+            MediaStore.Video.Media.DATE_ADDED,
+            MediaStore.Video.Media.DATE_MODIFIED
         )
     } else {
         arrayOf(
@@ -258,10 +310,11 @@ suspend fun queryDeviceMedia(
             MediaStore.Images.Media.WIDTH,
             MediaStore.Images.Media.HEIGHT,
             MediaStore.Images.Media.ORIENTATION,
-            MediaStore.Images.Media.DATE_ADDED
+            MediaStore.Images.Media.DATE_ADDED,
+            MediaStore.Images.Media.DATE_MODIFIED
         )
     }
-    val sortOrder = "${MediaStore.MediaColumns.DATE_ADDED} DESC, ${MediaStore.MediaColumns._ID} DESC"
+    val sortOrder = deviceMediaSortOrder()
     val results = mutableListOf<DeviceMediaItem>()
     try {
         context.contentResolver.query(
@@ -279,6 +332,7 @@ suspend fun queryDeviceMedia(
             val heightCol = cursor.getColumnIndex(MediaStore.MediaColumns.HEIGHT)
             val orientationCol = cursor.getColumnIndex(MediaStore.MediaColumns.ORIENTATION)
             val dateCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)
+            val dateModifiedCol = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(idCol)
                 val uri = ContentUris.withAppendedId(collectionUri, id).toString()
@@ -293,6 +347,7 @@ suspend fun queryDeviceMedia(
                 val height = if (heightCol >= 0) cursor.getInt(heightCol).coerceAtLeast(0) else 0
                 val rotation = if (orientationCol >= 0) cursor.getInt(orientationCol) else 0
                 val dateAdded = if (dateCol >= 0) cursor.getLong(dateCol) else 0L
+                val dateModified = if (dateModifiedCol >= 0) cursor.getLong(dateModifiedCol) else 0L
                 val clipType = if (tab == PickerMediaTab.VIDEOS) ClipType.VIDEO else ClipType.IMAGE
                 results.add(
                     DeviceMediaItem(
@@ -305,6 +360,7 @@ suspend fun queryDeviceMedia(
                         height = height,
                         rotationDegrees = rotation,
                         dateAddedSec = dateAdded,
+                        dateModifiedSec = dateModified,
                         type = clipType
                     )
                 )
@@ -315,7 +371,8 @@ suspend fun queryDeviceMedia(
     } catch (e: Exception) {
         Log.w("DeviceMediaPicker", "MediaStore query failed for $tab: ${e.message}")
     }
-    results
+    // Newest first even if a provider ignored the sort clause.
+    return sortDeviceMediaNewestFirst(results)
 }
 
 /**

@@ -40,6 +40,9 @@ class StockAddDurationTest {
                 currentTimeMs = 8_000L
             )
         }
+        // The live playhead mirror must match the state mirror (as it does
+        // in production) so refreshTimelineDuration clamps from 8s -> 5s.
+        vm._playerPosition.value = 8_000L
 
         // Explicit duration skips the on-device probe in tests; production
         // probes the downloaded file before this call.

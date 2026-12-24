@@ -84,6 +84,7 @@ import com.apexstudio.app.presentation.viewmodel.setPhotoEffect
 import com.apexstudio.app.presentation.viewmodel.setPhotoEffectIntensity
 import com.apexstudio.app.presentation.viewmodel.updateBodyEffect
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
+import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 
 /**
  * Grouped Effects sheet: Video / Body / Photo / Smart.
@@ -123,9 +124,9 @@ fun GroupedEffectsSheet(
             // 620dp covered the frame on phone; host now caps by screen).
             .heightIn(max = panelMaxHeight)
             .verticalScroll(rememberScrollState())
-            .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .clip(RoundedCornerShape(topStart = PremiumTokens.V2ToolsSheetTopRadius, topEnd = PremiumTokens.V2ToolsSheetTopRadius))
             .background(ApexPalette.BgSurface)
-            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = PremiumTokens.V2ToolsSheetTopRadius, topEnd = PremiumTokens.V2ToolsSheetTopRadius))
             .testTag("effects-sheet-root")
     ) {
         Row(
@@ -138,7 +139,7 @@ fun GroupedEffectsSheet(
                 "Effects",
                 color = ApexPalette.TextPrimary,
                 fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontSize = PremiumTokens.V2ToolsSheetTitleSize.sp,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { vm.closeFxPanel() }, modifier = Modifier.size(44.dp)) {

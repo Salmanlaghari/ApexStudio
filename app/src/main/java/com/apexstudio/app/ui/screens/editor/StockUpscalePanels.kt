@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -28,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -45,6 +48,7 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.apexstudio.app.data.picker.PickerMediaFilter
+import com.apexstudio.app.data.picker.isNewItem
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.stock.StockMediaApi
 import com.apexstudio.app.data.video.ImageUpscaleEngine
@@ -87,7 +92,8 @@ private fun itemsFromJson(raw: String?): List<StockItem> {
             }
             StockItem(o.optString("id"), o.optString("title"), thumb,
                 url, isVideo, o.optString("creator"),
-                o.optString("license"), o.optString("source"))
+                o.optString("license"), o.optString("source"),
+                o.optLong("date", 0L).takeIf { it > 0L })
         }
     }.getOrDefault(emptyList())
 }
@@ -97,7 +103,8 @@ private fun itemsToJson(items: List<StockItem>): String {
     items.forEach { s ->
         arr.put(JSONObject().put("id", s.id).put("title", s.title).put("thumb", s.thumbUrl)
             .put("url", s.downloadUrl).put("video", s.isVideo).put("creator", s.creator)
-            .put("license", s.license).put("source", s.source))
+            .put("license", s.license).put("source", s.source)
+            .put("date", s.dateAddedSec ?: JSONObject.NULL))
     }
     return arr.toString()
 }
@@ -218,7 +225,7 @@ fun StockLibraryContent(
         loadJob?.cancel()
         if ((tabOverride ?: tab) == "Saved" || (tabOverride ?: tab) == "Boards") {
             busy = false
-            items = filterForCaller(savedItems(context))
+            items = StockMediaApi.sortStockNewestFirst(filterForCaller(savedItems(context)))
             loadFailed = false
             status = if (items.isEmpty()) {
                 "Saved khali hai — kisi item par Save dabao, yahan aa jayega."
@@ -256,13 +263,13 @@ fun StockLibraryContent(
                 val error = (imagesResult.exceptionOrNull() ?: videosResult.exceptionOrNull())
                 val cached = filterForCaller(loadCache(context, currentTab, currentQuery))
                 if (cached.isNotEmpty()) {
-                    items = cached
+                    items = StockMediaApi.sortStockNewestFirst(cached)
                     status = "Internet nahi mila — pichle saved items dikha raha hun. Dobara try karo."
                     loadFailed = true
                 } else {
                     val fallback = filterForCaller(fallbackForTab(currentTab))
                     if (fallback.isNotEmpty()) {
-                        items = fallback
+                        items = StockMediaApi.sortStockNewestFirst(fallback)
                         status = if (currentQuery.isNotBlank() && !currentQuery.trim().equals("nature", ignoreCase = true)) {
                             "Internet se load nahi hua — ye tayyar items hain, aapki search se match nahi karte. Download ke liye internet chahiye. Dobara try karo."
                         } else {
@@ -279,7 +286,7 @@ fun StockLibraryContent(
                 val loaded = filterForCaller(imageItems + videoItems)
                 val partialFailed = currentTab == "For You" &&
                     (imagesResult.isFailure != videosResult.isFailure)
-                items = loaded
+                items = StockMediaApi.sortStockNewestFirst(loaded)
                 if (partialFailed) {
                     loadFailed = true
                     status = "Kuch items load nahi hue — Dobara try karo."
@@ -361,6 +368,8 @@ fun StockLibraryContent(
         if (loadFailed) {
             Button(onClick = { load() }, enabled = !busy) { Text("Dobara try karo", maxLines = 1, softWrap = false) }
         }
+        // Recomputed per recomposition; purely cosmetic.
+        val nowSec = System.currentTimeMillis() / 1000L
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
@@ -411,6 +420,24 @@ fun StockLibraryContent(
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.align(Alignment.Center)
                             )
+                        }
+                        val addedSec = item.dateAddedSec
+                        if (addedSec != null && isNewItem(addedSec, nowSec)) {
+                            Surface(
+                                color = ApexPalette.Accent,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(5.dp)
+                            ) {
+                                Text(
+                                    text = "New",
+                                    color = ApexPalette.OnAccent,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                )
+                            }
                         }
                     }
                     Text(if (item.isVideo) "▶ Video" else "Image", style = MaterialTheme.typography.labelSmall)

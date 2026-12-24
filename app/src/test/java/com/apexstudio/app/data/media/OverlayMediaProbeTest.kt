@@ -26,4 +26,16 @@ class OverlayMediaProbeTest {
         assertNull(OverlayMediaProbe.resolveVideoAnswer(null, null, "document-4f92"))
         assertNull(OverlayMediaProbe.resolveVideoAnswer(null, null, null))
     }
+
+    @Test
+    fun `real file basename resolves when the picker name is generic`() {
+        // A content URI carries no filename in its path; the picker display
+        // name may be generic. The real file basename must still answer.
+        assertEquals(true, OverlayMediaProbe.resolveVideoAnswer(null, null, "Clip", "clip.mp4"))
+        assertEquals(false, OverlayMediaProbe.resolveVideoAnswer(null, null, "Clip", "photo.jpg"))
+        assertEquals(true, OverlayMediaProbe.resolveVideoAnswer(null, null, "Clip", "IMG_0001.MOV"))
+        // No basename and no evidence stays unknown (never defaults to image).
+        assertNull(OverlayMediaProbe.resolveVideoAnswer(null, null, "Clip", null))
+        assertNull(OverlayMediaProbe.resolveVideoAnswer(null, null, "Clip", "document-4f92"))
+    }
 }

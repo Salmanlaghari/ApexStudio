@@ -80,9 +80,25 @@ internal fun normalizeOverlayTrackIndices(clips: List<MediaClip>): List<MediaCli
     return out
 }
 
-/** New main-track video imports start edge-to-edge; other media paths retain their defaults. */
+/**
+ * New main-track imports (video OR still photo) start edge-to-edge with
+ * crop-to-fill so stock media never lands as a small centred thumbnail.
+ * Overlay lanes keep their PiP transform; legacy saved clips keep FIT.
+ */
 internal fun withImportedMainVideoFitDefault(clip: MediaClip): MediaClip =
-    if (clip.type == ClipType.VIDEO) clip.copy(videoFitMode = VideoFitMode.COVER) else clip
+    if (clip.type == ClipType.VIDEO || clip.type == ClipType.IMAGE) {
+        clip.copy(videoFitMode = VideoFitMode.COVER)
+    } else clip
+
+/**
+ * The app-generated preview clip ("apex_sample_cinematic.mp4", content
+ * "APEX STUDIO Media3 Transformer Video Clip") is test media. It must never
+ * be part of a real project, so every import/load path filters it out.
+ */
+internal fun isGeneratedSampleUri(uri: String?): Boolean =
+    uri != null && (uri == "apex_sample_cinematic.mp4" || uri.endsWith("/apex_sample_cinematic.mp4"))
+
+internal fun isGeneratedSampleClip(clip: MediaClip): Boolean = isGeneratedSampleUri(clip.uri)
 
 /** Default PiP imports share V2; explicit layer requests remain clamped to V2..V10. */
 internal fun overlayImportLayer(targetLayer: Int?): Int =
@@ -131,11 +147,6 @@ internal fun EditorViewModel.loadProject() {
             return@launch
         }
 
-        val sampleUri = context?.let { ctx ->
-            try {
-                com.apexstudio.app.data.media.SampleVideoGenerator.getOrCreateSampleVideo(ctx)
-            } catch (_: Exception) { null }
-        }
         val ctx = context
         val recoveredAudioTracks = if (ctx == null) {
             p.audioTracks
@@ -144,30 +155,25 @@ internal fun EditorViewModel.loadProject() {
                 p.audioTracks.map { track -> recoverCachedSfxTrack(ctx, track) }
             }
         }
+        // The generated preview clip is test media: drop it from real projects
+        // instead of seeding an empty project with it or keeping it under new stock.
         val validClips = p.clips.map { clip ->
             if (ctx != null) {
                 val resolvedUri = com.apexstudio.app.data.media.MediaUriResolver.resolvePlayableUri(ctx, clip.uri).toString()
-                // Resolution can substitute a sample for a lost source. Never transfer measured
-                // face coordinates to different media; a changed alias safely requires re-analysis.
-                clip.copy(uri = resolvedUri, faceCropTrack = clip.faceCropTrack.takeIf { resolvedUri == clip.uri })
-            } else if (clip.uri.startsWith("asset://") || clip.uri.isBlank() || !clip.uri.contains("/")) {
-                if (sampleUri != null) clip.copy(uri = sampleUri, faceCropTrack = null) else clip
+                // Resolution can fall back to the generated sample for placeholder
+                // URIs. Never let a real clip silently become that test media: keep
+                // the original (missing) URI instead of substituting fake footage.
+                // Never transfer measured face coordinates to different media either;
+                // a changed alias safely requires re-analysis.
+                val safeUri = if (isGeneratedSampleUri(resolvedUri) && !isGeneratedSampleUri(clip.uri)) {
+                    clip.uri
+                } else {
+                    resolvedUri
+                }
+                clip.copy(uri = safeUri, faceCropTrack = clip.faceCropTrack.takeIf { safeUri == clip.uri })
             } else clip
-        }
-        val effectiveClips = if (validClips.isEmpty() && sampleUri != null) {
-            listOf(
-                MediaClip(
-                    id = java.util.UUID.randomUUID().toString(),
-                    name = "Sample_V1.mp4",
-                    uri = sampleUri,
-                    durationMs = 10_000L,
-                    trimStartMs = 0L,
-                    trimEndMs = 10_000L,
-                    type = ClipType.VIDEO,
-                    trackIndex = 0
-                )
-            )
-        } else normalizeOverlayTrackIndices(validClips)
+        }.filterNot { isGeneratedSampleClip(it) }
+        val effectiveClips = normalizeOverlayTrackIndices(validClips)
         val updatedP = p.copy(
             clips = effectiveClips,
             audioTracks = recoveredAudioTracks,
@@ -204,6 +210,7 @@ internal fun EditorViewModel.loadProject() {
             it.copy(tracks = updatedP.audioTracks, isMuted = updatedP.originalVideoMuted)
         }
 
+        val loadedPlayheadMs = _state.value.playerPositionMs.coerceIn(0L, updatedP.durationMs)
         _state.update {
             val validSelectedClipIds = it.selectedClipIds.intersect(updatedP.clips.map { clip -> clip.id }.toSet())
             it.copy(
@@ -217,6 +224,8 @@ internal fun EditorViewModel.loadProject() {
                 fxIntensity = 1f,
                 fxSpeed = 1f,
                 durationMs = updatedP.durationMs,
+                playerPositionMs = loadedPlayheadMs,
+                currentTimeMs = loadedPlayheadMs,
                 magicConfig = updatedP.magicConfig.sanitized(),
                 hiddenVideoLayers = updatedP.hiddenVideoLayers,
                 lockedVideoLayers = updatedP.lockedVideoLayers,
@@ -236,6 +245,9 @@ internal fun EditorViewModel.loadProject() {
                 isPlaying = false
             )
         }
+        // Clamp the live playhead into the freshly loaded real duration (a
+        // stale/missing value must never render past the last frame).
+        setPlayerPosition(loadedPlayheadMs, forceStateSync = true)
 
         // Reclaim orphaned project_media copies (Kilo): files in
         // filesDir/project_media/ not referenced by any saved
@@ -448,24 +460,9 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
             }
         }
         val clipsBeforeImport = s.project?.clips.orEmpty()
-        val contextForSampleCheck = context
-        // Empty editor projects may be seeded with a generated sample clip for preview.
-        // Treat that exact synthetic clip as empty when the user imports their first
-        // main-track media; overlay imports still keep it as the composition base.
-        val onlyGeneratedSampleClip = if (
-            !replace &&
-            !routedToOverlay &&
-            contextForSampleCheck != null &&
-            clipsBeforeImport.size == 1
-        ) {
-            val candidate = clipsBeforeImport.single()
-            candidate.type == ClipType.VIDEO &&
-                candidate.trackIndex == 0 &&
-                candidate.name == "Sample_V1.mp4" &&
-                candidate.uri == com.apexstudio.app.data.media.SampleVideoGenerator
-                    .getOrCreateSampleVideo(contextForSampleCheck)
-        } else false
-        val existingClips = if (replace || onlyGeneratedSampleClip) emptyList() else clipsBeforeImport
+        // The generated preview clip is test media: it must never survive a real
+        // import (main or overlay), or it would sit under the new stock clip.
+        val existingClips = if (replace) emptyList() else clipsBeforeImport.filterNot { isGeneratedSampleClip(it) }
 
         // T3 (LN-6/LN-7): main-track media inserts AT THE PLAYHEAD instead
         // of always appending. The insertion index is the main clip at /
@@ -540,6 +537,9 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
         // on multi-clip timelines). A fresh clip always plays at 1x, so
         // drop any stale global speed left over from another clip.
         val maxDuration = computeTimelineDurationMs(updatedClips, rippledAudioTracks ?: s.project?.audioTracks ?: emptyList(), s.project?.transitions ?: emptyList())
+        // A stale playhead from a longer previous project must not survive a
+        // shorter import: the transport/timeline would render past the last frame.
+        val safePlayheadMs = playheadMs.coerceAtMost(maxDuration)
 
         // Immediate state update so video preview loads in 0ms without delay
         // Undo: adding clips is undoable — snapshot BEFORE the mutation.
@@ -548,6 +548,8 @@ fun EditorViewModel.onMediaPicked(mediaList: List<com.apexstudio.app.data.picker
             it.copy(
                 project = updatedProject,
                 durationMs = maxDuration,
+                playerPositionMs = safePlayheadMs,
+                currentTimeMs = safePlayheadMs,
                 pickedMedia = mediaList,
                 isMediaPickerOpen = false,
                 selectedClipId = when {
@@ -851,14 +853,47 @@ fun EditorViewModel.deleteSavedProject(projectId: String) {
 /** Phase 3: opens a saved project/draft in the editor. */
 fun EditorViewModel.openSavedProject(project: com.apexstudio.app.domain.model.Project) {
     flushProject()
-    val normalizedProject = project.copy(
-        clips = normalizeOverlayTrackIndices(project.clips)
+    val (normalizedProject, playheadMs) = sanitizeProjectForOpen(
+        project,
+        _state.value.playerPositionMs.coerceAtLeast(0L)
+    )
+    _state.update {
+        it.copy(
+            project = normalizedProject,
+            adjustments = normalizedProject.videoAdjustments,
+            durationMs = normalizedProject.durationMs,
+            playerPositionMs = playheadMs,
+            currentTimeMs = playheadMs
+        )
+    }
+    persistProject()
+}
+
+/**
+ * Normalize a project before it becomes the editor state (saved-project
+ * open path): drop the synthetic preview clip, rebuild the shared typed
+ * timeline, recompute the real total duration and clamp the playhead.
+ * A stale persisted `durationMs` (e.g. 05:00 for a ~5s project) or a
+ * playhead past the last frame must never resurface on open.
+ */
+internal fun sanitizeProjectForOpen(
+    project: com.apexstudio.app.domain.model.Project,
+    playheadMs: Long
+): Pair<com.apexstudio.app.domain.model.Project, Long> {
+    val cleanClips = project.clips.filterNot { isGeneratedSampleClip(it) }
+    val normalized = project.copy(
+        clips = normalizeOverlayTrackIndices(cleanClips)
     ).syncSharedTimeline(
         importLegacyAnimation = true,
         refreshLegacyClipFields = true
     )
-    _state.update { it.copy(project = normalizedProject, adjustments = normalizedProject.videoAdjustments) }
-    persistProject()
+    val duration = computeTimelineDurationMs(
+        normalized.clips,
+        project.audioTracks,
+        project.transitions
+    )
+    val playhead = playheadMs.coerceIn(0L, duration)
+    return normalized.copy(durationMs = duration) to playhead
 }
 
 

@@ -110,26 +110,74 @@ private val VIDEO_FILE_EXTENSIONS = setOf(
 )
 
 /** Filename fallback only; opaque content URIs are never inferred from their path/query. */
-internal fun MediaClip.hasKnownStillImageFilename(): Boolean {
-    val parsedUri = runCatching { Uri.parse(uri) }.getOrNull()
-    val uriFilename = parsedUri
-        ?.takeIf {
-            when (it.scheme?.lowercase()) {
-                "file", "http", "https" -> true
-                else -> false
-            }
-        }
-        ?.lastPathSegment
-    fun extension(filename: String?): String? = filename
-        ?.substringBefore('?')
-        ?.substringBefore('#')
-        ?.substringAfterLast('.', "")
-        ?.lowercase()
+private fun uriFilenameForKind(uri: String): String? =
+    runCatching { Uri.parse(uri) }.getOrNull()?.let { parsed ->
+        if (parsed.scheme?.lowercase() in setOf("file", "http", "https")) parsed.lastPathSegment else null
+    }
 
-    val uriExtension = extension(uriFilename).orEmpty()
-    val nameExtension = extension(name).orEmpty()
-    if (uriExtension in VIDEO_FILE_EXTENSIONS || nameExtension in VIDEO_FILE_EXTENSIONS) return false
-    return uriExtension in STILL_IMAGE_EXTENSIONS || nameExtension in STILL_IMAGE_EXTENSIONS
+private fun extensionOf(filename: String?): String? = filename
+    ?.substringBefore('?')
+    ?.substringBefore('#')
+    ?.substringAfterLast('.', "")
+    ?.lowercase()
+
+internal fun MediaClip.videoExtension(): String? {
+    val uriExtension = extensionOf(uriFilenameForKind(uri)).orEmpty()
+    val nameExtension = extensionOf(name).orEmpty()
+    return when {
+        uriExtension in VIDEO_FILE_EXTENSIONS -> uriExtension
+        nameExtension in VIDEO_FILE_EXTENSIONS -> nameExtension
+        else -> null
+    }
+}
+
+internal fun MediaClip.imageExtension(): String? {
+    // A video extension wins over a stray image segment; never let a
+    // video-only name look like a photo.
+    if (videoExtension() != null) return null
+    val uriExtension = extensionOf(uriFilenameForKind(uri)).orEmpty()
+    val nameExtension = extensionOf(name).orEmpty()
+    return when {
+        uriExtension in STILL_IMAGE_EXTENSIONS -> uriExtension
+        nameExtension in STILL_IMAGE_EXTENSIONS -> nameExtension
+        else -> null
+    }
+}
+
+/**
+ * True when the URI or clip name carries an unambiguous still-image
+ * extension. Replaces the old helper (kept as the canonical name) so the
+ * preview and the probe hints share one classification.
+ */
+internal fun MediaClip.hasKnownStillImageFilename(): Boolean = imageExtension() != null
+
+/** True when the URI or clip name carries an unambiguous video extension. */
+internal fun MediaClip.hasKnownVideoFilename(): Boolean = videoExtension() != null
+
+/** True when the URI or clip name carries an unambiguous still-image extension. */
+internal fun MediaClip.hasKnownImageFilename(): Boolean = imageExtension() != null
+
+/**
+ * Fill overlay probe gaps from the filename. The probe is authoritative when
+ * it answers; this only supplies the common case where the retriever/MIME/
+ * display name cannot answer but the URI (or picker name) has a recognizable
+ * extension. A definite probe always wins, so a corrected re-probe still
+ * overrides a filename guess.
+ */
+internal fun effectiveOverlayVideoHints(
+    clips: List<MediaClip>,
+    probed: Map<String, Boolean>
+): Map<String, Boolean> {
+    if (clips.isEmpty()) return probed
+    val result = LinkedHashMap<String, Boolean>(probed)
+    clips.forEach { clip ->
+        if (result.containsKey(clip.id)) return@forEach
+        when {
+            clip.hasKnownVideoFilename() -> result[clip.id] = true
+            clip.hasKnownImageFilename() -> result[clip.id] = false
+        }
+    }
+    return result
 }
 
 /** Use the same TextureView-backed player surface as the main preview. */
@@ -1127,22 +1175,12 @@ private fun PipOverlayItem(
                     // in the corner while V3 played underneath).
                     OverlayVideoStillFrame(clip = clip, currentTimeMs = currentTimeMs)
                 }
-                isVideo == null && !clip.hasKnownStillImageFilename() -> {
-                    // Unknown media kind stays unresolved unless a trusted
-                    // filename gives the existing image loader a safe path.
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(Color(0xFF10131A)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Movie,
-                            contentDescription = "Loading overlay",
-                            tint = Color(0xFF00F0FF).copy(alpha = 0.4f),
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                clip.hasKnownVideoFilename() -> {
+                    // A filename is a trusted extension hint even when the
+                    // probe has not answered yet (or cannot answer for a
+                    // content:// URI). Decode the real frame at the
+                    // playhead instead of showing a bare icon/black box.
+                    OverlayVideoStillFrame(clip = clip, currentTimeMs = currentTimeMs)
                 }
                 isVideo == false -> {
                     // Still overlays use the same rotate/flip/crop/adjust/filter
@@ -1169,7 +1207,7 @@ private fun PipOverlayItem(
                         }.testTag("pip-overlay-image-${clip.id}")
                     )
                 }
-                else -> {
+                clip.hasKnownImageFilename() -> {
                     // Image overlay: Coil decodes the still. A failed
                     // load must NEVER render as a silent black box (the
                     // box background is black, so a failed AsyncImage
@@ -1260,6 +1298,7 @@ private fun PipOverlayItem(
                         }
                     }
                 }
+                else -> OverlayPreviewUnavailable(clip)
             }
         } // inner mask-clip box
 
@@ -1444,6 +1483,48 @@ private fun PipOverlayItem(
 }
 
 /**
+ * Visible fallback when the media kind is genuinely unanswerable and the
+ * filename carries no known extension. Never a bare icon on a black box:
+ * name the clip so the failure is identifiable and recoverable through the
+ * overlay properties/re-pick flow (Prince, 24 Dec 2026: black PiP with only
+ * a tiny icon).
+ */
+@Composable
+private fun OverlayPreviewUnavailable(clip: MediaClip) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF2A1215))
+            .padding(8.dp)
+            .testTag("pip-overlay-unavailable-${clip.id}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.BrokenImage,
+            contentDescription = null,
+            tint = Color(0xFFE57373),
+            modifier = Modifier.size(28.dp)
+        )
+        Text(
+            text = "Preview unavailable",
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = clip.name,
+            color = Color.White.copy(alpha = 0.7f),
+            fontSize = 9.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+/**
  * Still frame for a video overlay that does not hold the single live
  * overlay player. Decoded off the main thread at the playhead's
  * source position, re-decoded when the playhead crosses a 1-second
@@ -1481,24 +1562,30 @@ private fun OverlayVideoStillFrame(clip: MediaClip, currentTimeMs: Long) {
         value = decoded
     }
     val bitmap = frame
-    if (bitmap != null && !bitmap.isRecycled) {
-        Image(
-            bitmap = bitmap.asImageBitmap(),
-            contentDescription = "Video overlay",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
-    } else {
-        Box(
-            modifier = Modifier.fillMaxSize().background(Color(0xFF10131A)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                Icons.Default.Movie,
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("pip-overlay-video-still-${clip.id}")
+    ) {
+        if (bitmap != null && !bitmap.isRecycled) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
                 contentDescription = "Video overlay",
-                tint = Color(0xFF00F0FF).copy(alpha = 0.7f),
-                modifier = Modifier.size(28.dp)
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
             )
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize().background(Color(0xFF10131A)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Default.Movie,
+                    contentDescription = "Video overlay",
+                    tint = Color(0xFF00F0FF).copy(alpha = 0.7f),
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
     }
 }

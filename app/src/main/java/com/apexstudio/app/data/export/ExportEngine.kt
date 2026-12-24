@@ -1574,14 +1574,21 @@ class ExportEngine(private val context: Context) {
                         config.downloadedFxEffectId,
                         config.downloadedFxEffect
                     )
-                val packFxEffect = config.packFxEffectId?.let { packId ->
-                    com.apexstudio.app.data.effects.PackEffectsRegistry
-                        .byId(context, packId)
-                        ?: throw IllegalStateException(
-                            "Selected library effect is unavailable; " +
-                                "export stopped rather than dropping the edit."
-                        )
-                }
+                                val packFxEffect = config.packFxEffectId?.let { packId ->
+                        com.apexstudio.app.data.effects.PackEffectsRegistry
+                            .byId(context, packId)
+                            ?: throw IllegalStateException(
+                                "Selected library effect is unavailable; " +
+                                    "export stopped rather than dropping the edit."
+                            )
+                    }
+                val aeFxEffect = config.aeFxEffectId?.let { aeId ->
+                        com.apexstudio.app.data.aelaghari.AeLaghariPack.find(aeId)
+                            ?: throw IllegalStateException(
+                                "Selected AE Laghari effect is unavailable; " +
+                                    "export stopped rather than dropping the edit."
+                            )
+                    }
                 require(config.projectVideoEffectId == null ||
                     com.apexstudio.app.data.template.ProjectVideoPresets.effect(config.projectVideoEffectId) != null) {
                     "Unknown project-video effect; export stopped rather than dropping the edit."
@@ -1919,6 +1926,19 @@ class ExportEngine(private val context: Context) {
                     }
                 )?.let { videoEffects.add(it) }
                 addGpuFilterEffects(context, config.gpuFilterConfig, videoEffects, renderGenericGrade = true)
+
+                val verifiedDownloadedFxEffect =
+                    com.apexstudio.app.data.fx.DownloadedEffectRepository.resolveVerifiedForRender(
+                        config.downloadedFxEffectId,
+                        config.downloadedFxEffect
+                    )
+                val packFxEffect = config.packFxEffectId?.let { packId ->
+                    com.apexstudio.app.data.effects.PackEffectsRegistry
+                        .byId(context, packId)
+                }
+                val aeFxEffect = config.aeFxEffectId?.let { aeId ->
+                    com.apexstudio.app.data.aelaghari.AeLaghariPack.find(aeId)
+                }
 
                 // 3. Dynamic Visual Effects (Glitch, RGB Split, VHS)
                 if (config.fxIntensity > 0f) {

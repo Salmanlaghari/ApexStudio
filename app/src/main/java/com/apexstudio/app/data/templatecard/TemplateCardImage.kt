@@ -56,11 +56,6 @@ data class TemplateCardImage(
 )
 
 /**
- * V2 template card image pool (100 PNG card specs). Populated by
- * `scripts/convert_template_cards.js` from `packs/flow-packs/apex-template-card-images.ts`.
- * Empty until the converter runs.
+ * V2 template card image pool lives in `TemplateCardImages.kt` (auto-generated).
+ * This file only declares the data classes.
  */
-object TemplateCardImages {
-    val ALL: List<TemplateCardImage> = emptyList()
-    val count: Int get() = ALL.size
-}

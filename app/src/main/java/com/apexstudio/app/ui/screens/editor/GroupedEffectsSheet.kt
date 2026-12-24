@@ -63,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.aelaghari.AeLaghariPack
 import com.apexstudio.app.data.fx.FxPreset
 import com.apexstudio.app.data.template.CleanHdRecipes
 import com.apexstudio.app.domain.model.BodyEffectMode
@@ -295,7 +296,91 @@ private fun VideoGroupSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
+        AeLaghariPackSection()
         videoGroupContent()
+    }
+}
+
+@Composable
+private fun AeLaghariPackSection() {
+    val categories = remember { AeLaghariPack.ALL.map { it.category }.distinct() }
+    var selectedId by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(
+            "AE Laghari Pack · ${AeLaghariPack.ALL.size} presets",
+            color = ApexPalette.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        categories.forEach { cat ->
+            val presets = AeLaghariPack.ALL.filter { it.category == cat }
+            Text(
+                cat.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                color = ApexPalette.TextTertiary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 16.dp, top = 6.dp, bottom = 2.dp)
+            )
+            LazyRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(presets, key = { it.id }) { preset ->
+                    val isSelected = preset.id == selectedId
+                    Column(
+                        modifier = Modifier
+                            .size(width = 96.dp, height = 72.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(ApexPalette.BgElevated)
+                            .border(
+                                if (isSelected) 2.dp else 1.dp,
+                                if (isSelected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .clickable {
+                                selectedId = preset.id
+                                message = "Selected ${preset.name}"
+                            }
+                            .semantics { contentDescription = preset.name }
+                            .padding(8.dp)
+                            .testTag("ae-laghari-${preset.id}"),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(ApexPalette.NeonCyan)
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            ) {
+                                Text("NEW", color = ApexPalette.BgDeep, fontSize = 7.sp, fontWeight = FontWeight.Black)
+                            }
+                        }
+                        Text(
+                            preset.name,
+                            color = ApexPalette.TextPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+        message?.let {
+            Text(
+                it,
+                color = ApexPalette.TextSecondary,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
     }
 }
 

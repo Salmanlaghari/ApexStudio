@@ -209,10 +209,10 @@ fun CapCutMediaPickerScreen(
 
     Column(
         modifier = modifier
-            .statusBarsPadding()
-            .navigationBarsPadding()
             .fillMaxSize()
             .background(ApexPalette.BgBase)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .testTag("capcut_media_picker")
     ) {
         // Header: Close + Top Tabs (Recent / Stock).
@@ -411,6 +411,7 @@ fun CapCutMediaPickerScreen(
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .border(width = 1.dp, color = ApexPalette.BorderGlass)
         ) {
             Row(
@@ -783,7 +784,9 @@ fun CapCutMediaPickerDialog(
     request: MediaPickerRequest?,
     onDismiss: () -> Unit,
     onConfirm: (uris: List<Uri>, originalQuality: Boolean) -> Unit,
-    onStockFilePicked: (file: File, title: String, isVideo: Boolean) -> Unit
+    onStockFilePicked: (file: File, title: String, isVideo: Boolean) -> Unit,
+    initialMediaItems: List<DeviceMediaItem> = emptyList(),
+    loadImages: Boolean = true
 ) {
     if (request == null) return
     Dialog(
@@ -797,7 +800,9 @@ fun CapCutMediaPickerDialog(
             request = request,
             onDismiss = onDismiss,
             onConfirm = onConfirm,
-            onStockFilePicked = onStockFilePicked
+            onStockFilePicked = onStockFilePicked,
+            initialMediaItems = initialMediaItems,
+            loadImages = loadImages
         )
     }
 }

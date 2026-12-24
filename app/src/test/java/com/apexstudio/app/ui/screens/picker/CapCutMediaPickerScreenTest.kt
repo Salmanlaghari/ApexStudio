@@ -184,4 +184,49 @@ class CapCutMediaPickerScreenTest {
             .assertIsEnabled()
             .assertTextEquals("Add (1)")
     }
+
+    @Test
+    fun `add button stays inside the root when rendered through the dialog path`() {
+        val confirmed = mutableListOf<List<Uri>>()
+        composeRule.setContent {
+            val context = LocalContext.current
+            CompositionLocalProvider(
+                LocalImageLoader provides ImageLoader.Builder(context).build()
+            ) {
+                CapCutMediaPickerDialog(
+                    request = MediaPickerRequest(
+                        filter = PickerMediaFilter.ALL,
+                        initialTab = PickerMediaTab.VIDEOS,
+                        maxSelection = 5,
+                        allowStock = false,
+                        confirmLabel = "Add"
+                    ),
+                    onDismiss = {},
+                    onConfirm = { uris, _ -> confirmed += uris },
+                    onStockFilePicked = { _, _, _ -> },
+                    initialMediaItems = listOf(photoItem, videoItem),
+                    loadImages = false
+                )
+            }
+        }
+        composeRule.runOnIdle {}
+
+        composeRule.onNodeWithTag("picker_item_2").performClick()
+        composeRule.runOnIdle {}
+
+        val rootBounds = composeRule.onNodeWithTag("capcut_media_picker")
+            .fetchSemanticsNode().boundsInRoot
+        val addBounds = composeRule.onNodeWithTag("picker_add_button")
+            .assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+
+        assert(addBounds.left >= rootBounds.left - 1f)
+        assert(addBounds.top >= rootBounds.top - 1f)
+        assert(addBounds.right <= rootBounds.right + 1f)
+        assert(addBounds.bottom <= rootBounds.bottom + 1f)
+
+        composeRule.onNodeWithTag("picker_add_button")
+            .assertIsEnabled()
+            .assertTextEquals("Add (1)")
+    }
 }

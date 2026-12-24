@@ -167,7 +167,7 @@ fun ApexRoot() {
                             onCreateRequestConsumed = { createRequest = 0 },
                             libraryMode = currentTab == "library"
                         )
-                        "edit", "color", "audio" -> ApexTheme(option = ApexThemeOption.LIGHT) {
+                        "edit", "color", "audio" -> ApexTheme(option = ApexThemeOption.NEON) {
                             EditorScreen(
                                 projectId = projectId ?: "p1",
                                 onBack = { editorEntryWorkspace = "edit"; communityPresetId = null; currentTab = "home" },

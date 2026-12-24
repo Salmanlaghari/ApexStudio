@@ -27,27 +27,28 @@ import com.apexstudio.app.ui.theme.ApexPalette
  * as the third stop of the aurora gradient.
  */
 object PremiumTokens {
-    val Space: Color = Color(0xFF000000)
-    val Glass: Color = Color(0xFF09090B)
-    val GlassDeep: Color = Color(0xFF000000)
-    val Hairline: Color = Color.White.copy(alpha = 0.07f)
-    val HairlineStrong: Color = Color.White.copy(alpha = 0.12f)
-    val Cyan: Color = ApexPalette.NeonCyan
-    val Violet: Color = ApexPalette.NeonPurple
+    // V2 'Obsidian Indigo Glass' values from apex-editor-premium-v2.ts.
+    val Space: Color = Color(0xFF04050A)
+    val Glass: Color = Color(0xFF10142A).copy(alpha = 0.72f)
+    val GlassDeep: Color = Color(0xFF04050A)
+    val Hairline: Color = Color.White.copy(alpha = 0.10f)
+    val HairlineStrong: Color = Color.White.copy(alpha = 0.14f)
+    val Cyan: Color = Color(0xFF00F0FF)
+    val Violet: Color = Color(0xFF8B5CF6)
     val Magenta: Color = Color(0xFFFF4DCE)
-    val TextPrimary: Color = Color(0xFFFFFFFF)
-    val TextSecondary: Color = ApexPalette.TextSecondary
-    val TextTertiary: Color = ApexPalette.TextTertiary
+    val TextPrimary: Color = Color(0xFFF8FAFC)
+    val TextSecondary: Color = Color(0xFFCBD5E1)
+    val TextTertiary: Color = Color(0xFF94A3B8)
     val Emerald: Color = ApexPalette.NeonEmerald
-    val OnGradient: Color = Color(0xFF000000)
+    val OnGradient: Color = Color(0xFF04121A)
 
     /** The single brand gradient used by every accent surface. */
-    val Aurora: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6)))
-    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6), Cyan.copy(alpha = 0.4f)))
+    val Aurora: Brush = Brush.horizontalGradient(listOf(Cyan, Violet))
+    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Violet, Cyan.copy(alpha = 0.4f)))
     val GlassFill: Brush = Brush.verticalGradient(listOf(Glass, GlassDeep))
     val AuroraGlow: Brush = Brush.verticalGradient(
         listOf(
-            Cyan.copy(alpha = 0.05f),
+            Cyan.copy(alpha = 0.18f),
             Color.Transparent
         )
     )

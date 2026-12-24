@@ -3,6 +3,7 @@ package com.apexstudio.app.ui.screens.export
 import android.app.Activity
 import android.content.Intent
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -132,6 +133,15 @@ internal fun ExportSettingsSheet(
     val coroutineScope = rememberCoroutineScope()
     val settings = export.settings
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    // System back must dismiss the sheet, matching the on-screen close button.
+    // Guard against dismissing while an export is in progress.
+    BackHandler(enabled = !export.isExporting) {
+        if (exportSucceeded) {
+            vm.updateExport { it.copy(apexWatermarkEnabled = true) }
+        }
+        onDismiss()
+    }
 
     // ---------------- Encoder capability (real MediaCodec probe) ----------------
     var capability by remember { mutableStateOf(capabilityOverride) }
@@ -596,8 +606,22 @@ private fun ExportSettingsContent(
                 fontSize = 10.sp
             )
         }
-        IconButton(onClick = onDismiss, modifier = Modifier.testTag("export-sheet-close")) {
-            Icon(Icons.Default.Close, contentDescription = "Close export settings", tint = ApexPalette.TextPrimary)
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(ApexPalette.BgElevated)
+                .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
+                .clickable { onDismiss() }
+                .testTag("export-sheet-close"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Default.Close,
+                contentDescription = "Close export settings",
+                tint = ApexPalette.TextPrimary,
+                modifier = Modifier.size(20.dp)
+            )
         }
     }
 

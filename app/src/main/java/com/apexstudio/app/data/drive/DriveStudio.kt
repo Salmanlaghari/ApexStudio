@@ -261,7 +261,7 @@ object DriveStudioRepository {
 
             val fetchFile = File(cacheDir(context), "manifest.fetch")
             fetchFile.parentFile?.mkdirs()
-            if (fetchFile.exists()) fetchFile.delete()
+            if (fetchFile.exists()) runCatching { runCatching { fetchFile.delete() } }
             val result = runCatching {
                 fetcher.fetch(manifestUrl(), fetchFile, "") { _, _ -> }
             }.getOrElse { DownloadEngine.Result.Failed(it.message ?: "Network error") }
@@ -275,15 +275,15 @@ object DriveStudioRepository {
                         runCatching { parseManifest(it.toString(Charsets.UTF_8)) }.getOrNull()
                     }
                     if (manifest == null) {
-                        fetchFile.delete()
+                        runCatching { fetchFile.delete() }
                         ManifestState.Failed("Drive manifest is not valid. Check the uploaded file.")
                     } else {
                         val cache = manifestCacheFile(context)
                         cache.parentFile?.mkdirs()
-                        if (cache.exists()) cache.delete()
+                        if (cache.exists()) runCatching { cache.delete() }
                         if (!fetchFile.renameTo(cache)) {
                             runCatching { cache.writeBytes(bytes) }
-                            fetchFile.delete()
+                            runCatching { fetchFile.delete() }
                         }
                         _items.value = manifest.items
                         registerCachedItems(context, manifest.items)
@@ -292,7 +292,7 @@ object DriveStudioRepository {
                     }
                 }
                 is DownloadEngine.Result.Failed -> {
-                    fetchFile.delete()
+                    runCatching { fetchFile.delete() }
                     if (cached != null) {
                         ManifestState.Ready(
                             fromCache = true,
@@ -342,13 +342,13 @@ object DriveStudioRepository {
                 file.length() in 1L..MAX_ITEM_BYTES &&
                 runCatching { sha256(file.readBytes()) == item.sha256 }.getOrDefault(false)
             if (!valid) {
-                if (file.exists()) file.delete()
+                if (file.exists()) runCatching { file.delete() }
                 states[item.id] = ItemState.Available
                 return@forEach
             }
             val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
             if (text == null || !ShaderSourceValidator.isValid(text)) {
-                file.delete()
+                runCatching { file.delete() }
                 states[item.id] = ItemState.Available
             } else {
                 entries += entryFor(context, item, file, text)
@@ -394,17 +394,17 @@ object DriveStudioRepository {
                     val valid = dest.isFile && dest.length() == item.sizeBytes &&
                         sha256(dest.readBytes()) == item.sha256
                     if (!valid) {
-                        dest.delete()
+                        runCatching { dest.delete() }
                         "The downloaded shader did not match its size or SHA-256. Retry."
                     } else {
                         val source = runCatching { dest.readText(Charsets.UTF_8) }.getOrNull()
                         if (source == null) {
-                            dest.delete()
+                            runCatching { dest.delete() }
                             "The shader file could not be read. Retry."
                         } else {
                             val rejected = ShaderSourceValidator.reject(source)
                             if (rejected != null) {
-                                dest.delete()
+                                runCatching { dest.delete() }
                                 "The shader file is not valid ($rejected). Retry after the upload is fixed."
                             } else {
                                 val others = DownloadedShaderStore.all()

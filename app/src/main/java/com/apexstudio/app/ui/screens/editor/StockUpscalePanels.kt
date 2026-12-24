@@ -59,7 +59,6 @@ import com.apexstudio.app.data.picker.PickerMediaFilter
 import com.apexstudio.app.data.picker.isNewItem
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.stock.StockMediaApi
-import com.apexstudio.app.data.stock.sortStockNewestFirst
 import com.apexstudio.app.data.video.ImageUpscaleEngine
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.presentation.state.EditorState
@@ -226,7 +225,7 @@ fun StockLibraryContent(
         loadJob?.cancel()
         if ((tabOverride ?: tab) == "Saved" || (tabOverride ?: tab) == "Boards") {
             busy = false
-            items = sortStockNewestFirst(filterForCaller(savedItems(context)))
+            items = StockMediaApi.sortStockNewestFirst(filterForCaller(savedItems(context)))
             loadFailed = false
             status = if (items.isEmpty()) {
                 "Saved khali hai — kisi item par Save dabao, yahan aa jayega."
@@ -264,13 +263,13 @@ fun StockLibraryContent(
                 val error = (imagesResult.exceptionOrNull() ?: videosResult.exceptionOrNull())
                 val cached = filterForCaller(loadCache(context, currentTab, currentQuery))
                 if (cached.isNotEmpty()) {
-                    items = sortStockNewestFirst(cached)
+                    items = StockMediaApi.sortStockNewestFirst(cached)
                     status = "Internet nahi mila — pichle saved items dikha raha hun. Dobara try karo."
                     loadFailed = true
                 } else {
                     val fallback = filterForCaller(fallbackForTab(currentTab))
                     if (fallback.isNotEmpty()) {
-                        items = sortStockNewestFirst(fallback)
+                        items = StockMediaApi.sortStockNewestFirst(fallback)
                         status = if (currentQuery.isNotBlank() && !currentQuery.trim().equals("nature", ignoreCase = true)) {
                             "Internet se load nahi hua — ye tayyar items hain, aapki search se match nahi karte. Download ke liye internet chahiye. Dobara try karo."
                         } else {
@@ -287,7 +286,7 @@ fun StockLibraryContent(
                 val loaded = filterForCaller(imageItems + videoItems)
                 val partialFailed = currentTab == "For You" &&
                     (imagesResult.isFailure != videosResult.isFailure)
-                items = sortStockNewestFirst(loaded)
+                items = StockMediaApi.sortStockNewestFirst(loaded)
                 if (partialFailed) {
                     loadFailed = true
                     status = "Kuch items load nahi hue — Dobara try karo."

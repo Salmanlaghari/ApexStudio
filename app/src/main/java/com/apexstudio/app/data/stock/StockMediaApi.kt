@@ -379,7 +379,7 @@ object StockMediaApi {
             zone
         }
         return runCatching {
-            OffsetDateTime.parse("$dateT$time$normalizedZone").toEpochSecond()
+            OffsetDateTime.parse("${date}T$time$normalizedZone").toEpochSecond()
         }.getOrNull()
     }
 

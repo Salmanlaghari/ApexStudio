@@ -79,6 +79,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.apexstudio.app.data.picker.DeviceMediaItem
+import com.apexstudio.app.data.picker.isNewItem
 import com.apexstudio.app.data.picker.MediaPermissionLevel
 import com.apexstudio.app.data.picker.MediaPickerRequest
 import com.apexstudio.app.data.picker.MediaPickerSelectionState
@@ -90,6 +91,7 @@ import com.apexstudio.app.data.picker.formatVideoDurationMs
 import com.apexstudio.app.data.picker.mediaPermissionLevel
 import com.apexstudio.app.data.picker.queryDeviceMedia
 import com.apexstudio.app.data.picker.requiredMediaPermissions
+import com.apexstudio.app.data.picker.sortDeviceMediaNewestFirst
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.ui.screens.editor.StockLibraryContent
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette

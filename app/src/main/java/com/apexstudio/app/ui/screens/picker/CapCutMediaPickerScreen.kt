@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -245,8 +246,7 @@ fun CapCutMediaPickerScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             }
-            return@Column
-        }
+        } else {
 
         // Sub-tabs inside Recent: Videos / Photos.
         Row(
@@ -374,12 +374,14 @@ fun CapCutMediaPickerScreen(
             }
         }
 
+        }
         // Bottom bar: Selection summary + HD toggle + Add button.
         Surface(
             color = ApexPalette.BgSurface,
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .border(width = 1.dp, color = ApexPalette.BorderGlass)
         ) {
             Row(
@@ -514,6 +516,7 @@ private fun PickerSubTabItem(
         modifier = Modifier
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 6.dp, horizontal = 4.dp)
+            .heightIn(min = 48.dp)
             .testTag(testTag),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

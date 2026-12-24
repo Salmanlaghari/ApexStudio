@@ -372,7 +372,9 @@ suspend fun queryDeviceMedia(
         Log.w("DeviceMediaPicker", "MediaStore query failed for $tab: ${e.message}")
     }
     // Newest first even if a provider ignored the sort clause.
-    return sortDeviceMediaNewestFirst(results)
+    // No `return` here: this lambda is not inline, so a non-local return
+    // would not compile. The last expression is the function result.
+    sortDeviceMediaNewestFirst(results)
 }
 
 /**

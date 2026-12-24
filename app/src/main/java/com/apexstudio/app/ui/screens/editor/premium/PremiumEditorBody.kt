@@ -76,6 +76,7 @@ fun PremiumPreviewArea(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(horizontal = PremiumTokens.V2PreviewMarginH)
                 .height(330.dp)
                 .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(PremiumTokens.V2PreviewRadius))
                 .background(Color.Transparent, RoundedCornerShape(PremiumTokens.V2PreviewRadius))
@@ -299,7 +300,7 @@ fun PremiumTimeline(
 
         Spacer(Modifier.height(8.dp))
 
-        Box(Modifier.fillMaxWidth().height(300.dp)) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = PremiumTokens.V2TimelinePanelPadding).height(300.dp)) {
             Canvas(Modifier.fillMaxSize()) { drawPremiumTracks(playheadFraction) }
             Text("V1 · VIDEO", color = PremiumTokens.TextTertiary, fontSize = 8.sp, letterSpacing = 1.sp,
                 modifier = Modifier.align(Alignment.TopStart).padding(top = 34.dp, start = 8.dp))

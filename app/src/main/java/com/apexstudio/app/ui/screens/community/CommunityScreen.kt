@@ -83,7 +83,7 @@ import com.apexstudio.app.data.community.CommunityRules
 import com.apexstudio.app.data.community.CommunityStatus
 import com.apexstudio.app.data.community.CommunityValidation
 import com.apexstudio.app.data.megapack.MegaCategory
-import com.apexstudio.app.ui.screens.templates.TemplateGalleryScreen
+import com.apexstudio.app.ui.screens.templates.TemplateGalleryScreenV2 as TemplateGalleryScreen
 import com.apexstudio.app.presentation.viewmodel.TemplateGalleryViewModelFactory
 import com.apexstudio.app.data.megapack.MegaGrade
 import com.apexstudio.app.data.megapack.MegaPreset
@@ -423,8 +423,7 @@ private fun CommunityContent(
                 onApplyTemplate = { templateId ->
                     requireSignIn { onUseApexTemplate(templateId) }
                 },
-                modifier = Modifier.fillMaxSize(),
-                viewModelFactory = TemplateGalleryViewModelFactory(context.applicationContext)
+                modifier = Modifier.fillMaxSize()
             )
             2 -> ShareTab(
                 defaultAuthorName = account?.displayName ?: "",

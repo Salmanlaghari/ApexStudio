@@ -583,28 +583,25 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
     }
     var referenceId by remember { mutableStateOf<String?>(null) }
 
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        item {
-            CircularTool(
-                "Balance — apni pasand", Icons.Default.AutoFixHigh,
-                selected = selected == "auto_adjust",
-                testTag = "colour_smart_auto_adjust"
-            ) { selected = "auto_adjust" }
-        }
-        item {
-            CircularTool(
-                "Colour match", Icons.Default.Compare,
-                selected = selected == "colour_match",
-                testTag = "colour_smart_colour_match"
-            ) { selected = "colour_match" }
-        }
-        item {
-            CircularTool(
-                "Colour correction", Icons.Default.Palette,
-                selected = selected == "colour_correction",
-                testTag = "colour_smart_colour_correction"
-            ) { selected = "colour_correction" }
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        CircularTool(
+            "Balance", Icons.Default.AutoFixHigh,
+            selected = selected == "auto_adjust",
+            testTag = "colour_smart_auto_adjust"
+        ) { selected = "auto_adjust" }
+        CircularTool(
+            "Colour match", Icons.Default.Compare,
+            selected = selected == "colour_match",
+            testTag = "colour_smart_colour_match"
+        ) { selected = "colour_match" }
+        CircularTool(
+            "Correction", Icons.Default.Palette,
+            selected = selected == "colour_correction",
+            testTag = "colour_smart_colour_correction"
+        ) { selected = "colour_correction" }
     }
     Spacer(Modifier.height(6.dp))
     when (selected) {

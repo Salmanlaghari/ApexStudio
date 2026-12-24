@@ -127,14 +127,17 @@ def rewrite_packed(source):
     rewritten = rewritten.replace("void main()", "void packedTransitionMain()", 1)
     rewritten += """
 void main() {
-    packedTransitionMain();
     vec4 packedA = texture(uPacked, packedFrom(vTexCoord));
     vec4 packedB = texture(uPacked, packedTo(vTexCoord));
     if (packedA.a < 0.5 && packedB.a >= 0.5) {
-        fragColor = packedB;
-    } else if (packedB.a < 0.5 && packedA.a >= 0.5) {
-        fragColor = packedA;
+        fragColor = vec4(packedB.rgb, 1.0);
+        return;
     }
+    if (packedB.a < 0.5 && packedA.a >= 0.5) {
+        fragColor = vec4(packedA.rgb, 1.0);
+        return;
+    }
+    packedTransitionMain();
     fragColor.a = 1.0;
 }
 """
@@ -313,20 +316,26 @@ def run():
                     assert gl.glGetError() == gl.GL_NO_ERROR
                     f = output.astype(np.float32) / 255.0
                     return (float((0.2126 * f[..., 0] + 0.7152 * f[..., 1] + 0.0722 * f[..., 2]).mean()),
-                            float(f[..., 3].mean()))
+                            float(f[..., 3].mean()), output)
 
                 for progress in (0.0, 1.0):
-                    lum, alpha = render_packed(tex_packed, progress)
+                    lum, alpha, _ = render_packed(tex_packed, progress)
                     if lum <= 0.05:
                         failures.append(f"{tid}: packed black frame at p={progress} (lum={lum:.4f})")
                     if alpha <= 0.9:
                         failures.append(f"{tid}: packed non-opaque at p={progress} (alpha={alpha:.4f})")
                 # One clip frame missing: freeze on the other, never black.
                 for tex, side in ((tex_packed_no_a, "A"), (tex_packed_no_b, "B")):
-                    lum, alpha = render_packed(tex, 0.5)
+                    lum, alpha, out = render_packed(tex, 0.5)
                     if lum <= 0.05 or alpha <= 0.9:
+                        nonzero = int(np.any(out[..., :3] > 0, axis=-1).sum())
+                        c0 = out[0, 0].tolist()
+                        cm = out[SIZE // 2, SIZE // 2].tolist()
+                        c1 = out[SIZE - 1, SIZE - 1].tolist()
                         failures.append(
-                            f"{tid}: packed missing-{side} freeze failed (lum={lum:.4f}, alpha={alpha:.4f})")
+                            f"{tid}: packed missing-{side} freeze failed "
+                            f"(lum={lum:.4f}, alpha={alpha:.4f}, lit_px={nonzero}/{SIZE * SIZE}, "
+                            f"px00={c0}, pxmid={cm}, pxend={c1})")
                 if attribute >= 0:
                     gl.glDisableVertexAttribArray(attribute)
                 gl.glDeleteProgram(program)

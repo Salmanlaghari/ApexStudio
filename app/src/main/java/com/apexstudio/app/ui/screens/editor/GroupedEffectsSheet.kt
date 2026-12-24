@@ -297,8 +297,8 @@ private fun VideoGroupSection(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
         }
-        AeLaghariPackSection(vm = vm)
         videoGroupContent()
+        AeLaghariPackSection(vm = vm)
     }
 }
 
@@ -345,24 +345,14 @@ private fun AeLaghariPackSection(vm: com.apexstudio.app.presentation.viewmodel.E
                                 message = "Selected ${preset.name}"
                                 vm.setActiveFx(preset.id)
                             }
-                            .semantics { contentDescription = preset.name }
+                            .semantics {
+                                selected = isSelected
+                                contentDescription = preset.name
+                            }
                             .padding(8.dp)
                             .testTag("ae-laghari-${preset.id}"),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(ApexPalette.NeonCyan)
-                                    .padding(horizontal = 4.dp, vertical = 1.dp)
-                            ) {
-                                Text("NEW", color = ApexPalette.BgDeep, fontSize = 7.sp, fontWeight = FontWeight.Black)
-                            }
-                        }
                         Text(
                             preset.name,
                             color = ApexPalette.TextPrimary,

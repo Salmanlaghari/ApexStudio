@@ -467,6 +467,7 @@ fun TimelineTrackArea(
             },
             filmstripFrames = filmstripFrames,
             frameIntervalMs = frameIntervalMs,
+            playheadCentric = true,
             onTrimClip = onTrimClip,
             onMoveClipOffset = onSetClipOffset,
             onDeleteClips = onDeleteClips,

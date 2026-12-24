@@ -14,5 +14,9 @@ void main() {
   float u_progress = uProgress;
   float u_time = 0.0;
   vec2 u_resolution = vec2(1.0);
+  vec4 _freezeA = getFromColor(v_uv);
+  vec4 _freezeB = getToColor(v_uv);
+  if (_freezeA.a < 0.5 && _freezeB.a >= 0.5) { fragColor = vec4(_freezeB.rgb, 1.0); return; }
+  if (_freezeB.a < 0.5 && _freezeA.a >= 0.5) { fragColor = vec4(_freezeA.rgb, 1.0); return; }
 float r=fract(sin(dot(floor(v_uv*12.0),vec2(12.9898,78.233)))*43758.5453);fragColor=mix(getFromColor(v_uv),getToColor(v_uv),step(r,u_progress));
 }

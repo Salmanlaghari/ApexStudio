@@ -282,7 +282,7 @@ object DriveStudioRepository {
                         cache.parentFile?.mkdirs()
                         if (cache.exists()) cache.delete()
                         if (!fetchFile.renameTo(cache)) {
-                            cache.writeBytes(bytes)
+                            runCatching { cache.writeBytes(bytes) }
                             fetchFile.delete()
                         }
                         _items.value = manifest.items
@@ -339,7 +339,8 @@ object DriveStudioRepository {
         items.forEach { item ->
             val file = itemFile(context, item)
             val valid = file.isFile && file.length() == item.sizeBytes &&
-                file.length() in 1L..MAX_ITEM_BYTES && sha256(file.readBytes()) == item.sha256
+                file.length() in 1L..MAX_ITEM_BYTES &&
+                runCatching { sha256(file.readBytes()) == item.sha256 }.getOrDefault(false)
             if (!valid) {
                 if (file.exists()) file.delete()
                 states[item.id] = ItemState.Available
@@ -427,7 +428,7 @@ object DriveStudioRepository {
         val file = itemFile(context, item)
         return file.takeIf {
             it.isFile && it.length() == item.sizeBytes &&
-                sha256(it.readBytes()) == item.sha256 &&
+                runCatching { sha256(it.readBytes()) == item.sha256 }.getOrDefault(false) &&
                 runCatching { ShaderSourceValidator.isValid(it.readText(Charsets.UTF_8)) }.getOrDefault(false)
         }
     }

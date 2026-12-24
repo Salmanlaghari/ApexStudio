@@ -298,7 +298,7 @@ private fun GradingPaletteTile(
                 .clip(RoundedCornerShape(10.dp))
                 .background(
                     Brush.linearGradient(
-                        preset.palette.map { Color(android.graphics.Color.parseColor(it)) }
+                        preset.palette.mapNotNull { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
                             .ifEmpty { listOf(ApexPalette.BgElevated) }
                     )
                 )

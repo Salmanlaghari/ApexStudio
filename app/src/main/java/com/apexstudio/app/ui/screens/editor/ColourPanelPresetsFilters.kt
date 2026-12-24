@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.filter.GpuColorProfileThumbnailGenerator
 import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.filter.LutFilterEngine
+import com.apexstudio.app.data.grading.GradingPalettes
 import com.apexstudio.app.data.megapack.CcPack
 import com.apexstudio.app.data.megapack.MegaCategory
 import com.apexstudio.app.data.megapack.MegaPack
@@ -125,6 +126,26 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
         }
     }
 
+    Spacer(Modifier.height(12.dp))
+    // Grading palettes: 120 real colour grades from grading-palettes.ts.
+    // Tap applies the grade to the selected clip frame.
+    ColourSectionTitle("Grading palettes (${GradingPalettes.ALL.size})")
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(GradingPalettes.ALL, key = { it.id }) { preset ->
+            GradingPaletteTile(
+                preset = preset,
+                selected = false,
+                testTag = "colour_grading_${preset.id}"
+            ) {
+                status = if (project != null && targetClip != null) {
+                    vm.updateColourAdjustments { preset.toVideoAdjustments() }
+                    "Applied ${preset.name}."
+                } else {
+                    "Select a video clip first."
+                }
+            }
+        }
+    }
     Spacer(Modifier.height(12.dp))
     // Mega Pack colour grades: original 44 + Big CC Pack (84),
     // browsed by plain-language group so 128 looks stay findable.
@@ -254,6 +275,48 @@ private fun PresetTile(
         if (subtitle != null) {
             Text(subtitle, color = ApexPalette.TextTertiary, fontSize = 8.sp, maxLines = 1)
         }
+    }
+}
+
+@Composable
+private fun GradingPaletteTile(
+    preset: com.apexstudio.app.data.grading.GradingPalette,
+    selected: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .clickable { onClick() }
+            .testTag(testTag)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.linearGradient(
+                        preset.palette.map { Color(android.graphics.Color.parseColor(it)) }
+                            .ifEmpty { listOf(ApexPalette.BgElevated) }
+                    )
+                )
+                .border(
+                    if (selected) 2.dp else 0.5.dp,
+                    if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                    RoundedCornerShape(10.dp)
+                )
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            preset.name,
+            color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2
+        )
+        Text(preset.category, color = ApexPalette.TextTertiary, fontSize = 8.sp, maxLines = 1)
     }
 }
 

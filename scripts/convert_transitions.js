@@ -8,7 +8,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SRC = path.join(ROOT, 'packs', 'flow-packs', 'apex-transitions.ts');
 const OUT = path.join(ROOT, 'app', 'src', 'main', 'java', 'com', 'apexstudio', 'app', 'data', 'gl', 'Transition110.kt');
 
-function esc(s) { return String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"'); }
+function esc(s) { return String(s).replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,'\\n').replace(/\r/g,'\\r').replace(/\t/g,'\\t'); }
 
 const raw = fs.readFileSync(SRC, 'utf8');
 const m = raw.match(/export\s+const\s+\w+\s*=\s*([\s\S]*?);\s*$/);

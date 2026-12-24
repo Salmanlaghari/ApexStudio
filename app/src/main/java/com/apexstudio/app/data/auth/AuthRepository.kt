@@ -345,7 +345,6 @@ class AuthRepository(
     }
 
     /**
-     /**
      * TikTok sign-in via Firebase OAuthProvider with custom provider "tiktok.com".
      * Setup: Firebase Console > Authentication > Sign-in method > Custom/OIDC
      * Provider ID: "tiktok.com". TikTok Client Key + Secret in Firebase.
@@ -354,40 +353,26 @@ class AuthRepository(
      *   - Scopes: user.info.basic
      */
     suspend fun signInWithTikTok(activity: Activity): SignInResult {
-        val componentActivity = activity as? ComponentActivity
-            ?: return SignInResult.Error(
-                "TikTok sign-in could not start. Please try again."
-            )
         val provider = OAuthProvider.newBuilder("tiktok.com")
-            .setScopes("user.info.basic")
-        val intent = PendingIntent.getActivity(
-            componentActivity, 0,
-            provider.buildCallIntentBuffer(),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        try {
-            componentActivity.startIntentSenderForResult(
-                intent.intentSender,
-                RequestCodes.TikTokSignIn.requestCode,
-                null, 0, 0, 0
+            .setScopes(listOf("user.info.basic"))
+            .build()
+        return try {
+            auth.signInWithProvider(activity, provider).await()
+            currentUser()?.let { SignInResult.Ok(it) }
+                ?: SignInResult.Error("TikTok sign-in did not finish. Please try again.")
+        } catch (e: FirebaseAuthUserCollisionException) {
+            SignInResult.Error(
+                AuthErrorMessages.messageForCode(
+                    "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL", "TikTok"
+                )
             )
-            return SignInResult.InProgress
+        } catch (e: FirebaseAuthException) {
+            Log.w(TAG, "TikTok sign-in failed: ${e.errorCode}", e)
+            SignInResult.Error(AuthErrorMessages.messageForCode(e.errorCode, "TikTok"))
         } catch (e: Exception) {
             Log.w(TAG, "TikTok sign-in failed", e)
-            return SignInResult.Error(
-                "TikTok sign-in did not finish. Check your internet " +
-                    "and try again, or use Google/email."
-            )
+            SignInResult.Error(AuthErrorMessages.messageForCode(null, "TikTok"))
         }
-    }
-
-    private suspend fun facebookAccessToken(
-        activity: ComponentActivity,
-        appId: String,
-        clientToken: String
-    ): String? = suspendCancellableCoroutine { cont ->
-        // Facebook removed — use signInWithTikTok instead
-        cont.resume( null )
     }
 
     /**

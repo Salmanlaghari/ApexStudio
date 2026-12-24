@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -220,10 +221,10 @@ class CapCutMediaPickerScreenTest {
             .assertIsDisplayed()
             .fetchSemanticsNode().boundsInRoot
 
-        assert(addBounds.left >= rootBounds.left - 1f)
-        assert(addBounds.top >= rootBounds.top - 1f)
-        assert(addBounds.right <= rootBounds.right + 1f)
-        assert(addBounds.bottom <= rootBounds.bottom + 1f)
+        assertTrue("Add button left bound check failed", addBounds.left >= rootBounds.left - 1f)
+        assertTrue("Add button top bound check failed", addBounds.top >= rootBounds.top - 1f)
+        assertTrue("Add button right bound check failed", addBounds.right <= rootBounds.right + 1f)
+        assertTrue("Add button bottom bound check failed", addBounds.bottom <= rootBounds.bottom + 1f)
 
         composeRule.onNodeWithTag("picker_add_button")
             .assertIsEnabled()

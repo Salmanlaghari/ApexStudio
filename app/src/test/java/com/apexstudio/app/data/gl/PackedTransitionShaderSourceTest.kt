@@ -110,7 +110,7 @@ vec4 transition(vec2 uv) {"""
             .toSet()
         assertEquals(manifestIds, BundledPackedTransitionIds.all)
         // 123 original + 131 shader-data pack transitions.
-        assertEquals(254, manifestIds.size)
+        assertEquals(364, manifestIds.size)
         assertEquals(131, manifestIds.count { it.startsWith("lk_") })
         val manifestText = File(assetRoot, "manifest.json").readText()
         assertFalse(

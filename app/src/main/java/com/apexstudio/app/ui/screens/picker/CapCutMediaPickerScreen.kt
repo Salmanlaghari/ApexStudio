@@ -663,7 +663,7 @@ private fun PickerMediaGridTile(
                 )
                 .testTag("picker_badge_${item.id}")
                 .semantics(mergeDescendants = true) {
-                    contentDescription = badgeNumber?.toString().orEmpty()
+                    if (badgeNumber != null) contentDescription = badgeNumber.toString()
                 },
             contentAlignment = Alignment.Center
         ) {

@@ -450,7 +450,7 @@ fun TimelineTrackArea(
             onSelectClip = onSelectClip,
             onDeselect = onDeselect,
             onReorderClips = onReorderClips,
-            onAddMedia = { type -> onAddMedia(type) },
+            onAddMedia = { type: ClipType -> onAddMedia(type) },
             onAddText = onAddText,
             onToggleMuteClip = onToggleMuteClip,
             onOpenCover = onOpenCover,
@@ -459,10 +459,10 @@ fun TimelineTrackArea(
             onOpenTrim = onOpenTrim,
             onDuplicateClip = onDuplicateClip,
             onDeleteClip = onDeleteClip,
-            onZoomChange = { newZoom ->
+            onZoomChange = { newZoom: Float ->
                 onSetZoom(newZoom)
             },
-            onOpenTransition = { fromId, toId ->
+            onOpenTransition = { fromId: String, toId: String ->
                 onOpenClipTransition(fromId, toId)
             },
             filmstripFrames = filmstripFrames,

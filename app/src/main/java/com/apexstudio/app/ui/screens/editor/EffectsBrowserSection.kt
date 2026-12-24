@@ -173,6 +173,8 @@ fun EffectsBrowserSection(
             }
         }
         Spacer(Modifier.height(6.dp))
+        DriveStudioEffectRow(activeFxId = activeFxId, onSelect = onFxSelected)
+        Spacer(Modifier.height(6.dp))
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().testTag("fx-source-list")
@@ -680,6 +682,11 @@ private fun DownloadedTile(
                 modifier = Modifier.size(24.dp)
             )
         }
+        Text(
+            "NEW",
+            color = ApexPalette.NeonCyan,
+            fontSize = 8.sp
+        )
         Text(
             effect.label,
             color = if (isSelected) ApexPalette.NeonCyan else ApexPalette.TextPrimary,

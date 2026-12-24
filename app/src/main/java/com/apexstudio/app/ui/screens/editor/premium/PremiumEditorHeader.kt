@@ -87,7 +87,7 @@ fun PremiumEditorHeader(
             Column(Modifier.width(104.dp)) {
                 Text(
                     "ApexStudio",
-                    style = TextStyle(brush = PremiumTokens.Aurora, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp),
+                    style = TextStyle(brush = PremiumTokens.Aurora, fontWeight = FontWeight.ExtraBold, fontSize = PremiumTokens.V2TitleSize.sp),
                     maxLines = 1,
                     softWrap = false
                 )

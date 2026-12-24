@@ -27,27 +27,28 @@ import com.apexstudio.app.ui.theme.ApexPalette
  * as the third stop of the aurora gradient.
  */
 object PremiumTokens {
-    val Space: Color = Color(0xFF000000)
-    val Glass: Color = Color(0xFF09090B)
-    val GlassDeep: Color = Color(0xFF000000)
-    val Hairline: Color = Color.White.copy(alpha = 0.07f)
-    val HairlineStrong: Color = Color.White.copy(alpha = 0.12f)
-    val Cyan: Color = ApexPalette.NeonCyan
-    val Violet: Color = ApexPalette.NeonPurple
+    // V2 'Obsidian Indigo Glass' values from apex-editor-premium-v2.ts.
+    val Space: Color = Color(0xFF04050A)
+    val Glass: Color = Color(0xFF10142A).copy(alpha = 0.72f)
+    val GlassDeep: Color = Color(0xFF04050A)
+    val Hairline: Color = Color.White.copy(alpha = 0.10f)
+    val HairlineStrong: Color = Color.White.copy(alpha = 0.14f)
+    val Cyan: Color = Color(0xFF00F0FF)
+    val Violet: Color = Color(0xFF8B5CF6)
     val Magenta: Color = Color(0xFFFF4DCE)
-    val TextPrimary: Color = Color(0xFFFFFFFF)
-    val TextSecondary: Color = ApexPalette.TextSecondary
-    val TextTertiary: Color = ApexPalette.TextTertiary
+    val TextPrimary: Color = Color(0xFFF8FAFC)
+    val TextSecondary: Color = Color(0xFFCBD5E1)
+    val TextTertiary: Color = Color(0xFF94A3B8)
     val Emerald: Color = ApexPalette.NeonEmerald
-    val OnGradient: Color = Color(0xFF000000)
+    val OnGradient: Color = Color(0xFF04121A)
 
     /** The single brand gradient used by every accent surface. */
-    val Aurora: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6)))
-    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Color(0xFF00D4E6), Cyan.copy(alpha = 0.4f)))
+    val Aurora: Brush = Brush.horizontalGradient(listOf(Cyan, Violet))
+    val AuroraWide: Brush = Brush.horizontalGradient(listOf(Cyan, Violet, Cyan.copy(alpha = 0.4f)))
     val GlassFill: Brush = Brush.verticalGradient(listOf(Glass, GlassDeep))
     val AuroraGlow: Brush = Brush.verticalGradient(
         listOf(
-            Cyan.copy(alpha = 0.05f),
+            Cyan.copy(alpha = 0.18f),
             Color.Transparent
         )
     )
@@ -68,6 +69,54 @@ object PremiumTokens {
     // Content margins shared by every section.
     val ScreenMargin = 18.dp
     val SectionGap = 12.dp
+
+    // V2 'Obsidian Indigo Glass' layout values from apex-editor-premium-v2.ts.
+    // All values are the recovered Px lines; non-recovered values are not guessed.
+    val V2TopBarHeight = 58.dp
+    val V2TopBarPaddingH = 16.dp
+    val V2ExportRadius = 12.dp
+    val V2TitleSize = 17
+    val V2PreviewRadius = 24.dp
+    val V2PreviewMarginH = 16.dp
+    val V2FloatingToolbarHeight = 66.dp
+    val V2FloatingToolbarMarginH = 14.dp
+    val V2FloatingToolbarMarginB = 12.dp
+    val V2FloatingToolbarRadius = 22.dp
+    val V2FloatingToolbarBlur = 24.dp
+    val V2FloatingToolbarIcon = 22.dp
+    val V2FloatingToolbarLabel = 11
+    val V2TimelinePanelRadius = 20.dp
+    val V2TimelinePanelPadding = 12.dp
+    val V2PlayheadWidth = 2.5.dp
+    val V2LaneGap = 8.dp
+    val V2LaneVideoHeight = 56.dp
+    val V2LaneOverlayHeight = 38.dp
+    val V2LaneTextHeight = 34.dp
+    val V2LaneAudioHeight = 38.dp
+    val V2LaneRadius = 12.dp
+    val V2TransitionButtonSize = 26.dp
+    val V2TransitionButtonRadius = 999.dp
+    val V2SelectedClipBorder = 2.dp
+    val V2ToolsSheetTopRadius = 28.dp
+    val V2ToolsSheetBlur = 26.dp
+    val V2ToolsSheetTitleSize = 18
+    val V2SliderTrackHeight = 5.dp
+    val V2SliderThumbSize = 18.dp
+    val V2SliderLabelSize = 14
+    val V2SliderValueSize = 14
+    val V2HomeHeaderHeight = 62.dp
+    val V2HeroCardHeight = 72.dp
+    val V2HeroCardRadius = 22.dp
+    val V2HeroCardTitleSize = 19
+    val V2TemplateCardWidth = 120.dp
+    val V2TemplateCardHeight = 214.dp
+    val V2TemplateCardRadius = 18.dp
+    val V2RecentCardRadius = 18.dp
+    val V2BottomNavHeight = 64.dp
+    val V2BottomNavMarginH = 16.dp
+    val V2BottomNavMarginB = 14.dp
+    val V2BottomNavRadius = 24.dp
+    val V2BottomNavBlur = 24.dp
 }
 
 /** View modes that live in the small box beside Export. */

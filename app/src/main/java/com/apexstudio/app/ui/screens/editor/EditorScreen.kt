@@ -1149,13 +1149,19 @@ private fun EditorScreenContent(
             }
         }
     }
+    val activeAeFx by produceState<com.apexstudio.app.data.aelaghari.AePreset?>(
+        initialValue = null,
+        key1 = effectiveFxId
+    ) {
+        value = com.apexstudio.app.data.aelaghari.AeLaghariPack.find(effectiveFxId)
+    }
     val globalFxBinding = remember(
-        effectiveFxId, activeDownloadedFx, activePackFx,
+        effectiveFxId, activeDownloadedFx, activePackFx, activeAeFx,
         effectiveFxIntensity, state.fxSpeed
     ) {
         globalFxPreviewBinding(
             effectiveFxId, activeDownloadedFx, effectiveFxIntensity,
-            state.fxSpeed, activePackFx
+            state.fxSpeed, activePackFx, activeAeFx
         )
     }
     val projectColorGrade = state.project?.colorStudioGrade

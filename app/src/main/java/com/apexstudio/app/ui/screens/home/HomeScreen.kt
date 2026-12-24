@@ -62,6 +62,7 @@ import com.apexstudio.app.data.template.ShortsMusicRepository
 import com.apexstudio.app.data.template.ApexTemplate
 import com.apexstudio.app.data.template.ApexTemplateCatalog
 import com.apexstudio.app.data.template.ApexTemplateProjectFactory
+import com.apexstudio.app.data.template.v2.ApexTemplates1000
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
 import com.apexstudio.app.data.template.ShortsTemplateProjectFactory
 import com.apexstudio.app.data.template.TemplateCatalogRepository
@@ -353,7 +354,54 @@ fun HomeScreen(
         }
     }
 
+    fun applyApexTemplateV2(template: com.apexstudio.app.data.template.v2.TemplateV2, metadata: MediaMetadata) {
+        if (isApplyingShortsTemplate) return
+        isApplyingShortsTemplate = true
+        shortsApplyError = null
+        scope.launch {
+            try {
+                val durableVideoUri = persistPickedMediaToAppStorage(context, metadata.uri, metadata.name)
+                if (metadata.uri.startsWith("content:", ignoreCase = true) && durableVideoUri == metadata.uri) {
+                    shortsApplyError = "ApexStudio couldn't make a permanent copy of this video. Choose a locally available video under 500 MB and try again."
+                    shortsApplyCanRetry = false
+                    return@launch
+                }
+                val videoClip = MediaClip(
+                    id = java.util.UUID.randomUUID().toString(),
+                    name = metadata.name,
+                    uri = durableVideoUri,
+                    durationMs = metadata.durationMs,
+                    trimStartMs = 0L,
+                    trimEndMs = metadata.durationMs,
+                    thumbnail = null,
+                    trackIndex = 0,
+                    type = ClipType.VIDEO
+                )
+                val baseProject = repo.createProject(
+                    name = template.name,
+                    clips = listOf(videoClip),
+                    videoAspectRatio = 16f / 9f
+                )
+                val readyProject = withContext(Dispatchers.IO) {
+                    ApexTemplateProjectFactory.buildProjectV2(context, baseProject, videoClip, template)
+                }
+                withContext(Dispatchers.IO) { projectRepo.saveProject(readyProject) }
+                CrashMarker.mark(context, "HomeScreen: opening v2 template ${readyProject.id}")
+                onProjectOpen(readyProject.id)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                shortsApplyError = error.localizedMessage ?: "Template nahi lag saka, dobara try karo."
+                shortsApplyCanRetry = false
+            } finally {
+                isApplyingShortsTemplate = false
+            }
+        }
+    }
+
     fun applyApex512Template(templateId: String, metadata: MediaMetadata) {
+        val v2Template = ApexTemplates1000.ALL.firstOrNull { it.id == templateId }
+        if (v2Template != null) { applyApexTemplateV2(v2Template, metadata); return }
         if (isApplyingShortsTemplate) return
         isApplyingShortsTemplate = true
         shortsApplyError = null

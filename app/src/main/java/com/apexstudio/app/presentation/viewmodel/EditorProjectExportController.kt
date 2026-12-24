@@ -86,10 +86,14 @@ internal fun buildProjectExportConfig(
     fxPreset = FxPreset.byId(state.activeFxId),
     downloadedFxEffectId = state.activeFxId?.takeIf {
         FxPreset.byId(it) == null &&
-            !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+            !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it) &&
+            !com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(it)
     },
     packFxEffectId = state.activeFxId?.takeIf {
         com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+    },
+    aeFxEffectId = state.activeFxId?.takeIf {
+        com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(it)
     },
     fxIntensity = state.fxIntensity,
     fxSpeed = state.fxSpeed,
@@ -139,7 +143,9 @@ internal fun wholeProjectExportUnsupportedReason(
     ?: if (state.activeFilterId != null && !activeFilterMirrorsViralHdr && filterPreset == null) {
         "The colour filter you picked couldn't be found. Add it again or choose another filter."
     } else if (state.activeFxId != null && FxPreset.byId(state.activeFxId) == null &&
-        com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.value.none { it.id == state.activeFxId }
+        com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.value.none { it.id == state.activeFxId } &&
+        !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(state.activeFxId) &&
+        !com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(state.activeFxId)
     ) {
         "The effect you picked couldn't be found. Apply it again or choose another effect."
     } else {

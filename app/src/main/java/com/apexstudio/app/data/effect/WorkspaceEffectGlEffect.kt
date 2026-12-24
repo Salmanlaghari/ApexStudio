@@ -100,6 +100,7 @@ class WorkspaceEffectGlEffect(
                 program.setFloatUniform("uDashBlur", liveEffect.dashBlur.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0.35f)
                 program.setFloatUniform("uKind", kindFor(liveEffect.id).toFloat())
                 val presetParameters = WorkspaceFilterPresetAdditions.find(liveEffect.id)?.parameters
+                    ?: DownloadedWorkspaceFilters.find(liveEffect.id)?.parameters
                 program.setFloatsUniform("uGain", presetParameters?.let { floatArrayOf(it.gainR, it.gainG, it.gainB) } ?: floatArrayOf(1f, 1f, 1f))
                 program.setFloatsUniform("uOffset", presetParameters?.let { floatArrayOf(it.offsetR, it.offsetG, it.offsetB) } ?: floatArrayOf(0f, 0f, 0f))
                 program.setFloatsUniform("uTone", presetParameters?.let { floatArrayOf(it.contrast, it.saturation, it.gamma) } ?: floatArrayOf(1f, 1f, 1f))
@@ -149,6 +150,7 @@ class WorkspaceEffectGlEffect(
             else -> when {
                 id == "filter_lakha_4k_hdr" -> 28
                 WorkspaceFilterPresetAdditions.find(id) != null -> 22
+                DownloadedWorkspaceFilters.find(id) != null -> 22
                 id == "vfx_chromatic_split" -> 23
                 id == "vfx_scan_glitch" -> 24
                 id == "vfx_light_leak" -> 25
@@ -630,7 +632,15 @@ class WorkspaceEffectGlEffect(
                 val provider: ((Long) -> WorkspaceEffect?)? = frameEffectProvider?.let { latest ->
                     { timeUs: Long -> latest(index, timeUs) }
                 }
-                WorkspaceEffectGlEffect(effect, sourceTimeOffsetMs, frameIntensityProvider, provider)
+                val shader = com.apexstudio.app.data.drive.DownloadedShaderStore
+                    .find(effect.id)?.takeIf {
+                        it.kind == com.apexstudio.app.data.drive.DriveStudioRepository.Kind.FILTER
+                    }
+                if (shader != null) {
+                    GlslShaderGlEffect(effect, shader.source, sourceTimeOffsetMs, provider)
+                } else {
+                    WorkspaceEffectGlEffect(effect, sourceTimeOffsetMs, frameIntensityProvider, provider)
+                }
             }
         }
 

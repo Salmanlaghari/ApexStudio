@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import android.util.Log
 import com.apexstudio.app.BuildConfig
+import com.apexstudio.app.data.drive.DriveStudioRepository
+import com.apexstudio.app.data.effect.DownloadedWorkspaceFilters
 import com.apexstudio.app.data.effect.WorkspaceFilterThumbnailGenerator
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.WorkspaceEffect
@@ -75,8 +77,20 @@ internal fun FilterWorkspacePanel(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val catalog = WorkspaceFilterPresets.all
-    var filterSampleBitmaps by remember(originalClip.id) { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
+    val downloadedFilters by DownloadedWorkspaceFilters.filters.collectAsStateWithLifecycle()
+    val catalog = remember(downloadedFilters) {
+        val drive = downloadedFilters.map {
+            WorkspaceFilterPresets.newPreset(
+                id = it.id,
+                label = it.label,
+                description = it.description,
+                swatchArgb = it.swatchArgb.toLong() and 0xFFFFFFFFL,
+            )
+        }
+        (drive + WorkspaceFilterPresets.all).distinctBy { it.id }
+    }
+    fun isWorkspaceFilterId(id: String): Boolean =
+        id in WorkspaceEffectPresets.filterIds || DownloadedWorkspaceFilters.find(id) != null
     val filterSampleSourceMs = remember(originalClip.id) {
         sourceTimeAtProjectPlayhead(
             clips = state.project?.clips.orEmpty(),
@@ -85,7 +99,8 @@ internal fun FilterWorkspacePanel(
             fallbackProjectTimeMs = state.currentTimeMs,
         )
     }
-    LaunchedEffect(originalClip.id, filterSampleSourceMs) {
+    var filterSampleBitmaps by remember(originalClip.id) { mutableStateOf<Map<String, ImageBitmap>>(emptyMap()) }
+    LaunchedEffect(originalClip.id, filterSampleSourceMs, catalog.map { it.id }) {
         val sampleFrame = withContext(Dispatchers.IO) {
             runCatching {
                 if (originalClip.uri.isBlank()) null else {
@@ -106,7 +121,9 @@ internal fun FilterWorkspacePanel(
             presetIds = catalog.map { it.id },
         )
     }
-    val firstExisting = remember(originalClip) { originalClip.workspaceEffects.indexOfFirst { it.id in WorkspaceEffectPresets.filterIds }.takeIf { it >= 0 } }
+    val firstExisting = remember(originalClip) {
+        originalClip.workspaceEffects.indexOfFirst { isWorkspaceFilterId(it.id) }.takeIf { it >= 0 }
+    }
     var effects by remember(originalClip) { mutableStateOf(originalClip.workspaceEffects) }
     var selectedIndex by remember(originalClip) { mutableStateOf(firstExisting) }
     var selectedId by remember(originalClip) {
@@ -169,7 +186,7 @@ internal fun FilterWorkspacePanel(
 
     fun selectSavedFilter(index: Int) {
         val effect = effects.getOrNull(index) ?: return
-        if (effect.id !in WorkspaceEffectPresets.filterIds) return
+        if (!isWorkspaceFilterId(effect.id)) return
         vm.setPlaying(false)
         selectedIndex = index
         selectedId = effect.id
@@ -186,10 +203,22 @@ internal fun FilterWorkspacePanel(
     val dirty = effects != originalClip.workspaceEffects
     var category by remember { mutableStateOf("All") }
     val additions = com.apexstudio.app.domain.model.WorkspaceFilterPresetAdditions
-    val categories = remember { listOf("All", "Originals") + additions.entries.map { it.group }.distinct() }
+    val categories = remember(downloadedFilters) {
+        buildList {
+            add("All")
+            if (downloadedFilters.isNotEmpty()) add("New")
+            add("Originals")
+            addAll(additions.entries.map { it.group }.distinct())
+        }
+    }
     val categoryCatalog = catalog.filter { preset ->
-        category == "All" || if (category == "Originals") additions.find(preset.id) == null
-        else additions.find(preset.id)?.group == category
+        when (category) {
+            "All" -> true
+            "New" -> preset.id.startsWith(DriveStudioRepository.FILTER_ID_PREFIX)
+            "Originals" -> additions.find(preset.id) == null &&
+                !preset.id.startsWith(DriveStudioRepository.FILTER_ID_PREFIX)
+            else -> additions.find(preset.id)?.group == category
+        }
     }
     val background = EditorPalette.BgDeep
     val foreground = EditorPalette.TextPrimary
@@ -226,6 +255,7 @@ internal fun FilterWorkspacePanel(
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Looks", fontSize = 13.sp)
+                    DriveStudioFilterRow(onUse = { previewPreset(it) })
                     if (targetReason != null) {
                         Text(targetReason, color = EditorPalette.Warning, fontSize = 10.sp,
                             lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -272,6 +302,9 @@ internal fun FilterWorkspacePanel(
                                             Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.12f)))
                                         }
                                     }
+                                    if (preset.id.startsWith(DriveStudioRepository.FILTER_ID_PREFIX)) {
+                                        Text("NEW", color = EditorPalette.NeonCyan, fontSize = 8.sp)
+                                    }
                                     Text(preset.label, color = foreground, fontSize = 10.sp,
                                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
@@ -282,6 +315,25 @@ internal fun FilterWorkspacePanel(
                         fontSize = 10.sp, color = EditorPalette.TextSecondary)
                     Text("Tap a look to preview it. Apply saves it to this video.",
                         fontSize = 9.sp, color = EditorPalette.TextTertiary)
+
+                    if (validRange) {
+                        val rangeStart = ((startMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(0f, 1f)
+                        val rangeEnd = ((endMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(rangeStart, 1f)
+                        RangeSlider(
+                            value = rangeStart..rangeEnd,
+                            onValueChange = { fractions ->
+                                vm.setPlaying(false)
+                                val start = originalClip.trimStartMs + (fractions.start * sourceSpan).toLong()
+                                val end = originalClip.trimStartMs + (fractions.endInclusive * sourceSpan).toLong()
+                                startMs = start.coerceIn(originalClip.trimStartMs, originalClip.trimEndMs - 1L)
+                                endMs = end.coerceIn(startMs + 1L, originalClip.trimEndMs)
+                                if (selectedIndex != null) updateSelected(currentDraft())
+                            },
+                            onValueChangeFinished = { onSeekSource(startMs) },
+                            enabled = enabled && validRange && selectedIndex != null,
+                            modifier = Modifier.fillMaxWidth().height(36.dp).testTag("filter-source-range")
+                        )
+                    }
 
                     TextButton(onClick = { mobileTuningExpanded = !mobileTuningExpanded },
                         modifier = Modifier.fillMaxWidth().height(28.dp).testTag("filter-details-toggle")) {
@@ -304,7 +356,7 @@ internal fun FilterWorkspacePanel(
                             }
                             IconButton(onClick = {
                                 effects = originalClip.workspaceEffects
-                                val idx = effects.indexOfFirst { it.id in WorkspaceEffectPresets.filterIds }.takeIf { it >= 0 }
+                                val idx = effects.indexOfFirst { isWorkspaceFilterId(it.id) }.takeIf { it >= 0 }
                                 selectedIndex = idx
                                 idx?.let { selectSavedFilter(it) } ?: run {
                                     selectedId = catalog.first().id
@@ -316,11 +368,12 @@ internal fun FilterWorkspacePanel(
                                 Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo filter draft", tint = foreground)
                             }
                         }
-                        val filterEffects = effects.withIndex().filter { it.value.id in WorkspaceEffectPresets.filterIds }
+                        val filterEffects = effects.withIndex().filter { isWorkspaceFilterId(it.value.id) }
                         if (filterEffects.isNotEmpty()) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                                 items(filterEffects, key = { "${it.index}-${it.value.id}" }) { indexed ->
                                     val preset = WorkspaceFilterPresets.find(indexed.value.id)
+                                        ?: catalog.firstOrNull { it.id == indexed.value.id }
                                     AssistChip(onClick = { selectSavedFilter(indexed.index) },
                                         label = { Text("${preset?.label ?: indexed.value.id}  ${indexed.value.startMs}–${indexed.value.endMs}ms", maxLines = 1) },
                                         leadingIcon = { Box(Modifier.size(9.dp).clip(RoundedCornerShape(3.dp))
@@ -336,20 +389,7 @@ internal fun FilterWorkspacePanel(
                         }, enabled = enabled, modifier = Modifier.testTag("filter-new-range")) {
                             Text(if (selectedIndex == null) "Choose a look for a new range" else "Add another range", fontSize = 11.sp)
                         }
-                        if (validRange) {
-                            val rangeStart = ((startMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(0f, 1f)
-                            val rangeEnd = ((endMs - originalClip.trimStartMs).toFloat() / sourceSpan).coerceIn(rangeStart, 1f)
-                            RangeSlider(value = rangeStart..rangeEnd, onValueChange = { fractions ->
-                                vm.setPlaying(false)
-                                val start = originalClip.trimStartMs + (fractions.start * sourceSpan).toLong()
-                                val end = originalClip.trimStartMs + (fractions.endInclusive * sourceSpan).toLong()
-                                startMs = start.coerceIn(originalClip.trimStartMs, originalClip.trimEndMs - 1L)
-                                endMs = end.coerceIn(startMs + 1L, originalClip.trimEndMs)
-                                if (selectedIndex != null) updateSelected(currentDraft())
-                            }, onValueChangeFinished = { onSeekSource(startMs) },
-                                enabled = enabled && validRange && selectedIndex != null,
-                                modifier = Modifier.fillMaxWidth().height(36.dp).testTag("filter-source-range"))
-                        }
+                        // Range slider is always visible above so the draft control stays reachable.
                     }
 
                     Column(Modifier.fillMaxWidth().testTag("filter-tuning-card")) {
@@ -477,7 +517,7 @@ internal fun FilterWorkspacePanel(
                             }
                             IconButton(onClick = {
                                 effects = originalClip.workspaceEffects
-                                val idx = effects.indexOfFirst { it.id in WorkspaceEffectPresets.filterIds }.takeIf { it >= 0 }
+                                val idx = effects.indexOfFirst { isWorkspaceFilterId(it.id) }.takeIf { it >= 0 }
                                 selectedIndex = idx
                                 idx?.let { selectSavedFilter(it) } ?: run {
                                     selectedId = catalog.first().id
@@ -495,11 +535,12 @@ internal fun FilterWorkspacePanel(
                         if (targetReason != null) {
                             Text(targetReason, color = EditorPalette.Warning, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        val filterEffects = effects.withIndex().filter { it.value.id in WorkspaceEffectPresets.filterIds }
+                        val filterEffects = effects.withIndex().filter { isWorkspaceFilterId(it.value.id) }
                         if (filterEffects.isNotEmpty()) {
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                                 items(filterEffects, key = { "${it.index}-${it.value.id}" }) { indexed ->
                                     val preset = WorkspaceFilterPresets.find(indexed.value.id)
+                                        ?: catalog.firstOrNull { it.id == indexed.value.id }
                                     AssistChip(
                                         onClick = { selectSavedFilter(indexed.index) },
                                         label = { Text("${preset?.label ?: indexed.value.id}  ${indexed.value.startMs}–${indexed.value.endMs}ms", maxLines = 1) },
@@ -544,6 +585,7 @@ internal fun FilterWorkspacePanel(
                     Column(Modifier.fillMaxSize().padding(if (compactPhone) 7.dp else 10.dp),
                         verticalArrangement = Arrangement.spacedBy(if (compactPhone) 4.dp else 6.dp)) {
                         Text("Looks", fontSize = 13.sp)
+                        DriveStudioFilterRow(onUse = { previewPreset(it) })
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().testTag("filter-look-categories")) {
                             items(categories) { name ->
                                 FilterChip(selected = category == name, onClick = { category = name },
@@ -584,6 +626,9 @@ internal fun FilterWorkspacePanel(
                                         Box(Modifier.fillMaxWidth().height(if (compactPhone) 46.dp else 56.dp).clip(RoundedCornerShape(6.dp)).background(Color(preset.swatchArgb))) {
                                             Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.12f)))
                                         }
+                                    }
+                                    if (preset.id.startsWith(DriveStudioRepository.FILTER_ID_PREFIX)) {
+                                        Text("NEW", color = EditorPalette.NeonCyan, fontSize = 8.sp)
                                     }
                                     Text(preset.label, color = foreground, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }

@@ -153,6 +153,7 @@ import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.state.TIMELINE_MAX_ZOOM
 import com.apexstudio.app.presentation.state.TIMELINE_MIN_ZOOM
 import com.apexstudio.app.ui.theme.EditorPalette
+import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 import com.apexstudio.app.ui.theme.ApexThemeTokens
 import com.apexstudio.app.util.TimeFormat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -6947,7 +6948,7 @@ private fun TimelinePlayhead(
     Box(
         modifier = modifier
             .offset(x = playheadX - 1.dp)
-            .width(2.dp)
+            .width(PremiumTokens.V2PlayheadWidth)
             .fillMaxHeight()
             .zIndex(200f)
             .background(

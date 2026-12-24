@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 
 /**
  * Dark premium palette for Home/Library (Prince, 11 Dec 2026: Nova-like
@@ -57,17 +58,20 @@ import androidx.compose.ui.unit.sp
  * 4.5:1 contrast on [background]/[surface]. The editor keeps its own theme.
  */
 internal object HomePalette {
-    val background = Color(0xFF000000)
-    val surface = Color(0xFF111114)
-    val surfaceMuted = Color(0xFF19191E)
-    val ink = Color(0xFFFFFFFF)
-    val inkSecondary = Color(0xFF9EA4B0)
-    val inkTertiary = Color(0xFF6B7280)
-    val border = Color(0xFF222228)
-    val violet = Color(0xFF00E5FF)
-    val violetDeep = Color(0xFF0A0A0D)
-    val cyanDeep = Color(0xFF00B8D4)
-    val onAccent = Color(0xFF000000)
+    // V2 'Obsidian Indigo Glass' tokens (PremiumTokens) — design-only,
+    // functions unchanged. Mockup images were not visible to the model;
+    // values come from apex-editor-premium-v2.ts via PremiumTokens.
+    val background = PremiumTokens.Space
+    val surface = PremiumTokens.Glass
+    val surfaceMuted = PremiumTokens.GlassDeep
+    val ink = PremiumTokens.TextPrimary
+    val inkSecondary = PremiumTokens.TextSecondary
+    val inkTertiary = PremiumTokens.TextTertiary
+    val border = PremiumTokens.Hairline
+    val violet = PremiumTokens.Cyan
+    val violetDeep = PremiumTokens.GlassDeep
+    val cyanDeep = PremiumTokens.Cyan
+    val onAccent = PremiumTokens.OnGradient
 }
 
 /** Where a Home quick-tool tile actually goes. No tile is decorative. */

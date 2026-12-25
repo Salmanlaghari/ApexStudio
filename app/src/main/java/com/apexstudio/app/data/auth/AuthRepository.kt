@@ -357,7 +357,7 @@ class AuthRepository(
             .setScopes(listOf("user.info.basic"))
             .build()
         return try {
-            auth.signInWithProvider(activity, provider).await()
+            auth.startActivityForSignInWithProvider(activity, provider).await()
             currentUser()?.let { SignInResult.Ok(it) }
                 ?: SignInResult.Error("TikTok sign-in did not finish. Please try again.")
         } catch (e: FirebaseAuthUserCollisionException) {

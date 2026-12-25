@@ -466,6 +466,7 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
     }
 }
 
+@Composable
 private fun ColourMatchButton(grade: ColorStudioGrade, onGradeChange: (ColorStudioGrade) -> Unit) {
     // Colour Match button at the very top of the Colour screen.
     // Tapping opens reference selection for colour matching.

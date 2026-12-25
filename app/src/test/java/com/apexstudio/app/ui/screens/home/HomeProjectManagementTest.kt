@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w412dp-h915dp")
 class HomeProjectManagementTest {
     @get:Rule val compose = createComposeRule()
 
@@ -50,12 +50,14 @@ class HomeProjectManagementTest {
                     onOpenProject = {},
                     onRenameProject = {},
                     onDeleteProject = {},
-                    onShowAll = {}
+                    onShowAll = {},
+                    isOnlineOverride = false
                 )
             }
         }
 
         compose.onNodeWithTag("home-status-badge").assertIsDisplayed()
+        compose.onNodeWithText("FREE · OFFLINE").assertIsDisplayed()
         compose.onNodeWithTag("home-tools-grid").assertIsDisplayed()
         compose.onNodeWithTag("home-tool-magic-badge").assertIsDisplayed()
         compose.onNodeWithTag("home-hero-banner").performScrollTo().assertIsDisplayed()

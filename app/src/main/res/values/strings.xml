@@ -5,8 +5,9 @@
          TikTok developer app: Client Key + Client Secret.
          The Client Secret never goes here or anywhere in the repo. -->
     <string name="tiktok_provider_id">tiktok.com</string>
-    <!-- Google OAuth client IDs are not stored here. The google-services
-         plugin generates `default_web_client_id` from google-services.json
-         at build time. AuthRepository looks that name up and shows the
-         setup-pending message when the resource is absent. -->
+    <!-- Google OAuth client IDs are not stored here and no empty string is
+         declared: the google-services plugin generates
+         `default_web_client_id` from google-services.json at build time.
+         AuthRepository looks that name up and shows a user-visible error
+         when the value is missing or empty. -->
 </resources>

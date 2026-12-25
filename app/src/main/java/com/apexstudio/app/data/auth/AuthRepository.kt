@@ -178,14 +178,24 @@ class AuthRepository(
         val id = context.resources.getIdentifier(
             "default_web_client_id", "string", context.packageName
         )
-        if (id == 0) return null
-        return runCatching { context.getString(id) }.getOrNull()
-            ?.takeIf { it.isNotBlank() }
+        if (id == 0) {
+            Log.w(TAG, "default_web_client_id is missing from this build")
+            return null
+        }
+        val value = runCatching { context.getString(id) }.getOrNull()
+        if (value.isNullOrBlank()) {
+            Log.w(TAG, "default_web_client_id is empty in this build")
+            return null
+        }
+        return value
     }
 
     suspend fun signInWithGoogle(activity: Activity): SignInResult {
+        // A missing or empty client ID must tell the user, never fail silently.
         val clientId = webClientId(activity) ?: return SignInResult.Error(
-            "Google sign-in is still being set up. Please try again soon."
+            "Google sign-in is not available on this build because its Google " +
+                "client ID is missing. Use email sign-in, or update the app and " +
+                "try again."
         )
         val option = GetGoogleIdOption.Builder()
             .setFilterByAuthorizedAccounts(false)

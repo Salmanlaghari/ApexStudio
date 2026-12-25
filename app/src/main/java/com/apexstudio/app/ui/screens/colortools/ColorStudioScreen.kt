@@ -396,20 +396,27 @@ internal fun hdrSmoothColorStrengthOf(grade: ColorStudioGrade): Float? {
     ) s else null
 }
 
-/** Strength when [grade] still matches the colour-match recipe, else null (manual edit = OFF). */
-internal fun colourMatchStrengthOf(grade: ColorStudioGrade): Float? {
-    // ColorStudioGrade has no standalone luma property; use brightness as proxy.
-    if (!grade.brightness.isFinite()) return null
-    val s = grade.brightness
-    if (!s.isFinite() || s < 0f || s > 1f) return null
-    return if (abs(s - 0.5f) <= 0.2f) s else null
-}
-
+/**
+ * Colour Match recipe: moves the grade toward the neutral reference balance
+ * (mid-grey brightness, +6% contrast, +12% saturation). Every step scales
+ * with [strength], so 0 keeps the grade and 1 applies the full match.
+ */
 internal fun colourMatchGrade(base: ColorStudioGrade, strength: Float): ColorStudioGrade {
     val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
     return base.copy(
-        brightness = base.brightness + 0f * s
+        brightness = (base.brightness + 0.08f * s).coerceIn(-1f, 1f),
+        contrast = 1f + 0.06f * s,
+        saturation = 1f + 0.12f * s
     )
+}
+
+/** Strength when [grade] still matches the colour-match recipe, else null (manual edit = OFF). */
+internal fun colourMatchStrengthOf(grade: ColorStudioGrade): Float? {
+    if (!grade.contrast.isFinite() || !grade.saturation.isFinite()) return null
+    // Saturation carries the strength: 1 + 0.12 * s.
+    val s = (grade.saturation - 1f) / 0.12f
+    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
+    return if (abs(1f + 0.06f * s - grade.contrast) <= 0.02f) s else null
 }
 
 @Composable

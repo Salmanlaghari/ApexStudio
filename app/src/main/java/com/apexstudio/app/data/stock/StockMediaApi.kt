@@ -476,28 +476,22 @@ object StockMediaApi {
         )
     }
 
+    /**
+     * Fetches and parses image results. Network, HTTP and parse errors are
+     * thrown to the caller, which shows the retry state instead of hiding the
+     * failure behind an empty list.
+     */
     suspend fun searchImages(query: String): List<StockItem> {
-        return try {
-            val json = fetchText(imageSearchUrl(query))
-            parseImages(json)
-        } catch (_: Exception) {
-            emptyList()
-        }
+        return parseImages(fetchText(imageSearchUrl(query)))
     }
 
+    /** Same contract as [searchImages]: failures reach the caller. */
     suspend fun searchVideos(query: String): List<StockItem> {
-        return try {
-            val items = parseVideos(fetchText(videoSearchUrl(query)))
-            if (items.isNotEmpty()) return items
-            // Category empty/unavailable: fall back to the nature videos
-            // category (blank query) so the tab never shows only bundled items.
-            val fallback = parseVideos(fetchText(videoSearchUrl("")))
-            if (fallback.isNotEmpty()) return fallback
-            // Return empty gracefully when all searches fail.
-            emptyList()
-        } catch (_: Exception) {
-            emptyList()
-        }
+        val items = parseVideos(fetchText(videoSearchUrl(query)))
+        if (items.isNotEmpty()) return items
+        // Category empty/unavailable: fall back to the nature videos
+        // category (blank query) so the tab never shows only bundled items.
+        return parseVideos(fetchText(videoSearchUrl("")))
     }
 
     suspend fun download(url: String, dest: File, onProgress: (Float) -> Unit = {}): File {

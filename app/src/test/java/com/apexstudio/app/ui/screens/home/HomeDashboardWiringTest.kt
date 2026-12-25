@@ -205,23 +205,29 @@ class HomeDashboardWiringTest {
         val project = Project(id = "home-1", name = "My project", durationMs = 5_000L)
         compose.setContent {
             Column(Modifier.requiredSize(375.dp, 760.dp)) {
-                ApexHomeContent(
-                    projects = listOf(project),
-                    savedProjectIds = setOf("home-1"),
-                    searchOpen = false,
-                    searchText = "",
-                    showAllProjects = false,
-                    onSearchOpen = {},
-                    onSearchChange = {},
-                    onNotifications = {},
-                    onCreateVideo = {},
-                    onCreatePhoto = {},
-                    onOpenProject = {},
-                    onRenameProject = {},
-                    onDeleteProject = {},
-                    onShowAll = {},
-                    isOnlineOverride = false
-                )
+                // Mirror ApexRoot: the screen content gets weight(1f) so the
+                // bottom nav keeps its own height. Without the weight,
+                // ApexHomeContent's fillMaxSize consumes the whole column and
+                // the nav is laid out at 0dp (not displayed).
+                Box(Modifier.weight(1f)) {
+                    ApexHomeContent(
+                        projects = listOf(project),
+                        savedProjectIds = setOf("home-1"),
+                        searchOpen = false,
+                        searchText = "",
+                        showAllProjects = false,
+                        onSearchOpen = {},
+                        onSearchChange = {},
+                        onNotifications = {},
+                        onCreateVideo = {},
+                        onCreatePhoto = {},
+                        onOpenProject = {},
+                        onRenameProject = {},
+                        onDeleteProject = {},
+                        onShowAll = {},
+                        isOnlineOverride = false
+                    )
+                }
                 BottomNavBar(
                     current = "home",
                     onSelect = {},

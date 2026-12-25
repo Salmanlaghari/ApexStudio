@@ -102,9 +102,9 @@ class DashboardEditorEntriesTest {
         }
         compose.onNodeWithTag("home-tool-templates").assertIsDisplayed().performClick()
         compose.onNodeWithTag("home-tool-auto-captions").assertIsDisplayed().performClick()
-        compose.onNodeWithTag("home-tool-import").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("home-tool-magic").assertIsDisplayed().performClick()
         compose.runOnIdle {
-            assertEquals(listOf("templates", "auto-captions", "import"), clicked)
+            assertEquals(listOf("templates", "auto-captions", "magic"), clicked)
         }
     }
 }

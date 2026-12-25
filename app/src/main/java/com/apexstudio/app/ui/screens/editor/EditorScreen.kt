@@ -445,6 +445,8 @@ private fun EditorScreenContent(
             if (clip != null && vm.state.value.selectedClipId != clip.id) vm.selectClip(clip.id)
         }
         when (entryWorkspace) {
+            "auto-cut" -> { selectMainVideoClip(); vm.openAutoClipPanel() }
+            "magic" -> { selectMainVideoClip(); vm.openMagicPanel() }
             "captions" -> { selectMainVideoClip(); vm.openCaptionsPanel() }
             "bg-removal" -> { selectMainVideoClip(); vm.openBackgroundRemovalPanel() }
             "mega-pack" -> { selectMainVideoClip(); vm.openMegaPackPanel() }

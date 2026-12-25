@@ -98,6 +98,8 @@ fun HomeScreen(
     onOpenTemplates: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenProjects: () -> Unit = {},
+    onOpenPresets: () -> Unit = {},
+    onOpenCommunity: () -> Unit = {},
     createRequest: Int = 0,
     onCreateRequestConsumed: () -> Unit = {},
     // Community Use-now with no project: the NEXT newly created
@@ -708,6 +710,12 @@ fun HomeScreen(
             HomeToolAction.TEMPLATES -> onOpenTemplates()
             HomeToolAction.PACKS -> onOpenPacks()
             HomeToolAction.IMPORT_PROJECT -> showImportChooser = true
+            HomeToolAction.PRESETS -> onOpenPresets()
+            HomeToolAction.COMMUNITY -> onOpenCommunity()
+            HomeToolAction.PHOTO_EDITOR -> {
+                pendingEntryWorkspace = "photo-edit"
+                openEditorFor(ClipType.IMAGE)
+            }
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
                 if (entryWorkspace == "stock") {
@@ -774,6 +782,29 @@ fun HomeScreen(
         onRenameProject = { project ->
             renameText = project.name
             projectToRename = project
+        },
+        onDuplicateProject = { project ->
+            val existingNames = projects.map { it.name }.toSet()
+            scope.launch {
+                try {
+                    val created = withContext(Dispatchers.IO) {
+                        val stored = projectRepo.findById(project.id) ?: return@withContext null
+                        val copy = duplicateHomeProject(stored, existingNames = existingNames)
+                        projectRepo.saveProject(copy)
+                        copy
+                    }
+                    if (created != null) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Duplicated as \"${created.name}\"",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } catch (error: CorruptProjectStoreException) {
+                    projectStoreError = error.message
+                        ?: "Saved projects could not be updated; existing data was preserved."
+                }
+            }
         },
         onDeleteProject = { projectToDelete = it },
         onExportProject = { project ->
@@ -1270,6 +1301,30 @@ internal fun ProjectsShortcut(projectCount: Int, onClick: () -> Unit) {
 
 internal fun renameHomeProject(project: Project, enteredName: String): Project? =
     enteredName.trim().takeIf(String::isNotEmpty)?.let { project.copy(name = it) }
+
+internal fun duplicateHomeProject(
+    project: Project,
+    newId: String = UUID.randomUUID().toString(),
+    nowMs: Long = System.currentTimeMillis(),
+    existingNames: Set<String> = emptySet()
+): Project {
+    val stripped = project.name.trim()
+        .replace(Regex("\\s+Copy(?:\\s+\\d+)?$"), "")
+        .trim()
+        .ifBlank { "Project" }
+    val normalizedExisting = existingNames.map { it.trim().lowercase() }.toSet()
+    var candidate = "$stripped Copy"
+    var index = 2
+    while (candidate.lowercase() in normalizedExisting) {
+        candidate = "$stripped Copy $index"
+        index++
+    }
+    return project.copy(
+        id = newId,
+        name = candidate,
+        lastEditedMs = nowMs
+    )
+}
 
 @Composable
 internal fun RenameProjectDialog(

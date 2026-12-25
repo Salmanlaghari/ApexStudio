@@ -55,14 +55,13 @@ class HomeProjectManagementTest {
             }
         }
 
+        compose.onNodeWithTag("home-status-badge").assertIsDisplayed()
+        compose.onNodeWithTag("home-tools-grid").assertIsDisplayed()
+        compose.onNodeWithTag("home-tool-magic-badge").assertIsDisplayed()
         compose.onNodeWithTag("home-hero-banner").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("home-hero-new-video").assertExists()
-        compose.onNodeWithTag("home-templates-banner").assertIsDisplayed()
-        // Banner pushes quick cards below the fold on a phone;
-        // LazyColumn semantics existence proves wiring (Kilo #563).
-        compose.onNodeWithTag("home-smart-tools").assertExists()
-        compose.onNodeWithTag("home-projects-card").assertExists()
-        // Recent row sits below the fold on a phone; existence proves wiring.
+        compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
+        compose.onNodeWithTag("home-action-edit-photo").assertIsDisplayed()
+        compose.onNodeWithTag("home-action-auto-cut").assertIsDisplayed()
         compose.onNodeWithTag("home-recent-project-phone-project").assertExists()
     }
 
@@ -158,6 +157,23 @@ class HomeProjectManagementTest {
         compose.onNodeWithText("Example").assertIsDisplayed()
         compose.onNodeWithTag("home-project-rename-fallback").assertDoesNotExist()
         compose.onNodeWithTag("home-project-delete-fallback").assertDoesNotExist()
+    }
+
+    @Test
+    fun duplicateCreatesIndependentCopyWithFreshIdAndTimestamp() {
+        val original = Project(
+            id = "orig-1",
+            name = "Mountain Adventure",
+            durationMs = 8_000L,
+            resolution = "1080p",
+            fps = 30,
+            lastEditedMs = 100L
+        )
+        val copy = duplicateHomeProject(original, newId = "copy-1", nowMs = 999L)
+        assertEquals("copy-1", copy.id)
+        assertEquals("Mountain Adventure Copy", copy.name)
+        assertEquals(8_000L, copy.durationMs)
+        assertEquals(999L, copy.lastEditedMs)
     }
 
     @Test

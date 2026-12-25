@@ -98,6 +98,8 @@ fun HomeScreen(
     onOpenTemplates: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenProjects: () -> Unit = {},
+    onOpenPresets: () -> Unit = {},
+    onOpenCommunity: () -> Unit = {},
     createRequest: Int = 0,
     onCreateRequestConsumed: () -> Unit = {},
     // Community Use-now with no project: the NEXT newly created
@@ -708,6 +710,12 @@ fun HomeScreen(
             HomeToolAction.TEMPLATES -> onOpenTemplates()
             HomeToolAction.PACKS -> onOpenPacks()
             HomeToolAction.IMPORT_PROJECT -> showImportChooser = true
+            HomeToolAction.PRESETS -> onOpenPresets()
+            HomeToolAction.COMMUNITY -> onOpenCommunity()
+            HomeToolAction.PHOTO_EDITOR -> {
+                pendingEntryWorkspace = "photo-edit"
+                openEditorFor(ClipType.IMAGE)
+            }
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
                 if (entryWorkspace == "stock") {
@@ -774,6 +782,19 @@ fun HomeScreen(
         onRenameProject = { project ->
             renameText = project.name
             projectToRename = project
+        },
+        onDuplicateProject = { project ->
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        val stored = projectRepo.findById(project.id) ?: return@withContext
+                        projectRepo.saveProject(duplicateHomeProject(stored))
+                    }
+                } catch (error: CorruptProjectStoreException) {
+                    projectStoreError = error.message
+                        ?: "Saved projects could not be updated; existing data was preserved."
+                }
+            }
         },
         onDeleteProject = { projectToDelete = it },
         onExportProject = { project ->
@@ -1270,6 +1291,19 @@ internal fun ProjectsShortcut(projectCount: Int, onClick: () -> Unit) {
 
 internal fun renameHomeProject(project: Project, enteredName: String): Project? =
     enteredName.trim().takeIf(String::isNotEmpty)?.let { project.copy(name = it) }
+
+internal fun duplicateHomeProject(
+    project: Project,
+    newId: String = UUID.randomUUID().toString(),
+    nowMs: Long = System.currentTimeMillis()
+): Project {
+    val baseName = project.name.trim().ifBlank { "Project" }
+    return project.copy(
+        id = newId,
+        name = "$baseName Copy",
+        lastEditedMs = nowMs
+    )
+}
 
 @Composable
 internal fun RenameProjectDialog(

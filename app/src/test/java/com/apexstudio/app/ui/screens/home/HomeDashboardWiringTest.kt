@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -163,6 +164,7 @@ class HomeDashboardWiringTest {
         compose.onNodeWithTag("home-tool-free-stock").assertExists()
         compose.onNodeWithTag("home-tool-presets").assertExists()
         compose.onNodeWithTag("home-tool-community").assertExists()
+        compose.onNodeWithTag("home-tool-community").assertTextEquals("Community").assertIsDisplayed()
         compose.onNodeWithTag("home-recent-project-lib-1").assertExists()
         compose.onNodeWithTag("home-hero-new-video").assertDoesNotExist()
     }
@@ -187,14 +189,71 @@ class HomeDashboardWiringTest {
                 )
             }
         }
-        compose.onNodeWithText("Edit").assertIsDisplayed()
-        compose.onNodeWithText("Templates").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-home").assertTextEquals("Edit").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-templates").assertTextEquals("Templates").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("templates", selected) }
-        compose.onNodeWithText("AI Lab").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-ai-lab").assertTextEquals("AI Lab").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("ai-lab", selected) }
-        compose.onNodeWithText("Library").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-library").assertTextEquals("Library").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("library", selected) }
-        compose.onNodeWithText("Me").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-me").assertTextEquals("Me").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("me", selected) }
+    }
+
+    @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp")
+    fun homeRendersNewProjectAndBottomNavLabelsFullyVisible() {
+        val project = Project(id = "home-1", name = "My project", durationMs = 5_000L)
+        compose.setContent {
+            Column(Modifier.requiredSize(375.dp, 760.dp)) {
+                // Mirror ApexRoot: the screen content gets weight(1f) so the
+                // bottom nav keeps its own height. Without the weight,
+                // ApexHomeContent's fillMaxSize consumes the whole column and
+                // the nav is laid out at 0dp (not displayed).
+                // The 412x915dp qualifier on this test is a real phone
+                // viewport. Robolectric's default window is 320x470dp: a
+                // 375x760 frame overflows it, gets centered at y=-145dp,
+                // and pushes the nav (y=545..613dp) below the window, so
+                // assertIsDisplayed fails even though the nav is laid out.
+                Box(Modifier.weight(1f)) {
+                    ApexHomeContent(
+                        projects = listOf(project),
+                        savedProjectIds = setOf("home-1"),
+                        searchOpen = false,
+                        searchText = "",
+                        showAllProjects = false,
+                        onSearchOpen = {},
+                        onSearchChange = {},
+                        onNotifications = {},
+                        onCreateVideo = {},
+                        onCreatePhoto = {},
+                        onOpenProject = {},
+                        onRenameProject = {},
+                        onDeleteProject = {},
+                        onShowAll = {},
+                        isOnlineOverride = false
+                    )
+                }
+                BottomNavBar(
+                    current = "home",
+                    onSelect = {},
+                    items = listOf(
+                        BottomNavItem("home", "Edit", Icons.Default.Movie),
+                        BottomNavItem("templates", "Templates", Icons.Default.GridView),
+                        BottomNavItem("ai-lab", "AI Lab", Icons.Default.AutoAwesome),
+                        BottomNavItem("library", "Library", Icons.Default.FolderOpen),
+                        BottomNavItem("me", "Me", Icons.Default.PersonOutline)
+                    ),
+                    referenceStyle = true,
+                    lightStyle = false
+                )
+            }
+        }
+        compose.onNodeWithTag("home-hero-new-video").assertTextEquals("New project").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-home").assertTextEquals("Edit").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-templates").assertTextEquals("Templates").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-ai-lab").assertTextEquals("AI Lab").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-library").assertTextEquals("Library").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-me").assertTextEquals("Me").assertIsDisplayed()
     }
 }

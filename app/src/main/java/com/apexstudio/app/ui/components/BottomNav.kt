@@ -107,6 +107,7 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onSelect)
+            .testTag("bottom-nav-cell-${item.id}")
             .padding(horizontal = 2.dp, vertical = 4.dp)
     ) {
         Box(

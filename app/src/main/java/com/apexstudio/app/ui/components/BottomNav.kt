@@ -107,6 +107,7 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onSelect)
+            .testTag("bottom-nav-cell-${item.id}")
             .padding(horizontal = 2.dp, vertical = 4.dp)
     ) {
         Box(
@@ -141,7 +142,6 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
         Text(
             item.label,
             color = tint,
-            modifier = Modifier.testTag("bottom-nav-label-${item.id}"),
             style = if (referenceStyle) {
                 MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
             } else {

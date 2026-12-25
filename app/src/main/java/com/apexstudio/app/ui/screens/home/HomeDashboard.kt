@@ -350,9 +350,7 @@ private fun HomeToolTile(
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .testTag("${tool.testTag}-label")
-                .padding(horizontal = 1.dp)
+            modifier = Modifier.padding(horizontal = 1.dp)
         )
     }
 }

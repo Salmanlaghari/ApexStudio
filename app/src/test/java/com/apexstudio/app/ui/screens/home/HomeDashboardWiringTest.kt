@@ -164,7 +164,7 @@ class HomeDashboardWiringTest {
         compose.onNodeWithTag("home-tool-free-stock").assertExists()
         compose.onNodeWithTag("home-tool-presets").assertExists()
         compose.onNodeWithTag("home-tool-community").assertExists()
-        compose.onNodeWithTag("home-tool-community-label").assertTextEquals("Community").assertIsDisplayed()
+        compose.onNodeWithTag("home-tool-community").assertTextEquals("Community").assertIsDisplayed()
         compose.onNodeWithTag("home-recent-project-lib-1").assertExists()
         compose.onNodeWithTag("home-hero-new-video").assertDoesNotExist()
     }
@@ -189,14 +189,14 @@ class HomeDashboardWiringTest {
                 )
             }
         }
-        compose.onNodeWithText("Edit").assertIsDisplayed()
-        compose.onNodeWithTag("bottom-nav-label-templates").assertTextEquals("Templates").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-home").assertTextEquals("Edit").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-templates").assertTextEquals("Templates").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("templates", selected) }
-        compose.onNodeWithText("AI Lab").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-ai-lab").assertTextEquals("AI Lab").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("ai-lab", selected) }
-        compose.onNodeWithText("Library").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-library").assertTextEquals("Library").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("library", selected) }
-        compose.onNodeWithText("Me").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-cell-me").assertTextEquals("Me").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("me", selected) }
     }
 
@@ -237,12 +237,11 @@ class HomeDashboardWiringTest {
                 )
             }
         }
-        compose.onNodeWithText("New project").assertIsDisplayed()
-        compose.onNodeWithTag("bottom-nav-label-home").assertTextEquals("Edit").assertIsDisplayed()
-        compose.onNodeWithTag("bottom-nav-label-templates").assertTextEquals("Templates").assertIsDisplayed()
-        compose.onNodeWithTag("bottom-nav-label-ai-lab").assertTextEquals("AI Lab").assertIsDisplayed()
-        compose.onNodeWithTag("bottom-nav-label-library").assertTextEquals("Library").assertIsDisplayed()
-        compose.onNodeWithTag("bottom-nav-label-me").assertTextEquals("Me").assertIsDisplayed()
-        compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
+        compose.onNodeWithTag("home-hero-new-video").assertTextEquals("New project").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-home").assertTextEquals("Edit").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-templates").assertTextEquals("Templates").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-ai-lab").assertTextEquals("AI Lab").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-library").assertTextEquals("Library").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-cell-me").assertTextEquals("Me").assertIsDisplayed()
     }
 }

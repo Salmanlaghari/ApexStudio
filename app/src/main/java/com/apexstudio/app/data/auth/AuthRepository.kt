@@ -144,6 +144,7 @@ object AuthValidation {
             null
         }
     }
+}
 
 class AuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()

@@ -38,6 +38,7 @@ import com.apexstudio.app.ui.screens.ailab.AiLabScreen
 import com.apexstudio.app.ui.screens.community.CommunityScreen
 import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
+import com.apexstudio.app.ui.screens.picker.ProvideMediaPickerHost
 import com.apexstudio.app.ui.screens.templates.ApexTemplatesScreen
 
 /** Select a workspace; editor-owned workspaces release preview codecs before exporting. */
@@ -76,6 +77,7 @@ fun ApexRoot() {
         currentTab = "home"
     }
 
+    ProvideMediaPickerHost {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -331,6 +333,7 @@ fun ApexRoot() {
                 }
             )
         }
+    }
     }
 }
 

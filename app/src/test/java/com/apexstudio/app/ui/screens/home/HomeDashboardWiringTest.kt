@@ -197,4 +197,50 @@ class HomeDashboardWiringTest {
         compose.onNodeWithText("Me").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("me", selected) }
     }
+
+    @Test
+    fun homeRendersNewProjectAndBottomNavLabelsFullyVisible() {
+        val project = Project(id = "home-1", name = "My project", durationMs = 5_000L)
+        compose.setContent {
+            Column(Modifier.requiredSize(375.dp, 760.dp)) {
+                ApexHomeContent(
+                    projects = listOf(project),
+                    savedProjectIds = setOf("home-1"),
+                    searchOpen = false,
+                    searchText = "",
+                    showAllProjects = false,
+                    onSearchOpen = {},
+                    onSearchChange = {},
+                    onNotifications = {},
+                    onCreateVideo = {},
+                    onCreatePhoto = {},
+                    onOpenProject = {},
+                    onRenameProject = {},
+                    onDeleteProject = {},
+                    onShowAll = {},
+                    isOnlineOverride = false
+                )
+                BottomNavBar(
+                    current = "home",
+                    onSelect = {},
+                    items = listOf(
+                        BottomNavItem("home", "Edit", Icons.Default.Movie),
+                        BottomNavItem("templates", "Templates", Icons.Default.GridView),
+                        BottomNavItem("ai-lab", "AI Lab", Icons.Default.AutoAwesome),
+                        BottomNavItem("library", "Library", Icons.Default.FolderOpen),
+                        BottomNavItem("me", "Me", Icons.Default.PersonOutline)
+                    ),
+                    referenceStyle = true,
+                    lightStyle = false
+                )
+            }
+        }
+        compose.onNodeWithText("New project").assertIsDisplayed()
+        compose.onNodeWithText("Edit").assertIsDisplayed()
+        compose.onNodeWithText("Templates").assertIsDisplayed()
+        compose.onNodeWithText("AI Lab").assertIsDisplayed()
+        compose.onNodeWithText("Library").assertIsDisplayed()
+        compose.onNodeWithText("Me").assertIsDisplayed()
+        compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
+    }
 }

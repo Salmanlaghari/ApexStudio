@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -163,6 +164,7 @@ class HomeDashboardWiringTest {
         compose.onNodeWithTag("home-tool-free-stock").assertExists()
         compose.onNodeWithTag("home-tool-presets").assertExists()
         compose.onNodeWithTag("home-tool-community").assertExists()
+        compose.onNodeWithTag("home-tool-community-label").assertTextEquals("Community").assertIsDisplayed()
         compose.onNodeWithTag("home-recent-project-lib-1").assertExists()
         compose.onNodeWithTag("home-hero-new-video").assertDoesNotExist()
     }
@@ -188,7 +190,7 @@ class HomeDashboardWiringTest {
             }
         }
         compose.onNodeWithText("Edit").assertIsDisplayed()
-        compose.onNodeWithText("Templates").assertIsDisplayed().performClick()
+        compose.onNodeWithTag("bottom-nav-label-templates").assertTextEquals("Templates").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("templates", selected) }
         compose.onNodeWithText("AI Lab").assertIsDisplayed().performClick()
         compose.runOnIdle { assertEquals("ai-lab", selected) }
@@ -236,11 +238,11 @@ class HomeDashboardWiringTest {
             }
         }
         compose.onNodeWithText("New project").assertIsDisplayed()
-        compose.onNodeWithText("Edit").assertIsDisplayed()
-        compose.onNodeWithText("Templates").assertIsDisplayed()
-        compose.onNodeWithText("AI Lab").assertIsDisplayed()
-        compose.onNodeWithText("Library").assertIsDisplayed()
-        compose.onNodeWithText("Me").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-label-home").assertTextEquals("Edit").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-label-templates").assertTextEquals("Templates").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-label-ai-lab").assertTextEquals("AI Lab").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-label-library").assertTextEquals("Library").assertIsDisplayed()
+        compose.onNodeWithTag("bottom-nav-label-me").assertTextEquals("Me").assertIsDisplayed()
         compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
     }
 }

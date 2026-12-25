@@ -141,6 +141,7 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
         Text(
             item.label,
             color = tint,
+            modifier = Modifier.testTag("bottom-nav-label-${item.id}"),
             style = if (referenceStyle) {
                 MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
             } else {

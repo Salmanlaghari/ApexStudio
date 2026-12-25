@@ -229,13 +229,31 @@ internal fun ApexHomeContent(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
-                    Text(
-                        filteredProjects.size.toString(),
-                        color = HomePalette.inkTertiary,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.testTag("home-projects-count")
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            filteredProjects.size.toString(),
+                            color = HomePalette.inkTertiary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.testTag("home-projects-count")
+                        )
+                        if (!libraryMode && filteredProjects.size > 10) {
+                            Text(
+                                if (showAllProjects) "Show less" else "See all",
+                                color = HomePalette.violet,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable(role = Role.Button, onClick = onShowAll)
+                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+                                    .testTag("home-projects-see-all")
+                            )
+                        }
+                    }
                 }
             }
 

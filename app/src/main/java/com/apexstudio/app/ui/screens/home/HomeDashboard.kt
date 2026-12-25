@@ -315,7 +315,7 @@ private fun HomeToolTile(
             ) {
                 Icon(
                     homeToolIcon(tool.id),
-                    contentDescription = tool.label,
+                    contentDescription = null,
                     tint = homeToolIconTint(tool.id),
                     modifier = Modifier.size(24.dp)
                 )

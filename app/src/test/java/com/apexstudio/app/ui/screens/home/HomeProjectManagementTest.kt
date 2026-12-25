@@ -174,6 +174,13 @@ class HomeProjectManagementTest {
         assertEquals("Mountain Adventure Copy", copy.name)
         assertEquals(8_000L, copy.durationMs)
         assertEquals(999L, copy.lastEditedMs)
+        val copy2 = duplicateHomeProject(
+            copy,
+            newId = "copy-2",
+            nowMs = 1000L,
+            existingNames = setOf(original.name, copy.name)
+        )
+        assertEquals("Mountain Adventure Copy 2", copy2.name)
     }
 
     @Test

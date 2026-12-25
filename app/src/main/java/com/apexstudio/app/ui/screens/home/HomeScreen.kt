@@ -784,11 +784,21 @@ fun HomeScreen(
             projectToRename = project
         },
         onDuplicateProject = { project ->
+            val existingNames = projects.map { it.name }.toSet()
             scope.launch {
                 try {
-                    withContext(Dispatchers.IO) {
-                        val stored = projectRepo.findById(project.id) ?: return@withContext
-                        projectRepo.saveProject(duplicateHomeProject(stored))
+                    val created = withContext(Dispatchers.IO) {
+                        val stored = projectRepo.findById(project.id) ?: return@withContext null
+                        val copy = duplicateHomeProject(stored, existingNames = existingNames)
+                        projectRepo.saveProject(copy)
+                        copy
+                    }
+                    if (created != null) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Duplicated as \"${created.name}\"",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
                     }
                 } catch (error: CorruptProjectStoreException) {
                     projectStoreError = error.message
@@ -1295,12 +1305,23 @@ internal fun renameHomeProject(project: Project, enteredName: String): Project? 
 internal fun duplicateHomeProject(
     project: Project,
     newId: String = UUID.randomUUID().toString(),
-    nowMs: Long = System.currentTimeMillis()
+    nowMs: Long = System.currentTimeMillis(),
+    existingNames: Set<String> = emptySet()
 ): Project {
-    val baseName = project.name.trim().ifBlank { "Project" }
+    val stripped = project.name.trim()
+        .replace(Regex("\\s+Copy(?:\\s+\\d+)?$"), "")
+        .trim()
+        .ifBlank { "Project" }
+    val normalizedExisting = existingNames.map { it.trim().lowercase() }.toSet()
+    var candidate = "$stripped Copy"
+    var index = 2
+    while (candidate.lowercase() in normalizedExisting) {
+        candidate = "$stripped Copy $index"
+        index++
+    }
     return project.copy(
         id = newId,
-        name = "$baseName Copy",
+        name = candidate,
         lastEditedMs = nowMs
     )
 }

@@ -48,6 +48,12 @@ class HomeDashboardWiringTest {
         assertEquals(allTools.size, allTools.map { it.testTag }.toSet().size)
         for (tool in allTools) {
             assertTrue("blank label for ${tool.id}", tool.label.isNotBlank())
+            // Only the approved on-device "AI UHD" tile may use "AI" in its label;
+            // no cloud/generative AI entries belong on Home or Library tools.
+            assertTrue(
+                "Unexpected AI label on Home/Library: ${tool.label}",
+                !tool.label.contains("AI", ignoreCase = true) || tool.id == "hd-enhance"
+            )
             when (tool.action) {
                 HomeToolAction.EDITOR_TOOL -> assertTrue(
                     "${tool.id} entry ${tool.entryWorkspace} is not a handled editor workspace",

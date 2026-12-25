@@ -53,13 +53,23 @@ class StockMediaApiTest {
     fun fallbackItems_nonEmptyWithBothKindsAndIds() {
         val items = StockMediaApi.FALLBACK_ITEMS
         assertTrue(items.isNotEmpty())
-        assertEquals(12, items.size)
+        assertEquals(20, items.size)
         assertTrue(items.any { it.isVideo })
         assertTrue(items.any { !it.isVideo })
         assertEquals(
-            (1..12).map { "fallback-$it" },
+            (1..20).map { "fallback-$it" },
             items.map { it.id }
         )
+        assertEquals(20, items.map { it.id }.toSet().size)
+        assertEquals(12, items.count { it.isVideo })
+        assertEquals(8, items.count { !it.isVideo })
+        val videoExts = listOf(".webm", ".mp4", ".ogv", ".ogg", ".mov")
+        assertTrue(items.filter { it.isVideo }.all { item ->
+            videoExts.any { item.downloadUrl.endsWith(it, ignoreCase = true) }
+        })
+        assertTrue(items.filter { !it.isVideo }.none { item ->
+            videoExts.any { item.downloadUrl.endsWith(it, ignoreCase = true) }
+        })
         assertTrue(items.all { it.source == "Wikimedia Commons" })
     }
 

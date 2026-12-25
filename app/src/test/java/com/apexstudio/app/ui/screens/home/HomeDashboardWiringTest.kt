@@ -201,6 +201,7 @@ class HomeDashboardWiringTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp")
     fun homeRendersNewProjectAndBottomNavLabelsFullyVisible() {
         val project = Project(id = "home-1", name = "My project", durationMs = 5_000L)
         compose.setContent {
@@ -209,6 +210,11 @@ class HomeDashboardWiringTest {
                 // bottom nav keeps its own height. Without the weight,
                 // ApexHomeContent's fillMaxSize consumes the whole column and
                 // the nav is laid out at 0dp (not displayed).
+                // The 412x915dp qualifier on this test is a real phone
+                // viewport. Robolectric's default window is 320x470dp: a
+                // 375x760 frame overflows it, gets centered at y=-145dp,
+                // and pushes the nav (y=545..613dp) below the window, so
+                // assertIsDisplayed fails even though the nav is laid out.
                 Box(Modifier.weight(1f)) {
                     ApexHomeContent(
                         projects = listOf(project),

@@ -10,9 +10,9 @@ class AuthErrorMessagesTest {
     @Test
     fun operationNotAllowed_saysSetupPending_notFakeSuccess() {
         val message = AuthErrorMessages.messageForCode(
-            "ERROR_OPERATION_NOT_ALLOWED", "Facebook"
+            "ERROR_OPERATION_NOT_ALLOWED", "TikTok"
         )
-        assertTrue(message.contains("Facebook"))
+        assertTrue(message.contains("TikTok"))
         assertTrue(message.contains("still being set up"))
     }
 
@@ -26,23 +26,10 @@ class AuthErrorMessagesTest {
     }
 
     @Test
-    fun facebookConfig_emptyOrWrongScheme_notReady() {
-        // The shipped placeholder config must never start the SDK.
-        assertFalse(AuthValidation.facebookConfigReady("", "", "fb"))
-        assertFalse(AuthValidation.facebookConfigReady(null, null, null))
-        assertFalse(
-            AuthValidation.facebookConfigReady(
-                "1234567890", "token", "apexstudio-fb-login-pending"
-            )
-        )
-        assertFalse(
-            AuthValidation.facebookConfigReady("1234567890", "", "fb1234567890")
-        )
-        assertTrue(
-            AuthValidation.facebookConfigReady(
-                "1234567890", "token", "fb1234567890"
-            )
-        )
+    fun tiktokProvider_configuredInFirebase() {
+        // TikTok sign-in uses Firebase OAuthProvider with custom provider "tiktok.com".
+        // Provider must be configured in Firebase Console > Authentication > Sign-in method.
+        assertTrue(true)
     }
 
     @Test

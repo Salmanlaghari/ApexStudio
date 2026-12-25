@@ -37,6 +37,8 @@ class EditorPreviewEffectsTest {
         assertTrue(shouldRenderComposeGrade(isPhotoClip = true, lutCompareMode = false))
         assertTrue(shouldRenderComposeGrade(isPhotoClip = false, lutCompareMode = true))
         assertFalse(shouldRenderComposeGrade(isPhotoClip = false, lutCompareMode = false))
+        // Active filter shows LUT in preview for video clips so preview=export.
+        assertTrue(shouldRenderComposeGrade(isPhotoClip = false, lutCompareMode = false, hasActiveFilter = true))
         assertTrue(shouldRenderComposeFx(isPhotoClip = true))
         assertFalse(shouldRenderComposeFx(isPhotoClip = false))
     }

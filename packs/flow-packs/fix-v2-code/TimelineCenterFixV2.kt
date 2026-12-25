@@ -87,7 +87,7 @@ Spacer(modifier = Modifier.width(centerSpacerWidth))
 Box(modifier = Modifier.width(contentWidthDp).fillMaxHeight()) {
 Column(modifier = Modifier.fillMaxSize()) {
 Box(modifier = Modifier.fillMaxWidth().height(rulerHeight)) {
-val seconds = (totalDurationMs / 1000).toInt()
+val seconds = (totalDurationMs / 1000f).toInt()
 repeat(seconds + 1) { sec ->
 val xOffset = with(density) { (sec * pxPerSecond).toDp() }
 Column(modifier = Modifier.offset(x = xOffset).width(32.dp), horizontalAlignment = Alignment.Start) {

@@ -1131,9 +1131,9 @@ private fun ExportPreviewBox(
 @Composable
 internal fun ApexWatermarkPreviewOverlay(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier) {
-        val padHorizontal = (maxWidth.value * 0.03f).coerceAtLeast(3f)
-        val padVertical = (maxHeight.value * 0.025f).coerceAtLeast(2f)
-        val fontSize = (maxHeight.value * 0.05f).coerceIn(8f, 18f).sp
+        val padHorizontal = (maxWidth.value * 0.015f).coerceAtLeast(2f)
+        val padVertical = (maxHeight.value * 0.01f).coerceAtLeast(1f)
+        val fontSize = (maxHeight.value * 0.015f).coerceIn(4f, 8f).sp
         Text(
             text = "ApexStudio",
             color = Color.White.copy(alpha = 0.86f),
@@ -1144,7 +1144,7 @@ internal fun ApexWatermarkPreviewOverlay(modifier: Modifier = Modifier) {
                 .align(Alignment.BottomEnd)
                 .padding(end = padHorizontal.dp, bottom = padVertical.dp)
                 .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(3.dp))
-                .padding(horizontal = 4.dp, vertical = 1.dp)
+                .padding(horizontal = 2.dp, vertical = 1.dp)
         )
     }
 }

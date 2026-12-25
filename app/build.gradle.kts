@@ -366,10 +366,7 @@ dependencies {
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services.auth)
   implementation(libs.googleid)
-  // Facebook Login must use the Facebook Android SDK: Firebase's
-  // generic OAuth browser flow throws for facebook.com (21 Dec 2026
-  // crash). SDK stays uninitialised until Meta app config exists.
-  implementation(libs.facebook.login)
+  // TikTok Sign-in uses Firebase OAuthProvider (custom OIDC provider).
   implementation(libs.kotlinx.coroutines.play.services)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material.icons.core)

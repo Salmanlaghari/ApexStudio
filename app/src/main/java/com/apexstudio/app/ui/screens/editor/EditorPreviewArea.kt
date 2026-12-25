@@ -839,7 +839,7 @@ fun VideoPreviewArea(
 
             // Video grades run on decoded pixels in Media3. Compose remains the
             // still-image path and the intentional split-comparison fallback.
-            if (shouldRenderComposeGrade(photoClip != null, lutCompareMode)) {
+            if (shouldRenderComposeGrade(photoClip != null, lutCompareMode, activeFilterId != null)) {
                 FilterPreviewOverlay(
                     filterId = if (usesViralHdrPipeline) null else activeFilterId,
                     intensity = if (usesViralHdrPipeline) 0f else filterIntensity,

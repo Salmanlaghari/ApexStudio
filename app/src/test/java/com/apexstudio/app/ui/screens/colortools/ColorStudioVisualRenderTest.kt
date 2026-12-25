@@ -50,7 +50,7 @@ class ColorStudioVisualRenderTest {
         compose.setContent { ColorStudioScreen("fixture", {}, {}, vm = vm, embedded = true) }
 
         compose.onNodeWithText("SOURCE • PAUSED VIDEO FRAME").assertIsDisplayed()
-        compose.onNodeWithText("Brightness").assertIsDisplayed()
+        compose.onNodeWithText("Brightness").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Tone Map (SDR)").performScrollTo()
         compose.onNodeWithText("Tone Map (SDR)").assertIsDisplayed()
         compose.onNodeWithText("Sharpness").performScrollTo().assertIsDisplayed()

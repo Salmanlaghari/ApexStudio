@@ -94,7 +94,7 @@ private const val APEX_PRIVACY_URL =
 fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    // Which provider is running: "google" / "email" / "facebook" / "reset".
+    // Which provider is running: "google" / "email" / "tiktok" / "reset".
     var busy by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -399,17 +399,17 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
 
             Spacer(Modifier.height(14.dp))
             SignInPillButton(
-                label = "Sign in with Facebook",
-                busy = busy == "facebook",
+                label = "Sign in with TikTok",
+                busy = busy == "tiktok",
                 enabled = busy == null,
                 icon = {
                     Box(
                         modifier = Modifier.size(24.dp).clip(CircleShape)
-                            .background(Color(0xFF1877F2)),
+                            .background(Color(0xFF000000)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "f", color = Color.White, fontSize = 16.sp,
+                            "T", color = Color.White, fontSize = 16.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
                     }
@@ -419,12 +419,8 @@ fun SignInScreen(auth: AuthRepository, onBack: () -> Unit, onSignedIn: () -> Uni
                     if (act == null) {
                         error = "Sign-in could not start. Please try again."
                     } else {
-                        // Facebook SDK khulta hai, sign-in user khud
-                        // karta hai — kuch automate nahi hota. Meta
-                        // config na ho to setup-pending message aata
-                        // hai, crash kabhi nahi.
-                        launchAuth("facebook") {
-                            auth.signInWithFacebook(act)
+                        launchAuth("tiktok") {
+                            auth.signInWithTikTok(act)
                         }
                     }
                 }

@@ -155,6 +155,86 @@ object StockMediaApi {
             creator = "Yuliana Nurlaili dan Fandy Aprianto Rohman",
             license = "CC BY-SA 4.0",
             source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-13",
+            title = "11Fountains - Sloten",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/11Fountains_-_Sloten.webm/500px-11Fountains_-_Sloten.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/8/83/11Fountains_-_Sloten.webm",
+            isVideo = true,
+            creator = "Artisan Creatives",
+            license = "CC BY 3.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-14",
+            title = "4K Nature Cinematography recorded with Nikon D5300",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/4K_Nature_Cinematography_recorded_with_Nikon_D5300.webm/500px-4K_Nature_Cinematography_recorded_with_Nikon_D5300.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/4/46/4K_Nature_Cinematography_recorded_with_Nikon_D5300.webm",
+            isVideo = true,
+            creator = "Aliioss Film",
+            license = "CC BY 3.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-15",
+            title = "Affectionate lions",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Affectionate_lions.webm/500px-Affectionate_lions.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/d/d5/Affectionate_lions.webm",
+            isVideo = true,
+            creator = "Omar & Cintya García",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-16",
+            title = "Alpaca (Vicugna pacos)",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Alpaca_%28Vicugna_pacos%29.webm/500px-Alpaca_%28Vicugna_pacos%29.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/6/66/Alpaca_%28Vicugna_pacos%29.webm",
+            isVideo = true,
+            creator = "The Nature Box",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-17",
+            title = "Bees on flowers",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Bees_on_flowers.webm/500px-Bees_on_flowers.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/26/Bees_on_flowers.webm",
+            isVideo = true,
+            creator = "J. M. Pearson",
+            license = "CC0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-18",
+            title = "Black swan (Cygnus atratus)",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Black_swan_%28Cygnus_atratus%29.webm/500px-Black_swan_%28Cygnus_atratus%29.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/c/c9/Black_swan_%28Cygnus_atratus%29.webm",
+            isVideo = true,
+            creator = "The Nature Box",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-19",
+            title = "Blue-tailed Damselfly (Ischnura elegans)",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Blue-tailed_Damselfly_%28Ischnura_elegans%29.webm/500px-Blue-tailed_Damselfly_%28Ischnura_elegans%29.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/28/Blue-tailed_Damselfly_%28Ischnura_elegans%29.webm",
+            isVideo = true,
+            creator = "The Nature Box",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-20",
+            title = "Carmel River State Beach",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Carmel_River_State_Beach_video.webm/500px-Carmel_River_State_Beach_video.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/3/3b/Carmel_River_State_Beach_video.webm",
+            isVideo = true,
+            creator = "Mike Peel (www.mikepeel.net)",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
         )
     )
 
@@ -396,19 +476,22 @@ object StockMediaApi {
         )
     }
 
+    /**
+     * Fetches and parses image results. Network, HTTP and parse errors are
+     * thrown to the caller, which shows the retry state instead of hiding the
+     * failure behind an empty list.
+     */
     suspend fun searchImages(query: String): List<StockItem> {
-        val json = fetchText(imageSearchUrl(query))
-        return parseImages(json)
+        return parseImages(fetchText(imageSearchUrl(query)))
     }
 
+    /** Same contract as [searchImages]: failures reach the caller. */
     suspend fun searchVideos(query: String): List<StockItem> {
         val items = parseVideos(fetchText(videoSearchUrl(query)))
         if (items.isNotEmpty()) return items
         // Category empty/unavailable: fall back to the nature videos
         // category (blank query) so the tab never shows only bundled items.
-        val fallback = parseVideos(fetchText(videoSearchUrl("")))
-        if (fallback.isEmpty()) throw IOException("No stock videos returned for $query")
-        return fallback
+        return parseVideos(fetchText(videoSearchUrl("")))
     }
 
     suspend fun download(url: String, dest: File, onProgress: (Float) -> Unit = {}): File {

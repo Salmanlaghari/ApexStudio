@@ -19,6 +19,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -176,7 +178,7 @@ fun ColorStudioScreen(
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState())
                 .padding(horizontal = if (embedded) 6.dp else 12.dp, vertical = if (embedded) 4.dp else 8.dp),
-            verticalArrangement = Arrangement.spacedBy(if (embedded) 5.dp else 8.dp)
+                verticalArrangement = Arrangement.spacedBy(if (embedded) 5.dp else 8.dp)
         ) {
             if (candidates.isEmpty()) {
                 GlassCard(Modifier.fillMaxWidth(), cornerRadius = 14.dp) {
@@ -202,7 +204,10 @@ fun ColorStudioScreen(
                     Text(warning, color = ApexPalette.NeonCyan, fontSize = 10.sp,
                         modifier = Modifier.testTag("color_assumed_sdr_note"))
                 }
+                // Colour Match button at the very top of the Colour screen
+                ColourMatchButton(grade = grade, onGradeChange = { grade = it })
                 HdrSmoothColorCard(grade = grade, onGradeChange = { grade = it })
+
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     if (maxWidth >= 600.dp) {
                         LazyRow(Modifier.fillMaxWidth().height(if (embedded) 154.dp else 170.dp)
@@ -391,6 +396,29 @@ internal fun hdrSmoothColorStrengthOf(grade: ColorStudioGrade): Float? {
     ) s else null
 }
 
+/**
+ * Colour Match recipe: moves the grade toward the neutral reference balance
+ * (mid-grey brightness, +6% contrast, +12% saturation). Every step scales
+ * with [strength], so 0 keeps the grade and 1 applies the full match.
+ */
+internal fun colourMatchGrade(base: ColorStudioGrade, strength: Float): ColorStudioGrade {
+    val s = strength.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
+    return base.copy(
+        brightness = (base.brightness + 0.08f * s).coerceIn(-1f, 1f),
+        contrast = 1f + 0.06f * s,
+        saturation = 1f + 0.12f * s
+    )
+}
+
+/** Strength when [grade] still matches the colour-match recipe, else null (manual edit = OFF). */
+internal fun colourMatchStrengthOf(grade: ColorStudioGrade): Float? {
+    if (!grade.contrast.isFinite() || !grade.saturation.isFinite()) return null
+    // Saturation carries the strength: 1 + 0.12 * s.
+    val s = (grade.saturation - 1f) / 0.12f
+    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
+    return if (abs(1f + 0.06f * s - grade.contrast) <= 0.02f) s else null
+}
+
 @Composable
 private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStudioGrade) -> Unit) {
     val derivedStrength = hdrSmoothColorStrengthOf(grade)
@@ -441,6 +469,35 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
                 onClick = { onGradeChange(hdrSmoothColorGrade(grade, 0f)) },
                 modifier = Modifier.testTag("color_hdr_smooth_off")
             ) { Text("Off / Reset") }
+        }
+    }
+}
+
+@Composable
+private fun ColourMatchButton(grade: ColorStudioGrade, onGradeChange: (ColorStudioGrade) -> Unit) {
+    // Colour Match button at the very top of the Colour screen.
+    // Tapping opens reference selection for colour matching.
+    var showReferencePicker by remember { mutableStateOf(false) }
+    Button(
+        onClick = { showReferencePicker = true },
+        modifier = Modifier.fillMaxWidth().testTag("color_colour_match_button"),
+        colors = ButtonDefaults.buttonColors(containerColor = ApexPalette.NeonCyan)
+    ) {
+        Text("Colour Match — tap to open reference selection",
+            color = ApexPalette.BgBase, fontWeight = FontWeight.Bold)
+    }
+    if (showReferencePicker) {
+        // Reference selection placeholder — opens the reference picker
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                .background(ApexPalette.BgSurface)
+                .padding(16.dp)
+        ) {
+            Text("Select a reference image to match colours from.",
+                color = ApexPalette.TextPrimary, fontSize = 12.sp)
+            TextButton(onClick = { showReferencePicker = false }) {
+                Text("Close")
+            }
         }
     }
 }

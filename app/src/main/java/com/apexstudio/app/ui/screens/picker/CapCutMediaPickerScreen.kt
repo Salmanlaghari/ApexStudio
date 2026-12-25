@@ -405,7 +405,7 @@ fun CapCutMediaPickerScreen(
         }
 
         }
-        // Bottom bar: Selection summary + HD toggle + Add button.
+        // Bottom bar: Add button first, then selection summary + HD toggle.
         Surface(
             color = ApexPalette.BgSurface,
             tonalElevation = 0.dp,
@@ -421,6 +421,40 @@ fun CapCutMediaPickerScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Button(
+                    onClick = {
+                        val ordered = selection.orderedUris().map { Uri.parse(it) }
+                        if (ordered.isNotEmpty()) {
+                            onConfirm(ordered, hdEnabled)
+                        }
+                    },
+                    enabled = selection.count > 0,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = ApexPalette.Accent,
+                        contentColor = ApexPalette.OnAccent,
+                        disabledContainerColor = ApexPalette.BgElevated,
+                        disabledContentColor = ApexPalette.TextMuted
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .testTag("picker_add_button")
+                        .semantics {
+                            contentDescription = if (selection.count > 0) {
+                                "Add ${selection.count} selected media"
+                            } else {
+                                "Add media"
+                            }
+                        }
+                ) {
+                    val label = if (selection.count > 0) {
+                        "${request.confirmLabel} (${selection.count})"
+                    } else {
+                        request.confirmLabel
+                    }
+                    Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                }
+
                 Text(
                     text = if (selection.count > 0) "${selection.count} selected" else "Select media",
                     color = ApexPalette.TextSecondary,
@@ -466,40 +500,6 @@ fun CapCutMediaPickerScreen(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold
                     )
-                }
-
-                Button(
-                    onClick = {
-                        val ordered = selection.orderedUris().map { Uri.parse(it) }
-                        if (ordered.isNotEmpty()) {
-                            onConfirm(ordered, hdEnabled)
-                        }
-                    },
-                    enabled = selection.canAdd,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ApexPalette.Accent,
-                        contentColor = ApexPalette.OnAccent,
-                        disabledContainerColor = ApexPalette.BgElevated,
-                        disabledContentColor = ApexPalette.TextMuted
-                    ),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                    modifier = Modifier
-                        .testTag("picker_add_button")
-                        .semantics {
-                            contentDescription = if (selection.count > 0) {
-                                "Add ${selection.count} selected media"
-                            } else {
-                                "Add media"
-                            }
-                        }
-                ) {
-                    val label = if (selection.count > 0) {
-                        "${request.confirmLabel} (${selection.count})"
-                    } else {
-                        request.confirmLabel
-                    }
-                    Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

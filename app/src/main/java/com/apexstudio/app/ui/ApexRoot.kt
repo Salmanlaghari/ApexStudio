@@ -26,9 +26,9 @@ import androidx.compose.ui.Modifier
 import com.apexstudio.app.ui.components.BottomNavBar
 import com.apexstudio.app.ui.theme.ApexTheme
 import com.apexstudio.app.ui.theme.ApexThemeOption
+import com.apexstudio.app.ui.theme.ApexThemeV2
 import com.apexstudio.app.ui.components.BottomNavItem
 import com.apexstudio.app.ui.components.defaultNavItems
-import com.apexstudio.app.ui.components.NeonGradientBackground
 import com.apexstudio.app.camerakit.CameraKitDeliveryRoute
 import com.apexstudio.app.ui.screens.diagnostics.CrashDiagnosticsScreen
 import com.apexstudio.app.ui.screens.editor.EditorScreen
@@ -77,13 +77,12 @@ fun ApexRoot() {
         currentTab = "home"
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        Box(modifier = Modifier.weight(1f)) {
-            NeonGradientBackground(modifier = Modifier.fillMaxSize()) {
+    ApexThemeV2 {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
                 when (overlay) {
                     is Overlay.Settings -> SettingsScreen(
                         onBack = { overlay = null },

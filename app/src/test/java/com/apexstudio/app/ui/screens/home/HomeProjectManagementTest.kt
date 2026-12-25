@@ -27,11 +27,12 @@ import org.robolectric.annotation.Config
 
 @org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], qualifiers = "w412dp-h915dp")
+@Config(sdk = [34])
 class HomeProjectManagementTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    @Config(sdk = [34], qualifiers = "w412dp-h915dp")
     fun phoneHomeShowsDashboardHeroStartCardsToolsAndRecentProject() {
         val project = Project(id = "phone-project", name = "Phone project", durationMs = 12_000L)
         compose.setContent {
@@ -59,7 +60,7 @@ class HomeProjectManagementTest {
         compose.onNodeWithTag("home-status-badge").assertIsDisplayed()
         compose.onNodeWithText("FREE · OFFLINE").assertIsDisplayed()
         compose.onNodeWithTag("home-tools-grid").assertIsDisplayed()
-        compose.onNodeWithTag("home-tool-magic-badge").assertIsDisplayed()
+        compose.onNodeWithTag("home-tool-magic-badge", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag("home-hero-banner").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("home-hero-new-video").assertIsDisplayed()
         compose.onNodeWithTag("home-action-edit-photo").assertIsDisplayed()

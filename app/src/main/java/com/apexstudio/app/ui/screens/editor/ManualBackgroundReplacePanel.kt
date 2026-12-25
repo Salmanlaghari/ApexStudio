@@ -6,6 +6,7 @@ import com.apexstudio.app.data.picker.MediaPickerRequest
 import com.apexstudio.app.data.picker.PickerMediaFilter
 import com.apexstudio.app.data.picker.PickerMediaTab
 import com.apexstudio.app.ui.screens.picker.CapCutMediaPickerDialog
+import com.apexstudio.app.ui.screens.picker.ProvideMediaPickerHost
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -189,6 +190,7 @@ fun ManualBackgroundReplacePanel(
         },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        ProvideMediaPickerHost {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -624,6 +626,7 @@ fun ManualBackgroundReplacePanel(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
+        }
         }
     }
 }

@@ -2,8 +2,12 @@ package com.apexstudio.app.ui.screens.picker
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.provider.Settings
+import android.view.Gravity
+import android.view.ViewGroup
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,16 +21,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -47,21 +58,28 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +91,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -211,15 +231,19 @@ fun CapCutMediaPickerScreen(
         modifier = modifier
             .fillMaxSize()
             .background(ApexPalette.BgBase)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .windowInsetsPadding(
+                WindowInsets.statusBars
+                    .union(WindowInsets.displayCutout)
+                    .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+            )
             .testTag("capcut_media_picker")
     ) {
         // Header: Close + Top Tabs (Recent / Stock).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .testTag("picker_header"),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
@@ -262,6 +286,7 @@ fun CapCutMediaPickerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .clipToBounds()
                     .padding(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 StockLibraryContent(
@@ -329,6 +354,7 @@ fun CapCutMediaPickerScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .clipToBounds()
         ) {
             when {
                 permissionLevel == MediaPermissionLevel.DENIED && initialMediaItems.isEmpty() -> {
@@ -406,17 +432,25 @@ fun CapCutMediaPickerScreen(
 
         }
         // Bottom bar: Selection summary + HD toggle + Add button.
+        // Background spans behind the system navigation bar while the row
+        // applies navigationBars + ime insets once (matching BottomNavBar),
+        // keeping Add (N) strictly above 3-button/gesture nav and keyboard.
         Surface(
             color = ApexPalette.BgSurface,
             tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .border(width = 1.dp, color = ApexPalette.BorderGlass)
+                .testTag("picker_bottom_bar")
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .windowInsetsPadding(
+                        WindowInsets.navigationBars
+                            .union(WindowInsets.ime)
+                            .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+                    )
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -775,9 +809,88 @@ private fun PickerPermissionDeniedState(
     }
 }
 
+private class HostedMediaPickerEntry(
+    val key: Any,
+    val request: MediaPickerRequest,
+    val onDismiss: () -> Unit,
+    val onConfirm: (uris: List<Uri>, originalQuality: Boolean) -> Unit,
+    val onStockFilePicked: (file: File, title: String, isVideo: Boolean) -> Unit,
+    val initialMediaItems: List<DeviceMediaItem>,
+    val loadImages: Boolean
+)
+
 /**
- * Full-screen dialog wrapper so any screen or sheet can open the exact same
- * CapCut-style media picker above existing UI without z-index or clipping issues.
+ * In-window full-screen host state for [CapCutMediaPickerScreen].
+ *
+ * Hosting the picker inside the Activity's own edge-to-edge window avoids the
+ * separate floating Compose `Dialog` window whose sizing and navigation-bar
+ * insets can push the bottom Add bar off-screen on Android 15/16 devices
+ * (targetSdk 36, Xiaomi HyperOS).
+ */
+class MediaPickerHostState {
+    internal var entry by mutableStateOf<HostedMediaPickerEntry?>(null)
+        private set
+
+    internal fun show(next: HostedMediaPickerEntry) {
+        entry = next
+    }
+
+    internal fun clear(ownerKey: Any) {
+        if (entry?.key === ownerKey) {
+            entry = null
+        }
+    }
+}
+
+val LocalMediaPickerHost = staticCompositionLocalOf<MediaPickerHostState?> { null }
+
+/**
+ * Provides an in-window overlay layer above [content] (including BottomNavBar)
+ * so [CapCutMediaPickerDialog] renders directly inside the host window with
+ * reliable edge-to-edge system-bar insets.
+ */
+@Composable
+fun ProvideMediaPickerHost(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val hostState = remember { MediaPickerHostState() }
+    CompositionLocalProvider(LocalMediaPickerHost provides hostState) {
+        Box(modifier = modifier.fillMaxSize()) {
+            content()
+            val active = hostState.entry
+            if (active != null) {
+                key(active.key) {
+                    Surface(
+                        color = ApexPalette.BgBase,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("capcut_media_picker_host_overlay")
+                    ) {
+                        CapCutMediaPickerScreen(
+                            request = active.request,
+                            onDismiss = active.onDismiss,
+                            onConfirm = active.onConfirm,
+                            onStockFilePicked = active.onStockFilePicked,
+                            initialMediaItems = active.initialMediaItems,
+                            loadImages = active.loadImages
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Full-screen wrapper so any screen or sheet can open the exact same
+ * CapCut-style media picker above existing UI.
+ *
+ * When a [LocalMediaPickerHost] ancestor is present (ApexRoot for HomeScreen
+ * and EditorScreen, and ManualBackgroundReplacePanel's Dialog), the picker is
+ * rendered directly inside that window so it shares reliable edge-to-edge
+ * status-bar and navigation-bar insets. Otherwise it falls back to a full-screen
+ * edge-to-edge [Dialog] with explicit MATCH_PARENT layout.
  */
 @Composable
 fun CapCutMediaPickerDialog(
@@ -788,6 +901,49 @@ fun CapCutMediaPickerDialog(
     initialMediaItems: List<DeviceMediaItem> = emptyList(),
     loadImages: Boolean = true
 ) {
+    val host = LocalMediaPickerHost.current
+    if (host != null) {
+        val callerKey = remember { Any() }
+        val currentOnDismiss by rememberUpdatedState(onDismiss)
+        val currentOnConfirm by rememberUpdatedState(onConfirm)
+        val currentOnStockFilePicked by rememberUpdatedState(onStockFilePicked)
+
+        SideEffect {
+            if (request != null) {
+                val existing = host.entry
+                if (existing?.key !== callerKey ||
+                    existing.request != request ||
+                    existing.initialMediaItems != initialMediaItems ||
+                    existing.loadImages != loadImages
+                ) {
+                    host.show(
+                        HostedMediaPickerEntry(
+                            key = callerKey,
+                            request = request,
+                            onDismiss = { currentOnDismiss() },
+                            onConfirm = { uris, originalQuality ->
+                                currentOnConfirm(uris, originalQuality)
+                            },
+                            onStockFilePicked = { file, title, isVideo ->
+                                currentOnStockFilePicked(file, title, isVideo)
+                            },
+                            initialMediaItems = initialMediaItems,
+                            loadImages = loadImages
+                        )
+                    )
+                }
+            } else {
+                host.clear(callerKey)
+            }
+        }
+        DisposableEffect(host, callerKey) {
+            onDispose {
+                host.clear(callerKey)
+            }
+        }
+        return
+    }
+
     if (request == null) return
     Dialog(
         onDismissRequest = onDismiss,
@@ -796,6 +952,19 @@ fun CapCutMediaPickerDialog(
             decorFitsSystemWindows = false
         )
     ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            dialogWindow?.let { window ->
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                window.setGravity(Gravity.FILL)
+            }
+        }
         CapCutMediaPickerScreen(
             request = request,
             onDismiss = onDismiss,

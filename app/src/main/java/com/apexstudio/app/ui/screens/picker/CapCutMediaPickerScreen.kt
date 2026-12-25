@@ -809,7 +809,7 @@ private fun PickerPermissionDeniedState(
     }
 }
 
-private class HostedMediaPickerEntry(
+internal class HostedMediaPickerEntry(
     val key: Any,
     val request: MediaPickerRequest,
     val onDismiss: () -> Unit,

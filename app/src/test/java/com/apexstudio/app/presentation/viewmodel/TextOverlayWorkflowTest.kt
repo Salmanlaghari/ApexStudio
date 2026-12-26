@@ -12,7 +12,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.ClipType
@@ -20,6 +22,7 @@ import com.apexstudio.app.domain.model.Keyframe
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
+import com.apexstudio.app.domain.model.TextKeyframe
 import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.ui.components.mapProjectTextLayers
 import com.apexstudio.app.ui.screens.editor.AnimatedTextOverlayView
@@ -321,5 +324,85 @@ class TextOverlayWorkflowTest {
         assertEquals(3f, keyed.sizeScale * kf.scale, 0.0001f)
         assertEquals(45f, keyed.rotationDeg + kf.rotationDeg, 0.0001f)
         assertEquals(0.8f, kf.opacity, 0.0001f)
+    }
+
+    @Test
+    fun canvasTransformUpdatesClipLocalTextKeyframeInsteadOfIgnoredBaseValues() {
+        val original = TextOverlay(
+            id = "text-keyed",
+            text = "Keyed",
+            x = 0.4f,
+            y = 0.5f,
+            sizeScale = 1.5f,
+            rotationDeg = 15f,
+            textKeyframes = listOf(
+                TextKeyframe(
+                    id = "text-k1",
+                    timeMs = 0L,
+                    x = 0.4f,
+                    y = 0.5f,
+                    sizeScale = 1.5f,
+                    rotationDeg = 15f,
+                    opacity = 0.6f
+                )
+            )
+        )
+        val clip = MediaClip(
+            id = "main", name = "Main video", uri = "file:///main.mp4",
+            durationMs = 10_000L, trimEndMs = 10_000L, type = ClipType.VIDEO,
+            textOverlays = listOf(original)
+        )
+        val vm = EditorViewModel().apply {
+            _state.update { it.copy(
+                project = Project("text-keyframe-transform", "Text keyframe transform", 10_000L, clips = listOf(clip)),
+                selectedClipId = clip.id,
+                durationMs = 10_000L
+            ) }
+        }
+
+        vm.transformTextOverlayAtPlayhead(
+            clip.id, original.id, 0.7f, 0.3f, 2.5f, 45f, persist = false
+        )
+
+        val updated = vm.state.value.project!!.clips.single().textOverlays.single()
+        assertEquals(original.x, updated.x, 0.0001f)
+        assertEquals(original.y, updated.y, 0.0001f)
+        assertEquals(original.sizeScale, updated.sizeScale, 0.0001f)
+        assertEquals(original.rotationDeg, updated.rotationDeg, 0.0001f)
+        val keyframe = updated.textKeyframes.single()
+        assertEquals(0.7f, keyframe.x, 0.0001f)
+        assertEquals(0.3f, keyframe.y, 0.0001f)
+        assertEquals(2.5f, keyframe.sizeScale, 0.0001f)
+        assertEquals(45f, keyframe.rotationDeg, 0.0001f)
+        assertEquals(0.6f, keyframe.opacity, 0.0001f)
+    }
+
+    @Test
+    fun inlineTextEditSavesOnDeselectAndDone() {
+        val textChanges = mutableListOf<String>()
+        val isSelected = mutableStateOf(true)
+        compose.setContent {
+            Box(Modifier.size(360.dp, 640.dp)) {
+                AnimatedTextOverlayView(
+                    overlay = TextOverlay(id = "text-1", text = "Text"),
+                    isSelected = isSelected.value,
+                    containerWidth = 360.dp,
+                    containerHeight = 640.dp,
+                    currentTimeMs = 0L,
+                    isPlaying = false,
+                    onSelect = {},
+                    onTextChange = { textChanges.add(it) },
+                    onDelete = {}
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Text").performTextReplacement("BEWAFAI SANAM")
+        compose.waitForIdle()
+        compose.onNodeWithText("BEWAFAI SANAM").performImeAction()
+        compose.waitForIdle()
+        isSelected.value = false
+        compose.waitForIdle()
+        assertTrue(textChanges.contains("BEWAFAI SANAM"))
     }
 }

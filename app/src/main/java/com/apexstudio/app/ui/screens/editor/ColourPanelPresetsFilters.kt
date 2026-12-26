@@ -82,7 +82,9 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
     val context = LocalContext.current
     var status by remember { mutableStateOf<String?>(null) }
     val project = state.project
-    val targetClip = project?.clips?.firstOrNull { it.id == state.selectedClipId }
+    val targetClip = state.colourTargetClipId?.takeIf { state.gradeTargetLayerId == null }?.let { id ->
+        project?.clips?.firstOrNull { it.id == id }
+    } ?: project?.clips?.firstOrNull { it.id == state.selectedClipId }
         ?: project?.clips?.firstOrNull { it.trackIndex == 0 }
 
     // Clean HD one-tap recipes (existing engine; also arms HD Video).

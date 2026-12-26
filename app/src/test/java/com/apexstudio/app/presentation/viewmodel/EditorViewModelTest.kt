@@ -1,6 +1,12 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.presentation.state.EditorTool
+import com.apexstudio.app.domain.model.toVideoAdjustments
+import com.apexstudio.app.domain.model.mergeVideoAdjustments
+import com.apexstudio.app.domain.model.StylisticEffectType
+import com.apexstudio.app.domain.model.GpuFilterConfig
+import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.AdjustmentLayerClip
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.ProjectFxSettings
@@ -118,6 +124,103 @@ class EditorViewModelTest {
         assertEquals(COLOUR_TAB_FILTERS, vm.state.value.colourPanelTab)
         vm.closeAdjustmentsPanel()
         assertFalse(vm.state.value.adjustmentsPanelOpen)
+    }
+
+    @Test
+    fun `opening colour panel captures targetClipId, ignores retarget, clears on close`() {
+        val first = MediaClip("first", "First", "file:///first.mp4", 10_000L, trimEndMs = 10_000L, trackIndex = 0)
+        val second = MediaClip("second", "Second", "file:///second.mp4", 10_000L, trimEndMs = 10_000L, trackIndex = 0)
+        val vm = viewModel().also {
+            it._state.value = it.state.value.copy(
+                project = Project("project", "Project", 20_000L, clips = listOf(first, second)),
+                selectedClipId = first.id
+            )
+        }
+        vm.openColourPanel(COLOUR_TAB_ADJUST)
+        assertEquals(first.id, vm.state.value.colourTargetClipId)
+        vm._state.value = vm.state.value.copy(selectedClipId = second.id)
+        assertEquals(first.id, vm.state.value.colourTargetClipId)
+        vm.closeAdjustmentsPanel()
+        assertNull(vm.state.value.colourTargetClipId)
+    }
+
+    @Test
+    fun `per-clip colour applies only to captured clip and pushes undo`() {
+        val first = MediaClip("first", "First", "file:///first.mp4", 10_000L, trimEndMs = 10_000L, trackIndex = 0)
+        val second = MediaClip("second", "Second", "file:///second.mp4", 10_000L, trimEndMs = 10_000L, trackIndex = 0)
+        val vm = viewModel().also {
+            it._state.value = it.state.value.copy(
+                project = Project("project", "Project", 20_000L, clips = listOf(first, second)),
+                selectedClipId = first.id
+            )
+        }
+        vm.openColourPanel(COLOUR_TAB_ADJUST)
+        val undoBefore = vm.undoStack.size
+        vm.updateColourAdjustments { it.copy(brightness = 0.3f, contrast = 1.4f) }
+        assertEquals(undoBefore + 1, vm.undoStack.size)
+        val updatedFirst = vm.state.value.project!!.clips.first { it.id == "first" }
+        val updatedSecond = vm.state.value.project!!.clips.first { it.id == "second" }
+        assertEquals(0.3f, updatedFirst.gpuFilterConfig.brightness, 0.001f)
+        assertEquals(1.4f, updatedFirst.gpuFilterConfig.contrast, 0.001f)
+        assertEquals(0f, updatedSecond.gpuFilterConfig.brightness, 0.001f)
+        assertEquals(1f, updatedSecond.gpuFilterConfig.contrast, 0.001f)
+    }
+
+    @Test
+    fun `selecting adjustment layer clears colourTargetClipId and takes precedence`() {
+        val first = MediaClip("first", "First", "file:///first.mp4", 10_000L, trimEndMs = 10_000L, trackIndex = 0)
+            .copy(gpuFilterConfig = GpuFilterConfig(brightness = 0.4f))
+        val layer = AdjustmentLayerClip(id = "layer-1", name = "Layer 1", timelineOffsetMs = 0L, durationMs = 10_000L)
+        val vm = viewModel().also {
+            it._state.value = it.state.value.copy(
+                project = Project("project", "Project", 10_000L, clips = listOf(first), adjustmentLayers = listOf(layer)),
+                selectedClipId = first.id
+            )
+        }
+        vm.openColourPanel(COLOUR_TAB_ADJUST)
+        assertEquals(first.id, vm.state.value.colourTargetClipId)
+        vm.selectAdjustmentLayer(layer.id)
+        assertNull(vm.state.value.colourTargetClipId)
+    }
+
+    @Test
+    fun `mergeVideoAdjustments round-trips without double-applying stylistic effects`() {
+        val sepia = GpuFilterConfig(
+            stylisticEffect = StylisticEffectType.SEPIA,
+            stylisticIntensity = 0.8f,
+            saturation = 1.0f,
+            temperature = 5000f,
+            tint = 0f,
+            sharpness = 0.2f,
+            vignette = 0.1f
+        )
+        val roundTripped = sepia.mergeVideoAdjustments(sepia.toVideoAdjustments())
+        assertEquals(sepia.saturation, roundTripped.saturation, 0.002f)
+        assertEquals(sepia.temperature, roundTripped.temperature, 1.0f)
+        assertEquals(sepia.tint, roundTripped.tint, 0.5f)
+        assertEquals(sepia.sharpness, roundTripped.sharpness, 0.002f)
+        assertEquals(sepia.vignette, roundTripped.vignette, 0.002f)
+    }
+
+    @Test
+    fun `split and duplicate deep-clone colour config independently`() {
+        val first = MediaClip("first", "First", "file:///first.mp4", 10_000L, trimEndMs = 10_000L, trackIndex = 0)
+            .copy(gpuFilterConfig = GpuFilterConfig(brightness = 0.7f, saturation = 1.6f))
+        val vm = viewModel().also {
+            it._state.value = it.state.value.copy(
+                project = Project("project", "Project", 10_000L, clips = listOf(first)),
+                selectedClipId = first.id
+            )
+        }
+        vm.splitClip(first.id, 5_000L)
+        val halves = vm.state.value.project!!.clips.filter { it.name == "First" }
+        assertEquals(2, halves.size)
+        assertTrue(halves.all { it.gpuFilterConfig.brightness == 0.7f })
+
+        vm.duplicateClip(halves.first().id)
+        val copy = vm.state.value.project!!.clips.last()
+        vm.updateClip(halves.first().id) { it.copy(gpuFilterConfig = it.gpuFilterConfig.copy(saturation = 0.2f)) }
+        assertEquals(1.6f, vm.state.value.project!!.clips.first { it.id == copy.id }.gpuFilterConfig.saturation, 0.001f)
     }
 
     @Test

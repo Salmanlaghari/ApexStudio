@@ -1,6 +1,7 @@
 package com.apexstudio.app.data.text
 
 import com.apexstudio.app.domain.model.TextOverlay
+import com.apexstudio.app.domain.model.TextKeyframe
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -161,6 +162,51 @@ class TextAnimEngineTest {
         assert(
             TextAnimEngine.stateKey(animated, 100L) !=
                     TextAnimEngine.stateKey(animated, 400L)
+        )
+    }
+
+    @Test
+    fun `text keyframes keep evaluated opacity and rotation absolute in export state`() {
+        val base = overlay().copy(
+            opacity = 0.4f,
+            rotationDeg = 25f,
+            textKeyframes = listOf(
+                TextKeyframe(
+                    id = "k1",
+                    timeMs = 0L,
+                    opacity = 0.7f,
+                    rotationDeg = 50f
+                )
+            )
+        )
+
+        val state = TextAnimEngine.keyframeState(base, 0L)
+
+        assertEquals(0.7f, state.alpha, 0.001f)
+        assertEquals(50f, state.rotZDeg, 0.001f)
+    }
+
+    @Test
+    fun `text keyframe sprite cache key includes base renderer fields`() {
+        val keyed = overlay().copy(
+            textKeyframes = listOf(TextKeyframe(id = "k1", timeMs = 0L))
+        )
+
+        assertTrue(
+            TextAnimEngine.stateKeyFull(keyed, 0L) !=
+                TextAnimEngine.stateKeyFull(keyed.copy(x = 0.6f), 0L)
+        )
+        assertTrue(
+            TextAnimEngine.stateKeyFull(keyed, 0L) !=
+                TextAnimEngine.stateKeyFull(keyed.copy(sizeScale = 1.5f), 0L)
+        )
+        assertTrue(
+            TextAnimEngine.stateKeyFull(keyed, 0L) !=
+                TextAnimEngine.stateKeyFull(keyed.copy(opacity = 0.5f), 0L)
+        )
+        assertTrue(
+            TextAnimEngine.stateKeyFull(keyed, 0L) !=
+                TextAnimEngine.stateKeyFull(keyed.copy(rotationDeg = 15f), 0L)
         )
     }
 

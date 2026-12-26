@@ -46,6 +46,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -340,6 +342,7 @@ fun TextPanel(
         // supports it (bubbles wrap; plain text keeps its line breaks).
         if (selected != null && activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) {
             var draftText by remember(selected.id, selected.text) { mutableStateOf(selected.text) }
+            var draftHadFocus by remember(selected.id) { mutableStateOf(false) }
             val commitDraft = {
                 if (onCommitText != null) {
                     onCommitText(selected.id, draftText)
@@ -357,9 +360,9 @@ fun TextPanel(
                         draftText = updated
                         if (onCommitText == null) onTextChange(updated)
                     },
-                    singleLine = onCommitText != null,
+                    singleLine = false,
                     minLines = 1,
-                    maxLines = if (onCommitText != null) 1 else 2,
+                    maxLines = 2,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { commitDraft() }),
                     placeholder = {
@@ -379,7 +382,18 @@ fun TextPanel(
                         unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
                         cursorColor = ApexThemeTokens.current.primary
                     ),
-                    modifier = Modifier.weight(1f).testTag("text-content-field")
+                    modifier = Modifier.weight(1f)
+                        .onFocusChanged { focus ->
+                            if (onCommitText != null) {
+                                if (focus.isFocused) {
+                                    draftHadFocus = true
+                                } else if (draftHadFocus) {
+                                    draftHadFocus = false
+                                    commitDraft()
+                                }
+                            }
+                        }
+                        .testTag("text-content-field")
                 )
                 if (onCommitText != null) {
                     IconButton(
@@ -393,8 +407,12 @@ fun TextPanel(
                         )
                     }
                     IconButton(
-                        onClick = { draftText = selected.text },
-                        modifier = Modifier.testTag("text-cancel-button")
+                        onClick = {
+                            draftText = selected.text
+                        },
+                        modifier = Modifier
+                            .focusProperties { canFocus = false }
+                            .testTag("text-cancel-button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,

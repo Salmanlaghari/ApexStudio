@@ -195,10 +195,26 @@ fun AnimatedTextOverlayView(
             rawRotationDeg = effModelRotation
         }
     }
-    // Leaving selection (tap elsewhere, panel, delete of a sibling)
-    // ends inline editing without committing a half-typed word.
+    fun startEditing() {
+        if (onTextChange == null) return
+        editValue = TextFieldValue(overlay.text, selection = TextRange(0, overlay.text.length))
+        editHadFocus = false
+        editing = true
+    }
+
+    fun commitEditing() {
+        if (!editing) return
+        val newText = editValue.text
+        // Commit BEFORE flipping editing off so deselect/recomposition
+        // never drops typed words or restores the default placeholder.
+        if (newText != overlay.text) onTextChange?.invoke(newText)
+        editing = false
+    }
+
+    // Leaving selection (tap elsewhere, panel, OK, focus loss)
+    // commits typed words FIRST before ending inline editing.
     LaunchedEffect(isSelected) {
-        if (!isSelected) editing = false
+        if (!isSelected) commitEditing()
     }
 
     val latestOnTransform by rememberUpdatedState(onTransform)
@@ -223,12 +239,6 @@ fun AnimatedTextOverlayView(
             emitTransform(persist = true)
         }
     }
-    fun startEditing() {
-        if (onTextChange == null) return
-        editValue = TextFieldValue(overlay.text, selection = TextRange(0, overlay.text.length))
-        editHadFocus = false
-        editing = true
-    }
     // Prince, 21 Dec 2026: "direct keyboard khule screen par likhna
     // start kare" — a freshly added text (still the default words)
     // opens the inline keyboard on the canvas immediately, no extra
@@ -246,14 +256,6 @@ fun AnimatedTextOverlayView(
             startEditing()
         }
     }
-    fun commitEditing() {
-        if (!editing) return
-        editing = false
-        val newText = editValue.text
-        // Commit exact text (including empty so placeholder stays UI-only and never leaks to export).
-        if (newText != overlay.text) onTextChange?.invoke(newText)
-    }
-
     // Shared animation math — identical to what export bakes.
     val anim = TextAnimEngine.compute(overlay, currentTimeMs)
     val captionFrame = CaptionStyleEngine.frameForOverlay(overlay, currentTimeMs, captionTrackOverlays)
@@ -705,7 +707,13 @@ fun AnimatedTextOverlayView(
                 }
                 BasicTextField(
                     value = editValue,
-                    onValueChange = { editValue = it },
+                    onValueChange = { newValue ->
+                        editValue = newValue
+                        // Live-sync typed words to the model so text is
+                        // never lost on OK/deselect/focus-loss/recomposition.
+                        val t = newValue.text.trim()
+                        if (t.isNotEmpty() && t != overlay.text) onTextChange?.invoke(t)
+                    },
                     textStyle = TextStyle(
                         color = textColor,
                         fontSize = fittedFontSizeSp.sp,

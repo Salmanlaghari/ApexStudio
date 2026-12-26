@@ -146,12 +146,17 @@ internal fun FilterWorkspacePanel(
     val canRestart = state.project?.id == projectId &&
         selectedWorkspaceVideo(state.project, state.selectedClipId) != null
 
-    LaunchedEffect(effects, enabled) {
-        filterWorkspaceDiagnostic(
-            "preview_effect project=$projectId clip=${originalClip.id} enabled=$enabled " +
-                "effects=${effects.size}"
-        )
-        onPreviewClip(if (enabled) originalClip.copy(workspaceEffects = effects) else originalClip)
+    var lastPublishedPreview by remember(originalClip.id) { mutableStateOf<MediaClip?>(null) }
+    SideEffect {
+        val previewClip = if (enabled) originalClip.copy(workspaceEffects = effects) else originalClip
+        if (lastPublishedPreview != previewClip) {
+            lastPublishedPreview = previewClip
+            filterWorkspaceDiagnostic(
+                "preview_effect project=$projectId clip=${originalClip.id} enabled=$enabled " +
+                    "effects=${effects.size}"
+            )
+            onPreviewClip(previewClip)
+        }
     }
 
     fun updateSelected(updated: WorkspaceEffect) {
@@ -187,7 +192,6 @@ internal fun FilterWorkspacePanel(
         // the paused effect-graph reinstall does not reliably present
         // a fresh frame, so the selected look appeared to do nothing.
         onSeekSource(startMs)
-        vm.setPlaying(true)
         selectedId = id
         val currentIdx = selectedIndex
         // Tapping a look is an explicit "use this", so it turns the row on.
@@ -196,6 +200,7 @@ internal fun FilterWorkspacePanel(
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry
         selectedIndex = currentIdx ?: effects.lastIndex
+        vm.setPlaying(true)
     }
 
     fun selectSavedFilter(index: Int) {

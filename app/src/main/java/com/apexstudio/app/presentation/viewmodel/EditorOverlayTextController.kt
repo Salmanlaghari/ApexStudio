@@ -541,16 +541,20 @@ fun EditorViewModel.commitTextOverlayText(clipId: String, overlayId: String, tex
                     changed = true
                     ov.copy(
                         text = text,
-                        captionWords = if (ov.endMs == Long.MAX_VALUE || text.isBlank()) emptyList()
-                        else com.apexstudio.app.data.text.TextAnimationEngine.splitIntoWords(
-                            text, ov.startMs, (ov.endMs - ov.startMs).coerceAtLeast(0L)
-                        )
+                        captionWords = if (groupId != null || ov.endMs == Long.MAX_VALUE || text.isBlank()) {
+                            ov.captionWords
+                        } else {
+                            com.apexstudio.app.data.text.TextAnimationEngine.splitIntoWords(
+                                text, ov.startMs, (ov.endMs - ov.startMs).coerceAtLeast(0L)
+                            )
+                        }
                     )
                 } else ov
             })
         }
         if (changed) state.copy(
-            project = project.copy(clips = updatedClips).syncSharedTimeline(refreshLegacyAnimation = true)
+            project = project.copy(clips = updatedClips).syncSharedTimeline(refreshLegacyAnimation = true),
+            selectedTextOverlayId = if (text.isBlank()) overlayId else state.selectedTextOverlayId
         ) else state
     }
     if (changed) persistProject(refreshLegacyTextStickerFields = true)

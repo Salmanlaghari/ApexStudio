@@ -365,7 +365,13 @@ object BackgroundReplaceEngine {
                         audioEos = true
                         return
                     }
-                    audioInfo.set(0, n, pts, ax.sampleFlags)
+                    // Extractor and codec flags use different constants; preserve sync-frame metadata only.
+                    val muxerFlags = if (ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                        MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    } else {
+                        0
+                    }
+                    audioInfo.set(0, n, pts, muxerFlags)
                     mx.writeSampleData(audioTrackIndex, audioBuffer, audioInfo)
                     ax.advance()
                 }

@@ -1700,19 +1700,6 @@ fun KeyframePanelOverlay(
     // and export both sample.
     val project = state.project
     val selectedClip = state.keyframeAnchor()
-    var animTargetClipId by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(state.keyframePanelOpen) {
-        if (state.keyframePanelOpen) {
-            animTargetClipId = state.keyframeAnchor()?.id
-        } else {
-            animTargetClipId = null
-        }
-    }
-    val animTargetClip = if (animTargetClipId != null) {
-        state.project?.clips?.firstOrNull { it.id == animTargetClipId && it.isKeyframeTarget() }
-    } else {
-        selectedClip
-    }
     val textTarget = state.selectedTextOverlayId?.let { ovId ->
         project?.clips?.asSequence()?.flatMap { clip ->
             clip.textOverlays.asSequence().map { clip to it }
@@ -1836,14 +1823,14 @@ fun KeyframePanelOverlay(
             } else {
                 KeyframePresetCards(
                     onApplyPreset = { preset ->
-                        vm.applyAnimationPreset(preset, animTargetClipId)
+                        vm.applyAnimationPreset(preset, selectedClip?.id)
                     },
-                    canApply = animTargetClip != null,
-                    initialSettings = animTargetClip?.clipAnimation,
+                    canApply = selectedClip != null,
+                    initialSettings = selectedClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
-                        vm.applyClipAnimation(category, presetId, duration, intensity, animTargetClipId)
+                        vm.applyClipAnimation(category, presetId, duration, intensity, selectedClip?.id)
                     },
-                    onClearClipAnimation = { vm.clearClipAnimation(animTargetClipId) },
+                    onClearClipAnimation = { vm.clearClipAnimation(selectedClip?.id) },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )

@@ -53,6 +53,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -191,7 +195,8 @@ fun PremiumTransport(
     onUndo: () -> Unit = {},
     onRedo: () -> Unit = {},
     onFullscreen: () -> Unit = {},
-    onKeyframe: () -> Unit = {}
+    onKeyframe: () -> Unit = {},
+    hasKeyframeAtPlayhead: Boolean = false
 ) {
     Row(
         modifier = modifier.premiumGlass(
@@ -226,17 +231,39 @@ fun PremiumTransport(
         // pushed the Keyframe pill off the right edge on a 360dp phone
         // (Prince, 20 Dec 2026). onFullscreen stays for API compatibility.
 
+        // CapCut diamond: tap toggles a keyframe at the playhead on the
+        // selected clip; filled = a keyframe already sits at the playhead.
         Row(
             modifier = Modifier
                 .border(1.dp, PremiumTokens.Violet.copy(alpha = 0.5f), RoundedCornerShape(PremiumTokens.RadiusSmall))
-                .background(PremiumTokens.Violet.copy(alpha = 0.12f), RoundedCornerShape(PremiumTokens.RadiusSmall))
+                .background(
+                    if (hasKeyframeAtPlayhead) PremiumTokens.Violet
+                    else PremiumTokens.Violet.copy(alpha = 0.12f),
+                    RoundedCornerShape(PremiumTokens.RadiusSmall)
+                )
                 .clickable(onClick = onKeyframe)
+                .testTag("keyframe-diamond-toggle")
+                .semantics {
+                    contentDescription = if (hasKeyframeAtPlayhead)
+                        "Remove keyframe at playhead" else "Add keyframe at playhead"
+                }
                 .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(Modifier.size(9.dp).background(PremiumTokens.Violet, RoundedCornerShape(2.dp)))
-            Text("Keyframe", color = Color(0xFFC4B5FD), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            Box(
+                Modifier.size(9.dp)
+                    .graphicsLayer { rotationZ = 45f }
+                    .background(
+                        if (hasKeyframeAtPlayhead) Color.White else PremiumTokens.Violet,
+                        RoundedCornerShape(2.dp)
+                    )
+            )
+            Text(
+                "Keyframe",
+                color = if (hasKeyframeAtPlayhead) Color.White else Color(0xFFC4B5FD),
+                fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false
+            )
         }
     }
 }

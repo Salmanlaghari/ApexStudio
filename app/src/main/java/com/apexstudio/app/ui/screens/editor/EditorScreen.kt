@@ -2578,7 +2578,7 @@ private fun EditorScreenContent(
         onUndo = { vm.undo() },
         onRedo = { vm.redo() },
         onFullscreen = { vm.toggleFullscreenPreview() },
-        onKeyframe = { vm.openKeyframeAnimationPanel() },
+        onKeyframe = { vm.toggleKeyframeAtPlayhead() },
         onDockAction = { action ->
             premiumActiveDockTool = when (action) {
                 PremiumDockAction.MEDIA -> PremiumDockTool.MEDIA
@@ -2694,7 +2694,11 @@ private fun EditorScreenContent(
         transitionCount = projectTransitionPlan.transitions.size,
         transitionPreviewEligible = transitionPreviewEligible,
         transitionPreviewReady = transitionPreviewReady,
-        transitionPreviewFailed = transitionPreviewFailed
+        transitionPreviewFailed = transitionPreviewFailed,
+        hasKeyframeAtPlayhead = state.project?.clips
+            ?.firstOrNull { it.id == state.selectedClipId }
+            ?.keyframes?.keyframes
+            ?.any { kotlin.math.abs(it.timeMs - state.playerPositionMs) <= 150L } == true
     )
 
     LaunchedEffect(projectId, savedState.project?.clips, entryWorkspace, horizontalProjectLayout) {

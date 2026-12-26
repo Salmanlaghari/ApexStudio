@@ -1734,6 +1734,7 @@ fun KeyframePanelOverlay(
                     onDragStart = {
                         selectedClip?.let { vm.beginKeyframeDrag(it.id) }
                     },
+                    onSeek = { vm.seekTo(it) },
                     onPreviewCurve = { kf ->
                         selectedClip?.let { vm.previewKeyframeCurve(it.id, kf) }
                     },

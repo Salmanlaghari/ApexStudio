@@ -2012,16 +2012,13 @@ fun VideoTimeline(
                                         val currentBound = clipLayoutBounds[origIdx]
                                         if (currentBound != null) {
                                             val currentCenterX = currentBound.first + (currentBound.second / 2f) + dragAccumulatedOffsetPx
-                                            var newIdx = origIdx
-                                            clipLayoutBounds.forEach { (idx, bounds) ->
-                                                val clipCenter = bounds.first + (bounds.second / 2f)
-                                                if (deltaX > 0 && currentCenterX > clipCenter && idx > newIdx) {
-                                                    newIdx = idx
-                                                } else if (deltaX < 0 && currentCenterX < clipCenter && idx < newIdx) {
-                                                    newIdx = idx
-                                                }
-                                            }
-                                            targetDropIndex = newIdx.coerceIn(0, videoClips.size - 1)
+                                            // Remove the dragged clip and resolve a midpoint slot of the remaining
+                                            // clips. Slot 0 (first) and slot N (last) always resolve, even when
+                                            // the drag centre runs past either end.
+                                            val remainingCentres = clipLayoutBounds
+                                                .filter { (idx, _) -> idx != origIdx }
+                                                .map { (_, bounds) -> bounds.first + bounds.second / 2f }
+                                            targetDropIndex = computeDropSlot(remainingCentres, currentCenterX)
                                         }
                                     }
                                 },

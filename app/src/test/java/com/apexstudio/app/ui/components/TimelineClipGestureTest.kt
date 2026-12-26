@@ -144,6 +144,126 @@ class TimelineClipGestureTest {
     }
 
     @Test
+    fun longPressDragReordersMainClipToFirst() {
+        // Drag the middle clip (clip-b) left past clip-a -> slot 0 (first).
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val a = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val b = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        // Drag b left so its centre lands just left of a's centre.
+        val delta = (a.center.x - b.center.x) - 1f
+        b.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(listOf("clip-b", "clip-a", "clip-c"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun longPressDragReordersMainClipToLast() {
+        // Drag the middle clip (clip-b) right past clip-c -> slot N (last).
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val b = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val c = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        // Drag b right so its centre lands just right of c's centre.
+        val delta = (c.center.x - b.center.x) + 1f
+        b.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(listOf("clip-a", "clip-c", "clip-b"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun longPressDragReordersMainClipToMiddle() {
+        // Drag the last clip (clip-c) left to between clip-a and clip-b -> slot 1.
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val a = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val c = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        // Drag c left so its centre lands just right of a's centre (between a and b).
+        val delta = (a.center.x - c.center.x) + 1f
+        c.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(listOf("clip-a", "clip-c", "clip-b"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun longPressDragReordersMainClipSameSlotIsNoop() {
+        // Drag clip-b but not far enough to cross a neighbour -> same slot, no reorder.
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val b = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val c = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        // Drag b part-way toward c but stop short of c's centre.
+        val delta = (c.center.x - b.center.x) / 2f
+        b.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(listOf("clip-a", "clip-b", "clip-c"), reorderedIds)
+        }
+    }
+
+    @Test
     fun selectedClipBodyDragDoesNotReorder() {
         // T2a (MV-1): the selected clip's plain body drag was removed in
         // favour of long-press pickup — an ordinary drag must NOT reorder

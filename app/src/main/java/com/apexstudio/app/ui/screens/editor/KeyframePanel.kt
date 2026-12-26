@@ -139,7 +139,8 @@ fun KeyframePanel(
     initialPropertyFilter: KeyframePropertyFilter = KeyframePropertyFilter.ALL,
     onPreviewCurve: (Keyframe) -> Unit = {},
     onCommitCurve: ((Keyframe, Keyframe) -> Unit)? = null,
-    onDragStart: () -> Unit = {}
+    onDragStart: () -> Unit = {},
+    onSeek: (Long) -> Unit = {}
 ) {
     val theme = ApexThemeTokens.current
     val sorted = remember(track) { track.sorted().keyframes }
@@ -188,7 +189,7 @@ fun KeyframePanel(
             IconButton(
                 onClick = {
                     val prev = sorted.filter { it.timeMs < playheadMs }.maxByOrNull { it.timeMs }
-                    if (prev != null) selectedKeyframeId = prev.id
+                    if (prev != null) { selectedKeyframeId = prev.id; onSeek(prev.timeMs) }
                 },
                 enabled = sorted.any { it.timeMs < playheadMs },
                 modifier = Modifier.size(38.dp)
@@ -196,7 +197,7 @@ fun KeyframePanel(
             IconButton(
                 onClick = {
                     val next = sorted.filter { it.timeMs > playheadMs }.minByOrNull { it.timeMs }
-                    if (next != null) selectedKeyframeId = next.id
+                    if (next != null) { selectedKeyframeId = next.id; onSeek(next.timeMs) }
                 },
                 enabled = sorted.any { it.timeMs > playheadMs },
                 modifier = Modifier.size(38.dp)

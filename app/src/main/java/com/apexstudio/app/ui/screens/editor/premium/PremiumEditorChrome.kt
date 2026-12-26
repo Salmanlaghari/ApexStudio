@@ -38,6 +38,7 @@ internal data class PremiumChromeState(
     val transitionPreviewEligible: Boolean,
     val transitionPreviewReady: Boolean,
     val transitionPreviewFailed: Boolean,
+    val hasKeyframeAtPlayhead: Boolean = false,
 )
 
 /** Every lambda is a real EditorScreenContent action; no placeholder callbacks. */
@@ -156,6 +157,7 @@ internal fun PremiumTransportChrome(
         onRedo = actions.onRedo,
         onFullscreen = actions.onFullscreen,
         onKeyframe = actions.onKeyframe,
+        hasKeyframeAtPlayhead = state.hasKeyframeAtPlayhead,
         modifier = modifier
     )
 }

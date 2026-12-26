@@ -113,7 +113,7 @@ private val SUBTITLE_ANIMATIONS = listOf(
 private fun fileExtension(url: String): String {
     val path = url.substringBefore('?').substringBefore('#')
     val fileName = path.substringAfterLast('/')
-    return fileName.substringAfterLast('.').takeIf { it.isNotEmpty() } ?: "webm"
+    return fileName.substringAfterLast('.', "").takeIf { it.isNotEmpty() } ?: "webm"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

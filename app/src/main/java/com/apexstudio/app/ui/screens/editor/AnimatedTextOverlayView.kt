@@ -187,9 +187,10 @@ fun AnimatedTextOverlayView(
         }
     }
     // Leaving selection (tap elsewhere, panel, delete of a sibling)
-    // ends inline editing without committing a half-typed word.
+    // ends inline editing. Commit any pending typed words first so the
+    // draft is never discarded on deselect.
     LaunchedEffect(isSelected) {
-        if (!isSelected) editing = false
+        if (!isSelected) commitEditing()
     }
 
     val latestOnTransform by rememberUpdatedState(onTransform)
@@ -239,11 +240,15 @@ fun AnimatedTextOverlayView(
     }
     fun commitEditing() {
         if (!editing) return
-        editing = false
+        // Capture and commit the typed text BEFORE flipping editing off,
+        // so a recomposition triggered by editing=false can never discard
+        // the draft (the frame would otherwise show the TEXT placeholder
+        // again while the model still holds the old words).
         val newText = editValue.text.trim()
         // Blank words would leave an invisible, untappable overlay;
         // keep the previous text instead (delete handle removes it).
         if (newText.isNotEmpty() && newText != overlay.text) onTextChange?.invoke(newText)
+        editing = false
     }
 
     // Shared animation math — identical to what export bakes.
@@ -697,7 +702,13 @@ fun AnimatedTextOverlayView(
                 }
                 BasicTextField(
                     value = editValue,
-                    onValueChange = { editValue = it },
+                    onValueChange = { newValue ->
+                        editValue = newValue
+                        // Live-sync typed words to the model so text is
+                        // never lost on OK/deselect/focus-loss/recomposition.
+                        val t = newValue.text.trim()
+                        if (t.isNotEmpty() && t != overlay.text) onTextChange?.invoke(t)
+                    },
                     textStyle = TextStyle(
                         color = textColor,
                         fontSize = fittedFontSizeSp.sp,

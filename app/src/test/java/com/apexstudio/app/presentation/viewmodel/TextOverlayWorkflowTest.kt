@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextFieldValue
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.ClipType
@@ -321,5 +323,43 @@ class TextOverlayWorkflowTest {
         assertEquals(3f, keyed.sizeScale * kf.scale, 0.0001f)
         assertEquals(45f, keyed.rotationDeg + kf.rotationDeg, 0.0001f)
         assertEquals(0.8f, kf.opacity, 0.0001f)
+    }
+
+    @Test
+    fun inlineTextEditSavesOnDeselect() {
+        // Regression test for ApexStudio text save bug: typed text must be
+        // saved to the selected text item when inline editing ends (deselect /
+        // focus loss), never revert to the TEXT placeholder.
+        val textChanges = mutableListOf<String>()
+        var isSelected by mutableStateOf(true)
+        compose.setContent {
+            Box(Modifier.size(360.dp, 640.dp)) {
+                AnimatedTextOverlayView(
+                    overlay = TextOverlay(id = "text-1", text = "Text"),
+                    isSelected = isSelected,
+                    containerWidth = 360.dp,
+                    containerHeight = 640.dp,
+                    currentTimeMs = 0L,
+                    isPlaying = false,
+                    onSelect = {},
+                    onTextChange = { textChanges.add(it) },
+                    onDelete = {}
+                )
+            }
+        }
+        compose.waitForIdle()
+
+        // Inline editor is active (auto-edit started because text is "Text").
+        // Type BEWAFAI SANAM into the inline text field.
+        compose.onNodeWithText("Text").performTextInput(TextFieldValue("BEWAFAI SANAM"))
+        compose.waitForIdle()
+
+        // Deselect: LaunchedEffect(isSelected) triggers commitEditing() which
+        // must capture the typed text and invoke onTextChange before editing
+        // flips off, so the draft is never discarded.
+        isSelected = false
+        compose.waitForIdle()
+
+        assertTrue(textChanges.contains("BEWAFAI SANAM"))
     }
 }

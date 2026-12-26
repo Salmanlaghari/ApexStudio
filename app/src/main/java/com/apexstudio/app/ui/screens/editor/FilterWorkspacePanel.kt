@@ -191,12 +191,15 @@ internal fun FilterWorkspacePanel(
         onSeekSource(startMs)
         selectedId = id
         val currentIdx = selectedIndex
-        // Tapping a look is an explicit "use this", so it turns the row on.
+        // Only replace the selected entry when it is itself a workspace filter
+        // (re-tuning an existing filter range). Otherwise append so prior
+        // non-filter workspace effects (e.g. legacy CARTOON) are preserved.
         val entry = currentDraft().copy(id = id, enabled = true)
-        effects = if (currentIdx != null && currentIdx in effects.indices) {
+        val shouldReplace = currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)
+        effects = if (shouldReplace) {
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry
-        selectedIndex = currentIdx ?: effects.lastIndex
+        selectedIndex = if (shouldReplace) currentIdx else effects.lastIndex
         // Single source of truth: publish the preview synchronously so a
         // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
         // older effects list (Kilo: effects 0->1->0 on filter tap).

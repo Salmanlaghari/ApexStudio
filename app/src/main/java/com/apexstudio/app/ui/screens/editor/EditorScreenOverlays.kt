@@ -1700,6 +1700,13 @@ fun KeyframePanelOverlay(
             targetClipId = state.keyframeAnchor()?.id
         }
     }
+    // The panel edits only the captured target clip; derive the settings
+    // preview and apply-enablement from that captured clip (not live
+    // selection), so the cards never show a different clip's settings while
+    // applying/removing animation on the captured clip.
+    val targetClip = targetClipId?.let { id ->
+        state.project?.clips?.firstOrNull { it.id == id }?.takeIf { it.isKeyframeTarget() }
+    }
     val sharedClip = selectedClip?.let { state.project?.sharedVideoClip(it.id) }
     val track = selectedClip?.let { clip ->
         state.project?.sharedKeyframeTrackFor(clip.id, clip.keyframes)
@@ -1783,8 +1790,8 @@ fun KeyframePanelOverlay(
                     onApplyPreset = { preset ->
                         vm.applyAnimationPreset(preset)
                     },
-                    canApply = selectedClip != null,
-                    initialSettings = selectedClip?.clipAnimation,
+                    canApply = targetClip != null,
+                    initialSettings = targetClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
                         vm.applyClipAnimation(category, presetId, duration, intensity, targetClipId)
                     },

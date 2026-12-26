@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -202,7 +201,7 @@ fun StockLibraryContent(
         when (allowedFilter) {
             PickerMediaFilter.VIDEO_ONLY -> listOf("Videos", "Saved")
             PickerMediaFilter.PHOTO_ONLY -> listOf("Images", "Saved")
-            PickerMediaFilter.ALL -> listOf("For You", "Videos", "Images", "Saved", "Boards")
+            PickerMediaFilter.ALL -> listOf("Recent", "Stock")
         }
     }
     var tab by remember(availableTabs) { mutableStateOf(availableTabs.first()) }
@@ -223,7 +222,10 @@ fun StockLibraryContent(
 
     fun load(queryOverride: String? = null, tabOverride: String? = null) {
         loadJob?.cancel()
-        if ((tabOverride ?: tab) == "Saved" || (tabOverride ?: tab) == "Boards") {
+        if ((tabOverride ?: tab) == "Recent" ||
+            (tabOverride ?: tab) == "Saved" ||
+            (tabOverride ?: tab) == "Boards"
+        ) {
             busy = false
             items = StockMediaApi.sortStockNewestFirst(filterForCaller(savedItems(context)))
             loadFailed = false
@@ -284,7 +286,7 @@ fun StockLibraryContent(
                 }
             } else {
                 val loaded = filterForCaller(imageItems + videoItems)
-                val partialFailed = currentTab == "For You" &&
+                val partialFailed = currentTab == "Stock" &&
                     (imagesResult.isFailure != videosResult.isFailure)
                 items = StockMediaApi.sortStockNewestFirst(loaded)
                 if (partialFailed) {
@@ -344,11 +346,20 @@ fun StockLibraryContent(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("nature", "beach", "city", "animals", "sunset", "waterfall", "mountains", "food", "forest").forEach { cat ->
+            val categories = if (allowedFilter == PickerMediaFilter.ALL) {
+                listOf("Trending", "Christmas", "Green Screen")
+            } else {
+                listOf("nature", "beach", "city", "animals", "sunset", "waterfall", "mountains", "food", "forest")
+            }
+            categories.forEach { cat ->
                 OutlinedButton(
                     onClick = {
                         query = cat
-                        val targetTab = if (tab == "Saved" || tab == "Boards") availableTabs.first() else tab
+                        val targetTab = when {
+                            tab == "Recent" -> "Stock"
+                            tab == "Saved" || tab == "Boards" -> availableTabs.first()
+                            else -> tab
+                        }
                         val tabChanged = targetTab != tab
                         tab = targetTab
                         // LaunchedEffect(tab) reloads on tab change;

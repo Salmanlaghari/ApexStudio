@@ -484,12 +484,15 @@ internal fun colourMatchStrengthOf(
     if (!grade.contrast.isFinite() || !grade.saturation.isFinite() || !grade.brightness.isFinite()) return null
     // Saturation carries the strength: 1 + 0.12 * s.
     val s = (grade.saturation - 1f) / 0.12f
-    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
+    // Float rounding can push an exact full-strength match just above 1
+    // (for example 1.12f round-trips to 1.0000001f), so allow a small margin
+    // and clamp the result instead of reporting a full recipe as OFF.
+    if (!s.isFinite() || s <= 0.01f || s > 1.001f) return null
     val expectedBrightness = (baseBrightness + 0.08f * s).coerceIn(-1f, 1f)
     return if (
         abs(1f + 0.06f * s - grade.contrast) <= 0.02f &&
         abs(expectedBrightness - grade.brightness) <= 0.02f
-    ) s else null
+    ) s.coerceIn(0f, 1f) else null
 }
 
 @Composable

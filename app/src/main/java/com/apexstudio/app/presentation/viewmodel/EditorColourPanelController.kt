@@ -206,7 +206,11 @@ fun EditorViewModel.applyColourAutoLive(mode: ColourAutoMode, strength: Float) {
             AutoAdjust.colourMatch(base, stats, it, strength)
         } ?: return
     }
-    updateColourAdjustments { corrected }
+    // Live strength preview: write without pushing an undo entry per slider
+    // change, so a drag produces one coalesced edit instead of flooding the
+    // undo stack (Kilo WARNING on #618). A single undo is pushed by the
+    // caller that commits the auto adjustment.
+    applyColourAdjustmentsInternal(recordUndo = false) { corrected }
 }
 
 /**

@@ -21,6 +21,7 @@ private fun EditorState.mirrorForLayer(layer: AdjustmentLayerClip?): EditorState
     return if (layer == null) {
         copy(
             gradeTargetLayerId = null,
+            colourTargetClipId = null,
             adjustments = project.videoAdjustments,
             activeFilterId = project.manualLutOverride?.filterId,
             filterIntensity = project.manualLutOverride?.intensity?.coerceIn(0f, 1f) ?: 1f
@@ -28,6 +29,7 @@ private fun EditorState.mirrorForLayer(layer: AdjustmentLayerClip?): EditorState
     } else {
         copy(
             gradeTargetLayerId = layer.id,
+            colourTargetClipId = null,
             adjustments = layer.adjustments,
             activeFilterId = layer.lut?.filterId,
             filterIntensity = layer.lut?.intensity?.coerceIn(0f, 1f) ?: 1f

@@ -929,8 +929,14 @@ fun EditorViewModel.clearClipAnimation(targetClipId: String? = null): Boolean {
     return true
 }
 
-fun EditorViewModel.applyAnimationPreset(preset: com.apexstudio.app.data.animation.AnimationPresetType) {
-    val clipId = _state.value.selectedClipId ?: _state.value.project?.clips?.firstOrNull()?.id ?: return
+fun EditorViewModel.applyAnimationPreset(
+    preset: com.apexstudio.app.data.animation.AnimationPresetType,
+    targetClipId: String? = null
+) {
+    val clipId = targetClipId.takeIf { it.isNotEmpty() }
+        ?: _state.value.selectedClipId
+        ?: _state.value.project?.clips?.firstOrNull()?.id
+        ?: return
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     pushUndo()
     val playhead = livePlayheadMs()

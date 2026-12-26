@@ -1761,7 +1761,13 @@ fun KeyframePanelOverlay(
                             }
                         }
                     },
-                    onPaste = { pin, atMs -> selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) } },
+                    onPaste = { pin, atMs ->
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.pasteTextKeyframe(textClipId, textOverlayId, pin, atMs)
+                        } else {
+                            selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) }
+                        }
+                    },
                     atPlayheadTransform = textAtPlayheadTransform ?: sharedPlayheadValue,
                     selectedKeyframeTimeMs = state.keyframeSelectedTimeMs,
                     openCurveEditorOnOpen = state.keyframeCurveEditorOpen,
@@ -1780,10 +1786,18 @@ fun KeyframePanelOverlay(
                     },
                     onSeek = { vm.seekTo(it) },
                     onPreviewCurve = { kf ->
-                        selectedClip?.let { vm.previewKeyframeCurve(it.id, kf) }
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.previewTextKeyframeCurve(textClipId, textOverlayId, kf)
+                        } else {
+                            selectedClip?.let { vm.previewKeyframeCurve(it.id, kf) }
+                        }
                     },
                     onCommitCurve = { original, edited ->
-                        selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.updateTextKeyframe(textClipId, textOverlayId, original.id) { _ -> edited }
+                        } else {
+                            selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
+                        }
                     },
                     onUpsertParam = { param, value ->
                         if (editingText && textClipId != null && textOverlayId != null) {
@@ -1822,7 +1836,7 @@ fun KeyframePanelOverlay(
             } else {
                 KeyframePresetCards(
                     onApplyPreset = { preset ->
-                        vm.applyAnimationPreset(preset)
+                        vm.applyAnimationPreset(preset, animTargetClipId)
                     },
                     canApply = animTargetClip != null,
                     initialSettings = animTargetClip?.clipAnimation,

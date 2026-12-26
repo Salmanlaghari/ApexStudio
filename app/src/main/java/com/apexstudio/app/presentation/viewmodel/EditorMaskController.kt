@@ -243,20 +243,33 @@ fun EditorViewModel.addTextKeyframeAt(clipId: String, overlayId: String, atMs: L
     val sampled = overlay.keyframes.interpolateAt(playheadMs)
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
-        ov.copy(
-            keyframes = KeyframeTrack(
-                ov.keyframes.keyframes + Keyframe(
-                    id = java.util.UUID.randomUUID().toString(),
-                    timeMs = playheadMs,
+        // If a keyframe already sits at the clamped time, update it in place
+        // instead of appending a duplicate timestamp (Kilo SUGGESTION on #618).
+        val existing = ov.keyframes.keyframes.firstOrNull { it.timeMs == playheadMs }
+        val keys = if (existing != null) {
+            ov.keyframes.keyframes.map { it ->
+                if (it.id == existing.id) existing.copy(
                     translateX = sampled.translateX,
                     translateY = sampled.translateY,
                     scale = sampled.scale,
                     rotationDeg = sampled.rotationDeg,
                     opacity = sampled.opacity,
                     curve = KeyframeCurve.LINEAR
-                )
-            ).sorted()
-        )
+                ) else it
+            }
+        } else {
+            ov.keyframes.keyframes + Keyframe(
+                id = java.util.UUID.randomUUID().toString(),
+                timeMs = playheadMs,
+                translateX = sampled.translateX,
+                translateY = sampled.translateY,
+                scale = sampled.scale,
+                rotationDeg = sampled.rotationDeg,
+                opacity = sampled.opacity,
+                curve = KeyframeCurve.LINEAR
+            )
+        }
+        ov.copy(keyframes = KeyframeTrack(keys).sorted())
     }
 }
 
@@ -315,6 +328,12 @@ fun EditorViewModel.updateTextKeyframe(
     val raw = transform(prior)
     val changed = raw.copy(timeMs = clampTextKeyframeTime(overlay, project.durationMs, raw.timeMs))
     if (changed == prior) return
+    // Reject a time move that collides with another keyframe at the same
+    // timestamp (Kilo SUGGESTION on #618): duplicate timeMs makes
+    // KeyframeTrack.interpolateAt resolve ambiguously.
+    if (changed.timeMs != prior.timeMs &&
+        overlay.keyframes.keyframes.any { it.id != keyframeId && it.timeMs == changed.timeMs }
+    ) return
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
         ov.copy(
@@ -348,5 +367,44 @@ fun EditorViewModel.clearTextKeyframes(clipId: String, overlayId: String) {
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
         ov.copy(keyframes = KeyframeTrack())
+    }
+}
+
+/** Paste [source] as a text-overlay keyframe at [timeMs], replacing an exact-time collision. */
+fun EditorViewModel.pasteTextKeyframe(
+    clipId: String,
+    overlayId: String,
+    source: Keyframe,
+    timeMs: Long
+) {
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    val targetTime = clampTextKeyframeTime(overlay, project.durationMs, timeMs)
+    val pinned = source.copy(timeMs = targetTime)
+    pushUndo()
+    updateTextOverlay(clipId, overlayId) { ov ->
+        val keys = ov.keyframes.keyframes
+        val updated = if (keys.any { it.timeMs == targetTime }) {
+            keys.map { if (it.timeMs == targetTime) pinned else it }
+        } else keys + pinned
+        ov.copy(keyframes = KeyframeTrack(updated).sorted())
+    }
+}
+
+/** Preview a curve change on a text-overlay keyframe without persisting. */
+fun EditorViewModel.previewTextKeyframeCurve(
+    clipId: String,
+    overlayId: String,
+    keyframe: Keyframe
+) {
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    val clamped = keyframe.copy(timeMs = clampTextKeyframeTime(overlay, project.durationMs, keyframe.timeMs))
+    updateTextOverlay(clipId, overlayId, persist = false) { ov ->
+        ov.copy(keyframes = KeyframeTrack(
+            ov.keyframes.keyframes.map { if (it.id == clamped.id) clamped else it }
+        ).sorted())
     }
 }

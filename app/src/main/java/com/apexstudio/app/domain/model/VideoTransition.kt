@@ -373,16 +373,6 @@ object TransitionLibrary {
         }
     }
 
-    /** Transitions tagged "New", shown newest-first (catalog order) with a New mark in the picker. */
-    fun getNewTransitions(): List<TransitionDefinition> =
-        allTransitions().filter { it.tag == "New" }
-
-    /** Transitions tagged "Trending", new-first. */
-    fun getTrending(): List<TransitionDefinition> =
-        allTransitions()
-            .filter { it.tag == "Trending" }
-            .sortedWith(compareBy({ it.tag != "New" }, { it.name }))
-
     fun formatDuration(durationMs: Long): String {
         return String.format(java.util.Locale.US, "%.1fs", durationMs / 1000f)
     }

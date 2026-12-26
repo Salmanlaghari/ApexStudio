@@ -26,6 +26,7 @@ import com.apexstudio.app.domain.model.SpeedPoint
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.trimClip
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -140,6 +141,118 @@ class TimelineClipGestureTest {
 
         composeRule.runOnIdle {
             assertEquals("first=$firstBounds next=$nextBounds distance=$distancePx", listOf("clip-b", "clip-a"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun longPressDragReordersMainClipToFirst() {
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val aNode = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
+        val bNode = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+        val a = aNode.fetchSemanticsNode().boundsInRoot
+        val b = bNode.fetchSemanticsNode().boundsInRoot
+        val delta = (a.center.x - b.center.x) - b.width / 2f
+        bNode.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(listOf("clip-b", "clip-a", "clip-c"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun longPressDragReordersMainClipToLast() {
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val bNode = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+        val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+        val b = bNode.fetchSemanticsNode().boundsInRoot
+        val c = cNode.fetchSemanticsNode().boundsInRoot
+        val delta = (c.center.x - b.center.x) + b.width / 2f
+        bNode.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(listOf("clip-a", "clip-c", "clip-b"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun longPressDragReordersMainClipToMiddle() {
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val aNode = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
+        val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+        val a = aNode.fetchSemanticsNode().boundsInRoot
+        val c = cNode.fetchSemanticsNode().boundsInRoot
+        val delta = (a.center.x - c.center.x) + c.width / 2f
+        cNode.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertEquals(listOf("clip-a", "clip-c", "clip-b"), reorderedIds)
+        }
+    }
+
+    @Test
+    fun longPressDragReordersMainClipSameSlotIsNoop() {
+        var reorderedIds: List<String>? = null
+        composeRule.setContent {
+            timeline(
+                selectedClipId = null,
+                clips = listOf(clip("clip-a"), clip("clip-b"), clip("clip-c")),
+                onReorderClips = { ids -> reorderedIds = ids },
+            )
+        }
+        val bNode = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+        val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+        val b = bNode.fetchSemanticsNode().boundsInRoot
+        val c = cNode.fetchSemanticsNode().boundsInRoot
+        val delta = (c.center.x - b.center.x) / 2f
+        bNode.performTouchInput {
+            down(center)
+            advanceEventTime(600)
+            moveBy(Offset(delta, 0f))
+            advanceEventTime(100)
+            up()
+        }
+        composeRule.waitForIdle()
+        composeRule.runOnIdle {
+            assertNull(reorderedIds)
         }
     }
 

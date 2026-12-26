@@ -115,8 +115,10 @@ fun ColourPanel(
     // The Colour panel is bound to the captured [colourTargetClipId], not to
     // the live selection, so a selection change while the panel is open does
     // not retarget the grade to another clip.
-    val colourTargetClip = state.colourTargetClipId?.let { id ->
-        state.project?.clips?.firstOrNull { it.id == id }
+    val colourTargetClip = if (state.gradeTargetLayerId == null) {
+        state.colourTargetClipId?.let { id -> state.project?.clips?.firstOrNull { it.id == id } }
+    } else {
+        null
     }
     // Overlay path: a captured overlay target, or (no colour target bound
     // and the live selection is an overlay) — the panel keeps grading the
@@ -598,13 +600,16 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
     var selected by remember { mutableStateOf("auto_adjust") }
     var strength by remember { mutableFloatStateOf(1f) }
     val clips = state.project?.clips.orEmpty()
-    val targetId = state.colourTargetClipId ?: clips.firstOrNull { it.trackIndex == 0 }?.id
+    val colourTargetClip = if (state.gradeTargetLayerId == null) {
+        state.colourTargetClipId?.let { id -> clips.firstOrNull { it.id == id } }
+    } else {
+        null
+    }
+    val targetId = colourTargetClip?.id ?: state.selectedClipId
+        ?: clips.firstOrNull { it.trackIndex == 0 }?.id
     val referenceCandidates = clips.filter {
         it.id != targetId && it.uri.isNotBlank() &&
             (it.type == ClipType.VIDEO || it.type == ClipType.OVERLAY)
-    }
-    val colourTargetClip = state.colourTargetClipId?.let { id ->
-        clips.firstOrNull { it.id == id }
     }
     val overlayTarget = when {
         colourTargetClip != null -> colourTargetClip.type == ClipType.OVERLAY

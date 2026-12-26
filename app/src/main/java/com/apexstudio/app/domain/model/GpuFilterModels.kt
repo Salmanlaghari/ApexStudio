@@ -117,64 +117,6 @@ data class GpuFilterConfig(
             colorMatch == null
 }
 
-/**
- * Apply a [VideoAdjustments] grade (as produced by the Colour panel's
- * [toVideoAdjustments] round-trip) onto this [GpuFilterConfig], returning
- * a copy. Only the shared colour fields are carried across; filter/LUT,
- * stylistic, beauty and animation fields are left untouched so the
- * per-clip colour grade never clobbers another tool's settings.
- */
-fun GpuFilterConfig.mergeVideoAdjustments(adjustments: VideoAdjustments): GpuFilterConfig = copy(
-    brightness = adjustments.brightness,
-    contrast = adjustments.contrast.coerceIn(0f, 3f),
-    saturation = adjustments.saturation.coerceIn(0f, 3f),
-    exposure = adjustments.exposure,
-    temperature = (5000f + adjustments.temperature * 3000f).coerceIn(2000f, 8000f),
-    tint = (adjustments.tint * 100f).coerceIn(-100f, 100f),
-    highlights = adjustments.highlights + 1f,
-    shadows = adjustments.shadows,
-    vibrance = adjustments.vibrance,
-    lightness = adjustments.lightness,
-    whites = adjustments.whites,
-    blacks = adjustments.blacks,
-    hue = adjustments.hue,
-    vignette = adjustments.vignette.coerceIn(0f, 1f),
-    grain = adjustments.grain.coerceIn(0f, 1f),
-    clarity = adjustments.clarity.coerceIn(0f, 1f),
-    denoise = adjustments.denoise.coerceIn(0f, 1f),
-    sharpness = adjustments.sharpness.coerceIn(0f, 1f),
-    colorMatch = adjustments.colorMatch?.sanitized(),
-    colorMatchIntensity = adjustments.colorMatchIntensity.coerceIn(0f, 1f)
-)
-
-/** Maps this [GpuFilterConfig]'s raw colour fields onto [VideoAdjustments] 1:1,
- * without folding stylistic effects (SEPIA/vignette/sharpen) into the values.
- * Used for the per-clip Colour write path so a stored raw grade is never
- * re-baked with the stylistic effect on the next read (no double-apply).
- */
-fun GpuFilterConfig.toRawVideoAdjustments(): VideoAdjustments = VideoAdjustments(
-    brightness = brightness,
-    contrast = contrast,
-    saturation = saturation,
-    exposure = exposure,
-    temperature = ((temperature - 5000f) / 3000f),
-    tint = tint / 100f,
-    highlights = highlights - 1f,
-    shadows = shadows,
-    vibrance = vibrance,
-    lightness = lightness,
-    whites = whites,
-    blacks = blacks,
-    hue = hue,
-    vignette = vignette,
-    grain = grain,
-    clarity = clarity,
-    denoise = denoise,
-    sharpness = sharpness,
-    colorMatch = colorMatch?.sanitized(),
-    colorMatchIntensity = colorMatchIntensity
-)
-
 /** Maps the persisted GPU profile config onto the shared Media3 adjustment model. */
 fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     brightness = brightness,
@@ -207,3 +149,54 @@ fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     colorMatch = colorMatch?.sanitized(),
     colorMatchIntensity = colorMatchIntensity.coerceIn(0f, 1f)
 )
+
+/**
+ * Merges editable [VideoAdjustments] back into this [GpuFilterConfig],
+ * preserving non-adjustment fields (filter preset, stylistic effect, beauty,
+ * profile, gamma, colour match) and subtracting any active stylistic-effect
+ * contribution baked into [toVideoAdjustments] so repeated round-trips never
+ * double-apply SEPIA / SHARPEN / VIGNETTE.
+ *
+ * Note: [VideoAdjustments.hslArea] and [VideoAdjustments.selectiveHsl] have no
+ * carrier on [GpuFilterConfig] yet and are edited on the project/adjustment-layer
+ * grade path.
+ */
+fun GpuFilterConfig.mergeVideoAdjustments(updated: VideoAdjustments): GpuFilterConfig {
+    val styleAmount = stylisticIntensity.coerceIn(0f, 1f)
+    val baseSaturation = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        val factor = (1f - 0.35f * styleAmount).coerceAtLeast(0.05f)
+        updated.saturation / factor
+    } else updated.saturation
+    val baseTemperatureNorm = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        (updated.temperature - 0.35f * styleAmount).coerceIn(-1f, 1f)
+    } else updated.temperature
+    val baseTintNorm = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        (updated.tint - 0.12f * styleAmount).coerceIn(-1f, 1f)
+    } else updated.tint
+    val baseSharpness = if (stylisticEffect == StylisticEffectType.SHARPEN) {
+        (updated.sharpness - styleAmount).coerceIn(0f, 1f)
+    } else updated.sharpness
+    val baseVignette = if (stylisticEffect == StylisticEffectType.VIGNETTE) {
+        (updated.vignette - styleAmount).coerceIn(0f, 1f)
+    } else updated.vignette
+    return copy(
+        brightness = updated.brightness,
+        contrast = updated.contrast,
+        saturation = baseSaturation,
+        exposure = updated.exposure,
+        temperature = (5000f + baseTemperatureNorm * 3000f).coerceIn(2000f, 8000f),
+        tint = (baseTintNorm * 100f).coerceIn(-100f, 100f),
+        highlights = updated.highlights + 1f,
+        shadows = updated.shadows,
+        vibrance = updated.vibrance,
+        lightness = updated.lightness,
+        whites = updated.whites,
+        blacks = updated.blacks,
+        hue = updated.hue,
+        clarity = updated.clarity,
+        denoise = updated.denoise,
+        sharpness = baseSharpness,
+        vignette = baseVignette,
+        grain = updated.grain
+    )
+}

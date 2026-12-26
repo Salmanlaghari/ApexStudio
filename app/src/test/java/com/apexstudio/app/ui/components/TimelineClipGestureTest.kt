@@ -158,7 +158,7 @@ class TimelineClipGestureTest {
         val bNode = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
         val a = aNode.fetchSemanticsNode().boundsInRoot
         val b = bNode.fetchSemanticsNode().boundsInRoot
-        val delta = (a.center.x - b.center.x) - 1f
+        val delta = (a.center.x - b.center.x) - b.width / 2f
         bNode.performTouchInput {
             down(center)
             advanceEventTime(600)
@@ -186,7 +186,7 @@ class TimelineClipGestureTest {
         val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
         val b = bNode.fetchSemanticsNode().boundsInRoot
         val c = cNode.fetchSemanticsNode().boundsInRoot
-        val delta = (c.center.x - b.center.x) + 1f
+        val delta = (c.center.x - b.center.x) + b.width / 2f
         bNode.performTouchInput {
             down(center)
             advanceEventTime(600)
@@ -214,7 +214,7 @@ class TimelineClipGestureTest {
         val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
         val a = aNode.fetchSemanticsNode().boundsInRoot
         val c = cNode.fetchSemanticsNode().boundsInRoot
-        val delta = (a.center.x - c.center.x) + 1f
+        val delta = (a.center.x - c.center.x) + c.width / 2f
         cNode.performTouchInput {
             down(center)
             advanceEventTime(600)

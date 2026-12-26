@@ -189,6 +189,24 @@ fun AnimatedTextOverlayView(
     // Leaving selection (tap elsewhere, panel, delete of a sibling)
     // ends inline editing. Commit any pending typed words first so the
     // draft is never discarded on deselect.
+    fun startEditing() {
+        if (onTextChange == null) return
+        editValue = TextFieldValue(overlay.text, selection = TextRange(0, overlay.text.length))
+        editHadFocus = false
+        editing = true
+    }
+    fun commitEditing() {
+        if (!editing) return
+        // Capture and commit the typed text BEFORE flipping editing off,
+        // so a recomposition triggered by editing=false can never discard
+        // the draft (the frame would otherwise show the TEXT placeholder
+        // again while the model still holds the old words).
+        val newText = editValue.text.trim()
+        // Blank words would leave an invisible, untappable overlay;
+        // keep the previous text instead (delete handle removes it).
+        if (newText.isNotEmpty() && newText != overlay.text) onTextChange?.invoke(newText)
+        editing = false
+    }
     LaunchedEffect(isSelected) {
         if (!isSelected) commitEditing()
     }
@@ -215,12 +233,6 @@ fun AnimatedTextOverlayView(
             emitTransform(persist = true)
         }
     }
-    fun startEditing() {
-        if (onTextChange == null) return
-        editValue = TextFieldValue(overlay.text, selection = TextRange(0, overlay.text.length))
-        editHadFocus = false
-        editing = true
-    }
     // Prince, 21 Dec 2026: "direct keyboard khule screen par likhna
     // start kare" — a freshly added text (still the default words)
     // opens the inline keyboard on the canvas immediately, no extra
@@ -237,18 +249,6 @@ fun AnimatedTextOverlayView(
             autoEditDone = true
             startEditing()
         }
-    }
-    fun commitEditing() {
-        if (!editing) return
-        // Capture and commit the typed text BEFORE flipping editing off,
-        // so a recomposition triggered by editing=false can never discard
-        // the draft (the frame would otherwise show the TEXT placeholder
-        // again while the model still holds the old words).
-        val newText = editValue.text.trim()
-        // Blank words would leave an invisible, untappable overlay;
-        // keep the previous text instead (delete handle removes it).
-        if (newText.isNotEmpty() && newText != overlay.text) onTextChange?.invoke(newText)
-        editing = false
     }
 
     // Shared animation math — identical to what export bakes.

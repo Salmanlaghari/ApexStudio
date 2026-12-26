@@ -3,6 +3,7 @@ package com.apexstudio.app.data.timeline
 import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.gl.PackedTransitionGlEffect
 import com.apexstudio.app.data.gl.TransitionEngine
+import com.apexstudio.app.data.gl.TransitionGlEffect
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.TransitionCategory
@@ -89,6 +90,14 @@ class TimelineSmoothnessPresetsTest {
 
     @Test
     fun ghostDissolveAndDiamondWipe_sharePreviewAndExportIndicesAndAreMarkedNew() {
+        assertEquals(
+            18,
+            TransitionGlEffect.legacyShaderTypeCode(TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE)
+        )
+        assertEquals(
+            19,
+            TransitionGlEffect.legacyShaderTypeCode(TransitionEngine.Companion.TransitionType.DIAMOND_WIPE)
+        )
         assertEquals(18, PackedTransitionGlEffect.builtinTypeIndex("ghost_dissolve"))
         assertEquals(19, PackedTransitionGlEffect.builtinTypeIndex("diamond_wipe"))
         assertEquals(19, PackedTransitionGlEffect.builtinTypeIndex("tr_wip_diamond"))

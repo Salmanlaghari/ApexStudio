@@ -163,4 +163,41 @@ class TimelineInsertMathTest {
         assertFalse(canSplitAtPlayhead(0L, 199L, 100L))
         assertTrue(canSplitAtPlayhead(0L, 200L, 100L))
     }
+
+    private val threeCentres = listOf(10f, 50f, 90f)
+
+    @Test
+    fun `drop slot resolves to first when drag centre is before all remaining clips`() {
+        assertEquals(0, computeDropSlot(threeCentres, 5f))
+        assertEquals(0, computeDropSlot(threeCentres, -1000f))
+    }
+
+    @Test
+    fun `drop slot resolves to middle slots between remaining clip centres`() {
+        assertEquals(1, computeDropSlot(threeCentres, 30f))
+        assertEquals(2, computeDropSlot(threeCentres, 70f))
+    }
+
+    @Test
+    fun `drop slot resolves to last when drag centre is past all remaining clips`() {
+        assertEquals(3, computeDropSlot(threeCentres, 100f))
+        assertEquals(3, computeDropSlot(threeCentres, 9999f))
+    }
+
+    @Test
+    fun `drop slot clamps to first and last for a single remaining clip`() {
+        assertEquals(0, computeDropSlot(listOf(50f), 5f))
+        assertEquals(1, computeDropSlot(listOf(50f), 55f))
+    }
+
+    @Test
+    fun `drop slot with no remaining clips is zero`() {
+        assertEquals(0, computeDropSlot(emptyList(), 42f))
+    }
+
+    @Test
+    fun `drop slot at an exact centre stays before that clip`() {
+        assertEquals(0, computeDropSlot(threeCentres, 10f))
+        assertEquals(1, computeDropSlot(threeCentres, 50f))
+    }
 }

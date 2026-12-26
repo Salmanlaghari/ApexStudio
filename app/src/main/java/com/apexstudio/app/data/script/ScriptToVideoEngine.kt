@@ -86,7 +86,7 @@ object ScriptToVideoEngine {
 
     /** Estimates spoken duration for [text] clamped to [MIN_SCENE_DURATION_MS..MAX_SCENE_DURATION_MS]. */
     fun estimateDurationMs(text: String, wordsPerSecond: Double = DEFAULT_WORDS_PER_SECOND): Long {
-        val words = text.trim().split(Regex("\s+")).count { it.isNotBlank() }
+        val words = text.trim().split(Regex("\\s+")).count { it.isNotBlank() }
         if (words <= 0) return MIN_SCENE_DURATION_MS
         val rawMs = ((words / wordsPerSecond.coerceAtLeast(1.0)) * 1000.0).roundToLong()
         return rawMs.coerceIn(MIN_SCENE_DURATION_MS, MAX_SCENE_DURATION_MS)
@@ -97,16 +97,14 @@ object ScriptToVideoEngine {
      * boundaries, keeping each scene readable and balanced for narration.
      */
     fun splitScriptIntoScenes(script: String): List<ScriptScene> {
-        val normalized = script.replace("
-", "
-").trim()
+        val normalized = script.replace("\r\n", "\n").trim()
         if (normalized.isEmpty()) return emptyList()
 
         val rawSentences = normalized
-            .split(Regex("\n+"))
+            .split(Regex("\\n+"))
             .flatMap { para ->
                 para.trim()
-                    .split(Regex("(?<=[.!?।])\s+"))
+                    .split(Regex("(?<=[.!?।])\\s+"))
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
             }
@@ -116,7 +114,7 @@ object ScriptToVideoEngine {
         var buffer = ""
         for (sentence in rawSentences) {
             val candidate = if (buffer.isEmpty()) sentence else "$buffer $sentence"
-            val wordCount = candidate.split(Regex("\s+")).count { it.isNotBlank() }
+            val wordCount = candidate.split(Regex("\\s+")).count { it.isNotBlank() }
             if (wordCount < 3) {
                 buffer = candidate
             } else {
@@ -148,7 +146,7 @@ object ScriptToVideoEngine {
      * Longer words receive slightly more screen time for natural reading rhythm.
      */
     fun buildCaptionWords(text: String, startMs: Long, durationMs: Long): List<CaptionWord> {
-        val words = text.trim().split(Regex("\s+")).filter { it.isNotBlank() }
+        val words = text.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (words.isEmpty() || durationMs <= 0L) return emptyList()
         val weights = words.map { it.length.coerceAtLeast(2).toDouble() }
         val totalWeight = weights.sum()

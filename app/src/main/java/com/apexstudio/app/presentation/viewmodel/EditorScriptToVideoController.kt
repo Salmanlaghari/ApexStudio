@@ -89,7 +89,7 @@ fun EditorViewModel.applyScriptToVideo(
         st.clearedItemSelection().copy(
             project = updatedProject,
             durationMs = built.totalDurationMs,
-            playheadMs = 0L,
+            currentTimeMs = 0L,
             selectedClipId = built.clips.firstOrNull()?.id,
             selectedResolution = built.resolution,
             scriptToVideoOpen = false

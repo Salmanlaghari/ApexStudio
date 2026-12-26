@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -157,6 +158,12 @@ fun TransitionPickerSheet(
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
             .padding(top = 14.dp, start = 16.dp, end = 16.dp, bottom = 20.dp)
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState())
+        ) {
         // Drag Handle
         Box(
             modifier = Modifier
@@ -649,11 +656,13 @@ fun TransitionPickerSheet(
             }
         }
 
+        }
+        Spacer(Modifier.height(10.dp))
         val isNoChange = currentTransition != null &&
             selectedTypeId == currentTransition.type &&
             durationMs == currentTransition.durationMs
 
-        // Bottom Action Buttons
+        // Pinned Bottom Action Buttons (always visible inside partial-height sheet)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

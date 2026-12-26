@@ -102,7 +102,7 @@ fun EditorViewModel.applyNovaCamera(kind: String) {
 fun EditorViewModel.addNovaTitleTemplate(template: NovaTitleTemplate) {
     val project = _state.value.project ?: return
     val main = project.clips.firstOrNull { it.type == ClipType.VIDEO && it.trackIndex == 0 } ?: return
-    addTextOverlay(main.id, text = "Your Title", x = 0.5f, y = 0.5f)
+    addTextOverlay(main.id, text = "", x = 0.5f, y = 0.5f)
     val overlayId = _state.value.selectedTextOverlayId ?: return
     val (anim, color, glow) = when (template) {
         NovaTitleTemplate.GLITCH_INTRO -> Triple("SHAKE", 0xFFFFFFFFL, 0xFF00E5FFL)

@@ -108,6 +108,34 @@ class TextPanelModerationTest {
     }
 
     @Test
+    fun committedTextDraftAcceptsLineBreaksAndSavesWhenFocusLeaves() {
+        var committed: String? = null
+        compose.setContent {
+            TextPanel(
+                overlays = listOf(TextOverlay(id = "title", text = "First line")),
+                selectedId = "title",
+                onAdd = {},
+                onSelect = {},
+                onTextChange = {},
+                onCommitText = { _, text -> committed = text },
+                onColorChange = {},
+                onBgChange = {},
+                onSizeChange = {},
+                onDelete = {},
+                onClose = {}
+            )
+        }
+
+        compose.onNodeWithTag("text-content-field").performTextInput("\nSecond line")
+        compose.onNodeWithTag("text-add-overlay").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+
+        compose.runOnIdle {
+            assertEquals("First line\nSecond line", committed)
+        }
+    }
+
+    @Test
     fun emptyTextFlowExplainsHowToStartAndAddsAnEditableLayer() {
         var addCalls = 0
         compose.setContent {

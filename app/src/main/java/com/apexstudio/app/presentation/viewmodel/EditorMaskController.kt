@@ -134,7 +134,27 @@ fun EditorViewModel.moveTextOverlayAtPlayhead(
 ) {
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val overlay = clip.textOverlays.firstOrNull { it.id == overlayId } ?: return
-    val kf = overlay.keyframes.interpolateAt(livePlayheadMs())
+    val playheadMs = livePlayheadMs()
+    if (overlay.textKeyframes.isNotEmpty()) {
+        val clipOutputTimeMs = com.apexstudio.app.domain.model.ClipTimeMapping.outputAtProjectTime(
+            _state.value.project?.clips.orEmpty(), clip, playheadMs
+        )
+        val clipLocalTimeMs = (clipOutputTimeMs - overlay.startMs).coerceAtLeast(0L)
+        val evaluated = com.apexstudio.app.domain.model.TextKeyframeEvaluator.evaluate(
+            overlay, clipLocalTimeMs
+        )
+        transformTextOverlayAtPlayhead(
+            clipId = clipId,
+            overlayId = overlayId,
+            newX = newX,
+            newY = newY,
+            newSizeScale = evaluated.sizeScale,
+            newRotationDeg = evaluated.rotationDeg,
+            persist = true
+        )
+        return
+    }
+    val kf = overlay.keyframes.interpolateAt(playheadMs)
     transformTextOverlayAtPlayhead(
         clipId = clipId,
         overlayId = overlayId,
@@ -181,13 +201,33 @@ fun EditorViewModel.transformTextOverlayAtPlayhead(
     val rotation = math.normalizeDeg(newRotationDeg)
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val overlay = clip.textOverlays.firstOrNull { it.id == overlayId } ?: return
+    val playheadMs = livePlayheadMs()
+    if (overlay.textKeyframes.isNotEmpty()) {
+        val clipOutputTimeMs = com.apexstudio.app.domain.model.ClipTimeMapping.outputAtProjectTime(
+            _state.value.project?.clips.orEmpty(), clip, playheadMs
+        )
+        val clipLocalTimeMs = (clipOutputTimeMs - overlay.startMs).coerceAtLeast(0L)
+        updateTextOverlay(clipId, overlayId, persist = persist) { ov ->
+            com.apexstudio.app.domain.model.TextKeyframeEvaluator.addOrUpdate(
+                ov,
+                clipLocalTimeMs
+            ) { keyframe ->
+                keyframe.copy(
+                    x = cx,
+                    y = cy,
+                    sizeScale = scale,
+                    rotationDeg = rotation
+                )
+            }
+        }
+        return
+    }
     if (overlay.keyframes.keyframes.isEmpty()) {
         updateTextOverlay(clipId, overlayId, persist = persist) {
             it.copy(x = cx, y = cy, sizeScale = scale, rotationDeg = rotation)
         }
         return
     }
-    val playheadMs = livePlayheadMs()
     updateTextOverlay(clipId, overlayId, persist = persist) { ov ->
         val kfs = ov.keyframes.keyframes
         val near = kfs.minByOrNull { abs(it.timeMs - playheadMs) }

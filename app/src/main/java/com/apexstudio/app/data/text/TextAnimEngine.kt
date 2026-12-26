@@ -152,7 +152,7 @@ object TextAnimEngine {
         if (overlay.staggerMode.uppercase() != "WHOLE") return true
         // Smooth-add fade must re-evaluate per frame during its 250ms.
         if (TextAnimationEngine.isSmoothAdd(overlay)) return true
-        if (overlay.keyframes.keyframes.isNotEmpty()) return true
+        if (overlay.keyframes.keyframes.isNotEmpty() || overlay.textKeyframes.isNotEmpty()) return true
         // A keyframed mask (travelling wipe) must re-rasterise per frame
         // too — otherwise the export would bake one static wipe.
         if (overlay.mask != null && overlay.maskKeyframes.isNotEmpty()) return true
@@ -170,6 +170,20 @@ object TextAnimEngine {
      * [State.transXFrac]/[transYFrac].
      */
     fun keyframeState(overlay: TextOverlay, timeMs: Long): State {
+        if (overlay.textKeyframes.isNotEmpty()) {
+            val ev = com.apexstudio.app.domain.model.TextKeyframeEvaluator.evaluate(
+                overlay, (timeMs - overlay.startMs).coerceAtLeast(0L)
+            )
+            val baseScale = overlay.sizeScale.takeIf { it > 0.0001f } ?: 1f
+            return State(
+                alpha = ev.opacity.coerceIn(0f, 1f),
+                scaleX = ev.sizeScale / baseScale,
+                scaleY = ev.sizeScale / baseScale,
+                transXFrac = ev.x - overlay.x,
+                transYFrac = ev.y - overlay.y,
+                rotZDeg = ev.rotationDeg
+            )
+        }
         if (overlay.keyframes.keyframes.isEmpty()) return State.Identity
         val kf = overlay.keyframes.interpolateAt(timeMs)
         return State(
@@ -241,6 +255,29 @@ object TextAnimEngine {
                 (it.feather * 1000f).toInt(),
                 (it.opacity * 255f).toInt(),
                 it.invert
+            )
+        }
+        if (overlay.textKeyframes.isNotEmpty()) {
+            val ev = com.apexstudio.app.domain.model.TextKeyframeEvaluator.evaluate(
+                overlay, (timeMs - overlay.startMs).coerceAtLeast(0L)
+            )
+            return listOf(
+                base,
+                (ev.x * 10000f).toInt(),
+                (ev.y * 10000f).toInt(),
+                (ev.sizeScale * 1000f).toInt(),
+                (ev.rotationDeg * 10f).toInt(),
+                (ev.opacity * 255f).toInt(),
+                ev.fontFamily,
+                ev.isBold,
+                ev.isItalic,
+                ev.colorArgb,
+                (overlay.x * 10000f).toInt(),
+                (overlay.y * 10000f).toInt(),
+                (overlay.sizeScale * 1000f).toInt(),
+                (overlay.opacity * 255f).toInt(),
+                (overlay.rotationDeg * 10f).toInt(),
+                maskKey
             )
         }
         if (overlay.keyframes.keyframes.isEmpty() && maskKey == null) return base

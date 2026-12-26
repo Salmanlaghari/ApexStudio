@@ -554,7 +554,7 @@ fun TextPanelOverlay(
     fun ensureStyleTargetOverlayId(): String? {
         val clip = textClip ?: return null
         activeOverlayId?.takeIf { id -> clip.textOverlays.any { it.id == id } }?.let { return it }
-        vm.addTextOverlay(clip.id, "Your title")
+        vm.addTextOverlay(clip.id, "")
         return vm.state.value.selectedTextOverlayId
     }
     val captionUiState by vm.captionUi.collectAsState()
@@ -586,8 +586,11 @@ fun TextPanelOverlay(
                 onSelect = { vm.selectTextOverlay(it) },
                 onTextChange = { text ->
                     if (textClip != null && activeOverlayId != null) {
-                        vm.setTextOverlayText(textClip.id, activeOverlayId, text)
+                        vm.commitTextOverlayText(textClip.id, activeOverlayId, text)
                     }
+                },
+                onCommitText = { overlayId, text ->
+                    textClip?.let { vm.commitTextOverlayText(it.id, overlayId, text) }
                 },
                 onColorChange = { argb ->
                     if (textClip != null && activeOverlayId != null) {
@@ -3113,7 +3116,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     }
                 },
                 onTextOverlayTextChange = { id, text ->
-                    textOwner?.id?.let { clipId -> vm.setTextOverlayText(clipId, id, text) }
+                    textOwner?.id?.let { clipId -> vm.commitTextOverlayText(clipId, id, text) }
                 },
                 onDeleteTextOverlay = { id ->
                     textOwner?.id?.let { clipId -> vm.removeTextOverlay(clipId, id) }

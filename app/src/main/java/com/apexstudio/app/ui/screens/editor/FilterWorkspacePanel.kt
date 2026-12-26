@@ -146,12 +146,17 @@ internal fun FilterWorkspacePanel(
     val canRestart = state.project?.id == projectId &&
         selectedWorkspaceVideo(state.project, state.selectedClipId) != null
 
-    LaunchedEffect(effects, enabled) {
-        filterWorkspaceDiagnostic(
-            "preview_effect project=$projectId clip=${originalClip.id} enabled=$enabled " +
-                "effects=${effects.size}"
-        )
-        onPreviewClip(if (enabled) originalClip.copy(workspaceEffects = effects) else originalClip)
+    var lastPublishedPreview by remember(originalClip.id) { mutableStateOf<MediaClip?>(null) }
+    SideEffect {
+        val previewClip = if (enabled) originalClip.copy(workspaceEffects = effects) else originalClip
+        if (lastPublishedPreview != previewClip) {
+            lastPublishedPreview = previewClip
+            filterWorkspaceDiagnostic(
+                "preview_effect project=$projectId clip=${originalClip.id} enabled=$enabled " +
+                    "effects=${effects.size}"
+            )
+            onPreviewClip(previewClip)
+        }
     }
 
     fun updateSelected(updated: WorkspaceEffect) {
@@ -179,8 +184,6 @@ internal fun FilterWorkspacePanel(
         }
         selectedIndex = null
         selectedId = null
-        // Single source of truth: publish the cleared preview synchronously.
-        onPreviewClip(originalClip.copy(workspaceEffects = effects))
     }
 
     fun previewPreset(id: String) {
@@ -192,15 +195,15 @@ internal fun FilterWorkspacePanel(
         selectedId = id
         val currentIdx = selectedIndex
         // Tapping a look is an explicit "use this", so it turns the row on.
+        // Only replace the selected entry when it is itself a workspace filter;
+        // otherwise appending avoids clobbering an unrelated saved filter.
         val entry = currentDraft().copy(id = id, enabled = true)
-        effects = if (currentIdx != null && currentIdx in effects.indices) {
+        val shouldReplace = currentIdx != null && currentIdx in effects.indices &&
+            isWorkspaceFilterId(effects[currentIdx].id)
+        effects = if (shouldReplace) {
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry
-        selectedIndex = currentIdx ?: effects.lastIndex
-        // Single source of truth: publish the preview synchronously so a
-        // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
-        // older effects list (Kilo: effects 0->1->0 on filter tap).
-        onPreviewClip(originalClip.copy(workspaceEffects = effects))
+        selectedIndex = if (shouldReplace) currentIdx else effects.lastIndex
         vm.setPlaying(true)
     }
 

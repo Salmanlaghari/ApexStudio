@@ -112,14 +112,23 @@ fun ColourPanel(
     modifier: Modifier = Modifier
 ) {
     val adjustments = state.effectiveColourAdjustments()
+    // The Colour panel is bound to the captured [colourTargetClipId], not to
+    // the live selection, so a selection change while the panel is open does
+    // not retarget the grade to another clip.
     val colourTargetClip = if (state.gradeTargetLayerId == null) {
         state.colourTargetClipId?.let { id -> state.project?.clips?.firstOrNull { it.id == id } }
-    } else null
-    val overlayTarget = state.gradeTargetLayerId == null && (
-        colourTargetClip?.type == ClipType.OVERLAY ||
-            (colourTargetClip == null &&
-                state.project?.clips?.firstOrNull { it.id == state.selectedClipId }?.type == ClipType.OVERLAY)
-    )
+    } else {
+        null
+    }
+    // Overlay path: a captured overlay target, or (no colour target bound
+    // and the live selection is an overlay) — the panel keeps grading the
+    // overlay clip's gpuFilterConfig instead of the project-wide grade.
+    val overlayTarget = when {
+        colourTargetClip != null -> colourTargetClip.type == ClipType.OVERLAY
+        state.gradeTargetLayerId == null -> state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
+            ?.type == ClipType.OVERLAY
+        else -> false
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -162,8 +171,8 @@ fun ColourPanel(
                 Text(
                     when {
                         state.gradeTargetLayerId != null -> "Adjustment layer"
-                        overlayTarget -> "Overlay clip"
                         colourTargetClip != null -> colourTargetClip.name.ifBlank { "Clip" }
+                        overlayTarget -> "Overlay clip"
                         else -> "Main clip"
                     },
                     color = ApexPalette.TextTertiary,
@@ -180,6 +189,9 @@ fun ColourPanel(
                     testTag = "colour_compare_toggle"
                 ) { vm.toggleAdjustmentsCompareMode() }
                 ColourChip(label = "Reset all", selected = false) {
+                    // Reset the bound colour target clip (per-clip isolation)
+                    // when a target clip is captured; otherwise the existing
+                    // project-wide / adjustment-layer reset.
                     if (colourTargetClip != null || overlayTarget) {
                         vm.updateColourAdjustments { VideoAdjustments() }
                     } else {
@@ -573,9 +585,12 @@ private fun ColourAdjustTab(
         ColourChip("Colour Match", mode == "match", testTag = "colour_adjust_match") { mode = "match" }
     }
     Spacer(Modifier.height(8.dp))
+    // HSL has no per-clip carrier (GpuFilterConfig), so it is editable only
+    // in the project-wide grade path (no captured target, not an overlay).
+    val hslSupported = state.colourTargetClipId == null && !overlayTarget
     when (mode) {
         "match" -> ColourMatchCard(state, vm)
-        "customize" -> ColourCustomizeTools(state, vm, adjustments, overlayTarget)
+        "customize" -> ColourCustomizeTools(state, vm, adjustments, overlayTarget, hslSupported)
         else -> ColourSmartTools(state, vm)
     }
 }
@@ -587,15 +602,20 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
     val clips = state.project?.clips.orEmpty()
     val colourTargetClip = if (state.gradeTargetLayerId == null) {
         state.colourTargetClipId?.let { id -> clips.firstOrNull { it.id == id } }
-    } else null
-    val overlayTarget = state.gradeTargetLayerId == null && (
-        colourTargetClip?.type == ClipType.OVERLAY ||
-            (colourTargetClip == null && clips.firstOrNull { it.id == state.selectedClipId }?.type == ClipType.OVERLAY)
-    )
-    val targetId = colourTargetClip?.id ?: state.selectedClipId ?: clips.firstOrNull { it.trackIndex == 0 }?.id
+    } else {
+        null
+    }
+    val targetId = colourTargetClip?.id ?: state.selectedClipId
+        ?: clips.firstOrNull { it.trackIndex == 0 }?.id
     val referenceCandidates = clips.filter {
         it.id != targetId && it.uri.isNotBlank() &&
             (it.type == ClipType.VIDEO || it.type == ClipType.OVERLAY)
+    }
+    val overlayTarget = when {
+        colourTargetClip != null -> colourTargetClip.type == ClipType.OVERLAY
+        state.gradeTargetLayerId == null -> clips.firstOrNull { it.id == state.selectedClipId }
+            ?.type == ClipType.OVERLAY
+        else -> false
     }
     var referenceId by remember { mutableStateOf<String?>(null) }
 
@@ -752,7 +772,8 @@ private fun ColourCustomizeTools(
     state: EditorState,
     vm: EditorViewModel,
     adjustments: VideoAdjustments,
-    overlayTarget: Boolean
+    overlayTarget: Boolean,
+    hslSupported: Boolean
 ) {
     ColourToolRowWithSlider(
         state = state,
@@ -760,7 +781,8 @@ private fun ColourCustomizeTools(
         tools = ColourTools.customizeTools,
         adjustments = adjustments,
         overlayTarget = overlayTarget,
-        includeHsl = true
+        includeHsl = true,
+        hslSupported = hslSupported
     )
 }
 
@@ -776,11 +798,12 @@ internal fun ColourToolRowWithSlider(
     tools: List<ColourTool>,
     adjustments: VideoAdjustments,
     overlayTarget: Boolean,
-    includeHsl: Boolean = false
+    includeHsl: Boolean = false,
+    hslSupported: Boolean = true
 ) {
     var selectedId by remember(tools, state.colourHslAreaRequested) {
         mutableStateOf(
-            if (includeHsl && state.colourHslAreaRequested) "hsl_area"
+            if (includeHsl && hslSupported && state.colourHslAreaRequested) "hsl_area"
             else tools.firstOrNull()?.id ?: "brightness"
         )
     }
@@ -796,7 +819,7 @@ internal fun ColourToolRowWithSlider(
                 testTag = "colour_tool_${tool.id}"
             ) { selectedId = tool.id }
         }
-        if (includeHsl) {
+        if (includeHsl && hslSupported) {
             item {
                 CircularTool(
                     label = "HSL",
@@ -822,7 +845,7 @@ internal fun ColourToolRowWithSlider(
         }
     }
     Spacer(Modifier.height(6.dp))
-    if ((selectedId == "hsl" || selectedId == "hsl_area") && includeHsl) {
+    if ((selectedId == "hsl" || selectedId == "hsl_area") && includeHsl && hslSupported) {
         if (overlayTarget) {
             Text(
                 "Selective HSL applies to main-track clips and adjustment layers.",

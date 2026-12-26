@@ -77,6 +77,9 @@ import kotlinx.coroutines.launch
 internal fun DriveStudioFilterRow(
     onUse: (String) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    originalSelected: Boolean = false,
+    onOriginal: (() -> Unit)? = null,
 ) {
     DriveStudioRowScaffold(
         kind = Kind.FILTER,
@@ -84,6 +87,9 @@ internal fun DriveStudioFilterRow(
         tag = "drive-filter-row",
         onUse = onUse,
         modifier = modifier,
+        enabled = enabled,
+        originalSelected = originalSelected,
+        onOriginal = onOriginal,
     )
 }
 
@@ -111,6 +117,9 @@ private fun DriveStudioRowScaffold(
     activeId: String? = null,
     onUse: (String) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    originalSelected: Boolean = false,
+    onOriginal: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -281,6 +290,51 @@ private fun DriveStudioRowScaffold(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.fillMaxWidth().padding(top = 3.dp),
         ) {
+            if (kind == Kind.FILTER && onOriginal != null &&
+                (query.isBlank() || "original".contains(query.trim().lowercase()))
+            ) {
+                item(key = "original-none") {
+                    Column(
+                        modifier = Modifier
+                            .width(84.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (originalSelected) EditorPalette.BgElevated else EditorPalette.BgDeep)
+                            .border(
+                                if (originalSelected) 2.dp else 1.dp,
+                                if (originalSelected) EditorPalette.NeonPurple else EditorPalette.BorderGlass,
+                                RoundedCornerShape(10.dp),
+                            )
+                            .testTag("$tag-original")
+                            .clickable(enabled = enabled) {
+                                selectedKey = null
+                                onOriginal()
+                            }
+                            .padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(50.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(EditorPalette.BgSurface),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = androidx.compose.ui.res.painterResource(
+                                    com.apexstudio.app.R.drawable.filter_sample_portrait
+                                ),
+                                contentDescription = "Original, no filter",
+                                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        Text("Original", color = EditorPalette.TextPrimary, fontSize = 9.sp, maxLines = 1)
+                        Text("No filter", color = EditorPalette.TextTertiary, fontSize = 8.sp, maxLines = 1)
+                    }
+                }
+            }
             items(visible, key = { it.id }) { item ->
                 val state = states[item.id] ?: ItemState.Available
                 val registryId = item.registryId
@@ -295,7 +349,10 @@ private fun DriveStudioRowScaffold(
                     selected = selected,
                     tag = if (kind == Kind.FILTER) "drive-filter-card" else "drive-effect-card",
                     onTap = {
-                        if (state == ItemState.Downloaded) {
+                        if (!enabled) {
+                            // Stale target: panel shows the reason;
+                            // never silently preview the original.
+                        } else if (state == ItemState.Downloaded) {
                             selectedKey = registryId
                             onUse(registryId)
                         } else if (state !is ItemState.Downloading) {

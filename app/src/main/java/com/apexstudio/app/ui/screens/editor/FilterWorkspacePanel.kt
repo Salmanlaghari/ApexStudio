@@ -167,6 +167,19 @@ internal fun FilterWorkspacePanel(
         enabled = selectedIndex?.let { effects.getOrNull(it)?.enabled } ?: true
     )
 
+    fun selectOriginal() {
+        // Original (none): remove the draft workspace filter entry
+        // so preview returns to the unfiltered frame live and Apply
+        // persists the removal (Prince, 26 Dec 2026).
+        val idx = selectedIndex?.takeIf { it in effects.indices }
+            ?: effects.indexOfFirst { isWorkspaceFilterId(it.id) }.takeIf { it >= 0 }
+        if (idx != null) {
+            effects = effects.toMutableList().also { it.removeAt(idx) }
+        }
+        selectedIndex = null
+        selectedId = null
+    }
+
     fun previewPreset(id: String) {
         // Play the look on the moving video from its range start.
         // Pausing here left the preview on a stale unfiltered frame:
@@ -255,7 +268,7 @@ internal fun FilterWorkspacePanel(
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Looks", fontSize = 13.sp)
-                    DriveStudioFilterRow(onUse = { previewPreset(it) })
+                    DriveStudioFilterRow(onUse = { previewPreset(it) }, enabled = enabled, originalSelected = selectedId == null, onOriginal = { selectOriginal() })
                     if (targetReason != null) {
                         Text(targetReason, color = EditorPalette.Warning, fontSize = 10.sp,
                             lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -585,7 +598,7 @@ internal fun FilterWorkspacePanel(
                     Column(Modifier.fillMaxSize().padding(if (compactPhone) 7.dp else 10.dp),
                         verticalArrangement = Arrangement.spacedBy(if (compactPhone) 4.dp else 6.dp)) {
                         Text("Looks", fontSize = 13.sp)
-                        DriveStudioFilterRow(onUse = { previewPreset(it) })
+                        DriveStudioFilterRow(onUse = { previewPreset(it) }, enabled = enabled, originalSelected = selectedId == null, onOriginal = { selectOriginal() })
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().testTag("filter-look-categories")) {
                             items(categories) { name ->
                                 FilterChip(selected = category == name, onClick = { category = name },

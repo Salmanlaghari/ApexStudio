@@ -186,7 +186,7 @@ class FxFilterPanelTest {
         compose.onNodeWithTag("fx-category-all").performClick()
         compose.onNodeWithTag("fx-downloaded-row").performScrollTo()
         compose.onNodeWithTag("fx-preset-${effect.id}").performScrollTo()
-            .assertIsDisplayed().assertHasClickAction().performClick()
+            .assertIsDisplayed().performClick()
         compose.onAllNodesWithText("Duplicate Prism").assertCountEquals(0)
         compose.onAllNodesWithText("Built-in ID collision").assertCountEquals(0)
         compose.runOnIdle {

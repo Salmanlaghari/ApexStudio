@@ -165,5 +165,6 @@ class StockPageLogicTest {
         assertTrue(result.isFailure)
         assertFalse("Partial file must be deleted on failure", dest.exists())
         dir.deleteRecursively()
+        Unit
     }
 }

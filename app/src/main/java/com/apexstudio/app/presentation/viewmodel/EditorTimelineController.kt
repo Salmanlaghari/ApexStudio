@@ -814,7 +814,9 @@ fun EditorViewModel.reorderMainVideoClips(orderedIds: List<String>) {
             }
         }
         var index = 0
-        val updatedClips = p.clips.map { if (isMainTrack(it)) normalized[index++] else it }
+        val reorderedClips = p.clips.map { if (isMainTrack(it)) normalized[index++] else it }
+        val updatedClips = com.apexstudio.app.ui.components.ClipReorderMath
+            .recomputeMainTrackOffsets(reorderedClips, ::isMainTrack)
         val transitions = com.apexstudio.app.data.export.ProjectTransitionTimeline
             .normalizeTransitions(updatedClips, p.transitions)
         val duration = computeTimelineDurationMs(updatedClips, p.audioTracks, transitions)
@@ -828,13 +830,15 @@ fun EditorViewModel.reorderMainVideoClips(orderedIds: List<String>) {
 
 fun EditorViewModel.reorderClips(fromIndex: Int, toIndex: Int) {
     val main = _state.value.project?.clips?.filter(::isMainTrack).orEmpty()
-    if (fromIndex !in main.indices || toIndex !in main.indices || fromIndex == toIndex) return
+    if (fromIndex !in main.indices || toIndex !in 0..main.size) return
     val source = main[fromIndex]
-    val group = source.groupId?.let { gid -> main.filter { it.groupId == gid } } ?: listOf(source)
-    val remaining = main.filterNot { it.id in group.map { member -> member.id }.toSet() }.toMutableList()
-    val insertion = toIndex.coerceIn(0, remaining.size)
-    remaining.addAll(insertion, group)
-    reorderMainVideoClips(remaining.map { it.id })
+    val groupIndices = source.groupId?.let { gid ->
+        main.mapIndexedNotNull { i, clip -> if (clip.groupId == gid) i else null }
+    } ?: listOf(fromIndex)
+    val reordered = com.apexstudio.app.ui.components.ClipReorderMath
+        .moveRangeToSlot(main, groupIndices, toIndex)
+    if (reordered.map { it.id } == main.map { it.id }) return
+    reorderMainVideoClips(reordered.map { it.id })
 }
 fun EditorViewModel.applyConfiguredAnimationPreset(
     preset: com.apexstudio.app.data.animation.AnimationPresetType,
@@ -1441,14 +1445,12 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
         )
 
         val originalEnd = c.trimEndMs
-        val newClip = c.copy(
-            id = "clip_${System.currentTimeMillis()}_split",
+        val newClip = com.apexstudio.app.domain.model.ClipCategoryIsolation.deepCloneForBranch(
+            c,
+            newId = "clip_${System.currentTimeMillis()}_split"
+        ).copy(
             trimStartMs = safeSplit,
             trimEndMs = originalEnd,
-            // Each split half owns its filter config: deep-clone so the two
-            // halves never share the same GpuFilterConfig instance (editing
-            // one half's filter must not mutate the other).
-            gpuFilterConfig = c.gpuFilterConfig.copy(),
             // Overlay and V1 trim bounds remain in source-time coordinates;
             // retain the original source-duration ceiling for later trim edits.
             durationMs = if (isOverlay || isMainVideo) c.durationMs else originalEnd - safeSplit,
@@ -1504,11 +1506,10 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         // would land precisely on top of the original (invisible,
         // unselectable underneath). CapCut-style: place the duplicate
         // right after the original on the same track.
-        val newClip = target.copy(
-            id = "clip_${System.currentTimeMillis()}_dup",
-            // The duplicate owns its filter config: deep-clone so the copy
-            // never shares the original clip's GpuFilterConfig instance.
-            gpuFilterConfig = target.gpuFilterConfig.copy(),
+        val newClip = com.apexstudio.app.domain.model.ClipCategoryIsolation.deepCloneForBranch(
+            target,
+            newId = "clip_${System.currentTimeMillis()}_dup"
+        ).copy(
             timelineOffsetMs = if (isOverlay) {
                 target.timelineOffsetMs + (target.trimEndMs - target.trimStartMs)
             } else target.timelineOffsetMs

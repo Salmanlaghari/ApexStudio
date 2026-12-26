@@ -208,7 +208,10 @@ class ColorVideoExporterTest {
             contrast = 1.2f,
             saturation = 1.1f,
             shadows = ColorWheelVector(0.3f, -0.2f),
-            rCurve = listOf(0f, 0.2f, 0.45f, 0.8f, 1f)
+            rCurve = listOf(0f, 0.2f, 0.45f, 0.8f, 1f),
+            lumaCurve = listOf(0f, 0.22f, 0.52f, 0.78f, 1f),
+            hdr = 0.2f,
+            sharpness = 0.15f
         )
         val half = hdrSmoothColorGrade(manual, 0.5f)
         assertEquals(0.25f, half.brightness, 0.001f)
@@ -220,12 +223,13 @@ class ColorVideoExporterTest {
         assertNull(hdrSmoothColorStrengthOf(half.copy(contrast = 1.3f)))
         assertNull(hdrSmoothColorStrengthOf(half.copy(saturation = 1.05f)))
         // Toggle OFF keeps manual brightness, wheels, RGB curves and the
-        // manual contrast/saturation captured before the look was turned ON.
-        val off = hdrSmoothColorReset(half, manual.contrast, manual.saturation)
-        assertEquals(0f, off.hdr, 0.001f)
+        // manual recipes captured before the look was turned ON.
+        val off = hdrSmoothColorReset(half, HdrSmoothColorManual.from(manual))
+        assertEquals(0.2f, off.hdr, 0.001f)
         assertEquals(1.2f, off.contrast, 0.001f)
         assertEquals(1.1f, off.saturation, 0.001f)
-        assertEquals(0f, off.sharpness, 0.001f)
+        assertEquals(0.15f, off.sharpness, 0.001f)
+        assertEquals(manual.lumaCurve, off.lumaCurve)
         assertEquals(0.25f, off.brightness, 0.001f)
         assertEquals(manual.shadows, off.shadows)
         assertEquals(manual.rCurve, off.rCurve)
@@ -236,16 +240,69 @@ class ColorVideoExporterTest {
     }
 
     @Test fun hdrSmoothColorResetKeepsManualContrastAndSaturation() {
-        val manual = ColorStudioGrade(contrast = 1.35f, saturation = 0.75f)
+        val luma = listOf(0f, 0.22f, 0.52f, 0.78f, 1f)
+        val manual = ColorStudioGrade(contrast = 1.35f, saturation = 0.75f, hdr = 0.2f, sharpness = 0.15f, lumaCurve = luma)
         val on = hdrSmoothColorGrade(manual, 0.5f)
         assertEquals(1.04f, on.contrast, 0.001f)
         assertEquals(1.09f, on.saturation, 0.001f)
-        val off = hdrSmoothColorReset(on, manual.contrast, manual.saturation)
+        val off = hdrSmoothColorReset(on, HdrSmoothColorManual.from(manual))
         assertEquals(1.35f, off.contrast, 0.001f)
         assertEquals(0.75f, off.saturation, 0.001f)
-        assertEquals(0f, off.hdr, 0.001f)
-        assertEquals(ColorStudioGrade().lumaCurve, off.lumaCurve)
+        assertEquals(0.2f, off.hdr, 0.001f)
+        assertEquals(0.15f, off.sharpness, 0.001f)
+        assertEquals(luma, off.lumaCurve)
         assertNull(hdrSmoothColorStrengthOf(off))
+    }
+
+    @Test fun hdrSmoothColorOnToOffPreservesManualHdrSharpnessAndLuma() {
+        val luma = listOf(0f, 0.22f, 0.52f, 0.78f, 1f)
+        val manual = HdrSmoothColorManual(1.2f, 1.1f, 0.2f, 0.15f, luma)
+        val base = ColorStudioGrade(contrast = 1.2f, saturation = 1.1f, hdr = 0.2f, sharpness = 0.15f, lumaCurve = luma)
+        val on = hdrSmoothColorGrade(base, 0.5f)
+        assertTrue(hdrSmoothColorStrengthOf(on) != null)
+        val off = hdrSmoothColorReset(on, manual)
+        assertEquals(0.2f, off.hdr, 0.001f)
+        assertEquals(0.15f, off.sharpness, 0.001f)
+        assertEquals(luma, off.lumaCurve)
+        assertNull(hdrSmoothColorStrengthOf(off))
+    }
+
+    @Test fun hdrSmoothColorOffViaRecipeEditKeepsManualBaseline() {
+        val luma = listOf(0f, 0.22f, 0.52f, 0.78f, 1f)
+        val manual = HdrSmoothColorManual(1.35f, 0.75f, 0.2f, 0.15f, luma)
+        val base = ColorStudioGrade(contrast = 1.35f, saturation = 0.75f, hdr = 0.2f, sharpness = 0.15f, lumaCurve = luma)
+        val on = hdrSmoothColorGrade(base, 0.5f)
+        assertTrue(hdrSmoothColorStrengthOf(on) != null)
+        val edited = on.copy(contrast = 1.3f)
+        assertNull(hdrSmoothColorStrengthOf(edited))
+        // ON->OFF transition must not store recipe values as manual.
+        val kept = hdrSmoothColorManualBaseline(manual, on, isOn = false, wasOn = true, grade = edited)
+        assertEquals(manual, kept)
+        // Explicit manual edit while OFF updates only the edited field.
+        val editedOff = edited.copy(contrast = 1.4f)
+        val refreshed = hdrSmoothColorManualBaseline(kept, edited, isOn = false, wasOn = false, grade = editedOff)
+        assertEquals(1.4f, refreshed.contrast, 0.001f)
+        assertEquals(manual.saturation, refreshed.saturation, 0.001f)
+        assertEquals(manual.hdr, refreshed.hdr, 0.001f)
+        assertEquals(manual.sharpness, refreshed.sharpness, 0.001f)
+        assertEquals(manual.lumaCurve, refreshed.lumaCurve)
+    }
+
+    @Test fun hdrSmoothColorSliderToZeroRestoresManualBaseline() {
+        val luma = listOf(0f, 0.22f, 0.52f, 0.78f, 1f)
+        val manual = HdrSmoothColorManual(1.35f, 0.75f, 0.2f, 0.15f, luma)
+        val base = ColorStudioGrade(contrast = 1.35f, saturation = 0.75f, hdr = 0.2f, sharpness = 0.15f, lumaCurve = luma)
+        val on = hdrSmoothColorGrade(base, 0.5f)
+        assertTrue(hdrSmoothColorStrengthOf(on) != null)
+        val off = hdrSmoothColorReset(on, manual)
+        assertEquals(1.35f, off.contrast, 0.001f)
+        assertEquals(0.75f, off.saturation, 0.001f)
+        assertEquals(0.2f, off.hdr, 0.001f)
+        assertEquals(0.15f, off.sharpness, 0.001f)
+        assertEquals(luma, off.lumaCurve)
+        assertNull(hdrSmoothColorStrengthOf(off))
+        // Slider-to-zero OFF transition must not refresh the baseline.
+        assertEquals(manual, hdrSmoothColorManualBaseline(manual, on, isOn = false, wasOn = true, grade = off))
     }
 
     @Test fun colourMatchStrengthVerifiesBrightnessDeltaWithinTolerance() {

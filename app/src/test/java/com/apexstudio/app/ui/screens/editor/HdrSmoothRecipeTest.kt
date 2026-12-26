@@ -57,7 +57,7 @@ class HdrSmoothRecipeTest {
     @Test
     fun `zero plus reset neutral equals VideoAdjustments`() {
         assertEquals(VideoAdjustments(), hdrSmoothAdjustments(neutral, 0f))
-        assertEquals(VideoAdjustments(), hdrSmoothReset(neutral, 1f, 1f))
+        assertEquals(VideoAdjustments(), hdrSmoothReset(neutral, HdrSmoothManual.Neutral))
     }
 
     @Test
@@ -126,6 +126,8 @@ class HdrSmoothRecipeTest {
             brightness = 0.25f,
             contrast = 1.35f,
             saturation = 0.75f,
+            hdr = 0.15f,
+            sharpness = 0.12f,
             temperature = 0.15f,
             tint = -0.1f,
             grain = 0.2f
@@ -143,30 +145,67 @@ class HdrSmoothRecipeTest {
         assertNull(hdrSmoothStrengthOf(on.copy(contrast = 1.3f)))
         assertNull(hdrSmoothStrengthOf(on.copy(saturation = 1.05f)))
         // Off keeps the manual light and colour adjustments, including the
-        // manual contrast/saturation captured before the look was turned ON.
-        val off = hdrSmoothReset(on, manual.contrast, manual.saturation)
+        // manual contrast, saturation, hdr and sharpness captured before ON.
+        val off = hdrSmoothReset(on, HdrSmoothManual.from(manual))
         assertEquals(0.25f, off.brightness, 0.001f)
         assertEquals(1.35f, off.contrast, 0.001f)
         assertEquals(0.75f, off.saturation, 0.001f)
+        assertEquals(0.15f, off.hdr, 0.001f)
+        assertEquals(0.12f, off.sharpness, 0.001f)
         assertEquals(0.15f, off.temperature, 0.001f)
         assertEquals(-0.1f, off.tint, 0.001f)
         assertEquals(0.2f, off.grain, 0.001f)
-        assertEquals(0f, off.hdr, 0.001f)
         assertNull(hdrSmoothStrengthOf(off))
     }
 
     @Test
     fun `off restores manual contrast and saturation without hdr effect`() {
-        val manual = VideoAdjustments(contrast = 0.8f, saturation = 1.4f)
+        val manual = VideoAdjustments(contrast = 0.8f, saturation = 1.4f, hdr = 0.2f, sharpness = 0.15f)
         val on = hdrSmoothAdjustments(manual, 0.75f)
         assertEquals(1.06f, on.contrast, 0.001f)
         assertEquals(1.135f, on.saturation, 0.001f)
-        val off = hdrSmoothReset(on, manual.contrast, manual.saturation)
+        val off = hdrSmoothReset(on, HdrSmoothManual.from(manual))
         assertEquals(0.8f, off.contrast, 0.001f)
         assertEquals(1.4f, off.saturation, 0.001f)
-        assertEquals(0f, off.hdr, 0.001f)
-        assertEquals(0f, off.sharpness, 0.001f)
+        assertEquals(0.2f, off.hdr, 0.001f)
+        assertEquals(0.15f, off.sharpness, 0.001f)
         assertNull(hdrSmoothStrengthOf(off))
+    }
+
+    @Test
+    fun `off via recipe edit keeps pre-on manual baseline`() {
+        val manual = HdrSmoothManual(contrast = 1.35f, saturation = 0.75f, hdr = 0.15f, sharpness = 0.12f)
+        val base = VideoAdjustments(contrast = 1.35f, saturation = 0.75f, hdr = 0.15f, sharpness = 0.12f)
+        val on = hdrSmoothAdjustments(base, 0.5f)
+        assertTrue(hdrSmoothStrengthOf(on) != null)
+        val edited = on.copy(contrast = 1.3f)
+        assertNull(hdrSmoothStrengthOf(edited))
+        // ON->OFF transition must not store recipe values as manual.
+        val kept = hdrSmoothManualBaseline(manual, on, isOn = false, wasOn = true, adjustments = edited)
+        assertEquals(manual, kept)
+        // Explicit manual edit while OFF updates only the edited field.
+        val editedOff = edited.copy(contrast = 1.4f)
+        val refreshed = hdrSmoothManualBaseline(kept, edited, isOn = false, wasOn = false, adjustments = editedOff)
+        assertEquals(1.4f, refreshed.contrast, 0.001f)
+        assertEquals(manual.saturation, refreshed.saturation, 0.001f)
+        assertEquals(manual.hdr, refreshed.hdr, 0.001f)
+        assertEquals(manual.sharpness, refreshed.sharpness, 0.001f)
+    }
+
+    @Test
+    fun `slider to zero restores manual baseline not recipe values`() {
+        val manual = HdrSmoothManual(1.35f, 0.75f, 0.2f, 0.15f)
+        val base = VideoAdjustments(contrast = 1.35f, saturation = 0.75f, hdr = 0.2f, sharpness = 0.15f)
+        val on = hdrSmoothAdjustments(base, 0.5f)
+        assertTrue(hdrSmoothStrengthOf(on) != null)
+        val off = hdrSmoothReset(on, manual)
+        assertEquals(1.35f, off.contrast, 0.001f)
+        assertEquals(0.75f, off.saturation, 0.001f)
+        assertEquals(0.2f, off.hdr, 0.001f)
+        assertEquals(0.15f, off.sharpness, 0.001f)
+        assertNull(hdrSmoothStrengthOf(off))
+        // Slider-to-zero OFF transition must not refresh the baseline.
+        assertEquals(manual, hdrSmoothManualBaseline(manual, on, isOn = false, wasOn = true, adjustments = off))
     }
 
     @Test

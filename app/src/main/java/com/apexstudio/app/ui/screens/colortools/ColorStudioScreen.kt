@@ -412,19 +412,60 @@ internal fun colourMatchGrade(base: ColorStudioGrade, strength: Float): ColorStu
     )
 }
 
+/** Manual Tone & Detail and Light & Color values remembered while HDR Smooth is OFF. */
+internal data class HdrSmoothColorManual(
+    val contrast: Float,
+    val saturation: Float,
+    val hdr: Float,
+    val sharpness: Float,
+    val lumaCurve: List<Float>
+) {
+    companion object {
+        val Neutral = HdrSmoothColorManual(1f, 1f, 0f, 0f, ColorStudioGrade.IDENTITY_CURVE)
+        fun from(grade: ColorStudioGrade) = HdrSmoothColorManual(
+            grade.contrast, grade.saturation, grade.hdr, grade.sharpness, grade.lumaCurve
+        )
+    }
+}
+
 /**
- * Off: resets the HDR recipe fields and restores the manual contrast and
- * saturation captured before the look was turned ON, so toggling OFF does
- * not wipe the user's Light & Color values.
+ * Off: resets the HDR recipe fields and restores the manual contrast,
+ * saturation, Tone Map, sharpness and luma curve captured before ON, so
+ * toggling OFF does not wipe the user's manual values.
  */
 internal fun hdrSmoothColorReset(
     grade: ColorStudioGrade,
-    manualContrast: Float,
-    manualSaturation: Float
+    manual: HdrSmoothColorManual
 ): ColorStudioGrade = hdrSmoothColorGrade(grade, 0f).copy(
-    contrast = if (manualContrast.isFinite()) manualContrast else 1f,
-    saturation = if (manualSaturation.isFinite()) manualSaturation else 1f
+    contrast = if (manual.contrast.isFinite()) manual.contrast else 1f,
+    saturation = if (manual.saturation.isFinite()) manual.saturation else 1f,
+    hdr = if (manual.hdr.isFinite()) manual.hdr else 0f,
+    sharpness = if (manual.sharpness.isFinite()) manual.sharpness else 0f,
+    lumaCurve = manual.lumaCurve.takeIf { curve -> curve.size == 5 && curve.all { it.isFinite() } }
+        ?: ColorStudioGrade.IDENTITY_CURVE
 )
+
+/**
+ * Refreshes the manual baseline only on an explicit manual edit made while
+ * the look is OFF both before and after. ON edits and ON->OFF transitions
+ * never store recipe values as manual.
+ */
+internal fun hdrSmoothColorManualBaseline(
+    baseline: HdrSmoothColorManual,
+    previous: ColorStudioGrade,
+    isOn: Boolean,
+    wasOn: Boolean,
+    grade: ColorStudioGrade
+): HdrSmoothColorManual {
+    if (isOn || wasOn) return baseline
+    return HdrSmoothColorManual(
+        contrast = if (grade.contrast != previous.contrast) grade.contrast else baseline.contrast,
+        saturation = if (grade.saturation != previous.saturation) grade.saturation else baseline.saturation,
+        hdr = if (grade.hdr != previous.hdr) grade.hdr else baseline.hdr,
+        sharpness = if (grade.sharpness != previous.sharpness) grade.sharpness else baseline.sharpness,
+        lumaCurve = if (grade.lumaCurve != previous.lumaCurve) grade.lumaCurve else baseline.lumaCurve
+    )
+}
 
 /**
  * Strength when [grade] still matches the colour-match recipe, else null
@@ -462,28 +503,28 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
         val d = derivedStrength
         if (d != null && abs(d - strength) > 0.02f) strength = d
     }
-    // Remember the manual contrast/saturation while the look is OFF so
-    // turning the look OFF restores them instead of leaving recipe values.
-    var manualContrast by remember { mutableFloatStateOf(if (isOn) 1f else grade.contrast) }
-    var manualSaturation by remember { mutableFloatStateOf(if (isOn) 1f else grade.saturation) }
-    LaunchedEffect(isOn, grade.contrast, grade.saturation) {
-        if (!isOn) {
-            manualContrast = grade.contrast
-            manualSaturation = grade.saturation
-        }
+    // Manual baseline is captured only on explicit manual edits while OFF
+    // or when the user turns the look ON; OFF transitions never overwrite it.
+    var manual by remember {
+        mutableStateOf(if (isOn) HdrSmoothColorManual.Neutral else HdrSmoothColorManual.from(grade))
+    }
+    var previousGrade by remember { mutableStateOf(grade) }
+    var wasOn by remember { mutableStateOf(isOn) }
+    LaunchedEffect(isOn, grade) {
+        manual = hdrSmoothColorManualBaseline(manual, previousGrade, isOn, wasOn, grade)
+        previousGrade = grade
+        wasOn = isOn
     }
     fun applyToggle(on: Boolean) {
         if (on) {
-            manualContrast = grade.contrast
-            manualSaturation = grade.saturation
+            manual = HdrSmoothColorManual.from(grade)
             val s = if (strength > 0.01f) strength else 1f
             strength = s
             onGradeChange(hdrSmoothColorGrade(grade, s))
         } else {
             // Off returns only the HDR recipe fields to neutral; manual
-            // Light & Color brightness/wheels/curves stay as set, and manual
-            // contrast/saturation are restored from before the look was ON.
-            onGradeChange(hdrSmoothColorReset(grade, manualContrast, manualSaturation))
+            // Light & Color and Tone & Detail values stay as set before ON.
+            onGradeChange(hdrSmoothColorReset(grade, manual))
         }
     }
     Column(
@@ -521,7 +562,10 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
         Box(Modifier.testTag("color_hdr_smooth_strength")) {
             AdjustmentSlider("HDR Smooth strength", strength, 0f..1f, ApexPalette.NeonCyan) { v ->
                 strength = v
-                onGradeChange(hdrSmoothColorGrade(grade, v))
+                onGradeChange(
+                    if (v <= 0f) hdrSmoothColorReset(grade, manual)
+                    else hdrSmoothColorGrade(grade, v)
+                )
             }
         }
     }

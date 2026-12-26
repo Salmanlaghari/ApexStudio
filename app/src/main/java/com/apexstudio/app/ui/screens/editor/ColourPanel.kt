@@ -901,19 +901,54 @@ internal fun hdrSmoothAdjustments(
     )
 }
 
+/** Manual Light & Color values remembered while HDR Smooth is OFF. */
+internal data class HdrSmoothManual(
+    val contrast: Float,
+    val saturation: Float,
+    val hdr: Float,
+    val sharpness: Float
+) {
+    companion object {
+        val Neutral = HdrSmoothManual(1f, 1f, 0f, 0f)
+        fun from(a: VideoAdjustments) = HdrSmoothManual(a.contrast, a.saturation, a.hdr, a.sharpness)
+    }
+}
+
 /**
- * Off/Reset: recipe fields go back to neutral, but the manual contrast and
- * saturation captured before the look was turned ON are restored so the
- * Light & Color values are not wiped.
+ * Off/Reset: recipe fields go back to neutral, but the manual Light & Color
+ * values captured before the look was turned ON are restored so they are
+ * not wiped.
  */
 internal fun hdrSmoothReset(
     base: VideoAdjustments,
-    manualContrast: Float,
-    manualSaturation: Float
+    manual: HdrSmoothManual
 ): VideoAdjustments = hdrSmoothAdjustments(base, 0f).copy(
-    contrast = if (manualContrast.isFinite()) manualContrast else 1f,
-    saturation = if (manualSaturation.isFinite()) manualSaturation else 1f
+    contrast = if (manual.contrast.isFinite()) manual.contrast else 1f,
+    saturation = if (manual.saturation.isFinite()) manual.saturation else 1f,
+    hdr = if (manual.hdr.isFinite()) manual.hdr else 0f,
+    sharpness = if (manual.sharpness.isFinite()) manual.sharpness else 0f
 )
+
+/**
+ * Refreshes the manual baseline only on an explicit manual edit made while
+ * the look is OFF both before and after. ON edits and ON->OFF transitions
+ * never store recipe values as manual.
+ */
+internal fun hdrSmoothManualBaseline(
+    baseline: HdrSmoothManual,
+    previous: VideoAdjustments,
+    isOn: Boolean,
+    wasOn: Boolean,
+    adjustments: VideoAdjustments
+): HdrSmoothManual {
+    if (isOn || wasOn) return baseline
+    return HdrSmoothManual(
+        contrast = if (adjustments.contrast != previous.contrast) adjustments.contrast else baseline.contrast,
+        saturation = if (adjustments.saturation != previous.saturation) adjustments.saturation else baseline.saturation,
+        hdr = if (adjustments.hdr != previous.hdr) adjustments.hdr else baseline.hdr,
+        sharpness = if (adjustments.sharpness != previous.sharpness) adjustments.sharpness else baseline.sharpness
+    )
+}
 
 /**
  * The HDR Smooth strength when [adjustments] still match the recipe
@@ -1032,29 +1067,29 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
         }
     }
 
-    // Remember the manual contrast/saturation while the look is OFF so
-    // turning the look OFF restores them instead of leaving recipe values.
-    var manualContrast by remember { mutableFloatStateOf(if (isOn) 1f else adjustments.contrast) }
-    var manualSaturation by remember { mutableFloatStateOf(if (isOn) 1f else adjustments.saturation) }
-    LaunchedEffect(isOn, adjustments.contrast, adjustments.saturation) {
-        if (!isOn) {
-            manualContrast = adjustments.contrast
-            manualSaturation = adjustments.saturation
-        }
+    // Manual baseline is captured only on explicit manual edits while OFF
+    // or when the user turns the look ON; OFF transitions never overwrite it.
+    var manual by remember {
+        mutableStateOf(if (isOn) HdrSmoothManual.Neutral else HdrSmoothManual.from(adjustments))
+    }
+    var previousAdjustments by remember { mutableStateOf(adjustments) }
+    var wasOn by remember { mutableStateOf(isOn) }
+    LaunchedEffect(isOn, adjustments) {
+        manual = hdrSmoothManualBaseline(manual, previousAdjustments, isOn, wasOn, adjustments)
+        previousAdjustments = adjustments
+        wasOn = isOn
     }
     fun applyToggle(on: Boolean) {
         if (overlayTarget) return
         if (on) {
-            manualContrast = adjustments.contrast
-            manualSaturation = adjustments.saturation
+            manual = HdrSmoothManual.from(adjustments)
             val s = if (strength > 0.01f) strength else 1f
             strength = s
             vm.updateColourAdjustments { hdrSmoothAdjustments(it, s) }
         } else {
             // Off returns only the HDR recipe fields to neutral; manual
-            // Light & Color brightness, temperature and tint stay as set,
-            // and manual contrast/saturation are restored from before ON.
-            vm.updateColourAdjustments { hdrSmoothReset(it, manualContrast, manualSaturation) }
+            // Light & Color values stay as set before ON.
+            vm.updateColourAdjustments { hdrSmoothReset(it, manual) }
         }
     }
 
@@ -1156,7 +1191,9 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
             onChange = { v ->
                 strength = v
                 if (!overlayTarget) {
-                    vm.updateColourAdjustments { hdrSmoothAdjustments(it, v) }
+                    vm.updateColourAdjustments {
+                        if (v <= 0f) hdrSmoothReset(it, manual) else hdrSmoothAdjustments(it, v)
+                    }
                 }
             },
             onReset = {

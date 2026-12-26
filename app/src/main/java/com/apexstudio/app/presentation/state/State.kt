@@ -245,6 +245,7 @@ data class EditorState(
     val stickerCropTargetId: String? = null,
     val novaLayersOpen: Boolean = false,
     val stockLibraryOpen: Boolean = false,
+    val scriptToVideoOpen: Boolean = false,
     val upscaleSheetOpen: Boolean = false,
     val aeScriptsOpen: Boolean = false,
     val novaToolsOpen: Boolean = false,

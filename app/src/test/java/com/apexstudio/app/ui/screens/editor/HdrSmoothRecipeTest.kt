@@ -57,7 +57,7 @@ class HdrSmoothRecipeTest {
     @Test
     fun `zero plus reset neutral equals VideoAdjustments`() {
         assertEquals(VideoAdjustments(), hdrSmoothAdjustments(neutral, 0f))
-        assertEquals(VideoAdjustments(), hdrSmoothReset(neutral))
+        assertEquals(VideoAdjustments(), hdrSmoothReset(neutral, 1f, 1f))
     }
 
     @Test
@@ -122,23 +122,50 @@ class HdrSmoothRecipeTest {
 
     @Test
     fun `manual light and colour fields stay live while look is on`() {
-        val manual = VideoAdjustments(brightness = 0.25f, temperature = 0.15f, tint = -0.1f, grain = 0.2f)
+        val manual = VideoAdjustments(
+            brightness = 0.25f,
+            contrast = 1.35f,
+            saturation = 0.75f,
+            temperature = 0.15f,
+            tint = -0.1f,
+            grain = 0.2f
+        )
         val on = hdrSmoothAdjustments(manual, 0.5f)
         assertEquals(0.25f, on.brightness, 0.001f)
         assertEquals(0.15f, on.temperature, 0.001f)
         assertEquals(-0.1f, on.tint, 0.001f)
         assertEquals(0.2f, on.grain, 0.001f)
         assertEquals(0.5f, hdrSmoothStrengthOf(on)!!, 0.001f)
+        // Recipe writes its contrast/saturation while ON.
+        assertEquals(1.04f, on.contrast, 0.001f)
+        assertEquals(1.09f, on.saturation, 0.001f)
         // Manual Light & Color edits turn the look OFF instead of snapping back.
         assertNull(hdrSmoothStrengthOf(on.copy(contrast = 1.3f)))
         assertNull(hdrSmoothStrengthOf(on.copy(saturation = 1.05f)))
-        // Off keeps the manual light and colour adjustments.
-        val off = hdrSmoothReset(manual)
+        // Off keeps the manual light and colour adjustments, including the
+        // manual contrast/saturation captured before the look was turned ON.
+        val off = hdrSmoothReset(on, manual.contrast, manual.saturation)
         assertEquals(0.25f, off.brightness, 0.001f)
+        assertEquals(1.35f, off.contrast, 0.001f)
+        assertEquals(0.75f, off.saturation, 0.001f)
         assertEquals(0.15f, off.temperature, 0.001f)
         assertEquals(-0.1f, off.tint, 0.001f)
         assertEquals(0.2f, off.grain, 0.001f)
         assertEquals(0f, off.hdr, 0.001f)
+        assertNull(hdrSmoothStrengthOf(off))
+    }
+
+    @Test
+    fun `off restores manual contrast and saturation without hdr effect`() {
+        val manual = VideoAdjustments(contrast = 0.8f, saturation = 1.4f)
+        val on = hdrSmoothAdjustments(manual, 0.75f)
+        assertEquals(1.06f, on.contrast, 0.001f)
+        assertEquals(1.135f, on.saturation, 0.001f)
+        val off = hdrSmoothReset(on, manual.contrast, manual.saturation)
+        assertEquals(0.8f, off.contrast, 0.001f)
+        assertEquals(1.4f, off.saturation, 0.001f)
+        assertEquals(0f, off.hdr, 0.001f)
+        assertEquals(0f, off.sharpness, 0.001f)
         assertNull(hdrSmoothStrengthOf(off))
     }
 

@@ -901,9 +901,19 @@ internal fun hdrSmoothAdjustments(
     )
 }
 
-/** Off/Reset: exactly the fields [hdrSmoothAdjustments] sets, back to neutral. */
-internal fun hdrSmoothReset(base: VideoAdjustments): VideoAdjustments =
-    hdrSmoothAdjustments(base, 0f)
+/**
+ * Off/Reset: recipe fields go back to neutral, but the manual contrast and
+ * saturation captured before the look was turned ON are restored so the
+ * Light & Color values are not wiped.
+ */
+internal fun hdrSmoothReset(
+    base: VideoAdjustments,
+    manualContrast: Float,
+    manualSaturation: Float
+): VideoAdjustments = hdrSmoothAdjustments(base, 0f).copy(
+    contrast = if (manualContrast.isFinite()) manualContrast else 1f,
+    saturation = if (manualSaturation.isFinite()) manualSaturation else 1f
+)
 
 /**
  * The HDR Smooth strength when [adjustments] still match the recipe
@@ -1022,16 +1032,29 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
         }
     }
 
+    // Remember the manual contrast/saturation while the look is OFF so
+    // turning the look OFF restores them instead of leaving recipe values.
+    var manualContrast by remember { mutableFloatStateOf(if (isOn) 1f else adjustments.contrast) }
+    var manualSaturation by remember { mutableFloatStateOf(if (isOn) 1f else adjustments.saturation) }
+    LaunchedEffect(isOn, adjustments.contrast, adjustments.saturation) {
+        if (!isOn) {
+            manualContrast = adjustments.contrast
+            manualSaturation = adjustments.saturation
+        }
+    }
     fun applyToggle(on: Boolean) {
         if (overlayTarget) return
         if (on) {
+            manualContrast = adjustments.contrast
+            manualSaturation = adjustments.saturation
             val s = if (strength > 0.01f) strength else 1f
             strength = s
             vm.updateColourAdjustments { hdrSmoothAdjustments(it, s) }
         } else {
             // Off returns only the HDR recipe fields to neutral; manual
-            // Light & Color brightness, temperature and tint stay as set.
-            vm.updateColourAdjustments { hdrSmoothReset(it) }
+            // Light & Color brightness, temperature and tint stay as set,
+            // and manual contrast/saturation are restored from before ON.
+            vm.updateColourAdjustments { hdrSmoothReset(it, manualContrast, manualSaturation) }
         }
     }
 

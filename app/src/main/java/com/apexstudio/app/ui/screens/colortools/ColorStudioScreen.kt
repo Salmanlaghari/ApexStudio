@@ -413,16 +413,33 @@ internal fun colourMatchGrade(base: ColorStudioGrade, strength: Float): ColorStu
 }
 
 /**
+ * Off: resets the HDR recipe fields and restores the manual contrast and
+ * saturation captured before the look was turned ON, so toggling OFF does
+ * not wipe the user's Light & Color values.
+ */
+internal fun hdrSmoothColorReset(
+    grade: ColorStudioGrade,
+    manualContrast: Float,
+    manualSaturation: Float
+): ColorStudioGrade = hdrSmoothColorGrade(grade, 0f).copy(
+    contrast = if (manualContrast.isFinite()) manualContrast else 1f,
+    saturation = if (manualSaturation.isFinite()) manualSaturation else 1f
+)
+
+/**
  * Strength when [grade] still matches the colour-match recipe, else null
  * (manual edit = OFF). Saturation carries the strength; contrast and the
  * brightness delta (+0.08 * s over [baseBrightness]) must also match within
  * 0.02, so a manual brightness edit invalidates the recipe instead of
- * leaving the toggle ON.
+ * leaving the toggle ON. The caller must pass the manual brightness the
+ * match was applied over (0 for a neutral base); there is no default so a
+ * non-zero manual base cannot silently read OFF.
  */
 internal fun colourMatchStrengthOf(
     grade: ColorStudioGrade,
-    baseBrightness: Float = 0f
+    baseBrightness: Float
 ): Float? {
+    if (!baseBrightness.isFinite()) return null
     if (!grade.contrast.isFinite() || !grade.saturation.isFinite() || !grade.brightness.isFinite()) return null
     // Saturation carries the strength: 1 + 0.12 * s.
     val s = (grade.saturation - 1f) / 0.12f
@@ -445,15 +462,28 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
         val d = derivedStrength
         if (d != null && abs(d - strength) > 0.02f) strength = d
     }
+    // Remember the manual contrast/saturation while the look is OFF so
+    // turning the look OFF restores them instead of leaving recipe values.
+    var manualContrast by remember { mutableFloatStateOf(if (isOn) 1f else grade.contrast) }
+    var manualSaturation by remember { mutableFloatStateOf(if (isOn) 1f else grade.saturation) }
+    LaunchedEffect(isOn, grade.contrast, grade.saturation) {
+        if (!isOn) {
+            manualContrast = grade.contrast
+            manualSaturation = grade.saturation
+        }
+    }
     fun applyToggle(on: Boolean) {
         if (on) {
+            manualContrast = grade.contrast
+            manualSaturation = grade.saturation
             val s = if (strength > 0.01f) strength else 1f
             strength = s
             onGradeChange(hdrSmoothColorGrade(grade, s))
         } else {
             // Off returns only the HDR recipe fields to neutral; manual
-            // Light & Color brightness, wheels and curves stay as set.
-            onGradeChange(hdrSmoothColorGrade(grade, 0f))
+            // Light & Color brightness/wheels/curves stay as set, and manual
+            // contrast/saturation are restored from before the look was ON.
+            onGradeChange(hdrSmoothColorReset(grade, manualContrast, manualSaturation))
         }
     }
     Column(

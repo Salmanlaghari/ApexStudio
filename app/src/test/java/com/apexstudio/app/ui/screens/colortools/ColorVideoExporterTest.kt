@@ -1,6 +1,7 @@
 package com.apexstudio.app.ui.screens.colortools
 
 import com.apexstudio.app.data.color.ColorStudioGrade
+import com.apexstudio.app.data.color.ColorStudioLut
 import com.apexstudio.app.data.color.toLutTexture
 import com.apexstudio.app.domain.model.ColorWheelVector
 import java.io.File
@@ -218,15 +219,32 @@ class ColorVideoExporterTest {
         // Manual Light & Color edits turn the look OFF instead of snapping back.
         assertNull(hdrSmoothColorStrengthOf(half.copy(contrast = 1.3f)))
         assertNull(hdrSmoothColorStrengthOf(half.copy(saturation = 1.05f)))
-        // Toggle OFF (strength 0) keeps manual brightness, wheels and RGB curves.
-        val off = hdrSmoothColorGrade(manual, 0f)
+        // Toggle OFF keeps manual brightness, wheels, RGB curves and the
+        // manual contrast/saturation captured before the look was turned ON.
+        val off = hdrSmoothColorReset(half, manual.contrast, manual.saturation)
         assertEquals(0f, off.hdr, 0.001f)
-        assertEquals(1f, off.contrast, 0.001f)
-        assertEquals(1f, off.saturation, 0.001f)
+        assertEquals(1.2f, off.contrast, 0.001f)
+        assertEquals(1.1f, off.saturation, 0.001f)
         assertEquals(0f, off.sharpness, 0.001f)
         assertEquals(0.25f, off.brightness, 0.001f)
         assertEquals(manual.shadows, off.shadows)
         assertEquals(manual.rCurve, off.rCurve)
+        assertNull(hdrSmoothColorStrengthOf(off))
+        // ON writes the recipe contrast/saturation; OFF restores manual values.
+        assertEquals(1.04f, half.contrast, 0.001f)
+        assertEquals(1.09f, half.saturation, 0.001f)
+    }
+
+    @Test fun hdrSmoothColorResetKeepsManualContrastAndSaturation() {
+        val manual = ColorStudioGrade(contrast = 1.35f, saturation = 0.75f)
+        val on = hdrSmoothColorGrade(manual, 0.5f)
+        assertEquals(1.04f, on.contrast, 0.001f)
+        assertEquals(1.09f, on.saturation, 0.001f)
+        val off = hdrSmoothColorReset(on, manual.contrast, manual.saturation)
+        assertEquals(1.35f, off.contrast, 0.001f)
+        assertEquals(0.75f, off.saturation, 0.001f)
+        assertEquals(0f, off.hdr, 0.001f)
+        assertEquals(ColorStudioGrade().lumaCurve, off.lumaCurve)
         assertNull(hdrSmoothColorStrengthOf(off))
     }
 
@@ -236,27 +254,31 @@ class ColorVideoExporterTest {
         assertEquals(0.04f, half.brightness, 0.001f)
         assertEquals(1.03f, half.contrast, 0.001f)
         assertEquals(1.06f, half.saturation, 0.001f)
-        assertEquals(0.5f, colourMatchStrengthOf(half)!!, 0.001f)
+        assertEquals(0.5f, colourMatchStrengthOf(half, 0f)!!, 0.001f)
         // Strength 0 keeps the grade unchanged and is not detected as ON.
         assertEquals(neutral, colourMatchGrade(neutral, 0f))
-        assertNull(colourMatchStrengthOf(colourMatchGrade(neutral, 0f)))
-        assertNull(colourMatchStrengthOf(neutral))
+        assertNull(colourMatchStrengthOf(colourMatchGrade(neutral, 0f), 0f))
+        assertNull(colourMatchStrengthOf(neutral, 0f))
+        // Invalid base is rejected instead of silently matching.
+        assertNull(colourMatchStrengthOf(half, Float.NaN))
         // A manual brightness edit invalidates the recipe (toggle must not stay ON).
-        assertNull(colourMatchStrengthOf(half.copy(brightness = 0.5f)))
-        assertNull(colourMatchStrengthOf(half.copy(brightness = half.brightness + 0.03f)))
+        assertNull(colourMatchStrengthOf(half.copy(brightness = 0.5f), 0f))
+        assertNull(colourMatchStrengthOf(half.copy(brightness = half.brightness + 0.03f), 0f))
         // Within tolerance of the recipe delta is still ON.
-        assertEquals(0.5f, colourMatchStrengthOf(half.copy(brightness = 0.05f))!!, 0.001f)
+        assertEquals(0.5f, colourMatchStrengthOf(half.copy(brightness = 0.05f), 0f)!!, 0.001f)
         // Manual contrast edit also invalidates the recipe.
-        assertNull(colourMatchStrengthOf(half.copy(contrast = 1.2f)))
+        assertNull(colourMatchStrengthOf(half.copy(contrast = 1.2f), 0f))
         // Manual brightness set before the match is kept; the delta check uses it.
         val based = colourMatchGrade(ColorStudioGrade(brightness = 0.2f), 0.75f)
         assertEquals(0.26f, based.brightness, 0.001f)
-        assertEquals(0.75f, colourMatchStrengthOf(based, baseBrightness = 0.2f)!!, 0.001f)
-        assertNull(colourMatchStrengthOf(based.copy(brightness = 0.2f), baseBrightness = 0.2f))
+        assertEquals(0.75f, colourMatchStrengthOf(based, 0.2f)!!, 0.001f)
+        // A non-zero manual brightness must not read OFF when the base is passed.
+        assertNull(colourMatchStrengthOf(based, 0f))
+        assertNull(colourMatchStrengthOf(based.copy(brightness = 0.2f), 0.2f))
         // Brightness clamp at the top of the range still matches the recipe.
         val clamped = colourMatchGrade(ColorStudioGrade(brightness = 0.98f), 1f)
         assertEquals(1f, clamped.brightness, 0.001f)
-        assertEquals(1f, colourMatchStrengthOf(clamped, baseBrightness = 0.98f)!!, 0.001f)
+        assertEquals(1f, colourMatchStrengthOf(clamped, 0.98f)!!, 0.001f)
     }
 
     @Test fun publishesCompletedColorOutputWithTheExistingFinalNamePrefix() {

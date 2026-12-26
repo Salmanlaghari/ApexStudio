@@ -287,13 +287,15 @@ internal fun FilterWorkspacePanel(
                     }
                     Column(Modifier.fillMaxWidth().testTag("filter-presets-card")) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                            FilterOriginalTile(
-                                selected = selectedId == null,
-                                onClick = { selectOriginal() },
-                                enabled = enabled && validRange,
-                                tileWidth = 70.dp,
-                                sampleHeight = 48.dp,
-                            )
+                            item(key = "filter-original") {
+                                FilterOriginalTile(
+                                    selected = selectedId == null,
+                                    onClick = { selectOriginal() },
+                                    enabled = enabled && validRange,
+                                    tileWidth = 70.dp,
+                                    sampleHeight = 48.dp,
+                                )
+                            }
                             items(categoryCatalog, key = { it.id }) { preset ->
                                 val selected = selectedId == preset.id
                                 Column(
@@ -618,13 +620,15 @@ internal fun FilterWorkspacePanel(
                             }
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            FilterOriginalTile(
-                                selected = selectedId == null,
-                                onClick = { selectOriginal() },
-                                enabled = enabled && validRange,
-                                tileWidth = if (compactPhone) 70.dp else 76.dp,
-                                sampleHeight = if (compactPhone) 46.dp else 56.dp,
-                            )
+                            item(key = "filter-original") {
+                                FilterOriginalTile(
+                                    selected = selectedId == null,
+                                    onClick = { selectOriginal() },
+                                    enabled = enabled && validRange,
+                                    tileWidth = if (compactPhone) 70.dp else 76.dp,
+                                    sampleHeight = if (compactPhone) 46.dp else 56.dp,
+                                )
+                            }
                             items(categoryCatalog, key = { it.id }) { preset ->
                                 val selected = selectedId == preset.id
                                 Column(

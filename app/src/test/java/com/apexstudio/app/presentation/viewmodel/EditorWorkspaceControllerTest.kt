@@ -70,7 +70,7 @@ class EditorWorkspaceControllerTest {
         assertEquals(2, after.clips.first { it.id == withEffects.id }.workspaceEffects.size)
         assertEquals(3, after.clips.first { it.id == copy.id }.workspaceEffects.size)
         // Undo restores both clips to their pre-apply state.
-        assertTrue(vm.canUndo)
+        assertTrue(vm.state.value.canUndo)
     }
 
     @Test fun `splitClip deep-clones effects so each half has an independent stack`() {

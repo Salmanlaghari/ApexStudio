@@ -117,6 +117,36 @@ data class GpuFilterConfig(
             colorMatch == null
 }
 
+/**
+ * Apply a [VideoAdjustments] grade (as produced by the Colour panel's
+ * [toVideoAdjustments] round-trip) onto this [GpuFilterConfig], returning
+ * a copy. Only the shared colour fields are carried across; filter/LUT,
+ * stylistic, beauty and animation fields are left untouched so the
+ * per-clip colour grade never clobbers another tool's settings.
+ */
+fun GpuFilterConfig.mergeVideoAdjustments(adjustments: VideoAdjustments): GpuFilterConfig = copy(
+    brightness = adjustments.brightness,
+    contrast = adjustments.contrast.coerceIn(0f, 3f),
+    saturation = adjustments.saturation.coerceIn(0f, 3f),
+    exposure = adjustments.exposure,
+    temperature = (5000f + adjustments.temperature * 3000f).coerceIn(2000f, 8000f),
+    tint = (adjustments.tint * 100f).coerceIn(-100f, 100f),
+    highlights = adjustments.highlights + 1f,
+    shadows = adjustments.shadows,
+    vibrance = adjustments.vibrance,
+    lightness = adjustments.lightness,
+    whites = adjustments.whites,
+    blacks = adjustments.blacks,
+    hue = adjustments.hue,
+    vignette = adjustments.vignette.coerceIn(0f, 1f),
+    grain = adjustments.grain.coerceIn(0f, 1f),
+    clarity = adjustments.clarity.coerceIn(0f, 1f),
+    denoise = adjustments.denoise.coerceIn(0f, 1f),
+    sharpness = adjustments.sharpness.coerceIn(0f, 1f),
+    colorMatch = adjustments.colorMatch?.sanitized(),
+    colorMatchIntensity = adjustments.colorMatchIntensity.coerceIn(0f, 1f)
+)
+
 /** Maps the persisted GPU profile config onto the shared Media3 adjustment model. */
 fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     brightness = brightness,

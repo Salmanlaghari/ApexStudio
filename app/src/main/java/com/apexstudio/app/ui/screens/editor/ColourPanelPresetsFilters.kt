@@ -82,7 +82,11 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
     val context = LocalContext.current
     var status by remember { mutableStateOf<String?>(null) }
     val project = state.project
-    val targetClip = project?.clips?.firstOrNull { it.id == state.selectedClipId }
+    // Bound to the captured colour target clip so the presets tab grades the
+    // same clip the rest of the Colour panel is grading (no mid-panel retarget).
+    val targetClip = state.colourTargetClipId?.let { id ->
+        project?.clips?.firstOrNull { it.id == id }
+    } ?: project?.clips?.firstOrNull { it.id == state.selectedClipId }
         ?: project?.clips?.firstOrNull { it.trackIndex == 0 }
 
     // Clean HD one-tap recipes (existing engine; also arms HD Video).

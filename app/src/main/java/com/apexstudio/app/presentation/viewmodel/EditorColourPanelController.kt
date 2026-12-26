@@ -35,13 +35,18 @@ const val COLOUR_TAB_ADJUST = 2
 const val COLOUR_TAB_VIDEO_QUALITY = 3
 
 fun EditorViewModel.openColourPanel(tab: Int) {
+    val state = _state.value
+    val clips = state.project?.clips.orEmpty()
     // Live One-Tap preview: panel khula ho to preview
     // activeGpuFilterConfig dikhata hai, is liye khulte hi target
     // VIDEO clip ka config sync karo (stale look na dikhe).
-    val targetConfig = resolveGpuFilterTargetClip(
-        _state.value.project?.clips.orEmpty(),
-        _state.value.selectedClipId
-    )?.gpuFilterConfig
+    val targetConfig = resolveGpuFilterTargetClip(clips, state.selectedClipId)?.gpuFilterConfig
+    // Per-clip Colour isolation: bind the panel to a captured main-track
+    // VIDEO clip id. Selection changes while the panel is open do NOT
+    // retarget it — colour is applied to this clip only.
+    val colourTarget = state.selectedClipId?.let { id ->
+        clips.firstOrNull { it.id == id && it.type == ClipType.VIDEO && it.trackIndex == 0 }
+    }?.id
     _state.update {
         it.copy(
             activeGpuFilterConfig = targetConfig ?: GpuFilterConfig(),
@@ -50,7 +55,8 @@ fun EditorViewModel.openColourPanel(tab: Int) {
             lutCompareMode = false,
             colourPanelTab = tab.coerceIn(0, 3),
             colourHslAreaRequested = false,
-            colourAutoStatus = null
+            colourAutoStatus = null,
+            colourTargetClipId = colourTarget
         )
     }
     if (tab == COLOUR_TAB_FILTERS || tab == COLOUR_TAB_PRESETS) ensureFilterThumbnails()
@@ -88,23 +94,43 @@ internal fun EditorState.colourOverlayTarget(): MediaClip? {
 }
 
 /**
- * Adjustments the panel should display: an overlay clip's own grade
- * (via its gpuFilterConfig, rendered by OverlayGrade in preview and
- * export), otherwise the project / adjustment-layer grade mirror.
+ * Adjustments the panel should display: the captured per-clip colour
+ * target's own grade (its gpuFilterConfig), otherwise an overlay clip's
+ * grade, otherwise the project / adjustment-layer grade mirror.
  */
-fun EditorState.effectiveColourAdjustments(): VideoAdjustments =
-    colourOverlayTarget()?.gpuFilterConfig?.toVideoAdjustments() ?: adjustments
+fun EditorState.effectiveColourAdjustments(): VideoAdjustments {
+    val colourTarget = colourTargetClipId?.let { id ->
+        project?.clips?.firstOrNull { it.id == id }
+    }
+    if (colourTarget != null && colourTarget.type == ClipType.VIDEO && colourTarget.trackIndex == 0) {
+        return colourTarget.gpuFilterConfig.toVideoAdjustments()
+    }
+    return colourOverlayTarget()?.gpuFilterConfig?.toVideoAdjustments() ?: adjustments
+}
 
 /**
- * Write a panel adjustment change to the right home: overlay clip ->
- * its gpuFilterConfig (supported fields only; brilliance/hdr/fade and
- * selective HSL have no overlay carrier and are shown disabled there),
- * otherwise the existing project/adjustment-layer path.
+ * Write a panel adjustment change to the right home: colour-target clip ->
+ * its gpuFilterConfig (per-clip Colour isolation, bound to the captured
+ * [EditorState.colourTargetClipId]); overlay clip -> its gpuFilterConfig;
+ * otherwise the existing project / adjustment-layer path.
  */
 fun EditorViewModel.updateColourAdjustments(
     transform: (VideoAdjustments) -> VideoAdjustments
 ) {
-    val overlay = _state.value.colourOverlayTarget()
+    val state = _state.value
+    // Per-clip Colour isolation: write ONLY to the captured target clip's
+    // gpuFilterConfig. Other timeline clips are untouched.
+    val colourTarget = state.colourTargetClipId?.let { id ->
+        state.project?.clips?.firstOrNull { it.id == id }
+    }
+    if (colourTarget != null && colourTarget.type == ClipType.VIDEO && colourTarget.trackIndex == 0) {
+        val updated = transform(colourTarget.gpuFilterConfig.toVideoAdjustments())
+        updateClip(colourTarget.id, persist = true) { clip ->
+            clip.copy(gpuFilterConfig = clip.gpuFilterConfig.mergeVideoAdjustments(updated))
+        }
+        return
+    }
+    val overlay = state.colourOverlayTarget()
     if (overlay == null) {
         updateAdjustments(transform)
         return

@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.text.TextFieldValue
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.ClipType
@@ -351,7 +350,7 @@ class TextOverlayWorkflowTest {
 
         // Inline editor is active (auto-edit started because text is "Text").
         // Type BEWAFAI SANAM into the inline text field.
-        compose.onNodeWithText("Text").performTextInput(TextFieldValue("BEWAFAI SANAM"))
+        compose.onNodeWithTag("inline-text-field").performTextInput("BEWAFAI SANAM")
         compose.waitForIdle()
 
         // Deselect: LaunchedEffect(isSelected) triggers commitEditing() which

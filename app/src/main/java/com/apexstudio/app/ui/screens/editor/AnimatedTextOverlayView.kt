@@ -734,6 +734,7 @@ fun AnimatedTextOverlayView(
                     modifier = Modifier
                         .widthIn(min = 90.dp, max = containerWidth * 0.86f)
                         .focusRequester(editFocusRequester)
+                        .testTag("inline-text-field")
                         .onFocusChanged { state ->
                             if (state.isFocused) editHadFocus = true
                             else if (editHadFocus) commitEditing()

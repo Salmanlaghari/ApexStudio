@@ -1442,8 +1442,10 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
 
         // Deep-clone the per-clip effect config so each split half owns an
         // independent stack: applying/removing an effect on one half never
-        // touches the other half (per-clip effects isolation).
-        val deepEffects = c.workspaceEffects.map { it.copy() }
+        // touches the other half (per-clip effects isolation). Each half gets
+        // its own fresh copy (not a shared list/instance).
+        val firstHalfEffects = c.workspaceEffects.map { it.copy() }
+        val secondHalfEffects = c.workspaceEffects.map { it.copy() }
         val originalEnd = c.trimEndMs
         val newClip = c.copy(
             id = "clip_${System.currentTimeMillis()}_split",
@@ -1456,7 +1458,7 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
             timelineOffsetMs = if (isOverlay) {
                 c.timelineOffsetMs + (safeSplit - c.trimStartMs)
             } else c.timelineOffsetMs,
-            workspaceEffects = deepEffects
+            workspaceEffects = secondHalfEffects
         )
         val updatedClips = mutableListOf<com.apexstudio.app.domain.model.MediaClip>()
         for (clip in p.clips) {
@@ -1465,7 +1467,7 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
                     clip.copy(
                         trimEndMs = safeSplit,
                         durationMs = if (isOverlay || isMainVideo) clip.durationMs else safeSplit - clip.trimStartMs,
-                        workspaceEffects = deepEffects
+                        workspaceEffects = firstHalfEffects
                     )
                 )
                 updatedClips.add(newClip)

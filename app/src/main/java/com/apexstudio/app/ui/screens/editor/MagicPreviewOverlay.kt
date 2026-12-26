@@ -73,7 +73,7 @@ fun MagicPreviewOverlay(
             val rectSize = Size(activeW, size.height)
 
             // 1. Filmic shadow lift / HDR glow
-            val liftAlpha = ((cfg.shadowLift * 0.14f) + (cfg.hdrStrength * 0.08f)).coerceIn(0f, 0.22f)
+            val liftAlpha = ((cfg.shadowLift * 0.22f) + (cfg.hdrStrength * 0.14f)).coerceIn(0f, 0.36f)
             if (liftAlpha > 0.004f) {
                 drawRect(
                     color = Color.White.copy(alpha = liftAlpha),
@@ -84,7 +84,7 @@ fun MagicPreviewOverlay(
             }
 
             // 2. Micro-contrast / HDR depth overlay
-            val hdrPunch = ((cfg.hdrStrength * 0.16f) + (cfg.clarity * 0.12f)).coerceIn(0f, 0.28f)
+            val hdrPunch = ((cfg.hdrStrength * 0.26f) + (cfg.clarity * 0.18f)).coerceIn(0f, 0.44f)
             if (hdrPunch > 0.004f) {
                 drawRect(
                     brush = Brush.verticalGradient(
@@ -115,7 +115,7 @@ fun MagicPreviewOverlay(
                     red = (0.5f + rShift).coerceIn(0f, 1f),
                     green = (0.5f + gShift).coerceIn(0f, 1f),
                     blue = (0.5f + bShift).coerceIn(0f, 1f),
-                    alpha = (tintMag * 0.55f).coerceIn(0f, 0.24f)
+                    alpha = (tintMag * 0.8f).coerceIn(0f, 0.38f)
                 )
                 drawRect(
                     color = tintColor,
@@ -126,8 +126,8 @@ fun MagicPreviewOverlay(
             }
 
             // 4. Subtle vibrance sheen when HDR or Vibrance is strong
-            val crispAlpha = ((cfg.pixelClean * 0.04f) + (cfg.vibrance * 0.08f) + if (cfg.motionClarity) 0.04f else 0f)
-                .coerceIn(0f, 0.14f)
+            val crispAlpha = ((cfg.pixelClean * 0.07f) + (cfg.vibrance * 0.14f) + if (cfg.motionClarity) 0.06f else 0f)
+                .coerceIn(0f, 0.24f)
             if (crispAlpha > 0.005f) {
                 drawRect(
                     brush = Brush.radialGradient(

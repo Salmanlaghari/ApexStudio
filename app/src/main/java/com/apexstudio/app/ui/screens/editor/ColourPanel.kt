@@ -118,7 +118,15 @@ fun ColourPanel(
     val colourTargetClip = state.colourTargetClipId?.let { id ->
         state.project?.clips?.firstOrNull { it.id == id }
     }
-    val overlayTarget = colourTargetClip != null && colourTargetClip.type == ClipType.OVERLAY
+    // Overlay path: a captured overlay target, or (no colour target bound
+    // and the live selection is an overlay) — the panel keeps grading the
+    // overlay clip's gpuFilterConfig instead of the project-wide grade.
+    val overlayTarget = when {
+        colourTargetClip != null -> colourTargetClip.type == ClipType.OVERLAY
+        state.gradeTargetLayerId == null -> state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
+            ?.type == ClipType.OVERLAY
+        else -> false
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -575,9 +583,12 @@ private fun ColourAdjustTab(
         ColourChip("Colour Match", mode == "match", testTag = "colour_adjust_match") { mode = "match" }
     }
     Spacer(Modifier.height(8.dp))
+    // HSL has no per-clip carrier (GpuFilterConfig), so it is editable only
+    // in the project-wide grade path (no captured target, not an overlay).
+    val hslSupported = state.colourTargetClipId == null && !overlayTarget
     when (mode) {
         "match" -> ColourMatchCard(state, vm)
-        "customize" -> ColourCustomizeTools(state, vm, adjustments, overlayTarget)
+        "customize" -> ColourCustomizeTools(state, vm, adjustments, overlayTarget, hslSupported)
         else -> ColourSmartTools(state, vm)
     }
 }
@@ -595,7 +606,12 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
     val colourTargetClip = state.colourTargetClipId?.let { id ->
         clips.firstOrNull { it.id == id }
     }
-    val overlayTarget = colourTargetClip != null && colourTargetClip.type == ClipType.OVERLAY
+    val overlayTarget = when {
+        colourTargetClip != null -> colourTargetClip.type == ClipType.OVERLAY
+        state.gradeTargetLayerId == null -> clips.firstOrNull { it.id == state.selectedClipId }
+            ?.type == ClipType.OVERLAY
+        else -> false
+    }
     var referenceId by remember { mutableStateOf<String?>(null) }
 
     Row(
@@ -751,7 +767,8 @@ private fun ColourCustomizeTools(
     state: EditorState,
     vm: EditorViewModel,
     adjustments: VideoAdjustments,
-    overlayTarget: Boolean
+    overlayTarget: Boolean,
+    hslSupported: Boolean
 ) {
     ColourToolRowWithSlider(
         state = state,
@@ -759,7 +776,8 @@ private fun ColourCustomizeTools(
         tools = ColourTools.customizeTools,
         adjustments = adjustments,
         overlayTarget = overlayTarget,
-        includeHsl = true
+        includeHsl = true,
+        hslSupported = hslSupported
     )
 }
 
@@ -775,11 +793,12 @@ internal fun ColourToolRowWithSlider(
     tools: List<ColourTool>,
     adjustments: VideoAdjustments,
     overlayTarget: Boolean,
-    includeHsl: Boolean = false
+    includeHsl: Boolean = false,
+    hslSupported: Boolean = true
 ) {
     var selectedId by remember(tools, state.colourHslAreaRequested) {
         mutableStateOf(
-            if (includeHsl && state.colourHslAreaRequested) "hsl_area"
+            if (includeHsl && hslSupported && state.colourHslAreaRequested) "hsl_area"
             else tools.firstOrNull()?.id ?: "brightness"
         )
     }
@@ -795,7 +814,7 @@ internal fun ColourToolRowWithSlider(
                 testTag = "colour_tool_${tool.id}"
             ) { selectedId = tool.id }
         }
-        if (includeHsl) {
+        if (includeHsl && hslSupported) {
             item {
                 CircularTool(
                     label = "HSL",
@@ -821,7 +840,7 @@ internal fun ColourToolRowWithSlider(
         }
     }
     Spacer(Modifier.height(6.dp))
-    if ((selectedId == "hsl" || selectedId == "hsl_area") && includeHsl) {
+    if ((selectedId == "hsl" || selectedId == "hsl_area") && includeHsl && hslSupported) {
         if (overlayTarget) {
             Text(
                 "Selective HSL applies to main-track clips and adjustment layers.",

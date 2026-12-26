@@ -8,6 +8,8 @@ import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.HslAreaMask
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoAdjustments
+import com.apexstudio.app.domain.model.mergeVideoAdjustments
+import com.apexstudio.app.domain.model.toRawVideoAdjustments
 import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.presentation.state.EditorState
 import androidx.lifecycle.viewModelScope
@@ -97,8 +99,18 @@ internal fun EditorState.colourOverlayTarget(): MediaClip? {
  * Adjustments the panel should display: the captured per-clip colour
  * target's own grade (its gpuFilterConfig), otherwise an overlay clip's
  * grade, otherwise the project / adjustment-layer grade mirror.
+ * The captured target is ignored while an adjustment layer is the grade
+ * target, and is never allowed to go stale (a deleted/removed clip
+ * falls through to the overlay/project path instead of bleeding colour
+ * to the whole timeline).
  */
 fun EditorState.effectiveColourAdjustments(): VideoAdjustments {
+    // Adjustment layer always wins over a captured per-clip target.
+    if (gradeTargetLayerId != null) {
+        return colourOverlayTarget()?.gpuFilterConfig?.toVideoAdjustments() ?: adjustments
+    }
+    // Per-clip colour target: only while the captured clip is still a
+    // main-track VIDEO clip in the current project.
     val colourTarget = colourTargetClipId?.let { id ->
         project?.clips?.firstOrNull { it.id == id }
     }
@@ -119,22 +131,30 @@ fun EditorViewModel.updateColourAdjustments(
 ) {
     val state = _state.value
     // Per-clip Colour isolation: write ONLY to the captured target clip's
-    // gpuFilterConfig. Other timeline clips are untouched.
-    val colourTarget = state.colourTargetClipId?.let { id ->
-        state.project?.clips?.firstOrNull { it.id == id }
-    }
-    if (colourTarget != null && colourTarget.type == ClipType.VIDEO && colourTarget.trackIndex == 0) {
-        val updated = transform(colourTarget.gpuFilterConfig.toVideoAdjustments())
-        updateClip(colourTarget.id, persist = true) { clip ->
-            clip.copy(gpuFilterConfig = clip.gpuFilterConfig.mergeVideoAdjustments(updated))
+    // gpuFilterConfig. Other timeline clips are untouched. Ignored while an
+    // adjustment layer is the grade target, and when the captured clip is
+    // no longer a valid main-track VIDEO clip (no stale id, no bleed).
+    if (state.gradeTargetLayerId == null) {
+        val colourTarget = state.colourTargetClipId?.let { id ->
+            state.project?.clips?.firstOrNull { it.id == id }
         }
-        return
+        if (colourTarget != null && colourTarget.type == ClipType.VIDEO && colourTarget.trackIndex == 0) {
+            pushUndo()
+            // Read the RAW grade (no stylistic fold) so writing it back
+            // never re-bakes stylistic effects (no double-apply).
+            val updated = transform(colourTarget.gpuFilterConfig.toRawVideoAdjustments())
+            updateClip(colourTarget.id, persist = true) { clip ->
+                clip.copy(gpuFilterConfig = clip.gpuFilterConfig.mergeVideoAdjustments(updated))
+            }
+            return
+        }
     }
     val overlay = state.colourOverlayTarget()
     if (overlay == null) {
         updateAdjustments(transform)
         return
     }
+    pushUndo()
     val updated = transform(overlay.gpuFilterConfig.toVideoAdjustments())
     updateClip(overlay.id) { clip ->
         clip.copy(
@@ -280,9 +300,9 @@ fun EditorViewModel.applyColourAuto(
             }
             return@launch
         }
-        pushUndo()
         // Re-applying the same mode to the same clip re-derives from
-        // the pre-auto base instead of stacking corrections.
+        // the pre-auto base instead of stacking corrections. [updateColourAdjustments]
+        // records the undo entry for the write.
         val baseBefore = if (ColourAutoSession.projectId == project.id &&
             ColourAutoSession.clipId == target.id &&
             ColourAutoSession.mode == mode &&

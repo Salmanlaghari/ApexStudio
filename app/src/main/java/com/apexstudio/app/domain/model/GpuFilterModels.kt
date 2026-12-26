@@ -147,6 +147,34 @@ fun GpuFilterConfig.mergeVideoAdjustments(adjustments: VideoAdjustments): GpuFil
     colorMatchIntensity = adjustments.colorMatchIntensity.coerceIn(0f, 1f)
 )
 
+/** Maps this [GpuFilterConfig]'s raw colour fields onto [VideoAdjustments] 1:1,
+ * without folding stylistic effects (SEPIA/vignette/sharpen) into the values.
+ * Used for the per-clip Colour write path so a stored raw grade is never
+ * re-baked with the stylistic effect on the next read (no double-apply).
+ */
+fun GpuFilterConfig.toRawVideoAdjustments(): VideoAdjustments = VideoAdjustments(
+    brightness = brightness,
+    contrast = contrast,
+    saturation = saturation,
+    exposure = exposure,
+    temperature = ((temperature - 5000f) / 3000f),
+    tint = tint / 100f,
+    highlights = highlights - 1f,
+    shadows = shadows,
+    vibrance = vibrance,
+    lightness = lightness,
+    whites = whites,
+    blacks = blacks,
+    hue = hue,
+    vignette = vignette,
+    grain = grain,
+    clarity = clarity,
+    denoise = denoise,
+    sharpness = sharpness,
+    colorMatch = colorMatch?.sanitized(),
+    colorMatchIntensity = colorMatchIntensity
+)
+
 /** Maps the persisted GPU profile config onto the shared Media3 adjustment model. */
 fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     brightness = brightness,

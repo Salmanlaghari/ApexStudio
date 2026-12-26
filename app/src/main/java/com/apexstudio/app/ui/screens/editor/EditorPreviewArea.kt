@@ -573,10 +573,16 @@ fun VideoPreviewArea(
         val player = exoPlayer ?: return@LaunchedEffect
         if (isPlaying || photoClip != null || rawPreviewFallback) return@LaunchedEffect
         if (!magicConfig.isActive && previous.isActive.not()) return@LaunchedEffect
-        kotlinx.coroutines.delay(120L)
+        kotlinx.coroutines.delay(40L)
         pausedPreviewRefreshPositionMs(
             player.playbackState, player.currentPosition, player.duration
-        )?.let { runCatching { player.seekTo(it) } }
+        )?.let { pos ->
+            // Seeking to the exact current position can present the
+            // cached frame without re-running the GL chain; step
+            // 1ms back so a fresh frame is graded live.
+            val target = if (pos == player.currentPosition && pos > 0L) pos - 1L else pos
+            runCatching { player.seekTo(target) }
+        }
     }
     var photoAspectRatio by remember(photoClip?.id) { mutableStateOf<Float?>(null) }
     // Pixel aspect of whichever surface is actually on screen: the

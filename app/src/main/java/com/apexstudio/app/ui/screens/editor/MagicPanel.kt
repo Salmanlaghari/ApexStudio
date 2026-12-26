@@ -38,6 +38,12 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,31 +118,18 @@ fun MagicPanel(
             )
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = "Magic Studio",
-                        color = Color.White,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(ApexPalette.NeonCyan.copy(alpha = 0.16f))
-                            .border(0.5.dp, ApexPalette.NeonCyan.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 1.dp)
-                    ) {
-                        Text(
-                            text = "HDR • CLEAN • ${config.targetFps}FPS",
-                            color = ApexPalette.NeonCyan,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold
-                        )
-                    }
-                }
+                // Title on its own line and badge below it: beside the
+                // four header icon buttons the badge was squeezed into
+                // vertical letters (Prince, 26 Dec 2026).
+                Text(
+                    text = "Magic ApexStudio",
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(
                     text = activePreset?.subtitle ?: "Pixel-level denoise, HD sharpen & HDR grade",
                     color = ApexPalette.TextSecondary,
@@ -144,6 +137,23 @@ fun MagicPanel(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(ApexPalette.NeonCyan.copy(alpha = 0.16f))
+                        .border(0.5.dp, ApexPalette.NeonCyan.copy(alpha = 0.6f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                ) {
+                    Text(
+                        text = "HDR • CLEAN • ${config.targetFps} FPS",
+                        color = ApexPalette.NeonCyan,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
             IconButton(
                 onClick = onToggleCompare,
@@ -162,7 +172,7 @@ fun MagicPanel(
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
-                    contentDescription = "Reset Magic Studio",
+                    contentDescription = "Reset Magic ApexStudio",
                     tint = ApexPalette.TextSecondary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -176,7 +186,7 @@ fun MagicPanel(
             ) {
                 Icon(
                     imageVector = Icons.Default.AutoFixHigh,
-                    contentDescription = "Toggle Magic Studio design",
+                    contentDescription = "Toggle Magic ApexStudio design",
                     tint = ApexPalette.NeonCyan,
                     modifier = Modifier.size(20.dp)
                 )
@@ -187,7 +197,7 @@ fun MagicPanel(
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = "Close Magic Studio",
+                    contentDescription = "Close Magic ApexStudio",
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
                 )
@@ -539,6 +549,14 @@ private fun MagicSliderRow(
     onChange: (Float) -> Unit,
     onChangeFinished: (Float) -> Unit = {}
 ) {
+    // Slider's finished callback carries no value; committing the
+    // captured composition `value` reverted the live preview config
+    // to the pre-drag state on release (grades/manual looked dead).
+    var latestValue by remember(testTag) { mutableFloatStateOf(value) }
+    var dragging by remember(testTag) { mutableStateOf(false) }
+    // External changes (preset tap / reset) must not leave a stale
+    // commit value behind (Kilo review, PR #606).
+    LaunchedEffect(value) { if (!dragging) latestValue = value }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -550,8 +568,8 @@ private fun MagicSliderRow(
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onChange,
-            onValueChangeFinished = { onChangeFinished(value) },
+            onValueChange = { dragging = true; latestValue = it; onChange(it) },
+            onValueChangeFinished = { dragging = false; onChangeFinished(latestValue) },
             valueRange = range,
             colors = SliderDefaults.colors(
                 thumbColor = ApexPalette.NeonCyan,

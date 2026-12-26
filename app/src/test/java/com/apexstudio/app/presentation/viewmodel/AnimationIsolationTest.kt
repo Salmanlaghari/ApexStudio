@@ -76,7 +76,7 @@ class AnimationIsolationTest {
         val vm = vm(a, b)
 
         val applied = vm.applyClipAnimation(
-            ClipAnimationCategory.IN, ClipAnimationPresets.COMBO_ZOOM_FADE,
+            ClipAnimationCategory.COMBO, ClipAnimationPresets.COMBO_ZOOM_FADE,
             1_000L, 1f
         )
 
@@ -132,7 +132,7 @@ class AnimationIsolationTest {
         val vm = vm(a, b)
 
         vm.applyClipAnimation(
-            ClipAnimationCategory.IN, ClipAnimationPresets.COMBO_ZOOM_FADE,
+            ClipAnimationCategory.COMBO, ClipAnimationPresets.COMBO_ZOOM_FADE,
             1_000L, 1f
         )
         assertEquals(ClipAnimationPresets.COMBO_ZOOM_FADE,
@@ -195,7 +195,7 @@ class AnimationIsolationTest {
         // Panel opened with "a" captured; user then retargets selection to "b"
         // while the panel stays open — apply must still land on "a".
         vm.applyClipAnimation(
-            ClipAnimationCategory.IN, ClipAnimationPresets.COMBO_ZOOM_FADE,
+            ClipAnimationCategory.COMBO, ClipAnimationPresets.COMBO_ZOOM_FADE,
             1_000L, 1f, targetClipId = "a"
         )
         assertEquals(ClipAnimationPresets.COMBO_ZOOM_FADE,

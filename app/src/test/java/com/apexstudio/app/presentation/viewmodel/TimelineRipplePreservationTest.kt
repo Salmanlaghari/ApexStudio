@@ -486,16 +486,13 @@ class TimelineRipplePreservationTest {
         assertEquals(listOf("tail", "a", "b"), vm.state.value.project!!.clips.map { it.id })
     }
 
-    // --- split-clip drag reorder: first / middle / last + one undo entry ---
-
     @Test
     fun `reorder to first resolves slot 0, recomputes start order, one undo entry`() {
         val vm = vm(video("a"), video("b"), video("c"))
         val before = vm.undoStack.size
         vm.reorderMainVideoClips(listOf("c", "a", "b"))
-        assertEquals(before + 1, vm.undoStack.size, "reorder must push exactly one undo entry")
+        assertEquals(before + 1, vm.undoStack.size)
         assertEquals(listOf("c", "a", "b"), vm.state.value.project!!.clips.map { it.id })
-        // Start times are derived cumulatively from list order; no gap/overlap.
         assertEquals(0L, v1StartBefore(vm.state.value.project!!.clips, "c"))
         assertEquals(10_000L, v1StartBefore(vm.state.value.project!!.clips, "a"))
         assertEquals(20_000L, v1StartBefore(vm.state.value.project!!.clips, "b"))
@@ -529,5 +526,4 @@ class TimelineRipplePreservationTest {
         assertEquals(before, vm.undoStack.size)
         assertEquals(listOf("a", "b", "c"), vm.state.value.project!!.clips.map { it.id })
     }
-
 }

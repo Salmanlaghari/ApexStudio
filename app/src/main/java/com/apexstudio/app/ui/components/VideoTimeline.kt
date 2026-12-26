@@ -1197,6 +1197,9 @@ fun VideoTimeline(
 
     // Measured clip bounds in horizontal track space (index -> Pair(leftPx, widthPx))
     val clipLayoutBounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
+    LaunchedEffect(videoClips.size) {
+        clipLayoutBounds.keys.retainAll(videoClips.indices.toSet())
+    }
 
     // Mute state is real project/track state, never local timeline
     // state: original-video audio follows isClipMuted; music/voice
@@ -2012,12 +2015,14 @@ fun VideoTimeline(
                                         val currentBound = clipLayoutBounds[origIdx]
                                         if (currentBound != null) {
                                             val currentCenterX = currentBound.first + (currentBound.second / 2f) + dragAccumulatedOffsetPx
-                                            // Remove the dragged clip and resolve a midpoint slot of the remaining
-                                            // clips. Slot 0 (first) and slot N (last) always resolve, even when
-                                            // the drag centre runs past either end.
-                                            val remainingCentres = clipLayoutBounds
-                                                .filter { (idx, _) -> idx != origIdx }
-                                                .map { (_, bounds) -> bounds.first + bounds.second / 2f }
+                                            // Build remaining clip centres strictly in track order
+                                            // (never SnapshotStateMap insertion order) so slot 0 = first
+                                            // and slot N = last always resolve deterministically.
+                                            val remainingCentres = videoClips.indices
+                                                .filter { it != origIdx }
+                                                .mapNotNull { idx ->
+                                                    clipLayoutBounds[idx]?.let { it.first + it.second / 2f }
+                                                }
                                             targetDropIndex = computeDropSlot(remainingCentres, currentCenterX)
                                         }
                                     }

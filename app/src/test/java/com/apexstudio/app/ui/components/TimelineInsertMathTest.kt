@@ -164,8 +164,6 @@ class TimelineInsertMathTest {
         assertTrue(canSplitAtPlayhead(0L, 200L, 100L))
     }
 
-    // --- computeDropSlot ---
-
     private val threeCentres = listOf(10f, 50f, 90f)
 
     @Test
@@ -176,20 +174,20 @@ class TimelineInsertMathTest {
 
     @Test
     fun `drop slot resolves to middle slots between remaining clip centres`() {
-        assertEquals(1, computeDropSlot(threeCentres, 30f)) // between 10 and 50
-        assertEquals(2, computeDropSlot(threeCentres, 70f)) // between 50 and 90
+        assertEquals(1, computeDropSlot(threeCentres, 30f))
+        assertEquals(2, computeDropSlot(threeCentres, 70f))
     }
 
     @Test
     fun `drop slot resolves to last when drag centre is past all remaining clips`() {
-        assertEquals(3, computeDropSlot(threeCentres, 100f)) // N = last
-        assertEquals(3, computeDropSlot(threeCentres, 9999f)) // beyond end still last
+        assertEquals(3, computeDropSlot(threeCentres, 100f))
+        assertEquals(3, computeDropSlot(threeCentres, 9999f))
     }
 
     @Test
     fun `drop slot clamps to first and last for a single remaining clip`() {
-        assertEquals(0, computeDropSlot(listOf(50f), 5f))   // first
-        assertEquals(1, computeDropSlot(listOf(50f), 55f))  // last (N = 1)
+        assertEquals(0, computeDropSlot(listOf(50f), 5f))
+        assertEquals(1, computeDropSlot(listOf(50f), 55f))
     }
 
     @Test

@@ -117,24 +117,8 @@ fun canSplitAtPlayhead(
 
 /**
  * Pure drop-slot computation for clip drag-reorder (split-clip reorder
- * included). The dragged clip is removed from consideration; the remaining
- * clips' centres define midpoint slots:
- *
- *   slot 0  = before the first remaining clip  (first, always resolves)
- *   slot i  = between remaining[i-1] and remaining[i]                   (middle)
- *   slot N  = after the last remaining clip   (N = remaining.size, last, always resolves)
- *
- * A drag centre beyond either end still clamps to slot 0 or slot N, so the
- * first and last drop targets always resolve even when the pointer never
- * crosses a neighbour's centre.
- *
- * @param remainingCentres the centres (in the same coordinate space as
- *                         [dragCenterX]) of the non-dragged clips, in track
- *                         order (already sorted left-to-right by layout).
- * @param dragCenterX the dragged clip's current centre: its layout-bound
- *                    centre plus the accumulated drag offset.
- * @return the insertion index in [0, remainingCentres.size] where the
- *         dragged clip should be re-inserted: 0 = first, size = last.
+ * included). The dragged clip is removed; remaining centres define midpoint
+ * slots: slot 0 = first, slot N = last. Always resolves past either end.
  */
 fun computeDropSlot(remainingCentres: List<Float>, dragCenterX: Float): Int {
     var slot = 0

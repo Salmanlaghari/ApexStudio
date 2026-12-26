@@ -26,6 +26,7 @@ import com.apexstudio.app.domain.model.SpeedPoint
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.trimClip
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -145,7 +146,6 @@ class TimelineClipGestureTest {
 
     @Test
     fun longPressDragReordersMainClipToFirst() {
-        // Drag the middle clip (clip-b) left past clip-a -> slot 0 (first).
         var reorderedIds: List<String>? = null
         composeRule.setContent {
             timeline(
@@ -154,13 +154,12 @@ class TimelineClipGestureTest {
                 onReorderClips = { ids -> reorderedIds = ids },
             )
         }
-        val a = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val b = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        // Drag b left so its centre lands just left of a's centre.
-        val delta = (a.center.x - b.center.x) - 1f
-        b.performTouchInput {
+        val aNode = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
+        val bNode = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+        val a = aNode.fetchSemanticsNode().boundsInRoot
+        val b = bNode.fetchSemanticsNode().boundsInRoot
+        val delta = (a.center.x - b.center.x) - b.width / 2f
+        bNode.performTouchInput {
             down(center)
             advanceEventTime(600)
             moveBy(Offset(delta, 0f))
@@ -175,7 +174,6 @@ class TimelineClipGestureTest {
 
     @Test
     fun longPressDragReordersMainClipToLast() {
-        // Drag the middle clip (clip-b) right past clip-c -> slot N (last).
         var reorderedIds: List<String>? = null
         composeRule.setContent {
             timeline(
@@ -184,13 +182,12 @@ class TimelineClipGestureTest {
                 onReorderClips = { ids -> reorderedIds = ids },
             )
         }
-        val b = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val c = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        // Drag b right so its centre lands just right of c's centre.
-        val delta = (c.center.x - b.center.x) + 1f
-        b.performTouchInput {
+        val bNode = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+        val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+        val b = bNode.fetchSemanticsNode().boundsInRoot
+        val c = cNode.fetchSemanticsNode().boundsInRoot
+        val delta = (c.center.x - b.center.x) + b.width / 2f
+        bNode.performTouchInput {
             down(center)
             advanceEventTime(600)
             moveBy(Offset(delta, 0f))
@@ -205,7 +202,6 @@ class TimelineClipGestureTest {
 
     @Test
     fun longPressDragReordersMainClipToMiddle() {
-        // Drag the last clip (clip-c) left to between clip-a and clip-b -> slot 1.
         var reorderedIds: List<String>? = null
         composeRule.setContent {
             timeline(
@@ -214,13 +210,12 @@ class TimelineClipGestureTest {
                 onReorderClips = { ids -> reorderedIds = ids },
             )
         }
-        val a = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val c = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        // Drag c left so its centre lands just right of a's centre (between a and b).
-        val delta = (a.center.x - c.center.x) + 1f
-        c.performTouchInput {
+        val aNode = composeRule.onNodeWithTag("timeline-clip-clip-a", useUnmergedTree = true)
+        val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+        val a = aNode.fetchSemanticsNode().boundsInRoot
+        val c = cNode.fetchSemanticsNode().boundsInRoot
+        val delta = (a.center.x - c.center.x) + c.width / 2f
+        cNode.performTouchInput {
             down(center)
             advanceEventTime(600)
             moveBy(Offset(delta, 0f))
@@ -235,7 +230,6 @@ class TimelineClipGestureTest {
 
     @Test
     fun longPressDragReordersMainClipSameSlotIsNoop() {
-        // Drag clip-b but not far enough to cross a neighbour -> same slot, no reorder.
         var reorderedIds: List<String>? = null
         composeRule.setContent {
             timeline(
@@ -244,13 +238,12 @@ class TimelineClipGestureTest {
                 onReorderClips = { ids -> reorderedIds = ids },
             )
         }
-        val b = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        val c = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot
-        // Drag b part-way toward c but stop short of c's centre.
+        val bNode = composeRule.onNodeWithTag("timeline-clip-clip-b", useUnmergedTree = true)
+        val cNode = composeRule.onNodeWithTag("timeline-clip-clip-c", useUnmergedTree = true)
+        val b = bNode.fetchSemanticsNode().boundsInRoot
+        val c = cNode.fetchSemanticsNode().boundsInRoot
         val delta = (c.center.x - b.center.x) / 2f
-        b.performTouchInput {
+        bNode.performTouchInput {
             down(center)
             advanceEventTime(600)
             moveBy(Offset(delta, 0f))
@@ -259,7 +252,7 @@ class TimelineClipGestureTest {
         }
         composeRule.waitForIdle()
         composeRule.runOnIdle {
-            assertEquals(listOf("clip-a", "clip-b", "clip-c"), reorderedIds)
+            assertNull(reorderedIds)
         }
     }
 

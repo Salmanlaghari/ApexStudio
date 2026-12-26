@@ -1686,19 +1686,39 @@ fun KeyframePanelOverlay(
     vm: EditorViewModel
 ) {
     if (!state.keyframePanelOpen) return
-    // Bug 5: the panel may edit ONLY the video layer under selection.
-    // The old `?: clips.firstOrNull()` fallback silently retargeted it to
-    // the project's first clip when the selection was cleared, so an
-    // auto-keyframe slider write landed on a layer the user never touched.
+    // Bug 5: the panel may edit ONLY the layer under selection — a video
+    // clip OR a text overlay. The old `?: clips.firstOrNull()` fallback
+    // silently retargeted it to the project's first clip when the
+    // selection was cleared, so an auto-keyframe slider write landed on a
+    // layer the user never touched. One clean system: when text is
+    // selected the same panel edits that overlay's keyframes (position,
+    // scale, rotation, opacity on [TextOverlay.keyframes]) — the exact
+    // track the preview/export evaluator ([AnimatedTextOverlayView] /
+    // [TextAnimEngine]) samples, so preview == export.
+    val project = state.project
     val selectedClip = state.keyframeAnchor()
-    val sharedClip = selectedClip?.let { state.project?.sharedVideoClip(it.id) }
-    val track = selectedClip?.let { clip ->
-        state.project?.sharedKeyframeTrackFor(clip.id, clip.keyframes)
-    } ?: com.apexstudio.app.domain.model.KeyframeTrack()
+    val textOverlay = state.selectedTextOverlayId?.let { ovId ->
+        project?.clips?.asSequence()?.flatMap { clip ->
+            clip.textOverlays.asSequence().map { clip to it }
+        }?.firstOrNull { (_, ov) -> ov.id == ovId }?.let { (clip, ov) -> ov to clip }
+    }
+    val textClip = textOverlay?.second
+    val track = when {
+        textOverlay != null -> textOverlay!!.first.keyframes
+        selectedClip != null -> project?.sharedKeyframeTrackFor(selectedClip.id, selectedClip.keyframes)
+            ?: com.apexstudio.app.domain.model.KeyframeTrack()
+        else -> com.apexstudio.app.domain.model.KeyframeTrack()
+    }
+    val sharedClip = (textClip ?: selectedClip)?.let { project?.sharedVideoClip(it.id) }
     val sharedPlayheadValue = sharedClip?.animationTransformAt(state.playerPositionMs)
+    // For a text overlay the sliders must show the interpolated values of
+    // the TEXT overlay's own keyframes (position/scale/rotation/opacity),
+    // not the owning video clip's transform.
+    val textAtPlayheadTransform = textOverlay?.first?.keyframes?.interpolateAt(state.playerPositionMs)
     val initialPropertyFilter = state.keyframePropertyFilter?.let {
         runCatching { KeyframePropertyFilter.valueOf(it) }.getOrNull()
     }
+    val editingText = textOverlay != null
     var showManualPanel by remember(state.keyframePropertyFilter) { mutableStateOf(initialPropertyFilter != null) }
     Box(
         modifier = Modifier
@@ -1709,26 +1729,38 @@ fun KeyframePanelOverlay(
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
             if (showManualPanel) {
+                val textOverlayId = textOverlay?.first?.id
+                val textClipId = textClip?.id
                 KeyframePanel(
                     track = track,
                     playheadMs = state.playerPositionMs,
                     clipDurationMs = state.durationMs,
-                    canAdd = selectedClip != null,
+                    canAdd = selectedClip != null || editingText,
                     onAdd = { atMs ->
-                        selectedClip?.let {
-                            val sampled = state.project?.sharedVideoClip(it.id)?.animationTransformAt(atMs)
-                                ?: track.interpolateAt(atMs)
-                            vm.addKeyframe(it.id, atMs, sampled)
+                        if (editingText) {
+                            textClipId?.let { vm.addTextKeyframeAt(it, textOverlayId!!, atMs) }
+                        } else {
+                            selectedClip?.let { clip ->
+                                val sampled = state.project?.sharedVideoClip(clip.id)?.animationTransformAt(atMs)
+                                    ?: track.interpolateAt(atMs)
+                                vm.addKeyframe(clip.id, atMs, sampled)
+                            }
                         }
                     },
-                    onPaste = { pin, atMs -> selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) } },
-                    atPlayheadTransform = sharedPlayheadValue,
+                    onPaste = { pin, atMs ->
+                        selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) }
+                    },
+                    atPlayheadTransform = textAtPlayheadTransform ?: sharedPlayheadValue,
                     selectedKeyframeTimeMs = state.keyframeSelectedTimeMs,
                     openCurveEditorOnOpen = state.keyframeCurveEditorOpen,
                     onCurveEditorDismiss = { vm.dismissKeyframeCurveEditor() },
                     onUpdate = { kf ->
-                        selectedClip?.let {
-                            vm.updateKeyframe(it.id, kf.id) { _ -> kf }
+                        if (editingText) {
+                            textClipId?.let { vm.updateTextKeyframe(it, textOverlayId!!, kf.id) { _ -> kf } }
+                        } else {
+                            selectedClip?.let {
+                                vm.updateKeyframe(it.id, kf.id) { _ -> kf }
+                            }
                         }
                     },
                     onDragStart = {
@@ -1743,24 +1775,39 @@ fun KeyframePanelOverlay(
                     },
                     // CapCut-style auto-keyframe: slider changes at the
                     // playhead upsert one parameter there (no manual
-                    // "+" needed once the clip has keyframes). Writes
+                    // "+" needed once the clip/text has keyframes). Writes
                     // use the LIVE playhead — the ~10Hz state mirror
                     // can lag by up to 100ms and would misplace the
                     // keyframe (same class as the mixer fix above).
                     onUpsertParam = { param, value ->
-                        selectedClip?.let {
-                            vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
+                        if (editingText) {
+                            textClipId?.let {
+                                vm.upsertTextKeyframeParam(it, textOverlayId!!,
+                                    vm.livePlayheadMs(), param, value)
+                            }
+                        } else {
+                            selectedClip?.let {
+                                vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
+                            }
                         }
                     },
                     initialPropertyFilter = initialPropertyFilter ?: KeyframePropertyFilter.ALL,
                     onRemove = { kfId ->
-                        selectedClip?.let {
-                            vm.removeKeyframe(it.id, kfId)
+                        if (editingText) {
+                            textClipId?.let { vm.removeTextKeyframe(it, textOverlayId!!, kfId) }
+                        } else {
+                            selectedClip?.let {
+                                vm.removeKeyframe(it.id, kfId)
+                            }
                         }
                     },
                     onClear = {
-                        selectedClip?.let {
-                            vm.clearKeyframes(it.id)
+                        if (editingText) {
+                            textClipId?.let { vm.clearTextKeyframes(it, textOverlayId!!) }
+                        } else {
+                            selectedClip?.let {
+                                vm.clearKeyframes(it.id)
+                            }
                         }
                     },
                     // Back to the cards grid (manual panel lives only behind "Customized").

@@ -180,7 +180,7 @@ class EditorViewModelTest {
             )
         }
         vm.openColourPanel(COLOUR_TAB_ADJUST)
-        assertEquals(0.5f, vm.state.effectiveColourAdjustments().brightness, 0.001f)
+        assertEquals(0.5f, vm.state.value.effectiveColourAdjustments().brightness, 0.001f)
     }
 
     @Test

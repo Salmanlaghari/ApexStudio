@@ -24,6 +24,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -410,29 +412,123 @@ internal fun colourMatchGrade(base: ColorStudioGrade, strength: Float): ColorStu
     )
 }
 
-/** Strength when [grade] still matches the colour-match recipe, else null (manual edit = OFF). */
-internal fun colourMatchStrengthOf(grade: ColorStudioGrade): Float? {
-    if (!grade.contrast.isFinite() || !grade.saturation.isFinite()) return null
+/** Manual Tone & Detail and Light & Color values remembered while HDR Smooth is OFF. */
+internal data class HdrSmoothColorManual(
+    val contrast: Float,
+    val saturation: Float,
+    val hdr: Float,
+    val sharpness: Float,
+    val lumaCurve: List<Float>
+) {
+    companion object {
+        val Neutral = HdrSmoothColorManual(1f, 1f, 0f, 0f, ColorStudioGrade.IDENTITY_CURVE)
+        fun from(grade: ColorStudioGrade) = HdrSmoothColorManual(
+            grade.contrast, grade.saturation, grade.hdr, grade.sharpness, grade.lumaCurve
+        )
+    }
+}
+
+/**
+ * Off: resets the HDR recipe fields and restores the manual contrast,
+ * saturation, Tone Map, sharpness and luma curve captured before ON, so
+ * toggling OFF does not wipe the user's manual values.
+ */
+internal fun hdrSmoothColorReset(
+    grade: ColorStudioGrade,
+    manual: HdrSmoothColorManual
+): ColorStudioGrade = hdrSmoothColorGrade(grade, 0f).copy(
+    contrast = if (manual.contrast.isFinite()) manual.contrast else 1f,
+    saturation = if (manual.saturation.isFinite()) manual.saturation else 1f,
+    hdr = if (manual.hdr.isFinite()) manual.hdr else 0f,
+    sharpness = if (manual.sharpness.isFinite()) manual.sharpness else 0f,
+    lumaCurve = manual.lumaCurve.takeIf { curve -> curve.size == 5 && curve.all { it.isFinite() } }
+        ?: ColorStudioGrade.IDENTITY_CURVE
+)
+
+/**
+ * Refreshes the manual baseline only on an explicit manual edit made while
+ * the look is OFF both before and after. ON edits and ON->OFF transitions
+ * never store recipe values as manual.
+ */
+internal fun hdrSmoothColorManualBaseline(
+    baseline: HdrSmoothColorManual,
+    previous: ColorStudioGrade,
+    isOn: Boolean,
+    wasOn: Boolean,
+    grade: ColorStudioGrade
+): HdrSmoothColorManual {
+    if (isOn || wasOn) return baseline
+    return HdrSmoothColorManual(
+        contrast = if (grade.contrast != previous.contrast) grade.contrast else baseline.contrast,
+        saturation = if (grade.saturation != previous.saturation) grade.saturation else baseline.saturation,
+        hdr = if (grade.hdr != previous.hdr) grade.hdr else baseline.hdr,
+        sharpness = if (grade.sharpness != previous.sharpness) grade.sharpness else baseline.sharpness,
+        lumaCurve = if (grade.lumaCurve != previous.lumaCurve) grade.lumaCurve else baseline.lumaCurve
+    )
+}
+
+/**
+ * Strength when [grade] still matches the colour-match recipe, else null
+ * (manual edit = OFF). Saturation carries the strength; contrast and the
+ * brightness delta (+0.08 * s over [baseBrightness]) must also match within
+ * 0.02, so a manual brightness edit invalidates the recipe instead of
+ * leaving the toggle ON. The caller must pass the manual brightness the
+ * match was applied over (0 for a neutral base); there is no default so a
+ * non-zero manual base cannot silently read OFF.
+ */
+internal fun colourMatchStrengthOf(
+    grade: ColorStudioGrade,
+    baseBrightness: Float
+): Float? {
+    if (!baseBrightness.isFinite()) return null
+    if (!grade.contrast.isFinite() || !grade.saturation.isFinite() || !grade.brightness.isFinite()) return null
     // Saturation carries the strength: 1 + 0.12 * s.
     val s = (grade.saturation - 1f) / 0.12f
-    if (!s.isFinite() || s <= 0.01f || s > 1f) return null
-    return if (abs(1f + 0.06f * s - grade.contrast) <= 0.02f) s else null
+    // Float rounding can push an exact full-strength match just above 1
+    // (for example 1.12f round-trips to 1.0000001f), so allow a small margin
+    // and clamp the result instead of reporting a full recipe as OFF.
+    if (!s.isFinite() || s <= 0.01f || s > 1.001f) return null
+    val expectedBrightness = (baseBrightness + 0.08f * s).coerceIn(-1f, 1f)
+    return if (
+        abs(1f + 0.06f * s - grade.contrast) <= 0.02f &&
+        abs(expectedBrightness - grade.brightness) <= 0.02f
+    ) s.coerceIn(0f, 1f) else null
 }
 
 @Composable
 private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStudioGrade) -> Unit) {
     val derivedStrength = hdrSmoothColorStrengthOf(grade)
     val isOn = derivedStrength != null
+    // Manual strength: kept while OFF so the user's chosen value is not
+    // forced back to 1.00 after a manual Light & Color edit.
     var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
-    var previousDerived by remember { mutableStateOf(derivedStrength) }
     LaunchedEffect(derivedStrength) {
         val d = derivedStrength
         if (d != null && abs(d - strength) > 0.02f) strength = d
-        // Manual edit turned the look OFF: reset to fresh 100% so Apply
-        // does not reuse a stale strength. Slider drag to ~0 keeps its
-        // value (strength <= 0.02 there), so no fight while dragging.
-        if (d == null && previousDerived != null && strength > 0.02f) strength = 1f
-        previousDerived = d
+    }
+    // Manual baseline is captured only on explicit manual edits while OFF
+    // or when the user turns the look ON; OFF transitions never overwrite it.
+    var manual by remember {
+        mutableStateOf(if (isOn) HdrSmoothColorManual.Neutral else HdrSmoothColorManual.from(grade))
+    }
+    var previousGrade by remember { mutableStateOf(grade) }
+    var wasOn by remember { mutableStateOf(isOn) }
+    LaunchedEffect(isOn, grade) {
+        manual = hdrSmoothColorManualBaseline(manual, previousGrade, isOn, wasOn, grade)
+        previousGrade = grade
+        wasOn = isOn
+    }
+    fun applyToggle(on: Boolean) {
+        if (on) {
+            manual = HdrSmoothColorManual.from(grade)
+            val s = if (strength > 0.01f) strength else 1f
+            strength = s
+            onGradeChange(hdrSmoothColorGrade(grade, s))
+        } else {
+            // Off returns only the HDR recipe fields to neutral; manual
+            // Light & Color and Tone & Detail values stay as set before ON.
+            onGradeChange(hdrSmoothColorReset(grade, manual))
+        }
     }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
@@ -449,26 +545,31 @@ private fun HdrSmoothColorCard(grade: ColorStudioGrade, onGradeChange: (ColorStu
             Text(if (isOn) "ON" else "OFF",
                 color = if (isOn) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
                 fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(6.dp))
+            Switch(
+                checked = isOn,
+                onCheckedChange = { on -> applyToggle(on) },
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = ApexPalette.BgBase,
+                    checkedTrackColor = ApexPalette.NeonCyan,
+                    uncheckedThumbColor = ApexPalette.TextTertiary,
+                    uncheckedTrackColor = ApexPalette.BgElevated
+                ),
+                modifier = Modifier.testTag("color_hdr_smooth_toggle")
+            )
         }
-        Text("Ek tap: deep colour + smooth look, har video par. Strength apni pasand, preview jaisa hi export. HDR-style look hai, HDR10 nahi \u2014 Apply & preview se save hoga.",
+        Text("Toggle ON karo ya strength slider drag karo \u2014 grade turant frame par lagta hai, preview jaisa hi export. HDR-style look hai, HDR10 nahi \u2014 Apply & preview se save hoga.",
             color = ApexPalette.TextSecondary, fontSize = 10.sp)
         // Slider writes live unconditional (no isOn gate): dragging is
         // applying, so 0% ke paas OFF flip par slider dead nahi hota.
         Box(Modifier.testTag("color_hdr_smooth_strength")) {
             AdjustmentSlider("HDR Smooth strength", strength, 0f..1f, ApexPalette.NeonCyan) { v ->
                 strength = v
-                onGradeChange(hdrSmoothColorGrade(grade, v))
+                onGradeChange(
+                    if (v <= 0f) hdrSmoothColorReset(grade, manual)
+                    else hdrSmoothColorGrade(grade, v)
+                )
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(
-                onClick = { onGradeChange(hdrSmoothColorGrade(grade, strength)) },
-                modifier = Modifier.testTag("color_hdr_smooth_apply")
-            ) { Text(if (isOn) "Re-apply HDR Smooth" else "HDR Smooth lagao") }
-            TextButton(
-                onClick = { onGradeChange(hdrSmoothColorGrade(grade, 0f)) },
-                modifier = Modifier.testTag("color_hdr_smooth_off")
-            ) { Text("Off / Reset") }
         }
     }
 }

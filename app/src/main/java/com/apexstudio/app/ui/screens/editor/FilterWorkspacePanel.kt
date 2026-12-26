@@ -190,13 +190,14 @@ internal fun FilterWorkspacePanel(
         // a fresh frame, so the selected look appeared to do nothing.
         onSeekSource(startMs)
         selectedId = id
-        val currentIdx = selectedIndex
-        // Tapping a look is an explicit "use this", so it turns the row on.
+        // Tapping a look adds it as a NEW range (append) so previously
+        // tuned ranges are preserved ("multiple ranges preserve prior
+        // effects"). Tuning an existing range in place is done by
+        // updateSelected(...) from the strength/range sliders;
+        // previewPreset never clobbers the selected entry.
         val entry = currentDraft().copy(id = id, enabled = true)
-        effects = if (currentIdx != null && currentIdx in effects.indices) {
-            effects.toMutableList().also { it[currentIdx] = entry }
-        } else effects + entry
-        selectedIndex = currentIdx ?: effects.lastIndex
+        effects = effects + entry
+        selectedIndex = effects.lastIndex
         // Single source of truth: publish the preview synchronously so a
         // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
         // older effects list (Kilo: effects 0->1->0 on filter tap).

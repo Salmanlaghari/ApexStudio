@@ -8,9 +8,11 @@ import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -54,6 +56,7 @@ class AnimationIsolationTest {
         inPreset = inPreset, durationMs = 1_000L, intensity = 1f
     )
 
+    /** selectedClipId is already the first clip via [vm], which is the target in every test. */
     private fun vm(vararg clips: MediaClip) = EditorViewModel().also { vm ->
         vm._state.update {
             it.copy(project = Project(id = "p", name = "p", durationMs = 40_000L,
@@ -70,7 +73,6 @@ class AnimationIsolationTest {
         val a = video("a")
         val b = video("b")
         val vm = vm(a, b)
-        vm.selectedClipId = "a"
 
         val applied = vm.applyClipAnimation(
             ClipAnimationCategory.IN, ClipAnimationPresets.COMBO_ZOOM_FADE,
@@ -89,7 +91,6 @@ class AnimationIsolationTest {
         val a = video("a").copy(clipAnimation = settings("ZOOM_IN"))
         val b = video("b").copy(clipAnimation = settings("FADE_IN"))
         val vm = vm(a, b)
-        vm.selectedClipId = "a"
 
         val cleared = vm.clearClipAnimation()
 
@@ -104,7 +105,6 @@ class AnimationIsolationTest {
         val a = video("a")
         val b = video("b").copy(clipAnimation = settings("ZOOM_IN"))
         val vm = vm(a, b)
-        vm.selectedClipId = "a"
 
         assertEquals(false, vm.clearClipAnimation())
         assertNull(clipAnimationOf(vm, "a"))
@@ -116,7 +116,6 @@ class AnimationIsolationTest {
         val a = video("a")
         val b = video("b")
         val vm = vm(a, b)
-        vm.selectedClipId = "a"
 
         assertEquals(false, vm.applyClipAnimation(
             ClipAnimationCategory.IN, "BOGUS_PRESET", 1_000L, 1f
@@ -130,7 +129,6 @@ class AnimationIsolationTest {
         val a = video("a")
         val b = video("b").copy(clipAnimation = settings("FADE_IN"))
         val vm = vm(a, b)
-        vm.selectedClipId = "a"
 
         vm.applyClipAnimation(
             ClipAnimationCategory.IN, ClipAnimationPresets.COMBO_ZOOM_FADE,
@@ -151,7 +149,6 @@ class AnimationIsolationTest {
         val original = video("orig").copy(clipAnimation = settings("ZOOM_IN"))
         val b = video("b")
         val vm = vm(original, b)
-        vm.selectedClipId = "orig"
 
         vm.splitClip("orig", 5_000L)
 
@@ -173,7 +170,6 @@ class AnimationIsolationTest {
         val original = video("orig").copy(clipAnimation = settings("ZOOM_IN"))
         val b = video("b")
         val vm = vm(original, b)
-        vm.selectedClipId = "orig"
 
         vm.duplicateClip("orig")
 
@@ -193,7 +189,6 @@ class AnimationIsolationTest {
         val a = video("a")
         val b = video("b")
         val vm = vm(a, b)
-        vm.selectedClipId = "a"
 
         // Panel opened with "a" captured; user then retargets selection to "b"
         // while the panel stays open — apply must still land on "a".

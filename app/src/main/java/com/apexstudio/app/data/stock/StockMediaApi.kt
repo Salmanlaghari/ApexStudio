@@ -1,6 +1,9 @@
 package com.apexstudio.app.data.stock
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -21,8 +24,20 @@ data class StockItem(
     val license: String,
     val source: String,
     /** Epoch seconds when the API exposes a date, else null (keep API order). */
-    val dateAddedSec: Long? = null
-)
+    val dateAddedSec: Long? = null,
+    /** Real duration in seconds when exposed by the API (e.g., Wikimedia imageinfo). */
+    val durationSec: Double? = null,
+    /** Source pixel width when exposed by the API. */
+    val width: Int? = null,
+    /** Source pixel height when exposed by the API. */
+    val height: Int? = null,
+    /** Source file size in bytes when exposed by the API. */
+    val sizeBytes: Long? = null
+) {
+    /** True when source dimensions are 720p HD or higher. */
+    val isHd: Boolean
+        get() = (height ?: 0) >= 720 || (width ?: 0) >= 1280
+}
 
 /** First ISO-8601 date-time in a string, tolerating HTML wrappers/trailing text. */
 private val WIKIMEDIA_ISO_DATE_TIME = Regex(
@@ -34,6 +49,8 @@ object StockMediaApi {
     private const val USER_AGENT = "ApexStudio/1.0 (Android; https://github.com/Salmanlaghari/ApexStudio)"
     private const val TIMEOUT_MS = 15_000
     private const val DOWNLOAD_READ_TIMEOUT_MS = 30_000
+    const val COPYRIGHT_NOTICE =
+        "Free CC / Public Domain sources (Wikimedia Commons & Openverse). Check each clip's creator & license before commercial publishing."
 
     val FALLBACK_ITEMS: List<StockItem> = listOf(
         StockItem(
@@ -317,7 +334,93 @@ object StockMediaApi {
 
     fun videoSearchUrl(query: String): String {
         val encoded = URLEncoder.encode(videoCategoryFor(query), "UTF-8")
-        return "https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=$encoded&gcmnamespace=6&gcmlimit=50&gcmtype=file&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=400&format=json"
+        return "https://commons.wikimedia.org/w/api.php?action=query&generator=categorymembers&gcmtitle=$encoded&gcmnamespace=6&gcmlimit=50&gcmtype=file&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=400&format=json"
+    }
+
+    /**
+     * Fetches real transcoded derivatives (SD/HD streams) for a single
+     * Wikimedia Commons video page when the user taps that video to download.
+     */
+    fun videoQualityUrl(pageId: String): String {
+        val encoded = URLEncoder.encode(pageId.trim(), "UTF-8")
+        return "https://commons.wikimedia.org/w/api.php?action=query&pageids=$encoded&prop=videoinfo&viprop=url|size|derivatives&format=json"
+    }
+
+    /**
+     * Selects the best video stream URL from a Wikimedia `prop=videoinfo`
+     * response. When [preferHd] is true, prefers the highest-resolution stream
+     * (or original file URL); when false, prefers a lighter <= 720p stream
+     * (ideally ~480p) to save bandwidth. Returns null when unavailable.
+     */
+    fun parseVideoStreamUrl(json: String, preferHd: Boolean): String? {
+        val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
+        val pages = root.optJSONObject("query")?.optJSONObject("pages") ?: return null
+        val pageId = pages.keys().asSequence().firstOrNull() ?: return null
+        val page = pages.optJSONObject(pageId) ?: return null
+        val info = page.optJSONArray("videoinfo")?.optJSONObject(0) ?: return null
+        val originalUrl = info.optString("url").trim().takeIf { it.startsWith("https://") }
+        val derivatives = info.optJSONArray("derivatives")
+
+        data class Stream(val url: String, val height: Int, val isPlayable: Boolean)
+
+        val candidates = mutableListOf<Stream>()
+        if (derivatives != null) {
+            for (i in 0 until derivatives.length()) {
+                val d = derivatives.optJSONObject(i) ?: continue
+                val srcUrl = d.optString("src").trim()
+                if (!srcUrl.startsWith("https://")) continue
+                val cleanPath = srcUrl.substringBefore('?').lowercase()
+                val mime = d.optString("type").lowercase()
+                val playable = cleanPath.endsWith(".mp4") || cleanPath.endsWith(".webm") ||
+                    "mp4" in mime || "webm" in mime
+                if (!playable) continue
+                candidates.add(Stream(srcUrl, d.optInt("height", 0), true))
+            }
+        }
+        if (candidates.isEmpty()) return originalUrl
+        return if (preferHd) {
+            val bestHd = candidates.maxByOrNull { it.height }
+            val originalHeight = info.optInt("height", 0)
+            if (originalUrl != null && originalHeight >= (bestHd?.height ?: 0) && isVideoFileUrl(originalUrl)) {
+                originalUrl
+            } else {
+                bestHd?.url ?: originalUrl
+            }
+        } else {
+            val sd = candidates.filter { it.height in 240..720 }
+                .minByOrNull { kotlin.math.abs(it.height - 480) }
+            sd?.url ?: candidates.minByOrNull { it.height }?.url ?: originalUrl
+        }
+    }
+
+    /** Formats real duration seconds as `M:SS` (or `H:MM:SS`), or null if unknown. */
+    fun formatDuration(durationSec: Double?): String? {
+        if (durationSec == null || !durationSec.isFinite() || durationSec <= 0.0) return null
+        val totalSeconds = kotlin.math.round(durationSec).toLong().coerceAtLeast(1L)
+        val hours = totalSeconds / 3600L
+        val minutes = (totalSeconds % 3600L) / 60L
+        val seconds = totalSeconds % 60L
+        return if (hours > 0L) {
+            "%d:%02d:%02d".format(hours, minutes, seconds)
+        } else {
+            "%d:%02d".format(minutes, seconds)
+        }
+    }
+
+    /** Formats byte size as MB/KB, or null if unknown. */
+    fun formatFileSize(sizeBytes: Long?): String? {
+        if (sizeBytes == null || sizeBytes <= 0L) return null
+        return when {
+            sizeBytes >= 1024L * 1024L -> "%.1f MB".format(sizeBytes / (1024.0 * 1024.0))
+            sizeBytes >= 1024L -> "%d KB".format(sizeBytes / 1024L)
+            else -> "$sizeBytes B"
+        }
+    }
+
+    /** Formats resolution label (e.g. `1080p`, `720p`, `480p`), or null if unknown. */
+    fun formatResolution(width: Int?, height: Int?): String? {
+        val h = height?.takeIf { it > 0 } ?: return null
+        return "${h}p"
     }
 
     fun parseImages(json: String): List<StockItem> {
@@ -422,6 +525,10 @@ object StockMediaApi {
                     ?.optString("value")
                     ?.takeIf { it.isNotBlank() }
             val dateAddedSec = parseWikimediaDate(dateRaw)
+            val durationSec = info.optDouble("duration", Double.NaN).takeIf { it.isFinite() && it > 0.0 }
+            val width = info.optInt("width", 0).takeIf { it > 0 }
+            val height = info.optInt("height", 0).takeIf { it > 0 }
+            val sizeBytes = info.optLong("size", 0L).takeIf { it > 0L }
 
             items.add(
                 StockItem(
@@ -433,7 +540,11 @@ object StockMediaApi {
                     creator = creator,
                     license = license,
                     source = "Wikimedia Commons",
-                    dateAddedSec = dateAddedSec
+                    dateAddedSec = dateAddedSec,
+                    durationSec = durationSec,
+                    width = width,
+                    height = height,
+                    sizeBytes = sizeBytes
                 )
             )
         }
@@ -494,6 +605,19 @@ object StockMediaApi {
         return parseVideos(fetchText(videoSearchUrl("")))
     }
 
+    /**
+     * Resolves an HD or SD download URL for a single Wikimedia video item.
+     * Falls back to [item.downloadUrl] if derivatives cannot be fetched.
+     */
+    suspend fun resolveVideoDownloadUrl(item: StockItem, preferHd: Boolean): String {
+        if (!item.isVideo || item.source != "Wikimedia Commons" || item.id.startsWith("fallback-")) {
+            return item.downloadUrl
+        }
+        return runCatching {
+            parseVideoStreamUrl(fetchText(videoQualityUrl(item.id)), preferHd)
+        }.getOrNull() ?: item.downloadUrl
+    }
+
     suspend fun download(url: String, dest: File, onProgress: (Float) -> Unit = {}): File {
         return withContext(Dispatchers.IO) {
             val connection = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -503,6 +627,9 @@ object StockMediaApi {
                 setRequestProperty("User-Agent", USER_AGENT)
             }
             try {
+                if (!currentCoroutineContext().isActive) {
+                    throw CancellationException("Download cancelled")
+                }
                 val code = connection.responseCode
                 if (code != HttpURLConnection.HTTP_OK) {
                     throw IOException("Download failed: HTTP $code for $url")
@@ -515,6 +642,9 @@ object StockMediaApi {
                     dest.outputStream().use { output ->
                         val buffer = ByteArray(8192)
                         while (true) {
+                            if (!currentCoroutineContext().isActive) {
+                                throw CancellationException("Download cancelled")
+                            }
                             val read = input.read(buffer)
                             if (read == -1) break
                             output.write(buffer, 0, read)
@@ -529,6 +659,11 @@ object StockMediaApi {
                 }
                 onProgress(1f)
                 dest
+            } catch (t: Throwable) {
+                if (dest.exists()) {
+                    dest.delete()
+                }
+                throw t
             } finally {
                 connection.disconnect()
             }

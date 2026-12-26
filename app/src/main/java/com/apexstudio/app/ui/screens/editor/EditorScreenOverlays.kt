@@ -1691,6 +1691,15 @@ fun KeyframePanelOverlay(
     // the project's first clip when the selection was cleared, so an
     // auto-keyframe slider write landed on a layer the user never touched.
     val selectedClip = state.keyframeAnchor()
+    // Bound to the clip under selection when the Animation panel opened: the
+    // panel applies/removes animation on THIS captured clip only, even if the
+    // timeline selection changes while the panel stays open.
+    var targetClipId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.keyframePanelOpen) {
+        if (state.keyframePanelOpen) {
+            targetClipId = state.keyframeAnchor()?.id
+        }
+    }
     val sharedClip = selectedClip?.let { state.project?.sharedVideoClip(it.id) }
     val track = selectedClip?.let { clip ->
         state.project?.sharedKeyframeTrackFor(clip.id, clip.keyframes)
@@ -1777,9 +1786,9 @@ fun KeyframePanelOverlay(
                     canApply = selectedClip != null,
                     initialSettings = selectedClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
-                        vm.applyClipAnimation(category, presetId, duration, intensity)
+                        vm.applyClipAnimation(category, presetId, duration, intensity, targetClipId)
                     },
-                    onClearClipAnimation = { vm.clearClipAnimation() },
+                    onClearClipAnimation = { vm.clearClipAnimation(targetClipId) },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )

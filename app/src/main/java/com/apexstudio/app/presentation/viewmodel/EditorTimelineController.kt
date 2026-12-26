@@ -1458,6 +1458,10 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
             id = "clip_${System.currentTimeMillis()}_split",
             trimStartMs = safeSplit,
             trimEndMs = originalEnd,
+            // Each split half owns its filter config: deep-clone so the two
+            // halves never share the same GpuFilterConfig instance (editing
+            // one half's filter must not mutate the other).
+            gpuFilterConfig = c.gpuFilterConfig.copy(),
             // Overlay and V1 trim bounds remain in source-time coordinates;
             // retain the original source-duration ceiling for later trim edits.
             durationMs = if (isOverlay || isMainVideo) c.durationMs else originalEnd - safeSplit,
@@ -1474,7 +1478,9 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
                     clip.copy(
                         trimEndMs = safeSplit,
                         durationMs = if (isOverlay || isMainVideo) clip.durationMs else safeSplit - clip.trimStartMs,
-                        workspaceEffects = firstHalfEffects
+                        workspaceEffects = firstHalfEffects,
+                        // First half also owns its own filter config.
+                        gpuFilterConfig = clip.gpuFilterConfig.copy()
                     )
                 )
                 updatedClips.add(newClip)
@@ -1517,6 +1523,9 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         val newClip = target.copy(
             id = "clip_${System.currentTimeMillis()}_dup",
             workspaceEffects = deepEffects,
+            // The duplicate owns its filter config: deep-clone so the copy
+            // never shares the original clip's GpuFilterConfig instance.
+            gpuFilterConfig = target.gpuFilterConfig.copy(),
             timelineOffsetMs = if (isOverlay) {
                 target.timelineOffsetMs + (target.trimEndMs - target.trimStartMs)
             } else target.timelineOffsetMs

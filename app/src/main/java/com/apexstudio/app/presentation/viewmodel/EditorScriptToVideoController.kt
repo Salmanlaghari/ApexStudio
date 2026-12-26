@@ -96,6 +96,7 @@ fun EditorViewModel.applyScriptToVideo(
         )
     }
     refreshTimelineDuration()
+    seekTo(0L)
     built.clips.forEach { loadClipThumbnails(it) }
     return true
 }

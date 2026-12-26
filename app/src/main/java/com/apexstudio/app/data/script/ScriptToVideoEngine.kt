@@ -132,7 +132,7 @@ object ScriptToVideoEngine {
 
         return merged.mapIndexed { idx, line ->
             ScriptScene(
-                id = "scene_${idx + 1}_${line.hashCode()}",
+                id = "scene_${idx + 1}_${UUID.randomUUID().toString().take(8)}",
                 index = idx,
                 text = line,
                 keyword = extractSceneKeyword(line),
@@ -193,7 +193,8 @@ object ScriptToVideoEngine {
         val safeY = subtitleStyle.verticalPositionY.coerceIn(0.15f, 0.88f)
 
         scenes.forEachIndexed { idx, scene ->
-            val clipPath = scene.downloadedClipPath ?: return@forEachIndexed
+            val clipPath = scene.downloadedClipPath
+                ?: error("Scene ${idx + 1} (${scene.text}) has no downloaded clip path — it cannot be composed into the video.")
             val durMs = maxOf(
                 scene.voiceoverDurationMs,
                 scene.estimatedDurationMs,

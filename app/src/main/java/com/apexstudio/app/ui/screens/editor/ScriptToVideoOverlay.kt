@@ -109,6 +109,13 @@ private val SUBTITLE_ANIMATIONS = listOf(
     "BOUNCE" to "Bounce"
 )
 
+/** Extracts the file extension from a download URL, robust to query strings and missing dots. */
+private fun fileExtension(url: String): String {
+    val path = url.substringBefore('?').substringBefore('#')
+    val fileName = path.substringAfterLast('/')
+    return fileName.substringAfterLast('.').takeIf { it.isNotEmpty() } ?: "webm"
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
@@ -175,6 +182,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             return
         }
         val selectedVoiceId = state.ttsSelectedVoiceId
+            ?: run { errorMessage = "Pick a narrator voice before building."; return }
         busy = true
         errorMessage = null
         progress = 0f
@@ -190,7 +198,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                     val stockItem = scene.matchedClip
                         ?: throw IllegalStateException("Scene ${idx + 1} has no matched clip. Tap Replace to choose one.")
                     status = "Scene ${idx + 1}/${scenes.size}: Downloading free clip…"
-                    val cleanExt = stockItem.downloadUrl.substringBefore('?').substringAfterLast('.', "webm").take(4)
+                    val cleanExt = fileExtension(stockItem.downloadUrl)
                     val dest = File(stockDir, "s2v_${stockItem.id.hashCode()}.$cleanExt")
                     if (!dest.exists() || dest.length() == 0L) {
                         StockMediaApi.download(stockItem.downloadUrl, dest)

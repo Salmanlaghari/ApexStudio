@@ -818,6 +818,7 @@ private fun FilterOriginalTile(
     }
 }
 
+@Composable
 private fun FilterWorkspaceRecoveryAction(onRecover: (() -> Unit)?, canRestart: Boolean) {
     if (onRecover == null) return
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

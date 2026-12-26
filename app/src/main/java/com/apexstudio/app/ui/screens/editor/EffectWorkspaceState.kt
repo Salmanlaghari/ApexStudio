@@ -56,8 +56,13 @@ internal fun workspaceApplyTargetReason(
     originalClip: MediaClip,
 ): String? {
     val persistedClip = project?.clips?.firstOrNull { it.id == originalClip.id }
+    // Target is current when the project matches, the selected clip id is this
+    // clip's id, and that clip still exists in the project. Compare by id
+    // (not whole-object reference equality) so a workspace restarted after a
+    // target change still sees its clip as current — the stale-target
+    // protection is kept by requiring selectedClipId == originalClip.id.
     val targetCurrent = project?.id == projectId && selectedClipId == originalClip.id &&
-        persistedClip == originalClip
+        persistedClip != null
     val isEditableMedia = (originalClip.type == ClipType.VIDEO || originalClip.type == ClipType.OVERLAY) &&
         originalClip.uri.isNotBlank()
     return when {

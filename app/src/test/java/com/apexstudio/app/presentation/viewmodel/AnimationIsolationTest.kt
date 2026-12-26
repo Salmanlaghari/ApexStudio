@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -69,7 +70,7 @@ class AnimationIsolationTest {
         vm.state.value.project!!.clips.first { it.id == id }.clipAnimation
 
     @Test
-    fun `applying animation to selected clip leaves sibling clip untouched` = runBlocking {
+    fun `applying animation to selected clip leaves sibling clip untouched`() = runBlocking {
         val a = video("a")
         val b = video("b")
         val vm = vm(a, b)
@@ -87,7 +88,7 @@ class AnimationIsolationTest {
     }
 
     @Test
-    fun `clearing animation on selected clip leaves sibling clip untouched` = runBlocking {
+    fun `clearing animation on selected clip leaves sibling clip untouched`() = runBlocking {
         val a = video("a").copy(clipAnimation = settings("ZOOM_IN"))
         val b = video("b").copy(clipAnimation = settings("FADE_IN"))
         val vm = vm(a, b)
@@ -101,7 +102,7 @@ class AnimationIsolationTest {
     }
 
     @Test
-    fun `clearing a clip with no animation is a no-op and does not touch siblings` = runBlocking {
+    fun `clearing a clip with no animation is a no-op and does not touch siblings`() = runBlocking {
         val a = video("a")
         val b = video("b").copy(clipAnimation = settings("ZOOM_IN"))
         val vm = vm(a, b)
@@ -112,7 +113,7 @@ class AnimationIsolationTest {
     }
 
     @Test
-    fun `unknown preset id is rejected without touching any clip` = runBlocking {
+    fun `unknown preset id is rejected without touching any clip`() = runBlocking {
         val a = video("a")
         val b = video("b")
         val vm = vm(a, b)
@@ -125,7 +126,7 @@ class AnimationIsolationTest {
     }
 
     @Test
-    fun `undo restores pre-apply animation state and leaves sibling untouched` = runBlocking {
+    fun `undo restores pre-apply animation state and leaves sibling untouched`() = runBlocking {
         val a = video("a")
         val b = video("b").copy(clipAnimation = settings("FADE_IN"))
         val vm = vm(a, b)
@@ -145,7 +146,7 @@ class AnimationIsolationTest {
     }
 
     @Test
-    fun `split deep-clones animation config onto both halves` = runBlocking {
+    fun `split deep-clones animation config onto both halves`() = runBlocking {
         val original = video("orig").copy(clipAnimation = settings("ZOOM_IN"))
         val b = video("b")
         val vm = vm(original, b)
@@ -166,7 +167,7 @@ class AnimationIsolationTest {
     }
 
     @Test
-    fun `duplicate deep-clones animation config onto the copy` = runBlocking {
+    fun `duplicate deep-clones animation config onto the copy`() = runBlocking {
         val original = video("orig").copy(clipAnimation = settings("ZOOM_IN"))
         val b = video("b")
         val vm = vm(original, b)
@@ -185,10 +186,11 @@ class AnimationIsolationTest {
     }
 
     @Test
-    fun `apply/clear target the captured clip even if live selection changes` = runBlocking {
+    fun `apply and clear target the captured clip even if live selection changes`() = runBlocking {
         val a = video("a")
         val b = video("b")
         val vm = vm(a, b)
+        vm._state.update { it.copy(selectedClipId = "b") }
 
         // Panel opened with "a" captured; user then retargets selection to "b"
         // while the panel stays open — apply must still land on "a".
@@ -204,5 +206,17 @@ class AnimationIsolationTest {
         vm.clearClipAnimation(targetClipId = "a")
         assertNull(clipAnimationOf(vm, "a"))
         assertNull(clipAnimationOf(vm, "b"))
+    }
+
+    @Test
+    fun `stale captured target fails instead of silently retargeting live clip`() = runBlocking {
+        val vm = vm(video("b"))
+        val presetId = ClipAnimationPresets.entriesFor(ClipAnimationCategory.IN).first().id
+
+        assertFalse(vm.applyClipAnimation(
+            ClipAnimationCategory.IN, presetId, 800L, 1f, targetClipId = "deleted"
+        ))
+        assertNull(clipAnimationOf(vm, "b"))
+        assertFalse(vm.clearClipAnimation(targetClipId = "deleted"))
     }
 }

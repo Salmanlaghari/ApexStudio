@@ -46,6 +46,8 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,9 +112,14 @@ fun ColourPanel(
     modifier: Modifier = Modifier
 ) {
     val adjustments = state.effectiveColourAdjustments()
-    val overlayTarget = state.gradeTargetLayerId == null &&
-        state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
-            ?.type == ClipType.OVERLAY
+    val colourTargetClip = if (state.gradeTargetLayerId == null) {
+        state.colourTargetClipId?.let { id -> state.project?.clips?.firstOrNull { it.id == id } }
+    } else null
+    val overlayTarget = state.gradeTargetLayerId == null && (
+        colourTargetClip?.type == ClipType.OVERLAY ||
+            (colourTargetClip == null &&
+                state.project?.clips?.firstOrNull { it.id == state.selectedClipId }?.type == ClipType.OVERLAY)
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -156,6 +163,7 @@ fun ColourPanel(
                     when {
                         state.gradeTargetLayerId != null -> "Adjustment layer"
                         overlayTarget -> "Overlay clip"
+                        colourTargetClip != null -> colourTargetClip.name.ifBlank { "Clip" }
                         else -> "Main clip"
                     },
                     color = ApexPalette.TextTertiary,
@@ -172,7 +180,7 @@ fun ColourPanel(
                     testTag = "colour_compare_toggle"
                 ) { vm.toggleAdjustmentsCompareMode() }
                 ColourChip(label = "Reset all", selected = false) {
-                    if (overlayTarget) {
+                    if (colourTargetClip != null || overlayTarget) {
                         vm.updateColourAdjustments { VideoAdjustments() }
                     } else {
                         vm.resetAllAdjustments()
@@ -558,16 +566,17 @@ private fun ColourAdjustTab(
     adjustments: VideoAdjustments,
     overlayTarget: Boolean
 ) {
-    var smart by remember { mutableStateOf(true) }
+    var mode by remember { mutableStateOf("smart") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ColourChip("Smart", smart, testTag = "colour_adjust_smart") { smart = true }
-        ColourChip("Customize", !smart, testTag = "colour_adjust_customize") { smart = false }
+        ColourChip("Smart", mode == "smart", testTag = "colour_adjust_smart") { mode = "smart" }
+        ColourChip("Customize", mode == "customize", testTag = "colour_adjust_customize") { mode = "customize" }
+        ColourChip("Colour Match", mode == "match", testTag = "colour_adjust_match") { mode = "match" }
     }
     Spacer(Modifier.height(8.dp))
-    if (smart) {
-        ColourSmartTools(state, vm)
-    } else {
-        ColourCustomizeTools(state, vm, adjustments, overlayTarget)
+    when (mode) {
+        "match" -> ColourMatchCard(state, vm)
+        "customize" -> ColourCustomizeTools(state, vm, adjustments, overlayTarget)
+        else -> ColourSmartTools(state, vm)
     }
 }
 
@@ -576,35 +585,39 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
     var selected by remember { mutableStateOf("auto_adjust") }
     var strength by remember { mutableFloatStateOf(1f) }
     val clips = state.project?.clips.orEmpty()
-    val targetId = state.selectedClipId ?: clips.firstOrNull { it.trackIndex == 0 }?.id
+    val colourTargetClip = if (state.gradeTargetLayerId == null) {
+        state.colourTargetClipId?.let { id -> clips.firstOrNull { it.id == id } }
+    } else null
+    val overlayTarget = state.gradeTargetLayerId == null && (
+        colourTargetClip?.type == ClipType.OVERLAY ||
+            (colourTargetClip == null && clips.firstOrNull { it.id == state.selectedClipId }?.type == ClipType.OVERLAY)
+    )
+    val targetId = colourTargetClip?.id ?: state.selectedClipId ?: clips.firstOrNull { it.trackIndex == 0 }?.id
     val referenceCandidates = clips.filter {
         it.id != targetId && it.uri.isNotBlank() &&
             (it.type == ClipType.VIDEO || it.type == ClipType.OVERLAY)
     }
     var referenceId by remember { mutableStateOf<String?>(null) }
 
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        item {
-            CircularTool(
-                "Balance — apni pasand", Icons.Default.AutoFixHigh,
-                selected = selected == "auto_adjust",
-                testTag = "colour_smart_auto_adjust"
-            ) { selected = "auto_adjust" }
-        }
-        item {
-            CircularTool(
-                "Colour match", Icons.Default.Compare,
-                selected = selected == "colour_match",
-                testTag = "colour_smart_colour_match"
-            ) { selected = "colour_match" }
-        }
-        item {
-            CircularTool(
-                "Colour correction", Icons.Default.Palette,
-                selected = selected == "colour_correction",
-                testTag = "colour_smart_colour_correction"
-            ) { selected = "colour_correction" }
-        }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        CircularTool(
+            "Balance", Icons.Default.AutoFixHigh,
+            selected = selected == "auto_adjust",
+            testTag = "colour_smart_auto_adjust"
+        ) { selected = "auto_adjust" }
+        CircularTool(
+            "Colour match", Icons.Default.Compare,
+            selected = selected == "colour_match",
+            testTag = "colour_smart_colour_match"
+        ) { selected = "colour_match" }
+        CircularTool(
+            "Correction", Icons.Default.Palette,
+            selected = selected == "colour_correction",
+            testTag = "colour_smart_colour_correction"
+        ) { selected = "colour_correction" }
     }
     Spacer(Modifier.height(6.dp))
     when (selected) {
@@ -619,9 +632,7 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
                 vm = vm,
                 tools = correctionIds.mapNotNull { ColourTools.byId(it) },
                 adjustments = state.effectiveColourAdjustments(),
-                overlayTarget = state.gradeTargetLayerId == null &&
-                    state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
-                        ?.type == ClipType.OVERLAY
+                overlayTarget = overlayTarget
             )
         }
         "colour_match" -> {
@@ -901,9 +912,54 @@ internal fun hdrSmoothAdjustments(
     )
 }
 
-/** Off/Reset: exactly the fields [hdrSmoothAdjustments] sets, back to neutral. */
-internal fun hdrSmoothReset(base: VideoAdjustments): VideoAdjustments =
-    hdrSmoothAdjustments(base, 0f)
+/** Manual Light & Color values remembered while HDR Smooth is OFF. */
+internal data class HdrSmoothManual(
+    val contrast: Float,
+    val saturation: Float,
+    val hdr: Float,
+    val sharpness: Float
+) {
+    companion object {
+        val Neutral = HdrSmoothManual(1f, 1f, 0f, 0f)
+        fun from(a: VideoAdjustments) = HdrSmoothManual(a.contrast, a.saturation, a.hdr, a.sharpness)
+    }
+}
+
+/**
+ * Off/Reset: recipe fields go back to neutral, but the manual Light & Color
+ * values captured before the look was turned ON are restored so they are
+ * not wiped.
+ */
+internal fun hdrSmoothReset(
+    base: VideoAdjustments,
+    manual: HdrSmoothManual
+): VideoAdjustments = hdrSmoothAdjustments(base, 0f).copy(
+    contrast = if (manual.contrast.isFinite()) manual.contrast else 1f,
+    saturation = if (manual.saturation.isFinite()) manual.saturation else 1f,
+    hdr = if (manual.hdr.isFinite()) manual.hdr else 0f,
+    sharpness = if (manual.sharpness.isFinite()) manual.sharpness else 0f
+)
+
+/**
+ * Refreshes the manual baseline only on an explicit manual edit made while
+ * the look is OFF both before and after. ON edits and ON->OFF transitions
+ * never store recipe values as manual.
+ */
+internal fun hdrSmoothManualBaseline(
+    baseline: HdrSmoothManual,
+    previous: VideoAdjustments,
+    isOn: Boolean,
+    wasOn: Boolean,
+    adjustments: VideoAdjustments
+): HdrSmoothManual {
+    if (isOn || wasOn) return baseline
+    return HdrSmoothManual(
+        contrast = if (adjustments.contrast != previous.contrast) adjustments.contrast else baseline.contrast,
+        saturation = if (adjustments.saturation != previous.saturation) adjustments.saturation else baseline.saturation,
+        hdr = if (adjustments.hdr != previous.hdr) adjustments.hdr else baseline.hdr,
+        sharpness = if (adjustments.sharpness != previous.sharpness) adjustments.sharpness else baseline.sharpness
+    )
+}
 
 /**
  * The HDR Smooth strength when [adjustments] still match the recipe
@@ -1010,6 +1066,8 @@ internal fun pixelHdStrengthOf(adjustments: VideoAdjustments): Float? {
 private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, overlayTarget: Boolean) {
     val derivedStrength = hdrSmoothStrengthOf(adjustments)
     val isOn = derivedStrength != null
+    // Manual strength: kept while OFF so the user's chosen value is not
+    // forced back to 1.00 after a manual Light & Color edit.
     var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
 
     LaunchedEffect(derivedStrength) {
@@ -1017,6 +1075,32 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
         val d = derivedStrength
         if (d != null && kotlin.math.abs(d - strength) > 0.02f) {
             strength = d
+        }
+    }
+
+    // Manual baseline is captured only on explicit manual edits while OFF
+    // or when the user turns the look ON; OFF transitions never overwrite it.
+    var manual by remember {
+        mutableStateOf(if (isOn) HdrSmoothManual.Neutral else HdrSmoothManual.from(adjustments))
+    }
+    var previousAdjustments by remember { mutableStateOf(adjustments) }
+    var wasOn by remember { mutableStateOf(isOn) }
+    LaunchedEffect(isOn, adjustments) {
+        manual = hdrSmoothManualBaseline(manual, previousAdjustments, isOn, wasOn, adjustments)
+        previousAdjustments = adjustments
+        wasOn = isOn
+    }
+    fun applyToggle(on: Boolean) {
+        if (overlayTarget) return
+        if (on) {
+            manual = HdrSmoothManual.from(adjustments)
+            val s = if (strength > 0.01f) strength else 1f
+            strength = s
+            vm.updateColourAdjustments { hdrSmoothAdjustments(it, s) }
+        } else {
+            // Off returns only the HDR recipe fields to neutral; manual
+            // Light & Color values stay as set before ON.
+            vm.updateColourAdjustments { hdrSmoothReset(it, manual) }
         }
     }
 
@@ -1077,6 +1161,19 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )
+            Spacer(Modifier.width(6.dp))
+            Switch(
+                checked = isOn,
+                onCheckedChange = { on -> applyToggle(on) },
+                enabled = !overlayTarget,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = ApexPalette.BgBase,
+                    checkedTrackColor = ApexPalette.NeonCyan,
+                    uncheckedThumbColor = ApexPalette.TextTertiary,
+                    uncheckedTrackColor = ApexPalette.BgElevated
+                ),
+                modifier = Modifier.testTag("colour_hdr_smooth_toggle")
+            )
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -1105,7 +1202,9 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
             onChange = { v ->
                 strength = v
                 if (!overlayTarget) {
-                    vm.updateColourAdjustments { hdrSmoothAdjustments(it, v) }
+                    vm.updateColourAdjustments {
+                        if (v <= 0f) hdrSmoothReset(it, manual) else hdrSmoothAdjustments(it, v)
+                    }
                 }
             },
             onReset = {
@@ -1116,29 +1215,6 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
             },
             labelTestTag = "colour_hdr_smooth_strength"
         )
-        Spacer(Modifier.height(6.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.weight(1f).testTag("colour_hdr_smooth_apply")) {
-                ColourApplyButton(
-                    label = if (isOn) "Re-apply HDR Smooth" else "HDR Smooth lagao",
-                    enabled = !overlayTarget
-                ) {
-                    vm.updateColourAdjustments { hdrSmoothAdjustments(it, strength) }
-                }
-            }
-            ColourChip(
-                label = "Off / Reset",
-                selected = !isOn,
-                testTag = "colour_hdr_smooth_off"
-            ) {
-                if (!overlayTarget) {
-                    vm.updateColourAdjustments { hdrSmoothReset(it) }
-                }
-            }
-        }
     }
 }
 

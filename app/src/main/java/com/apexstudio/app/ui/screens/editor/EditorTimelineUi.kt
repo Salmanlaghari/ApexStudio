@@ -401,14 +401,14 @@ fun TimelineTrackArea(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.Black)
+            .background(EditorPalette.BgDeep)
     ) {
         // Dedicated header row above the ruler so Snap / Keyframes / Zoom
         // never overlap the 00:00 / 00:02 time labels.
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.Black)
+                .background(EditorPalette.Timeline.header)
                 .padding(horizontal = 6.dp, vertical = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -450,7 +450,7 @@ fun TimelineTrackArea(
             onSelectClip = onSelectClip,
             onDeselect = onDeselect,
             onReorderClips = onReorderClips,
-            onAddMedia = { type -> onAddMedia(type) },
+            onAddMedia = { type: ClipType -> onAddMedia(type) },
             onAddText = onAddText,
             onToggleMuteClip = onToggleMuteClip,
             onOpenCover = onOpenCover,
@@ -459,10 +459,10 @@ fun TimelineTrackArea(
             onOpenTrim = onOpenTrim,
             onDuplicateClip = onDuplicateClip,
             onDeleteClip = onDeleteClip,
-            onZoomChange = { newZoom ->
+            onZoomChange = { newZoom: Float ->
                 onSetZoom(newZoom)
             },
-            onOpenTransition = { fromId, toId ->
+            onOpenTransition = { fromId: String, toId: String ->
                 onOpenClipTransition(fromId, toId)
             },
             filmstripFrames = filmstripFrames,

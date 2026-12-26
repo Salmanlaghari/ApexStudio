@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.apexstudio.app.data.captions.CaptionFillerDetector
+import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.ui.theme.ApexThemeOption
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -72,6 +73,7 @@ object SettingsPreferences {
     private val timelinePaneHeightKey = floatPreferencesKey("editor_timeline_pane_height_dp")
     private val showTransformBoxKey = booleanPreferencesKey("editor_show_transform_box")
     private val premiumChromeKey = booleanPreferencesKey("editor_premium_chrome")
+    private val magicStudioDesignKey = stringPreferencesKey("magic_studio_design")
 
     fun localCreatorProfile(context: Context): Flow<LocalCreatorProfile> =
         context.applicationContext.apexSettingsStore.data.catch { error ->
@@ -298,6 +300,18 @@ object SettingsPreferences {
             slideshowPhotoSec = prefs.slideshowPhotoSec
                 .takeIf { it in VIDEO_SLIDESHOW_PHOTO_SEC } ?: 2
         )
+
+    /** Magic Studio presentation design. Default = Table (more grades in one glance). */
+    fun magicStudioDesign(context: Context): Flow<MagicStudioDesign> =
+        context.applicationContext.apexSettingsStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }.map { preferences -> MagicStudioDesign.fromStoredValue(preferences[magicStudioDesignKey]) }
+
+    suspend fun setMagicStudioDesign(context: Context, design: MagicStudioDesign) {
+        context.applicationContext.apexSettingsStore.edit { preferences ->
+            preferences[magicStudioDesignKey] = design.storedValue
+        }
+    }
 
     /**
      * Premium editor chrome (aurora header, glass transport, status chips,

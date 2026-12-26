@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.filter.GpuColorProfileThumbnailGenerator
 import com.apexstudio.app.data.filter.GpuColorProfiles
 import com.apexstudio.app.data.filter.LutFilterEngine
+import com.apexstudio.app.data.grading.GradingPalettes
 import com.apexstudio.app.data.megapack.CcPack
 import com.apexstudio.app.data.megapack.MegaCategory
 import com.apexstudio.app.data.megapack.MegaPack
@@ -81,7 +82,9 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
     val context = LocalContext.current
     var status by remember { mutableStateOf<String?>(null) }
     val project = state.project
-    val targetClip = project?.clips?.firstOrNull { it.id == state.selectedClipId }
+    val targetClip = state.colourTargetClipId?.takeIf { state.gradeTargetLayerId == null }?.let { id ->
+        project?.clips?.firstOrNull { it.id == id }
+    } ?: project?.clips?.firstOrNull { it.id == state.selectedClipId }
         ?: project?.clips?.firstOrNull { it.trackIndex == 0 }
 
     // Clean HD one-tap recipes (existing engine; also arms HD Video).
@@ -125,6 +128,54 @@ internal fun ColourPresetsTab(state: EditorState, vm: EditorViewModel) {
         }
     }
 
+    Spacer(Modifier.height(12.dp))
+    // Grading palettes: 120 real colour grades from grading-palettes.ts.
+    // Tap applies the grade to the selected clip frame.
+    ColourSectionTitle("Grading palettes (${GradingPalettes.ALL.size})")
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(GradingPalettes.ALL, key = { it.id }) { preset ->
+            GradingPaletteTile(
+                preset = preset,
+                selected = false,
+                testTag = "colour_grading_${preset.id}"
+            ) {
+                status = if (project != null && targetClip != null) {
+                    vm.updateColourAdjustments { current ->
+                        val p = preset.toVideoAdjustments()
+                        // Merge the palette grade onto the existing
+                        // adjustments instead of replacing the whole set,
+                        // so split/HSL/area settings survive.
+                        current.copy(
+                            hdr = p.hdr,
+                            brilliance = p.brilliance,
+                            brightness = p.brightness,
+                            contrast = p.contrast,
+                            saturation = p.saturation,
+                            exposure = p.exposure,
+                            highlights = p.highlights,
+                            shadows = p.shadows,
+                            temperature = p.temperature,
+                            tint = p.tint,
+                            sharpness = p.sharpness,
+                            fade = p.fade,
+                            vignette = p.vignette,
+                            grain = p.grain,
+                            lightness = p.lightness,
+                            whites = p.whites,
+                            blacks = p.blacks,
+                            hue = p.hue,
+                            clarity = p.clarity,
+                            denoise = p.denoise,
+                            vibrance = p.vibrance
+                        )
+                    }
+                    "Applied ${preset.name}."
+                } else {
+                    "Select a video clip first."
+                }
+            }
+        }
+    }
     Spacer(Modifier.height(12.dp))
     // Mega Pack colour grades: original 44 + Big CC Pack (84),
     // browsed by plain-language group so 128 looks stay findable.
@@ -254,6 +305,48 @@ private fun PresetTile(
         if (subtitle != null) {
             Text(subtitle, color = ApexPalette.TextTertiary, fontSize = 8.sp, maxLines = 1)
         }
+    }
+}
+
+@Composable
+private fun GradingPaletteTile(
+    preset: com.apexstudio.app.data.grading.GradingPalette,
+    selected: Boolean,
+    testTag: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(76.dp)
+            .clickable { onClick() }
+            .testTag(testTag)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(
+                    Brush.linearGradient(
+                        preset.palette.mapNotNull { runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull() }
+                            .ifEmpty { listOf(ApexPalette.BgElevated) }
+                    )
+                )
+                .border(
+                    if (selected) 2.dp else 0.5.dp,
+                    if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
+                    RoundedCornerShape(10.dp)
+                )
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            preset.name,
+            color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2
+        )
+        Text(preset.category, color = ApexPalette.TextTertiary, fontSize = 8.sp, maxLines = 1)
     }
 }
 

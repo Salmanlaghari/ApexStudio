@@ -11,14 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.IosShare
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.Movie
+import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +38,7 @@ import com.apexstudio.app.ui.screens.ailab.AiLabScreen
 import com.apexstudio.app.ui.screens.community.CommunityScreen
 import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
+import com.apexstudio.app.ui.screens.picker.ProvideMediaPickerHost
 import com.apexstudio.app.ui.screens.templates.ApexTemplatesScreen
 
 /** Select a workspace; editor-owned workspaces release preview codecs before exporting. */
@@ -77,6 +77,7 @@ fun ApexRoot() {
         currentTab = "home"
     }
 
+    ProvideMediaPickerHost {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -163,11 +164,19 @@ fun ApexRoot() {
                             slideshowOptions = pendingSlideshowOptions,
                             onSlotTemplateRequestConsumed = { pendingSlotTemplateId = null },
                             onOpenProjects = { currentTab = "library" },
+                            onOpenPresets = {
+                                communityAutoSignIn = false
+                                currentTab = "presets"
+                            },
+                            onOpenCommunity = {
+                                communityAutoSignIn = false
+                                currentTab = "community"
+                            },
                             createRequest = createRequest,
                             onCreateRequestConsumed = { createRequest = 0 },
                             libraryMode = currentTab == "library"
                         )
-                        "edit", "color", "audio" -> ApexTheme(option = ApexThemeOption.LIGHT) {
+                        "edit", "color", "audio" -> ApexTheme(option = ApexThemeOption.NEON) {
                             EditorScreen(
                                 projectId = projectId ?: "p1",
                                 onBack = { editorEntryWorkspace = "edit"; communityPresetId = null; currentTab = "home" },
@@ -276,19 +285,21 @@ fun ApexRoot() {
                 BottomNavItem("library", "Library", Icons.Default.VideoLibrary)
             )
             currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" || currentTab == "ai-lab" -> listOf(
-                BottomNavItem("home", "Home", Icons.Default.Home),
-                BottomNavItem("library", "Projects", Icons.Default.Folder),
-                BottomNavItem("create", "Create", Icons.Default.Add, centreAction = true),
+                BottomNavItem("home", "Edit", Icons.Default.Movie),
+                BottomNavItem("templates", "Templates", Icons.Default.GridView),
                 BottomNavItem("ai-lab", "AI Lab", Icons.Default.AutoAwesome),
-                BottomNavItem("presets", "Presets", Icons.Default.Storefront),
-                BottomNavItem("community", "Community", Icons.Default.Groups),
-                BottomNavItem("me", "Me", Icons.Default.Person)
+                BottomNavItem("library", "Library", Icons.Default.FolderOpen),
+                BottomNavItem("me", "Me", Icons.Default.PersonOutline)
             )
             else -> defaultNavItems(currentTab)
         }
         if (overlay == null && (showExportSettings || currentTab !in setOf("export", "edit", "color", "audio"))) {
             BottomNavBar(
-                current = if (showExportSettings) "export" else currentTab,
+                current = when {
+                    showExportSettings -> "export"
+                    currentTab == "presets" || currentTab == "community" -> "library"
+                    else -> currentTab
+                },
                 items = navItems,
                 referenceStyle = currentTab == "home" || currentTab == "library" || currentTab == "presets" || currentTab == "community" || currentTab == "ai-lab" || showExportSettings,
                 lightStyle = false,
@@ -322,6 +333,7 @@ fun ApexRoot() {
                 }
             )
         }
+    }
     }
 }
 

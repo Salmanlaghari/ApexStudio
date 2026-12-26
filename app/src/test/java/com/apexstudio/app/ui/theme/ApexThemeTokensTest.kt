@@ -185,6 +185,65 @@ class ApexThemeTokensTest {
         }
     }
 
+    @Test
+    fun editorSurfaceTextPairsMeetContrastForEveryTheme() {
+        val pairs = listOf(
+            Triple("top bar title", { p: ApexThemePalette -> p.textPrimary }, { p: ApexThemePalette -> p.bgBase }),
+            Triple("top bar subtitle", { p: ApexThemePalette -> p.textSecondary }, { p: ApexThemePalette -> p.bgBase }),
+            Triple("top bar muted", { p: ApexThemePalette -> p.textMuted }, { p: ApexThemePalette -> p.bgBase }),
+            Triple("timeline lane label on canvas", { p: ApexThemePalette -> p.timelineLaneText }, { p: ApexThemePalette -> p.timelineCanvas }),
+            Triple("timeline ruler label", { p: ApexThemePalette -> p.timelineRulerText }, { p: ApexThemePalette -> p.timelineRuler }),
+            Triple("text lane label", { p: ApexThemePalette -> p.timelineLaneText }, { p: ApexThemePalette -> p.timelineTextLane }),
+            Triple("audio lane label", { p: ApexThemePalette -> p.timelineLaneText }, { p: ApexThemePalette -> p.timelineAudioLane }),
+            Triple("timeline add row", { p: ApexThemePalette -> p.textSecondary }, { p: ApexThemePalette -> p.timelineAddRow }),
+            Triple("timeline add tile", { p: ApexThemePalette -> p.timelineLaneText }, { p: ApexThemePalette -> p.timelineAddTile }),
+            Triple("timeline chip", { p: ApexThemePalette -> p.timelineChipText }, { p: ApexThemePalette -> p.timelineChip }),
+            Triple("timeline chip secondary", { p: ApexThemePalette -> p.timelineChipText }, { p: ApexThemePalette -> p.timelineChipSecondary }),
+            Triple("toolbar primary", { p: ApexThemePalette -> p.textPrimary }, { p: ApexThemePalette -> p.toolbarSurface }),
+            Triple("toolbar elevated", { p: ApexThemePalette -> p.textSecondary }, { p: ApexThemePalette -> p.toolbarElevated }),
+            Triple("menu surface", { p: ApexThemePalette -> p.textPrimary }, { p: ApexThemePalette -> p.menuSurface }),
+            Triple("dialog surface", { p: ApexThemePalette -> p.textPrimary }, { p: ApexThemePalette -> p.dialogSurface }),
+            Triple("accent on light/dark surface", { p: ApexThemePalette -> p.accent }, { p: ApexThemePalette -> p.bgSurface }),
+            Triple("on accent", { p: ApexThemePalette -> p.onAccent }, { p: ApexThemePalette -> p.accent })
+        )
+        ApexThemeOption.entries.forEach { option ->
+            val palette = option.palette
+            pairs.forEach { (name, fgSelector, bgSelector) ->
+                val fg = fgSelector(palette)
+                val bg = bgSelector(palette)
+                val ratio = contrastRatio(fg, bg)
+                assertTrue(
+                    "${option.storedValue}: $name fg=$fg bg=$bg ratio=$ratio < 4.5",
+                    ratio >= 4.5
+                )
+            }
+        }
+    }
+
+    @Test
+    fun lightThemeReplacesFormerBrokenMutedAndPaleBluePairs() {
+        val light = ApexThemeOption.LIGHT.palette
+        // Former LIGHT token was #94A3B8 on #E2E8F0 (2.08:1) — fails WCAG AA.
+        assertTrue(
+            "old textMuted on bgElevated must remain a known failure",
+            contrastRatio(Color(0xFF94A3B8), Color(0xFFE2E8F0)) < 4.5
+        )
+        // New LIGHT textMuted (#546373) clears 4.5:1 on every light surface.
+        listOf(Color(0xFFF1F5F9), Color(0xFFFFFFFF), Color(0xFFF8FAFC), Color(0xFFE2E8F0)).forEach { bg ->
+            val ratio = contrastRatio(light.textMuted, bg)
+            assertTrue("LIGHT textMuted on $bg ratio=$ratio", ratio >= 4.5)
+        }
+        // Former pale-blue timeline text (#9FB6D8) on white was 2.07:1.
+        assertTrue(contrastRatio(Color(0xFF9FB6D8), Color.White) < 4.5)
+        // New timeline labels use theme text colours, not the old pale blue.
+        assertTrue(contrastRatio(light.timelineRulerText, light.timelineRuler) >= 4.5)
+        assertTrue(contrastRatio(light.timelineLaneText, light.timelineCanvas) >= 4.5)
+        assertTrue(contrastRatio(light.textSecondary, light.timelineAddRow) >= 4.5)
+        // White on the light toolbar surface is the old broken combination.
+        assertTrue(contrastRatio(Color.White, light.toolbarSurface) < 4.5)
+        assertTrue(contrastRatio(light.textPrimary, light.toolbarSurface) >= 4.5)
+    }
+
     private fun assertEditorPaletteMatches(
         option: ApexThemeOption,
         actual: EditorPaletteObservation

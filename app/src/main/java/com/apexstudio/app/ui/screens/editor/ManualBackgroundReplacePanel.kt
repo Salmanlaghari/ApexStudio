@@ -1,8 +1,12 @@
 package com.apexstudio.app.ui.screens.editor
 
 import android.graphics.Bitmap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import com.apexstudio.app.data.picker.MediaPickerHelper
+import com.apexstudio.app.data.picker.MediaPickerRequest
+import com.apexstudio.app.data.picker.PickerMediaFilter
+import com.apexstudio.app.data.picker.PickerMediaTab
+import com.apexstudio.app.ui.screens.picker.CapCutMediaPickerDialog
+import com.apexstudio.app.ui.screens.picker.ProvideMediaPickerHost
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -148,11 +152,10 @@ fun ManualBackgroundReplacePanel(
         }
     }
 
-    val picker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri ->
-        val newUri = uri?.toString()
-        if (!newUri.isNullOrBlank()) {
+    val mediaPicker = remember(context) { MediaPickerHelper(context) }
+    var replacePhotoPickerRequest by remember { mutableStateOf<MediaPickerRequest?>(null) }
+    val applyReplacementUri: (String) -> Unit = { newUri ->
+        if (newUri.isNotBlank()) {
             sourceUri = newUri
             strokes = emptyList()
             redoStack = emptyList()
@@ -187,6 +190,7 @@ fun ManualBackgroundReplacePanel(
         },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        ProvideMediaPickerHost {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -554,7 +558,32 @@ fun ManualBackgroundReplacePanel(
                         SmallButton(
                             label = "Replace photo",
                             enabled = !baking,
-                            onClick = { picker.launch("image/*") },
+                            onClick = {
+                                replacePhotoPickerRequest = MediaPickerRequest(
+                                    filter = PickerMediaFilter.PHOTO_ONLY,
+                                    initialTab = PickerMediaTab.PHOTOS,
+                                    maxSelection = 1
+                                )
+                            },
+                        )
+                        CapCutMediaPickerDialog(
+                            request = replacePhotoPickerRequest,
+                            onDismiss = { replacePhotoPickerRequest = null },
+                            onConfirm = { uris, originalQuality ->
+                                replacePhotoPickerRequest = null
+                                scope.launch {
+                                    val resolved = mediaPicker.resolveSelectedMedia(
+                                        uris = uris,
+                                        originalQuality = originalQuality,
+                                        filter = PickerMediaFilter.PHOTO_ONLY
+                                    )
+                                    resolved.firstOrNull()?.let { applyReplacementUri(it.uri) }
+                                }
+                            },
+                            onStockFilePicked = { file, _, _ ->
+                                replacePhotoPickerRequest = null
+                                applyReplacementUri(android.net.Uri.fromFile(file).toString())
+                            }
                         )
                         SmallButton(
                             label = "Crop",
@@ -597,6 +626,7 @@ fun ManualBackgroundReplacePanel(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
+        }
         }
     }
 }

@@ -105,6 +105,10 @@ data class EditorState(
     val filterCategory: String = DEFAULT_FILTER_CATEGORY_ID,
     // GPUImage Real-Time Video Filtering Interface state
     val gpuFilterPanelOpen: Boolean = false,
+    /** The clip the GPU filter panel is bound to: captured when the panel
+     * opens so every apply/remove/reset lands on exactly this clip, never
+     * on a different clip the user happens to select while the panel is up. */
+    val gpuFilterTargetClipId: String? = null,
     val activeGpuFilterConfig: com.apexstudio.app.data.filter.GpuFilterConfig = com.apexstudio.app.data.filter.GpuFilterConfig(),
     val gpuFilterPreviewBitmap: android.graphics.Bitmap? = null,
     val isGpuFilterProcessing: Boolean = false,
@@ -224,6 +228,8 @@ data class EditorState(
     val colourPanelTab: Int = 2,
     /** True when HSL Area was opened from its own toolbar button: Colour panel lands on the area controls. */
     val colourHslAreaRequested: Boolean = false,
+    /** Captured target clip id while the Colour panel is open (per-clip Colour isolation). */
+    val colourTargetClipId: String? = null,
     /** Honest status line for Auto adjust / Auto enhance / Colour match. */
     val colourAutoStatus: String? = null,
     val colourAutoBusy: Boolean = false,
@@ -417,7 +423,7 @@ data class EditorState(
      * Kept as a flag for rollback; T1b completes the model (scrub
      * unification + playback driver) behind the same flag.
      */
-    val timelinePlayheadCentric: Boolean = true
+    val timelinePlayheadCentric: Boolean = false
 ) {
     companion object {
         /** Manifest category id selected when a new editor state is created. */

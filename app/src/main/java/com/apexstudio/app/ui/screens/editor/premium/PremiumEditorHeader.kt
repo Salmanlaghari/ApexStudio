@@ -54,6 +54,8 @@ fun PremiumEditorHeader(
     resolutionLabel: String = "1080P · 30",
     resolutionOptions: List<String> = emptyList(),
     onSelectResolution: (String) -> Unit = {},
+    /** When set, tapping the resolution pill opens the export settings sheet. */
+    onResolutionClick: (() -> Unit)? = null,
     onBack: () -> Unit = {},
     onExport: () -> Unit = {},
     saved: Boolean = true
@@ -85,7 +87,7 @@ fun PremiumEditorHeader(
             Column(Modifier.width(104.dp)) {
                 Text(
                     "ApexStudio",
-                    style = TextStyle(brush = PremiumTokens.Aurora, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp),
+                    style = TextStyle(brush = PremiumTokens.Aurora, fontWeight = FontWeight.ExtraBold, fontSize = PremiumTokens.V2TitleSize.sp),
                     maxLines = 1,
                     softWrap = false
                 )
@@ -105,7 +107,9 @@ fun PremiumEditorHeader(
                 Box(
                     modifier = Modifier
                         .border(1.dp, PremiumTokens.HairlineStrong, CircleShape)
-                        .clickable(enabled = resolutionOptions.isNotEmpty()) { showResolutionMenu = true }
+                        .clickable(enabled = onResolutionClick != null || resolutionOptions.isNotEmpty()) {
+                            if (onResolutionClick != null) onResolutionClick() else showResolutionMenu = true
+                        }
                         .padding(horizontal = 9.dp, vertical = 6.dp)
                 ) {
                     Text(
@@ -118,7 +122,7 @@ fun PremiumEditorHeader(
                     )
                 }
                 DropdownMenu(
-                    expanded = showResolutionMenu,
+                    expanded = showResolutionMenu && onResolutionClick == null,
                     onDismissRequest = { showResolutionMenu = false }
                 ) {
                     resolutionOptions.forEach { option ->

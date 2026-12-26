@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,10 +51,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -78,6 +82,7 @@ import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.presentation.state.AudioStudioState
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.state.clipLayerAnchor
+import com.apexstudio.app.presentation.state.isKeyframeTarget
 import com.apexstudio.app.presentation.state.keyframeAnchor
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.*
@@ -215,7 +220,9 @@ fun GpuFilterPanelOverlay(
             // Same target resolution as the ViewModel: beauty/filter
             // edits must land on a VIDEO clip (the one preview
             // renders), never on a selected adjustment layer.
-            val activeClip = com.apexstudio.app.presentation.viewmodel
+            val activeClip = state.gpuFilterTargetClipId?.let { id ->
+                state.project?.clips?.firstOrNull { it.id == id }
+            } ?: com.apexstudio.app.presentation.viewmodel
                 .resolveGpuFilterTargetClip(
                     state.project?.clips.orEmpty(),
                     state.selectedClipId
@@ -477,8 +484,13 @@ fun TransitionPickerOverlay(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = maxHeight)
-                .verticalScroll(rememberScrollState())
+                // Partial-height bottom sheet: video preview stays visible above.
+                // Sheet scrolls its body internally while keeping Apply / Apply to All pinned.
+                .heightIn(
+                    max = with(LocalDensity.current) {
+                        (maxHeight.toPx() * 0.60f).toDp()
+                    }
+                )
                 .clickable(enabled = false) {}
         ) {
             TransitionPickerSheet(
@@ -1217,7 +1229,8 @@ fun ArFilterPanelOverlay(
 fun CoverPanelOverlay(
     state: EditorState,
     vm: EditorViewModel,
-    mediaPicker: MediaPickerHelper
+    mediaPicker: MediaPickerHelper,
+    onOpenImagePicker: (() -> Unit)? = null
 ) {
     if (!state.coverPanelOpen) return
     Box(
@@ -1234,7 +1247,11 @@ fun CoverPanelOverlay(
                 customCoverUri = state.project?.coverCustomUri,
                 onSelectFrameAtPlayhead = { vm.setCoverFrame(it) },
                 onSelectCustomCover = {
-                    mediaPicker.pickSingleMedia.launch("image/*")
+                    if (onOpenImagePicker != null) {
+                        onOpenImagePicker()
+                    } else {
+                        mediaPicker.pickSingleMedia.launch("image/*")
+                    }
                     vm.closeCoverPanel()
                 },
                 onClose = { vm.closeCoverPanel() }
@@ -1678,16 +1695,41 @@ fun KeyframePanelOverlay(
     vm: EditorViewModel
 ) {
     if (!state.keyframePanelOpen) return
-    // Bug 5: the panel may edit ONLY the video layer under selection.
-    // The old `?: clips.firstOrNull()` fallback silently retargeted it to
-    // the project's first clip when the selection was cleared, so an
-    // auto-keyframe slider write landed on a layer the user never touched.
+    // The panel edits ONLY the selected layer — a video clip OR a text
+    // overlay on the shared [TextOverlay.keyframes] track that preview
+    // and export both sample.
+    val project = state.project
     val selectedClip = state.keyframeAnchor()
-    val sharedClip = selectedClip?.let { state.project?.sharedVideoClip(it.id) }
-    val track = selectedClip?.let { clip ->
-        state.project?.sharedKeyframeTrackFor(clip.id, clip.keyframes)
-    } ?: com.apexstudio.app.domain.model.KeyframeTrack()
+    var animTargetClipId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.keyframePanelOpen) {
+        if (state.keyframePanelOpen) {
+            animTargetClipId = state.keyframeAnchor()?.id
+        } else {
+            animTargetClipId = null
+        }
+    }
+    val animTargetClip = if (animTargetClipId != null) {
+        state.project?.clips?.firstOrNull { it.id == animTargetClipId && it.isKeyframeTarget() }
+    } else {
+        selectedClip
+    }
+    val textTarget = state.selectedTextOverlayId?.let { ovId ->
+        project?.clips?.asSequence()?.flatMap { clip ->
+            clip.textOverlays.asSequence().map { clip to it }
+        }?.firstOrNull { (_, ov) -> ov.id == ovId }
+    }
+    val textClip = textTarget?.first
+    val textOverlay = textTarget?.second
+    val editingText = textOverlay != null
+    val track = when {
+        textOverlay != null -> textOverlay.keyframes
+        selectedClip != null -> project?.sharedKeyframeTrackFor(selectedClip.id, selectedClip.keyframes)
+            ?: com.apexstudio.app.domain.model.KeyframeTrack()
+        else -> com.apexstudio.app.domain.model.KeyframeTrack()
+    }
+    val sharedClip = (textClip ?: selectedClip)?.let { project?.sharedVideoClip(it.id) }
     val sharedPlayheadValue = sharedClip?.animationTransformAt(state.playerPositionMs)
+    val textAtPlayheadTransform = textOverlay?.keyframes?.interpolateAt(state.playerPositionMs)
     val initialPropertyFilter = state.keyframePropertyFilter?.let {
         runCatching { KeyframePropertyFilter.valueOf(it) }.getOrNull()
     }
@@ -1701,57 +1743,88 @@ fun KeyframePanelOverlay(
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
             if (showManualPanel) {
+                val textOverlayId = textOverlay?.id
+                val textClipId = textClip?.id
                 KeyframePanel(
                     track = track,
                     playheadMs = state.playerPositionMs,
                     clipDurationMs = state.durationMs,
-                    canAdd = selectedClip != null,
+                    canAdd = selectedClip != null || editingText,
                     onAdd = { atMs ->
-                        selectedClip?.let {
-                            val sampled = state.project?.sharedVideoClip(it.id)?.animationTransformAt(atMs)
-                                ?: track.interpolateAt(atMs)
-                            vm.addKeyframe(it.id, atMs, sampled)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.addTextKeyframeAt(textClipId, textOverlayId, atMs)
+                        } else {
+                            selectedClip?.let { clip ->
+                                val sampled = state.project?.sharedVideoClip(clip.id)?.animationTransformAt(atMs)
+                                    ?: track.interpolateAt(atMs)
+                                vm.addKeyframe(clip.id, atMs, sampled)
+                            }
                         }
                     },
-                    onPaste = { pin, atMs -> selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) } },
-                    atPlayheadTransform = sharedPlayheadValue,
+                    onPaste = { pin, atMs ->
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.pasteTextKeyframe(textClipId, textOverlayId, pin, atMs)
+                        } else {
+                            selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) }
+                        }
+                    },
+                    atPlayheadTransform = textAtPlayheadTransform ?: sharedPlayheadValue,
                     selectedKeyframeTimeMs = state.keyframeSelectedTimeMs,
                     openCurveEditorOnOpen = state.keyframeCurveEditorOpen,
                     onCurveEditorDismiss = { vm.dismissKeyframeCurveEditor() },
                     onUpdate = { kf ->
-                        selectedClip?.let {
-                            vm.updateKeyframe(it.id, kf.id) { _ -> kf }
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.updateTextKeyframe(textClipId, textOverlayId, kf.id) { _ -> kf }
+                        } else {
+                            selectedClip?.let {
+                                vm.updateKeyframe(it.id, kf.id) { _ -> kf }
+                            }
                         }
                     },
                     onDragStart = {
                         selectedClip?.let { vm.beginKeyframeDrag(it.id) }
                     },
+                    onSeek = { vm.seekTo(it) },
                     onPreviewCurve = { kf ->
-                        selectedClip?.let { vm.previewKeyframeCurve(it.id, kf) }
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.previewTextKeyframeCurve(textClipId, textOverlayId, kf)
+                        } else {
+                            selectedClip?.let { vm.previewKeyframeCurve(it.id, kf) }
+                        }
                     },
                     onCommitCurve = { original, edited ->
-                        selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.updateTextKeyframe(textClipId, textOverlayId, original.id) { _ -> edited }
+                        } else {
+                            selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
+                        }
                     },
-                    // CapCut-style auto-keyframe: slider changes at the
-                    // playhead upsert one parameter there (no manual
-                    // "+" needed once the clip has keyframes). Writes
-                    // use the LIVE playhead — the ~10Hz state mirror
-                    // can lag by up to 100ms and would misplace the
-                    // keyframe (same class as the mixer fix above).
                     onUpsertParam = { param, value ->
-                        selectedClip?.let {
-                            vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.upsertTextKeyframeParam(textClipId, textOverlayId, vm.livePlayheadMs(), param, value)
+                        } else {
+                            selectedClip?.let {
+                                vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
+                            }
                         }
                     },
                     initialPropertyFilter = initialPropertyFilter ?: KeyframePropertyFilter.ALL,
                     onRemove = { kfId ->
-                        selectedClip?.let {
-                            vm.removeKeyframe(it.id, kfId)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.removeTextKeyframe(textClipId, textOverlayId, kfId)
+                        } else {
+                            selectedClip?.let {
+                                vm.removeKeyframe(it.id, kfId)
+                            }
                         }
                     },
                     onClear = {
-                        selectedClip?.let {
-                            vm.clearKeyframes(it.id)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.clearTextKeyframes(textClipId, textOverlayId)
+                        } else {
+                            selectedClip?.let {
+                                vm.clearKeyframes(it.id)
+                            }
                         }
                     },
                     // Back to the cards grid (manual panel lives only behind "Customized").
@@ -1763,14 +1836,14 @@ fun KeyframePanelOverlay(
             } else {
                 KeyframePresetCards(
                     onApplyPreset = { preset ->
-                        vm.applyAnimationPreset(preset)
+                        vm.applyAnimationPreset(preset, animTargetClipId)
                     },
-                    canApply = selectedClip != null,
-                    initialSettings = selectedClip?.clipAnimation,
+                    canApply = animTargetClip != null,
+                    initialSettings = animTargetClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
-                        vm.applyClipAnimation(category, presetId, duration, intensity)
+                        vm.applyClipAnimation(category, presetId, duration, intensity, animTargetClipId)
                     },
-                    onClearClipAnimation = { vm.clearClipAnimation() },
+                    onClearClipAnimation = { vm.clearClipAnimation(animTargetClipId) },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )
@@ -2220,6 +2293,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     // 14 Dec 2026).
     val gradeSignature = listOf(
         mainPreviewClip?.gpuFilterConfig,
+        // Workspace/Drive shader filters live on the clip; include
+        // them so a filter tap retries the full GL chain even when
+        // activeFilterId is unchanged (Prince, 26 Dec 2026: filter
+        // selected, frame unchanged).
+        mainPreviewClip?.workspaceEffects?.map { effect ->
+            listOf(effect.id, effect.enabled, effect.intensity, effect.startMs, effect.endMs)
+        },
         // One-Tap target clip playhead wale clip se alag ho sakta
         // hai; uski change par bhi raw fallback retry lazmi hai.
         state.activeGpuFilterConfig,
@@ -3065,6 +3145,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                 modifier = Modifier.fillMaxSize(),
                 onTap = { vm.openSignaturePanel() }
             )
+            // Export parity: the ApexStudio corner watermark that the export
+            // engine bakes in is visible in the live editor preview too.
+            if (exportState.settings.apexWatermarkEnabled) {
+                com.apexstudio.app.ui.screens.export.ApexWatermarkPreviewOverlay(Modifier.fillMaxSize())
+            }
         }
 
         when {
@@ -3163,7 +3248,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                     .align(Alignment.TopEnd)
                     .padding(12.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.Black.copy(alpha = 0.78f))
+                    .background(ApexPalette.BgElevated)
+                    .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(10.dp))
                     .clickable(onClick = onFullscreenToggle, role = Role.Button)
                     .semantics { contentDescription = "Exit fullscreen preview" }
                     .padding(horizontal = 12.dp, vertical = 9.dp)
@@ -3995,28 +4081,28 @@ fun NestProgressOverlay(
             modifier = Modifier
                 .padding(24.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color(0xFF1F2430))
+                .background(ApexPalette.DialogSurface)
                 .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (state.nestInProgress) {
-                Text("Nesting clips…", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text("Nesting clips…", color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     "Rendering the selected span into one clip. This flattens the clips — the nested clip cannot be re-opened for editing.",
-                    color = Color(0xFFC7CEDA), fontSize = 12.sp
+                    color = ApexPalette.TextSecondary, fontSize = 12.sp
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 LinearProgressIndicator(progress = { state.nestProgress }, modifier = Modifier.fillMaxWidth())
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = { vm.cancelNest() }) {
-                    Text("Cancel", color = Color(0xFFFFB300))
+                    Text("Cancel", color = ApexPalette.Accent)
                 }
             } else {
-                Text(state.nestMessage ?: "", color = Color.White, fontSize = 13.sp)
+                Text(state.nestMessage ?: "", color = ApexPalette.TextPrimary, fontSize = 13.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = { vm.clearNestMessage() }) {
-                    Text("OK", color = Color(0xFFFFB300))
+                    Text("OK", color = ApexPalette.Accent)
                 }
             }
         }
@@ -4031,17 +4117,41 @@ fun MagicPanelOverlay(
     vm: EditorViewModel
 ) {
     if (!state.magicPanelOpen) return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val designFlow = remember(context) { SettingsPreferences.magicStudioDesign(context) }
+    val design by designFlow.collectAsState(initial = com.apexstudio.app.data.magic.MagicStudioDesign.TABLE)
+    var sheetHeight by remember { mutableStateOf(520f) }
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.42f))
+            .background(Color.Black.copy(alpha = 0.12f))
             .clickable { vm.closeMagicPanel() },
         contentAlignment = Alignment.BottomCenter
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-            MagicPanel(
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(20.dp)
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures { _, dragAmount ->
+                                sheetHeight = (sheetHeight - dragAmount).coerceIn(260f, 700f)
+                            }
+                        }
+                        .testTag("magic_drag_handle"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.4f)))
+                }
+                MagicPanel(
                 config = state.magicConfig,
                 compareMode = state.magicCompareMode,
+                design = design,
+                onDesignChange = { newDesign ->
+                    scope.launch { SettingsPreferences.setMagicStudioDesign(context, newDesign) }
+                },
                 onSelectPreset = { vm.applyMagicPreset(it) },
                 onUpdateConfig = { vm.updateMagicConfigPreview(it) },
                 onUpdateConfigFinished = { vm.updateMagicConfig(it) },
@@ -4050,6 +4160,7 @@ fun MagicPanelOverlay(
                 onReset = { vm.resetMagicConfig() },
                 onClose = { vm.closeMagicPanel() }
             )
+            }
         }
     }
 }

@@ -22,6 +22,7 @@ import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.SpeedCurveMath
 import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.domain.model.VideoFitMode
+import com.apexstudio.app.data.template.v2.TemplateV2
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
@@ -439,5 +440,123 @@ object ApexTemplateProjectFactory {
         "technicolor_strip" -> FxDelta(saturation = 0.45f, vibrance = 0.25f, temperature = 250f)
         "vignette" -> FxDelta(brightness = -0.06f, contrast = 0.12f, vignette = 0.6f)
         else -> FxDelta()
+    }
+
+    /**
+     * Build a project from a v2 [TemplateV2]. Mirrors [buildProject] but
+     * reads slot durations, filters and effects from the v2 slot shape so
+     * Apply lands real timeline slots with effect/filter/animation.
+     */
+    fun buildProjectV2(
+        context: Context,
+        base: Project,
+        source: MediaClip,
+        template: TemplateV2
+    ): Project {
+        require(source.type == ClipType.VIDEO) { "Template Apply needs a video clip" }
+        val span = (source.trimEndMs - source.trimStartMs).coerceAtLeast(0L)
+        require(span > 0L) { "Picked video has no playable span" }
+        val total = (template.durationSec * 1000L).coerceAtLeast(1000L)
+        val slots = template.slots.ifEmpty { emptyList() }
+        // Compute slot windows sequentially.
+        val windows = mutableListOf<Pair<Long, Long>>()
+        var cursor = 0L
+        for (slot in slots) {
+            val dur = (slot.sec * 1000L).coerceAtLeast(500L)
+            val start = cursor
+            val end = (start + dur).coerceAtMost(total)
+            windows += start to end
+            cursor = end
+            if (cursor >= total) cursor = 0L
+        }
+        val pipScale = 0.85f
+        var srcCursor = 0L
+        val slotClips = slots.mapIndexed { index, slot ->
+            val durMs = (slot.sec * 1000L).coerceAtLeast(500L)
+            val speed = 1f
+            val sourceNeeded = (durMs * speed).roundToLong().coerceAtLeast(1L)
+            val trimStart: Long
+            val trimEnd: Long
+            var effectiveSpeed = speed
+            if (sourceNeeded > span) {
+                trimStart = source.trimStartMs
+                trimEnd = source.trimEndMs
+                effectiveSpeed = SpeedCurveMath.sanitizeConstantSpeed(span.toFloat() / durMs.toFloat())
+                srcCursor = 0L
+            } else {
+                var start = srcCursor
+                if (start + sourceNeeded > span) start = 0L
+                trimStart = source.trimStartMs + start
+                trimEnd = trimStart + sourceNeeded
+                effectiveSpeed = speed
+                srcCursor = start + sourceNeeded
+                if (srcCursor >= span) srcCursor = 0L
+            }
+            val (wStart, _) = windows.getOrElse(index) { 0L to durMs }
+            MediaClip(
+                id = template.id + "-slot-" + index,
+                name = template.name + " · Shot " + (index + 1),
+                uri = source.uri,
+                durationMs = source.durationMs,
+                trimStartMs = trimStart,
+                trimEndMs = trimEnd,
+                thumbnail = null,
+                trackIndex = 1,
+                type = ClipType.OVERLAY,
+                timelineOffsetMs = wStart,
+                speedPoints = if (effectiveSpeed == 1f) emptyList() else SpeedCurveMath.flat(effectiveSpeed),
+                gpuFilterConfig = fxGrade(
+                    filterPresetId = slot.filter,
+                    filterIntensity = 0.85f,
+                    effect = slot.effect,
+                    effectIntensity = 0.7f
+                ),
+                clipAnimation = ClipAnimationSettings(
+                    inPreset = ApexTemplateMath.clipAnimationPresetFor(slot.transition),
+                    durationMs = 500L.coerceIn(100L, durMs / 2L),
+                    intensity = 1f
+                ),
+                pipX = 0.5f,
+                pipY = 0.5f,
+                pipScale = pipScale,
+                pipOpacity = 1f,
+                overlayAspect = try { template.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() } } catch (e: Exception) { 9f / 16f },
+                overlayVolume = 0f,
+                videoFitMode = VideoFitMode.COVER
+            )
+        }
+        val backdrop = MediaClip(
+            id = template.id + "-bg",
+            name = "Template background · " + template.name,
+            uri = Uri.fromFile(
+                // Reuse the v1 backdrop helper by constructing a minimal ApexTemplate-like path is not possible;
+                // generate a simple opaque backdrop file via the same dir convention.
+                File(context.filesDir, "template-backgrounds").apply { mkdirs() }.let { d ->
+                    val f = File(d, template.id + ".png")
+                    if (!f.exists() || f.length() == 0L) {
+                        val bmp = Bitmap.createBitmap(720, 1280, Bitmap.Config.ARGB_8888)
+                        bmp.eraseColor(android.graphics.Color.parseColor("#1a1a2e"))
+                        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                        bmp.recycle()
+                    }
+                    f
+                }
+            ).toString(),
+            durationMs = total,
+            trimStartMs = 0L,
+            trimEndMs = total,
+            trackIndex = 0,
+            type = ClipType.IMAGE,
+            timelineOffsetMs = 0L,
+            videoFitMode = VideoFitMode.COVER
+        )
+        return base.copy(
+            name = template.name,
+            durationMs = total,
+            clips = listOf(backdrop) + slotClips,
+            transitions = emptyList(),
+            audioTracks = emptyList(),
+            videoAspectRatio = try { template.aspectRatio.split(":").let { it[0].toFloat() / it[1].toFloat() } } catch (e: Exception) { 9f / 16f }
+        )
     }
 }

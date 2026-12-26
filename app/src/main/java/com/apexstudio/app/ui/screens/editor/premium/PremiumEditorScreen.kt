@@ -26,7 +26,7 @@ data class PremiumEditorState(
     val viewMode: PremiumViewMode = PremiumViewMode.FIT,
     val dockTool: PremiumDockTool = PremiumDockTool.MEDIA,
     val dissolveProgress: Float = 0.5f,
-    val playheadFraction: Float = 0.44f,
+    val playheadFraction: Float = 0.5f,
     val saved: Boolean = true
 )
 

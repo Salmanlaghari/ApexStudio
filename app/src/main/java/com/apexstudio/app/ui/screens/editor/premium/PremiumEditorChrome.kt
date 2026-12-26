@@ -38,6 +38,7 @@ internal data class PremiumChromeState(
     val transitionPreviewEligible: Boolean,
     val transitionPreviewReady: Boolean,
     val transitionPreviewFailed: Boolean,
+    val hasKeyframeAtPlayhead: Boolean = false,
 )
 
 /** Every lambda is a real EditorScreenContent action; no placeholder callbacks. */
@@ -45,6 +46,8 @@ internal data class PremiumChromeActions(
     val onBack: () -> Unit,
     val onExport: () -> Unit,
     val onSelectResolution: (String) -> Unit,
+    /** Optional: tapping the header resolution pill can open the export settings sheet. */
+    val onResolutionClick: (() -> Unit)? = null,
     val onViewMode: (PremiumViewMode) -> Unit,
     val onTogglePlay: () -> Unit,
     val onStepFrame: (Boolean) -> Unit,
@@ -128,6 +131,7 @@ internal fun PremiumHeaderChrome(
         resolutionLabel = state.resolutionLabel,
         resolutionOptions = state.resolutionOptions,
         onSelectResolution = actions.onSelectResolution,
+        onResolutionClick = actions.onResolutionClick,
         onBack = actions.onBack,
         onExport = actions.onExport,
         saved = state.saved,
@@ -153,6 +157,7 @@ internal fun PremiumTransportChrome(
         onRedo = actions.onRedo,
         onFullscreen = actions.onFullscreen,
         onKeyframe = actions.onKeyframe,
+        hasKeyframeAtPlayhead = state.hasKeyframeAtPlayhead,
         modifier = modifier
     )
 }

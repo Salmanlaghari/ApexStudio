@@ -65,6 +65,8 @@ fun TopAppBarSection(
     canRedo: Boolean = false,
     resolution: String = "1080P",
     onSelectResolution: (String) -> Unit = {},
+    /** When set, tapping the resolution pill opens the export settings sheet. */
+    onResolutionClick: (() -> Unit)? = null,
     isCoverMode: Boolean = DEFAULT_PREVIEW_COVER_MODE,
     onToggleCoverMode: () -> Unit = {},
     onFullscreenToggle: () -> Unit = {},
@@ -111,7 +113,7 @@ fun TopAppBarSection(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PremiumTokens.Space)
+                .background(EditorPalette.BgBase)
                 .padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -128,7 +130,7 @@ fun TopAppBarSection(
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = null,
-                    tint = PremiumTokens.TextPrimary,
+                    tint = EditorPalette.TextPrimary,
                     modifier = Modifier.size(25.dp)
                 )
             }
@@ -149,7 +151,7 @@ fun TopAppBarSection(
             ) {
                 Text(
                     title.ifBlank { "Untitled project" },
-                    color = PremiumTokens.TextPrimary,
+                    color = EditorPalette.TextPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -199,11 +201,13 @@ fun TopAppBarSection(
                         .height(36.dp)
                         .widthIn(min = 76.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(PremiumTokens.GlassFill)
-                        .border(1.dp, PremiumTokens.HairlineStrong, RoundedCornerShape(10.dp))
+                        .background(EditorPalette.BgSurface)
+                        .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
                         .clickable(
                             enabled = resolutionEnabled,
-                            onClick = { showResolutionDropdown = true },
+                            onClick = {
+                                if (onResolutionClick != null) onResolutionClick() else showResolutionDropdown = true
+                            },
                             role = Role.Button
                         )
                         .semantics {
@@ -215,7 +219,7 @@ fun TopAppBarSection(
                 ) {
                     Text(
                         resolution,
-                        color = PremiumTokens.TextPrimary,
+                        color = EditorPalette.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp,
                         maxLines = 1,
@@ -224,7 +228,7 @@ fun TopAppBarSection(
                     Icon(
                         Icons.Default.ArrowDropDown,
                         contentDescription = null,
-                        tint = PremiumTokens.TextSecondary,
+                        tint = EditorPalette.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -269,7 +273,7 @@ fun TopAppBarSection(
                     .height(48.dp)
                     .widthIn(min = 76.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(PremiumTokens.Cyan)
+                    .background(EditorPalette.Accent)
                     .clickable(enabled = exportEnabled, onClick = onExport, role = Role.Button)
                     .semantics { contentDescription = "Export" }
                     .padding(horizontal = 14.dp),
@@ -279,12 +283,12 @@ fun TopAppBarSection(
                 Icon(
                     Icons.Default.Upload,
                     contentDescription = null,
-                    tint = PremiumTokens.OnGradient,
+                    tint = EditorPalette.OnAccent,
                     modifier = Modifier.size(15.dp)
                 )
                 Text(
                     "Export",
-                    color = PremiumTokens.OnGradient,
+                    color = EditorPalette.OnAccent,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
                     maxLines = 1,

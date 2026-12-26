@@ -1,0 +1,21 @@
+{
+  "schema": "apexstudio_shader_pack_v1",
+  "filterCount": 306,
+  "effectCount": 50,
+  "totalCount": 356,
+  "duplicateIds": [],
+  "bytes": {
+    "min": 694,
+    "max": 1067
+  },
+  "generatedFrom": [
+    "shaders-batch-01.ts",
+    "shaders-batch-02.ts",
+    "shaders-batch-03.ts",
+    "shaders-batch-04.ts",
+    "shaders-batch-05.ts",
+    "shaders-batch-06.ts",
+    "effects-batch-01.ts",
+    "shaders.ts"
+  ]
+}

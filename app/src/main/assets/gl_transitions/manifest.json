@@ -218,7 +218,7 @@
     {
       "id": "Directional",
       "name": "Directional",
-      "author": "Gaëtan Renaudeau",
+      "author": "Ga\u00ebtan Renaudeau",
       "params": [
         {
           "name": "uDirection",
@@ -935,7 +935,7 @@
     {
       "id": "WaterDrop",
       "name": "Water Drop",
-      "author": "Paweł Płóciennik",
+      "author": "Pawe\u0142 P\u0142\u00f3ciennik",
       "params": [
         {
           "name": "uAmplitude",
@@ -1125,7 +1125,7 @@
     {
       "id": "crosswarp",
       "name": "Crosswarp",
-      "author": "Eke Péter <peterekepeter@gmail.com>",
+      "author": "Eke P\u00e9ter <peterekepeter@gmail.com>",
       "params": []
     },
     {
@@ -5120,6 +5120,666 @@
           "sourceName": "uAmount"
         }
       ]
+    },
+    {
+      "id": "tr_dis_film_cross",
+      "name": "Filmic Cross Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_luma_matte",
+      "name": "Luma Matte Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_dream_haze",
+      "name": "Dream Haze Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_grain_sand",
+      "name": "Sand Grain Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_ink_bleed",
+      "name": "Ink Bleed Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_glow_bloom",
+      "name": "Bloom Mix Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_vignette_fade",
+      "name": "Vignette Edge Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_whip_left",
+      "name": "Whip Push Left",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_whip_right",
+      "name": "Whip Push Right",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_up_bounce",
+      "name": "Slide Up Bounce",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_down_drop",
+      "name": "Slide Down Drop",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_split_open",
+      "name": "Split Curtain Open",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_diagonal_push",
+      "name": "Diagonal Push",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_parallax_cover",
+      "name": "Parallax Cover",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_hyper_in",
+      "name": "Hyper Zoom In",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_hyper_out",
+      "name": "Hyper Zoom Out",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_radial_blur",
+      "name": "Radial Blur Zoom",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_punch_beat",
+      "name": "Beat Punch Zoom",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_corner_warp",
+      "name": "Corner Zoom Warp",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_rgb_crash",
+      "name": "RGB Crash Zoom",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_tunnel_dive",
+      "name": "Tunnel Dive Zoom",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_whirl_cw",
+      "name": "Whirlpool Spin CW",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_whirl_ccw",
+      "name": "Whirlpool Spin CCW",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_swirl_vortex",
+      "name": "Vortex Swirl",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_zoom_twist",
+      "name": "Zoom Twist Spin",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_corner_pivot",
+      "name": "Corner Pivot Swing",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_barrel_roll",
+      "name": "Barrel Roll 180",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_kaleido_turn",
+      "name": "Kaleido Turn",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_gaussian_cross",
+      "name": "Gaussian Cross Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_motion_horiz",
+      "name": "Horizontal Motion Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_motion_vert",
+      "name": "Vertical Motion Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_bokeh_defocus",
+      "name": "Bokeh Defocus Mix",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_tilt_shift",
+      "name": "Tilt-Shift Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_lens_breathe",
+      "name": "Lens Focus Breathe",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_prism_smear",
+      "name": "Prism Smear Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_rgb_tear",
+      "name": "RGB Tear Glitch",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_vhs_tracking",
+      "name": "VHS Tracking Jump",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_block_corrupt",
+      "name": "Block Corruption",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_scanline_rip",
+      "name": "Scanline Rip",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_cyber_slice",
+      "name": "Cyber Slice Shift",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_signal_drop",
+      "name": "Signal Static Drop",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_invert_flash",
+      "name": "Invert Strobe Glitch",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_flash_white",
+      "name": "Camera Flash White",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_golden_leak",
+      "name": "Golden Light Leak",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_anamorphic_flare",
+      "name": "Anamorphic Flare",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_film_burn",
+      "name": "Film Burn Orange",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_prism_sweep",
+      "name": "Prism Rainbow Sweep",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_neon_cyan",
+      "name": "Neon Cyan Flash",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_sun_flare",
+      "name": "Sunburst Flare",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_linear_right",
+      "name": "Wipe Left to Right",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_radial_circle",
+      "name": "Circle Iris Wipe",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_diamond",
+      "name": "Diamond Wipe",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_clock",
+      "name": "Clock Sweep Wipe",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_blinds_horiz",
+      "name": "Venetian Blinds",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_diagonal",
+      "name": "Diagonal Slash Wipe",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_heart_shape",
+      "name": "Heart Shape Wipe",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_liquid_wave",
+      "name": "Liquid Wave Morph",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_ripple_drop",
+      "name": "Water Ripple Morph",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_elastic_stretch",
+      "name": "Elastic Stretch",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_fisheye_pop",
+      "name": "Fisheye Pop Morph",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_pixel_melt",
+      "name": "Pixel Melt Morph",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_swirl_bend",
+      "name": "Swirl Bend Morph",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_prism_warp",
+      "name": "Prism Warp Morph",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_cube_left",
+      "name": "3D Cube Rotate Left",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_flip_horiz",
+      "name": "3D Card Flip Horizontal",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_flip_vert",
+      "name": "3D Card Flip Vertical",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_page_curl",
+      "name": "3D Page Curl",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_door_swing",
+      "name": "3D Door Swing",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_fold_center",
+      "name": "3D Center Fold",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_fly_away",
+      "name": "3D Fly Away",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_letterbox_snap",
+      "name": "Letterbox Bars Snap",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_anamorphic_cut",
+      "name": "Anamorphic Streak Cut",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_film_gate",
+      "name": "Film Gate Weave",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_halation_dissolve",
+      "name": "Halation Dissolve",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_shutter_angle",
+      "name": "180 Shutter Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_teal_amber_dip",
+      "name": "Teal-Amber Dip",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_imax_focus",
+      "name": "IMAX Focus Pull",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_linear_classic",
+      "name": "Classic Crossfade",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_soft_white",
+      "name": "Soft White Dip",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_dis_warm_amber",
+      "name": "Warm Amber Fade",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_classic_left",
+      "name": "Classic Slide Left",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_classic_right",
+      "name": "Classic Slide Right",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_sld_stack_over",
+      "name": "Card Stack Over",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_simple_in",
+      "name": "Simple Zoom In",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_simple_out",
+      "name": "Simple Zoom Out",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_zom_cross_scale",
+      "name": "Cross Scale",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_tilt_left",
+      "name": "Tilt Rotate Left",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_tilt_right",
+      "name": "Tilt Rotate Right",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_spn_pinwheel",
+      "name": "Pinwheel Wipe",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_soft_box",
+      "name": "Soft Box Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_dream_glow",
+      "name": "Dream Glow Blur",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_blr_fast_smudge",
+      "name": "Fast Smudge",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_classic_rgb",
+      "name": "Classic RGB Split",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_pixel_noise",
+      "name": "Pixel Noise Cut",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_glt_crt_shut",
+      "name": "CRT Line Cut",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_soft_exposure",
+      "name": "Exposure Spike",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_magenta_leak",
+      "name": "Magenta Leak",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_lgt_strobe_cut",
+      "name": "Strobe Cut",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_up",
+      "name": "Wipe Bottom to Top",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_down",
+      "name": "Wipe Top to Bottom",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_wip_bar_split",
+      "name": "Center Bar Split",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_soft_wave",
+      "name": "Soft Wave",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_squash_h",
+      "name": "Squash Horizontal",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_mrp_squash_v",
+      "name": "Squash Vertical",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_cube_right",
+      "name": "3D Cube Rotate Right",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_perspective_tilt",
+      "name": "Perspective Tilt",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_3d_window_split",
+      "name": "3D Window Split",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_fade_black",
+      "name": "Classic Dip to Black",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_iris_classic",
+      "name": "Classic Iris Fade",
+      "author": "ApexStudio",
+      "params": []
+    },
+    {
+      "id": "tr_cin_projector_cut",
+      "name": "Projector Reel Cut",
+      "author": "ApexStudio",
+      "params": []
     }
   ]
 }

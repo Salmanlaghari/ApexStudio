@@ -43,6 +43,10 @@ import com.apexstudio.app.data.export.toProjectExportAdjustments
 import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.data.media.MediaUriResolver
 import com.apexstudio.app.data.picker.MediaPickerHelper
+import com.apexstudio.app.data.picker.MediaPickerRequest
+import com.apexstudio.app.data.picker.PickerMediaFilter
+import com.apexstudio.app.data.picker.PickerMediaTab
+import com.apexstudio.app.ui.screens.picker.CapCutMediaPickerDialog
 import com.apexstudio.app.data.picker.PreviewStartupLatency
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.ClipType
@@ -101,6 +105,11 @@ internal fun toggleCoverFitMode(isCoverMode: Boolean): Boolean = !isCoverMode
 internal fun sourceVideoPreviewVolume(clipVolume: Float, originalVideoMuted: Boolean): Float =
     if (originalVideoMuted) 0f else clipVolume.coerceIn(0f, 2f)
 
+/** Playback tick period in ms. 16ms ≈ 60Hz so the playhead (and text
+ *  animation time) tracks per-frame instead of the old 30Hz (33ms) poll
+ *  that stepped Pop-spring/Fade-out previews. Keep >=16 to stay <=60Hz. */
+private const val FRAME_TICK_MS = 16L
+
 @Composable
 fun EditorScreen(
     projectId: String,
@@ -156,6 +165,10 @@ private fun EditorScreenContent(
     val isColorWorkspace = entryWorkspace == "color"
     val isExportWorkspace = entryWorkspace == "export"
     val previewPlaybackSuspended = isColorWorkspace || isExportWorkspace
+    // CapCut-style export settings sheet, opened from the editor's
+    // resolution pill (1080P) or Export button. Uses the real
+    // EditorViewModel's export controller and encoder capability probe.
+    var showExportSheet by rememberSaveable(projectId) { mutableStateOf(false) }
     // Opt-in premium chrome (Settings → Premium editor layout). The flag only
     // swaps header / transport / dock visuals; every callback below is the
     // same real EditorViewModel action used by the shipped chrome, and the
@@ -314,7 +327,12 @@ private fun EditorScreenContent(
     // Dedicated muted player for the live video PiP overlay preview.
     // Bound to the active V2 video overlay clip by EditorPreviewSection.
     var overlayPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
-    var showAddMediaMenu by remember { mutableStateOf(false) }
+    var activeMediaPickerRequest by remember { mutableStateOf<MediaPickerRequest?>(null) }
+    var pendingBgReplaceImagePick by remember { mutableStateOf(false) }
+    var pendingCoverImagePick by remember { mutableStateOf(false) }
+    val openMediaPicker: (MediaPickerRequest) -> Unit = { req ->
+        activeMediaPickerRequest = req
+    }
     var showRoyaltyFreeSheet by remember { mutableStateOf(false) }
     var activeEditorPanel by remember(projectId) { mutableStateOf<EditorPanelKey?>(null) }
     val activateLocalEditorPanel: (EditorPanelKey) -> Unit = { panel ->
@@ -362,9 +380,11 @@ private fun EditorScreenContent(
         }
         com.apexstudio.app.data.export.ProjectTransitionTimeline.build(clips, transitions)
     }
-    val framingVideo = (projectTransitionPlan.entryAt(state.playerPositionMs)?.clip
-        ?: timelinePreviewClip(state.project?.clips.orEmpty(), state.playerPositionMs))
-        ?.takeIf { it.type == ClipType.VIDEO }
+    val framingVideo = framingClipForPreview(
+        projectTransitionPlan,
+        state.project?.clips.orEmpty(),
+        state.playerPositionMs
+    )
     val isCoverMode = framingVideo?.let { it.videoFitMode == VideoFitMode.COVER } ?: nonVideoCoverMode
     var showAiPanel by remember { mutableStateOf(false) }
     var aiPanelTargetClipId by remember(projectId) { mutableStateOf<String?>(null) }
@@ -425,6 +445,8 @@ private fun EditorScreenContent(
             if (clip != null && vm.state.value.selectedClipId != clip.id) vm.selectClip(clip.id)
         }
         when (entryWorkspace) {
+            "auto-cut" -> { selectMainVideoClip(); vm.openAutoClipPanel() }
+            "magic" -> { selectMainVideoClip(); vm.openMagicPanel() }
             "captions" -> { selectMainVideoClip(); vm.openCaptionsPanel() }
             "bg-removal" -> { selectMainVideoClip(); vm.openBackgroundRemovalPanel() }
             "mega-pack" -> { selectMainVideoClip(); vm.openMegaPackPanel() }
@@ -608,15 +630,6 @@ private fun EditorScreenContent(
         }
     }
 
-    // PR-G: replacement-image picker for the per-clip Background panel.
-    // The picked image is stored on the panel state (pending Apply),
-    // never applied immediately.
-    val bgReplaceImagePickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { vm.setBackgroundReplaceImageUri(it.toString()) }
-    }
-
     mediaPicker.registerLaunchers(onCancelled = { vm.clearPendingReplace() })
 
     // Make bundled OFL text fonts available to the preview + export renderers.
@@ -647,6 +660,14 @@ private fun EditorScreenContent(
                         return@collect
                     }
                     when {
+                        pendingBgReplaceImagePick -> {
+                            pendingBgReplaceImagePick = false
+                            vm.setBackgroundReplaceImageUri(metadataList.first().uri)
+                        }
+                        pendingCoverImagePick -> {
+                            pendingCoverImagePick = false
+                            vm.setCoverCustomUri(metadataList.first().uri)
+                        }
                         // CapCut-style Replace flow: swap the selected clip/track
                         // media instead of adding new media to the timeline.
                         s.pendingReplaceClipId != null ->
@@ -894,6 +915,13 @@ private fun EditorScreenContent(
             }
         }
     }
+    // The probe is authoritative, but a plain file URI with a known
+    // extension must not wait for (or fail because) a retriever cannot
+    // answer: fill the gap so the PiP player binding and canvas render
+    // the real media immediately. Definite probe results still win.
+    val effectiveOverlayIsVideo = remember(allOverlayClips, overlayIsVideo) {
+        effectiveOverlayVideoHints(allOverlayClips, overlayIsVideo)
+    }
     LaunchedEffect(
         exoPlayer, mainPreviewClip?.id, mainPreviewClip?.uri, mainPreviewClip?.trimStartMs,
         mainPreviewClip?.trimEndMs, projectTransitionPlan, transitionPreviewReady
@@ -1123,13 +1151,19 @@ private fun EditorScreenContent(
             }
         }
     }
+    val activeAeFx by produceState<com.apexstudio.app.data.aelaghari.AePreset?>(
+        initialValue = null,
+        key1 = effectiveFxId
+    ) {
+        value = com.apexstudio.app.data.aelaghari.AeLaghariPack.find(effectiveFxId)
+    }
     val globalFxBinding = remember(
-        effectiveFxId, activeDownloadedFx, activePackFx,
+        effectiveFxId, activeDownloadedFx, activePackFx, activeAeFx,
         effectiveFxIntensity, state.fxSpeed
     ) {
         globalFxPreviewBinding(
             effectiveFxId, activeDownloadedFx, effectiveFxIntensity,
-            state.fxSpeed, activePackFx
+            state.fxSpeed, activePackFx, activeAeFx
         )
     }
     val projectColorGrade = state.project?.colorStudioGrade
@@ -1509,10 +1543,10 @@ private fun EditorScreenContent(
             kotlinx.coroutines.delay(5_000L)
         }
     }
-    val previewVideoTrackCount = remember(state.project?.clips, overlayIsVideo) {
+    val previewVideoTrackCount = remember(state.project?.clips, effectiveOverlayIsVideo) {
         val clips = state.project?.clips.orEmpty()
         val mainTracks = clips.filter { it.type == ClipType.VIDEO }.map { it.trackIndex }.distinct().size
-        val overlayTracks = if (overlayIsVideo.values.any { it }) 1 else 0
+        val overlayTracks = if (effectiveOverlayIsVideo.values.any { it }) 1 else 0
         mainTracks + overlayTracks
     }
     val previewHasGlWork = currentEffects.isNotEmpty() || projectTransitionPlan.transitions.isNotEmpty()
@@ -2327,7 +2361,7 @@ private fun EditorScreenContent(
                     (player?.currentMediaItem?.mediaId != timedClip.id ||
                         (projectTransitionPlan.entryAt(vm.playerPositionFlow.value)?.clip
                             ?: timelinePreviewClip(state.project?.clips.orEmpty(), vm.playerPositionFlow.value))?.id != timedClip.id)) {
-                    delay(33)
+                    delay(FRAME_TICK_MS)
                     continue
                 }
                 val mainEnd = projectTransitionPlan.durationMs
@@ -2424,7 +2458,7 @@ private fun EditorScreenContent(
             } else {
                 lastTime = android.os.SystemClock.uptimeMillis()
             }
-            delay(33)
+            delay(FRAME_TICK_MS)
         }
     }
 
@@ -2519,8 +2553,9 @@ private fun EditorScreenContent(
     var premiumMoreOpen by remember(projectId) { mutableStateOf(false) }
     val premiumChromeActions = PremiumChromeActions(
         onBack = { if (entryWorkspace == "edit") onBack() else onCloseWorkspace() },
-        onExport = { if (isColorWorkspace) colorExportRequest++ else onExport() },
+        onExport = { if (isColorWorkspace) colorExportRequest++ else showExportSheet = true },
         onSelectResolution = { resolution -> vm.setSelectedResolution(resolution) },
+        onResolutionClick = { if (!previewPlaybackSuspended) showExportSheet = true },
         onViewMode = { mode ->
             when (premiumViewIntent(mode)) {
                 PremiumViewIntent.FIT, PremiumViewIntent.COVER -> {
@@ -2543,7 +2578,7 @@ private fun EditorScreenContent(
         onUndo = { vm.undo() },
         onRedo = { vm.redo() },
         onFullscreen = { vm.toggleFullscreenPreview() },
-        onKeyframe = { vm.openKeyframeAnimationPanel() },
+        onKeyframe = { vm.toggleKeyframeAtPlayhead() },
         onDockAction = { action ->
             premiumActiveDockTool = when (action) {
                 PremiumDockAction.MEDIA -> PremiumDockTool.MEDIA
@@ -2565,8 +2600,8 @@ private fun EditorScreenContent(
             }
             when (action) {
                 PremiumDockAction.MEDIA -> {
-                    showAddMediaMenu = true
-                    activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
+                    prepareMainMediaPickerLaunch(vm)
+                    openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                 }
                 PremiumDockAction.AUDIO -> importPhoneMusic()
                 PremiumDockAction.AUDIO_MIX -> vm.openAudioMixer()
@@ -2578,9 +2613,7 @@ private fun EditorScreenContent(
                         vm.setPendingAddAsOverlay(true)
                         vm.setPendingAddAsAudio(false)
                         prepareMainMediaPickerLaunch(vm)
-                        mediaPicker.pickMultipleMedia.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                        )
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     } else {
                         android.widget.Toast.makeText(
                             context,
@@ -2661,7 +2694,11 @@ private fun EditorScreenContent(
         transitionCount = projectTransitionPlan.transitions.size,
         transitionPreviewEligible = transitionPreviewEligible,
         transitionPreviewReady = transitionPreviewReady,
-        transitionPreviewFailed = transitionPreviewFailed
+        transitionPreviewFailed = transitionPreviewFailed,
+        hasKeyframeAtPlayhead = state.project?.clips
+            ?.firstOrNull { it.id == state.selectedClipId }
+            ?.keyframes?.keyframes
+            ?.any { kotlin.math.abs(it.timeMs - state.playerPositionMs) <= 150L } == true
     )
 
     LaunchedEffect(projectId, savedState.project?.clips, entryWorkspace, horizontalProjectLayout) {
@@ -2722,6 +2759,7 @@ private fun EditorScreenContent(
                 canRedo = state.canRedo,
                 resolution = state.selectedResolution,
                 onSelectResolution = { vm.setSelectedResolution(it) },
+                onResolutionClick = { if (!previewPlaybackSuspended) showExportSheet = true },
                 isCoverMode = isCoverMode,
                 onToggleCoverMode = {
                     val clip = framingVideo
@@ -2734,7 +2772,7 @@ private fun EditorScreenContent(
                 onUndo = { vm.undo() },
                 onRedo = { vm.redo() },
                 onHelp = { vm.openHelpDialog() },
-                onExport = { if (isColorWorkspace) colorExportRequest++ else onExport() },
+                onExport = { if (isColorWorkspace) colorExportRequest++ else showExportSheet = true },
                 exportEnabled = !isExportWorkspace,
                 resolutionEnabled = !previewPlaybackSuspended,
                 projectSaveStatus = state.projectSaveStatus,
@@ -2823,11 +2861,11 @@ private fun EditorScreenContent(
             previewTierHeight = previewTierSize.height,
             seekPlayerAndState = seekPlayerAndState,
             onOpenAddMediaMenu = {
-                showAddMediaMenu = true
-                activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
+                prepareMainMediaPickerLaunch(vm)
+                openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
             },
             overlayPlayer = overlayPlayer,
-            overlayIsVideo = overlayIsVideo,
+            overlayIsVideo = effectiveOverlayIsVideo,
             mediaImportProgress = mediaImportProgress,
             onCancelMediaImport = mediaPicker::cancelImport,
             fitAvailableHeight = true,
@@ -2871,9 +2909,7 @@ private fun EditorScreenContent(
                     if (type == ClipType.OVERLAY) {
                         vm.setPendingAddAsOverlay(true)
                         vm.setPendingAddAsAudio(false)
-                        mediaPicker.pickMultipleMedia.launch(
-                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
-                        )
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     } else if (type == ClipType.AUDIO) {
                         // A1 lane "+" — audio goes straight to the audio
                         // picker and lands in project.audioTracks (A1 lane).
@@ -2883,8 +2919,8 @@ private fun EditorScreenContent(
                     } else {
                         vm.setPendingAddAsOverlay(false)
                         vm.setPendingAddAsAudio(false)
-                        showAddMediaMenu = true
-                        activateLocalEditorPanel(EditorPanelKey.ADD_MEDIA_MENU)
+                        prepareMainMediaPickerLaunch(vm)
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     }
                 }
             )
@@ -2900,6 +2936,13 @@ private fun EditorScreenContent(
                 projectId = projectId, onBack = onCloseWorkspace, onExport = onCloseWorkspace,
                 vm = vm, embedded = true,
                 onOpenChromaKey = onCloseWorkspace
+            )
+        }
+        if (showExportSheet && !isExportWorkspace) {
+            com.apexstudio.app.ui.screens.export.ExportSettingsSheet(
+                vm = vm,
+                projectId = projectId,
+                onDismiss = { showExportSheet = false }
             )
         }
         if (editorChromeVisible(state.isFullscreenPreview)) {
@@ -2994,12 +3037,7 @@ private fun EditorScreenContent(
                         vm.setPendingAddAsOverlay(true)
                         vm.setPendingAddAsAudio(false)
                         prepareMainMediaPickerLaunch(vm)
-                        mediaPicker.pickMultipleMedia.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts
-                                    .PickVisualMedia.ImageAndVideo
-                            )
-                        )
+                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
                     } else {
                         android.widget.Toast.makeText(
                             context,
@@ -3008,6 +3046,11 @@ private fun EditorScreenContent(
                         ).show()
                     }
                 },
+                onMedia = {
+                    prepareMainMediaPickerLaunch(vm)
+                    openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
+                },
+                onOpenVisualPicker = openMediaPicker,
                 onCrop = {
                     showCropPanel = true
                     activateLocalEditorPanel(EditorPanelKey.CROP)
@@ -3194,7 +3237,7 @@ private fun EditorScreenContent(
     // share the same per-clip PhotoEditSettings pipeline.
     val photoEditClip = currentSelectedClip?.takeIf {
         it.type == ClipType.IMAGE ||
-            (it.type == ClipType.OVERLAY && overlayIsVideo[it.id] == false)
+            (it.type == ClipType.OVERLAY && effectiveOverlayIsVideo[it.id] == false)
     }
     if (activeEditorPanel == EditorPanelKey.PHOTO_EDIT && state.photoEditPanelOpen && photoEditClip != null) {
         PhotoEditSheet(
@@ -3207,7 +3250,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.FX) FxPanelOverlay(
         state = state,
         vm = vm,
-        overlayIsVideo = overlayIsVideo,
+        overlayIsVideo = effectiveOverlayIsVideo,
         onOpenClipWorkspace = { workspaceIsFilters = false; openEffectsWorkspace(false) }
     )
     if (activeEditorPanel == EditorPanelKey.TRANSMISSION) {
@@ -3228,15 +3271,15 @@ private fun EditorScreenContent(
         }
     }
     if (activeEditorPanel == EditorPanelKey.TRANSITION) TransitionPickerOverlay(state = state, vm = vm)
-        if (activeEditorPanel == EditorPanelKey.TEXT) TextPanelOverlay(
-            state = state,
-            vm = vm,
-            initialTab = if (entryWorkspace == "text-styles") TextPanelTab.PRESETS
-                else TextPanelTab.entries.firstOrNull { it.name == state.textPanelInitialTab }
-                    ?: TextPanelTab.EDIT,
-            initialShowBanners = state.textPanelInitialTab == "BANNERS",
-            onCloseWorkspace = { if (entryWorkspace == "text-styles") onCloseWorkspace() }
-        )
+    if (activeEditorPanel == EditorPanelKey.TEXT) TextPanelOverlay(
+        state = state,
+        vm = vm,
+        initialTab = if (entryWorkspace == "text-styles") TextPanelTab.PRESETS
+            else TextPanelTab.entries.firstOrNull { it.name == state.textPanelInitialTab }
+                ?: TextPanelTab.EDIT,
+        initialShowBanners = state.textPanelInitialTab == "BANNERS",
+        onCloseWorkspace = { if (entryWorkspace == "text-styles") onCloseWorkspace() }
+    )
     // Consolidated Text sheet behind the toolbar Text entry: every
     // entry routes to its real existing flow (see TextHubEntry).
     if (activeEditorPanel == EditorPanelKey.TEXT_HUB) TextHubSheet(
@@ -3326,11 +3369,39 @@ private fun EditorScreenContent(
     NovaToolsOverlay(state = state, vm = vm)
     LayoutPickerOverlay(state = state, vm = vm)
     AdvancedSettingsOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
+    if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(
+        state = state,
+        vm = vm,
+        mediaPicker = mediaPicker,
+        onOpenImagePicker = {
+            openMediaPicker(
+                MediaPickerRequest(
+                    filter = PickerMediaFilter.PHOTO_ONLY,
+                    initialTab = PickerMediaTab.PHOTOS,
+                    maxSelection = 1,
+                    allowStock = false
+                )
+            )
+        }
+    )
     if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(state = state, vm = vm, mediaPicker = mediaPicker)
+    if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(
+        state = state,
+        vm = vm,
+        mediaPicker = mediaPicker,
+        onOpenImagePicker = {
+            pendingCoverImagePick = true
+            openMediaPicker(
+                MediaPickerRequest(
+                    filter = PickerMediaFilter.PHOTO_ONLY,
+                    initialTab = PickerMediaTab.PHOTOS,
+                    maxSelection = 1
+                )
+            )
+        }
+    )
     if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
@@ -3345,13 +3416,6 @@ private fun EditorScreenContent(
     )
     if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
-    if (showAddMediaMenu && activeEditorPanel == EditorPanelKey.ADD_MEDIA_MENU) AddMediaMenuSheetOverlay(
-        show = showAddMediaMenu,
-        vm = vm,
-        mediaPicker = mediaPicker,
-        onImportLocalAudio = importPhoneMusic,
-        onDismiss = { showAddMediaMenu = false }
-    )
 
     // ---- Phase 3 overlays ----
     // Compound clips: nest render progress (with cancel) + result message.
@@ -3373,7 +3437,14 @@ private fun EditorScreenContent(
         state = state,
         vm = vm,
         onPickBackgroundImage = {
-            bgReplaceImagePickerLauncher.launch("image/*")
+            pendingBgReplaceImagePick = true
+            openMediaPicker(
+                MediaPickerRequest(
+                    filter = PickerMediaFilter.PHOTO_ONLY,
+                    initialTab = PickerMediaTab.PHOTOS,
+                    maxSelection = 1
+                )
+            )
         }
     )
     if (activeEditorPanel == EditorPanelKey.AUTO_CLIP) AutoClipPanelOverlay(
@@ -3416,6 +3487,35 @@ private fun EditorScreenContent(
         state = state,
         vm = vm,
         projects = savedProjects
+    )
+    CapCutMediaPickerDialog(
+        request = activeMediaPickerRequest,
+        onDismiss = {
+            activeMediaPickerRequest = null
+            pendingBgReplaceImagePick = false
+            pendingCoverImagePick = false
+            vm.clearPendingReplace()
+        },
+        onConfirm = { uris, originalQuality ->
+            val req = activeMediaPickerRequest ?: return@CapCutMediaPickerDialog
+            activeMediaPickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = uris,
+                originalQuality = originalQuality,
+                filter = req.filter
+            )
+        },
+        onStockFilePicked = { file, _, _ ->
+            val req = activeMediaPickerRequest ?: return@CapCutMediaPickerDialog
+            activeMediaPickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = listOf(Uri.fromFile(file)),
+                originalQuality = true,
+                filter = req.filter
+            )
+        }
     )
 }
 

@@ -2,6 +2,7 @@ package com.apexstudio.app.data.stock
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -52,13 +53,23 @@ class StockMediaApiTest {
     fun fallbackItems_nonEmptyWithBothKindsAndIds() {
         val items = StockMediaApi.FALLBACK_ITEMS
         assertTrue(items.isNotEmpty())
-        assertEquals(12, items.size)
+        assertEquals(20, items.size)
         assertTrue(items.any { it.isVideo })
         assertTrue(items.any { !it.isVideo })
         assertEquals(
-            (1..12).map { "fallback-$it" },
+            (1..20).map { "fallback-$it" },
             items.map { it.id }
         )
+        assertEquals(20, items.map { it.id }.toSet().size)
+        assertEquals(12, items.count { it.isVideo })
+        assertEquals(8, items.count { !it.isVideo })
+        val videoExts = listOf(".webm", ".mp4", ".ogv", ".ogg", ".mov")
+        assertTrue(items.filter { it.isVideo }.all { item ->
+            videoExts.any { item.downloadUrl.endsWith(it, ignoreCase = true) }
+        })
+        assertTrue(items.filter { !it.isVideo }.none { item ->
+            videoExts.any { item.downloadUrl.endsWith(it, ignoreCase = true) }
+        })
         assertTrue(items.all { it.source == "Wikimedia Commons" })
     }
 
@@ -345,5 +356,186 @@ class StockMediaApiTest {
         assertTrue(StockMediaApi.parseVideos("""{"query": {"pages": {}}}""").isEmpty())
         assertTrue(StockMediaApi.parseVideos("""{}""").isEmpty())
         assertTrue(StockMediaApi.parseVideos("""{"query": {}}""").isEmpty())
+    }
+
+    // ---------- stock dates / newest-first ordering ----------
+
+    private fun stockItem(
+        id: String,
+        dateAddedSec: Long?,
+        isVideo: Boolean = true
+    ) = StockItem(
+        id = id,
+        title = "title_$id",
+        thumbUrl = "https://example.com/$id.jpg",
+        downloadUrl = "https://example.com/$id.mp4",
+        isVideo = isVideo,
+        creator = "creator",
+        license = "CC0",
+        source = "Wikimedia Commons",
+        dateAddedSec = dateAddedSec
+    )
+
+    @Test
+    fun parseVideos_readsDateTimeOriginalAsEpochSeconds() {
+        val json = """
+            {
+              "query": {
+                "pages": {
+                  "301": {
+                    "pageid": 301,
+                    "title": "File:Recent.webm",
+                    "imageinfo": [
+                      {
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/recent.webm",
+                        "thumburl": "https://upload.wikimedia.org/thumb/recent.webm.jpg",
+                        "extmetadata": {
+                          "DateTimeOriginal": { "value": "2024-05-01T12:34:56Z" }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val item = StockMediaApi.parseVideos(json).single()
+        assertEquals(
+            java.time.Instant.parse("2024-05-01T12:34:56Z").epochSecond,
+            item.dateAddedSec
+        )
+    }
+
+    @Test
+    fun parseVideos_stripsHtmlAndFallsBackToDateTime() {
+        val json = """
+            {
+              "query": {
+                "pages": {
+                  "311": {
+                    "pageid": 311,
+                    "title": "File:WithHtml.webm",
+                    "imageinfo": [
+                      {
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/html.webm",
+                        "thumburl": "https://upload.wikimedia.org/thumb/html.webm.jpg",
+                        "extmetadata": {
+                          "DateTimeOriginal": { "value": "<i>2023-01-02T03:04:05Z</i>" }
+                        }
+                      }
+                    ]
+                  },
+                  "312": {
+                    "pageid": 312,
+                    "title": "File:FallbackDateTime.webm",
+                    "imageinfo": [
+                      {
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/fallback.webm",
+                        "thumburl": "https://upload.wikimedia.org/thumb/fallback.webm.jpg",
+                        "extmetadata": {
+                          "DateTime": { "value": "2022-06-07T08:09:10Z" }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val byId = StockMediaApi.parseVideos(json).associateBy { it.id }
+        assertEquals(
+            java.time.Instant.parse("2023-01-02T03:04:05Z").epochSecond,
+            byId.getValue("311").dateAddedSec
+        )
+        assertEquals(
+            java.time.Instant.parse("2022-06-07T08:09:10Z").epochSecond,
+            byId.getValue("312").dateAddedSec
+        )
+    }
+
+    @Test
+    fun parseWikimediaDate_handlesNumericOffsetTrailingTextAndHtml() {
+        assertEquals(
+            java.time.Instant.parse("2024-05-01T12:34:56Z").epochSecond,
+            StockMediaApi.parseWikimediaDate("<i>2024-05-01T12:34:56Z</i> uploaded")
+        )
+        // +0530 == 12:34:56Z
+        assertEquals(
+            java.time.Instant.parse("2024-05-01T12:34:56Z").epochSecond,
+            StockMediaApi.parseWikimediaDate("2024-05-01T18:04:56+0530")
+        )
+        assertNull(StockMediaApi.parseWikimediaDate(null))
+        assertNull(StockMediaApi.parseWikimediaDate(""))
+        assertNull(StockMediaApi.parseWikimediaDate("no date here"))
+    }
+
+    @Test
+    fun parseVideos_missingDateLeavesNullAndKeepsApiOrder() {
+        val json = """
+            {
+              "query": {
+                "pages": {
+                  "401": {
+                    "pageid": 401,
+                    "title": "File:NoDate.webm",
+                    "imageinfo": [
+                      { "url": "https://upload.wikimedia.org/wikipedia/commons/nodate.webm" }
+                    ]
+                  },
+                  "402": {
+                    "pageid": 402,
+                    "title": "File:EmptyExtMetadata.webm",
+                    "imageinfo": [
+                      {
+                        "url": "https://upload.wikimedia.org/wikipedia/commons/empty.webm",
+                        "extmetadata": {}
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+        """.trimIndent()
+
+        val items = StockMediaApi.parseVideos(json)
+        assertEquals(2, items.size)
+        assertTrue(items.all { it.dateAddedSec == null })
+        assertEquals(setOf("401", "402"), items.map { it.id }.toSet())
+        // No dates -> API order preserved exactly.
+        assertEquals(items, StockMediaApi.sortStockNewestFirst(items))
+    }
+
+    @Test
+    fun parseImages_hasNoDateSoApiOrderIsKept() {
+        val json = """
+            {
+              "results": [
+                { "id": "1", "title": "Older", "url": "https://example.com/1.jpg", "thumbnail": "https://example.com/1t.jpg" },
+                { "id": "2", "title": "Newer", "url": "https://example.com/2.jpg", "thumbnail": "https://example.com/2t.jpg" }
+              ]
+            }
+        """.trimIndent()
+
+        val items = StockMediaApi.parseImages(json)
+        assertEquals(2, items.size)
+        assertTrue(items.all { it.dateAddedSec == null })
+        assertEquals(listOf("1", "2"), items.map { it.id })
+        assertEquals(items, StockMediaApi.sortStockNewestFirst(items))
+    }
+
+    @Test
+    fun sortStockNewestFirstPutsDatedFirstAndKeepsUndatedInApiOrder() {
+        val items = listOf(
+            stockItem("undated-1", null),
+            stockItem("new", 2_000L),
+            stockItem("old", 1_000L),
+            stockItem("undated-2", null)
+        )
+
+        val sorted = StockMediaApi.sortStockNewestFirst(items)
+
+        assertEquals(listOf("new", "old", "undated-1", "undated-2"), sorted.map { it.id })
     }
 }

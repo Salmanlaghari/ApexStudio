@@ -356,15 +356,21 @@ fun EditorViewModel.setSelectedTextOverlayDuration(durationMs: Long?) {
     val clipEnd = owners.maxOf {
         it.timelineOffsetMs.coerceAtLeast(0L) + it.effectiveDurationMs().coerceAtLeast(1L)
     }
-    pushUndo()
-    updateTextOverlay(owner.id, overlayId) { ov ->
-        if (durationMs == null) {
-            ov.copy(startMs = clipStart, endMs = clipEnd)
-        } else {
-            val (s, e) = defaultOverlayWindow(ov.startMs, clipStart, clipEnd, durationMs)
-            ov.copy(startMs = s, endMs = e)
-        }
+    val current = textOverlayProjectRange(overlayId)
+    val start = (current?.startMs ?: clipStart).coerceIn(clipStart, (clipEnd - 1L).coerceAtLeast(clipStart))
+    // Duration button now shares the SAME trim code path as the
+    // timeline edge handles (updateTextOverlayProjectRange), so the
+    // two controls can never diverge in state/value.
+    val newStart: Long
+    val newEnd: Long
+    if (durationMs == null) {
+        newStart = clipStart
+        newEnd = clipEnd
+    } else {
+        newStart = start
+        newEnd = (start + durationMs).coerceIn(start + 1L, clipEnd)
     }
+    updateTextOverlayProjectRange(overlayId, newStart, newEnd, ownerClipId = owner.id)
 }
 
 /** Same plain duration choices for the selected sticker. */
@@ -445,9 +451,13 @@ fun EditorViewModel.moveTextOverlay(
     persist: Boolean = true
 ) {
     updateTextOverlay(clipId, overlayId, persist = persist) {
+        // Size-aware clamp: keep the text centre far enough from the
+        // frame edges that even long titles (auto-fit to ~90% of frame
+        // width at sizeScale 1) cannot overflow. Previous 0.04/0.96
+        // margin let wide text spill past the frame.
         it.copy(
-            x = (it.x + dx).coerceIn(0.04f, 0.96f),
-            y = (it.y + dy).coerceIn(0.06f, 0.94f)
+            x = (it.x + dx).coerceIn(0.12f, 0.88f),
+            y = (it.y + dy).coerceIn(0.12f, 0.88f)
         )
     }
 }

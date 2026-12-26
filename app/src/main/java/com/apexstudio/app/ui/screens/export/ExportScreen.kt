@@ -397,8 +397,19 @@ fun ExportScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("EXPORT SCOPE", color = ApexPalette.TextTertiary, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                            androidx.compose.material3.IconButton(onClick = { if (export.isExporting) vm.cancelCurrentExport() else onBack() }) {
-                                Icon(Icons.Default.Close, contentDescription = "Close export controls", tint = ApexPalette.TextPrimary)
+                            androidx.compose.material3.IconButton(
+                                modifier = Modifier.testTag("export-close-button"),
+                                onClick = { if (export.isExporting) vm.cancelCurrentExport() else onBack() }
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(ApexPalette.BgElevated),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.Close, contentDescription = "Close export controls", tint = ApexPalette.TextPrimary, modifier = Modifier.size(20.dp))
+                                }
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -675,7 +686,8 @@ fun ExportScreen(
                 isExporting = export.isExporting,
                 progress = export.progress,
                 completed = export.outputUri != null && export.progress >= 1f,
-                stage = export.stage
+                stage = export.stage,
+                showWatermark = export.settings.apexWatermarkEnabled
             )
             // Completed export: play it and share it right here. This
             // card stays after the completion dialog is dismissed and
@@ -1125,10 +1137,9 @@ fun ExportScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            if (editorState.project?.signature != null)
-                                "Project signature • 100% on-device"
-                            else
-                                "No watermark • 100% on-device",
+                            (if (editorState.project?.signature != null) "Project signature • " else "") +
+                                (if (export.settings.apexWatermarkEnabled) "ApexStudio watermark on" else "ApexStudio watermark removed") +
+                                " • 100% on-device",
                             color = ApexPalette.NeonCyan,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold

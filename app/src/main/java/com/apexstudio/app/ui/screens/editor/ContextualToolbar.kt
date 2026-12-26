@@ -155,7 +155,7 @@ fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
 internal data class CtxToolItem(
     val label: String,
     val icon: ImageVector? = null,
-    val tint: Color = Color(0xFF00E5FF),
+    val tint: Color,
     val onClick: () -> Unit,
     val contentDescription: String? = null,
     /** Conditionally-invalid items render dimmed and non-clickable (TB-14). */
@@ -508,7 +508,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("Settings", Icons.Default.Settings, tint = ApexPalette.NeonCyan, onClick = onAdvancedSettings),
         CtxToolItem("History", Icons.Default.History, tint = ApexPalette.NeonCyan, onClick = onHistory),
         CtxToolItem("Signature", Icons.Default.Verified, tint = ApexPalette.NeonCyan, onClick = onSignature),
-        CtxToolItem("Help", Icons.Outlined.Info, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai")
+        CtxToolItem("Help", Icons.Outlined.Info, tint = ApexPalette.NeonCyan, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai")
     )
     check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
     check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
@@ -694,42 +694,43 @@ fun ContextualBottomToolbar(
         ToolbarSelectionKind.AUDIO -> buildList {
             add(CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit, enabled = splitEnabled))
             add(CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim))
-            if (!isLegacyAudioClipSelected) add(CtxToolItem("Fade", Icons.Default.Tune, onClick = onFade))
-            add(CtxToolItem("Replace", Icons.Default.SwapHoriz, onClick = onReplace))
+            if (!isLegacyAudioClipSelected) add(CtxToolItem("Fade", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onFade))
+            add(CtxToolItem("Replace", Icons.Default.SwapHoriz, tint = ApexPalette.NeonCyan, onClick = onReplace))
             if (!isLegacyAudioClipSelected) {
                 add(CtxToolItem(
                     if (beatsAnalyzing) "Beats…" else "Beats",
                     Icons.Default.GraphicEq,
-                    if (beatsActive) ApexPalette.NeonCyan else Color(0xFF9CA3AF),
+                    if (beatsActive) ApexPalette.NeonCyan else ApexPalette.TextMuted,
                     onBeats
                 ))
-                add(CtxToolItem("Volume", Icons.Default.VolumeUp, onClick = onVolume))
+                add(CtxToolItem("Volume", Icons.Default.VolumeUp, tint = ApexPalette.NeonCyan, onClick = onVolume))
             }
-            add(CtxToolItem("Audio Mix", Icons.Default.LibraryMusic, onClick = onAudioMix))
-            add(CtxToolItem("Royalty Music", Icons.Default.MusicNote, onClick = onRoyaltyMusic))
+            add(CtxToolItem("Audio Mix", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onAudioMix))
+            add(CtxToolItem("Royalty Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onRoyaltyMusic))
             add(CtxToolItem("Sound FX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary))
-            add(CtxToolItem("Device Music", Icons.Default.LibraryMusic, onClick = onDeviceAudio))
-            add(CtxToolItem("Record", Icons.Default.Mic, onClick = onRecord))
+            add(CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio))
+            add(CtxToolItem("Record", Icons.Default.Mic, tint = ApexPalette.NeonCyan, onClick = onRecord))
             if (!isLegacyAudioClipSelected) {
                 // Mute/Unmute affects project audio tracks only.
                 add(CtxToolItem(
                     if (isTrackMuted) "Unmute" else "Mute",
                     if (isTrackMuted) Icons.Default.VolumeUp else Icons.Default.VolumeOff,
+                    tint = ApexPalette.NeonCyan,
                     onClick = onToggleTrackMute
                 ))
                 add(CtxToolItem(
                     if (isTrackSolo) "Unsolo" else "Solo",
                     Icons.Default.GraphicEq,
-                    if (isTrackSolo) ApexPalette.NeonCyan else Color(0xFF9CA3AF),
+                    if (isTrackSolo) ApexPalette.NeonCyan else ApexPalette.TextMuted,
                     onClick = onToggleTrackSolo
                 ))
             }
             if (!isLegacyAudioClipSelected) {
                 // Direct per-track actions that previously lived only
                 // inside this track's mixer card.
-                add(CtxToolItem("Normalize", Icons.Default.GraphicEq, onClick = onNormalizeAudio))
-                add(CtxToolItem("Fit to Video", Icons.Default.VideoLibrary, onClick = onFitAudioToProject))
-                add(CtxToolItem("Remove Silence", Icons.Default.VolumeOff, onClick = onRemoveAudioSilence))
+                add(CtxToolItem("Normalize", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onNormalizeAudio))
+                add(CtxToolItem("Fit to Video", Icons.Default.VideoLibrary, tint = ApexPalette.NeonCyan, onClick = onFitAudioToProject))
+                add(CtxToolItem("Remove Silence", Icons.Default.VolumeOff, tint = ApexPalette.NeonCyan, onClick = onRemoveAudioSilence))
                 add(CtxToolItem("Vol Keyframe", DiamondOutlineIcon, tint = Color(0xFFFBBF24), onClick = onAddAudioVolumeKeyframe))
             }
             // T3 (TB-11): audio bars gain Duplicate (track → duplicateAudioTrack,
@@ -742,9 +743,9 @@ fun ContextualBottomToolbar(
             CtxToolItem("Crop", Icons.Default.Crop, ApexPalette.NeonCyan, onPhotoCrop),
             CtxToolItem("Split", Icons.Default.ContentCut, ApexPalette.NeonCyan, onSplit, enabled = splitEnabled),
             CtxToolItem("Trim", Icons.Default.Edit, ApexPalette.NeonCyan, onTrim),
-            CtxToolItem("Adjust", Icons.Default.Tune, onClick = onPhotoAdjust),
-            CtxToolItem("Filters", Icons.Default.AutoAwesome, onClick = onPhotoFilters),
-            CtxToolItem("Rotate", Icons.Default.RotateRight, onClick = onPhotoRotate),
+            CtxToolItem("Adjust", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onPhotoAdjust),
+            CtxToolItem("Filters", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onPhotoFilters),
+            CtxToolItem("Rotate", Icons.Default.RotateRight, tint = ApexPalette.NeonCyan, onClick = onPhotoRotate),
             // Photo-sheet tabs + clip features that had no bar entry:
             // Motion / Canvas / AI Enhance tabs, keyframe Animation,
             // project Effects, Mask and Replace — all wired to the
@@ -997,7 +998,7 @@ fun ContextualBottomToolbar(
     if (horizontalProjectLayout && !referenceToolMode) {
         Column(
             modifier = modifier.fillMaxWidth()
-                .background(Color(0xFF090F1A))
+                .background(ApexPalette.BgDeep)
                 .padding(horizontal = 7.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
@@ -1011,7 +1012,7 @@ fun ContextualBottomToolbar(
             ) {
                 ToolbarBarRow(
                     items = easyClipItems,
-                    surfaceColor = Color(0xFF151F2D),
+                    surfaceColor = ApexPalette.ToolbarSurface,
                     modifier = Modifier.testTag("mobile-editor-clip-options"),
                     itemWidth = 58.dp,
                     fitVisibleCount = if (selectionKind == ToolbarSelectionKind.VIDEO) 6 else null,
@@ -1037,7 +1038,7 @@ fun ContextualBottomToolbar(
             if (showMoreTools) {
                 ToolbarBarRow(
                     items = easyMoreItems,
-                    surfaceColor = Color(0xFF111A28),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-more-tools"),
                     itemWidth = 56.dp,
                     barHeight = 64.dp,
@@ -1056,7 +1057,7 @@ fun ContextualBottomToolbar(
             } else {
                 ToolbarBarRow(
                     items = easyPrimaryItems,
-                    surfaceColor = Color(0xFF101D2D),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("mobile-editor-edit-tools"),
                     itemWidth = 64.dp,
                     fitVisibleCount = 6,
@@ -1095,7 +1096,7 @@ fun ContextualBottomToolbar(
             when (key) {
                 "clip-$selectionKind" -> ToolbarBarRow(
                     items = clipPageItems,
-                    surfaceColor = Color(0xFF151F2D),
+                    surfaceColor = ApexPalette.ToolbarSurface,
                     modifier = Modifier.testTag("editor_clip_toolbar"),
                     itemWidth = 58.dp,
                     compact = selectionKind == ToolbarSelectionKind.VIDEO,
@@ -1113,12 +1114,12 @@ fun ContextualBottomToolbar(
                         ) {
                             Icon(Icons.Default.KeyboardArrowDown, contentDescription = "Deselect", tint = ApexPalette.NeonCyan, modifier = Modifier.size(22.dp))
                         }
-                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
+                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(ApexPalette.BorderGlass))
                     }
                 )
                 "more" -> ToolbarBarRow(
                     items = moreItems,
-                    surfaceColor = Color(0xFF111A28),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("editor_more_toolbar"),
                     itemWidth = 58.dp,
                     leadingContent = {
@@ -1132,12 +1133,12 @@ fun ContextualBottomToolbar(
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.NeonCyan, modifier = Modifier.size(22.dp))
                         }
-                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(Color(0xFF273447)))
+                        Box(Modifier.width(1.dp).fillMaxHeight(0.6f).background(ApexPalette.BorderGlass))
                     }
                 )
                 else -> ToolbarBarRow(
                     items = toolsItems,
-                    surfaceColor = Color(0xFF101722),
+                    surfaceColor = ApexPalette.ToolbarElevated,
                     modifier = Modifier.testTag("editor_global_toolbar"),
                     itemWidth = 38.dp,
                     compact = true,
@@ -1177,7 +1178,7 @@ private fun ToolbarBarRow(
             .fillMaxWidth()
             .height(barHeight)
             .then(if (roundedSurface) Modifier.background(surfaceColor, rowShape)
-                .border(1.dp, Color(0xFF21415D), rowShape) else Modifier.background(Color.Black))
+                .border(1.dp, ApexPalette.BorderGlass, rowShape) else Modifier.background(Color.Black))
             .padding(horizontal = 4.dp)
     ) {
         val leadingWidth = if (leadingContent != null) 45.dp else 0.dp
@@ -1264,7 +1265,7 @@ private fun ToolbarBarRow(
                         .width(20.dp).fillMaxHeight()
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color.Black, Color.Transparent)
+                                listOf(surfaceColor, Color.Transparent)
                             )
                         )
                 )
@@ -1273,7 +1274,7 @@ private fun ToolbarBarRow(
                         .width(20.dp).fillMaxHeight()
                         .background(
                             Brush.horizontalGradient(
-                                listOf(Color.Transparent, Color.Black)
+                                listOf(Color.Transparent, surfaceColor)
                             )
                         )
                 )
@@ -1318,14 +1319,14 @@ fun ClipVolumeSheet(
             Text(title, color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 text = "${(volume / maxVolume * 100).toInt()}%",
-                color = ApexPalette.NeonCyan,
+                color = ApexPalette.Accent,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.VolumeDown, contentDescription = null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.VolumeDown, contentDescription = null, tint = ApexPalette.TextMuted, modifier = Modifier.size(20.dp))
             Slider(
                 value = volume,
                 onValueChange = onVolumeChange,
@@ -1336,10 +1337,10 @@ fun ClipVolumeSheet(
                 colors = SliderDefaults.colors(
                     thumbColor = ApexPalette.NeonCyan,
                     activeTrackColor = ApexPalette.NeonCyan,
-                    inactiveTrackColor = Color(0xFF2A2A3C)
+                    inactiveTrackColor = ApexPalette.BgElevated
                 )
             )
-            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = Color(0xFF9CA3AF), modifier = Modifier.size(20.dp))
+            Icon(Icons.Default.VolumeUp, contentDescription = null, tint = ApexPalette.TextMuted, modifier = Modifier.size(20.dp))
         }
         // Clean Voice (video clips only): one-tap voice noise cleanup.
         // Same processing in preview and export; toggle is instant
@@ -1360,7 +1361,7 @@ fun ClipVolumeSheet(
                     )
                     Text(
                         text = "Removes hiss & hum from this clip's voice",
-                        color = Color(0xFF9CA3AF),
+                        color = ApexPalette.TextMuted,
                         fontSize = 12.sp
                     )
                 }
@@ -1370,8 +1371,8 @@ fun ClipVolumeSheet(
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color.White,
                         checkedTrackColor = ApexPalette.NeonCyan,
-                        uncheckedThumbColor = Color(0xFF9CA3AF),
-                        uncheckedTrackColor = Color(0xFF2A2A3C)
+                        uncheckedThumbColor = ApexPalette.TextMuted,
+                        uncheckedTrackColor = ApexPalette.BgElevated
                     )
                 )
             }
@@ -1395,7 +1396,7 @@ fun ClipVolumeSheet(
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (selected) ApexPalette.NeonCyan.copy(alpha = 0.2f)
-                                    else Color(0xFF2A2A3C)
+                                    else ApexPalette.BgElevated
                                 )
                                 .clickable {
                                     // Chips only render while denoise is
@@ -1409,7 +1410,7 @@ fun ClipVolumeSheet(
                         ) {
                             Text(
                                 text = label,
-                                color = if (selected) ApexPalette.NeonCyan else Color(0xFF9CA3AF),
+                                color = if (selected) ApexPalette.Accent else ApexPalette.TextMuted,
                                 fontSize = 13.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                             )
@@ -1419,7 +1420,7 @@ fun ClipVolumeSheet(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Strong removes more noise but can thin very quiet speech.",
-                    color = Color(0xFF9CA3AF),
+                    color = ApexPalette.TextMuted,
                     fontSize = 11.sp
                 )
             }
@@ -1427,7 +1428,7 @@ fun ClipVolumeSheet(
         Spacer(Modifier.height(4.dp))
         Text(
             text = "Done",
-            color = ApexPalette.NeonCyan,
+            color = ApexPalette.Accent,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -1475,7 +1476,7 @@ fun AudioFadeSheet(
         Spacer(Modifier.height(4.dp))
         Text(
             text = "Done",
-            color = ApexPalette.NeonCyan,
+            color = ApexPalette.Accent,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
@@ -1495,7 +1496,7 @@ private fun FadeSliderRow(
     onChange: (Long) -> Unit
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = Color(0xFF9CA3AF), fontSize = 12.sp, modifier = Modifier.width(64.dp))
+        Text(label, color = ApexPalette.TextMuted, fontSize = 12.sp, modifier = Modifier.width(64.dp))
         Slider(
             value = valueMs.toFloat(),
             onValueChange = { onChange(it.toLong()) },
@@ -1504,7 +1505,7 @@ private fun FadeSliderRow(
             colors = SliderDefaults.colors(
                 thumbColor = ApexPalette.NeonCyan,
                 activeTrackColor = ApexPalette.NeonCyan,
-                inactiveTrackColor = Color(0xFF2A2A3C)
+                inactiveTrackColor = ApexPalette.BgElevated
             )
         )
         Text(
@@ -1564,6 +1565,7 @@ fun EditorBottomToolbarSection(
         )
     },
     onOverlay: (() -> Unit)? = null,
+    onOpenVisualPicker: ((com.apexstudio.app.data.picker.MediaPickerRequest) -> Unit)? = null,
     referenceToolMode: Boolean = false,
     referenceActiveTool: String? = null,
     onReferenceTrim: () -> Unit = { vm.openTrimPanel() },
@@ -1762,21 +1764,37 @@ fun EditorBottomToolbarSection(
             vm.setPendingAddToLayer(null)
             vm.setPendingAddAsOverlay(true)
             vm.setPendingAddAsAudio(false)
-            mediaPicker.pickMultipleMedia.launch(
-                androidx.activity.result.PickVisualMediaRequest(
-                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
-                )
+            val request = com.apexstudio.app.data.picker.MediaPickerRequest(
+                filter = com.apexstudio.app.data.picker.PickerMediaFilter.PHOTO_ONLY,
+                initialTab = com.apexstudio.app.data.picker.PickerMediaTab.PHOTOS
             )
+            if (onOpenVisualPicker != null) {
+                onOpenVisualPicker(request)
+            } else {
+                mediaPicker.pickMultipleMedia.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                    )
+                )
+            }
         },
         onAddOverlayVideo = {
             vm.setPendingAddToLayer(null)
             vm.setPendingAddAsOverlay(true)
             vm.setPendingAddAsAudio(false)
-            mediaPicker.pickMultipleMedia.launch(
-                androidx.activity.result.PickVisualMediaRequest(
-                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
-                )
+            val request = com.apexstudio.app.data.picker.MediaPickerRequest(
+                filter = com.apexstudio.app.data.picker.PickerMediaFilter.VIDEO_ONLY,
+                initialTab = com.apexstudio.app.data.picker.PickerMediaTab.VIDEOS
             )
+            if (onOpenVisualPicker != null) {
+                onOpenVisualPicker(request)
+            } else {
+                mediaPicker.pickMultipleMedia.launch(
+                    androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
+                    )
+                )
+            }
         },
         // Overlay properties panel (only shown in the clip bar when
         // the selected clip is an overlay — see isOverlaySelected).
@@ -1807,16 +1825,31 @@ fun EditorBottomToolbarSection(
                     val clip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
                     if (clip != null) {
                         vm.setPendingReplaceClip(clip.id)
-                        val request = if (clip.isOverlayLayerClip) {
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                        if (onOpenVisualPicker != null) {
+                            val filter = if (clip.isOverlayLayerClip) {
+                                com.apexstudio.app.data.picker.PickerMediaFilter.ALL
+                            } else {
+                                com.apexstudio.app.data.picker.PickerMediaFilter.VIDEO_ONLY
+                            }
+                            onOpenVisualPicker(
+                                com.apexstudio.app.data.picker.MediaPickerRequest(
+                                    filter = filter,
+                                    initialTab = com.apexstudio.app.data.picker.PickerMediaTab.VIDEOS,
+                                    maxSelection = 1
+                                )
                             )
                         } else {
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
-                            )
+                            val request = if (clip.isOverlayLayerClip) {
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo
+                                )
+                            } else {
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.VideoOnly
+                                )
+                            }
+                            mediaPicker.pickMultipleMedia.launch(request)
                         }
-                        mediaPicker.pickMultipleMedia.launch(request)
                     }
                 }
                 ToolbarSelectionKind.AUDIO -> {
@@ -1846,11 +1879,21 @@ fun EditorBottomToolbarSection(
                     val clip = state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
                     if (clip != null) {
                         vm.setPendingReplaceClip(clip.id)
-                        mediaPicker.pickMultipleMedia.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                        if (onOpenVisualPicker != null) {
+                            onOpenVisualPicker(
+                                com.apexstudio.app.data.picker.MediaPickerRequest(
+                                    filter = com.apexstudio.app.data.picker.PickerMediaFilter.PHOTO_ONLY,
+                                    initialTab = com.apexstudio.app.data.picker.PickerMediaTab.PHOTOS,
+                                    maxSelection = 1
+                                )
                             )
-                        )
+                        } else {
+                            mediaPicker.pickMultipleMedia.launch(
+                                androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                                )
+                            )
+                        }
                     }
                 }
             }

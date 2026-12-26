@@ -355,6 +355,7 @@ fun PhotoClipPreview(
         Canvas(
             modifier = modifier
                 .fillMaxSize()
+                .clipToBounds()
                 .onSizeChanged { canvasSize = it }
                 .pointerInput(cropActive, photoRect) {
                     if (!cropActive) return@pointerInput

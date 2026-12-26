@@ -1,0 +1,6877 @@
+{
+  "settings": [
+    "strength",
+    "speed",
+    "size",
+    "angle",
+    "tint",
+    "blendMode",
+    "brightness",
+    "contrast",
+    "saturation",
+    "temperature",
+    "tintShift",
+    "sharpness",
+    "vignette",
+    "grain",
+    "compareBypass"
+  ],
+  "items": [
+    {
+      "id": "amber_azure_split",
+      "name": "Amber Azure Split",
+      "category": "cinematic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 812,
+      "file": "amber_azure_split.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "silver_bleach_bypass",
+      "name": "Silver Bleach Bypass",
+      "category": "cinematic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 818,
+      "file": "silver_bleach_bypass.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "deep_slate_shadows",
+      "name": "Deep Slate Shadows",
+      "category": "cinematic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 812,
+      "file": "deep_slate_shadows.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "golden_hour_rolloff",
+      "name": "Golden Hour Rolloff",
+      "category": "cinematic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 751,
+      "file": "golden_hour_rolloff.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "filmic_s_curve",
+      "name": "Filmic S-Curve",
+      "category": "cinematic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 757,
+      "file": "filmic_s_curve.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "warm_sepia_fade",
+      "name": "Warm Sepia Fade",
+      "category": "vintage",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 759,
+      "file": "warm_sepia_fade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "faded_matte_print",
+      "name": "Faded Matte Print",
+      "category": "vintage",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 750,
+      "file": "faded_matte_print.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "parchment_paper",
+      "name": "Parchment Paper",
+      "category": "vintage",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 825,
+      "file": "parchment_paper.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "retro_chrome_slide",
+      "name": "Retro Chrome Slide",
+      "category": "vintage",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 768,
+      "file": "retro_chrome_slide.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "aged_album_photo",
+      "name": "Aged Album Photo",
+      "category": "vintage",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 807,
+      "file": "aged_album_photo.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "neon_sobel_glow",
+      "name": "Neon Sobel Glow",
+      "category": "neon",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 1067,
+      "file": "neon_sobel_glow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "neon_tube_outline",
+      "name": "Neon Tube Outline",
+      "category": "neon",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 933,
+      "file": "neon_tube_outline.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cyber_wire_grid",
+      "name": "Cyber Wire Grid",
+      "category": "neon",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 841,
+      "file": "cyber_wire_grid.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "laser_horizon_scan",
+      "name": "Laser Horizon Scan",
+      "category": "neon",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 815,
+      "file": "laser_horizon_scan.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "ultraviolet_blacklight",
+      "name": "Ultraviolet Blacklight",
+      "category": "neon",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 798,
+      "file": "ultraviolet_blacklight.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "chromatic_rgb_split",
+      "name": "Chromatic RGB Split",
+      "category": "glitch",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 837,
+      "file": "chromatic_rgb_split.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "block_slice_shift",
+      "name": "Block Slice Shift",
+      "category": "glitch",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 850,
+      "file": "block_slice_shift.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "scanline_tear_crt",
+      "name": "Scanline Tear CRT",
+      "category": "glitch",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 841,
+      "file": "scanline_tear_crt.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pixel_sort_streak",
+      "name": "Pixel Sort Streak",
+      "category": "glitch",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 848,
+      "file": "pixel_sort_streak.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "datamosh_block_echo",
+      "name": "Datamosh Block Echo",
+      "category": "glitch",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 829,
+      "file": "datamosh_block_echo.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "soft_gaussian_9",
+      "name": "Soft Gaussian",
+      "category": "blur",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 1030,
+      "file": "soft_gaussian_9.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "uniform_box_blur",
+      "name": "Uniform Box Blur",
+      "category": "blur",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 821,
+      "file": "uniform_box_blur.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "horizontal_motion_blur",
+      "name": "Horizontal Motion Blur",
+      "category": "blur",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 809,
+      "file": "horizontal_motion_blur.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "miniature_tilt_shift",
+      "name": "Miniature Tilt-Shift",
+      "category": "blur",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 906,
+      "file": "miniature_tilt_shift.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "hex_bokeh_disc",
+      "name": "Hex Bokeh Disc",
+      "category": "blur",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 835,
+      "file": "hex_bokeh_disc.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "wide_barrel_lens",
+      "name": "Wide Barrel Lens",
+      "category": "distortion",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 788,
+      "file": "wide_barrel_lens.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fisheye_bubble",
+      "name": "Fisheye Bubble",
+      "category": "distortion",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 836,
+      "file": "fisheye_bubble.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "vortex_swirl",
+      "name": "Vortex Swirl",
+      "category": "distortion",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 835,
+      "file": "vortex_swirl.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "liquid_sine_wave",
+      "name": "Liquid Sine Wave",
+      "category": "distortion",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 788,
+      "file": "liquid_sine_wave.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "quad_mirror_prism",
+      "name": "Quad Mirror Prism",
+      "category": "distortion",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 756,
+      "file": "quad_mirror_prism.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "crimson_cobalt_duo",
+      "name": "Crimson Cobalt Duo",
+      "category": "duotone",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 756,
+      "file": "crimson_cobalt_duo.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "emerald_gold_duo",
+      "name": "Emerald Gold Duo",
+      "category": "duotone",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 776,
+      "file": "emerald_gold_duo.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "plum_peach_duo",
+      "name": "Plum Peach Duo",
+      "category": "duotone",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 765,
+      "file": "plum_peach_duo.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "obsidian_mint_duo",
+      "name": "Obsidian Mint Duo",
+      "category": "duotone",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 770,
+      "file": "obsidian_mint_duo.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "indigo_amber_tritone",
+      "name": "Indigo Amber Tritone",
+      "category": "duotone",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 824,
+      "file": "indigo_amber_tritone.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "organic_35mm_grain",
+      "name": "Organic 35mm Grain",
+      "category": "grain",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 740,
+      "file": "organic_35mm_grain.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "coarse_iso_noise",
+      "name": "Coarse ISO Noise",
+      "category": "grain",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 772,
+      "file": "coarse_iso_noise.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "dust_and_scratches",
+      "name": "Dust & Scratches",
+      "category": "grain",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 857,
+      "file": "dust_and_scratches.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "tv_static_snow",
+      "name": "TV Static Snow",
+      "category": "grain",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 771,
+      "file": "tv_static_snow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "ink_stipple_grain",
+      "name": "Ink Stipple Grain",
+      "category": "grain",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 780,
+      "file": "ink_stipple_grain.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "dream_bloom_glow",
+      "name": "Dream Bloom Glow",
+      "category": "glow",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 904,
+      "file": "dream_bloom_glow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "soft_light_mist",
+      "name": "Soft Light Mist",
+      "category": "glow",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 720,
+      "file": "soft_light_mist.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "angelic_halo_ring",
+      "name": "Angelic Halo Ring",
+      "category": "glow",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 790,
+      "file": "angelic_halo_ring.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "warm_corner_leak",
+      "name": "Warm Corner Leak",
+      "category": "glow",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 807,
+      "file": "warm_corner_leak.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pastel_dreamy_haze",
+      "name": "Pastel Dreamy Haze",
+      "category": "glow",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 731,
+      "file": "pastel_dreamy_haze.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "comic_posterize",
+      "name": "Comic Posterize",
+      "category": "artistic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 724,
+      "file": "comic_posterize.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "print_halftone_dots",
+      "name": "Print Halftone Dots",
+      "category": "artistic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 851,
+      "file": "print_halftone_dots.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pen_crosshatch",
+      "name": "Pen Crosshatch",
+      "category": "artistic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 928,
+      "file": "pen_crosshatch.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "oil_brush_smear",
+      "name": "Oil Brush Smear",
+      "category": "artistic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 815,
+      "file": "oil_brush_smear.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "watercolor_bleed",
+      "name": "Watercolor Bleed",
+      "category": "artistic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 822,
+      "file": "watercolor_bleed.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "noir_shadow_crush",
+      "name": "Noir Shadow Crush",
+      "category": "cinematic_2",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 821,
+      "file": "noir_shadow_crush.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "desert_mirage_heat",
+      "name": "Desert Mirage Heat",
+      "category": "cinematic_2",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 866,
+      "file": "desert_mirage_heat.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "arctic_frost_grade",
+      "name": "Arctic Frost Grade",
+      "category": "cinematic_2",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 783,
+      "file": "arctic_frost_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "emerald_night_cinema",
+      "name": "Emerald Night Cinema",
+      "category": "cinematic_2",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 795,
+      "file": "emerald_night_cinema.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "crimson_drama_lut",
+      "name": "Crimson Drama",
+      "category": "cinematic_2",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 787,
+      "file": "crimson_drama_lut.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "high_contrast_mono",
+      "name": "High Contrast Mono",
+      "category": "black_and_white",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 728,
+      "file": "high_contrast_mono.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "silver_gelatin_print",
+      "name": "Silver Gelatin Print",
+      "category": "black_and_white",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 770,
+      "file": "silver_gelatin_print.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "infrared_mono_glow",
+      "name": "Infrared Mono",
+      "category": "black_and_white",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 764,
+      "file": "infrared_mono_glow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "charcoal_sketch_mono",
+      "name": "Charcoal Mono",
+      "category": "black_and_white",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 801,
+      "file": "charcoal_sketch_mono.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "newspaper_dither_mono",
+      "name": "Newspaper Mono",
+      "category": "black_and_white",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 859,
+      "file": "newspaper_dither_mono.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "selective_crimson_pop",
+      "name": "Selective Crimson Pop",
+      "category": "colour_pop",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 792,
+      "file": "selective_crimson_pop.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cyan_hue_isolation",
+      "name": "Cyan Hue Isolation",
+      "category": "colour_pop",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 785,
+      "file": "cyan_hue_isolation.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "smart_vibrance_mask",
+      "name": "Smart Vibrance Mask",
+      "category": "colour_pop",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 831,
+      "file": "smart_vibrance_mask.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "skin_tone_protect",
+      "name": "Skin-Tone Protect",
+      "category": "colour_pop",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 828,
+      "file": "skin_tone_protect.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "azure_sky_enhance",
+      "name": "Azure Sky Enhance",
+      "category": "colour_pop",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 782,
+      "file": "azure_sky_enhance.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "lush_forest_canopy",
+      "name": "Lush Forest Canopy",
+      "category": "nature",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 776,
+      "file": "lush_forest_canopy.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "deep_ocean_current",
+      "name": "Deep Ocean Current",
+      "category": "nature",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 765,
+      "file": "deep_ocean_current.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "horizon_sunset_warmth",
+      "name": "Horizon Sunset Warmth",
+      "category": "nature",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 763,
+      "file": "horizon_sunset_warmth.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "autumn_maple_leaves",
+      "name": "Autumn Maple Leaves",
+      "category": "nature",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 745,
+      "file": "autumn_maple_leaves.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "alpine_snow_bright",
+      "name": "Alpine Snow Bright",
+      "category": "nature",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 758,
+      "file": "alpine_snow_bright.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "edge_aware_skin_smooth",
+      "name": "Edge-Aware Skin Smooth",
+      "category": "portrait",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 1034,
+      "file": "edge_aware_skin_smooth.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "eye_sparkle_clarity",
+      "name": "Eye Sparkle Clarity",
+      "category": "portrait",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 811,
+      "file": "eye_sparkle_clarity.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "warm_peach_skin",
+      "name": "Warm Peach Skin",
+      "category": "portrait",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 735,
+      "file": "warm_peach_skin.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cool_porcelain_skin",
+      "name": "Cool Porcelain Skin",
+      "category": "portrait",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 735,
+      "file": "cool_porcelain_skin.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "studio_beauty_matte",
+      "name": "Studio Beauty Matte",
+      "category": "portrait",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 739,
+      "file": "studio_beauty_matte.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "appetising_warm_plate",
+      "name": "Appetising Warm Plate",
+      "category": "food_and_product",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 742,
+      "file": "appetising_warm_plate.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fresh_crisp_produce",
+      "name": "Fresh Crisp Produce",
+      "category": "food_and_product",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 777,
+      "file": "fresh_crisp_produce.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "glossy_studio_product",
+      "name": "Glossy Studio Product",
+      "category": "food_and_product",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 748,
+      "file": "glossy_studio_product.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "matte_minimal_product",
+      "name": "Matte Minimal Product",
+      "category": "food_and_product",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 731,
+      "file": "matte_minimal_product.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "vibrant_pack_pop",
+      "name": "Vibrant Pack Pop",
+      "category": "food_and_product",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 736,
+      "file": "vibrant_pack_pop.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "perspective_shade_lines",
+      "name": "Perspective Shade",
+      "category": "architecture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 751,
+      "file": "perspective_shade_lines.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "raw_concrete_texture",
+      "name": "Raw Concrete Texture",
+      "category": "architecture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 758,
+      "file": "raw_concrete_texture.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "glass_reflection_boost",
+      "name": "Glass Reflection Boost",
+      "category": "architecture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 788,
+      "file": "glass_reflection_boost.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "brick_masonry_detail",
+      "name": "Brick Masonry Detail",
+      "category": "architecture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 813,
+      "file": "brick_masonry_detail.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "minimal_white_gallery",
+      "name": "Minimal White Gallery",
+      "category": "architecture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 741,
+      "file": "minimal_white_gallery.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "lowlight_denoise_feel",
+      "name": "Lowlight Denoise",
+      "category": "night_and_lowlight",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 903,
+      "file": "lowlight_denoise_feel.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "night_shadow_lift",
+      "name": "Night Shadow Lift",
+      "category": "night_and_lowlight",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 710,
+      "file": "night_shadow_lift.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "after_hours_neon_night",
+      "name": "Neon Night City",
+      "category": "night_and_lowlight",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 768,
+      "file": "after_hours_neon_night.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "silver_moonlight_tint",
+      "name": "Silver Moonlight",
+      "category": "night_and_lowlight",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 752,
+      "file": "silver_moonlight_tint.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "starry_sky_sparkle",
+      "name": "Starry Overlay",
+      "category": "night_and_lowlight",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 812,
+      "file": "starry_sky_sparkle.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "seventies_warm_kodak",
+      "name": "70s Warm Film",
+      "category": "retro_film",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 735,
+      "file": "seventies_warm_kodak.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "eighties_chrome_vivid",
+      "name": "80s Chrome Vivid",
+      "category": "retro_film",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 764,
+      "file": "eighties_chrome_vivid.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "nineties_camcorder_tape",
+      "name": "90s Camcorder",
+      "category": "retro_film",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 824,
+      "file": "nineties_camcorder_tape.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "instant_print_frame",
+      "name": "Instant Print Frame",
+      "category": "retro_film",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 881,
+      "file": "instant_print_frame.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "expired_film_shift",
+      "name": "Expired Film Shift",
+      "category": "retro_film",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 736,
+      "file": "expired_film_shift.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "prism_gradient_wash",
+      "name": "Prism Gradient Wash",
+      "category": "abstract_colour",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 772,
+      "file": "prism_gradient_wash.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "colour_block_poster",
+      "name": "Colour-Block Poster",
+      "category": "abstract_colour",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 807,
+      "file": "colour_block_poster.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "solarise_sabattier",
+      "name": "Solarise Sabattier",
+      "category": "abstract_colour",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 707,
+      "file": "solarise_sabattier.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "rgb_channel_swap",
+      "name": "RGB Channel Swap",
+      "category": "abstract_colour",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 694,
+      "file": "rgb_channel_swap.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "false_colour_thermal",
+      "name": "False Colour Thermal",
+      "category": "abstract_colour",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 754,
+      "file": "false_colour_thermal.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "spring_blossom_tint",
+      "name": "Spring Blossom",
+      "category": "seasons_weather",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 744,
+      "file": "spring_blossom_tint.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "monsoon_rain_streaks",
+      "name": "Monsoon Rain Streaks",
+      "category": "seasons_weather",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 873,
+      "file": "monsoon_rain_streaks.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "summer_golden_haze",
+      "name": "Summer Haze",
+      "category": "seasons_weather",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 796,
+      "file": "summer_golden_haze.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "winter_frost_vignette",
+      "name": "Winter Frost Vignette",
+      "category": "seasons_weather",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 839,
+      "file": "winter_frost_vignette.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "storm_cloud_drama",
+      "name": "Storm Cloud Drama",
+      "category": "seasons_weather",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 795,
+      "file": "storm_cloud_drama.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "desert_dunes_ochre",
+      "name": "Desert Dunes Grade",
+      "category": "travel_places",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 727,
+      "file": "desert_dunes_ochre.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "tropical_island_aqua",
+      "name": "Tropical Island",
+      "category": "travel_places",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 734,
+      "file": "tropical_island_aqua.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "mountain_alpine_crisp",
+      "name": "Mountain Alpine",
+      "category": "travel_places",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 765,
+      "file": "mountain_alpine_crisp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "city_golden_hour",
+      "name": "City Golden Hour",
+      "category": "travel_places",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 780,
+      "file": "city_golden_hour.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "coastal_breeze_soft",
+      "name": "Coastal Breeze",
+      "category": "travel_places",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 738,
+      "file": "coastal_breeze_soft.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "deep_sea_teal",
+      "name": "Deep Sea Blue-Green",
+      "category": "underwater",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 727,
+      "file": "deep_sea_teal.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "caustic_water_ripple",
+      "name": "Caustic Light Pattern",
+      "category": "underwater",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 835,
+      "file": "caustic_water_ripple.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "ocean_bubble_sparkle",
+      "name": "Bubble Sparkle",
+      "category": "underwater",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 890,
+      "file": "ocean_bubble_sparkle.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "coral_reef_vivid",
+      "name": "Coral Reef Colour",
+      "category": "underwater",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 734,
+      "file": "coral_reef_vivid.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "murky_lagoon_haze",
+      "name": "Murky Lagoon",
+      "category": "underwater",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 738,
+      "file": "murky_lagoon_haze.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "nebula_colour_wash",
+      "name": "Nebula Colour Wash",
+      "category": "space_sci_fi",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 793,
+      "file": "nebula_colour_wash.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "deep_starfield_overlay",
+      "name": "Starfield Overlay",
+      "category": "space_sci_fi",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 780,
+      "file": "deep_starfield_overlay.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "holo_scan_projection",
+      "name": "Hologram Scanlines",
+      "category": "space_sci_fi",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 778,
+      "file": "holo_scan_projection.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "alien_planet_grade",
+      "name": "Alien Planet Grade",
+      "category": "space_sci_fi",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 712,
+      "file": "alien_planet_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "hyper_warp_streaks",
+      "name": "Warp Streaks",
+      "category": "space_sci_fi",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 843,
+      "file": "hyper_warp_streaks.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fairy_dust_sparkle",
+      "name": "Fairy Dust Sparkle",
+      "category": "fantasy_magic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 768,
+      "file": "fairy_dust_sparkle.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "enchanted_emerald_woods",
+      "name": "Enchanted Forest",
+      "category": "fantasy_magic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 728,
+      "file": "enchanted_emerald_woods.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "crystal_prism_refract",
+      "name": "Crystal Prism Refraction",
+      "category": "fantasy_magic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 809,
+      "file": "crystal_prism_refract.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "dragon_fire_ember",
+      "name": "Dragon Fire Warm",
+      "category": "fantasy_magic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 778,
+      "file": "dragon_fire_ember.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "moonlit_arcane_magic",
+      "name": "Moonlit Magic",
+      "category": "fantasy_magic",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 728,
+      "file": "moonlit_arcane_magic.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "crimson_blood_moon",
+      "name": "Blood Moon",
+      "category": "horror_dark",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 746,
+      "file": "crimson_blood_moon.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "haunted_bleak_desat",
+      "name": "Haunted Desaturation",
+      "category": "horror_dark",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 744,
+      "file": "haunted_bleak_desat.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "shadow_creep_vignette",
+      "name": "Shadow Creep Vignette",
+      "category": "horror_dark",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 748,
+      "file": "shadow_creep_vignette.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "eerie_toxic_green",
+      "name": "Eerie Green",
+      "category": "horror_dark",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 726,
+      "file": "eerie_toxic_green.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cracked_mirror_shard",
+      "name": "Cracked Mirror",
+      "category": "horror_dark",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 818,
+      "file": "cracked_mirror_shard.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "manga_ink_lines",
+      "name": "Manga Ink Lines",
+      "category": "comic_anime",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 811,
+      "file": "manga_ink_lines.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cel_shading_quantise",
+      "name": "Cel Shading Quantise",
+      "category": "comic_anime",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 777,
+      "file": "cel_shading_quantise.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pop_art_cmyk_dots",
+      "name": "Pop-Art Dots",
+      "category": "comic_anime",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 820,
+      "file": "pop_art_cmyk_dots.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "anime_pastel_sky",
+      "name": "Anime Pastel",
+      "category": "comic_anime",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 727,
+      "file": "anime_pastel_sky.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "comic_speed_lines",
+      "name": "Comic Speed Lines",
+      "category": "comic_anime",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 871,
+      "file": "comic_speed_lines.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pixelate_mosaic_8",
+      "name": "Pixelate Mosaic",
+      "category": "pixel_retro_game",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 733,
+      "file": "pixelate_mosaic_8.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "eight_bit_palette",
+      "name": "8-Bit Palette Quantise",
+      "category": "pixel_retro_game",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 753,
+      "file": "eight_bit_palette.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "crt_curved_cabinet",
+      "name": "CRT Curvature & Scanlines",
+      "category": "pixel_retro_game",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 807,
+      "file": "crt_curved_cabinet.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "ordered_dither_retro",
+      "name": "Dither Palette",
+      "category": "pixel_retro_game",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 800,
+      "file": "ordered_dither_retro.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "arcade_phosphor_glow",
+      "name": "Arcade Glow",
+      "category": "pixel_retro_game",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 746,
+      "file": "arcade_phosphor_glow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "liquid_gold_foil",
+      "name": "Gold Foil",
+      "category": "metal_material",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 767,
+      "file": "liquid_gold_foil.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "polished_silver_chrome",
+      "name": "Silver Chrome",
+      "category": "metal_material",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 744,
+      "file": "polished_silver_chrome.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "oxidized_copper_patina",
+      "name": "Copper Patina",
+      "category": "metal_material",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 748,
+      "file": "oxidized_copper_patina.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "marble_vein_stone",
+      "name": "Marble Veins",
+      "category": "metal_material",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 798,
+      "file": "marble_vein_stone.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "frosted_privacy_glass",
+      "name": "Glass Frost",
+      "category": "metal_material",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 779,
+      "file": "frosted_privacy_glass.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "venetian_window_stripes",
+      "name": "Window Light Stripes",
+      "category": "light_shadow_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 774,
+      "file": "venetian_window_stripes.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "leaf_shadow_dappling",
+      "name": "Leaf Shadow Dappling",
+      "category": "light_shadow_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 773,
+      "file": "leaf_shadow_dappling.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "stage_spotlight_cone",
+      "name": "Spotlight Cone",
+      "category": "light_shadow_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 759,
+      "file": "stage_spotlight_cone.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "anamorphic_flare_streak",
+      "name": "Lens Flare Streak",
+      "category": "light_shadow_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 749,
+      "file": "anamorphic_flare_streak.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "volumetric_god_rays",
+      "name": "God Rays Feel",
+      "category": "light_shadow_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 796,
+      "file": "volumetric_god_rays.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "graphite_pencil_overlay",
+      "name": "Pencil Outline Overlay",
+      "category": "edge_outline",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 802,
+      "file": "graphite_pencil_overlay.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "stone_emboss_relief",
+      "name": "Emboss Relief",
+      "category": "edge_outline",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 798,
+      "file": "stone_emboss_relief.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "bevel_edge_light",
+      "name": "Bevel Edge Light",
+      "category": "edge_outline",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 939,
+      "file": "bevel_edge_light.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "contour_topo_lines",
+      "name": "Contour Topographic",
+      "category": "edge_outline",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 794,
+      "file": "contour_topo_lines.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "ink_bleed_edges",
+      "name": "Ink Bleed Edges",
+      "category": "edge_outline",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 799,
+      "file": "ink_bleed_edges.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "woven_canvas_weave",
+      "name": "Canvas Weave",
+      "category": "texture_overlays",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 780,
+      "file": "woven_canvas_weave.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "brushed_metal_streaks",
+      "name": "Brushed Metal Streaks",
+      "category": "texture_overlays",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 783,
+      "file": "brushed_metal_streaks.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "wood_grain_rings",
+      "name": "Wood Grain Rings",
+      "category": "texture_overlays",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 812,
+      "file": "wood_grain_rings.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "granite_stone_speckle",
+      "name": "Stone Speckle",
+      "category": "texture_overlays",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 773,
+      "file": "granite_stone_speckle.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "woven_fabric_linen",
+      "name": "Fabric Linen",
+      "category": "texture_overlays",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 803,
+      "file": "woven_fabric_linen.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "perceptual_lab_shift",
+      "name": "LAB-Feel Shift",
+      "category": "colour_science",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 764,
+      "file": "perceptual_lab_shift.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "hue_rotate_ninety",
+      "name": "Hue Rotate 90",
+      "category": "colour_science",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 793,
+      "file": "hue_rotate_ninety.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "complementary_split_lut",
+      "name": "Complementary Split",
+      "category": "colour_science",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 762,
+      "file": "complementary_split_lut.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "analogous_harmony_warm",
+      "name": "Analogous Harmony",
+      "category": "colour_science",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 722,
+      "file": "analogous_harmony_warm.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pastel_quantise_palette",
+      "name": "Pastel Quantise Palette",
+      "category": "colour_science",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 740,
+      "file": "pastel_quantise_palette.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "radial_chromatic_aberration",
+      "name": "Radial Chromatic Aberration",
+      "category": "lens_optics",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 808,
+      "file": "radial_chromatic_aberration.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "tilt_lens_blur_band",
+      "name": "Tilt Lens Blur Band",
+      "category": "lens_optics",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 814,
+      "file": "tilt_lens_blur_band.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pinhole_camera_vignette",
+      "name": "Pinhole Vignette",
+      "category": "lens_optics",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 743,
+      "file": "pinhole_camera_vignette.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "anamorphic_squeeze_feel",
+      "name": "Anamorphic Squeeze",
+      "category": "lens_optics",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 760,
+      "file": "anamorphic_squeeze_feel.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "prism_split_offset",
+      "name": "Prism Split Offset",
+      "category": "lens_optics",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 806,
+      "file": "prism_split_offset.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "hex_tile_mosaic",
+      "name": "Hex Tile Mosaic",
+      "category": "geometric_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 855,
+      "file": "hex_tile_mosaic.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "triangle_facet_grid",
+      "name": "Triangle Facet",
+      "category": "geometric_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 814,
+      "file": "triangle_facet_grid.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "diamond_grid_refract",
+      "name": "Diamond Grid Refraction",
+      "category": "geometric_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 789,
+      "file": "diamond_grid_refract.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "concentric_rings_warp",
+      "name": "Concentric Rings Warp",
+      "category": "geometric_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 794,
+      "file": "concentric_rings_warp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "checker_lens_warp",
+      "name": "Checker Warp",
+      "category": "geometric_patterns",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 790,
+      "file": "checker_lens_warp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "vertical_axis_mirror",
+      "name": "Vertical Mirror",
+      "category": "symmetry_mirror",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 754,
+      "file": "vertical_axis_mirror.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "horizontal_axis_mirror",
+      "name": "Horizontal Mirror",
+      "category": "symmetry_mirror",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 754,
+      "file": "horizontal_axis_mirror.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "diagonal_split_mirror",
+      "name": "Diagonal Mirror",
+      "category": "symmetry_mirror",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 739,
+      "file": "diagonal_split_mirror.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "infinite_tunnel_repeat",
+      "name": "Tunnel Repeat",
+      "category": "symmetry_mirror",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 728,
+      "file": "infinite_tunnel_repeat.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "rotational_mandala_8",
+      "name": "Rotational Mandala",
+      "category": "symmetry_mirror",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 814,
+      "file": "rotational_mandala_8.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "flame_heat_shimmer",
+      "name": "Flame Heat Shimmer",
+      "category": "elements_fire_water",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 785,
+      "file": "flame_heat_shimmer.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "rising_ember_particles",
+      "name": "Ember Particles",
+      "category": "elements_fire_water",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 789,
+      "file": "rising_ember_particles.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "water_droplet_refract",
+      "name": "Water Droplet Refraction",
+      "category": "elements_fire_water",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 787,
+      "file": "water_droplet_refract.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "ice_crystal_shards",
+      "name": "Ice Crystal Shards",
+      "category": "elements_fire_water",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 804,
+      "file": "ice_crystal_shards.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "drifting_smoke_wisps",
+      "name": "Smoke Wisps",
+      "category": "elements_fire_water",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 775,
+      "file": "drifting_smoke_wisps.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cotton_cloud_soft",
+      "name": "Cotton Cloud Soft",
+      "category": "sky_clouds",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 736,
+      "file": "cotton_cloud_soft.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "dusk_gradient_sky",
+      "name": "Dusk Gradient Sky",
+      "category": "sky_clouds",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 772,
+      "file": "dusk_gradient_sky.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "aurora_borealis_bands",
+      "name": "Aurora Borealis Bands",
+      "category": "sky_clouds",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 819,
+      "file": "aurora_borealis_bands.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "rainbow_arc_overlay",
+      "name": "Rainbow Arc Overlay",
+      "category": "sky_clouds",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 830,
+      "file": "rainbow_arc_overlay.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "lightning_flash_grade",
+      "name": "Lightning Flash Grade",
+      "category": "sky_clouds",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 745,
+      "file": "lightning_flash_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "gritty_street_contrast",
+      "name": "Gritty Street Contrast",
+      "category": "urban_street",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 747,
+      "file": "gritty_street_contrast.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "graffiti_colour_pop",
+      "name": "Graffiti Colour Pop",
+      "category": "urban_street",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 738,
+      "file": "graffiti_colour_pop.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "subway_tile_sheen",
+      "name": "Subway Tile Sheen",
+      "category": "urban_street",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 712,
+      "file": "subway_tile_sheen.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "neon_sign_reflection",
+      "name": "Neon Sign Reflection",
+      "category": "urban_street",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 787,
+      "file": "neon_sign_reflection.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "asphalt_texture_grade",
+      "name": "Asphalt Texture Grade",
+      "category": "urban_street",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 776,
+      "file": "asphalt_texture_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "bridal_soft_white",
+      "name": "Bridal Soft White",
+      "category": "wedding_festive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 742,
+      "file": "bridal_soft_white.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "golden_confetti_sparkle",
+      "name": "Golden Confetti Sparkle",
+      "category": "wedding_festive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 799,
+      "file": "golden_confetti_sparkle.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "rose_petal_tint",
+      "name": "Rose Petal Tint",
+      "category": "wedding_festive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 728,
+      "file": "rose_petal_tint.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "festive_string_bokeh",
+      "name": "Festive String Lights",
+      "category": "wedding_festive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 847,
+      "file": "festive_string_bokeh.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "mehndi_green_gold",
+      "name": "Mehndi Green-Gold",
+      "category": "wedding_festive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 760,
+      "file": "mehndi_green_gold.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "stadium_floodlight_punch",
+      "name": "Stadium Floodlight",
+      "category": "sports_action",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 742,
+      "file": "stadium_floodlight_punch.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "motion_energy_streaks",
+      "name": "Motion Energy Streaks",
+      "category": "sports_action",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 847,
+      "file": "motion_energy_streaks.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "turf_pitch_green_boost",
+      "name": "Turf Green Boost",
+      "category": "sports_action",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 772,
+      "file": "turf_pitch_green_boost.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "victory_trophy_gold",
+      "name": "Victory Gold",
+      "category": "sports_action",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 763,
+      "file": "victory_trophy_gold.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "freeze_frame_clarity",
+      "name": "Freeze-Frame Clarity",
+      "category": "sports_action",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 907,
+      "file": "freeze_frame_clarity.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "high_fashion_contrast",
+      "name": "High-Fashion Contrast",
+      "category": "fashion_editorial",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 735,
+      "file": "high_fashion_contrast.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "runway_spotlight_walk",
+      "name": "Runway Spotlight",
+      "category": "fashion_editorial",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 745,
+      "file": "runway_spotlight_walk.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "magazine_matte_editorial",
+      "name": "Magazine Matte",
+      "category": "fashion_editorial",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 723,
+      "file": "magazine_matte_editorial.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "bold_colour_block_grade",
+      "name": "Bold Colour Blocking",
+      "category": "fashion_editorial",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 747,
+      "file": "bold_colour_block_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "mono_editorial_chic",
+      "name": "Monochrome Editorial",
+      "category": "fashion_editorial",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 732,
+      "file": "mono_editorial_chic.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "candy_pop_colours",
+      "name": "Candy Colours",
+      "category": "kids_fun",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 765,
+      "file": "candy_pop_colours.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "bubble_pop_overlay",
+      "name": "Bubble Pop Overlay",
+      "category": "kids_fun",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 863,
+      "file": "bubble_pop_overlay.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "rainbow_sprinkle_party",
+      "name": "Rainbow Sprinkle",
+      "category": "kids_fun",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 826,
+      "file": "rainbow_sprinkle_party.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cartoon_outline_thick",
+      "name": "Cartoon Outline",
+      "category": "kids_fun",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 789,
+      "file": "cartoon_outline_thick.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "playful_polka_dots",
+      "name": "Playful Polka Dots",
+      "category": "kids_fun",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 817,
+      "file": "playful_polka_dots.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "daguerreotype_silver_plate",
+      "name": "Daguerreotype Silver",
+      "category": "vintage_cameras",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 773,
+      "file": "daguerreotype_silver_plate.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "tintype_brown_plate",
+      "name": "Tintype Brown",
+      "category": "vintage_cameras",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 748,
+      "file": "tintype_brown_plate.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pinhole_sepia_blur",
+      "name": "Pinhole Sepia Blur",
+      "category": "vintage_cameras",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 949,
+      "file": "pinhole_sepia_blur.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "toy_camera_vignette_colour",
+      "name": "Toy Camera Vignette",
+      "category": "vintage_cameras",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 784,
+      "file": "toy_camera_vignette_colour.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "expired_instant_cyan",
+      "name": "Expired Instant Cyan",
+      "category": "vintage_cameras",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 728,
+      "file": "expired_instant_cyan.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "desi_truck_art_colours",
+      "name": "Desi Truck Art Colours",
+      "category": "regional_palettes",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 773,
+      "file": "desi_truck_art_colours.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "arabian_desert_night",
+      "name": "Arabian Desert Night",
+      "category": "regional_palettes",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 775,
+      "file": "arabian_desert_night.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "sakura_pastel_pink",
+      "name": "Japanese Sakura Pastel",
+      "category": "regional_palettes",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 759,
+      "file": "sakura_pastel_pink.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "nordic_minimal_cool",
+      "name": "Nordic Minimal Cool",
+      "category": "regional_palettes",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 754,
+      "file": "nordic_minimal_cool.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "mediterranean_azure_coast",
+      "name": "Mediterranean Azure",
+      "category": "regional_palettes",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 734,
+      "file": "mediterranean_azure_coast.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "western_dusty_frontier",
+      "name": "Western Dusty",
+      "category": "film_genres",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 734,
+      "file": "western_dusty_frontier.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "noir_venetian_blinds",
+      "name": "Film Noir Venetian",
+      "category": "film_genres",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 788,
+      "file": "noir_venetian_blinds.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "scifi_hologram_teal_grade",
+      "name": "Sci-Fi Teal Hologram",
+      "category": "film_genres",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 747,
+      "file": "scifi_hologram_teal_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "romance_soft_blush",
+      "name": "Romance Soft Pink",
+      "category": "film_genres",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 757,
+      "file": "romance_soft_blush.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "thriller_cold_green",
+      "name": "Thriller Cold Green",
+      "category": "film_genres",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 741,
+      "file": "thriller_cold_green.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "unsharp_mask_pro",
+      "name": "Unsharp Mask",
+      "category": "sharpen_detail",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 892,
+      "file": "unsharp_mask_pro.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "clarity_local_contrast",
+      "name": "Clarity Local Contrast",
+      "category": "sharpen_detail",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 810,
+      "file": "clarity_local_contrast.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "highpass_texture_enhance",
+      "name": "Texture Enhance High-Pass",
+      "category": "sharpen_detail",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 777,
+      "file": "highpass_texture_enhance.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "atmospheric_dehaze",
+      "name": "Dehaze",
+      "category": "sharpen_detail",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 740,
+      "file": "atmospheric_dehaze.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "hdr_tonemap_feel",
+      "name": "HDR Tone Mapping Feel",
+      "category": "sharpen_detail",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 790,
+      "file": "hdr_tonemap_feel.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "gaussian_dream_soft",
+      "name": "Gaussian Dream",
+      "category": "soft_dreamy",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 891,
+      "file": "gaussian_dream_soft.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pastel_morning_fog",
+      "name": "Pastel Fog",
+      "category": "soft_dreamy",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 717,
+      "file": "pastel_morning_fog.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "milky_whites_fade",
+      "name": "Milky Whites",
+      "category": "soft_dreamy",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 696,
+      "file": "milky_whites_fade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "ethereal_glow_portrait",
+      "name": "Ethereal Glow Portrait",
+      "category": "soft_dreamy",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 767,
+      "file": "ethereal_glow_portrait.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cotton_candy_sky",
+      "name": "Cotton Candy Sky",
+      "category": "soft_dreamy",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 786,
+      "file": "cotton_candy_sky.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "low_key_shadow_mood",
+      "name": "Low-Key Shadow",
+      "category": "dark_moody",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 722,
+      "file": "low_key_shadow_mood.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "charcoal_deep_vignette",
+      "name": "Charcoal Vignette",
+      "category": "dark_moody",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 769,
+      "file": "charcoal_deep_vignette.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "deep_forest_moody",
+      "name": "Deep Forest Moody",
+      "category": "dark_moody",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 723,
+      "file": "deep_forest_moody.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "candlelight_warm_dark",
+      "name": "Candlelight Warm Dark",
+      "category": "dark_moody",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 769,
+      "file": "candlelight_warm_dark.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "blue_hour_moody",
+      "name": "Blue Hour Moody",
+      "category": "dark_moody",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 722,
+      "file": "blue_hour_moody.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "voronoi_cell_shatter",
+      "name": "Voronoi Cells",
+      "category": "experimental_lab",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 982,
+      "file": "voronoi_cell_shatter.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fractal_noise_warp",
+      "name": "Fractal Noise Warp",
+      "category": "experimental_lab",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 832,
+      "file": "fractal_noise_warp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "domain_warped_fbm",
+      "name": "Domain-Warped FBM",
+      "category": "experimental_lab",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 843,
+      "file": "domain_warped_fbm.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "reaction_diffusion_cells",
+      "name": "Reaction-Diffusion Feel",
+      "category": "experimental_lab",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 828,
+      "file": "reaction_diffusion_cells.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cellular_automata_pattern",
+      "name": "Cellular Automata Pattern",
+      "category": "experimental_lab",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 782,
+      "file": "cellular_automata_pattern.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "stage_laser_wash",
+      "name": "Stage Laser Wash",
+      "category": "music_video_looks",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 793,
+      "file": "stage_laser_wash.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "vinyl_record_warmth",
+      "name": "Vinyl Warmth",
+      "category": "music_video_looks",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 769,
+      "file": "vinyl_record_warmth.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "synthwave_sunset_grid",
+      "name": "Synthwave Sunset Grid",
+      "category": "music_video_looks",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 892,
+      "file": "synthwave_sunset_grid.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "acoustic_unplugged_soft",
+      "name": "Acoustic Soft",
+      "category": "music_video_looks",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 717,
+      "file": "acoustic_unplugged_soft.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "hiphop_street_grit",
+      "name": "Hip-Hop Grit",
+      "category": "music_video_looks",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 741,
+      "file": "hiphop_street_grit.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "esports_arena_vivid",
+      "name": "Esports Vivid",
+      "category": "gaming_stream",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 747,
+      "file": "esports_arena_vivid.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "streamer_facecam_clean",
+      "name": "Streamer Facecam Clean",
+      "category": "gaming_stream",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 721,
+      "file": "streamer_facecam_clean.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "retro_console_palette_2",
+      "name": "Retro Console Palette 2",
+      "category": "gaming_stream",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 749,
+      "file": "retro_console_palette_2.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cyber_hud_overlay_feel",
+      "name": "Cyber HUD Overlay",
+      "category": "gaming_stream",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 826,
+      "file": "cyber_hud_overlay_feel.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "victory_screen_gold",
+      "name": "Victory Screen Gold",
+      "category": "gaming_stream",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 806,
+      "file": "victory_screen_gold.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "corporate_clean_grade",
+      "name": "Corporate Clean",
+      "category": "business_professional",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 737,
+      "file": "corporate_clean_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "professional_portrait_ready",
+      "name": "Professional Portrait",
+      "category": "business_professional",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 810,
+      "file": "professional_portrait_ready.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "presentation_crisp_sharp",
+      "name": "Presentation Crisp",
+      "category": "business_professional",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 776,
+      "file": "presentation_crisp_sharp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "trust_blue_brand_grade",
+      "name": "Trust Blue Grade",
+      "category": "business_professional",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 706,
+      "file": "trust_blue_brand_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "minimal_office_bright",
+      "name": "Minimal Office Bright",
+      "category": "business_professional",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 722,
+      "file": "minimal_office_bright.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "bright_interior_lift",
+      "name": "Bright Interior Lift",
+      "category": "real_estate",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 722,
+      "file": "bright_interior_lift.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "window_view_balance",
+      "name": "Window View Balance",
+      "category": "real_estate",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 773,
+      "file": "window_view_balance.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "warm_home_staging",
+      "name": "Warm Home Staging",
+      "category": "real_estate",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 735,
+      "file": "warm_home_staging.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "exterior_sky_clean",
+      "name": "Exterior Sky Clean",
+      "category": "real_estate",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 761,
+      "file": "exterior_sky_clean.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "luxury_property_glow",
+      "name": "Luxury Property Glow",
+      "category": "real_estate",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 791,
+      "file": "luxury_property_glow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "chrome_reflection_boost",
+      "name": "Chrome Reflections",
+      "category": "automotive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 754,
+      "file": "chrome_reflection_boost.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "matte_black_stealth_car",
+      "name": "Matte Black Car",
+      "category": "automotive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 746,
+      "file": "matte_black_stealth_car.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "racing_stripe_energy",
+      "name": "Racing Stripe Energy",
+      "category": "automotive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 746,
+      "file": "racing_stripe_energy.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "showroom_gloss_shine",
+      "name": "Showroom Gloss",
+      "category": "automotive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 780,
+      "file": "showroom_gloss_shine.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "vintage_garage_warm",
+      "name": "Vintage Garage Warm",
+      "category": "automotive",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 733,
+      "file": "vintage_garage_warm.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fluffy_fur_soft_detail",
+      "name": "Fluffy Soft Detail",
+      "category": "pets_animals",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 805,
+      "file": "fluffy_fur_soft_detail.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "wild_safari_warm",
+      "name": "Wild Safari Warm",
+      "category": "pets_animals",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 732,
+      "file": "wild_safari_warm.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "aquarium_blue_tank",
+      "name": "Aquarium Blue",
+      "category": "pets_animals",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 726,
+      "file": "aquarium_blue_tank.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "bird_feather_vivid",
+      "name": "Bird Feather Vivid",
+      "category": "pets_animals",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 785,
+      "file": "bird_feather_vivid.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "puppy_pastel_cute",
+      "name": "Puppy Pastel",
+      "category": "pets_animals",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 742,
+      "file": "puppy_pastel_cute.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "eid_crescent_gold",
+      "name": "Eid Crescent Gold",
+      "category": "festivals_culture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 888,
+      "file": "eid_crescent_gold.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "diwali_diya_glow",
+      "name": "Diwali Diya Glow",
+      "category": "festivals_culture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 814,
+      "file": "diwali_diya_glow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "christmas_pine_red",
+      "name": "Christmas Pine Red",
+      "category": "festivals_culture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 757,
+      "file": "christmas_pine_red.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "holi_colour_splash",
+      "name": "Holi Colour Splash",
+      "category": "festivals_culture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 849,
+      "file": "holi_colour_splash.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "new_year_fireworks_sparkle",
+      "name": "New Year Fireworks",
+      "category": "festivals_culture",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 846,
+      "file": "new_year_fireworks_sparkle.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "sine_interference_moire",
+      "name": "Sine Interference Moire",
+      "category": "abstract_math_art",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 757,
+      "file": "sine_interference_moire.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "spiral_galaxy_warp",
+      "name": "Spiral Galaxy Warp",
+      "category": "abstract_math_art",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 795,
+      "file": "spiral_galaxy_warp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "truchet_tiles_pattern",
+      "name": "Truchet Tiles",
+      "category": "abstract_math_art",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 882,
+      "file": "truchet_tiles_pattern.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "polar_petals_pattern",
+      "name": "Polar Petals",
+      "category": "abstract_math_art",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 806,
+      "file": "polar_petals_pattern.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fourier_waves_pattern",
+      "name": "Fourier Waves",
+      "category": "abstract_math_art",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 797,
+      "file": "fourier_waves_pattern.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "risograph_two_colour",
+      "name": "Risograph Two-Colour",
+      "category": "print_paper_styles",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 859,
+      "file": "risograph_two_colour.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "screenprint_flat_ink",
+      "name": "Screenprint Flat",
+      "category": "print_paper_styles",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 705,
+      "file": "screenprint_flat_ink.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "blueprint_cyanotype",
+      "name": "Blueprint Cyanotype",
+      "category": "print_paper_styles",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 746,
+      "file": "blueprint_cyanotype.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "photocopy_xerox_raw",
+      "name": "Photocopy Xerox",
+      "category": "print_paper_styles",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 772,
+      "file": "photocopy_xerox_raw.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "newspaper_halftone_2",
+      "name": "Newspaper Halftone 2",
+      "category": "print_paper_styles",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 900,
+      "file": "newspaper_halftone_2.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "prince_signature_gold",
+      "name": "Prince Signature Gold",
+      "category": "signature_collection",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 782,
+      "file": "prince_signature_gold.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "apex_studio_flagship",
+      "name": "ApexStudio Flagship",
+      "category": "signature_collection",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 769,
+      "file": "apex_studio_flagship.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "midnight_royal_velvet",
+      "name": "Midnight Royal",
+      "category": "signature_collection",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 775,
+      "file": "midnight_royal_velvet.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "pearl_luxury_sheen",
+      "name": "Pearl Luxury",
+      "category": "signature_collection",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 805,
+      "file": "pearl_luxury_sheen.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "diamond_sparkle_grade",
+      "name": "Diamond Sparkle",
+      "category": "signature_collection",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 777,
+      "file": "diamond_sparkle_grade.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_rgb_tear_slices",
+      "name": "RGB Tear Slices",
+      "category": "animated_glitch",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 989,
+      "file": "fx_rgb_tear_slices.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_rolling_tracking_bar",
+      "name": "Rolling Tracking Bar",
+      "category": "animated_glitch",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 886,
+      "file": "fx_rolling_tracking_bar.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_block_scramble_pulse",
+      "name": "Block Scramble Pulse",
+      "category": "animated_glitch",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 842,
+      "file": "fx_block_scramble_pulse.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_signal_dropout_flicker",
+      "name": "Signal Dropout Flicker",
+      "category": "animated_glitch",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 804,
+      "file": "fx_signal_dropout_flicker.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_chromatic_wave_glitch",
+      "name": "Chromatic Wave Glitch",
+      "category": "animated_glitch",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 921,
+      "file": "fx_chromatic_wave_glitch.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_pulsing_bloom_breath",
+      "name": "Pulsing Bloom",
+      "category": "animated_glow",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 954,
+      "file": "fx_pulsing_bloom_breath.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_breathing_halo_ring",
+      "name": "Breathing Halo",
+      "category": "animated_glow",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 815,
+      "file": "fx_breathing_halo_ring.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_travelling_light_sweep",
+      "name": "Travelling Light Sweep",
+      "category": "animated_glow",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 814,
+      "file": "fx_travelling_light_sweep.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_neon_sign_flicker",
+      "name": "Neon Flicker Sign",
+      "category": "animated_glow",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 879,
+      "file": "fx_neon_sign_flicker.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_aurora_glow_flow",
+      "name": "Aurora Glow Flow",
+      "category": "animated_glow",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 822,
+      "file": "fx_aurora_glow_flow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_rising_golden_sparkles",
+      "name": "Rising Sparkles",
+      "category": "particles_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 798,
+      "file": "fx_rising_golden_sparkles.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_falling_snow_particles",
+      "name": "Falling Snow",
+      "category": "particles_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 870,
+      "file": "fx_falling_snow_particles.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_floating_dust_motes",
+      "name": "Floating Dust Motes",
+      "category": "particles_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 824,
+      "file": "fx_floating_dust_motes.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_confetti_rain_fall",
+      "name": "Confetti Rain",
+      "category": "particles_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 917,
+      "file": "fx_confetti_rain_fall.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_firefly_swarm_night",
+      "name": "Firefly Swarm",
+      "category": "particles_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 956,
+      "file": "fx_firefly_swarm_night.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_liquid_ripple_waves",
+      "name": "Liquid Ripple Waves",
+      "category": "animated_distortion",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 795,
+      "file": "fx_liquid_ripple_waves.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_heat_haze_rising",
+      "name": "Heat Haze Rising",
+      "category": "animated_distortion",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 776,
+      "file": "fx_heat_haze_rising.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_jelly_wobble_bounce",
+      "name": "Jelly Wobble",
+      "category": "animated_distortion",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 826,
+      "file": "fx_jelly_wobble_bounce.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_swirl_rotation_spin",
+      "name": "Swirl Rotation",
+      "category": "animated_distortion",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 837,
+      "file": "fx_swirl_rotation_spin.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_magnetic_warp_pulse",
+      "name": "Magnetic Warp Pulse",
+      "category": "animated_distortion",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 833,
+      "file": "fx_magnetic_warp_pulse.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_drifting_warm_leak",
+      "name": "Drifting Warm Leak",
+      "category": "light_leak_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 820,
+      "file": "fx_drifting_warm_leak.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_rotating_lens_flare",
+      "name": "Rotating Flare",
+      "category": "light_leak_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 829,
+      "file": "fx_rotating_lens_flare.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_sweeping_sunbeam",
+      "name": "Sweeping Sunbeam",
+      "category": "light_leak_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 824,
+      "file": "fx_sweeping_sunbeam.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_pulsing_bokeh_orbs",
+      "name": "Pulsing Bokeh Orbs",
+      "category": "light_leak_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 872,
+      "file": "fx_pulsing_bokeh_orbs.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_film_burn_edge_flicker",
+      "name": "Film Burn Edge",
+      "category": "light_leak_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 836,
+      "file": "fx_film_burn_edge_flicker.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_dancing_film_grain",
+      "name": "Dancing Film Grain",
+      "category": "grain_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 736,
+      "file": "fx_dancing_film_grain.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_static_noise_storm",
+      "name": "Static Noise Storm",
+      "category": "grain_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 762,
+      "file": "fx_static_noise_storm.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_rain_on_lens_streaks",
+      "name": "Rain On Lens",
+      "category": "grain_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 832,
+      "file": "fx_rain_on_lens_streaks.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_smoke_drift_overlay",
+      "name": "Smoke Drift Overlay",
+      "category": "grain_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 781,
+      "file": "fx_smoke_drift_overlay.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_sand_storm_particles",
+      "name": "Sand Storm",
+      "category": "grain_animated",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 864,
+      "file": "fx_sand_storm_particles.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_camera_shake_handheld",
+      "name": "Camera Shake",
+      "category": "shake_zoom",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 760,
+      "file": "fx_camera_shake_handheld.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_bass_pulse_zoom",
+      "name": "Bass Pulse Zoom",
+      "category": "shake_zoom",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 785,
+      "file": "fx_bass_pulse_zoom.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_heartbeat_scale_pulse",
+      "name": "Heartbeat Scale Pulse",
+      "category": "shake_zoom",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 871,
+      "file": "fx_heartbeat_scale_pulse.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_dolly_zoom_warp",
+      "name": "Dolly Zoom Warp",
+      "category": "shake_zoom",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 790,
+      "file": "fx_dolly_zoom_warp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_impact_shake_decay",
+      "name": "Impact Shake Decay",
+      "category": "shake_zoom",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 811,
+      "file": "fx_impact_shake_decay.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_hue_cycle_rotate",
+      "name": "Hue Cycle Rotate",
+      "category": "colour_animation",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 807,
+      "file": "fx_hue_cycle_rotate.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_rainbow_wave_wash",
+      "name": "Rainbow Wave Wash",
+      "category": "colour_animation",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 785,
+      "file": "fx_rainbow_wave_wash.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_duotone_colour_morph",
+      "name": "Duotone Colour Morph",
+      "category": "colour_animation",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 832,
+      "file": "fx_duotone_colour_morph.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_thermal_pulse_scan",
+      "name": "Thermal Pulse",
+      "category": "colour_animation",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 787,
+      "file": "fx_thermal_pulse_scan.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_gradient_flow_overlay",
+      "name": "Gradient Flow Overlay",
+      "category": "colour_animation",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 817,
+      "file": "fx_gradient_flow_overlay.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_moving_scanlines_crt",
+      "name": "Moving Scanlines",
+      "category": "overlay_patterns",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 755,
+      "file": "fx_moving_scanlines_crt.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_animated_grid_warp",
+      "name": "Animated Grid Warp",
+      "category": "overlay_patterns",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 916,
+      "file": "fx_animated_grid_warp.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_pulsing_sonar_rings",
+      "name": "Pulsing Rings",
+      "category": "overlay_patterns",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 802,
+      "file": "fx_pulsing_sonar_rings.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_rotating_sun_rays",
+      "name": "Rotating Rays",
+      "category": "overlay_patterns",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 827,
+      "file": "fx_rotating_sun_rays.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_scrolling_halftone_wave",
+      "name": "Scrolling Halftone Wave",
+      "category": "overlay_patterns",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 876,
+      "file": "fx_scrolling_halftone_wave.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_iris_wipe_glow",
+      "name": "Iris Wipe Glow",
+      "category": "transition_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 884,
+      "file": "fx_iris_wipe_glow.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_blinds_sweep_light",
+      "name": "Blinds Sweep",
+      "category": "transition_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 798,
+      "file": "fx_blinds_sweep_light.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_pixel_dissolve_shimmer",
+      "name": "Pixel Dissolve Shimmer",
+      "category": "transition_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 798,
+      "file": "fx_pixel_dissolve_shimmer.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_ripple_reveal_wave",
+      "name": "Ripple Reveal",
+      "category": "transition_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 820,
+      "file": "fx_ripple_reveal_wave.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "fx_diagonal_light_wipe",
+      "name": "Diagonal Light Wipe",
+      "category": "transition_feel",
+      "kind": "effect",
+      "isAnimated": true,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 857,
+      "file": "fx_diagonal_light_wipe.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "cinematic_teal_orange",
+      "name": "Cinematic Teal & Orange",
+      "category": "core",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 1020,
+      "file": "cinematic_teal_orange.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "vhs_glitch",
+      "name": "VHS Glitch",
+      "category": "core",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 1264,
+      "file": "vhs_glitch.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "halftone_dots",
+      "name": "Halftone Print",
+      "category": "core",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 1140,
+      "file": "halftone_dots.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "kaleidoscope_mirror",
+      "name": "Kaleidoscope",
+      "category": "core",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 975,
+      "file": "kaleidoscope_mirror.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "edge_neon",
+      "name": "Neon Edge",
+      "category": "core",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_time",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 1507,
+      "file": "edge_neon.frag",
+      "driveFileId": ""
+    },
+    {
+      "id": "radial_blur_zoom",
+      "name": "Zoom Blur",
+      "category": "core",
+      "kind": "filter",
+      "isAnimated": false,
+      "uniforms": [
+        "u_tex",
+        "u_texel",
+        "u_strength",
+        "u_brightness",
+        "u_contrast",
+        "u_saturation",
+        "u_bypass"
+      ],
+      "byteSize": 909,
+      "file": "radial_blur_zoom.frag",
+      "driveFileId": ""
+    }
+  ]
+}

@@ -115,6 +115,17 @@ fun musicApiKey(name: String): String {
   return props.getProperty(name, "")
 }
 
+// Drive config: env var, then local.properties, then gradle.properties.
+fun driveConfig(name: String): String {
+  musicApiKey(name).takeIf { it.isNotBlank() }?.let { return it }
+  val props = Properties()
+  val gradleProps = rootProject.file("gradle.properties")
+  if (gradleProps.exists()) {
+    gradleProps.inputStream().use { props.load(it) }
+  }
+  return props.getProperty(name, "")
+}
+
 android {
   namespace = "com.apexstudio.app"
   compileSdk = 36
@@ -125,8 +136,8 @@ android {
     applicationId = "com.apexstudio.app"
     minSdk = 26
     targetSdk = 36
-    versionCode = 4
-    versionName = "1.0.3"
+    versionCode = 5
+     versionName = "1.0.4"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     vectorDrawables { useSupportLibrary = true }
@@ -144,6 +155,12 @@ android {
     buildConfigField("String", "BUILD_RUN", buildString(buildRun))
     // Royalty-free music library: free Jamendo API client ID (empty = offline mode).
     buildConfigField("String", "JAMENDO_CLIENT_ID", "\"${musicApiKey("JAMENDO_CLIENT_ID")}\"")
+    // Google Drive manifest file id for the ApexStudio Filters Effects folder.
+    // Set APEX_DRIVE_MANIFEST_ID as an env var or a local.properties key after
+    // uploading apexstudio-drive-manifest.json (see packs/drive-studio/README.md).
+    buildConfigField("String", "DRIVE_MANIFEST_FILE_ID", buildString(driveConfig("APEX_DRIVE_MANIFEST_ID")))
+    // Full manifest download URL (optional). When set it wins over the file id.
+    buildConfigField("String", "DRIVE_MANIFEST_URL", buildString(driveConfig("APEX_DRIVE_MANIFEST_URL")))
   }
 
   sourceSets.getByName("main").assets.setSrcDirs(listOf(stagedAssets, identityAssets))
@@ -349,10 +366,7 @@ dependencies {
   implementation(libs.androidx.credentials)
   implementation(libs.androidx.credentials.play.services.auth)
   implementation(libs.googleid)
-  // Facebook Login must use the Facebook Android SDK: Firebase's
-  // generic OAuth browser flow throws for facebook.com (21 Dec 2026
-  // crash). SDK stays uninitialised until Meta app config exists.
-  implementation(libs.facebook.login)
+  // TikTok Sign-in uses Firebase OAuthProvider (custom OIDC provider).
   implementation(libs.kotlinx.coroutines.play.services)
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.compose.material.icons.core)

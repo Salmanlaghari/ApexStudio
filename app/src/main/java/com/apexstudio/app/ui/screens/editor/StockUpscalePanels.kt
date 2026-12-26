@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -28,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -45,12 +47,15 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.apexstudio.app.data.picker.PickerMediaFilter
+import com.apexstudio.app.data.picker.isNewItem
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.stock.StockMediaApi
 import com.apexstudio.app.data.video.ImageUpscaleEngine
@@ -86,7 +91,8 @@ private fun itemsFromJson(raw: String?): List<StockItem> {
             }
             StockItem(o.optString("id"), o.optString("title"), thumb,
                 url, isVideo, o.optString("creator"),
-                o.optString("license"), o.optString("source"))
+                o.optString("license"), o.optString("source"),
+                o.optLong("date", 0L).takeIf { it > 0L })
         }
     }.getOrDefault(emptyList())
 }
@@ -96,7 +102,8 @@ private fun itemsToJson(items: List<StockItem>): String {
     items.forEach { s ->
         arr.put(JSONObject().put("id", s.id).put("title", s.title).put("thumb", s.thumbUrl)
             .put("url", s.downloadUrl).put("video", s.isVideo).put("creator", s.creator)
-            .put("license", s.license).put("source", s.source))
+            .put("license", s.license).put("source", s.source)
+            .put("date", s.dateAddedSec ?: JSONObject.NULL))
     }
     return arr.toString()
 }
@@ -161,9 +168,43 @@ private fun fallbackForTab(tab: String): List<StockItem> = when (tab) {
 @Composable
 fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
     if (!state.stockLibraryOpen) return
+    ModalBottomSheet(
+        onDismissRequest = { vm.closeStockLibrary() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
+        containerColor = ApexPalette.BgSurface
+    ) {
+        StockLibraryContent(
+            onStockDownloaded = { title, file, isVideo ->
+                vm.addDownloadedMediaClip(title.ifBlank { "Stock" }, file.absolutePath, isVideo)
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        )
+    }
+}
+
+/**
+ * Reusable body of the real free stock library (Openverse images,
+ * Wikimedia Commons videos), shared by [StockLibraryOverlay] and the
+ * CapCut-style media picker's Stock tab.
+ */
+@Composable
+fun StockLibraryContent(
+    onStockDownloaded: (title: String, file: File, isVideo: Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    allowedFilter: PickerMediaFilter = PickerMediaFilter.ALL
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var tab by remember { mutableStateOf("For You") }
+    val availableTabs = remember(allowedFilter) {
+        when (allowedFilter) {
+            PickerMediaFilter.VIDEO_ONLY -> listOf("Videos", "Saved")
+            PickerMediaFilter.PHOTO_ONLY -> listOf("Images", "Saved")
+            PickerMediaFilter.ALL -> listOf("Recent", "Stock")
+        }
+    }
+    var tab by remember(availableTabs) { mutableStateOf(availableTabs.first()) }
     var query by remember { mutableStateOf("") }
     var items by remember { mutableStateOf<List<StockItem>>(emptyList()) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -173,11 +214,20 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
     var loadJob by remember { mutableStateOf<Job?>(null) }
     var downloadJob by remember { mutableStateOf<Job?>(null) }
 
+    fun filterForCaller(raw: List<StockItem>): List<StockItem> = when (allowedFilter) {
+        PickerMediaFilter.VIDEO_ONLY -> raw.filter { it.isVideo }
+        PickerMediaFilter.PHOTO_ONLY -> raw.filter { !it.isVideo }
+        PickerMediaFilter.ALL -> raw
+    }
+
     fun load(queryOverride: String? = null, tabOverride: String? = null) {
         loadJob?.cancel()
-        if ((tabOverride ?: tab) == "Recent") {
+        if ((tabOverride ?: tab) == "Recent" ||
+            (tabOverride ?: tab) == "Saved" ||
+            (tabOverride ?: tab) == "Boards"
+        ) {
             busy = false
-            items = savedItems(context)
+            items = StockMediaApi.sortStockNewestFirst(filterForCaller(savedItems(context)))
             loadFailed = false
             status = if (items.isEmpty()) {
                 "Saved khali hai — kisi item par Save dabao, yahan aa jayega."
@@ -213,15 +263,15 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
 
             if (bothFailed || singleFailed) {
                 val error = (imagesResult.exceptionOrNull() ?: videosResult.exceptionOrNull())
-                val cached = loadCache(context, currentTab, currentQuery)
+                val cached = filterForCaller(loadCache(context, currentTab, currentQuery))
                 if (cached.isNotEmpty()) {
-                    items = cached
+                    items = StockMediaApi.sortStockNewestFirst(cached)
                     status = "Internet nahi mila — pichle saved items dikha raha hun. Dobara try karo."
                     loadFailed = true
                 } else {
-                    val fallback = fallbackForTab(currentTab)
+                    val fallback = filterForCaller(fallbackForTab(currentTab))
                     if (fallback.isNotEmpty()) {
-                        items = fallback
+                        items = StockMediaApi.sortStockNewestFirst(fallback)
                         status = if (currentQuery.isNotBlank() && !currentQuery.trim().equals("nature", ignoreCase = true)) {
                             "Internet se load nahi hua — ye tayyar items hain, aapki search se match nahi karte. Download ke liye internet chahiye. Dobara try karo."
                         } else {
@@ -235,10 +285,10 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
                     }
                 }
             } else {
-                val loaded = imageItems + videoItems
-                val partialFailed = currentTab == "For You" &&
+                val loaded = filterForCaller(imageItems + videoItems)
+                val partialFailed = currentTab == "Stock" &&
                     (imagesResult.isFailure != videosResult.isFailure)
-                items = loaded
+                items = StockMediaApi.sortStockNewestFirst(loaded)
                 if (partialFailed) {
                     loadFailed = true
                     status = "Kuch items load nahi hue — Dobara try karo."
@@ -253,139 +303,157 @@ fun StockLibraryOverlay(state: EditorState, vm: EditorViewModel) {
             busy = false
         }
     }
-    LaunchedEffect(tab) { load() }
+    LaunchedEffect(tab, allowedFilter) { load() }
 
-    ModalBottomSheet(
-        onDismissRequest = { vm.closeStockLibrary() },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false),
-        containerColor = ApexPalette.BgSurface
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Free Stock — video aur images", style = MaterialTheme.typography.titleLarge)
-            Text("Sab license-free hai, sign-in nahi chahiye. Tap karo, download hokar timeline par lag jayega. Creator aur license har item par likha hai.",
-                style = MaterialTheme.typography.bodySmall)
-            // 5 chips ek hi Row mein weight(1f) — scroll bina Saved/Boards
-            // pura dikhega (LazyRow mein aakhiri chip kata hua dikhta tha).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf("Recent", "Stock").forEach { t ->
-                    if (t == tab) {
-                        Button(
-                            onClick = { tab = t },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 2.dp)
-                        ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
-                    } else {
-                        OutlinedButton(
-                            onClick = { tab = t },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 2.dp)
-                        ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    query,
-                    { query = it },
-                    label = { Text("Search — nature, city, food…") },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
-                )
-                Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                listOf("Trending", "Christmas", "Green Screen").forEach { cat ->
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Free Stock — video aur images", style = MaterialTheme.typography.titleLarge)
+        Text("Sab license-free hai, sign-in nahi chahiye. Tap karo, download hokar timeline par lag jayega. Creator aur license har item par likha hai.",
+            style = MaterialTheme.typography.bodySmall)
+        // Chips share a single Row with weight(1f) so none are clipped.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            availableTabs.forEach { t ->
+                if (t == tab) {
+                    Button(
+                        onClick = { tab = t },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
+                } else {
                     OutlinedButton(
-                        onClick = {
-                            query = cat
-                            val targetTab = if (tab == "Recent") "Stock" else tab
-                            val tabChanged = targetTab != tab
-                            tab = targetTab
-                            // LaunchedEffect(tab) reloads on tab change;
-                            // only load directly when the tab stays put.
-                            if (!tabChanged) load(queryOverride = cat, tabOverride = targetTab)
-                        },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                    ) { Text(cat.replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                        onClick = { tab = t },
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(horizontal = 2.dp)
+                    ) { Text(t, maxLines = 1, softWrap = false, fontSize = 12.sp, textAlign = TextAlign.Center) }
                 }
             }
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            progress?.let { p ->
-                LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())
-                TextButton(onClick = { downloadJob?.cancel(); progress = null; status = "Download rok diya." }) { Text("Cancel") }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                query,
+                { query = it },
+                label = { Text("Search — nature, city, food…") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
+            )
+            Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val categories = if (allowedFilter == PickerMediaFilter.ALL) {
+                listOf("Trending", "Christmas", "Green Screen")
+            } else {
+                listOf("nature", "beach", "city", "animals", "sunset", "waterfall", "mountains", "food", "forest")
             }
-            status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            if (loadFailed) {
-                Button(onClick = { load() }, enabled = !busy) { Text("Dobara try karo", maxLines = 1, softWrap = false) }
-            }
-            Button(onClick = { selectedIds = selectedIds }, enabled = selectedIds.isNotEmpty()) { Text("Add selected (" + selectedIds.size + ")") }
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
-                modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(items) { item ->
-                    Column(Modifier.clickable {
-                        downloadJob = scope.launch {
-                            progress = 0f; status = null; loadFailed = false
-                            runCatching {
-                                val dir = File(context.filesDir, "stock").apply { mkdirs() }
-                                val ext = item.downloadUrl.substringAfterLast('.', "jpg").take(4)
-                                val dest = File(dir, "stock-${item.id.hashCode()}.$ext")
-                                StockMediaApi.download(item.downloadUrl, dest) { progress = it }
-                                dest
-                            }.onSuccess { file ->
-                                progress = null
-                                vm.addDownloadedMediaClip(item.title.ifBlank { "Stock" }, file.absolutePath, item.isVideo)
-                            }.onFailure {
-                                progress = null
-                                status = "Download nahi hua — internet check karke dobara tap karo."
-                            }
+            categories.forEach { cat ->
+                OutlinedButton(
+                    onClick = {
+                        query = cat
+                        val targetTab = when {
+                            tab == "Recent" -> "Stock"
+                            tab == "Saved" || tab == "Boards" -> availableTabs.first()
+                            else -> tab
                         }
-                    }.testTag("stock_${item.id}")) {
-                        val thumbDark = Color(0xFF26282E)
-                        Box(
-                            Modifier.fillMaxWidth().aspectRatio(1f).background(thumbDark),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(context)
-                                    .data(item.thumbUrl)
-                                    .addHeader("User-Agent", "ApexStudio/1.0")
-                                    .crossfade(true)
-                                    .build(),
-                                contentDescription = item.title,
-                                modifier = Modifier.matchParentSize(),
-                                contentScale = ContentScale.Crop,
-                                placeholder = ColorPainter(thumbDark),
-                                error = ColorPainter(thumbDark)
+                        val tabChanged = targetTab != tab
+                        tab = targetTab
+                        // LaunchedEffect(tab) reloads on tab change;
+                        // only load directly when the tab stays put.
+                        if (!tabChanged) load(queryOverride = cat, tabOverride = targetTab)
+                    },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                ) { Text(cat.replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false) }
+            }
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        progress?.let { p ->
+            LinearProgressIndicator(progress = { p }, Modifier.fillMaxWidth())
+            TextButton(onClick = { downloadJob?.cancel(); progress = null; status = "Download rok diya." }) { Text("Cancel") }
+        }
+        status?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        if (loadFailed) {
+            Button(onClick = { load() }, enabled = !busy) { Text("Dobara try karo", maxLines = 1, softWrap = false) }
+        }
+        // Recomputed per recomposition; purely cosmetic.
+        val nowSec = System.currentTimeMillis() / 1000L
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(items) { item ->
+                Column(Modifier.clickable {
+                    downloadJob = scope.launch {
+                        progress = 0f; status = null; loadFailed = false
+                        runCatching {
+                            val dir = File(context.filesDir, "stock").apply { mkdirs() }
+                            val ext = item.downloadUrl.substringAfterLast('.', "jpg").take(4)
+                            val dest = File(dir, "stock-${item.id.hashCode()}.$ext")
+                            StockMediaApi.download(item.downloadUrl, dest) { progress = it }
+                            dest
+                        }.onSuccess { file ->
+                            progress = null
+                            onStockDownloaded(item.title.ifBlank { "Stock" }, file, item.isVideo)
+                        }.onFailure {
+                            progress = null
+                            status = "Download nahi hua — internet check karke dobara tap karo."
+                        }
+                    }
+                }.testTag("stock_${item.id}")) {
+                    val thumbDark = Color(0xFF26282E)
+                    Box(
+                        Modifier.fillMaxWidth().aspectRatio(1f).background(thumbDark),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(item.thumbUrl)
+                                .addHeader("User-Agent", "ApexStudio/1.0")
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = item.title,
+                            modifier = Modifier.matchParentSize(),
+                            contentScale = ContentScale.Crop,
+                            placeholder = ColorPainter(thumbDark),
+                            error = ColorPainter(thumbDark)
+                        )
+                        if (item.isVideo) {
+                            Text(
+                                "▶",
+                                color = Color.White,
+                                fontSize = 28.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.align(Alignment.Center)
                             )
-                            // Thumb load fail ho jaye tab bhi video tile par
-                            // ye label dikhega — blank tile nahi lagegi.
-                            Box(Modifier.align(Alignment.TopEnd).padding(4.dp).clickable { selectedIds = if (selectedIds.contains(item.id)) selectedIds - item.id else selectedIds + item.id }) { Text(if (selectedIds.contains(item.id)) "●" else "○", color = Color.White) }
-                            if (item.isVideo) {
+                        }
+                        val addedSec = item.dateAddedSec
+                        if (addedSec != null && isNewItem(addedSec, nowSec)) {
+                            Surface(
+                                color = ApexPalette.Accent,
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .align(Alignment.TopStart)
+                                    .padding(5.dp)
+                            ) {
                                 Text(
-                                    "▶",
-                                    color = Color.White,
-                                    fontSize = 28.sp,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.align(Alignment.Center)
+                                    text = "New",
+                                    color = ApexPalette.OnAccent,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                 )
                             }
                         }
-                        Text(if (item.isVideo) "▶ Video" else "Image", style = MaterialTheme.typography.labelSmall)
-                        Text("${item.creator} · ${item.license}", style = MaterialTheme.typography.labelSmall, maxLines = 2)
-                        TextButton(onClick = { saveItem(context, item); status = "Saved mein lag gaya." }) { Text("Save") }
                     }
+                    Text(if (item.isVideo) "▶ Video" else "Image", style = MaterialTheme.typography.labelSmall)
+                    Text("${item.creator} · ${item.license}", style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                    TextButton(onClick = { saveItem(context, item); status = "Saved mein lag gaya." }) { Text("Save") }
                 }
             }
         }

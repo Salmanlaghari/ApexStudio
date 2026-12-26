@@ -22,7 +22,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 data class BottomNavItem(
     val id: String,
@@ -105,6 +107,7 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onSelect)
+            .testTag("bottom-nav-cell-${item.id}")
             .padding(horizontal = 2.dp, vertical = 4.dp)
     ) {
         Box(
@@ -139,8 +142,14 @@ private fun BottomNavCell(item: BottomNavItem, isActive: Boolean, referenceStyle
         Text(
             item.label,
             color = tint,
-            style = MaterialTheme.typography.labelSmall,
+            style = if (referenceStyle) {
+                MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp)
+            } else {
+                MaterialTheme.typography.labelSmall
+            },
             maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
             fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium
         )
         if (isActive && item.selectedColor != null) {

@@ -30,7 +30,8 @@ import com.apexstudio.app.presentation.viewmodel.updateSignature
 fun SignaturePanelOverlay(
     state: com.apexstudio.app.presentation.state.EditorState,
     vm: EditorViewModel,
-    mediaPicker: MediaPickerHelper
+    mediaPicker: MediaPickerHelper,
+    onOpenImagePicker: (() -> Unit)? = null
 ) {
     if (!state.signaturePanelOpen) return
     androidx.compose.material3.Surface(
@@ -51,7 +52,13 @@ fun SignaturePanelOverlay(
                 modifier = Modifier.fillMaxWidth()
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { mediaPicker.pickSingleMedia.launch("image/*") }) {
+                OutlinedButton(onClick = {
+                    if (onOpenImagePicker != null) {
+                        onOpenImagePicker()
+                    } else {
+                        mediaPicker.pickSingleMedia.launch("image/*")
+                    }
+                }) {
                     Text(if (signature.logoUri == null) "Add logo" else "Change logo")
                 }
                 if (signature.logoUri != null && !signature.alwaysOn) {

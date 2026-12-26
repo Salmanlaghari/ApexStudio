@@ -45,9 +45,13 @@ import com.apexstudio.app.data.amimport.AmProjectImporter
 import com.apexstudio.app.data.crashlog.CrashMarker
 import com.apexstudio.app.data.picker.MediaMetadata
 import com.apexstudio.app.data.picker.MediaPickerHelper
+import com.apexstudio.app.data.picker.MediaPickerRequest
+import com.apexstudio.app.data.picker.PickerMediaFilter
+import com.apexstudio.app.data.picker.PickerMediaTab
 import com.apexstudio.app.data.picker.projectAspectRatioFromMedia
 import com.apexstudio.app.data.picker.PreviewStartupLatency
 import com.apexstudio.app.data.picker.persistPickedMediaToAppStorage
+import com.apexstudio.app.ui.screens.picker.CapCutMediaPickerDialog
 import com.apexstudio.app.data.repository.CorruptProjectStoreException
 import com.apexstudio.app.data.repository.MediaRepository
 import com.apexstudio.app.data.repository.ProjectFileIO
@@ -58,6 +62,7 @@ import com.apexstudio.app.data.template.ShortsMusicRepository
 import com.apexstudio.app.data.template.ApexTemplate
 import com.apexstudio.app.data.template.ApexTemplateCatalog
 import com.apexstudio.app.data.template.ApexTemplateProjectFactory
+import com.apexstudio.app.data.template.v2.ApexTemplates1000
 import com.apexstudio.app.data.template.ShortsTemplateCatalog
 import com.apexstudio.app.data.template.ShortsTemplateProjectFactory
 import com.apexstudio.app.data.template.TemplateCatalogRepository
@@ -93,6 +98,8 @@ fun HomeScreen(
     onOpenTemplates: () -> Unit = {},
     onOpenPacks: () -> Unit = {},
     onOpenProjects: () -> Unit = {},
+    onOpenPresets: () -> Unit = {},
+    onOpenCommunity: () -> Unit = {},
     createRequest: Int = 0,
     onCreateRequestConsumed: () -> Unit = {},
     // Community Use-now with no project: the NEXT newly created
@@ -251,7 +258,9 @@ fun HomeScreen(
     }
 
     val mediaPicker = remember { MediaPickerHelper(context) }
-    mediaPicker.registerLaunchers(onCancelled = {
+    val mediaImportProgress by mediaPicker.importProgress.collectAsState()
+    var activePickerRequest by remember { mutableStateOf<MediaPickerRequest?>(null) }
+    val cancelMediaSelection: () -> Unit = {
         pendingEntryWorkspace = null
         if (communityCreatePendingNow) onCommunityCreateSettledNow()
         if (activeShortsTemplateId != null) {
@@ -266,7 +275,8 @@ fun HomeScreen(
             activeSlotTemplateId = null
             onSlotTemplateRequestConsumed()
         }
-    })
+    }
+    mediaPicker.registerLaunchers(onCancelled = cancelMediaSelection)
 
     fun applyShortsTemplateToVideo(templateId: String, metadata: MediaMetadata) {
         val template = ShortsTemplateCatalog.byId(templateId)
@@ -346,7 +356,54 @@ fun HomeScreen(
         }
     }
 
+    fun applyApexTemplateV2(template: com.apexstudio.app.data.template.v2.TemplateV2, metadata: MediaMetadata) {
+        if (isApplyingShortsTemplate) return
+        isApplyingShortsTemplate = true
+        shortsApplyError = null
+        scope.launch {
+            try {
+                val durableVideoUri = persistPickedMediaToAppStorage(context, metadata.uri, metadata.name)
+                if (metadata.uri.startsWith("content:", ignoreCase = true) && durableVideoUri == metadata.uri) {
+                    shortsApplyError = "ApexStudio couldn't make a permanent copy of this video. Choose a locally available video under 500 MB and try again."
+                    shortsApplyCanRetry = false
+                    return@launch
+                }
+                val videoClip = MediaClip(
+                    id = java.util.UUID.randomUUID().toString(),
+                    name = metadata.name,
+                    uri = durableVideoUri,
+                    durationMs = metadata.durationMs,
+                    trimStartMs = 0L,
+                    trimEndMs = metadata.durationMs,
+                    thumbnail = null,
+                    trackIndex = 0,
+                    type = ClipType.VIDEO
+                )
+                val baseProject = repo.createProject(
+                    name = template.name,
+                    clips = listOf(videoClip),
+                    videoAspectRatio = 16f / 9f
+                )
+                val readyProject = withContext(Dispatchers.IO) {
+                    ApexTemplateProjectFactory.buildProjectV2(context, baseProject, videoClip, template)
+                }
+                withContext(Dispatchers.IO) { projectRepo.saveProject(readyProject) }
+                CrashMarker.mark(context, "HomeScreen: opening v2 template ${readyProject.id}")
+                onProjectOpen(readyProject.id)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                shortsApplyError = error.localizedMessage ?: "Template nahi lag saka, dobara try karo."
+                shortsApplyCanRetry = false
+            } finally {
+                isApplyingShortsTemplate = false
+            }
+        }
+    }
+
     fun applyApex512Template(templateId: String, metadata: MediaMetadata) {
+        val v2Template = ApexTemplates1000.ALL.firstOrNull { it.id == templateId }
+        if (v2Template != null) { applyApexTemplateV2(v2Template, metadata); return }
         if (isApplyingShortsTemplate) return
         isApplyingShortsTemplate = true
         shortsApplyError = null
@@ -487,8 +544,9 @@ fun HomeScreen(
             shortsApplyCanRetry = false
         } else {
             activeSlotTemplateId = requestedId
-            mediaPicker.pickMultipleMedia.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
+            activePickerRequest = MediaPickerRequest(
+                filter = PickerMediaFilter.ALL,
+                initialTab = PickerMediaTab.VIDEOS
             )
         }
         onSlotTemplateRequestConsumed()
@@ -497,8 +555,10 @@ fun HomeScreen(
     LaunchedEffect(apex512TemplateRequestId) {
         val requestedId = apex512TemplateRequestId ?: return@LaunchedEffect
         activeApex512TemplateId = requestedId
-        mediaPicker.pickSingleVisualMedia.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+        activePickerRequest = MediaPickerRequest(
+            filter = PickerMediaFilter.VIDEO_ONLY,
+            initialTab = PickerMediaTab.VIDEOS,
+            maxSelection = 1
         )
         onApex512TemplateRequestConsumed()
     }
@@ -510,8 +570,10 @@ fun HomeScreen(
             shortsApplyCanRetry = false
         } else {
             activeShortsTemplateId = requestedId
-            mediaPicker.pickSingleVisualMedia.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)
+            activePickerRequest = MediaPickerRequest(
+                filter = PickerMediaFilter.VIDEO_ONLY,
+                initialTab = PickerMediaTab.VIDEOS,
+                maxSelection = 1
             )
         }
         onShortsTemplateRequestConsumed()
@@ -626,12 +688,15 @@ fun HomeScreen(
     }
 
     fun openEditorFor(mediaType: ClipType) {
-        val pickerType = if (mediaType == ClipType.IMAGE) {
-            ActivityResultContracts.PickVisualMedia.ImageOnly
+        val filter = if (mediaType == ClipType.IMAGE) {
+            PickerMediaFilter.PHOTO_ONLY
         } else {
-            ActivityResultContracts.PickVisualMedia.VideoOnly
+            PickerMediaFilter.ALL
         }
-        mediaPicker.pickMultipleMedia.launch(PickVisualMediaRequest(pickerType))
+        activePickerRequest = MediaPickerRequest(
+            filter = filter,
+            initialTab = if (mediaType == ClipType.IMAGE) PickerMediaTab.PHOTOS else PickerMediaTab.VIDEOS
+        )
     }
 
     /**
@@ -645,6 +710,12 @@ fun HomeScreen(
             HomeToolAction.TEMPLATES -> onOpenTemplates()
             HomeToolAction.PACKS -> onOpenPacks()
             HomeToolAction.IMPORT_PROJECT -> showImportChooser = true
+            HomeToolAction.PRESETS -> onOpenPresets()
+            HomeToolAction.COMMUNITY -> onOpenCommunity()
+            HomeToolAction.PHOTO_EDITOR -> {
+                pendingEntryWorkspace = "photo-edit"
+                openEditorFor(ClipType.IMAGE)
+            }
             HomeToolAction.EDITOR_TOOL -> {
                 val entryWorkspace = tool.entryWorkspace ?: return
                 if (entryWorkspace == "stock") {
@@ -712,6 +783,29 @@ fun HomeScreen(
             renameText = project.name
             projectToRename = project
         },
+        onDuplicateProject = { project ->
+            val existingNames = projects.map { it.name }.toSet()
+            scope.launch {
+                try {
+                    val created = withContext(Dispatchers.IO) {
+                        val stored = projectRepo.findById(project.id) ?: return@withContext null
+                        val copy = duplicateHomeProject(stored, existingNames = existingNames)
+                        projectRepo.saveProject(copy)
+                        copy
+                    }
+                    if (created != null) {
+                        android.widget.Toast.makeText(
+                            context,
+                            "Duplicated as \"${created.name}\"",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } catch (error: CorruptProjectStoreException) {
+                    projectStoreError = error.message
+                        ?: "Saved projects could not be updated; existing data was preserved."
+                }
+            }
+        },
         onDeleteProject = { projectToDelete = it },
         onExportProject = { project ->
             pendingExportProject = project
@@ -768,6 +862,50 @@ fun HomeScreen(
             text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = { projectFileMessage = null }) { Text("OK") }
+            }
+        )
+    }
+
+    CapCutMediaPickerDialog(
+        request = activePickerRequest,
+        onDismiss = {
+            activePickerRequest = null
+            cancelMediaSelection()
+        },
+        onConfirm = { uris, originalQuality ->
+            val req = activePickerRequest ?: return@CapCutMediaPickerDialog
+            activePickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = uris,
+                originalQuality = originalQuality,
+                filter = req.filter
+            )
+        },
+        onStockFilePicked = { file, _, _ ->
+            val req = activePickerRequest ?: return@CapCutMediaPickerDialog
+            activePickerRequest = null
+            mediaPicker.importSelectedUris(
+                ownerScope = scope,
+                uris = listOf(android.net.Uri.fromFile(file)),
+                originalQuality = true,
+                filter = req.filter
+            )
+        }
+    )
+
+    if (mediaImportProgress.running) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Importing media") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(mediaImportProgress.text)
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { mediaPicker.cancelImport() }) { Text("Cancel") }
             }
         )
     }
@@ -1163,6 +1301,30 @@ internal fun ProjectsShortcut(projectCount: Int, onClick: () -> Unit) {
 
 internal fun renameHomeProject(project: Project, enteredName: String): Project? =
     enteredName.trim().takeIf(String::isNotEmpty)?.let { project.copy(name = it) }
+
+internal fun duplicateHomeProject(
+    project: Project,
+    newId: String = UUID.randomUUID().toString(),
+    nowMs: Long = System.currentTimeMillis(),
+    existingNames: Set<String> = emptySet()
+): Project {
+    val stripped = project.name.trim()
+        .replace(Regex("\\s+Copy(?:\\s+\\d+)?$"), "")
+        .trim()
+        .ifBlank { "Project" }
+    val normalizedExisting = existingNames.map { it.trim().lowercase() }.toSet()
+    var candidate = "$stripped Copy"
+    var index = 2
+    while (candidate.lowercase() in normalizedExisting) {
+        candidate = "$stripped Copy $index"
+        index++
+    }
+    return project.copy(
+        id = newId,
+        name = candidate,
+        lastEditedMs = nowMs
+    )
+}
 
 @Composable
 internal fun RenameProjectDialog(

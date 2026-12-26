@@ -57,9 +57,9 @@ internal fun mergeEditorPreviewEffects(
     editorGradeEffects: List<Effect>,
 ): List<Effect> = geometryAndWorkspaceEffects + editorGradeEffects
 
-/** Compose grading remains the photo path and the explicit video A/B compare fallback. */
-internal fun shouldRenderComposeGrade(isPhotoClip: Boolean, lutCompareMode: Boolean): Boolean =
-    isPhotoClip || lutCompareMode
+/** Compose grading remains the photo path, the explicit video A/B compare fallback, and the active-filter path so preview matches export. */
+internal fun shouldRenderComposeGrade(isPhotoClip: Boolean, lutCompareMode: Boolean, hasActiveFilter: Boolean = false): Boolean =
+    isPhotoClip || lutCompareMode || hasActiveFilter
 
 /** Video FX are processed by Media3; photos retain their Compose FX path. */
 internal fun shouldRenderComposeFx(isPhotoClip: Boolean): Boolean = isPhotoClip
@@ -293,6 +293,8 @@ internal fun liveAdjustmentsGlEffect(
     whitesProvider = { live.get().whites },
     blacksProvider = { live.get().blacks },
     hueProvider = { live.get().hue },
+    colorMatchProvider = { live.get().colorMatch },
+    colorMatchIntensityProvider = { live.get().colorMatchIntensity },
 )
 
 

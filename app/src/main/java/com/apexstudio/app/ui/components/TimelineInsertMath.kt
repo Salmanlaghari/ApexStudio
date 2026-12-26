@@ -114,3 +114,16 @@ fun canSplitAtPlayhead(
     return playheadMs - clipStartMs >= minSegmentMs &&
         clipEndMs - playheadMs >= minSegmentMs
 }
+
+/**
+ * Pure drop-slot computation for clip drag-reorder (split-clip reorder
+ * included). The dragged clip is removed; remaining centres define midpoint
+ * slots: slot 0 = first, slot N = last. Always resolves past either end.
+ */
+fun computeDropSlot(remainingCentres: List<Float>, dragCenterX: Float): Int {
+    var slot = 0
+    for (centre in remainingCentres) {
+        if (dragCenterX > centre) slot++
+    }
+    return slot.coerceIn(0, remainingCentres.size)
+}

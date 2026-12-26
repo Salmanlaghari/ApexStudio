@@ -9,6 +9,7 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.OffsetDateTime
 
 data class StockItem(
     val id: String,
@@ -18,7 +19,14 @@ data class StockItem(
     val isVideo: Boolean,
     val creator: String,
     val license: String,
-    val source: String
+    val source: String,
+    /** Epoch seconds when the API exposes a date, else null (keep API order). */
+    val dateAddedSec: Long? = null
+)
+
+/** First ISO-8601 date-time in a string, tolerating HTML wrappers/trailing text. */
+private val WIKIMEDIA_ISO_DATE_TIME = Regex(
+    """(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?"""
 )
 
 object StockMediaApi {
@@ -145,6 +153,86 @@ object StockMediaApi {
             downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/5/59/Sunset_Sky_Minggir.webm",
             isVideo = true,
             creator = "Yuliana Nurlaili dan Fandy Aprianto Rohman",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-13",
+            title = "11Fountains - Sloten",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/11Fountains_-_Sloten.webm/500px-11Fountains_-_Sloten.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/8/83/11Fountains_-_Sloten.webm",
+            isVideo = true,
+            creator = "Artisan Creatives",
+            license = "CC BY 3.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-14",
+            title = "4K Nature Cinematography recorded with Nikon D5300",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/4K_Nature_Cinematography_recorded_with_Nikon_D5300.webm/500px-4K_Nature_Cinematography_recorded_with_Nikon_D5300.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/4/46/4K_Nature_Cinematography_recorded_with_Nikon_D5300.webm",
+            isVideo = true,
+            creator = "Aliioss Film",
+            license = "CC BY 3.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-15",
+            title = "Affectionate lions",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d5/Affectionate_lions.webm/500px-Affectionate_lions.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/d/d5/Affectionate_lions.webm",
+            isVideo = true,
+            creator = "Omar & Cintya García",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-16",
+            title = "Alpaca (Vicugna pacos)",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/66/Alpaca_%28Vicugna_pacos%29.webm/500px-Alpaca_%28Vicugna_pacos%29.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/6/66/Alpaca_%28Vicugna_pacos%29.webm",
+            isVideo = true,
+            creator = "The Nature Box",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-17",
+            title = "Bees on flowers",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Bees_on_flowers.webm/500px-Bees_on_flowers.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/26/Bees_on_flowers.webm",
+            isVideo = true,
+            creator = "J. M. Pearson",
+            license = "CC0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-18",
+            title = "Black swan (Cygnus atratus)",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Black_swan_%28Cygnus_atratus%29.webm/500px-Black_swan_%28Cygnus_atratus%29.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/c/c9/Black_swan_%28Cygnus_atratus%29.webm",
+            isVideo = true,
+            creator = "The Nature Box",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-19",
+            title = "Blue-tailed Damselfly (Ischnura elegans)",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Blue-tailed_Damselfly_%28Ischnura_elegans%29.webm/500px-Blue-tailed_Damselfly_%28Ischnura_elegans%29.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/2/28/Blue-tailed_Damselfly_%28Ischnura_elegans%29.webm",
+            isVideo = true,
+            creator = "The Nature Box",
+            license = "CC BY-SA 4.0",
+            source = "Wikimedia Commons"
+        ),
+        StockItem(
+            id = "fallback-20",
+            title = "Carmel River State Beach",
+            thumbUrl = "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Carmel_River_State_Beach_video.webm/500px-Carmel_River_State_Beach_video.webm.jpg",
+            downloadUrl = "https://upload.wikimedia.org/wikipedia/commons/3/3b/Carmel_River_State_Beach_video.webm",
+            isVideo = true,
+            creator = "Mike Peel (www.mikepeel.net)",
             license = "CC BY-SA 4.0",
             source = "Wikimedia Commons"
         )
@@ -325,6 +413,16 @@ object StockMediaApi {
                 }
             }
 
+            val dateRaw = extMetadata
+                ?.optJSONObject("DateTimeOriginal")
+                ?.optString("value")
+                ?.takeIf { it.isNotBlank() }
+                ?: extMetadata
+                    ?.optJSONObject("DateTime")
+                    ?.optString("value")
+                    ?.takeIf { it.isNotBlank() }
+            val dateAddedSec = parseWikimediaDate(dateRaw)
+
             items.add(
                 StockItem(
                     id = id,
@@ -334,26 +432,66 @@ object StockMediaApi {
                     isVideo = true,
                     creator = creator,
                     license = license,
-                    source = "Wikimedia Commons"
+                    source = "Wikimedia Commons",
+                    dateAddedSec = dateAddedSec
                 )
             )
         }
         return items
     }
 
-    suspend fun searchImages(query: String): List<StockItem> {
-        val json = fetchText(imageSearchUrl(query))
-        return parseImages(json)
+    /**
+     * Parses a Wikimedia Commons extmetadata date (usually `DateTimeOriginal`,
+     * sometimes wrapped in HTML or followed by extra text) into epoch seconds.
+     * Returns null when missing/unparseable so callers keep API order instead
+     * of guessing. Numeric offsets (`+0530`) and missing zones (UTC) are
+     * accepted.
+     */
+    internal fun parseWikimediaDate(value: String?): Long? {
+        val cleaned = value?.replace(Regex("<[^>]*>"), "")?.trim() ?: return null
+        val match = WIKIMEDIA_ISO_DATE_TIME.find(cleaned) ?: return null
+        val date = match.groupValues[1]
+        val time = match.groupValues[2]
+        val zone = match.groupValues[3].ifEmpty { "Z" }
+        val normalizedZone = if (zone.length == 5 && zone[3] != ':') {
+            zone.substring(0, 3) + ":" + zone.substring(3)
+        } else {
+            zone
+        }
+        return runCatching {
+            OffsetDateTime.parse("${date}T$time$normalizedZone").toEpochSecond()
+        }.getOrNull()
     }
 
+    /**
+     * Newest-first ordering for stock items. When no item has a known date the
+     * input order is returned unchanged (Openverse image results carry no
+     * date); otherwise dated items come first, newest first, and undated items
+     * keep their API order after them. The sort is stable.
+     */
+    fun sortStockNewestFirst(items: List<StockItem>): List<StockItem> {
+        if (items.none { it.dateAddedSec != null }) return items
+        return items.sortedWith(
+            compareByDescending<StockItem> { it.dateAddedSec ?: Long.MIN_VALUE }
+        )
+    }
+
+    /**
+     * Fetches and parses image results. Network, HTTP and parse errors are
+     * thrown to the caller, which shows the retry state instead of hiding the
+     * failure behind an empty list.
+     */
+    suspend fun searchImages(query: String): List<StockItem> {
+        return parseImages(fetchText(imageSearchUrl(query)))
+    }
+
+    /** Same contract as [searchImages]: failures reach the caller. */
     suspend fun searchVideos(query: String): List<StockItem> {
         val items = parseVideos(fetchText(videoSearchUrl(query)))
         if (items.isNotEmpty()) return items
         // Category empty/unavailable: fall back to the nature videos
         // category (blank query) so the tab never shows only bundled items.
-        val fallback = parseVideos(fetchText(videoSearchUrl("")))
-        if (fallback.isEmpty()) throw IOException("No stock videos returned for $query")
-        return fallback
+        return parseVideos(fetchText(videoSearchUrl("")))
     }
 
     suspend fun download(url: String, dest: File, onProgress: (Float) -> Unit = {}): File {

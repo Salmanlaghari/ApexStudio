@@ -283,6 +283,8 @@ class ExportEngine(private val context: Context) {
         val downloadedFxEffect: com.apexstudio.app.data.fx.DownloadedFxEffect? = null,
         /** 1632-library effect id; resolved from the bundled manifest. */
         val packFxEffectId: String? = null,
+        /** AE Laghari Pack effect id; resolved against AeLaghariPack. */
+        val aeFxEffectId: String? = null,
         val fxIntensity: Float = 1f,
         val fxSpeed: Float = 1f,
         // AR Face filter (previewed via ArFaceFilterOverlay): the graded
@@ -303,6 +305,8 @@ class ExportEngine(private val context: Context) {
         val textOverlays: List<TextOverlay> = emptyList(),
         /** Project branding is appended after every other visual composition layer. */
         val signature: Signature? = null,
+        /** ApexStudio corner watermark for this export; see ExportSettings.apexWatermarkEnabled. */
+        val apexWatermarkEnabled: Boolean = false,
         /** Active artwork layers for selected-clip export; callers filter to global + selected clip. */
         val videoDrawings: List<VideoDrawingLayer> = emptyList(),
         /** Source clip id used by VideoDrawingRenderer to include matching clip-specific layers. */
@@ -470,7 +474,7 @@ class ExportEngine(private val context: Context) {
     fun startProjectExport(
         clips: List<MediaClip>,
         config: ExportConfig,
-        outputFileName: String = "apex_studio_project_export.mp4",
+        outputFileName: String = "apex_studio_project_${System.currentTimeMillis()}.mp4",
         outputDirectory: File? = null
     ) {
         val run = ProjectExportRun()
@@ -595,6 +599,13 @@ class ExportEngine(private val context: Context) {
                                     "export stopped rather than dropping the edit."
                             )
                     }
+                    val aeFxEffect = config.aeFxEffectId?.let { aeId ->
+                        com.apexstudio.app.data.aelaghari.AeLaghariPack.find(aeId)
+                            ?: throw IllegalStateException(
+                                "Selected AE Laghari effect is unavailable; " +
+                                    "export stopped rather than dropping the edit."
+                            )
+                    }
                     // Default destination is the user-visible exports
                     // folder; compound-clip nesting passes its own
                     // app-private directory (filesDir/projects/<id>/nested)
@@ -649,6 +660,25 @@ class ExportEngine(private val context: Context) {
                     val compositionProjectStickerEffects = if (inlineProjectStickers) {
                         emptyList()
                     } else allProjectStickerEffects
+                    // Watermark is added once at composition level so it overlays the
+                    // whole project timeline without repeating in each clip's effect chain.
+                    val projectWatermarkEffects = if (config.apexWatermarkEnabled) {
+                        buildApexWatermarkExportEffects(outputWidth.toFloat() / outputHeight)
+                    } else emptyList()
+                    // Keep a simple one-clip project with no transitions on Media3's direct-item
+                    // path so its source presentation timestamps stay intact. The watermark is
+                    // applied exactly once: inline on that item, or at composition level otherwise.
+                    val inlineProjectWatermark = projectWatermarkEffects.isNotEmpty() &&
+                        plan.entries.size == 1 &&
+                        !plan.entries.single().clip.isFreezeFrame &&
+                        plan.entries.single().timelineStartMs == 0L &&
+                        plan.transitions.isEmpty() &&
+                        compositionProjectStickerEffects.isEmpty()
+                    val inlineProjectWatermarkEffects = if (inlineProjectWatermark) {
+                        projectWatermarkEffects
+                    } else emptyList()
+                    val compositionProjectEffects = compositionProjectStickerEffects +
+                        if (inlineProjectWatermark) emptyList() else projectWatermarkEffects
                     val sourceFormatsByUri = mutableMapOf<String, SourceVideoFormatAudit>()
                     fun sourceFormatFor(uri: String, clipId: String): SourceVideoFormatAudit =
                         sourceFormatsByUri.getOrPut(uri) {
@@ -932,6 +962,8 @@ class ExportEngine(private val context: Context) {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                                 } ?: verifiedDownloadedFxEffect?.let {
                                     com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
+                                } ?: aeFxEffect?.let {
+                                    com.apexstudio.app.data.fx.FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                                 }
                                 if (fxEffect != null) add(fxEffect)
                             }
@@ -1073,6 +1105,7 @@ class ExportEngine(private val context: Context) {
                                 ))
                             }
                             inlineProjectStickerEffects.forEach { effect -> add(effect) }
+                            inlineProjectWatermarkEffects.forEach { effect -> add(effect) }
                         }
                         val audioProcessors = buildVideoExportAudioProcessors(itemConfig, speedPair?.first)
                         val input = MediaItem.Builder()
@@ -1089,15 +1122,15 @@ class ExportEngine(private val context: Context) {
                         .build()
                     }
                     val directSingleItem = items.singleOrNull()?.takeIf {
-                        plan.transitions.isEmpty() && compositionProjectStickerEffects.isEmpty()
+                        plan.transitions.isEmpty() && compositionProjectEffects.isEmpty()
                     }
                     val composition = if (directSingleItem != null) {
                         null
                     } else if (plan.transitions.isEmpty()) {
                         Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
                             .apply {
-                                if (compositionProjectStickerEffects.isNotEmpty()) {
-                                    setEffects(Effects(emptyList(), compositionProjectStickerEffects))
+                                if (compositionProjectEffects.isNotEmpty()) {
+                                    setEffects(Effects(emptyList(), compositionProjectEffects))
                                 }
                             }
                             .build()
@@ -1186,7 +1219,7 @@ class ExportEngine(private val context: Context) {
                             .setEffects(Effects(
                                 emptyList(),
                                 listOf(com.apexstudio.app.data.gl.PackedTransitionGlEffect(plan)) +
-                                    compositionProjectStickerEffects
+                                    compositionProjectEffects
                             ))
                             .build()
                     }
@@ -1524,7 +1557,7 @@ class ExportEngine(private val context: Context) {
     fun startExport(
         inputUri: String,
         config: ExportConfig,
-        outputFileName: String = "apex_studio_export.mp4"
+        outputFileName: String = "apex_studio_export_${System.currentTimeMillis()}.mp4"
     ) {
         val run = reserveNonProjectExport() ?: return
         val capabilityFailure = Export8kCapability.configFailure(context, config)
@@ -1563,14 +1596,21 @@ class ExportEngine(private val context: Context) {
                         config.downloadedFxEffectId,
                         config.downloadedFxEffect
                     )
-                val packFxEffect = config.packFxEffectId?.let { packId ->
-                    com.apexstudio.app.data.effects.PackEffectsRegistry
-                        .byId(context, packId)
-                        ?: throw IllegalStateException(
-                            "Selected library effect is unavailable; " +
-                                "export stopped rather than dropping the edit."
-                        )
-                }
+                                val packFxEffect = config.packFxEffectId?.let { packId ->
+                        com.apexstudio.app.data.effects.PackEffectsRegistry
+                            .byId(context, packId)
+                            ?: throw IllegalStateException(
+                                "Selected library effect is unavailable; " +
+                                    "export stopped rather than dropping the edit."
+                            )
+                    }
+                val aeFxEffect = config.aeFxEffectId?.let { aeId ->
+                        com.apexstudio.app.data.aelaghari.AeLaghariPack.find(aeId)
+                            ?: throw IllegalStateException(
+                                "Selected AE Laghari effect is unavailable; " +
+                                    "export stopped rather than dropping the edit."
+                            )
+                    }
                 require(config.projectVideoEffectId == null ||
                     com.apexstudio.app.data.template.ProjectVideoPresets.effect(config.projectVideoEffectId) != null) {
                     "Unknown project-video effect; export stopped rather than dropping the edit."
@@ -1909,6 +1949,9 @@ class ExportEngine(private val context: Context) {
                 )?.let { videoEffects.add(it) }
                 addGpuFilterEffects(context, config.gpuFilterConfig, videoEffects, renderGenericGrade = true)
 
+                // verifiedDownloadedFxEffect / packFxEffect / aeFxEffect already
+                // resolved earlier in this export (fail-closed validation).
+
                 // 3. Dynamic Visual Effects (Glitch, RGB Split, VHS)
                 if (config.fxIntensity > 0f) {
                     val fxEffect = config.fxPreset?.let {
@@ -1916,6 +1959,8 @@ class ExportEngine(private val context: Context) {
                     } ?: packFxEffect?.let {
                         FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                     } ?: verifiedDownloadedFxEffect?.let {
+                        FxGlEffect(it, config.fxIntensity, config.fxSpeed)
+                    } ?: aeFxEffect?.let {
                         FxGlEffect(it, config.fxIntensity, config.fxSpeed)
                     }
                     fxEffect?.let(videoEffects::add)
@@ -2012,7 +2057,7 @@ class ExportEngine(private val context: Context) {
                 // 7. Caption / Text Overlays & Stickers
                 val captionOverlays = config.textOverlays.filter { it.text.isNotBlank() } +
                     listOfNotNull(buildArGreetingOverlay(config))
-                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null) {
+                if (captionOverlays.isNotEmpty() || config.stickers.isNotEmpty() || config.signature != null || config.apexWatermarkEnabled) {
                     val (width, height) = AspectCropTransformation.targetSizeFor(config.resolution, config.aspectRatio)
                     val aspect = config.faceCropConfig?.track?.outputAspectRatio
                         ?: if (config.preserveInputAspectRatio) queryAspectRatio(inputUri) else width.toFloat() / height
@@ -2039,6 +2084,9 @@ class ExportEngine(private val context: Context) {
                     }
                     config.signature?.let { signature ->
                         foregroundEffects.addAll(buildSignatureExportEffects(signature, aspect))
+                    }
+                    if (config.apexWatermarkEnabled) {
+                        foregroundEffects.addAll(buildApexWatermarkExportEffects(aspect))
                     }
                 }
 
@@ -2363,6 +2411,38 @@ class ExportEngine(private val context: Context) {
         }
     }
 
+    /**
+     * Small ApexStudio corner watermark, appended above every other layer.
+     * Position is normalized to the output frame, so it stays in the bottom-right
+     * corner in 16:9, 9:16 and 1:1 and does not cover centre content. It is a
+     * plain text overlay (same sprite renderer as captions), not an AI effect.
+     */
+    internal fun buildApexWatermarkExportEffects(
+        aspectRatio: Float
+    ): List<androidx.media3.common.Effect> {
+        if (!aspectRatio.isFinite() || aspectRatio <= 0f) return emptyList()
+        return listOf(
+            TextOverlayGlEffect(
+                context,
+                TextOverlay(
+                    id = com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID,
+                    text = "ApexStudio",
+                    x = 0.97f,
+                    y = 0.952f,
+                    sizeScale = 0.36f,
+                    colorArgb = 0xFFFFFFFFL,
+                    fontFamily = "sans",
+                    isBold = true,
+                    startMs = 0L,
+                    endMs = Long.MAX_VALUE,
+                    opacity = 0.82f,
+                    textAlign = "RIGHT"
+                ),
+                aspectRatio
+            )
+        )
+    }
+
     /** Build fresh, independently processed Media3 items for either standalone or overlay audio. */
     internal fun buildPlacedAudioItems(
         config: ExportConfig,
@@ -2483,7 +2563,7 @@ class ExportEngine(private val context: Context) {
      */
     fun startTemplateExport(
         template: TimelineTemplate,
-        outputFileName: String = "apex_template_export.mp4"
+        outputFileName: String = "apex_template_export_${System.currentTimeMillis()}.mp4"
     ) {
         val run = reserveNonProjectExport() ?: return
         exportPreparationJob = CoroutineScope(Dispatchers.IO).launch {

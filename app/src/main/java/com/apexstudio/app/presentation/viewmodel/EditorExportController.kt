@@ -174,7 +174,9 @@ fun EditorViewModel.startExport(
     // Fast UI preflight only; ExportEngine rechecks the pinned digest on IO before rendering.
     if (s.activeFxId != null &&
         com.apexstudio.app.data.fx.FxPreset.byId(s.activeFxId) == null &&
-        com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.value.none { it.id == s.activeFxId }
+        com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.value.none { it.id == s.activeFxId } &&
+        !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(s.activeFxId) &&
+        !com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(s.activeFxId)
     ) {
         _export.update { it.copy(error = "The selected FX is unavailable. Re-download the effect pack or choose another effect.", outputUri = null, warning = null) }
         return
@@ -222,10 +224,14 @@ fun EditorViewModel.startExport(
     val fxPreset = com.apexstudio.app.data.fx.FxPreset.byId(s.activeFxId)
     val downloadedFxEffectId = s.activeFxId?.takeIf {
         com.apexstudio.app.data.fx.FxPreset.byId(it) == null &&
-            !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+            !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it) &&
+            !com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(it)
     }
     val packFxEffectId = s.activeFxId?.takeIf {
         com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+    }
+    val aeFxEffectId = s.activeFxId?.takeIf {
+        com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(it)
     }
     val speed = selected?.speedMultiplier ?: s.playbackSpeed
     val stickers = (s.project?.stickers ?: emptyList()) + (selected?.stickers ?: emptyList())
@@ -286,6 +292,7 @@ fun EditorViewModel.startExport(
             fxPreset = fxPreset,
             downloadedFxEffectId = downloadedFxEffectId,
             packFxEffectId = packFxEffectId,
+            aeFxEffectId = aeFxEffectId,
             fxIntensity = s.fxIntensity,
             fxSpeed = s.fxSpeed,
             // AR Face parity: bake the active AR card's graded look +
@@ -307,6 +314,7 @@ fun EditorViewModel.startExport(
         sliceReveal = selected?.sliceReveal,
             textOverlays = selected?.textOverlays ?: emptyList(),
             signature = s.project?.signature,
+            apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled,
             isProjectColorGradeTarget = selectedColorGradeTarget,
             colorStudioGrade = s.project?.colorStudioGrade.takeIf { selectedColorGradeTarget },
             stickers = stickers,
@@ -574,7 +582,10 @@ fun EditorViewModel.startPhotoExport(
     }
     // Freeze project layers and settings before the asynchronous photo encoding.
     val snapshot = _state.value
-    val config = buildPhotoExportConfig(snapshot, clip, resolution, fps, quality, aspectRatio, bitrateMbps)
+    val config = buildPhotoExportConfig(
+        snapshot, clip, resolution, fps, quality, aspectRatio, bitrateMbps,
+        apexWatermarkEnabled = _export.value.settings.apexWatermarkEnabled
+    )
     val run = Any()
     photoExportRun = run
     _export.update { it.copy(isExporting = true, progress = 0f, stage = null, error = null, outputUri = null) }
@@ -668,7 +679,8 @@ internal fun buildPhotoExportConfig(
     fps: Int,
     quality: String,
     aspectRatio: String,
-    bitrateMbps: Int
+    bitrateMbps: Int,
+    apexWatermarkEnabled: Boolean = true
 ): ExportEngine.ExportConfig {
     val stickers = (s.project?.stickers ?: emptyList()) + clip.stickers
     val pipOverlays = buildPipOverlayExportConfigs(s.project?.clips.orEmpty(), s.hiddenVideoLayers)
@@ -699,10 +711,14 @@ internal fun buildPhotoExportConfig(
         fxPreset = com.apexstudio.app.data.fx.FxPreset.byId(s.activeFxId),
         downloadedFxEffectId = s.activeFxId?.takeIf {
             com.apexstudio.app.data.fx.FxPreset.byId(it) == null &&
-                !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+                !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it) &&
+                !com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(it)
         },
         packFxEffectId = s.activeFxId?.takeIf {
             com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(it)
+        },
+        aeFxEffectId = s.activeFxId?.takeIf {
+            com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(it)
         },
         fxIntensity = s.fxIntensity,
         fxSpeed = s.fxSpeed,
@@ -712,6 +728,7 @@ internal fun buildPhotoExportConfig(
         arFilterCustomText = s.arFilterCustomText,
         textOverlays = clip.textOverlays,
         signature = s.project?.signature,
+        apexWatermarkEnabled = apexWatermarkEnabled,
         stickers = stickers,
         videoDrawings = selectedExportDrawings(s, clip.id),
         videoDrawingClipId = clip.id,
@@ -788,7 +805,9 @@ private fun colorStudioTimelineExportBlocker(
     // This cached membership check only drives the UI blocker; ExportEngine re-verifies the pack digest.
     if (snapshot.activeFxId != null &&
         com.apexstudio.app.data.fx.FxPreset.byId(snapshot.activeFxId) == null &&
-        com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.value.none { it.id == snapshot.activeFxId }
+        com.apexstudio.app.data.fx.DownloadedEffectRepository.effects.value.none { it.id == snapshot.activeFxId } &&
+        !com.apexstudio.app.data.effects.PackEffectsRegistry.isPackEffectId(snapshot.activeFxId) &&
+        !com.apexstudio.app.data.aelaghari.AeLaghariPack.isAePresetId(snapshot.activeFxId)
     ) {
         return "The selected global FX is unavailable for export. Reapply the effect or use selected-clip export."
     }

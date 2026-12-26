@@ -103,14 +103,18 @@ data class GpuFilterConfig(
     val sharpness: Float = 0f,
     val activeProfileId: String? = null,
     val profileIntensity: Float = 1.0f,
-    val beauty: BeautySettings = BeautySettings()
+    val beauty: BeautySettings = BeautySettings(),
+    /** Per-clip Colour Match look, saved with the project (non-destructive). */
+    val colorMatch: ColorMatchProfile? = null,
+    val colorMatchIntensity: Float = 1.0f
 ) {
     val isDefault: Boolean
         get() = activeProfileId == null && filterPresetId == null && stylisticEffect == StylisticEffectType.NONE &&
             brightness == 0f && contrast == 1f && saturation == 1f && temperature == 5000f && tint == 0f &&
             exposure == 0f && gamma == 1f && highlights == 1f && shadows == 0f && vibrance == 0f &&
             lightness == 0f && whites == 0f && blacks == 0f && hue == 0f && vignette == 0f && grain == 0f &&
-            clarity == 0f && denoise == 0f && sharpness == 0f && beauty.isDefault
+            clarity == 0f && denoise == 0f && sharpness == 0f && beauty.isDefault &&
+            colorMatch == null
 }
 
 /** Maps the persisted GPU profile config onto the shared Media3 adjustment model. */
@@ -141,5 +145,58 @@ fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     hue = hue,
     clarity = clarity,
     denoise = denoise,
-    vibrance = vibrance
+    vibrance = vibrance,
+    colorMatch = colorMatch?.sanitized(),
+    colorMatchIntensity = colorMatchIntensity.coerceIn(0f, 1f)
 )
+
+/**
+ * Merges editable [VideoAdjustments] back into this [GpuFilterConfig],
+ * preserving non-adjustment fields (filter preset, stylistic effect, beauty,
+ * profile, gamma, colour match) and subtracting any active stylistic-effect
+ * contribution baked into [toVideoAdjustments] so repeated round-trips never
+ * double-apply SEPIA / SHARPEN / VIGNETTE.
+ *
+ * Note: [VideoAdjustments.hslArea] and [VideoAdjustments.selectiveHsl] have no
+ * carrier on [GpuFilterConfig] yet and are edited on the project/adjustment-layer
+ * grade path.
+ */
+fun GpuFilterConfig.mergeVideoAdjustments(updated: VideoAdjustments): GpuFilterConfig {
+    val styleAmount = stylisticIntensity.coerceIn(0f, 1f)
+    val baseSaturation = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        val factor = (1f - 0.35f * styleAmount).coerceAtLeast(0.05f)
+        updated.saturation / factor
+    } else updated.saturation
+    val baseTemperatureNorm = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        (updated.temperature - 0.35f * styleAmount).coerceIn(-1f, 1f)
+    } else updated.temperature
+    val baseTintNorm = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        (updated.tint - 0.12f * styleAmount).coerceIn(-1f, 1f)
+    } else updated.tint
+    val baseSharpness = if (stylisticEffect == StylisticEffectType.SHARPEN) {
+        (updated.sharpness - styleAmount).coerceIn(0f, 1f)
+    } else updated.sharpness
+    val baseVignette = if (stylisticEffect == StylisticEffectType.VIGNETTE) {
+        (updated.vignette - styleAmount).coerceIn(0f, 1f)
+    } else updated.vignette
+    return copy(
+        brightness = updated.brightness,
+        contrast = updated.contrast,
+        saturation = baseSaturation,
+        exposure = updated.exposure,
+        temperature = (5000f + baseTemperatureNorm * 3000f).coerceIn(2000f, 8000f),
+        tint = (baseTintNorm * 100f).coerceIn(-100f, 100f),
+        highlights = updated.highlights + 1f,
+        shadows = updated.shadows,
+        vibrance = updated.vibrance,
+        lightness = updated.lightness,
+        whites = updated.whites,
+        blacks = updated.blacks,
+        hue = updated.hue,
+        clarity = updated.clarity,
+        denoise = updated.denoise,
+        sharpness = baseSharpness,
+        vignette = baseVignette,
+        grain = updated.grain
+    )
+}

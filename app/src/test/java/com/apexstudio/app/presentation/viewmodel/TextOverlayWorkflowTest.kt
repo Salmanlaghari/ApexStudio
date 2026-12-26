@@ -10,11 +10,12 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.ClipType
@@ -345,9 +346,9 @@ class TextOverlayWorkflowTest {
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithText("Text").performTextReplacement("BEWAFAI SANAM")
+        compose.onNodeWithTag("inline-text-field").performTextInput("BEWAFAI SANAM")
         compose.waitForIdle()
-        compose.onNodeWithText("BEWAFAI SANAM").performImeAction()
+        compose.onNodeWithTag("inline-text-field").performImeAction()
         compose.waitForIdle()
         isSelected.value = false
         compose.waitForIdle()

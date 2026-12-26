@@ -7258,12 +7258,12 @@ private fun TimelineTransitionJunctionBadge(
             .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
             .clip(RoundedCornerShape(6.dp))
             .background(
-                if (hasTransition) Color(0xFFF1EDFA)
-                else Color.White
+                if (hasTransition) Color(0xFF141822)
+                else Color(0xFF1F2430)
             )
             .border(
                 width = if (hasTransition) 1.5.dp else 1.dp,
-                color = if (hasTransition) Color(0xFF007F76) else Color(0xFFCBD5E1),
+                color = if (hasTransition) Color(0xFF00E5FF) else Color(0xAAFFFFFF),
                 shape = RoundedCornerShape(6.dp)
             )
             .padding(horizontal = 2.dp, vertical = 2.dp),
@@ -7273,7 +7273,7 @@ private fun TimelineTransitionJunctionBadge(
             Icon(
                 imageVector = if (hasTransition) transDef?.icon ?: Icons.Default.Transform else Icons.Default.Transform,
                 contentDescription = if (hasTransition) transDef?.name ?: "Transition" else "Add Transition",
-                tint = if (hasTransition) Color(0xFF007F76) else Color(0xFF0F172A),
+                tint = if (hasTransition) Color(0xFF00E5FF) else Color.White,
                 modifier = Modifier.size(15.dp)
             )
         } else if (hasTransition) {
@@ -7284,12 +7284,12 @@ private fun TimelineTransitionJunctionBadge(
                 Icon(
                     imageVector = transDef?.icon ?: Icons.Default.Transform,
                     contentDescription = transDef?.name ?: "Transition",
-                    tint = Color(0xFF007F76),
+                    tint = Color(0xFF00E5FF),
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = transDef?.badgeText?.take(4) ?: "TRN",
-                    color = Color(0xFF374151),
+                    color = Color.White,
                     fontSize = 7.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
@@ -7302,7 +7302,7 @@ private fun TimelineTransitionJunctionBadge(
             ) {
                 Text(
                     "+",
-                    color = Color(0xFF0F172A),
+                    color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

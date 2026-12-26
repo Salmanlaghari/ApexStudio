@@ -875,7 +875,8 @@ fun EditorViewModel.applyClipAnimation(
     category: com.apexstudio.app.data.animation.ClipAnimationCategory,
     presetId: String,
     durationMs: Long,
-    intensity: Float
+    intensity: Float,
+    targetClipId: String? = null
 ): Boolean {
     // Defense-in-depth: the panel only ever offers ids from
     // ClipAnimationPresets.entriesFor(category), but a wrong-category,
@@ -890,7 +891,12 @@ fun EditorViewModel.applyClipAnimation(
         )
         return false
     }
-    val clip = _state.value.keyframeAnchor() ?: return false
+    val clip = if (targetClipId != null) {
+        _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
+            ?.takeIf { it.isKeyframeTarget() } ?: return false
+    } else {
+        _state.value.keyframeAnchor() ?: return false
+    }
     val settings = com.apexstudio.app.domain.model.ClipAnimationSettings(
         inPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.IN },
         outPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.OUT },
@@ -910,16 +916,27 @@ fun EditorViewModel.applyClipAnimation(
 }
 
 /** Wave 4C: remove the clip's preset animation, keeping its keyframes. */
-fun EditorViewModel.clearClipAnimation(): Boolean {
-    val clip = _state.value.keyframeAnchor() ?: return false
+fun EditorViewModel.clearClipAnimation(targetClipId: String? = null): Boolean {
+    val clip = if (targetClipId != null) {
+        _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
+            ?.takeIf { it.isKeyframeTarget() } ?: return false
+    } else {
+        _state.value.keyframeAnchor() ?: return false
+    }
     if (clip.clipAnimation == null) return false
     pushUndo()
     updateClip(clip.id) { it.copy(clipAnimation = null) }
     return true
 }
 
-fun EditorViewModel.applyAnimationPreset(preset: com.apexstudio.app.data.animation.AnimationPresetType) {
-    val clipId = _state.value.selectedClipId ?: _state.value.project?.clips?.firstOrNull()?.id ?: return
+fun EditorViewModel.applyAnimationPreset(
+    preset: com.apexstudio.app.data.animation.AnimationPresetType,
+    targetClipId: String? = null
+) {
+    val clipId = targetClipId.takeIf { it?.isNotEmpty() == true }
+        ?: _state.value.selectedClipId
+        ?: _state.value.project?.clips?.firstOrNull()?.id
+        ?: return
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     pushUndo()
     val playhead = livePlayheadMs()
@@ -1451,6 +1468,10 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
             id = "clip_${System.currentTimeMillis()}_split",
             trimStartMs = safeSplit,
             trimEndMs = originalEnd,
+            // Each split half owns its filter config: deep-clone so the two
+            // halves never share the same GpuFilterConfig instance (editing
+            // one half's filter must not mutate the other).
+            gpuFilterConfig = c.gpuFilterConfig.copy(),
             // Overlay and V1 trim bounds remain in source-time coordinates;
             // retain the original source-duration ceiling for later trim edits.
             durationMs = if (isOverlay || isMainVideo) c.durationMs else originalEnd - safeSplit,
@@ -1467,7 +1488,9 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
                     clip.copy(
                         trimEndMs = safeSplit,
                         durationMs = if (isOverlay || isMainVideo) clip.durationMs else safeSplit - clip.trimStartMs,
-                        workspaceEffects = firstHalfEffects
+                        workspaceEffects = firstHalfEffects,
+                        // First half also owns its own filter config.
+                        gpuFilterConfig = clip.gpuFilterConfig.copy()
                     )
                 )
                 updatedClips.add(newClip)
@@ -1513,6 +1536,9 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         val newClip = target.copy(
             id = "clip_${System.currentTimeMillis()}_dup",
             workspaceEffects = deepEffects,
+            // The duplicate owns its filter config: deep-clone so the copy
+            // never shares the original clip's GpuFilterConfig instance.
+            gpuFilterConfig = target.gpuFilterConfig.copy(),
             timelineOffsetMs = if (isOverlay) {
                 target.timelineOffsetMs + (target.trimEndMs - target.trimStartMs)
             } else target.timelineOffsetMs
@@ -1600,7 +1626,8 @@ fun EditorViewModel.deleteClip(clipId: String) {
             overlayTransform = if (s.overlayClipId == clipId) com.apexstudio.app.presentation.state.OverlayTransform.Identity else s.overlayTransform,
             // PiP canvas selection must follow the clip: a deleted
             // overlay cannot stay selected.
-            selectedOverlayClipId = if (s.selectedOverlayClipId == clipId) null else s.selectedOverlayClipId
+            selectedOverlayClipId = if (s.selectedOverlayClipId == clipId) null else s.selectedOverlayClipId,
+            colourTargetClipId = if (s.colourTargetClipId == clipId) null else s.colourTargetClipId
         )
     }
     changedAudioTracks?.let { tracks -> _audio.update { it.copy(tracks = tracks) } }

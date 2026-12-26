@@ -112,9 +112,14 @@ fun ColourPanel(
     modifier: Modifier = Modifier
 ) {
     val adjustments = state.effectiveColourAdjustments()
-    val overlayTarget = state.gradeTargetLayerId == null &&
-        state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
-            ?.type == ClipType.OVERLAY
+    val colourTargetClip = if (state.gradeTargetLayerId == null) {
+        state.colourTargetClipId?.let { id -> state.project?.clips?.firstOrNull { it.id == id } }
+    } else null
+    val overlayTarget = state.gradeTargetLayerId == null && (
+        colourTargetClip?.type == ClipType.OVERLAY ||
+            (colourTargetClip == null &&
+                state.project?.clips?.firstOrNull { it.id == state.selectedClipId }?.type == ClipType.OVERLAY)
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -158,6 +163,7 @@ fun ColourPanel(
                     when {
                         state.gradeTargetLayerId != null -> "Adjustment layer"
                         overlayTarget -> "Overlay clip"
+                        colourTargetClip != null -> colourTargetClip.name.ifBlank { "Clip" }
                         else -> "Main clip"
                     },
                     color = ApexPalette.TextTertiary,
@@ -174,7 +180,7 @@ fun ColourPanel(
                     testTag = "colour_compare_toggle"
                 ) { vm.toggleAdjustmentsCompareMode() }
                 ColourChip(label = "Reset all", selected = false) {
-                    if (overlayTarget) {
+                    if (colourTargetClip != null || overlayTarget) {
                         vm.updateColourAdjustments { VideoAdjustments() }
                     } else {
                         vm.resetAllAdjustments()
@@ -579,7 +585,14 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
     var selected by remember { mutableStateOf("auto_adjust") }
     var strength by remember { mutableFloatStateOf(1f) }
     val clips = state.project?.clips.orEmpty()
-    val targetId = state.selectedClipId ?: clips.firstOrNull { it.trackIndex == 0 }?.id
+    val colourTargetClip = if (state.gradeTargetLayerId == null) {
+        state.colourTargetClipId?.let { id -> clips.firstOrNull { it.id == id } }
+    } else null
+    val overlayTarget = state.gradeTargetLayerId == null && (
+        colourTargetClip?.type == ClipType.OVERLAY ||
+            (colourTargetClip == null && clips.firstOrNull { it.id == state.selectedClipId }?.type == ClipType.OVERLAY)
+    )
+    val targetId = colourTargetClip?.id ?: state.selectedClipId ?: clips.firstOrNull { it.trackIndex == 0 }?.id
     val referenceCandidates = clips.filter {
         it.id != targetId && it.uri.isNotBlank() &&
             (it.type == ClipType.VIDEO || it.type == ClipType.OVERLAY)
@@ -619,9 +632,7 @@ private fun ColourSmartTools(state: EditorState, vm: EditorViewModel) {
                 vm = vm,
                 tools = correctionIds.mapNotNull { ColourTools.byId(it) },
                 adjustments = state.effectiveColourAdjustments(),
-                overlayTarget = state.gradeTargetLayerId == null &&
-                    state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
-                        ?.type == ClipType.OVERLAY
+                overlayTarget = overlayTarget
             )
         }
         "colour_match" -> {

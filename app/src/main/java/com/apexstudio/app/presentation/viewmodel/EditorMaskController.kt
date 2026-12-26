@@ -2,6 +2,7 @@ package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.domain.model.Keyframe
 import com.apexstudio.app.domain.model.KeyframeCurve
+import com.apexstudio.app.domain.model.KeyframeParam
 import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.MaskKeyframe
@@ -220,26 +221,43 @@ fun EditorViewModel.transformTextOverlayAtPlayhead(
     }
 }
 
-/** Text-overlay keyframes (CapCut behaviour). All writes use the
- * project clock ([livePlayheadMs]) so they line up with the clock the
- * preview/export evaluator samples ([AnimatedTextOverlayView] reads
- * [overlay.keyframes] at [keyframeTimeMs] = project playhead). The
- * renderer reads [TextOverlay.keyframes], so every writer below targets
- * that single track — no separate typed text track. */
+private fun clampTextKeyframeTime(
+    overlay: com.apexstudio.app.domain.model.TextOverlay,
+    projectDurationMs: Long,
+    timeMs: Long
+): Long {
+    val maxDur = projectDurationMs.coerceAtLeast(0L)
+    return if (overlay.endMs > overlay.startMs) {
+        timeMs.coerceIn(overlay.startMs.coerceAtLeast(0L), overlay.endMs.coerceAtLeast(overlay.startMs))
+    } else {
+        timeMs.coerceIn(0L, maxDur)
+    }
+}
 
-/** Add a text-overlay keyframe at [atMs], sampling the overlay's
- * current effective transform (position/scale/rotation/opacity) so a
- * lone keyframe is a static pin and two keyframes actually animate. */
+/** Add a keyframe at [atMs] capturing the current interpolated transform on [TextOverlay.keyframes]. */
 fun EditorViewModel.addTextKeyframeAt(clipId: String, overlayId: String, atMs: Long) {
-    val state = _state.value
-    val project = state.project ?: return
+    val project = _state.value.project ?: return
     val owner = project.clips.firstOrNull { it.id == clipId } ?: return
     val overlay = owner.textOverlays.firstOrNull { it.id == overlayId } ?: return
-    val playheadMs = atMs.coerceIn(0L, project.durationMs.coerceAtLeast(0L))
+    val playheadMs = clampTextKeyframeTime(overlay, project.durationMs, atMs)
     val sampled = overlay.keyframes.interpolateAt(playheadMs)
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
-        ov.copy(keyframes = KeyframeTrack(
+        // If a keyframe already sits at the clamped time, update it in place
+        // instead of appending a duplicate timestamp (Kilo SUGGESTION on #618).
+        val existing = ov.keyframes.keyframes.firstOrNull { it.timeMs == playheadMs }
+        val keys = if (existing != null) {
+            ov.keyframes.keyframes.map { it ->
+                if (it.id == existing.id) existing.copy(
+                    translateX = sampled.translateX,
+                    translateY = sampled.translateY,
+                    scale = sampled.scale,
+                    rotationDeg = sampled.rotationDeg,
+                    opacity = sampled.opacity,
+                    curve = KeyframeCurve.LINEAR
+                ) else it
+            }
+        } else {
             ov.keyframes.keyframes + Keyframe(
                 id = java.util.UUID.randomUUID().toString(),
                 timeMs = playheadMs,
@@ -250,13 +268,12 @@ fun EditorViewModel.addTextKeyframeAt(clipId: String, overlayId: String, atMs: L
                 opacity = sampled.opacity,
                 curve = KeyframeCurve.LINEAR
             )
-        ).sorted())
+        }
+        ov.copy(keyframes = KeyframeTrack(keys).sorted())
     }
 }
 
-/** CapCut auto-key for one text parameter at [timeMs]: update the
- * nearest keyframe within 150 ms, else insert a new one at [timeMs].
- * No-op when the track is empty (first keyframe stays manual). */
+/** CapCut auto-key for one text parameter at [timeMs]: update nearest within 150ms, else insert. No-op if empty. */
 fun EditorViewModel.upsertTextKeyframeParam(
     clipId: String,
     overlayId: String,
@@ -265,15 +282,14 @@ fun EditorViewModel.upsertTextKeyframeParam(
     value: Float
 ) {
     if (!value.isFinite()) return
-    val state = _state.value
-    val project = state.project ?: return
+    val project = _state.value.project ?: return
     val overlay = project.clips.firstOrNull { it.id == clipId }
-        ?.textOverlays.firstOrNull { it.id == overlayId } ?: return
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
     val track = overlay.keyframes
     if (track.keyframes.isEmpty()) return
-    val playheadMs = timeMs.coerceIn(0L, project.durationMs.coerceAtLeast(0L))
-    val near = track.keyframes.minByOrNull { kotlin.math.abs(it.timeMs - playheadMs) }
-    val targetTime = if (near != null && kotlin.math.abs(near.timeMs - playheadMs) <= 150L) near.timeMs else playheadMs
+    val playheadMs = clampTextKeyframeTime(overlay, project.durationMs, timeMs)
+    val near = track.keyframes.minByOrNull { abs(it.timeMs - playheadMs) }
+    val targetTime = if (near != null && abs(near.timeMs - playheadMs) <= 150L) near.timeMs else playheadMs
     val insertNew = targetTime == playheadMs && track.keyframes.none { it.timeMs == playheadMs }
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
@@ -290,59 +306,105 @@ fun EditorViewModel.upsertTextKeyframeParam(
                 curve = KeyframeCurve.LINEAR
             )
         } else ov.keyframes.keyframes
-        ov.copy(keyframes = KeyframeTrack(withKey.map {
-            if (it.timeMs == targetTime) KeyframeRuntime.withParam(it, param, value) else it
-        }).sorted())
+        ov.copy(
+            keyframes = KeyframeTrack(
+                withKey.map { if (it.timeMs == targetTime) KeyframeRuntime.withParam(it, param, value) else it }
+            ).sorted()
+        )
     }
 }
 
-/** Replace [keyframeId] on a text overlay with the transformed keyframe. */
+/** Replace [keyframeId] on a text overlay; clamps time to overlay range and preserves sibling keyframes. */
 fun EditorViewModel.updateTextKeyframe(
     clipId: String,
     overlayId: String,
     keyframeId: String,
     transform: (Keyframe) -> Keyframe
 ) {
-    val state = _state.value
-    val project = state.project ?: return
+    val project = _state.value.project ?: return
     val overlay = project.clips.firstOrNull { it.id == clipId }
-        ?.textOverlays.firstOrNull { it.id == overlayId } ?: return
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
     val prior = overlay.keyframes.keyframes.firstOrNull { it.id == keyframeId } ?: return
-    val changed = transform(prior)
+    val raw = transform(prior)
+    val changed = raw.copy(timeMs = clampTextKeyframeTime(overlay, project.durationMs, raw.timeMs))
     if (changed == prior) return
+    // Reject a time move that collides with another keyframe at the same
+    // timestamp (Kilo SUGGESTION on #618): duplicate timeMs makes
+    // KeyframeTrack.interpolateAt resolve ambiguously.
+    if (changed.timeMs != prior.timeMs &&
+        overlay.keyframes.keyframes.any { it.id != keyframeId && it.timeMs == changed.timeMs }
+    ) return
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
-        ov.copy(keyframes = KeyframeTrack(
-            ov.keyframes.keyframes.map { if (it.id == keyframeId) changed else it }
-        ).sorted())
+        ov.copy(
+            keyframes = KeyframeTrack(
+                ov.keyframes.keyframes.map { if (it.id == keyframeId) changed else it }
+            ).sorted()
+        )
     }
 }
 
-/** Remove [keyframeId] from a text overlay. Deleting the last keyframe
- * leaves the overlay's static base fields (no animation). */
+/** Remove [keyframeId] from a text overlay. Deleting the last keyframe leaves static base fields intact. */
 fun EditorViewModel.removeTextKeyframe(clipId: String, overlayId: String, keyframeId: String) {
-    val state = _state.value
-    val project = state.project ?: return
+    val project = _state.value.project ?: return
     val overlay = project.clips.firstOrNull { it.id == clipId }
-        ?.textOverlays.firstOrNull { it.id == overlayId } ?: return
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
     if (overlay.keyframes.keyframes.none { it.id == keyframeId }) return
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
-        ov.copy(keyframes = KeyframeTrack(
-            ov.keyframes.keyframes.filter { it.id != keyframeId }
-        ).sorted())
+        ov.copy(
+            keyframes = KeyframeTrack(ov.keyframes.keyframes.filter { it.id != keyframeId }).sorted()
+        )
     }
 }
 
-/** Remove every keyframe from a text overlay (leaves static base values). */
+/** Remove every keyframe from a text overlay (leaves static base values intact). */
 fun EditorViewModel.clearTextKeyframes(clipId: String, overlayId: String) {
-    val state = _state.value
-    val project = state.project ?: return
+    val project = _state.value.project ?: return
     val overlay = project.clips.firstOrNull { it.id == clipId }
-        ?.textOverlays.firstOrNull { it.id == overlayId } ?: return
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
     if (overlay.keyframes.keyframes.isEmpty()) return
     pushUndo()
     updateTextOverlay(clipId, overlayId) { ov ->
         ov.copy(keyframes = KeyframeTrack())
+    }
+}
+
+/** Paste [source] as a text-overlay keyframe at [timeMs], replacing an exact-time collision. */
+fun EditorViewModel.pasteTextKeyframe(
+    clipId: String,
+    overlayId: String,
+    source: Keyframe,
+    timeMs: Long
+) {
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    val targetTime = clampTextKeyframeTime(overlay, project.durationMs, timeMs)
+    val pinned = source.copy(timeMs = targetTime)
+    pushUndo()
+    updateTextOverlay(clipId, overlayId) { ov ->
+        val keys = ov.keyframes.keyframes
+        val updated = if (keys.any { it.timeMs == targetTime }) {
+            keys.map { if (it.timeMs == targetTime) pinned else it }
+        } else keys + pinned
+        ov.copy(keyframes = KeyframeTrack(updated).sorted())
+    }
+}
+
+/** Preview a curve change on a text-overlay keyframe without persisting. */
+fun EditorViewModel.previewTextKeyframeCurve(
+    clipId: String,
+    overlayId: String,
+    keyframe: Keyframe
+) {
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    val clamped = keyframe.copy(timeMs = clampTextKeyframeTime(overlay, project.durationMs, keyframe.timeMs))
+    updateTextOverlay(clipId, overlayId, persist = false) { ov ->
+        ov.copy(keyframes = KeyframeTrack(
+            ov.keyframes.keyframes.map { if (it.id == clamped.id) clamped else it }
+        ).sorted())
     }
 }

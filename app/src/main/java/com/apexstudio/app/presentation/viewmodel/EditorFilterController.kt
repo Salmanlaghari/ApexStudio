@@ -48,11 +48,12 @@ fun EditorViewModel.openGpuFilterPanel() {
         _state.value.project?.clips.orEmpty(),
         _state.value.selectedClipId
     )
-
+    val targetId = selectedClip?.id
     val clipConfig = selectedClip?.gpuFilterConfig ?: com.apexstudio.app.data.filter.GpuFilterConfig()
     _state.update {
         it.copy(
             gpuFilterPanelOpen = true,
+            gpuFilterTargetClipId = targetId,
             activeGpuFilterConfig = clipConfig,
             filterPanelOpen = false,
             colorGradingLutPanelOpen = false
@@ -67,15 +68,21 @@ fun EditorViewModel.openLaghariPack() {
     setGpuFilterSelectedTab(4)
 }
 
-fun EditorViewModel.closeGpuFilterPanel() = _state.update { it.copy(gpuFilterPanelOpen = false) }
+fun EditorViewModel.closeGpuFilterPanel() = _state.update {
+    it.copy(gpuFilterPanelOpen = false, gpuFilterTargetClipId = null)
+}
 
 
 fun EditorViewModel.setGpuFilterConfig(config: com.apexstudio.app.data.filter.GpuFilterConfig) {
     _state.update { state ->
-        val targetId = resolveGpuFilterTargetClip(
-            state.project?.clips.orEmpty(),
-            state.selectedClipId
-        )?.id
+        // Write to the panel's captured target clip so the grade lands on
+        // exactly the clip the user opened the panel on — never on a
+        // different clip the user may have selected while the panel is up.
+        val targetId = state.gpuFilterTargetClipId
+            ?: resolveGpuFilterTargetClip(
+                state.project?.clips.orEmpty(),
+                state.selectedClipId
+            )?.id
         val updatedClips = state.project?.clips?.map { clip ->
             if (clip.id == targetId) {
                 clip.copy(gpuFilterConfig = config)
@@ -101,14 +108,14 @@ fun EditorViewModel.applyColorProfilePreset(profileId: String, intensity: Float 
 fun EditorViewModel.applyGpuFilterProfilePreset(profileId: String) {
     val profile = com.apexstudio.app.data.filter.GpuColorProfiles.findById(profileId) ?: return
     val snapshot = _state.value
-    // Same VIDEO-only target as setGpuFilterConfig/panel (Prince,
-    // 15 Dec 2026): One-Tap pehle selected adjustment/photo clip par
-    // likh raha tha, preview main video ka hai — live preview mein
-    // kuch nahi dikhta tha.
-    val targetId = resolveGpuFilterTargetClip(
-        snapshot.project?.clips.orEmpty(),
-        snapshot.selectedClipId
-    )?.id
+    // Bound to the panel's captured target clip when the GPU filter panel is
+    // open; otherwise resolve from the selected clip (Colour panel Filters tab
+    // and one-tap looks entry points). Never writes to a different clip.
+    val targetId = snapshot.gpuFilterTargetClipId
+        ?: resolveGpuFilterTargetClip(
+            snapshot.project?.clips.orEmpty(),
+            snapshot.selectedClipId
+        )?.id
     // Default halka 50% (Prince, 14 Dec 2026): Laghari Vivid full
     // par skin red/yellow ho jati thi; slider se user badha sakta hai.
     val nextConfig = profile.applyWithIntensity(com.apexstudio.app.domain.model.DEFAULT_FILTER_STRENGTH)
@@ -187,13 +194,14 @@ fun EditorViewModel.setGpuFilterSelectedTab(tab: Int) = _state.update { it.copy(
 
 fun EditorViewModel.applyGpuFilterToSelectedClip() {
     val activeConfig = _state.value.activeGpuFilterConfig
-    // Apply Grade saves onto the same VIDEO clip the sliders edited
-    // and the preview renders — never a selected adjustment/photo
-    // layer, which silently swallowed the grade (Prince, 19 Dec 2026).
-    val selectedId = resolveGpuFilterTargetClip(
-        _state.value.project?.clips.orEmpty(),
-        _state.value.selectedClipId
-    )?.id
+    // Apply Grade saves onto the panel's captured target clip — exactly the
+    // clip the user opened the filter panel on — never on a different clip
+    // the user may have selected while the panel is up.
+    val selectedId = _state.value.gpuFilterTargetClipId
+        ?: resolveGpuFilterTargetClip(
+            _state.value.project?.clips.orEmpty(),
+            _state.value.selectedClipId
+        )?.id
     if (selectedId != null) {
         _state.update { state ->
             val updatedClips = state.project?.clips?.map { clip ->
@@ -201,7 +209,8 @@ fun EditorViewModel.applyGpuFilterToSelectedClip() {
             } ?: emptyList()
             state.copy(
                 project = state.project?.copy(clips = updatedClips),
-                gpuFilterPanelOpen = false
+                gpuFilterPanelOpen = false,
+                gpuFilterTargetClipId = null
             )
         }
         persistProject(refreshLegacyClipFields = true)
@@ -227,6 +236,13 @@ fun EditorViewModel.applyGpuFilterToAllClips() {
 
 
 fun EditorViewModel.resetGpuFilter() {
+    val targetId = _state.value.gpuFilterTargetClipId
+        ?: resolveGpuFilterTargetClip(
+            _state.value.project?.clips.orEmpty(),
+            _state.value.selectedClipId
+        )?.id
+    if (targetId == null) return
+    pushUndo()
     val defaultConfig = com.apexstudio.app.data.filter.GpuFilterConfig()
     setGpuFilterConfig(defaultConfig)
 }

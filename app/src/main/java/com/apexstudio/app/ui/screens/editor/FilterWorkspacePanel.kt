@@ -193,7 +193,7 @@ internal fun FilterWorkspacePanel(
         val currentIdx = selectedIndex
         // Tapping a look is an explicit "use this", so it turns the row on.
         val entry = currentDraft().copy(id = id, enabled = true)
-        effects = if (currentIdx != null && currentIdx in effects.indices) {
+        effects = if (currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)) {
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry
         selectedIndex = currentIdx ?: effects.lastIndex

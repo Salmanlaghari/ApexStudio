@@ -763,10 +763,13 @@ data class TextMaskKeyframe(
 
 const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
 
+/** UI-only placeholder for empty text overlays; never persisted or rendered on export. */
+const val TEXT_OVERLAY_PLACEHOLDER = "TEXT"
+
 @Serializable
 data class TextOverlay(
     val id: String,
-    val text: String = "Text",
+    val text: String = "",
     // Normalised centre (0..1) inside the video frame.
     val x: Float = 0.5f,
     val y: Float = 0.5f,
@@ -900,7 +903,10 @@ data class TextOverlay(
     // the overlay (project snapshot), so save/load no longer drops them.
     // Default empty: older project JSONs deserialise unchanged, and the
     // renderer falls back to splitIntoWords over the visible window.
-    val captionWords: List<CaptionWord> = emptyList()
+    val captionWords: List<CaptionWord> = emptyList(),
+    // Clip-local keyframe track (position/scale/rotation/opacity/font/style).
+    val textKeyframes: List<TextKeyframe> = emptyList(),
+    val autoKeyframeEnabled: Boolean = false
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs
@@ -931,7 +937,7 @@ data class TextOverlay(
     companion object {
         fun of(
             id: String = java.util.UUID.randomUUID().toString(),
-            text: String = "Text",
+            text: String = "",
             x: Float = 0.5f,
             y: Float = 0.35f,
             sizeScale: Float = 1f,

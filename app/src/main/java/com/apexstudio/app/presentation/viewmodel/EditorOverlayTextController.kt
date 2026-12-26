@@ -315,7 +315,7 @@ internal fun defaultOverlayWindow(
     return start to minOf(start + durationMs, end)
 }
 
-fun EditorViewModel.addTextOverlay(clipId: String, text: String = "Text", x: Float = 0.5f, y: Float = 0.35f) {
+fun EditorViewModel.addTextOverlay(clipId: String, text: String = "", x: Float = 0.5f, y: Float = 0.35f) {
     val owner = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val (placedX, placedY) = suggestedTextOverlayAnchor(owner.textOverlays, x, y)
     // Short window at the playhead, never the whole video; the user
@@ -503,6 +503,118 @@ fun EditorViewModel.setTextOverlayText(clipId: String, overlayId: String, text: 
         ) else state
     }
     if (found) persistProject()
+}
+
+/**
+ * Atomically commits typed text for a specific overlay by stable [clipId] and [overlayId]
+ * with a single undo step. Allows empty strings (UI displays [TEXT_OVERLAY_PLACEHOLDER]
+ * separately without ever storing or exporting it). Returns true if text changed.
+ */
+fun EditorViewModel.commitTextOverlayText(clipId: String, overlayId: String, text: String): Boolean {
+    val initialProject = _state.value.project ?: return false
+    val initialOwner = resolveTextOverlayOwner(initialProject.clips, clipId, overlayId) ?: return false
+    val groupId = initialOwner.overlay.karaokePhraseGroupId?.takeIf { it.isNotBlank() }
+    val linkGroupId = initialOwner.overlay.projectTextLayerId
+    val alreadyEqual = if (groupId != null) {
+        initialOwner.clip.textOverlays.filter { it.karaokePhraseGroupId == groupId }.all { it.text == text }
+    } else if (linkGroupId != null) {
+        initialProject.clips.flatMap { it.textOverlays }.filter { it.projectTextLayerId == linkGroupId }.all { it.text == text }
+    } else {
+        initialOwner.overlay.text == text
+    }
+    if (alreadyEqual) return false
+
+    pushUndo()
+    var changed = false
+    _state.update { state ->
+        changed = false
+        val project = state.project ?: return@update state
+        val target = resolveTextOverlayOwner(project.clips, clipId, overlayId) ?: return@update state
+        val updatedClips = project.clips.map { clip ->
+            clip.copy(textOverlays = clip.textOverlays.map { ov ->
+                val match = when {
+                    groupId != null -> clip.id == target.clip.id && ov.karaokePhraseGroupId == groupId
+                    linkGroupId != null -> ov.projectTextLayerId == linkGroupId
+                    else -> clip.id == target.clip.id && ov.id == overlayId
+                }
+                if (match && ov.text != text) {
+                    changed = true
+                    ov.copy(
+                        text = text,
+                        captionWords = if (ov.endMs == Long.MAX_VALUE || text.isBlank()) emptyList()
+                        else com.apexstudio.app.data.text.TextAnimationEngine.splitIntoWords(
+                            text, ov.startMs, (ov.endMs - ov.startMs).coerceAtLeast(0L)
+                        )
+                    )
+                } else ov
+            })
+        }
+        if (changed) state.copy(
+            project = project.copy(clips = updatedClips).syncSharedTimeline(refreshLegacyAnimation = true)
+        ) else state
+    }
+    if (changed) persistProject(refreshLegacyTextStickerFields = true)
+    return changed
+}
+
+fun EditorViewModel.addOrUpdateTextClipKeyframe(
+    clipId: String,
+    overlayId: String,
+    clipLocalTimeMs: Long,
+    transform: (com.apexstudio.app.domain.model.TextKeyframe) -> com.apexstudio.app.domain.model.TextKeyframe = { it }
+) {
+    pushUndo()
+    updateTextOverlay(clipId, overlayId, persist = true) { ov ->
+        com.apexstudio.app.domain.model.TextKeyframeEvaluator.addOrUpdate(ov, clipLocalTimeMs, transform = transform)
+    }
+}
+
+fun EditorViewModel.moveTextClipKeyframe(
+    clipId: String,
+    overlayId: String,
+    keyframeId: String,
+    newTimeMs: Long
+) {
+    pushUndo()
+    updateTextOverlay(clipId, overlayId, persist = true) { ov ->
+        com.apexstudio.app.domain.model.TextKeyframeEvaluator.move(ov, keyframeId, newTimeMs)
+    }
+}
+
+fun EditorViewModel.deleteTextClipKeyframe(
+    clipId: String,
+    overlayId: String,
+    keyframeId: String
+) {
+    pushUndo()
+    updateTextOverlay(clipId, overlayId, persist = true) { ov ->
+        com.apexstudio.app.domain.model.TextKeyframeEvaluator.delete(ov, keyframeId)
+    }
+}
+
+fun EditorViewModel.setTextAutoKeyframe(
+    clipId: String,
+    overlayId: String,
+    enabled: Boolean
+) {
+    updateTextOverlay(clipId, overlayId, persist = true) { ov ->
+        ov.copy(autoKeyframeEnabled = enabled)
+    }
+}
+
+fun EditorViewModel.updateTextPropertyWithAutoKeyframe(
+    clipId: String,
+    overlayId: String,
+    clipLocalTimeMs: Long,
+    forceKeyframe: Boolean = false,
+    editOverlay: (com.apexstudio.app.domain.model.TextOverlay) -> com.apexstudio.app.domain.model.TextOverlay
+) {
+    pushUndo()
+    updateTextOverlay(clipId, overlayId, persist = true) { ov ->
+        com.apexstudio.app.domain.model.TextKeyframeEvaluator.applyWithAutoKeyframe(
+            ov, clipLocalTimeMs, forceKeyframe, editOverlay
+        )
+    }
 }
 
 

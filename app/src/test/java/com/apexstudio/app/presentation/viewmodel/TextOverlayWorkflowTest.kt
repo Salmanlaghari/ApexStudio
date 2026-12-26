@@ -186,7 +186,7 @@ class TextOverlayWorkflowTest {
             Box(Modifier.size(160.dp, 320.dp)) {
                 AnimatedTextOverlayView(
                     overlay = TextOverlay(id = "mum-title", text = "Mum", sizeScale = 4f),
-                    isSelected.value = false,
+                    isSelected = false,
                     containerWidth = 160.dp,
                     containerHeight = 320.dp,
                     currentTimeMs = 0L,
@@ -349,7 +349,7 @@ class TextOverlayWorkflowTest {
         compose.waitForIdle()
         compose.onNodeWithText("BEWAFAI SANAM").performImeAction()
         compose.waitForIdle()
-        isSelected = false
+        isSelected.value = false
         compose.waitForIdle()
         assertTrue(textChanges.contains("BEWAFAI SANAM"))
     }

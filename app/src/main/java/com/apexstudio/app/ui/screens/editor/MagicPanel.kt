@@ -38,6 +38,8 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -551,6 +553,10 @@ private fun MagicSliderRow(
     // captured composition `value` reverted the live preview config
     // to the pre-drag state on release (grades/manual looked dead).
     var latestValue by remember(testTag) { mutableFloatStateOf(value) }
+    var dragging by remember(testTag) { mutableStateOf(false) }
+    // External changes (preset tap / reset) must not leave a stale
+    // commit value behind (Kilo review, PR #606).
+    LaunchedEffect(value) { if (!dragging) latestValue = value }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -562,8 +568,8 @@ private fun MagicSliderRow(
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = { latestValue = it; onChange(it) },
-            onValueChangeFinished = { onChangeFinished(latestValue) },
+            onValueChange = { dragging = true; latestValue = it; onChange(it) },
+            onValueChangeFinished = { dragging = false; onChangeFinished(latestValue) },
             valueRange = range,
             colors = SliderDefaults.colors(
                 thumbColor = ApexPalette.NeonCyan,

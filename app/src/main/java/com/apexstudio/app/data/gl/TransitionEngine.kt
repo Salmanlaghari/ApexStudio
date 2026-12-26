@@ -49,7 +49,9 @@ class TransitionEngine {
             CROSS_BLUR("cross_blur"),
             DOORWAY("doorway"),
             PIXELIZE("pixelize"),
-            CROSSWARP("crosswarp");
+            CROSSWARP("crosswarp"),
+            GHOST_DISSOLVE("ghost_dissolve"),
+            DIAMOND_WIPE("diamond_wipe");
 
             companion object {
                 fun fromId(id: String?): TransitionType {
@@ -64,6 +66,8 @@ class TransitionEngine {
                             "slide_left" -> SLIDE
                             "radial_wipe", "circle" -> CLOCK_WIPE
                             "blur" -> CROSS_BLUR
+                            "tr_wip_diamond", "diamond" -> DIAMOND_WIPE
+                            "ghost" -> GHOST_DISSOLVE
                             else -> CROSS_DISSOLVE
                         }
                 }
@@ -301,6 +305,22 @@ void main() {
         vec4 colA = texture(uTexA, clamp(uvA, 0.0, 1.0));
         vec4 colB = texture(uTexB, clamp(uvB, 0.0, 1.0));
         fragColor = mix(colA, colB, smoothstep(0.15, 0.85, p));
+    }
+    else if (uType == 18) {
+        // Ghost Dissolve: smooth cross-dissolve blended with offset echo ghost trails
+        float echo = sin(p * 3.14159265);
+        vec2 off = vec2(echo * 0.032, -echo * 0.012);
+        vec4 colA = mix(texture(uTexA, uv), texture(uTexA, clamp(uv - off, 0.0, 1.0)), 0.38 * echo);
+        vec4 colB = mix(texture(uTexB, uv), texture(uTexB, clamp(uv + off, 0.0, 1.0)), 0.38 * echo);
+        fragColor = mix(colA, colB, smoothstep(0.1, 0.9, p));
+    }
+    else if (uType == 19) {
+        // Diamond Mask Wipe: smooth feathered Manhattan diamond reveal from center
+        float d = abs(uv.x - 0.5) + abs(uv.y - 0.5);
+        float softness = 0.04;
+        float radius = p * (1.0 + softness * 2.0) - softness;
+        float mask = smoothstep(radius - softness, radius + softness, d);
+        fragColor = mix(texture(uTexB, uv), texture(uTexA, uv), mask);
     }
     else {
         fragColor = mix(texture(uTexA, uv), texture(uTexB, uv), p);
@@ -557,6 +577,8 @@ void main() {
             TransitionType.DOORWAY -> 15
             TransitionType.PIXELIZE -> 16
             TransitionType.CROSSWARP -> 17
+            TransitionType.GHOST_DISSOLVE -> 18
+            TransitionType.DIAMOND_WIPE -> 19
         }
         GLES30.glUniform1i(uTypeLoc, typeInt)
 

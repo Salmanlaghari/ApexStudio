@@ -423,7 +423,7 @@ data class EditorState(
      * Kept as a flag for rollback; T1b completes the model (scrub
      * unification + playback driver) behind the same flag.
      */
-    val timelinePlayheadCentric: Boolean = false
+    val timelinePlayheadCentric: Boolean = true
 ) {
     companion object {
         /** Manifest category id selected when a new editor state is created. */

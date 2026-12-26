@@ -69,6 +69,28 @@ object TransitionLibrary {
 
     val transitions: List<TransitionDefinition> = listOf(
         TransitionDefinition(
+            id = "ghost_dissolve",
+            name = "Ghost Dissolve",
+            category = TransitionCategory.DISSOLVE,
+            description = "Smooth dissolve with staggered ghost echo trail matching preview and export.",
+            defaultDurationMs = 600L,
+            badgeText = "GHOST",
+            icon = Icons.Default.AutoAwesome,
+            gradientColors = listOf(Color(0xFF00E5FF), Color(0xFF7C4DFF)),
+            tag = "New"
+        ),
+        TransitionDefinition(
+            id = "diamond_wipe",
+            name = "Diamond Mask Wipe",
+            category = TransitionCategory.WIPE,
+            description = "Feathered geometric diamond wipe opening smoothly from center.",
+            defaultDurationMs = 700L,
+            badgeText = "DIAM",
+            icon = Icons.Default.AutoAwesome,
+            gradientColors = listOf(Color(0xFFFFB74D), Color(0xFF00E5FF)),
+            tag = "New"
+        ),
+        TransitionDefinition(
             id = "cross_dissolve",
             name = "Cross Dissolve",
             category = TransitionCategory.DISSOLVE,
@@ -345,7 +367,7 @@ object TransitionLibrary {
         return when (category) {
             TransitionCategory.ALL -> allTransitions()
             TransitionCategory.TRENDING -> allTransitions()
-                .filter { it.tag.orEmpty() in listOf("Trending", "Popular", "Energetic") }
+                .filter { it.tag.orEmpty() in listOf("New", "Trending", "Popular", "Energetic") }
                 .sortedWith(compareBy({ it.tag != "New" }, { it.name }))
             else -> allTransitions().filter { it.category == category }
         }

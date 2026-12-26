@@ -12,7 +12,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.domain.model.ClipType
@@ -321,5 +323,34 @@ class TextOverlayWorkflowTest {
         assertEquals(3f, keyed.sizeScale * kf.scale, 0.0001f)
         assertEquals(45f, keyed.rotationDeg + kf.rotationDeg, 0.0001f)
         assertEquals(0.8f, kf.opacity, 0.0001f)
+    }
+
+    @Test
+    fun inlineTextEditSavesOnDeselectAndDone() {
+        val textChanges = mutableListOf<String>()
+        val isSelected = mutableStateOf(true)
+        compose.setContent {
+            Box(Modifier.size(360.dp, 640.dp)) {
+                AnimatedTextOverlayView(
+                    overlay = TextOverlay(id = "text-1", text = "Text"),
+                    isSelected = isSelected.value,
+                    containerWidth = 360.dp,
+                    containerHeight = 640.dp,
+                    currentTimeMs = 0L,
+                    isPlaying = false,
+                    onSelect = {},
+                    onTextChange = { textChanges.add(it) },
+                    onDelete = {}
+                )
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Text").performTextReplacement("BEWAFAI SANAM")
+        compose.waitForIdle()
+        compose.onNodeWithText("BEWAFAI SANAM").performImeAction()
+        compose.waitForIdle()
+        isSelected.value = false
+        compose.waitForIdle()
+        assertTrue(textChanges.contains("BEWAFAI SANAM"))
     }
 }

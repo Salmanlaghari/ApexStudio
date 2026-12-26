@@ -1197,6 +1197,9 @@ fun VideoTimeline(
 
     // Measured clip bounds in horizontal track space (index -> Pair(leftPx, widthPx))
     val clipLayoutBounds = remember { mutableStateMapOf<Int, Pair<Float, Float>>() }
+    LaunchedEffect(videoClips.size) {
+        clipLayoutBounds.keys.retainAll(videoClips.indices.toSet())
+    }
 
     // Mute state is real project/track state, never local timeline
     // state: original-video audio follows isClipMuted; music/voice

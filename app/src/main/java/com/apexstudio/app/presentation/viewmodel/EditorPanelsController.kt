@@ -7,7 +7,13 @@ import kotlinx.coroutines.flow.update
 fun EditorViewModel.openAdjustmentsPanel() = openColourPanel(COLOUR_TAB_ADJUST)
 
 fun EditorViewModel.closeAdjustmentsPanel() {
-    _state.update { it.copy(adjustmentsPanelOpen = false, adjustmentsCompareMode = false) }
+    _state.update {
+        it.copy(
+            adjustmentsPanelOpen = false,
+            adjustmentsCompareMode = false,
+            colourTargetClipId = null
+        )
+    }
     flushProject()
 }
 

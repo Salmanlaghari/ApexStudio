@@ -45,4 +45,30 @@ class EditorWorkspaceControllerTest {
         val saved = clip.copy(workspaceEffects = listOf(WorkspaceEffect("split3", 2_500L, 7_500L)))
         assertEquals(saved, Json.decodeFromString<MediaClip>(Json.encodeToString(saved)))
     }
+
+    @Test
+    fun `duplicateClip and splitClip deep-clone workspaceEffects independently`() {
+        val vm = editor()
+        val withEffects = clip.copy(
+            workspaceEffects = listOf(
+                WorkspaceEffect("mono", 2_000L, 4_000L, intensity = 0.8f),
+                WorkspaceEffect("warm", 5_000L, 7_000L, intensity = 0.4f)
+            )
+        )
+        vm._state.value = vm.state.value.copy(
+            project = vm.state.value.project!!.copy(clips = listOf(withEffects))
+        )
+        vm.duplicateClip(withEffects.id)
+        val afterDup = vm.state.value.project!!.clips
+        val orig = afterDup.first { it.id == withEffects.id }
+        val dup = afterDup.first { it.id != withEffects.id }
+        assertEquals(orig.workspaceEffects, dup.workspaceEffects)
+        assertFalse(orig.workspaceEffects.zip(dup.workspaceEffects) { a, b -> a === b }.any { it })
+
+        vm.splitClip(orig.id, 5_000L)
+        val halves = vm.state.value.project!!.clips.filter { it.id != dup.id }
+        assertEquals(2, halves.size)
+        assertEquals(halves[0].workspaceEffects, halves[1].workspaceEffects)
+        assertFalse(halves[0].workspaceEffects.zip(halves[1].workspaceEffects) { a, b -> a === b }.any { it })
+    }
 }

@@ -149,3 +149,54 @@ fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     colorMatch = colorMatch?.sanitized(),
     colorMatchIntensity = colorMatchIntensity.coerceIn(0f, 1f)
 )
+
+/**
+ * Merges editable [VideoAdjustments] back into this [GpuFilterConfig],
+ * preserving non-adjustment fields (filter preset, stylistic effect, beauty,
+ * profile, gamma, colour match) and subtracting any active stylistic-effect
+ * contribution baked into [toVideoAdjustments] so repeated round-trips never
+ * double-apply SEPIA / SHARPEN / VIGNETTE.
+ *
+ * Note: [VideoAdjustments.hslArea] and [VideoAdjustments.selectiveHsl] have no
+ * carrier on [GpuFilterConfig] yet and are edited on the project/adjustment-layer
+ * grade path.
+ */
+fun GpuFilterConfig.mergeVideoAdjustments(updated: VideoAdjustments): GpuFilterConfig {
+    val styleAmount = stylisticIntensity.coerceIn(0f, 1f)
+    val baseSaturation = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        val factor = (1f - 0.35f * styleAmount).coerceAtLeast(0.05f)
+        updated.saturation / factor
+    } else updated.saturation
+    val baseTemperatureNorm = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        (updated.temperature - 0.35f * styleAmount).coerceIn(-1f, 1f)
+    } else updated.temperature
+    val baseTintNorm = if (stylisticEffect == StylisticEffectType.SEPIA) {
+        (updated.tint - 0.12f * styleAmount).coerceIn(-1f, 1f)
+    } else updated.tint
+    val baseSharpness = if (stylisticEffect == StylisticEffectType.SHARPEN) {
+        (updated.sharpness - styleAmount).coerceIn(0f, 1f)
+    } else updated.sharpness
+    val baseVignette = if (stylisticEffect == StylisticEffectType.VIGNETTE) {
+        (updated.vignette - styleAmount).coerceIn(0f, 1f)
+    } else updated.vignette
+    return copy(
+        brightness = updated.brightness,
+        contrast = updated.contrast,
+        saturation = baseSaturation,
+        exposure = updated.exposure,
+        temperature = (5000f + baseTemperatureNorm * 3000f).coerceIn(2000f, 8000f),
+        tint = (baseTintNorm * 100f).coerceIn(-100f, 100f),
+        highlights = updated.highlights + 1f,
+        shadows = updated.shadows,
+        vibrance = updated.vibrance,
+        lightness = updated.lightness,
+        whites = updated.whites,
+        blacks = updated.blacks,
+        hue = updated.hue,
+        clarity = updated.clarity,
+        denoise = updated.denoise,
+        sharpness = baseSharpness,
+        vignette = baseVignette,
+        grain = updated.grain
+    )
+}

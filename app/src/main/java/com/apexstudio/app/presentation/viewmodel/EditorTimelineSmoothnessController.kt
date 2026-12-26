@@ -107,10 +107,10 @@ fun EditorViewModel.snapPlayheadToSeam(
     thresholdMs: Long = TimelineSmoothnessPresets.DEFAULT_SNAP_THRESHOLD_MS
 ): Long {
     val st = _state.value
-    val project = st.project ?: return st.playheadMs
+    val project = st.project ?: return st.currentTimeMs
     val seams = TimelineSmoothnessPresets.collectClipSeamTimesMs(project.clips)
-    val snapped = TimelineSmoothnessPresets.snapPlayheadToNearestSeam(st.playheadMs, seams, thresholdMs)
-    if (snapped != st.playheadMs) {
+    val snapped = TimelineSmoothnessPresets.snapPlayheadToNearestSeam(st.currentTimeMs, seams, thresholdMs)
+    if (snapped != st.currentTimeMs) {
         seekTo(snapped)
     }
     return snapped

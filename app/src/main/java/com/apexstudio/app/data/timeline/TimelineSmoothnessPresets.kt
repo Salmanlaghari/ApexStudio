@@ -49,7 +49,6 @@ object TimelineSmoothnessPresets {
                 pipY = 0.5f,
                 pipScale = 1.0f,
                 pipOpacity = layerOpacity,
-                isMuted = true,
                 volume = 0f
             )
         }

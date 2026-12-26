@@ -159,6 +159,8 @@ class TransitionGlEffect(
                     TransitionEngine.Companion.TransitionType.DOORWAY -> 9
                     TransitionEngine.Companion.TransitionType.PIXELIZE -> 10
                     TransitionEngine.Companion.TransitionType.CROSSWARP -> 11
+                    TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE -> 0
+                    TransitionEngine.Companion.TransitionType.DIAMOND_WIPE -> 1
                 }
                 glProgram.setFloatUniform("uType", typeCode.toFloat())
                 glProgram.bindAttributesAndUniforms()

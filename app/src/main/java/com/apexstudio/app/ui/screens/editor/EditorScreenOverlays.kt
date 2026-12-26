@@ -2228,6 +2228,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     // 14 Dec 2026).
     val gradeSignature = listOf(
         mainPreviewClip?.gpuFilterConfig,
+        // Workspace/Drive shader filters live on the clip; include
+        // them so a filter tap retries the full GL chain even when
+        // activeFilterId is unchanged (Prince, 26 Dec 2026: filter
+        // selected, frame unchanged).
+        mainPreviewClip?.workspaceEffects?.map { effect ->
+            listOf(effect.id, effect.enabled, effect.intensity, effect.startMs, effect.endMs)
+        },
         // One-Tap target clip playhead wale clip se alag ho sakta
         // hai; uski change par bhi raw fallback retry lazmi hai.
         state.activeGpuFilterConfig,

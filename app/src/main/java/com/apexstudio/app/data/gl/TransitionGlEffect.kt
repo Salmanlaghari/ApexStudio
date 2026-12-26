@@ -27,7 +27,7 @@ class TransitionGlEffect(
         durationUs: Long = spec.defaultDurationMs * 1000L,
         startUs: Long = 0L
     ) : this(
-        transitionType = mapSpecToLegacyType(spec),
+        transitionType = legacyTypeForSpec(spec),
         durationUs = durationUs.coerceAtLeast(1L),
         startUs = startUs.coerceAtLeast(0L)
     )
@@ -37,14 +37,26 @@ class TransitionGlEffect(
         durationUs: Long = 500_000L,
         startUs: Long = 0L
     ) : this(
-        spec = TransitionCatalog.resolveOrDefault(transitionId),
+        transitionType = legacyTypeForId(transitionId)
+            ?: legacyTypeForSpec(TransitionCatalog.resolveOrDefault(transitionId)),
         durationUs = durationUs,
         startUs = startUs
     )
 
     companion object {
-        private fun mapSpecToLegacyType(spec: TransitionSpec): TransitionEngine.Companion.TransitionType {
+        internal fun legacyTypeForId(id: String?): TransitionEngine.Companion.TransitionType? =
+            when (id?.trim()?.lowercase()) {
+                "ghost_dissolve", "ghost" -> TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE
+                "diamond_wipe", "tr_wip_diamond", "diamond" ->
+                    TransitionEngine.Companion.TransitionType.DIAMOND_WIPE
+                else -> null
+            }
+
+        internal fun legacyTypeForSpec(spec: TransitionSpec): TransitionEngine.Companion.TransitionType {
             val direct = when (spec.id.lowercase()) {
+                "ghost_dissolve", "ghost" -> TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE
+                "diamond_wipe", "tr_wip_diamond", "diamond" ->
+                    TransitionEngine.Companion.TransitionType.DIAMOND_WIPE
                 "fade_black" -> TransitionEngine.Companion.TransitionType.FADE_BLACK
                 "fade_white" -> TransitionEngine.Companion.TransitionType.FADE_WHITE
                 "wipe_right" -> TransitionEngine.Companion.TransitionType.WIPE_RIGHT

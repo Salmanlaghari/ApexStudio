@@ -91,6 +91,14 @@ class TimelineSmoothnessPresetsTest {
     @Test
     fun ghostDissolveAndDiamondWipe_sharePreviewAndExportIndicesAndAreMarkedNew() {
         assertEquals(
+            TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE,
+            TransitionGlEffect.legacyTypeForId("ghost_dissolve")
+        )
+        assertEquals(
+            TransitionEngine.Companion.TransitionType.DIAMOND_WIPE,
+            TransitionGlEffect.legacyTypeForId("tr_wip_diamond")
+        )
+        assertEquals(
             18,
             TransitionGlEffect.legacyShaderTypeCode(TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE)
         )

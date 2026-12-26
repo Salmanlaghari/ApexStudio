@@ -462,6 +462,7 @@ private fun EditorScreenContent(
                 activateLocalEditorPanel(EditorPanelKey.VIDEO_UPSCALE)
             }
             "stock" -> vm.openStockLibrary()
+            "script-to-video" -> vm.openScriptToVideo()
             "voiceover" -> vm.openTtsPanel()
             "music" -> vm.openMusicLibraryPanel()
             "beauty" -> {
@@ -3364,6 +3365,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
     NovaLayersOverlay(state = state, vm = vm)
     StockLibraryOverlay(state = state, vm = vm)
+    ScriptToVideoOverlay(state = state, vm = vm)
     UpscaleSheetOverlay(state = state, vm = vm)
     AeScriptsOverlay(state = state, vm = vm)
     NovaToolsOverlay(state = state, vm = vm)

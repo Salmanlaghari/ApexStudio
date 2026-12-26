@@ -105,6 +105,44 @@ fun AiLabScreen(
         )
 
         LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            item(key = "script_to_video_featured") {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .background(Color(0xFF121826), RoundedCornerShape(12.dp))
+                        .border(1.dp, Color(0xFF00E5FF), RoundedCornerShape(12.dp))
+                        .padding(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            "Script to Video",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            "NEW",
+                            color = Color(0xFF080A0F),
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .background(Color(0xFF00E5FF), RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Paste script -> auto scenes, free stock clips, saved narrator voice, word-level subtitles (16:9 / 9:16, 1080p / 4K).",
+                        color = Color(0xFFB8C0D0),
+                        fontSize = 11.sp
+                    )
+                    TextButton(onClick = { onOpenWorkspace("script-to-video") }) {
+                        Text("Open Script to Video", color = Color(0xFF00E5FF), fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
             AiLabCatalog.GROUPS.forEach { group ->
                 val groupItems = shown.filter { it.group == group }
                 if (groupItems.isNotEmpty()) {

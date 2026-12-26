@@ -1,0 +1,101 @@
+package com.apexstudio.app.presentation.viewmodel
+
+import com.apexstudio.app.data.script.ScriptAspectRatio
+import com.apexstudio.app.data.script.ScriptResolution
+import com.apexstudio.app.data.script.ScriptScene
+import com.apexstudio.app.data.script.ScriptSubtitleStyle
+import com.apexstudio.app.data.script.ScriptToVideoEngine
+import com.apexstudio.app.data.tts.MediaMetadataDurationProber
+import com.apexstudio.app.data.tts.NarratorVoicePrefs
+import com.apexstudio.app.data.tts.TtsGenerationOutcome
+import com.apexstudio.app.data.tts.TtsOutputFiles
+import com.apexstudio.app.data.tts.TtsSynthesisCoordinator
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
+
+fun EditorViewModel.openScriptToVideo() {
+    _state.update { it.copy(scriptToVideoOpen = true) }
+    loadTtsVoices()
+}
+
+fun EditorViewModel.closeScriptToVideo() {
+    _state.update { it.copy(scriptToVideoOpen = false) }
+}
+
+fun EditorViewModel.savedNarratorVoiceId(): String? =
+    context?.let { NarratorVoicePrefs.getSavedVoiceId(it) } ?: _state.value.ttsSelectedVoiceId
+
+internal suspend fun EditorViewModel.synthesizeScriptSceneVoice(
+    text: String,
+    voiceId: String?
+): TtsGenerationOutcome {
+    val ctx = context ?: return TtsGenerationOutcome.EngineUnavailable
+    val projectId = _state.value.project?.id ?: "script_project"
+    val dir = TtsOutputFiles.directory(ctx.filesDir, projectId)
+    val destination = TtsOutputFiles.newFile(
+        dir,
+        System.currentTimeMillis(),
+        UUID.randomUUID().toString().take(8)
+    )
+    val synthesizer = requireTtsSynthesizer()
+    val coordinator = TtsSynthesisCoordinator(synthesizer, MediaMetadataDurationProber())
+    val outcome = withTimeoutOrNull(90_000L) {
+        coordinator.generate(text.trim(), voiceId, destination)
+    }
+    if (outcome == null) {
+        synthesizer.stop()
+        destination.delete()
+        return TtsGenerationOutcome.Cancelled
+    }
+    return outcome
+}
+
+/**
+ * Applies the completed Script-to-Video scenes onto the active [Project] so
+ * live preview and MP4 export render the exact same clips, narrator audio,
+ * word-level subtitles, aspect ratio, and resolution.
+ */
+fun EditorViewModel.applyScriptToVideo(
+    scenes: List<ScriptScene>,
+    subtitleStyle: ScriptSubtitleStyle,
+    aspectRatio: ScriptAspectRatio,
+    resolution: ScriptResolution
+): Boolean {
+    val currentProject = _state.value.project ?: return false
+    val built = ScriptToVideoEngine.buildComposition(
+        scenes = scenes,
+        subtitleStyle = subtitleStyle,
+        aspectRatio = aspectRatio,
+        resolution = resolution
+    )
+    if (built.clips.isEmpty()) return false
+
+    pushUndo()
+    updateExport {
+        it.copy(
+            aspectRatio = built.exportAspectLabel,
+            resolution = built.resolution
+        )
+    }
+    val updatedProject = currentProject.copy(
+        clips = built.clips,
+        audioTracks = built.audioTracks,
+        durationMs = built.totalDurationMs,
+        videoAspectRatio = built.aspectRatio,
+        resolution = built.resolution
+    )
+    _state.update { st ->
+        st.clearedItemSelection().copy(
+            project = updatedProject,
+            durationMs = built.totalDurationMs,
+            playheadMs = 0L,
+            selectedClipId = built.clips.firstOrNull()?.id,
+            selectedResolution = built.resolution,
+            scriptToVideoOpen = false
+        )
+    }
+    refreshTimelineDuration()
+    built.clips.forEach { loadClipThumbnails(it) }
+    return true
+}

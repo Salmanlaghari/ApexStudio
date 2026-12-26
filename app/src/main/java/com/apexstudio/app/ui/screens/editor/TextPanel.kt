@@ -57,7 +57,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -163,6 +166,7 @@ fun TextPanel(
     onAdd: () -> Unit,
     onSelect: (String) -> Unit,
     onTextChange: (String) -> Unit,
+    onCommitText: ((overlayId: String, text: String) -> Unit)? = null,
     onColorChange: (Long) -> Unit,
     onBgChange: (Long?) -> Unit,
     onSizeChange: (Float) -> Unit,
@@ -335,26 +339,71 @@ fun TextPanel(
         // this text live on the video. Multi-line where the item
         // supports it (bubbles wrap; plain text keeps its line breaks).
         if (selected != null && activeTab != TextPanelTab.CAPTIONS && activeTab != TextPanelTab.PACK) {
-            OutlinedTextField(
-                value = selected.text,
-                onValueChange = onTextChange,
-                singleLine = false,
-                minLines = 1,
-                maxLines = 2,
-                placeholder = { Text("Enter text", color = ApexThemeTokens.current.textTertiary) },
-                textStyle = androidx.compose.ui.text.TextStyle(
-                    color = ApexThemeTokens.current.textPrimary,
-                    fontSize = 15.sp
-                ),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ApexThemeTokens.current.primary,
-                    unfocusedBorderColor = ApexThemeTokens.current.border,
-                    focusedContainerColor = ApexThemeTokens.current.bgElevated,
-                    unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
-                    cursorColor = ApexThemeTokens.current.primary
-                ),
-                modifier = Modifier.fillMaxWidth().testTag("text-content-field")
-            )
+            var draftText by remember(selected.id, selected.text) { mutableStateOf(selected.text) }
+            val commitDraft = {
+                if (onCommitText != null) {
+                    onCommitText(selected.id, draftText)
+                } else {
+                    onTextChange(draftText)
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                OutlinedTextField(
+                    value = if (onCommitText != null) draftText else selected.text,
+                    onValueChange = { updated ->
+                        draftText = updated
+                        if (onCommitText == null) onTextChange(updated)
+                    },
+                    singleLine = onCommitText != null,
+                    minLines = 1,
+                    maxLines = if (onCommitText != null) 1 else 2,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { commitDraft() }),
+                    placeholder = {
+                        Text(
+                            com.apexstudio.app.domain.model.TEXT_OVERLAY_PLACEHOLDER,
+                            color = ApexThemeTokens.current.textTertiary
+                        )
+                    },
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        color = ApexThemeTokens.current.textPrimary,
+                        fontSize = 15.sp
+                    ),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = ApexThemeTokens.current.primary,
+                        unfocusedBorderColor = ApexThemeTokens.current.border,
+                        focusedContainerColor = ApexThemeTokens.current.bgElevated,
+                        unfocusedContainerColor = ApexThemeTokens.current.bgElevated,
+                        cursorColor = ApexThemeTokens.current.primary
+                    ),
+                    modifier = Modifier.weight(1f).testTag("text-content-field")
+                )
+                if (onCommitText != null) {
+                    IconButton(
+                        onClick = { commitDraft() },
+                        modifier = Modifier.testTag("text-commit-button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = "Save text",
+                            tint = ApexThemeTokens.current.primary
+                        )
+                    }
+                    IconButton(
+                        onClick = { draftText = selected.text },
+                        modifier = Modifier.testTag("text-cancel-button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Cancel text edit",
+                            tint = ApexThemeTokens.current.textSecondary
+                        )
+                    }
+                }
+            }
             Spacer(Modifier.height(8.dp))
         }
 

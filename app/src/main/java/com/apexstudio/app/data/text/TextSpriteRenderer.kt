@@ -274,15 +274,36 @@ object TextSpriteRenderer {
         // same primitives, so preview and export match).
         val bubbleShape = TextBubble.Shape.fromId(overlay.bubbleShape)
         if (bubbleShape != null) {
-            drawBubbleOverlay(canvas, overlay, bubbleShape, text, width, height, state, visualAlpha, isHighlighted)
+            val styledOverlay = if (overlay.textKeyframes.isNotEmpty()) {
+                val ev = com.apexstudio.app.domain.model.TextKeyframeEvaluator.evaluate(
+                    overlay, (timeMs - overlay.startMs).coerceAtLeast(0L)
+                )
+                overlay.copy(
+                    fontFamily = ev.fontFamily,
+                    isBold = ev.isBold,
+                    isItalic = ev.isItalic,
+                    colorArgb = ev.colorArgb
+                )
+            } else overlay
+            drawBubbleOverlay(canvas, styledOverlay, bubbleShape, text, width, height, state, visualAlpha, isHighlighted)
             return
         }
 
         val centerX = overlay.x.coerceIn(0f, 1f) * width
         val centerY = overlay.y.coerceIn(0f, 1f) * height
 
+        val evaluatedStyle = if (overlay.textKeyframes.isNotEmpty()) {
+            com.apexstudio.app.domain.model.TextKeyframeEvaluator.evaluate(
+                overlay, (timeMs - overlay.startMs).coerceAtLeast(0L)
+            )
+        } else null
+        val effFontFamily = evaluatedStyle?.fontFamily ?: overlay.fontFamily
+        val effIsBold = evaluatedStyle?.isBold ?: overlay.isBold
+        val effIsItalic = evaluatedStyle?.isItalic ?: overlay.isItalic
+        val effColorArgb = evaluatedStyle?.colorArgb ?: overlay.colorArgb
+
         val typeface = TextFontRegistry.resolve(
-            overlay.fontFamily, overlay.isBold, overlay.isItalic, overlay.captionFontWeight
+            effFontFamily, effIsBold, effIsItalic, overlay.captionFontWeight
         )
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -292,7 +313,7 @@ object TextSpriteRenderer {
                 "RIGHT" -> Paint.Align.RIGHT
                 else -> Paint.Align.CENTER
             }
-            color = withAlpha(overlay.colorArgb, visualAlpha)
+            color = withAlpha(effColorArgb, visualAlpha)
             textSize = height * BASE_FONT_FRACTION * overlay.sizeScale.coerceIn(0.3f, 12f)
             letterSpacing = overlay.letterSpacingEm.coerceIn(-0.2f, 1f)
         }

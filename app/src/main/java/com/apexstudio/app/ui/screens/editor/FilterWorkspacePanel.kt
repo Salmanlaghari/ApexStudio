@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -286,6 +287,15 @@ internal fun FilterWorkspacePanel(
                     }
                     Column(Modifier.fillMaxWidth().testTag("filter-presets-card")) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                            item(key = "__apex_original_none__") {
+                                FilterOriginalTile(
+                                    selected = selectedId == null,
+                                    onClick = { selectOriginal() },
+                                    enabled = enabled && validRange,
+                                    tileWidth = 70.dp,
+                                    sampleHeight = 48.dp,
+                                )
+                            }
                             items(categoryCatalog, key = { it.id }) { preset ->
                                 val selected = selectedId == preset.id
                                 Column(
@@ -610,6 +620,15 @@ internal fun FilterWorkspacePanel(
                             }
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            item(key = "__apex_original_none__") {
+                                FilterOriginalTile(
+                                    selected = selectedId == null,
+                                    onClick = { selectOriginal() },
+                                    enabled = enabled && validRange,
+                                    tileWidth = if (compactPhone) 70.dp else 76.dp,
+                                    sampleHeight = if (compactPhone) 46.dp else 56.dp,
+                                )
+                            }
                             items(categoryCatalog, key = { it.id }) { preset ->
                                 val selected = selectedId == preset.id
                                 Column(
@@ -759,6 +778,47 @@ internal fun FilterWorkspacePanel(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FilterOriginalTile(
+    selected: Boolean,
+    onClick: () -> Unit,
+    enabled: Boolean,
+    tileWidth: Dp,
+    sampleHeight: Dp,
+) {
+    Column(
+        Modifier.width(tileWidth).clip(RoundedCornerShape(10.dp))
+            .background(if (selected) EditorPalette.BgElevated else EditorPalette.BgDeep)
+            .border(if (selected) 2.dp else 1.dp,
+                if (selected) EditorPalette.NeonPurple else EditorPalette.BorderGlass,
+                RoundedCornerShape(10.dp))
+            .testTag("filter-preset-original-none")
+            .clickable(enabled = enabled) { onClick() }
+            .semantics {
+                contentDescription = "Original, no filter"
+                this.selected = selected
+            }
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.fillMaxWidth().height(sampleHeight).clip(RoundedCornerShape(6.dp))
+            .background(EditorPalette.BgSurface)) {
+            Image(
+                painter = androidx.compose.ui.res.painterResource(
+                    com.apexstudio.app.R.drawable.filter_sample_portrait
+                ),
+                contentDescription = "Original, no filter",
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text("Original", color = EditorPalette.TextPrimary, fontSize = 10.sp,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("No filter", color = EditorPalette.TextTertiary, fontSize = 8.sp, maxLines = 1)
     }
 }
 

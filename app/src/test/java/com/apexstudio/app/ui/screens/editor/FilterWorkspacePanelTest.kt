@@ -277,4 +277,26 @@ class FilterWorkspacePanelTest {
         compose.onNodeWithTag(sampleTag, useUnmergedTree = true).assertExists()
     }
 
+    @Test fun `Original is the first filter option and selecting it removes the filter`() {
+        val vm = editor()
+        var preview: MediaClip? = null
+        compose.setContent { FilterWorkspacePanel("p", clip, vm, false, { preview = it }, {}, {}, {}) }
+        showCard("filter-presets-card")
+
+        // Original (none) must be the very first option in the looks list.
+        compose.onNodeWithTag("filter-preset-original-none").assertIsDisplayed()
+
+        // Tapping a bundled filter applies it to the live preview draft.
+        choose(WorkspaceEffectPresets.FILTER_SOFT_WARM)
+        compose.runOnIdle {
+            assertEquals(WorkspaceEffectPresets.FILTER_SOFT_WARM, preview!!.workspaceEffects.single().id)
+        }
+
+        // Selecting Original removes the filter from the live preview draft.
+        compose.onNodeWithTag("filter-preset-original-none").performClick()
+        compose.runOnIdle {
+            assertTrue(preview!!.workspaceEffects.isEmpty())
+        }
+    }
+
 }

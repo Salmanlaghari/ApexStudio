@@ -33,14 +33,15 @@ class EditorGpuFilterPerClipTest {
 
     private fun editor(vararg clips: MediaClip) = EditorViewModel().apply {
         _state.update {
+            val duration = clips.map { it.durationMs }.maxOrNull() ?: 20_000L
             it.copy(
                 project = Project(
                     id = "p",
                     name = "Project",
                     clips = clips.toList(),
-                    durationMs = clips.map { it.durationMs }.maxOrElse(20_000L)
+                    durationMs = duration
                 ),
-                durationMs = clips.map { it.durationMs }.maxOrElse(20_000L),
+                durationMs = duration,
                 selectedClipId = clips.first().id
             )
         }

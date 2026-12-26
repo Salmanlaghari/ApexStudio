@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -84,8 +85,18 @@ fun TransitionPickerSheet(
     var selectedTypeId by remember(currentTransition) {
         mutableStateOf(currentTransition?.type ?: "cross_dissolve")
     }
-    var durationMs by remember(currentTransition) {
-        mutableStateOf(currentTransition?.durationMs ?: 500L)
+    val maxAllowedDurationMs = remember(fromClip?.id, toClip?.id, fromClip?.trimStartMs, fromClip?.trimEndMs, toClip?.trimStartMs, toClip?.trimEndMs) {
+        val fromDur = fromClip?.effectiveDurationMs() ?: 2_000L
+        val toDur = toClip?.effectiveDurationMs() ?: 2_000L
+        val resolved = com.apexstudio.app.data.gl.TransitionWindowMath.resolveDurationMs(
+            requestedMs = com.apexstudio.app.data.gl.TransitionWindowMath.MAX_DURATION_MS,
+            fromDurationMs = fromDur,
+            toDurationMs = toDur
+        )
+        if (resolved <= 0L) 2_000L else resolved.coerceIn(100L, 2_000L)
+    }
+    var durationMs by remember(currentTransition, maxAllowedDurationMs) {
+        mutableStateOf((currentTransition?.durationMs ?: 500L).coerceIn(100L, maxAllowedDurationMs))
     }
     val isVideoToVideoBoundary = fromClip?.type == ClipType.VIDEO && toClip?.type == ClipType.VIDEO
     val selectedTransitionCanOverlap = remember(fromClip?.id, toClip?.id, durationMs) {
@@ -147,6 +158,9 @@ fun TransitionPickerSheet(
     DisposableEffect(stillPreview) {
         val preview = stillPreview
         onDispose { preview?.release() }
+    }
+    DisposableEffect(Unit) {
+        onDispose { com.apexstudio.app.data.export.TransitionStillPreview.releaseDecoderPool() }
     }
 
     Column(
@@ -527,7 +541,7 @@ fun TransitionPickerSheet(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
-                        onClick = { durationMs = (durationMs - 100L).coerceIn(100L, 2000L) },
+                        onClick = { durationMs = (durationMs - 100L).coerceIn(100L, maxAllowedDurationMs) },
                         enabled = durationMs > 100L,
                         modifier = Modifier.size(28.dp)
                     ) {
@@ -546,14 +560,14 @@ fun TransitionPickerSheet(
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(
-                        onClick = { durationMs = (durationMs + 100L).coerceIn(100L, 2000L) },
-                        enabled = durationMs < 2000L,
+                        onClick = { durationMs = (durationMs + 100L).coerceIn(100L, maxAllowedDurationMs) },
+                        enabled = durationMs < maxAllowedDurationMs,
                         modifier = Modifier.size(28.dp)
                     ) {
                         Icon(
                             Icons.Default.Add,
                             contentDescription = "Longer transition",
-                            tint = if (durationMs < 2000L) ApexPalette.NeonCyan
+                            tint = if (durationMs < maxAllowedDurationMs) ApexPalette.NeonCyan
                             else ApexPalette.TextMuted,
                             modifier = Modifier.size(16.dp)
                         )
@@ -562,9 +576,9 @@ fun TransitionPickerSheet(
             }
 
             Slider(
-                value = durationMs.toFloat(),
-                onValueChange = { durationMs = it.toLong() },
-                valueRange = 100f..2000f,
+                value = durationMs.toFloat().coerceIn(100f, maxAllowedDurationMs.toFloat()),
+                onValueChange = { durationMs = it.toLong().coerceIn(100L, maxAllowedDurationMs) },
+                valueRange = 100f..maxAllowedDurationMs.toFloat().coerceAtLeast(101f),
                 steps = 18,
                 colors = SliderDefaults.colors(
                     thumbColor = ApexPalette.NeonCyan,
@@ -593,7 +607,7 @@ fun TransitionPickerSheet(
                                 if (isPreset) ApexPalette.NeonCyan else ApexPalette.BorderGlass,
                                 RoundedCornerShape(6.dp)
                             )
-                            .clickable { durationMs = presetMs }
+                            .clickable { durationMs = presetMs.coerceIn(100L, maxAllowedDurationMs) }
                             .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
                         Text(
@@ -656,9 +670,17 @@ fun TransitionPickerSheet(
         // Bottom Action Buttons
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            TextButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .height(44.dp)
+                    .testTag("transition-cancel-button")
+            ) {
+                Text("Cancel", color = ApexPalette.TextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
             // Apply to All Button
             OutlinedButton(
                 onClick = {

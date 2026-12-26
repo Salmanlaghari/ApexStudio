@@ -3,6 +3,7 @@ package com.apexstudio.app.data.export
 import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.util.LruCache
 import com.apexstudio.app.ai.OfflineVideoFrameDecoder
 import com.apexstudio.app.data.gl.TransitionCompositeMath
 import com.apexstudio.app.data.media.MediaUriResolver
@@ -35,8 +36,8 @@ internal class TransitionStillPreview private constructor(
     // concurrently from Dispatchers.Default on this shared instance;
     // every cache access is serialized on this lock.
     private val cacheLock = Any()
-    private val cache = HashMap<Int, Bitmap>()
-    private val glCache = HashMap<String, Bitmap>()
+    private val cache = LruCache<Int, Bitmap>(STEPS)
+    private val glCache = LruCache<String, Bitmap>(96)
 
     /** Boundary frames as bitmaps for the GL picker renderer. */
     val fromBitmap: Bitmap by lazy {
@@ -55,7 +56,7 @@ internal class TransitionStillPreview private constructor(
         val step = (progress.coerceIn(0f, 1f) * (STEPS - 1)).roundToInt()
         val key = "$glId#$step"
         synchronized(cacheLock) {
-            glCache[key]?.let { cached ->
+            glCache.get(key)?.let { cached ->
                 if (!cached.isRecycled) return cached
                 glCache.remove(key)
             }
@@ -65,14 +66,9 @@ internal class TransitionStillPreview private constructor(
             step.toFloat() / (STEPS - 1), width, height
         ) ?: return null
         synchronized(cacheLock) {
-            // Keep the cache bounded while browsing many shaders, but
-            // never evict another card's thumbnail frame that may be
-            // on screen: drop oldest-step frames beyond a hard cap.
-            if (glCache.size >= 96) {
-                glCache.keys.filter { !it.startsWith("$glId#") }
-                    .take(glCache.size - 64).forEach { glCache.remove(it) }
-            }
-            glCache[key] = rendered
+            // LruCache automatically evicts least-recently-used entries at cap 96
+            // without calling recycle(), keeping frames safe for Compose draws.
+            glCache.put(key, rendered)
         }
         return rendered
     }
@@ -128,7 +124,7 @@ internal class TransitionStillPreview private constructor(
     private fun frameAtLocked(typeIndex: Int, progress: Float): Bitmap {
         val step = (progress.coerceIn(0f, 1f) * (STEPS - 1)).roundToInt()
         val key = typeIndex * 1024 + step
-        cache[key]?.let { cached ->
+        cache.get(key)?.let { cached ->
             if (!cached.isRecycled) return cached
             cache.remove(key) // never hand a recycled bitmap to the UI
         }
@@ -137,7 +133,7 @@ internal class TransitionStillPreview private constructor(
         // may be the exact frame Compose is still drawing (device crash
         // 13 Dec 2026: "Canvas: trying to use a recycled bitmap" / black
         // preview). GC reclaims the pixels once the UI lets go.
-        val stale = cache.keys.filter { it / 1024 != typeIndex }
+        val stale = cache.snapshot().keys.filter { it / 1024 != typeIndex }
         stale.forEach { cache.remove(it) }
         if ((typeIndex == 2 || typeIndex == 14) && blurType != typeIndex) {
             val radius = ((if (typeIndex == 2) 0.024f else 0.012f) * width).roundToInt()
@@ -153,7 +149,7 @@ internal class TransitionStillPreview private constructor(
             if (typeIndex == 2 || typeIndex == 14) bBlur else null,
         )
         val bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
-        cache[key] = bitmap
+        cache.put(key, bitmap)
         return bitmap
     }
 
@@ -165,14 +161,19 @@ internal class TransitionStillPreview private constructor(
      */
     fun release() {
         synchronized(cacheLock) {
-            cache.clear()
-            glCache.clear()
+            cache.evictAll()
+            glCache.evictAll()
         }
     }
 
     companion object {
         /** Progress is quantised to this many steps for the frame cache. */
         const val STEPS = 25
+
+        /** Releases pooled MediaMetadataRetriever instances (e.g., when closing the picker). */
+        fun releaseDecoderPool() {
+            TransitionDecoderPool.releaseAll()
+        }
 
         private const val MAX_DIMENSION = 480
 
@@ -309,10 +310,56 @@ internal fun isMostlyBlack(bitmap: Bitmap): Boolean {
     return dark.toFloat() / points.size.toFloat() >= 0.95f
 }
 
+/**
+ * Bounded LRU pool of [MediaMetadataRetriever] instances keyed by resolved URI
+ * to avoid per-frame decoder creation/teardown while browsing transitions.
+ */
+private object TransitionDecoderPool {
+    private const val MAX_POOL_SIZE = 4
+    private val lock = Any()
+    private val pool = object : LinkedHashMap<String, MediaMetadataRetriever>(MAX_POOL_SIZE, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MediaMetadataRetriever>?): Boolean {
+            if (size > MAX_POOL_SIZE) {
+                eldest?.value?.let { runCatching { it.release() } }
+                return true
+            }
+            return false
+        }
+    }
+
+    fun acquire(context: Context, key: String, resolvedUri: android.net.Uri): MediaMetadataRetriever? =
+        synchronized(lock) {
+            pool[key]?.let { return it }
+            val created = MediaMetadataRetriever()
+            return try {
+                created.setDataSource(context, resolvedUri)
+                pool[key] = created
+                created
+            } catch (_: Exception) {
+                runCatching { created.release() }
+                null
+            }
+        }
+
+    fun evict(key: String) {
+        synchronized(lock) {
+            pool.remove(key)?.let { runCatching { it.release() } }
+        }
+    }
+
+    fun releaseAll() {
+        synchronized(lock) {
+            pool.values.forEach { runCatching { it.release() } }
+            pool.clear()
+        }
+    }
+}
+
 private fun decodeFrame(context: Context, rawUri: String, sourceTimeMs: Long): Bitmap? {
-    val retriever = MediaMetadataRetriever()
+    val resolvedUri = MediaUriResolver.resolvePlayableUri(context, rawUri)
+    val poolKey = resolvedUri.toString()
+    val retriever = TransitionDecoderPool.acquire(context, poolKey, resolvedUri) ?: return null
     try {
-        retriever.setDataSource(context, MediaUriResolver.resolvePlayableUri(context, rawUri))
         val baseUs = sourceTimeMs * 1_000L
         // Exact time first, then +/-500ms (spec), then +/-1s as a last resort:
         // a boundary frame is often black at a seek landing / GOP edge while
@@ -331,12 +378,7 @@ private fun decodeFrame(context: Context, rawUri: String, sourceTimeMs: Long): B
                 val bitmap = runCatching(candidate).getOrNull() ?: continue
                 if (bitmap.isRecycled) continue
                 if (isMostlyBlack(bitmap)) {
-                    // This bitmap was never handed to the UI/preview, so
-                    // recycling the rejected black frame here is safe (the
-                    // no-recycle rule applies only to frames already given
-                    // to Compose / TransitionStillPreview). Never return an
-                    // all-black frame as success: the picker must show its
-                    // labelled sample fallback rather than a black box.
+                    // Safe to recycle rejected frame never handed to Compose.
                     runCatching { bitmap.recycle() }
                     continue
                 }
@@ -345,9 +387,8 @@ private fun decodeFrame(context: Context, rawUri: String, sourceTimeMs: Long): B
         }
         return null
     } catch (_: Exception) {
+        TransitionDecoderPool.evict(poolKey)
         return null
-    } finally {
-        runCatching { retriever.release() }
     }
 }
 

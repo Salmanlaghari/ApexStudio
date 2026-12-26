@@ -711,3 +711,57 @@ fun EditorViewModel.applyMidtones(v: Float) { colorGradingEngine.applyMidtones(v
 fun EditorViewModel.applyHighlights(v: Float) { colorGradingEngine.applyHighlights(v) }
 
 fun EditorViewModel.applyLut(lutId: String) { colorGradingEngine.applyLut(lutId) }
+
+fun EditorViewModel.setClipColorAdjustments(targetClipId: String, color: ClipColorAdjustments) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeColorAdjustments(it, color) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.clearClipColorAdjustments(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearColorAdjustments(it) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.setClipFilterSelection(targetClipId: String, filter: ClipFilterSelection) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeFilter(it, filter) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.clearClipFilterSelection(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearFilter(it) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.setClipEffectsSelection(targetClipId: String, effects: ClipEffectsSelection) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeEffects(it, effects) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.clearClipEffectsSelection(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearEffects(it) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.setClipAnimationSelection(targetClipId: String, animation: ClipAnimationSelection) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeAnimation(it, animation) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.clearClipAnimationSelection(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearAnimation(it) }
+    persistProject(refreshLegacyClipFields = true)
+}
+
+fun EditorViewModel.setGpuFilterConfigForClip(targetClipId: String, config: GpuFilterConfig) {
+    pushUndo()
+    updateClip(targetClipId) { it.copy(gpuFilterConfig = config) }
+    persistProject(refreshLegacyClipFields = true)
+}

@@ -933,7 +933,7 @@ fun EditorViewModel.applyAnimationPreset(
     preset: com.apexstudio.app.data.animation.AnimationPresetType,
     targetClipId: String? = null
 ) {
-    val clipId = targetClipId.takeIf { it.isNotEmpty() }
+    val clipId = targetClipId.takeIf { it?.isNotEmpty() == true }
         ?: _state.value.selectedClipId
         ?: _state.value.project?.clips?.firstOrNull()?.id
         ?: return

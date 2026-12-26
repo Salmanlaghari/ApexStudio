@@ -224,6 +224,8 @@ data class EditorState(
     val colourPanelTab: Int = 2,
     /** True when HSL Area was opened from its own toolbar button: Colour panel lands on the area controls. */
     val colourHslAreaRequested: Boolean = false,
+    /** Captured target clip id while the Colour panel is open (per-clip Colour isolation). */
+    val colourTargetClipId: String? = null,
     /** Honest status line for Auto adjust / Auto enhance / Colour match. */
     val colourAutoStatus: String? = null,
     val colourAutoBusy: Boolean = false,

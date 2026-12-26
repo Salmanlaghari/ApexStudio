@@ -86,7 +86,8 @@ fun EditorViewModel.selectAdjustmentLayer(id: String?) {
             // kind and opens its inspector panel.
             state.clearedItemSelection().copy(
                 selectedAdjustmentLayerId = layer.id,
-                adjustmentInspectorOpen = true
+                adjustmentInspectorOpen = true,
+                colourTargetClipId = null
             ).mirrorForLayer(layer)
         }
     }

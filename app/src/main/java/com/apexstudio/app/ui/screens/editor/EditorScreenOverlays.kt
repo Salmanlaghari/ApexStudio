@@ -82,6 +82,7 @@ import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.presentation.state.AudioStudioState
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.state.clipLayerAnchor
+import com.apexstudio.app.presentation.state.isKeyframeTarget
 import com.apexstudio.app.presentation.state.keyframeAnchor
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.*
@@ -482,13 +483,12 @@ fun TransitionPickerOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 // Partial-height bottom sheet: video preview stays visible above.
-                // CapCut-style: sheet claims ~60% of screen height and scrolls internally.
+                // Sheet scrolls its body internally while keeping Apply / Apply to All pinned.
                 .heightIn(
                     max = with(LocalDensity.current) {
                         (maxHeight.toPx() * 0.60f).toDp()
                     }
                 )
-                .verticalScroll(rememberScrollState())
                 .clickable(enabled = false) {}
         ) {
             TransitionPickerSheet(
@@ -1693,16 +1693,41 @@ fun KeyframePanelOverlay(
     vm: EditorViewModel
 ) {
     if (!state.keyframePanelOpen) return
-    // Bug 5: the panel may edit ONLY the video layer under selection.
-    // The old `?: clips.firstOrNull()` fallback silently retargeted it to
-    // the project's first clip when the selection was cleared, so an
-    // auto-keyframe slider write landed on a layer the user never touched.
+    // The panel edits ONLY the selected layer — a video clip OR a text
+    // overlay on the shared [TextOverlay.keyframes] track that preview
+    // and export both sample.
+    val project = state.project
     val selectedClip = state.keyframeAnchor()
-    val sharedClip = selectedClip?.let { state.project?.sharedVideoClip(it.id) }
-    val track = selectedClip?.let { clip ->
-        state.project?.sharedKeyframeTrackFor(clip.id, clip.keyframes)
-    } ?: com.apexstudio.app.domain.model.KeyframeTrack()
+    var animTargetClipId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.keyframePanelOpen) {
+        if (state.keyframePanelOpen) {
+            animTargetClipId = state.keyframeAnchor()?.id
+        } else {
+            animTargetClipId = null
+        }
+    }
+    val animTargetClip = if (animTargetClipId != null) {
+        state.project?.clips?.firstOrNull { it.id == animTargetClipId && it.isKeyframeTarget() }
+    } else {
+        selectedClip
+    }
+    val textTarget = state.selectedTextOverlayId?.let { ovId ->
+        project?.clips?.asSequence()?.flatMap { clip ->
+            clip.textOverlays.asSequence().map { clip to it }
+        }?.firstOrNull { (_, ov) -> ov.id == ovId }
+    }
+    val textClip = textTarget?.first
+    val textOverlay = textTarget?.second
+    val editingText = textOverlay != null
+    val track = when {
+        textOverlay != null -> textOverlay.keyframes
+        selectedClip != null -> project?.sharedKeyframeTrackFor(selectedClip.id, selectedClip.keyframes)
+            ?: com.apexstudio.app.domain.model.KeyframeTrack()
+        else -> com.apexstudio.app.domain.model.KeyframeTrack()
+    }
+    val sharedClip = (textClip ?: selectedClip)?.let { project?.sharedVideoClip(it.id) }
     val sharedPlayheadValue = sharedClip?.animationTransformAt(state.playerPositionMs)
+    val textAtPlayheadTransform = textOverlay?.keyframes?.interpolateAt(state.playerPositionMs)
     val initialPropertyFilter = state.keyframePropertyFilter?.let {
         runCatching { KeyframePropertyFilter.valueOf(it) }.getOrNull()
     }
@@ -1716,26 +1741,36 @@ fun KeyframePanelOverlay(
     ) {
         Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
             if (showManualPanel) {
+                val textOverlayId = textOverlay?.id
+                val textClipId = textClip?.id
                 KeyframePanel(
                     track = track,
                     playheadMs = state.playerPositionMs,
                     clipDurationMs = state.durationMs,
-                    canAdd = selectedClip != null,
+                    canAdd = selectedClip != null || editingText,
                     onAdd = { atMs ->
-                        selectedClip?.let {
-                            val sampled = state.project?.sharedVideoClip(it.id)?.animationTransformAt(atMs)
-                                ?: track.interpolateAt(atMs)
-                            vm.addKeyframe(it.id, atMs, sampled)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.addTextKeyframeAt(textClipId, textOverlayId, atMs)
+                        } else {
+                            selectedClip?.let { clip ->
+                                val sampled = state.project?.sharedVideoClip(clip.id)?.animationTransformAt(atMs)
+                                    ?: track.interpolateAt(atMs)
+                                vm.addKeyframe(clip.id, atMs, sampled)
+                            }
                         }
                     },
                     onPaste = { pin, atMs -> selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) } },
-                    atPlayheadTransform = sharedPlayheadValue,
+                    atPlayheadTransform = textAtPlayheadTransform ?: sharedPlayheadValue,
                     selectedKeyframeTimeMs = state.keyframeSelectedTimeMs,
                     openCurveEditorOnOpen = state.keyframeCurveEditorOpen,
                     onCurveEditorDismiss = { vm.dismissKeyframeCurveEditor() },
                     onUpdate = { kf ->
-                        selectedClip?.let {
-                            vm.updateKeyframe(it.id, kf.id) { _ -> kf }
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.updateTextKeyframe(textClipId, textOverlayId, kf.id) { _ -> kf }
+                        } else {
+                            selectedClip?.let {
+                                vm.updateKeyframe(it.id, kf.id) { _ -> kf }
+                            }
                         }
                     },
                     onDragStart = {
@@ -1748,26 +1783,32 @@ fun KeyframePanelOverlay(
                     onCommitCurve = { original, edited ->
                         selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
                     },
-                    // CapCut-style auto-keyframe: slider changes at the
-                    // playhead upsert one parameter there (no manual
-                    // "+" needed once the clip has keyframes). Writes
-                    // use the LIVE playhead — the ~10Hz state mirror
-                    // can lag by up to 100ms and would misplace the
-                    // keyframe (same class as the mixer fix above).
                     onUpsertParam = { param, value ->
-                        selectedClip?.let {
-                            vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.upsertTextKeyframeParam(textClipId, textOverlayId, vm.livePlayheadMs(), param, value)
+                        } else {
+                            selectedClip?.let {
+                                vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
+                            }
                         }
                     },
                     initialPropertyFilter = initialPropertyFilter ?: KeyframePropertyFilter.ALL,
                     onRemove = { kfId ->
-                        selectedClip?.let {
-                            vm.removeKeyframe(it.id, kfId)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.removeTextKeyframe(textClipId, textOverlayId, kfId)
+                        } else {
+                            selectedClip?.let {
+                                vm.removeKeyframe(it.id, kfId)
+                            }
                         }
                     },
                     onClear = {
-                        selectedClip?.let {
-                            vm.clearKeyframes(it.id)
+                        if (editingText && textClipId != null && textOverlayId != null) {
+                            vm.clearTextKeyframes(textClipId, textOverlayId)
+                        } else {
+                            selectedClip?.let {
+                                vm.clearKeyframes(it.id)
+                            }
                         }
                     },
                     // Back to the cards grid (manual panel lives only behind "Customized").
@@ -1781,12 +1822,12 @@ fun KeyframePanelOverlay(
                     onApplyPreset = { preset ->
                         vm.applyAnimationPreset(preset)
                     },
-                    canApply = selectedClip != null,
-                    initialSettings = selectedClip?.clipAnimation,
+                    canApply = animTargetClip != null,
+                    initialSettings = animTargetClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
-                        vm.applyClipAnimation(category, presetId, duration, intensity)
+                        vm.applyClipAnimation(category, presetId, duration, intensity, animTargetClipId)
                     },
-                    onClearClipAnimation = { vm.clearClipAnimation() },
+                    onClearClipAnimation = { vm.clearClipAnimation(animTargetClipId) },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )

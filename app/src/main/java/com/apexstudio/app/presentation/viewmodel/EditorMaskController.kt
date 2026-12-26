@@ -1,6 +1,9 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.domain.model.Keyframe
+import com.apexstudio.app.domain.model.KeyframeCurve
+import com.apexstudio.app.domain.model.KeyframeParam
+import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.MaskKeyframe
 import com.apexstudio.app.domain.model.MaskModel
@@ -215,5 +218,135 @@ fun EditorViewModel.transformTextOverlayAtPlayhead(
             )
         }
         ov.copy(keyframes = KeyframeTrack(updated).sorted())
+    }
+}
+
+private fun clampTextKeyframeTime(
+    overlay: com.apexstudio.app.domain.model.TextOverlay,
+    projectDurationMs: Long,
+    timeMs: Long
+): Long {
+    val maxDur = projectDurationMs.coerceAtLeast(0L)
+    return if (overlay.endMs > overlay.startMs) {
+        timeMs.coerceIn(overlay.startMs.coerceAtLeast(0L), overlay.endMs.coerceAtLeast(overlay.startMs))
+    } else {
+        timeMs.coerceIn(0L, maxDur)
+    }
+}
+
+/** Add a keyframe at [atMs] capturing the current interpolated transform on [TextOverlay.keyframes]. */
+fun EditorViewModel.addTextKeyframeAt(clipId: String, overlayId: String, atMs: Long) {
+    val project = _state.value.project ?: return
+    val owner = project.clips.firstOrNull { it.id == clipId } ?: return
+    val overlay = owner.textOverlays.firstOrNull { it.id == overlayId } ?: return
+    val playheadMs = clampTextKeyframeTime(overlay, project.durationMs, atMs)
+    val sampled = overlay.keyframes.interpolateAt(playheadMs)
+    pushUndo()
+    updateTextOverlay(clipId, overlayId) { ov ->
+        ov.copy(
+            keyframes = KeyframeTrack(
+                ov.keyframes.keyframes + Keyframe(
+                    id = java.util.UUID.randomUUID().toString(),
+                    timeMs = playheadMs,
+                    translateX = sampled.translateX,
+                    translateY = sampled.translateY,
+                    scale = sampled.scale,
+                    rotationDeg = sampled.rotationDeg,
+                    opacity = sampled.opacity,
+                    curve = KeyframeCurve.LINEAR
+                )
+            ).sorted()
+        )
+    }
+}
+
+/** CapCut auto-key for one text parameter at [timeMs]: update nearest within 150ms, else insert. No-op if empty. */
+fun EditorViewModel.upsertTextKeyframeParam(
+    clipId: String,
+    overlayId: String,
+    timeMs: Long,
+    param: KeyframeParam,
+    value: Float
+) {
+    if (!value.isFinite()) return
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    val track = overlay.keyframes
+    if (track.keyframes.isEmpty()) return
+    val playheadMs = clampTextKeyframeTime(overlay, project.durationMs, timeMs)
+    val near = track.keyframes.minByOrNull { abs(it.timeMs - playheadMs) }
+    val targetTime = if (near != null && abs(near.timeMs - playheadMs) <= 150L) near.timeMs else playheadMs
+    val insertNew = targetTime == playheadMs && track.keyframes.none { it.timeMs == playheadMs }
+    pushUndo()
+    updateTextOverlay(clipId, overlayId) { ov ->
+        val base = ov.keyframes.interpolateAt(playheadMs)
+        val withKey = if (insertNew) {
+            ov.keyframes.keyframes + Keyframe(
+                id = java.util.UUID.randomUUID().toString(),
+                timeMs = playheadMs,
+                translateX = base.translateX,
+                translateY = base.translateY,
+                scale = base.scale,
+                rotationDeg = base.rotationDeg,
+                opacity = base.opacity,
+                curve = KeyframeCurve.LINEAR
+            )
+        } else ov.keyframes.keyframes
+        ov.copy(
+            keyframes = KeyframeTrack(
+                withKey.map { if (it.timeMs == targetTime) KeyframeRuntime.withParam(it, param, value) else it }
+            ).sorted()
+        )
+    }
+}
+
+/** Replace [keyframeId] on a text overlay; clamps time to overlay range and preserves sibling keyframes. */
+fun EditorViewModel.updateTextKeyframe(
+    clipId: String,
+    overlayId: String,
+    keyframeId: String,
+    transform: (Keyframe) -> Keyframe
+) {
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    val prior = overlay.keyframes.keyframes.firstOrNull { it.id == keyframeId } ?: return
+    val raw = transform(prior)
+    val changed = raw.copy(timeMs = clampTextKeyframeTime(overlay, project.durationMs, raw.timeMs))
+    if (changed == prior) return
+    pushUndo()
+    updateTextOverlay(clipId, overlayId) { ov ->
+        ov.copy(
+            keyframes = KeyframeTrack(
+                ov.keyframes.keyframes.map { if (it.id == keyframeId) changed else it }
+            ).sorted()
+        )
+    }
+}
+
+/** Remove [keyframeId] from a text overlay. Deleting the last keyframe leaves static base fields intact. */
+fun EditorViewModel.removeTextKeyframe(clipId: String, overlayId: String, keyframeId: String) {
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    if (overlay.keyframes.keyframes.none { it.id == keyframeId }) return
+    pushUndo()
+    updateTextOverlay(clipId, overlayId) { ov ->
+        ov.copy(
+            keyframes = KeyframeTrack(ov.keyframes.keyframes.filter { it.id != keyframeId }).sorted()
+        )
+    }
+}
+
+/** Remove every keyframe from a text overlay (leaves static base values intact). */
+fun EditorViewModel.clearTextKeyframes(clipId: String, overlayId: String) {
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    if (overlay.keyframes.keyframes.isEmpty()) return
+    pushUndo()
+    updateTextOverlay(clipId, overlayId) { ov ->
+        ov.copy(keyframes = KeyframeTrack())
     }
 }

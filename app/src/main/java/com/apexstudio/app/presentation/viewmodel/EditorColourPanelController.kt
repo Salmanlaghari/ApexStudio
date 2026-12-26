@@ -8,6 +8,7 @@ import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.HslAreaMask
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.VideoAdjustments
+import com.apexstudio.app.domain.model.mergeVideoAdjustments
 import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.presentation.state.EditorState
 import androidx.lifecycle.viewModelScope
@@ -34,13 +35,20 @@ const val COLOUR_TAB_FILTERS = 1
 const val COLOUR_TAB_ADJUST = 2
 const val COLOUR_TAB_VIDEO_QUALITY = 3
 
+private fun EditorState.resolveCapturedColourTargetClipId(): String? {
+    if (gradeTargetLayerId != null) return null
+    val selected = project?.clips?.firstOrNull { it.id == selectedClipId } ?: return null
+    return selected.takeIf {
+        (it.type == ClipType.VIDEO && it.trackIndex == 0) || it.type == ClipType.OVERLAY
+    }?.id
+}
+
 fun EditorViewModel.openColourPanel(tab: Int) {
-    // Live One-Tap preview: panel khula ho to preview
-    // activeGpuFilterConfig dikhata hai, is liye khulte hi target
-    // VIDEO clip ka config sync karo (stale look na dikhe).
+    val snapshot = _state.value
+    val capturedId = snapshot.resolveCapturedColourTargetClipId()
     val targetConfig = resolveGpuFilterTargetClip(
-        _state.value.project?.clips.orEmpty(),
-        _state.value.selectedClipId
+        snapshot.project?.clips.orEmpty(),
+        snapshot.selectedClipId
     )?.gpuFilterConfig
     _state.update {
         it.copy(
@@ -50,6 +58,7 @@ fun EditorViewModel.openColourPanel(tab: Int) {
             lutCompareMode = false,
             colourPanelTab = tab.coerceIn(0, 3),
             colourHslAreaRequested = false,
+            colourTargetClipId = capturedId,
             colourAutoStatus = null
         )
     }
@@ -58,9 +67,11 @@ fun EditorViewModel.openColourPanel(tab: Int) {
 
 /** HSL Area apna button (Prince, 14 Dec 2026): seedha area controls par kholo. */
 fun EditorViewModel.openHslAreaPanel() {
+    val snapshot = _state.value
+    val capturedId = snapshot.resolveCapturedColourTargetClipId()
     val targetConfig = resolveGpuFilterTargetClip(
-        _state.value.project?.clips.orEmpty(),
-        _state.value.selectedClipId
+        snapshot.project?.clips.orEmpty(),
+        snapshot.selectedClipId
     )?.gpuFilterConfig
     _state.update {
         it.copy(
@@ -70,6 +81,7 @@ fun EditorViewModel.openHslAreaPanel() {
             lutCompareMode = false,
             colourPanelTab = COLOUR_TAB_ADJUST,
             colourHslAreaRequested = true,
+            colourTargetClipId = capturedId,
             colourAutoStatus = null
         )
     }
@@ -88,54 +100,54 @@ internal fun EditorState.colourOverlayTarget(): MediaClip? {
 }
 
 /**
- * Adjustments the panel should display: an overlay clip's own grade
- * (via its gpuFilterConfig, rendered by OverlayGrade in preview and
- * export), otherwise the project / adjustment-layer grade mirror.
+ * Captured target clip while Colour panel is open. Adjustment layer
+ * selection ([EditorState.gradeTargetLayerId]) always takes precedence,
+ * and stale/deleted clip IDs resolve to null.
  */
-fun EditorState.effectiveColourAdjustments(): VideoAdjustments =
-    colourOverlayTarget()?.gpuFilterConfig?.toVideoAdjustments() ?: adjustments
+internal fun EditorState.capturedColourTarget(): MediaClip? {
+    if (gradeTargetLayerId != null) return null
+    val id = colourTargetClipId ?: return null
+    return project?.clips?.firstOrNull { it.id == id }
+}
 
 /**
- * Write a panel adjustment change to the right home: overlay clip ->
- * its gpuFilterConfig (supported fields only; brilliance/hdr/fade and
- * selective HSL have no overlay carrier and are shown disabled there),
- * otherwise the existing project/adjustment-layer path.
+ * Adjustments the panel should display: adjustment layer takes priority,
+ * then captured per-clip target (main-track video or overlay), then the
+ * live overlay target, otherwise the project grade mirror.
  */
-fun EditorViewModel.updateColourAdjustments(
+fun EditorState.effectiveColourAdjustments(): VideoAdjustments {
+    if (gradeTargetLayerId != null) return adjustments
+    capturedColourTarget()?.let { return it.gpuFilterConfig.toVideoAdjustments() }
+    return colourOverlayTarget()?.gpuFilterConfig?.toVideoAdjustments() ?: adjustments
+}
+
+private fun EditorViewModel.applyColourAdjustmentsInternal(
+    recordUndo: Boolean,
     transform: (VideoAdjustments) -> VideoAdjustments
 ) {
-    val overlay = _state.value.colourOverlayTarget()
-    if (overlay == null) {
+    val state = _state.value
+    val target = state.capturedColourTarget() ?: state.colourOverlayTarget()
+    if (target == null) {
         updateAdjustments(transform)
         return
     }
-    val updated = transform(overlay.gpuFilterConfig.toVideoAdjustments())
-    updateClip(overlay.id) { clip ->
-        clip.copy(
-            gpuFilterConfig = clip.gpuFilterConfig.copy(
-                brightness = updated.brightness,
-                contrast = updated.contrast,
-                saturation = updated.saturation,
-                exposure = updated.exposure,
-                temperature = (5000f + updated.temperature * 3000f).coerceIn(2000f, 8000f),
-                tint = (updated.tint * 100f).coerceIn(-100f, 100f),
-                highlights = updated.highlights + 1f,
-                shadows = updated.shadows,
-                vibrance = updated.vibrance,
-                lightness = updated.lightness,
-                whites = updated.whites,
-                blacks = updated.blacks,
-                hue = updated.hue,
-                clarity = updated.clarity,
-                denoise = updated.denoise,
-                sharpness = updated.sharpness,
-                vignette = updated.vignette,
-                grain = updated.grain
-            )
-        )
+    val updated = transform(target.gpuFilterConfig.toVideoAdjustments())
+    val nextConfig = target.gpuFilterConfig.mergeVideoAdjustments(updated)
+    if (nextConfig == target.gpuFilterConfig) return
+    if (recordUndo) pushUndo()
+    updateClip(target.id, persist = true) { clip ->
+        clip.copy(gpuFilterConfig = clip.gpuFilterConfig.mergeVideoAdjustments(updated))
     }
-    persistProject()
 }
+
+/**
+ * Write a panel adjustment change strictly to the bound target clip
+ * (captured [EditorState.colourTargetClipId] or overlay clip) as an
+ * undoable per-clip update, or to the adjustment-layer / project path.
+ */
+fun EditorViewModel.updateColourAdjustments(
+    transform: (VideoAdjustments) -> VideoAdjustments
+) = applyColourAdjustmentsInternal(recordUndo = true, transform = transform)
 
 /** HSL area drag on the video: live state only, no disk save per
  * drag event (Kilo #492). Area hamesha project/adjustment-layer
@@ -215,7 +227,8 @@ fun EditorViewModel.applyColourAuto(
     val ctx = context?.applicationContext
     val snapshot = _state.value
     val project = snapshot.project
-    val target = snapshot.colourOverlayTarget()
+    val target = snapshot.capturedColourTarget()
+        ?: snapshot.colourOverlayTarget()
         ?: project?.clips?.firstOrNull { it.id == snapshot.selectedClipId }
         ?: project?.clips?.firstOrNull { it.trackIndex == 0 }
     if (ctx == null || project == null || target == null || target.uri.isBlank()) {
@@ -272,7 +285,7 @@ fun EditorViewModel.applyColourAuto(
         ColourAutoSession.targetStats = targetStats
         ColourAutoSession.referenceStats = referenceStats
         ColourAutoSession.baseBefore = baseBefore
-        updateColourAdjustments {
+        applyColourAdjustmentsInternal(recordUndo = false) {
             when (mode) {
                 ColourAutoMode.AUTO_ADJUST ->
                     AutoAdjust.correction(baseBefore, targetStats, strength)

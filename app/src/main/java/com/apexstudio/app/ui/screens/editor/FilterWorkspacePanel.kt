@@ -195,11 +195,15 @@ internal fun FilterWorkspacePanel(
         selectedId = id
         val currentIdx = selectedIndex
         // Tapping a look is an explicit "use this", so it turns the row on.
+        // Only replace the selected entry when it is itself a workspace filter;
+        // otherwise appending avoids clobbering an unrelated saved filter.
         val entry = currentDraft().copy(id = id, enabled = true)
-        effects = if (currentIdx != null && currentIdx in effects.indices) {
+        val shouldReplace = currentIdx != null && currentIdx in effects.indices &&
+            isWorkspaceFilterId(effects[currentIdx].id)
+        effects = if (shouldReplace) {
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry
-        selectedIndex = currentIdx ?: effects.lastIndex
+        selectedIndex = if (shouldReplace) currentIdx else effects.lastIndex
         vm.setPlaying(true)
     }
 

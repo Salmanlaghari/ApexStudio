@@ -252,7 +252,7 @@ fun TransitionPickerSheet(
 
         Spacer(Modifier.height(12.dp))
 
-        // Category Filter Chips
+        // Category + Trending tabs
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -330,7 +330,9 @@ fun TransitionPickerSheet(
                     it.name.lowercase().contains(query) ||
                     it.id.lowercase().contains(query) ||
                     it.description.lowercase().contains(query)
-            }
+            }.sortedWith(
+                compareBy({ it.tag != "New" }, { it.name })
+            )
         }
 
         if (searchQuery.isNotBlank() && displayedTransitions.isEmpty()) {

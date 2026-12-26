@@ -43,7 +43,8 @@ enum class TransitionCategory(val label: String) {
     WIPE("Wipe"),
     MOTION("Motion & Slide"),
     EFFECTS("Glitch & FX"),
-    GL_PRO("GL Pro")
+    GL_PRO("GL Pro"),
+    TRENDING("Trending")
 }
 
 /**
@@ -341,9 +342,24 @@ object TransitionLibrary {
     }
 
     fun getByCategory(category: TransitionCategory): List<TransitionDefinition> {
-        return if (category == TransitionCategory.ALL) allTransitions()
-        else allTransitions().filter { it.category == category }
+        return when (category) {
+            TransitionCategory.ALL -> allTransitions()
+            TransitionCategory.TRENDING -> allTransitions()
+                .filter { it.tag.orEmpty() in listOf("Trending", "Popular", "Energetic") }
+                .sortedWith(compareBy({ it.tag != "New" }, { it.name }))
+            else -> allTransitions().filter { it.category == category }
+        }
     }
+
+    /** Transitions tagged "New", shown newest-first (catalog order) with a New mark in the picker. */
+    fun getNewTransitions(): List<TransitionDefinition> =
+        allTransitions().filter { it.tag == "New" }
+
+    /** Transitions tagged "Trending", new-first. */
+    fun getTrending(): List<TransitionDefinition> =
+        allTransitions()
+            .filter { it.tag == "Trending" }
+            .sortedWith(compareBy({ it.tag != "New" }, { it.name }))
 
     fun formatDuration(durationMs: Long): String {
         return String.format(java.util.Locale.US, "%.1fs", durationMs / 1000f)

@@ -57,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -480,7 +481,13 @@ fun TransitionPickerOverlay(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = maxHeight)
+                // Partial-height bottom sheet: video preview stays visible above.
+                // CapCut-style: sheet claims ~60% of screen height and scrolls internally.
+                .heightIn(
+                    max = with(LocalDensity.current) {
+                        (maxHeight.toPx() * 0.60f).toDp()
+                    }
+                )
                 .verticalScroll(rememberScrollState())
                 .clickable(enabled = false) {}
         ) {

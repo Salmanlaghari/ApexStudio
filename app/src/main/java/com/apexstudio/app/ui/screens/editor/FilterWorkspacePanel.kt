@@ -287,7 +287,7 @@ internal fun FilterWorkspacePanel(
                     }
                     Column(Modifier.fillMaxWidth().testTag("filter-presets-card")) {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                            item(key = "filter-original") {
+                            item(key = "__apex_original_none__") {
                                 FilterOriginalTile(
                                     selected = selectedId == null,
                                     onClick = { selectOriginal() },
@@ -620,7 +620,7 @@ internal fun FilterWorkspacePanel(
                             }
                         }
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            item(key = "filter-original") {
+                            item(key = "__apex_original_none__") {
                                 FilterOriginalTile(
                                     selected = selectedId == null,
                                     onClick = { selectOriginal() },

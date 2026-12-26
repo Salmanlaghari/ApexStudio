@@ -179,6 +179,8 @@ internal fun FilterWorkspacePanel(
         }
         selectedIndex = null
         selectedId = null
+        // Single source of truth: publish the cleared preview synchronously.
+        onPreviewClip(originalClip.copy(workspaceEffects = effects))
     }
 
     fun previewPreset(id: String) {
@@ -187,7 +189,6 @@ internal fun FilterWorkspacePanel(
         // the paused effect-graph reinstall does not reliably present
         // a fresh frame, so the selected look appeared to do nothing.
         onSeekSource(startMs)
-        vm.setPlaying(true)
         selectedId = id
         val currentIdx = selectedIndex
         // Tapping a look is an explicit "use this", so it turns the row on.
@@ -196,6 +197,11 @@ internal fun FilterWorkspacePanel(
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry
         selectedIndex = currentIdx ?: effects.lastIndex
+        // Single source of truth: publish the preview synchronously so a
+        // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
+        // older effects list (Kilo: effects 0->1->0 on filter tap).
+        onPreviewClip(originalClip.copy(workspaceEffects = effects))
+        vm.setPlaying(true)
     }
 
     fun selectSavedFilter(index: Int) {

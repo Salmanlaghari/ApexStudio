@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -513,7 +514,12 @@ private fun ShaderSettingsPanel(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    val current = ShaderSettingsStore.get(itemId)
+    val settingsMap by ShaderSettingsStore.settings.collectAsState()
+    // Observed as Compose state so each manual slider (Speed, Size, Angle,
+    // Tint, Blend, Brightness, Contrast, Saturation) tracks its dragged value
+    // and persists in the UI; the store is also read live by GlslShaderGlEffect
+    // / FxGlEffect every frame, so preview == export.
+    val current = settingsMap[itemId] ?: ShaderSettings()
     val update: (ShaderSettings) -> Unit = { next -> ShaderSettingsStore.update(itemId, next) }
     Column(
         modifier = modifier

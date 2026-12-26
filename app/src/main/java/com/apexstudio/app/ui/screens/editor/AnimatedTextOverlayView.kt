@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
@@ -186,9 +187,6 @@ fun AnimatedTextOverlayView(
             rawRotationDeg = effModelRotation
         }
     }
-    // Leaving selection (tap elsewhere, panel, delete of a sibling)
-    // ends inline editing. Commit any pending typed words first so the
-    // draft is never discarded on deselect.
     fun startEditing() {
         if (onTextChange == null) return
         editValue = TextFieldValue(overlay.text, selection = TextRange(0, overlay.text.length))
@@ -250,7 +248,6 @@ fun AnimatedTextOverlayView(
             startEditing()
         }
     }
-
     // Shared animation math — identical to what export bakes.
     val anim = TextAnimEngine.compute(overlay, currentTimeMs)
     val captionFrame = CaptionStyleEngine.frameForOverlay(overlay, currentTimeMs, captionTrackOverlays)

@@ -896,8 +896,8 @@ fun EditorViewModel.applyClipAnimation(
     // timeline selection changes while the panel is open. Falls back to the
     // live keyframe anchor when no target was captured.
     val clip = targetClipId?.let { captured ->
-        _state.value.project?.clips?.firstOrNull { clip -> clip.id == captured }
-            ?.takeIf { clip.isKeyframeTarget() }
+        _state.value.project?.clips?.firstOrNull { it.id == captured }
+            ?.takeIf { it.isKeyframeTarget() }
     } ?: _state.value.keyframeAnchor() ?: return false
     val settings = com.apexstudio.app.domain.model.ClipAnimationSettings(
         inPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.IN },
@@ -920,8 +920,8 @@ fun EditorViewModel.applyClipAnimation(
 /** Wave 4C: remove the clip's preset animation, keeping its keyframes. */
 fun EditorViewModel.clearClipAnimation(targetClipId: String? = null): Boolean {
     val clip = targetClipId?.let { captured ->
-        _state.value.project?.clips?.firstOrNull { clip -> clip.id == captured }
-            ?.takeIf { clip.isKeyframeTarget() }
+        _state.value.project?.clips?.firstOrNull { it.id == captured }
+            ?.takeIf { it.isKeyframeTarget() }
     } ?: _state.value.keyframeAnchor() ?: return false
     if (clip.clipAnimation == null) return false
     pushUndo()

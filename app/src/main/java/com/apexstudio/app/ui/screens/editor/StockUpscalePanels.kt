@@ -223,7 +223,7 @@ private fun saveCache(context: Context, tab: String, query: String, items: List<
 }
 
 private fun httpReason(error: Throwable?): String {
-    val code = Regex("HTTP (\d{3})").find(error?.message.orEmpty())
+    val code = Regex("HTTP (\\d{3})").find(error?.message.orEmpty())
         ?.groupValues?.getOrNull(1)
     return if (code != null) " (HTTP $code)" else ""
 }

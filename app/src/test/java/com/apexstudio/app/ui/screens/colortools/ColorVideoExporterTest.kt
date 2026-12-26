@@ -1,6 +1,8 @@
 package com.apexstudio.app.ui.screens.colortools
 
 import com.apexstudio.app.data.color.ColorStudioGrade
+import com.apexstudio.app.data.color.toLutTexture
+import com.apexstudio.app.domain.model.ColorWheelVector
 import java.io.File
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicBoolean
@@ -164,6 +166,97 @@ class ColorVideoExporterTest {
         val preserved = hdrSmoothColorGrade(ColorStudioGrade(brightness = 0.2f), 2f)
         assertEquals(0.2f, preserved.brightness, 0.001f)
         assertEquals(0.55f, preserved.hdr, 0.001f)
+    }
+
+    @Test fun hdrSmoothColorGradeStrengthScalesAndZeroWritesNoEffect() {
+        val neutral = ColorStudioGrade()
+        val none = hdrSmoothColorGrade(neutral, 0f)
+        assertEquals(neutral, none)
+        val half = hdrSmoothColorGrade(neutral, 0.5f)
+        assertEquals(0.275f, half.hdr, 0.001f)
+        assertEquals(1.04f, half.contrast, 0.001f)
+        assertEquals(1.09f, half.saturation, 0.001f)
+        assertEquals(0.10f, half.sharpness, 0.001f)
+        assertTrue(half.lumaCurve[1] > neutral.lumaCurve[1])
+        assertTrue(half.lumaCurve[3] < neutral.lumaCurve[3])
+        // Strength 0 has no HDR effect: the preview LUT renders the same
+        // pixels as the neutral grade; half strength changes them.
+        val sample = 0xFFB45A28.toInt()
+        val plain = ColorStudioLut(neutral).processColor(sample)
+        assertEquals(plain, ColorStudioLut(none).processColor(sample))
+        assertTrue(ColorStudioLut(half).processColor(sample) != plain)
+        // Preview LUT and export LUT texture share the same grade lattice.
+        val size = 5
+        val texture = half.toLutTexture(size)
+        val previewLut = ColorStudioLut(half, size)
+        for (r in 0 until size) for (g in 0 until size) for (b in 0 until size) {
+            val input = 0xFF000000.toInt() or
+                (((r * 255 + (size - 1) / 2) / (size - 1)) shl 16) or
+                (((g * 255 + (size - 1) / 2) / (size - 1)) shl 8) or
+                ((b * 255 + (size - 1) / 2) / (size - 1))
+            assertEquals(
+                previewLut.processColor(input),
+                texture.pixels[r * size * size + b * size + g]
+            )
+        }
+    }
+
+    @Test fun hdrSmoothColorGradeKeepsManualLightAndColorLive() {
+        val manual = ColorStudioGrade(
+            brightness = 0.25f,
+            contrast = 1.2f,
+            saturation = 1.1f,
+            shadows = ColorWheelVector(0.3f, -0.2f),
+            rCurve = listOf(0f, 0.2f, 0.45f, 0.8f, 1f)
+        )
+        val half = hdrSmoothColorGrade(manual, 0.5f)
+        assertEquals(0.25f, half.brightness, 0.001f)
+        assertEquals(manual.shadows, half.shadows)
+        assertEquals(manual.rCurve, half.rCurve)
+        // Strength is derived while manual brightness, wheels and RGB curves are set.
+        assertEquals(0.5f, hdrSmoothColorStrengthOf(half)!!, 0.001f)
+        // Manual Light & Color edits turn the look OFF instead of snapping back.
+        assertNull(hdrSmoothColorStrengthOf(half.copy(contrast = 1.3f)))
+        assertNull(hdrSmoothColorStrengthOf(half.copy(saturation = 1.05f)))
+        // Toggle OFF (strength 0) keeps manual brightness, wheels and RGB curves.
+        val off = hdrSmoothColorGrade(manual, 0f)
+        assertEquals(0f, off.hdr, 0.001f)
+        assertEquals(1f, off.contrast, 0.001f)
+        assertEquals(1f, off.saturation, 0.001f)
+        assertEquals(0f, off.sharpness, 0.001f)
+        assertEquals(0.25f, off.brightness, 0.001f)
+        assertEquals(manual.shadows, off.shadows)
+        assertEquals(manual.rCurve, off.rCurve)
+        assertNull(hdrSmoothColorStrengthOf(off))
+    }
+
+    @Test fun colourMatchStrengthVerifiesBrightnessDeltaWithinTolerance() {
+        val neutral = ColorStudioGrade()
+        val half = colourMatchGrade(neutral, 0.5f)
+        assertEquals(0.04f, half.brightness, 0.001f)
+        assertEquals(1.03f, half.contrast, 0.001f)
+        assertEquals(1.06f, half.saturation, 0.001f)
+        assertEquals(0.5f, colourMatchStrengthOf(half)!!, 0.001f)
+        // Strength 0 keeps the grade unchanged and is not detected as ON.
+        assertEquals(neutral, colourMatchGrade(neutral, 0f))
+        assertNull(colourMatchStrengthOf(colourMatchGrade(neutral, 0f)))
+        assertNull(colourMatchStrengthOf(neutral))
+        // A manual brightness edit invalidates the recipe (toggle must not stay ON).
+        assertNull(colourMatchStrengthOf(half.copy(brightness = 0.5f)))
+        assertNull(colourMatchStrengthOf(half.copy(brightness = half.brightness + 0.03f)))
+        // Within tolerance of the recipe delta is still ON.
+        assertEquals(0.5f, colourMatchStrengthOf(half.copy(brightness = 0.05f))!!, 0.001f)
+        // Manual contrast edit also invalidates the recipe.
+        assertNull(colourMatchStrengthOf(half.copy(contrast = 1.2f)))
+        // Manual brightness set before the match is kept; the delta check uses it.
+        val based = colourMatchGrade(ColorStudioGrade(brightness = 0.2f), 0.75f)
+        assertEquals(0.26f, based.brightness, 0.001f)
+        assertEquals(0.75f, colourMatchStrengthOf(based, baseBrightness = 0.2f)!!, 0.001f)
+        assertNull(colourMatchStrengthOf(based.copy(brightness = 0.2f), baseBrightness = 0.2f))
+        // Brightness clamp at the top of the range still matches the recipe.
+        val clamped = colourMatchGrade(ColorStudioGrade(brightness = 0.98f), 1f)
+        assertEquals(1f, clamped.brightness, 0.001f)
+        assertEquals(1f, colourMatchStrengthOf(clamped, baseBrightness = 0.98f)!!, 0.001f)
     }
 
     @Test fun publishesCompletedColorOutputWithTheExistingFinalNamePrefix() {

@@ -46,6 +46,8 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -1008,6 +1010,8 @@ internal fun pixelHdStrengthOf(adjustments: VideoAdjustments): Float? {
 private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, overlayTarget: Boolean) {
     val derivedStrength = hdrSmoothStrengthOf(adjustments)
     val isOn = derivedStrength != null
+    // Manual strength: kept while OFF so the user's chosen value is not
+    // forced back to 1.00 after a manual Light & Color edit.
     var strength by remember { mutableFloatStateOf(derivedStrength ?: 1f) }
 
     LaunchedEffect(derivedStrength) {
@@ -1015,6 +1019,19 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
         val d = derivedStrength
         if (d != null && kotlin.math.abs(d - strength) > 0.02f) {
             strength = d
+        }
+    }
+
+    fun applyToggle(on: Boolean) {
+        if (overlayTarget) return
+        if (on) {
+            val s = if (strength > 0.01f) strength else 1f
+            strength = s
+            vm.updateColourAdjustments { hdrSmoothAdjustments(it, s) }
+        } else {
+            // Off returns only the HDR recipe fields to neutral; manual
+            // Light & Color brightness, temperature and tint stay as set.
+            vm.updateColourAdjustments { hdrSmoothReset(it) }
         }
     }
 
@@ -1075,6 +1092,19 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold
             )
+            Spacer(Modifier.width(6.dp))
+            Switch(
+                checked = isOn,
+                onCheckedChange = { on -> applyToggle(on) },
+                enabled = !overlayTarget,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = ApexPalette.BgBase,
+                    checkedTrackColor = ApexPalette.NeonCyan,
+                    uncheckedThumbColor = ApexPalette.TextTertiary,
+                    uncheckedTrackColor = ApexPalette.BgElevated
+                ),
+                modifier = Modifier.testTag("colour_hdr_smooth_toggle")
+            )
         }
         Spacer(Modifier.height(4.dp))
         Text(
@@ -1114,29 +1144,6 @@ private fun HdrSmoothCard(vm: EditorViewModel, adjustments: VideoAdjustments, ov
             },
             labelTestTag = "colour_hdr_smooth_strength"
         )
-        Spacer(Modifier.height(6.dp))
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.weight(1f).testTag("colour_hdr_smooth_apply")) {
-                ColourApplyButton(
-                    label = if (isOn) "Re-apply HDR Smooth" else "HDR Smooth lagao",
-                    enabled = !overlayTarget
-                ) {
-                    vm.updateColourAdjustments { hdrSmoothAdjustments(it, strength) }
-                }
-            }
-            ColourChip(
-                label = "Off / Reset",
-                selected = !isOn,
-                testTag = "colour_hdr_smooth_off"
-            ) {
-                if (!overlayTarget) {
-                    vm.updateColourAdjustments { hdrSmoothReset(it) }
-                }
-            }
-        }
     }
 }
 

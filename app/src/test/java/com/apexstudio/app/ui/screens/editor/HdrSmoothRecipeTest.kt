@@ -101,6 +101,48 @@ class HdrSmoothRecipeTest {
     }
 
     @Test
+    fun `strength scales every recipe field proportionally`() {
+        val quarter = hdrSmoothAdjustments(neutral, 0.25f)
+        assertEquals(0.1375f, quarter.hdr, 0.001f)
+        assertEquals(0.075f, quarter.brilliance, 0.001f)
+        assertEquals(1.02f, quarter.contrast, 0.001f)
+        assertEquals(1.045f, quarter.saturation, 0.001f)
+        assertEquals(0.075f, quarter.vibrance, 0.001f)
+        assertEquals(-0.0625f, quarter.highlights, 0.001f)
+        assertEquals(0.05f, quarter.shadows, 0.001f)
+        assertEquals(-0.02f, quarter.blacks, 0.001f)
+        assertEquals(0.0125f, quarter.whites, 0.001f)
+        assertEquals(0.075f, quarter.denoise, 0.001f)
+        assertEquals(0.0375f, quarter.clarity, 0.001f)
+        assertEquals(0.05f, quarter.sharpness, 0.001f)
+        val s = hdrSmoothStrengthOf(quarter)
+        assertTrue(s != null)
+        assertEquals(0.25f, s!!, 0.001f)
+    }
+
+    @Test
+    fun `manual light and colour fields stay live while look is on`() {
+        val manual = VideoAdjustments(brightness = 0.25f, temperature = 0.15f, tint = -0.1f, grain = 0.2f)
+        val on = hdrSmoothAdjustments(manual, 0.5f)
+        assertEquals(0.25f, on.brightness, 0.001f)
+        assertEquals(0.15f, on.temperature, 0.001f)
+        assertEquals(-0.1f, on.tint, 0.001f)
+        assertEquals(0.2f, on.grain, 0.001f)
+        assertEquals(0.5f, hdrSmoothStrengthOf(on)!!, 0.001f)
+        // Manual Light & Color edits turn the look OFF instead of snapping back.
+        assertNull(hdrSmoothStrengthOf(on.copy(contrast = 1.3f)))
+        assertNull(hdrSmoothStrengthOf(on.copy(saturation = 1.05f)))
+        // Off keeps the manual light and colour adjustments.
+        val off = hdrSmoothReset(manual)
+        assertEquals(0.25f, off.brightness, 0.001f)
+        assertEquals(0.15f, off.temperature, 0.001f)
+        assertEquals(-0.1f, off.tint, 0.001f)
+        assertEquals(0.2f, off.grain, 0.001f)
+        assertEquals(0f, off.hdr, 0.001f)
+        assertNull(hdrSmoothStrengthOf(off))
+    }
+
+    @Test
     fun `low strength threshold pinned`() {
         // ~2% se neeche look effectively off hai: strengthOf null.
         assertNull(hdrSmoothStrengthOf(hdrSmoothAdjustments(neutral, 0.005f)))

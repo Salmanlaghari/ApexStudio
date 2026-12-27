@@ -33,7 +33,8 @@ class FilterWorkspacePanelTest {
         if (tag in setOf("filter-source-card", "filter-tuning-card", "filter-customize-card") &&
             compose.onAllNodesWithText("Range & adjustments").fetchSemanticsNodes().isNotEmpty()
         ) {
-            compose.onNodeWithTag("filter-details-toggle").performScrollTo().performClick()
+            compose.onNodeWithTag("filter-details-toggle")
+                .performSemanticsAction(SemanticsActions.OnClick) { it() }
         }
         compose.onNodeWithTag(tag).performScrollTo()
     }

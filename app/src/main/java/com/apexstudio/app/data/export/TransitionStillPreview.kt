@@ -36,7 +36,7 @@ internal class TransitionStillPreview private constructor(
     // concurrently from Dispatchers.Default on this shared instance;
     // every cache access is serialized on this lock.
     private val cacheLock = Any()
-    private val cache = LruCache<Int, Bitmap>(STEPS)
+    private val cache = LruCache<Int, Bitmap>(96)
     private val glCache = LruCache<String, Bitmap>(96)
 
     /** Boundary frames as bitmaps for the GL picker renderer. */

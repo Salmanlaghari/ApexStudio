@@ -81,7 +81,7 @@ fun EditorViewModel.applyScriptToVideo(
     }
     val updatedProject = currentProject.copy(
         clips = built.clips,
-        audioTracks = built.audioTracks,
+        audioTracks = currentProject.audioTracks + built.audioTracks.filter { newTrack -> currentProject.audioTracks.none { it.id == newTrack.id } },
         durationMs = built.totalDurationMs,
         videoAspectRatio = built.aspectRatio,
         resolution = built.resolution

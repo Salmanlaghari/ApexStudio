@@ -94,7 +94,7 @@ fun TransitionPickerSheet(
             fromDurationMs = fromDur,
             toDurationMs = toDur
         )
-        if (resolved <= 0L) 2_000L else resolved.coerceIn(100L, 2_000L)
+        resolved.coerceIn(100L, 2_000L)
     }
     var durationMs by remember(currentTransition, maxAllowedDurationMs) {
         mutableStateOf((currentTransition?.durationMs ?: 500L).coerceIn(100L, maxAllowedDurationMs))

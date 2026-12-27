@@ -891,11 +891,17 @@ fun EditorViewModel.applyClipAnimation(
         )
         return false
     }
-    val clip = if (targetClipId != null) {
+    // Bound to the captured targetClipId (the clip under selection when the
+    // Animation panel opened) — never retargeted to a different clip if the
+    // timeline selection changes while the panel is open. When a target was
+    // captured but it no longer resolves, no-op rather than retargeting to
+    // the live selection. Only fall back to the live anchor when no target
+    // was captured at all.
+    val clip = if (targetClipId == null) {
+        _state.value.keyframeAnchor() ?: return false
+    } else {
         _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
             ?.takeIf { it.isKeyframeTarget() } ?: return false
-    } else {
-        _state.value.keyframeAnchor() ?: return false
     }
     val settings = com.apexstudio.app.domain.model.ClipAnimationSettings(
         inPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.IN },
@@ -917,11 +923,14 @@ fun EditorViewModel.applyClipAnimation(
 
 /** Wave 4C: remove the clip's preset animation, keeping its keyframes. */
 fun EditorViewModel.clearClipAnimation(targetClipId: String? = null): Boolean {
-    val clip = if (targetClipId != null) {
+    // Never retarget to the live selection when the captured clip no longer
+    // resolves — no-op instead. Only fall back to the live anchor when no
+    // target was captured at all.
+    val clip = if (targetClipId == null) {
+        _state.value.keyframeAnchor() ?: return false
+    } else {
         _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
             ?.takeIf { it.isKeyframeTarget() } ?: return false
-    } else {
-        _state.value.keyframeAnchor() ?: return false
     }
     if (clip.clipAnimation == null) return false
     pushUndo()

@@ -197,10 +197,15 @@ internal fun FilterWorkspacePanel(
         // filter) is preserved instead of being overwritten.
         val replace = currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)
         val entry = currentDraft().copy(id = id, enabled = true)
-        effects = if (replace) {
-            effects.toMutableList().also { it[currentIdx] = entry }
+        // Only replace the selected entry when it is itself a workspace filter;
+        // otherwise (e.g. "Original"/none selected) append a new filter entry.
+        val replaceIdx = currentIdx.takeIf { idx ->
+            idx != null && idx in effects.indices && isWorkspaceFilterId(effects[idx].id)
+        }
+        effects = if (replaceIdx != null) {
+            effects.toMutableList().also { it[replaceIdx] = entry }
         } else effects + entry
-        selectedIndex = if (replace) currentIdx else effects.lastIndex
+        selectedIndex = replaceIdx ?: effects.lastIndex
         // Single source of truth: publish the preview synchronously so a
         // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
         // older effects list (Kilo: effects 0->1->0 on filter tap).

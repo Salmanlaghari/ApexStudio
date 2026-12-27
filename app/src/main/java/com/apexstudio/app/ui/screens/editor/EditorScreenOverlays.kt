@@ -1700,18 +1700,23 @@ fun KeyframePanelOverlay(
     // and export both sample.
     val project = state.project
     val selectedClip = state.keyframeAnchor()
-    var animTargetClipId by remember { mutableStateOf<String?>(null) }
+    // Bound to the clip under selection when the Animation panel opened: the
+    // panel applies/removes animation on THIS captured clip only, even if the
+    // timeline selection changes while the panel stays open.
+    var targetClipId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.keyframePanelOpen) {
         if (state.keyframePanelOpen) {
-            animTargetClipId = state.keyframeAnchor()?.id
+            targetClipId = state.keyframeAnchor()?.id
         } else {
-            animTargetClipId = null
+            targetClipId = null
         }
     }
-    val animTargetClip = if (animTargetClipId != null) {
-        state.project?.clips?.firstOrNull { it.id == animTargetClipId && it.isKeyframeTarget() }
-    } else {
-        selectedClip
+    // The panel edits only the captured target clip; derive the settings
+    // preview and apply-enablement from that captured clip (not live
+    // selection), so the cards never show a different clip's settings while
+    // applying/removing animation on the captured clip.
+    val targetClip = targetClipId?.let { id ->
+        state.project?.clips?.firstOrNull { it.id == id }?.takeIf { it.isKeyframeTarget() }
     }
     val textTarget = state.selectedTextOverlayId?.let { ovId ->
         project?.clips?.asSequence()?.flatMap { clip ->
@@ -1836,14 +1841,14 @@ fun KeyframePanelOverlay(
             } else {
                 KeyframePresetCards(
                     onApplyPreset = { preset ->
-                        vm.applyAnimationPreset(preset, animTargetClipId)
+                        vm.applyAnimationPreset(preset, targetClipId)
                     },
-                    canApply = animTargetClip != null,
-                    initialSettings = animTargetClip?.clipAnimation,
+                    canApply = targetClip != null,
+                    initialSettings = targetClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
-                        vm.applyClipAnimation(category, presetId, duration, intensity, animTargetClipId)
+                        vm.applyClipAnimation(category, presetId, duration, intensity, targetClipId)
                     },
-                    onClearClipAnimation = { vm.clearClipAnimation(animTargetClipId) },
+                    onClearClipAnimation = { vm.clearClipAnimation(targetClipId) },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )

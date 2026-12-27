@@ -2696,10 +2696,8 @@ private fun EditorScreenContent(
         transitionPreviewEligible = transitionPreviewEligible,
         transitionPreviewReady = transitionPreviewReady,
         transitionPreviewFailed = transitionPreviewFailed,
-        hasKeyframeAtPlayhead = state.project?.clips
-            ?.firstOrNull { it.id == state.selectedClipId }
-            ?.keyframes?.keyframes
-            ?.any { kotlin.math.abs(it.timeMs - state.playerPositionMs) <= 150L } == true
+        hasKeyframeAtPlayhead = com.apexstudio.app.presentation.viewmodel
+            .hasKeyframeAtPlayheadForSelection(state, state.playerPositionMs)
     )
 
     LaunchedEffect(projectId, savedState.project?.clips, entryWorkspace, horizontalProjectLayout) {

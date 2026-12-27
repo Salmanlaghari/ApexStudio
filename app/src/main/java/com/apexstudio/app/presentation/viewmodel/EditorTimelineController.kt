@@ -468,17 +468,9 @@ fun EditorViewModel.upsertKeyframeParam(
  */
 fun EditorViewModel.pinchZoomSelectedClip(zoomFactor: Float) {
     if (zoomFactor == 1f || !zoomFactor.isFinite()) return
-    // No fallback to the first clip: pinching with no explicit
-    // selection must be a no-op, never a surprise keyframe on an
-    // unselected clip.
-    val clipId = _state.value.selectedClipId ?: return
-    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
-    if (clip.type == ClipType.OVERLAY) return
-    if (clip.keyframes.keyframes.isEmpty()) return
-    val playheadMs = livePlayheadMs()
-    val current = clip.keyframes.interpolateAt(playheadMs).scale
-    val next = (current * zoomFactor).coerceIn(0.1f, 4f)
-    upsertKeyframeParam(clip.id, playheadMs, KeyframeParam.SCALE, next)
+    // Same preview auto-key path as drag / rotate: no fallback to an
+    // unselected clip and the first keyframe stays manual.
+    transformSelectedClipAtPlayhead(0f, 0f, zoomFactor, 0f, persist = true)
 }
 
 /** Copy a keyframe with a single [KeyframeParam] replaced. */
@@ -648,6 +640,7 @@ fun EditorViewModel.dismissKeyframeCurveEditor() =
 
 
 fun EditorViewModel.toggleKeyframeAtPlayhead() {
+    if (toggleKeyframeAtPlayheadForSelection()) return
     val clipId = _state.value.selectedClipId ?: _state.value.project?.clips?.firstOrNull()?.id ?: return
     toggleKeyframeAtPlayheadFor(clipId)
 }

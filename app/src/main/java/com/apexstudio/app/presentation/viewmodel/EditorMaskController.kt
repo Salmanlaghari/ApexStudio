@@ -182,12 +182,24 @@ fun EditorViewModel.transformTextOverlayAtPlayhead(
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
     val overlay = clip.textOverlays.firstOrNull { it.id == overlayId } ?: return
     if (overlay.keyframes.keyframes.isEmpty()) {
+        if (overlay.x == cx && overlay.y == cy &&
+            overlay.sizeScale == scale && overlay.rotationDeg == rotation
+        ) {
+            if (persist) {
+                if (previewTransformUndoArmed) persistProject()
+                disarmPreviewTransformUndo()
+            }
+            return
+        }
+        armPreviewTransformUndo()
         updateTextOverlay(clipId, overlayId, persist = persist) {
             it.copy(x = cx, y = cy, sizeScale = scale, rotationDeg = rotation)
         }
+        if (persist) disarmPreviewTransformUndo()
         return
     }
     val playheadMs = livePlayheadMs()
+    armPreviewTransformUndo()
     updateTextOverlay(clipId, overlayId, persist = persist) { ov ->
         val kfs = ov.keyframes.keyframes
         val near = kfs.minByOrNull { abs(it.timeMs - playheadMs) }
@@ -214,11 +226,14 @@ fun EditorViewModel.transformTextOverlayAtPlayhead(
                 translateY = translateY,
                 scale = kfScale,
                 rotationDeg = kfRotation,
-                opacity = ov.keyframes.interpolateAt(playheadMs).opacity
+                opacity = ov.keyframes.interpolateAt(playheadMs).opacity,
+                // Gesture-created keys ease smoothly between positions.
+                curve = KeyframeCurve.BEZIER
             )
         }
         ov.copy(keyframes = KeyframeTrack(updated).sorted())
     }
+    if (persist) disarmPreviewTransformUndo()
 }
 
 private fun clampTextKeyframeTime(
@@ -407,4 +422,30 @@ fun EditorViewModel.previewTextKeyframeCurve(
             ov.keyframes.keyframes.map { if (it.id == clamped.id) clamped else it }
         ).sorted())
     }
+}
+
+/**
+ * Commit a curve-editor change on a text keyframe as one undoable edit.
+ * The live preview is restored to the pre-drag key first, so the undo
+ * snapshot holds the original curve instead of the already-previewed one.
+ */
+fun EditorViewModel.commitTextKeyframeCurve(
+    clipId: String,
+    overlayId: String,
+    originalKeyframe: Keyframe,
+    editedKeyframe: Keyframe
+) {
+    if (originalKeyframe == editedKeyframe) return
+    val project = _state.value.project ?: return
+    val overlay = project.clips.firstOrNull { it.id == clipId }
+        ?.textOverlays?.firstOrNull { it.id == overlayId } ?: return
+    val original = originalKeyframe.copy(
+        timeMs = clampTextKeyframeTime(overlay, project.durationMs, originalKeyframe.timeMs)
+    )
+    val edited = editedKeyframe.copy(
+        timeMs = clampTextKeyframeTime(overlay, project.durationMs, editedKeyframe.timeMs)
+    )
+    if (original == edited) return
+    previewTextKeyframeCurve(clipId, overlayId, original)
+    updateTextKeyframe(clipId, overlayId, original.id) { edited }
 }

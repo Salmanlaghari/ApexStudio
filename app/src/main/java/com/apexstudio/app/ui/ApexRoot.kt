@@ -289,7 +289,7 @@ fun ApexRoot() {
                                         val saved = withContext(Dispatchers.IO) {
                                             runCatching { rootProjectRepo.saveProject(scriptProject) }.isSuccess
                                         }
-                                        if (saved) {
+                                        if (!saved) android.widget.Toast.makeText(rootContext, "Could not create Script to Video project. Please try again.", android.widget.Toast.LENGTH_LONG).show() else if (saved) {
                                             projectId = scriptProject.id
                                             editorEntryWorkspace = "script-to-video"
                                             currentTab = "edit"

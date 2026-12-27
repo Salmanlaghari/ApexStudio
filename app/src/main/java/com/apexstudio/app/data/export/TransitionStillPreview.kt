@@ -355,7 +355,7 @@ private object TransitionDecoderPool {
     }
 }
 
-private fun decodeFrame(context: Context, rawUri: String, sourceTimeMs: Long): Bitmap? {
+@Synchronized private fun decodeFrame(context: Context, rawUri: String, sourceTimeMs: Long): Bitmap? {
     val resolvedUri = MediaUriResolver.resolvePlayableUri(context, rawUri)
     val poolKey = resolvedUri.toString()
     val retriever = TransitionDecoderPool.acquire(context, poolKey, resolvedUri) ?: return null

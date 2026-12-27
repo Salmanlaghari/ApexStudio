@@ -286,7 +286,7 @@ object ColorMatchFrameReader {
     private fun openStream(context: Context, uri: Uri): InputStream? = try {
         when (uri.scheme) {
             null, "" -> File(uri.toString()).inputStream()
-            "file" -> File(uri.path ?: return null).inputStream()
+            "file" -> uri.path?.let { File(it).inputStream() }
             else -> context.contentResolver.openInputStream(uri)
         }
     } catch (_: Exception) {

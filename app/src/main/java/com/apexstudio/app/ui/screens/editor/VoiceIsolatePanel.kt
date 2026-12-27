@@ -25,7 +25,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.presentation.state.EditorState
-import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.ui.theme.ApexPalette
 
 /**
@@ -71,7 +71,7 @@ fun VoiceIsolateSheet(
             )
             Text(
                 text = "${(strength * 100).toInt()}%",
-                color = ApexPalette.Accent,
+                color = ApexPalette.NeonCyan,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -121,7 +121,7 @@ fun VoiceIsolateSheet(
                 ) {
                     Text(
                         text = label,
-                        color = if (selected) ApexPalette.Accent else ApexPalette.TextMuted,
+                        color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextMuted,
                         fontSize = 13.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                     )
@@ -160,7 +160,7 @@ fun VoiceIsolateSheet(
             Spacer(Modifier.width(8.dp))
             Text(
                 text = "Apply",
-                color = ApexPalette.Accent,
+                color = ApexPalette.NeonCyan,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier

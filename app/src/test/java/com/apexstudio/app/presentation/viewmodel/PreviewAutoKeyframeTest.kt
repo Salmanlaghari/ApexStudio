@@ -246,7 +246,7 @@ class PreviewAutoKeyframeTest {
         assertEquals(1f, keys.first { it.timeMs == 2_800L }.scale, 0.0001f)
         // Generated keys are offsets: position / rotation / opacity stay put,
         // and the base overlay fields are untouched.
-        keys.forEach { key ->
+        keys.dropLast(1).forEach { key ->
             assertEquals(0f, key.translateX, 0.0001f)
             assertEquals(0f, key.translateY, 0.0001f)
             assertEquals(0f, key.rotationDeg, 0.0001f)

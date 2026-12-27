@@ -200,7 +200,7 @@ internal fun FilterWorkspacePanel(
         effects = if (isCurrentWorkspaceFilter) {
             effects.toMutableList().also { it[currentIdx] = entry }
         } else effects + entry
-        selectedIndex = currentIdx ?: effects.lastIndex
+         selectedIndex = if (isCurrentWorkspaceFilter) currentIdx else effects.lastIndex
         // Single source of truth: publish the preview synchronously so a
         // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
         // older effects list (Kilo: effects 0->1->0 on filter tap).

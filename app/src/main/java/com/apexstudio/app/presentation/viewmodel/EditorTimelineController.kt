@@ -821,15 +821,15 @@ fun EditorViewModel.reorderMainVideoClips(orderedIds: List<String>) {
     persistProject(refreshLegacyClipFields = true)
 }
 
-fun EditorViewModel.reorderClips(fromIndex: Int, toIndex: Int) {
+/** toSlot is an insertion slot in 0..main.size (0=first, size=last), not an index. */fun EditorViewModel.reorderClips(fromIndex: Int, toSlot: Int) {
     val main = _state.value.project?.clips?.filter(::isMainTrack).orEmpty()
-    if (fromIndex !in main.indices || toIndex !in 0..main.size) return
+    if (fromIndex !in main.indices || toSlot !in 0..main.size) return
     val source = main[fromIndex]
     val groupIndices = source.groupId?.let { gid ->
         main.mapIndexedNotNull { i, clip -> if (clip.groupId == gid) i else null }
     } ?: listOf(fromIndex)
     val reordered = com.apexstudio.app.ui.components.ClipReorderMath
-        .moveRangeToSlot(main, groupIndices, toIndex)
+        .moveRangeToSlot(main, groupIndices, toSlot)
     if (reordered.map { it.id } == main.map { it.id }) return
     reorderMainVideoClips(reordered.map { it.id })
 }

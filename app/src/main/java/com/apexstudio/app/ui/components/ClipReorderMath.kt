@@ -75,7 +75,7 @@ object ClipReorderMath {
         var cursorMs = clips.firstOrNull(isMainTrack)?.timelineOffsetMs ?: 0L // preserve leading offset/gaps
         return clips.map { clip ->
             if (isMainTrack(clip)) {
-                if (clip.timelineOffsetMs > cursorMs) cursorMs = clip.timelineOffsetMs // keep intentional gap                val updated = if (clip.timelineOffsetMs == cursorMs) clip else clip.copy(timelineOffsetMs = cursorMs)
+                if (clip.timelineOffsetMs > cursorMs) cursorMs = clip.timelineOffsetMs ;                val updated = if (clip.timelineOffsetMs == cursorMs) clip else clip.copy(timelineOffsetMs = cursorMs)
                 cursorMs += clip.effectiveDurationMs().coerceAtLeast(1L)
                 updated
             } else {

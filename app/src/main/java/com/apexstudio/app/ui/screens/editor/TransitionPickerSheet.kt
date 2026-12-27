@@ -161,7 +161,7 @@ fun TransitionPickerSheet(
         onDispose { preview?.release() }
     }
     DisposableEffect(Unit) {
-        onDispose { com.apexstudio.app.data.export.TransitionStillPreview.releaseDecoderPool() }
+        onDispose { /* shared decoder pool stays warm for other previews */ }
     }
 
     Column(

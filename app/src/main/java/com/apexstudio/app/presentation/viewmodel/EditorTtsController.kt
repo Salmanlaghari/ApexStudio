@@ -1,6 +1,7 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
+import com.apexstudio.app.data.tts.NarratorVoicePrefs
 import com.apexstudio.app.data.tts.TtsAvailability
 import com.apexstudio.app.data.tts.TtsGenerationOutcome
 import com.apexstudio.app.data.tts.TtsInitResult
@@ -34,10 +35,11 @@ fun EditorViewModel.closeTtsPanel() {
 }
 
 fun EditorViewModel.selectTtsVoice(voiceId: String) {
+    context?.let { NarratorVoicePrefs.saveVoiceId(it, voiceId) }
     _state.update { it.copy(ttsSelectedVoiceId = voiceId, ttsErrorMessage = null) }
 }
 
-private fun EditorViewModel.loadTtsVoices() {
+internal fun EditorViewModel.loadTtsVoices() {
     viewModelScope.launch {
         val synthesizer = requireTtsSynthesizer()
         if (synthesizer.initialize() != TtsInitResult.Ready) {
@@ -53,8 +55,11 @@ private fun EditorViewModel.loadTtsVoices() {
         // NotSupported voices are never shown; MissingData voices stay
         // visible but disabled, with an install-voice-data affordance.
         val visible = allVoices.filter { availability[it.id] != TtsAvailability.NotSupported }
+        val savedVoiceId = context?.let { NarratorVoicePrefs.getSavedVoiceId(it) }
         _state.update { state ->
             val selected = state.ttsSelectedVoiceId?.takeIf { id ->
+                visible.any { it.id == id && availability[id] == TtsAvailability.Available }
+            } ?: savedVoiceId?.takeIf { id ->
                 visible.any { it.id == id && availability[id] == TtsAvailability.Available }
             } ?: visible.firstOrNull { availability[it.id] == TtsAvailability.Available }?.id
             state.copy(

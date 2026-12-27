@@ -133,6 +133,7 @@ fun ExportScreen(
         if (export.isExporting) vm.cancelCurrentExport() else onBack()
     }
     var shareError by remember { mutableStateOf<String?>(null) }
+    var readyActionNotice by remember { mutableStateOf<String?>(null) }
     var advancedExpanded by rememberSaveable(projectId) { mutableStateOf(false) }
     // Studio export page: real PNG frame save (scale/background/metadata).
     val pngScope = rememberCoroutineScope()
@@ -376,7 +377,7 @@ fun ExportScreen(
         modifier = if (embedded) {
             Modifier.fillMaxWidth().background(ApexPalette.BgBase)
         } else {
-            Modifier.fillMaxSize().background(ApexPalette.BgBase).statusBarsPadding().navigationBarsPadding()
+            Modifier.fillMaxSize().background(ExportReadyDesignTokens.Bg).statusBarsPadding().navigationBarsPadding()
         }
     ) {
         if (embedded) {
@@ -655,28 +656,14 @@ fun ExportScreen(
                 }
             }
         } else {
-        ExportBrandHeader(onSettings = onSettings)
-        Box(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 82.dp)
-                .padding(horizontal = 12.dp, vertical = 2.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .background(Brush.horizontalGradient(listOf(ApexPalette.NeonPurple, Color(0xFF486DFF), ApexPalette.NeonCyan)))
-                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(20.dp))
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.IosShare, contentDescription = null, tint = Color.White, modifier = Modifier.size(23.dp))
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Export video", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Render your creation and share it with the world", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp, maxLines = 2)
-                }
-            }
-        }
+        ExportBrandHeader(
+            onSettings = onSettings,
+            onBack = { if (export.isExporting) vm.cancelCurrentExport() else onBack() },
+            onExport = requestVideoExport,
+            exportEnabled = export.isExporting || canRequestVideoExport,
+            isExporting = export.isExporting,
+            title = "Ready to Export"
+        )
         Column(
             modifier = Modifier
                 .weight(1f)
@@ -805,7 +792,17 @@ fun ExportScreen(
                 onResolutionSelected = { value -> vm.updateExport { it.copy(resolution = value) } },
                 onFrameRateSelected = { value -> vm.updateExport { it.copy(frameRate = value, ultraSmooth = it.ultraSmooth && value == 60) } },
                 resolutionUnavailableReason = eightKResolutionUnavailableReason,
-                ultraSmooth = export.settings.ultraSmooth
+                ultraSmooth = export.settings.ultraSmooth,
+                quality = export.settings.quality,
+                onQualitySelected = { quality -> vm.updateExport { it.copy(quality = quality) } },
+                bitrateMbps = selectedBitrateMbps,
+                onBitrateSelected = { mbps -> vm.updateExport { it.copy(bitrateMbps = mbps) } }
+            )
+            ExportEstimatedSizeProgressBar(
+                estimatedBytes = payloadEstimate?.videoBytes,
+                progress = export.progress,
+                isExporting = export.isExporting,
+                completed = export.outputUri != null && export.progress >= 1f
             )
             FilterChip(
                 selected = isTikTokExportPreset(export.settings),
@@ -1295,26 +1292,45 @@ fun ExportScreen(
             }
         }
 
+        readyActionNotice?.let { notice ->
+            Text(
+                text = notice,
+                color = ExportReadyDesignTokens.Accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    .testTag("export-ready-notice")
+            )
+        }
+        val ctaEnabled = export.isExporting || canRequestVideoExport
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                .height(50.dp)
+                .height(48.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(
-                    Brush.horizontalGradient(
-                        listOf(ApexPalette.NeonPurple, Color(0xFF496CFF), ApexPalette.NeonCyan)
-                    )
+                    if (export.isExporting) Color(0xFF1F2D36)
+                    else if (ctaEnabled) ExportReadyDesignTokens.Accent
+                    else ExportReadyDesignTokens.RowBg
                 )
-                .clickable(enabled = export.isExporting || canRequestVideoExport, onClick = requestVideoExport),
+                .border(
+                    1.dp,
+                    if (ctaEnabled) ExportReadyDesignTokens.Accent else ExportReadyDesignTokens.Divider,
+                    RoundedCornerShape(12.dp)
+                )
+                .clickable(enabled = ctaEnabled, onClick = requestVideoExport),
             contentAlignment = Alignment.Center
         ) {
+            val ctaContentColor = if (export.isExporting || !ctaEnabled) Color.White else ExportReadyDesignTokens.Bg
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     if (export.isExporting) Icons.Default.Close
                     else Icons.Default.IosShare,
                     null,
-                    tint = Color.White,
+                    tint = ctaContentColor,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
@@ -1326,12 +1342,43 @@ fun ExportScreen(
                     else if (wholeProject && projectBlockReason != null) "Can't export the whole project with these edits yet"
                     else if (!wholeProject && selectedBlockReason != null && videoScope.baseClip != null) "Can't export this clip with these edits yet"
                     else "Export now",
-                    color = Color.White,
+                    color = ctaContentColor,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.sp
                 )
             }
         }
+        ExportReadyBottomBar(
+            onCopyLink = {
+                val payload = export.outputUri ?: apexStudioLinkSharePayload()
+                val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+                if (clipboard != null) {
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("ApexStudio", payload))
+                    readyActionNotice = if (export.outputUri != null) "Export link copied" else "ApexStudio link copied"
+                } else {
+                    readyActionNotice = "Clipboard unavailable on this device"
+                }
+            },
+            onSaveDraft = {
+                vm.saveDraft()
+                readyActionNotice = "Draft saved"
+            },
+            onShare = {
+                val uri = export.outputUri
+                if (!export.isExporting && uri != null) {
+                    shareError = runCatching {
+                        shareCompletedExport(context, uri)
+                    }.exceptionOrNull()?.let {
+                        it.message ?: "No sharing app is available. The export remains saved."
+                    }
+                    if (shareError != null) readyActionNotice = shareError
+                } else {
+                    readyActionNotice = "Export the video first to share it"
+                }
+            },
+            saveDraftEnabled = !export.isExporting,
+            shareEnabled = !export.isExporting
+        )
 
         if (advancedExpanded) {
         // Standalone audio export: AAC (.m4a) from the project's audio.

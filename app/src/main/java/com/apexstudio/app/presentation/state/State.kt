@@ -526,7 +526,8 @@ data class ExportState(
     val outputUri: String? = null,
     val error: String? = null,
     val isExportEngineReady: Boolean = false,
-    val warning: String? = null
+    val warning: String? = null,
+    val actualExportSummary: com.apexstudio.app.data.export.ActualExportSummary? = null
 )
 
 data class ColorToolState(

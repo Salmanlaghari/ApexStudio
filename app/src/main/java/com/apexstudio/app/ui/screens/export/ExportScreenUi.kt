@@ -389,3 +389,131 @@ private fun ExportProgressRing(progress: Float, isActive: Boolean, modifier: Mod
         )
     }
 }
+
+
+/**
+ * Manual Dolby Vision toggle with real encoder gating, honest fallback selector
+ * (HDR10 / HLG / SDR only when supported), and preview-vs-export indicator.
+ */
+@Composable
+internal fun DolbyVisionOptionContent(
+    dolbyVisionEnabled: Boolean,
+    selectedHdrMode: com.apexstudio.app.domain.model.HdrOutputMode,
+    capability: com.apexstudio.app.data.export.HdrExportCapabilitySnapshot?,
+    enabled: Boolean,
+    isPhotoExport: Boolean,
+    onToggleDolbyVision: (Boolean) -> Unit,
+    onSelectFallbackMode: (com.apexstudio.app.domain.model.HdrOutputMode) -> Unit
+) {
+    val dv = capability?.dolbyVision
+    val dvSupported = !isPhotoExport && dv is com.apexstudio.app.data.export.DolbyVisionAvailability.Supported
+    val effectiveMode = if (dolbyVisionEnabled) {
+        com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
+    } else selectedHdrMode
+    val unavailableReason = when {
+        isPhotoExport -> "Dolby Vision video encoding is unavailable for still-photo export. Choose SDR."
+        dv is com.apexstudio.app.data.export.DolbyVisionAvailability.Unsupported -> dv.reason
+        dv == com.apexstudio.app.data.export.DolbyVisionAvailability.Checking || dv == null ->
+            "Checking device Dolby Vision encoder capabilities…"
+        else -> null
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF141824))
+            .border(1.dp, Color(0xFF283044), RoundedCornerShape(12.dp))
+            .padding(12.dp)
+            .testTag("dolby_vision_section"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "Dolby Vision (10-bit BT.2020 PQ)",
+                    color = if (dvSupported) ApexPalette.TextPrimary else ApexPalette.TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (dvSupported) {
+                        val supported = dv as com.apexstudio.app.data.export.DolbyVisionAvailability.Supported
+                        "${supported.profileLabel} · ${if (supported.hardwareAccelerated) "Hardware encoder" else "Platform encoder"}"
+                    } else "Manual opt-in · Requires device Dolby Vision encoder",
+                    color = if (dvSupported) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
+                    fontSize = 10.sp
+                )
+            }
+            androidx.compose.material3.Switch(
+                checked = dolbyVisionEnabled && dvSupported,
+                onCheckedChange = onToggleDolbyVision,
+                enabled = enabled && dvSupported,
+                modifier = Modifier.testTag("dolby_vision_switch")
+            )
+        }
+        if (unavailableReason != null) {
+            Text(
+                text = unavailableReason,
+                color = if (dolbyVisionEnabled) ApexPalette.Danger else ApexPalette.TextSecondary,
+                fontSize = 10.sp,
+                modifier = Modifier.testTag("dolby_vision_unavailable_reason")
+            )
+        }
+        if (!dvSupported && capability != null) {
+            val fallbacks = capability.availableFallbacks
+            Text(
+                text = "Available output formats on this device:",
+                color = ApexPalette.TextTertiary,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                fallbacks.forEach { mode ->
+                    val selected = !dolbyVisionEnabled && selectedHdrMode == mode
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.2f) else Color(0xFF1F2433))
+                            .border(
+                                1.dp,
+                                if (selected) ApexPalette.NeonCyan else Color(0xFF32394D),
+                                RoundedCornerShape(8.dp)
+                            )
+                            .clickable(enabled = enabled) { onSelectFallbackMode(mode) }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .testTag("hdr_fallback_${mode.name.lowercase()}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = mode.label,
+                            color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+        val previewNotice = capability?.let {
+            com.apexstudio.app.data.export.previewVsExportHdrNotice(
+                targetMode = effectiveMode,
+                displayHdr = it.displayHdr,
+                dvAvailability = it.dolbyVision
+            )
+        }
+        if (previewNotice != null) {
+            Text(
+                text = previewNotice,
+                color = ApexPalette.NeonCyan,
+                fontSize = 10.sp,
+                modifier = Modifier.testTag("hdr_preview_export_notice")
+            )
+        }
+        Text(
+            text = "Only genuine video/dolby-vision encodes are labelled Dolby Vision. Fallback exports are always labelled with their actual format (HDR10, HLG, or SDR).",
+            color = ApexPalette.TextTertiary,
+            fontSize = 9.sp
+        )
+    }
+}

@@ -194,13 +194,35 @@ fun ExportScreen(
     val selectedEightKAvailability = if (isPhotoExport) {
         EightKExportAvailability.Unsupported(photo8kUnavailableReason)
     } else checkedEightKAvailability
+    val hdrRequest = remember(selectedResolution, selectedAspect, export.settings.frameRate, selectedQuality, selectedBitrateMbps) {
+        com.apexstudio.app.data.export.hdrCapabilityRequestForSettings(
+            selectedResolution, selectedAspect, export.settings.frameRate, selectedQuality, selectedBitrateMbps
+        )
+    }
+    val hdrCapability by produceState<com.apexstudio.app.data.export.HdrExportCapabilitySnapshot?>(
+        initialValue = null,
+        key1 = context.applicationContext,
+        key2 = hdrRequest,
+        key3 = isPhotoExport
+    ) {
+        value = com.apexstudio.app.data.export.DolbyVisionCapability.probeAndCache(
+            context, hdrRequest, isPhotoExport
+        )
+    }
+    val effectiveHdrMode = if (export.settings.dolbyVisionEnabled) {
+        com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
+    } else {
+        export.settings.hdrOutputMode
+    }
     val projectBlockReason = wholeProjectExportUnsupportedReason(
-        editorState, audioState, export.settings, projectFilterPreset, checkedEightKAvailability
+        editorState, audioState, export.settings, projectFilterPreset, checkedEightKAvailability, hdrCapability
     )
     val selectedSettingsBlockReason = videoExportSettingsUnsupportedReason(
         selectedResolution, export.settings.frameRate, selectedQuality, selectedAspect, selectedBitrateMbps,
         eightKAvailability = selectedEightKAvailability,
-        isPhotoExport = isPhotoExport
+        isPhotoExport = isPhotoExport,
+        hdrOutputMode = effectiveHdrMode,
+        hdrCapability = hdrCapability
     )
     val selectedBlockReason = selectedScopeBlockReason ?: selectedSettingsBlockReason
     // Default scope: poori timeline, jab tak user khud chip na tap kare.
@@ -328,6 +350,13 @@ fun ExportScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Your file is ready.")
+                    export.actualExportSummary?.let { summary ->
+                        Text(
+                            "Actual format: ${summary.formattedSummary()}",
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.testTag("export-dialog-actual-format")
+                        )
+                    }
                     Text("It is saved in ApexStudio's app-specific export folder on this device. Closing this dialog will not delete it.")
                     Text("Nothing is shared automatically; choose Share export when you are ready.")
                 }
@@ -723,6 +752,17 @@ fun ExportScreen(
                         export.warning?.let { warning ->
                             Text(warning, color = ApexPalette.TextSecondary, fontSize = 11.sp)
                         }
+                        export.actualExportSummary?.let { summary ->
+                            Text(
+                                "Encoded format: ${summary.formattedSummary()}",
+                                color = if (summary.formatMode == com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION) {
+                                    ApexPalette.NeonCyan
+                                } else ApexPalette.TextPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.testTag("export-actual-format-summary")
+                            )
+                        }
                         Text(
                             when (val measured = measuredOutputSize) {
                                 is ActualOutputSize.Measured -> "Saved on this phone · ${formatByteCount(measured.bytes)}"
@@ -821,6 +861,37 @@ fun ExportScreen(
                     fontSize = 10.sp
                 )
             }
+            SectionLabel("DOLBY VISION / HDR")
+            DolbyVisionOptionContent(
+                dolbyVisionEnabled = export.settings.dolbyVisionEnabled,
+                selectedHdrMode = export.settings.hdrOutputMode,
+                capability = hdrCapability,
+                enabled = !export.isExporting,
+                isPhotoExport = isPhotoExport,
+                onToggleDolbyVision = { checked ->
+                    vm.updateExport {
+                        if (checked) {
+                            it.copy(
+                                dolbyVisionEnabled = true,
+                                hdrOutputMode = com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
+                            )
+                        } else {
+                            it.copy(
+                                dolbyVisionEnabled = false,
+                                hdrOutputMode = com.apexstudio.app.domain.model.HdrOutputMode.SDR
+                            )
+                        }
+                    }
+                },
+                onSelectFallbackMode = { mode ->
+                    vm.updateExport {
+                        it.copy(
+                            dolbyVisionEnabled = mode == com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION,
+                            hdrOutputMode = mode
+                        )
+                    }
+                }
+            )
             SectionLabel("HD VIDEO")
             HdVideoOptionContent(
                 checked = export.settings.hdVideoEnabled,

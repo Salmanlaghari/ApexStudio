@@ -72,10 +72,10 @@ object ClipReorderMath {
         clips: List<MediaClip>,
         isMainTrack: (MediaClip) -> Boolean
     ): List<MediaClip> {
-        var cursorMs = clips.firstOrNull(isMainTrack)?.timelineOffsetMs ?: 0L // preserve leading offset/gaps
+        var cursorMs = 0L
         return clips.map { clip ->
             if (isMainTrack(clip)) {
-                if (clip.timelineOffsetMs > cursorMs) cursorMs = clip.timelineOffsetMs ;                val updated = if (clip.timelineOffsetMs == cursorMs) clip else clip.copy(timelineOffsetMs = cursorMs)
+                if (cursorMs > 0L && clip.timelineOffsetMs > cursorMs) cursorMs = clip.timelineOffsetMs ;                val updated = if (clip.timelineOffsetMs == cursorMs) clip else clip.copy(timelineOffsetMs = cursorMs)
                 cursorMs += clip.effectiveDurationMs().coerceAtLeast(1L)
                 updated
             } else {

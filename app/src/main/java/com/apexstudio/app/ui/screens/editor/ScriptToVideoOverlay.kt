@@ -75,10 +75,12 @@ import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.applyScriptToVideo
 import com.apexstudio.app.presentation.viewmodel.closeScriptToVideo
+import com.apexstudio.app.presentation.viewmodel.savedNarratorVoiceId
 import com.apexstudio.app.presentation.viewmodel.selectTtsVoice
 import com.apexstudio.app.presentation.viewmodel.synthesizeScriptSceneVoice
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -116,6 +118,12 @@ private fun fileExtension(url: String): String {
     return fileName.substringAfterLast('.', "").takeIf { it.isNotEmpty() } ?: "webm"
 }
 
+/** SHA-256 hex digest of a string, used for cache keys to avoid String.hashCode() collisions. */
+private fun sha256(input: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
+    return digest.joinToString("") { "%02x".format(it) }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
@@ -129,6 +137,11 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
     var resolution by remember { mutableStateOf(ScriptResolution.HD_1080P) }
     var subtitleStyle by remember { mutableStateOf(ScriptSubtitleStyle()) }
     var replaceTargetSceneId by remember { mutableStateOf<String?>(null) }
+    var clipSearchQuery by remember { mutableStateOf("") }
+    var clipSearchResults by remember { mutableStateOf<List<StockItem>>(emptyList()) }
+    var clipSearchBusy by remember { mutableStateOf(false) }
+    var clipSearchError by remember { mutableStateOf<String?>(null) }
+    var clipSearchTried by remember { mutableStateOf(false) }
 
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf(0f) }
@@ -138,6 +151,52 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
 
     val fontOptions = remember { TEXT_FONT_OPTIONS.take(8).ifEmpty { listOf("sans" to "Sans") } }
 
+    fun toggleSceneSearch(scene: ScriptScene) { if (clipSearchBusy && replaceTargetSceneId != scene.id) return;
+        errorMessage = null
+        if (replaceTargetSceneId == scene.id) {
+            replaceTargetSceneId = null
+            clipSearchError = null
+            clipSearchTried = false
+            return
+        }
+        replaceTargetSceneId = scene.id
+        clipSearchQuery = ScriptToVideoEngine.stockSearchQuery(scene.text)
+        clipSearchResults = scene.candidates
+        clipSearchBusy = false
+        clipSearchError = null
+        clipSearchTried = false
+    }
+
+    fun runClipSearch(scene: ScriptScene) {
+        if (clipSearchBusy || busy) return
+        val query = clipSearchQuery.trim().ifBlank { ScriptToVideoEngine.stockSearchQuery(scene.text) }
+        clipSearchQuery = query
+        clipSearchBusy = true
+        clipSearchError = null
+        clipSearchTried = true
+        scope.launch {
+            try {
+                var searchFailure: String? = null
+                val apiItems = runCatching {
+                    StockMediaApi.searchVideos(query, fallbackToNature = false)
+                }.getOrElse { t ->
+                    searchFailure = "Could not search free stock: ${t.message ?: "Check internet connection."}"
+                    emptyList()
+                }
+                val pool = (apiItems + StockMediaApi.FALLBACK_ITEMS.filter { it.isVideo }).distinctBy { it.id }
+                val relevant = ScriptToVideoEngine.rankStockMatches(query, pool, limit = 12)
+                if (replaceTargetSceneId == scene.id) clipSearchResults = relevant
+                if (replaceTargetSceneId == scene.id) clipSearchError = when {
+                    relevant.isNotEmpty() -> null
+                    searchFailure != null -> searchFailure
+                    else -> "No free stock clip matched \"$query\". Try a simple word from the scene, like beach, city, forest or lion."
+                }
+            } finally {
+                clipSearchBusy = false
+            }
+        }
+    }
+
     fun splitAndMatchClips() {
         val parsed = ScriptToVideoEngine.splitScriptIntoScenes(scriptText)
         if (parsed.isEmpty()) {
@@ -145,7 +204,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             return
         }
         errorMessage = null
-        status = "Matching free stock clips for ${parsed.size} scene(s)…"
+        status = "Searching free stock for ${parsed.size} scene(s)…"
         scenes = parsed
         workJob?.cancel()
         busy = true
@@ -154,24 +213,50 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             try {
                 val matched = mutableListOf<ScriptScene>()
                 val usedIds = mutableSetOf<String>()
+                val failedSearchScenes = mutableListOf<Int>()
                 parsed.forEachIndexed { i, scene ->
-                    val apiItems = runCatching {
-                        StockMediaApi.searchVideos(scene.keyword)
-                    }.getOrDefault(emptyList())
-                    val pool = if (apiItems.isNotEmpty()) apiItems else StockMediaApi.FALLBACK_ITEMS.filter { it.isVideo }
-                    val pick = pool.firstOrNull { it.id !in usedIds } ?: pool.firstOrNull()
+                    val query = ScriptToVideoEngine.stockSearchQuery(scene.text)
+                    val apiResult = runCatching {
+                        StockMediaApi.searchVideos(query, fallbackToNature = false)
+                    }
+                    val apiItems = apiResult.getOrDefault(emptyList())
+                    val pool = (apiItems + StockMediaApi.FALLBACK_ITEMS.filter { it.isVideo }).distinctBy { it.id }
+                    val ranked = ScriptToVideoEngine.rankStockMatches(scene.text, pool, limit = 24)
+                    val unused = ranked.filter { it.id !in usedIds }
+                    val pick = unused.firstOrNull() ?: ranked.firstOrNull()
                     if (pick != null) usedIds.add(pick.id)
-                    matched.add(scene.copy(matchedClip = pick, candidates = pool.take(12)))
+                    val candidates = if (pick != null) {
+                        (listOf(pick) + ranked.filter { it.id != pick.id }).take(12)
+                    } else {
+                        ranked.take(12)
+                    }
+                    if (pick == null && apiResult.isFailure) failedSearchScenes.add(i + 1)
+                    matched.add(
+                        scene.copy(
+                            keyword = ScriptToVideoEngine.extractSceneKeyword(scene.text),
+                            matchedClip = pick,
+                            candidates = candidates
+                        )
+                    )
                     progress = (i + 1).toFloat() / parsed.size.toFloat()
                 }
                 scenes = matched
-                status = "Ready! Edit any scene, replace clips, pick your saved narrator voice, then tap Build Video."
+                val unmatched = matched.count { it.matchedClip == null }
+                status = buildString {
+                    append("Matched relevant free stock for ${matched.size - unmatched}/${matched.size} scene(s).")
+                    if (unmatched > 0) {
+                        append(" $unmatched scene(s) have no matching free clip — tap Search clip on those scenes or edit the scene text.")
+                    }
+                    if (failedSearchScenes.isNotEmpty()) {
+                        append(" Free stock search failed for scene(s) ${failedSearchScenes.joinToString(", ")} — check internet, then tap Search clip to retry.")
+                    }
+                }
             } catch (c: CancellationException) {
                 throw c
             } catch (t: Throwable) {
                 errorMessage = "Could not match stock clips: ${t.message ?: "Check internet connection."}"
             } finally {
-                busy = false
+                if (workJob == coroutineContext[Job]) busy = false
             }
         }
     }
@@ -181,8 +266,34 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             errorMessage = "Split your script into scenes first."
             return
         }
-        val selectedVoiceId = state.ttsSelectedVoiceId
-            ?: run { errorMessage = "Pick a narrator voice before building."; return }
+        val missingClipIndex = scenes.indexOfFirst { it.matchedClip == null }
+        if (missingClipIndex >= 0) {
+            errorMessage = "Scene ${missingClipIndex + 1} has no matching free clip. Tap Search clip to pick a relevant clip, or edit the scene text."
+            return
+        }
+        val selectedVoiceId = state.ttsSelectedVoiceId ?: vm.savedNarratorVoiceId()
+        when {
+            selectedVoiceId == null && state.ttsInitFailed -> {
+                errorMessage = "Narrator voice is unavailable: no on-device text-to-speech engine was found."
+                return
+            }
+            selectedVoiceId == null && state.ttsVoices.isEmpty() -> {
+                errorMessage = "Narrator voices are still loading. Wait a moment, then pick a voice."
+                return
+            }
+            selectedVoiceId == null -> {
+                errorMessage = "Pick a narrator voice before building."
+                return
+            }
+            state.ttsVoices.isNotEmpty() && state.ttsVoices.none { it.id == selectedVoiceId } -> {
+                errorMessage = "The saved narrator voice is not available on this device. Pick another voice."
+                return
+            }
+            state.ttsAvailability[selectedVoiceId ?: ""] == TtsAvailability.MissingData -> {
+                errorMessage = "Voice data for the selected narrator voice isn't installed. Install voice data or pick another voice."
+                return
+            }
+        }
         busy = true
         errorMessage = null
         progress = 0f
@@ -195,22 +306,45 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 var doneSteps = 0
 
                 for ((idx, scene) in scenes.withIndex()) {
+                    val sceneNo = idx + 1
                     val stockItem = scene.matchedClip
-                        ?: throw IllegalStateException("Scene ${idx + 1} has no matched clip. Tap Replace to choose one.")
-                    status = "Scene ${idx + 1}/${scenes.size}: Downloading free clip…"
+                        ?: throw IllegalStateException("Scene $sceneNo has no matched clip. Tap Search clip to choose a relevant one.")
+                    status = "Scene $sceneNo/${scenes.size}: Downloading free clip…"
                     val cleanExt = fileExtension(stockItem.downloadUrl)
-                    val dest = File(stockDir, "s2v_${stockItem.id.hashCode()}.$cleanExt")
+                    val dest = File(stockDir, "s2v_${sha256(stockItem.id)}.$cleanExt")
                     if (!dest.exists() || dest.length() == 0L) {
                         StockMediaApi.download(stockItem.downloadUrl, dest)
+                    }
+                    if (!dest.exists() || dest.length() <= 0L) {
+                        throw IllegalStateException("Scene $sceneNo: the free clip download produced an empty file. Try again or pick another clip.")
                     }
                     doneSteps++
                     progress = doneSteps.toFloat() / totalSteps.toFloat()
 
-                    status = "Scene ${idx + 1}/${scenes.size}: Synthesizing narrator voice…"
+                    status = "Scene $sceneNo/${scenes.size}: Generating narrator voice…"
                     val voOutcome = vm.synthesizeScriptSceneVoice(scene.text, selectedVoiceId)
                     val (voPath, voDurMs) = when (voOutcome) {
-                        is TtsGenerationOutcome.Success -> voOutcome.file.absolutePath to voOutcome.durationMs
-                        else -> null to 0L
+                        is TtsGenerationOutcome.Success -> {
+                            if (!voOutcome.file.exists() || voOutcome.file.length() <= 0L || voOutcome.durationMs <= 0L) {
+                                throw IllegalStateException("Scene $sceneNo: narrator voice produced empty or invalid audio, so nothing was added. Try again or pick another voice.")
+                            }
+                            voOutcome.file.absolutePath to voOutcome.durationMs
+                        }
+                        is TtsGenerationOutcome.InvalidText -> throw IllegalStateException(
+                            "Scene $sceneNo: narrator text is empty or too long for the voice engine. Shorten the scene text and try again."
+                        )
+                        TtsGenerationOutcome.EngineUnavailable -> throw IllegalStateException(
+                            "Scene $sceneNo: narrator voice failed — no on-device text-to-speech engine is available. Enable a TTS engine, then try again."
+                        )
+                        is TtsGenerationOutcome.SynthesisFailed -> throw IllegalStateException(
+                            "Scene $sceneNo: narrator voice failed (${voOutcome.reason}). Try again or pick another voice."
+                        )
+                        TtsGenerationOutcome.InvalidOutput -> throw IllegalStateException(
+                            "Scene $sceneNo: narrator voice produced empty or invalid audio, so nothing was added. Try again or pick another voice."
+                        )
+                        TtsGenerationOutcome.Cancelled -> throw IllegalStateException(
+                            "Scene $sceneNo: narrator voice generation timed out or was cancelled. Try again."
+                        )
                     }
                     doneSteps++
                     progress = doneSteps.toFloat() / totalSteps.toFloat()
@@ -231,16 +365,17 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                     resolution = resolution
                 )
                 if (!applied) {
-                    errorMessage = "Could not build timeline — please check scenes and try again."
+                    errorMessage = "Could not build timeline — the project is not ready yet. Close and open Script to Video again."
                 } else {
                     status = null
                 }
             } catch (c: CancellationException) {
                 status = "Cancelled."
+                throw c
             } catch (t: Throwable) {
                 errorMessage = t.message ?: "Failed to build video. Check internet and try again."
             } finally {
-                busy = false
+                if (workJob == coroutineContext[Job]) busy = false
             }
         }
     }
@@ -604,24 +739,30 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = clip?.let { "${it.creator} · ${it.license}" } ?: "No clip matched",
-                                    color = ApexPalette.TextSecondary,
+                                    text = clip?.let { "${it.creator} · ${it.license}" } ?: "No matching free clip found",
+                                    color = if (clip == null) ApexPalette.Danger else ApexPalette.TextSecondary,
                                     fontSize = 10.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                             OutlinedButton(
-                                onClick = {
-                                    replaceTargetSceneId = if (replaceTargetSceneId == scene.id) null else scene.id
-                                },
+                                onClick = { toggleSceneSearch(scene) },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                 modifier = Modifier.testTag("s2v_replace_${scene.index}")
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Replace", fontSize = 11.sp)
+                                Text(if (clip == null) "Search clip" else "Replace", fontSize = 11.sp)
                             }
+                        }
+
+                        if (clip == null) {
+                            Text(
+                                text = "No relevant free stock clip matched \"${scene.keyword}\". Tap Search clip to search with your own word.",
+                                color = ApexPalette.Danger,
+                                fontSize = 10.sp
+                            )
                         }
 
                         OutlinedTextField(
@@ -629,57 +770,115 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                             onValueChange = { newText ->
                                 scenes = scenes.map { s ->
                                     if (s.id == scene.id) {
+                                        val staleClip = s.matchedClip?.takeIf {
+                                            !ScriptToVideoEngine.matchesScene(newText, it.title)
+                                        }
                                         s.copy(
                                             text = newText,
                                             keyword = ScriptToVideoEngine.extractSceneKeyword(newText),
-                                            estimatedDurationMs = ScriptToVideoEngine.estimateDurationMs(newText)
+                                            estimatedDurationMs = ScriptToVideoEngine.estimateDurationMs(newText),
+                                            matchedClip = if (staleClip != null) null else s.matchedClip,
+                                            candidates = if (staleClip != null) emptyList() else s.candidates,
+                                            downloadedClipPath = if (staleClip != null) null else s.downloadedClipPath
                                         )
                                     } else s
                                 }
+                                if (replaceTargetSceneId == scene.id) {
+                                    clipSearchQuery = ScriptToVideoEngine.stockSearchQuery(newText)
+                                    clipSearchError = null
+                                    clipSearchTried = false
+                                }
+                                errorMessage = null
                             },
                             modifier = Modifier.fillMaxWidth(),
                             enabled = !busy,
                             maxLines = 3
                         )
 
-                        if (replaceTargetSceneId == scene.id && scene.candidates.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                scene.candidates.forEach { candidate: StockItem ->
-                                    val isCurrent = clip?.id == candidate.id
-                                    Column(
-                                        modifier = Modifier
-                                            .width(84.dp)
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .border(
-                                                width = if (isCurrent) 2.dp else 1.dp,
-                                                color = if (isCurrent) ApexPalette.Accent else Color(0xFF2B2F3A),
-                                                shape = RoundedCornerShape(8.dp)
-                                            )
-                                            .clickable {
-                                                scenes = ScriptToVideoEngine.replaceSceneClip(scenes, scene.id, candidate)
-                                                replaceTargetSceneId = null
-                                            }
-                                            .padding(4.dp)
+                        if (replaceTargetSceneId == scene.id) {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = clipSearchQuery,
+                                        onValueChange = {
+                                            clipSearchQuery = it
+                                            clipSearchError = null
+                                        },
+                                        label = { Text("Search free stock", fontSize = 11.sp) },
+                                        singleLine = true,
+                                        enabled = !busy && !clipSearchBusy,
+                                        modifier = Modifier.weight(1f).testTag("s2v_clip_query_${scene.index}")
+                                    )
+                                    OutlinedButton(
+                                        onClick = { runClipSearch(scene) },
+                                        enabled = !busy && !clipSearchBusy,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.testTag("s2v_clip_search_button_${scene.index}")
                                     ) {
-                                        AsyncImage(
-                                            model = ImageRequest.Builder(context)
-                                                .data(candidate.thumbUrl)
-                                                .addHeader("User-Agent", "ApexStudio/1.0")
-                                                .build(),
-                                            contentDescription = candidate.title,
-                                            modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(6.dp)),
-                                            contentScale = ContentScale.Crop
-                                        )
-                                        Text(
-                                            text = candidate.title.removePrefix("File:").substringBeforeLast('.'),
-                                            color = ApexPalette.TextPrimary,
-                                            fontSize = 9.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                        Text(if (clipSearchBusy) "Searching…" else "Search", fontSize = 11.sp)
+                                    }
+                                }
+                                clipSearchError?.let {
+                                    Text(it, color = ApexPalette.Danger, style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (clipSearchResults.isEmpty() && !clipSearchBusy && !clipSearchTried) {
+                                    Text(
+                                        text = if (clip == null) {
+                                            "No matching clip yet. Type a word from this scene and tap Search."
+                                        } else {
+                                            "No other matching clips loaded. Tap Search to look again."
+                                        },
+                                        color = ApexPalette.TextSecondary,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                                if (clipSearchResults.isNotEmpty()) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        clipSearchResults.forEach { candidate: StockItem ->
+                                            val isCurrent = clip?.id == candidate.id
+                                            Column(
+                                                modifier = Modifier
+                                                    .width(84.dp)
+                                                    .clip(RoundedCornerShape(8.dp))
+                                                    .border(
+                                                        width = if (isCurrent) 2.dp else 1.dp,
+                                                        color = if (isCurrent) ApexPalette.Accent else Color(0xFF2B2F3A),
+                                                        shape = RoundedCornerShape(8.dp)
+                                                    )
+                                                    .clickable {
+                                                        scenes = ScriptToVideoEngine.replaceSceneClip(scenes, scene.id, candidate)
+                                                        replaceTargetSceneId = null
+                                                        clipSearchError = null
+                                                        clipSearchTried = false
+                                                        errorMessage = null
+                                                    }
+                                                    .padding(4.dp)
+                                            ) {
+                                                AsyncImage(
+                                                    model = ImageRequest.Builder(context)
+                                                        .data(candidate.thumbUrl)
+                                                        .addHeader("User-Agent", "ApexStudio/1.0")
+                                                        .build(),
+                                                    contentDescription = candidate.title,
+                                                    modifier = Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(6.dp)),
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                                Text(
+                                                    text = candidate.title.removePrefix("File:").substringBeforeLast('.'),
+                                                    color = ApexPalette.TextPrimary,
+                                                    fontSize = 9.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }

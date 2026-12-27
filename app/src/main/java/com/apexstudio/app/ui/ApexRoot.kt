@@ -9,7 +9,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.FolderOpen
@@ -40,6 +42,11 @@ import com.apexstudio.app.ui.screens.presets.PresetsScreen
 import com.apexstudio.app.ui.screens.settings.SettingsScreen
 import com.apexstudio.app.ui.screens.picker.ProvideMediaPickerHost
 import com.apexstudio.app.ui.screens.templates.ApexTemplatesScreen
+import com.apexstudio.app.data.repository.MediaRepository
+import com.apexstudio.app.data.repository.ProjectRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Select a workspace; editor-owned workspaces release preview codecs before exporting. */
 internal fun apexContentTab(currentTab: String, showExportSettings: Boolean): String =
@@ -61,6 +68,9 @@ fun ApexRoot() {
     var communityPresetId by remember { mutableStateOf<String?>(null) }
     var communityCreatePending by remember { mutableStateOf(false) }
     var communityAutoSignIn by remember { mutableStateOf(false) }
+    val rootContext = LocalContext.current
+    val rootScope = rememberCoroutineScope()
+    val rootProjectRepo = remember(rootContext) { ProjectRepository(rootContext) }
 
     // System back / gesture returns to the previous screen — same
     // destination as each overlay's on-screen back button. Without
@@ -265,8 +275,30 @@ fun ApexRoot() {
                         "ai-lab" -> AiLabScreen(
                             onBack = { currentTab = "home" },
                             onOpenWorkspace = { workspace ->
-                                editorEntryWorkspace = workspace
-                                currentTab = "edit"
+                                if (workspace == "script-to-video") {
+                                    // Script to Video starts from a script paste screen,
+                                    // never an empty editor timeline. Create a fresh
+                                    // project first, then open the editor with the
+                                    // script-to-video workspace so the overlay shows.
+                                    val scriptProject = MediaRepository.createProject(
+                                        name = "Script to Video",
+                                        clips = emptyList(),
+                                        videoAspectRatio = 9f / 16f
+                                    )
+                                    rootScope.launch {
+                                        val saved = withContext(Dispatchers.IO) {
+                                            runCatching { rootProjectRepo.saveProject(scriptProject) }.isSuccess
+                                        }
+                                        if (!saved) android.widget.Toast.makeText(rootContext, "Could not create Script to Video project. Please try again.", android.widget.Toast.LENGTH_LONG).show() else if (saved) {
+                                            projectId = scriptProject.id
+                                            editorEntryWorkspace = "script-to-video"
+                                            currentTab = "edit"
+                                        }
+                                    }
+                                } else {
+                                    editorEntryWorkspace = workspace
+                                    currentTab = "edit"
+                                }
                             }
                         )
                         "lenses" -> CameraKitDeliveryRoute(

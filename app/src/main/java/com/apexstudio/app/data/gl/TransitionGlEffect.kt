@@ -27,7 +27,7 @@ class TransitionGlEffect(
         durationUs: Long = spec.defaultDurationMs * 1000L,
         startUs: Long = 0L
     ) : this(
-        transitionType = mapSpecToLegacyType(spec),
+        transitionType = legacyTypeForSpec(spec),
         durationUs = durationUs.coerceAtLeast(1L),
         startUs = startUs.coerceAtLeast(0L)
     )
@@ -37,14 +37,26 @@ class TransitionGlEffect(
         durationUs: Long = 500_000L,
         startUs: Long = 0L
     ) : this(
-        spec = TransitionCatalog.resolveOrDefault(transitionId),
+        transitionType = legacyTypeForId(transitionId)
+            ?: legacyTypeForSpec(TransitionCatalog.resolveOrDefault(transitionId)),
         durationUs = durationUs,
         startUs = startUs
     )
 
     companion object {
-        private fun mapSpecToLegacyType(spec: TransitionSpec): TransitionEngine.Companion.TransitionType {
+        internal fun legacyTypeForId(id: String?): TransitionEngine.Companion.TransitionType? =
+            when (id?.trim()?.lowercase()) {
+                "ghost_dissolve", "ghost" -> TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE
+                "diamond_wipe", "tr_wip_diamond", "diamond" ->
+                    TransitionEngine.Companion.TransitionType.DIAMOND_WIPE
+                else -> null
+            }
+
+        internal fun legacyTypeForSpec(spec: TransitionSpec): TransitionEngine.Companion.TransitionType {
             val direct = when (spec.id.lowercase()) {
+                "ghost_dissolve", "ghost" -> TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE
+                "diamond_wipe", "tr_wip_diamond", "diamond" ->
+                    TransitionEngine.Companion.TransitionType.DIAMOND_WIPE
                 "fade_black" -> TransitionEngine.Companion.TransitionType.FADE_BLACK
                 "fade_white" -> TransitionEngine.Companion.TransitionType.FADE_WHITE
                 "wipe_right" -> TransitionEngine.Companion.TransitionType.WIPE_RIGHT
@@ -78,6 +90,31 @@ class TransitionGlEffect(
                 TransitionShaderMode.WAVE_RIPPLE -> TransitionEngine.Companion.TransitionType.CROSSWARP
                 TransitionShaderMode.MOSAIC_GRID -> TransitionEngine.Companion.TransitionType.PIXELIZE
             }
+        }
+
+        internal fun legacyShaderTypeCode(
+            type: TransitionEngine.Companion.TransitionType
+        ): Int = when (type) {
+            TransitionEngine.Companion.TransitionType.CROSS_DISSOLVE -> 0
+            TransitionEngine.Companion.TransitionType.WIPE,
+            TransitionEngine.Companion.TransitionType.WIPE_RIGHT,
+            TransitionEngine.Companion.TransitionType.WIPE_UP,
+            TransitionEngine.Companion.TransitionType.WIPE_DOWN,
+            TransitionEngine.Companion.TransitionType.CLOCK_WIPE -> 1
+            TransitionEngine.Companion.TransitionType.ZOOM_BLUR -> 2
+            TransitionEngine.Companion.TransitionType.SLIDE,
+            TransitionEngine.Companion.TransitionType.SLIDE_RIGHT,
+            TransitionEngine.Companion.TransitionType.SLIDE_UP -> 3
+            TransitionEngine.Companion.TransitionType.GLITCH -> 4
+            TransitionEngine.Companion.TransitionType.FADE_BLACK -> 5
+            TransitionEngine.Companion.TransitionType.FADE_WHITE -> 6
+            TransitionEngine.Companion.TransitionType.LIGHT_LEAK -> 7
+            TransitionEngine.Companion.TransitionType.CROSS_BLUR -> 8
+            TransitionEngine.Companion.TransitionType.DOORWAY -> 9
+            TransitionEngine.Companion.TransitionType.PIXELIZE -> 10
+            TransitionEngine.Companion.TransitionType.CROSSWARP -> 11
+            TransitionEngine.Companion.TransitionType.GHOST_DISSOLVE -> 18
+            TransitionEngine.Companion.TransitionType.DIAMOND_WIPE -> 19
         }
     }
 
@@ -139,27 +176,7 @@ class TransitionGlEffect(
                 )
                 glProgram.setFloatUniform("uProgress", progress)
                 glProgram.setFloatUniform("uEnabled", if (active) 1f else 0f)
-                val typeCode = when (transitionType) {
-                    TransitionEngine.Companion.TransitionType.CROSS_DISSOLVE -> 0
-                    TransitionEngine.Companion.TransitionType.WIPE,
-                    TransitionEngine.Companion.TransitionType.WIPE_RIGHT,
-                    TransitionEngine.Companion.TransitionType.WIPE_UP,
-                    TransitionEngine.Companion.TransitionType.WIPE_DOWN,
-                    TransitionEngine.Companion.TransitionType.CLOCK_WIPE -> 1
-                    TransitionEngine.Companion.TransitionType.ZOOM_BLUR -> 2
-                    TransitionEngine.Companion.TransitionType.SLIDE,
-                    TransitionEngine.Companion.TransitionType.SLIDE_RIGHT,
-                    TransitionEngine.Companion.TransitionType.SLIDE_UP -> 3
-                    TransitionEngine.Companion.TransitionType.GLITCH -> 4
-                    TransitionEngine.Companion.TransitionType.FADE_BLACK -> 5
-                    TransitionEngine.Companion.TransitionType.FADE_WHITE -> 6
-                    TransitionEngine.Companion.TransitionType.LIGHT_LEAK -> 7
-                    // Pro Phase 1: new shader transitions
-                    TransitionEngine.Companion.TransitionType.CROSS_BLUR -> 8
-                    TransitionEngine.Companion.TransitionType.DOORWAY -> 9
-                    TransitionEngine.Companion.TransitionType.PIXELIZE -> 10
-                    TransitionEngine.Companion.TransitionType.CROSSWARP -> 11
-                }
+                val typeCode = legacyShaderTypeCode(transitionType)
                 glProgram.setFloatUniform("uType", typeCode.toFloat())
                 glProgram.bindAttributesAndUniforms()
                 GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
@@ -282,7 +299,7 @@ class TransitionGlEffect(
                         vec2 grid = vec2(cells, cells * 9.0 / 16.0);
                         vec2 pUv = (floor(uv * grid) + 0.5) / grid;
                         gl_FragColor = texture2D(uTexSampler, clamp(pUv, 0.0, 1.0));
-                    } else {
+                    } else if (uType < 11.5) {
                         // Crosswarp (single-texture): bow + horizontal sweep
                         float bow = sin(p * 3.14159265) * 0.1 * (uv.y - 0.5) * 2.0;
                         vec2 wUv = uv + vec2(bow + p * 0.2, 0.0);
@@ -291,6 +308,22 @@ class TransitionGlEffect(
                             wCol = vec4(0.0, 0.0, 0.0, 1.0);
                         }
                         gl_FragColor = wCol;
+                    } else if (uType < 18.5 && uType > 17.5) {
+                        // Ghost dissolve (single-texture): echo the frame as it fades out.
+                        float echo = sin(p * 3.14159265);
+                        vec2 offset = vec2(echo * 0.032, -echo * 0.012);
+                        vec4 ghost = texture2D(uTexSampler, clamp(uv - offset, 0.0, 1.0));
+                        vec3 ghostRgb = mix(col.rgb, ghost.rgb, 0.38 * echo);
+                        gl_FragColor = vec4(ghostRgb * (1.0 - p), col.a);
+                    } else if (uType < 19.5 && uType > 18.5) {
+                        // Diamond wipe (single-texture): reveal black from the center outward.
+                        float distanceFromCenter = abs(uv.x - 0.5) + abs(uv.y - 0.5);
+                        float softness = 0.04;
+                        float radius = p * (1.0 + softness * 2.0) - softness;
+                        float mask = smoothstep(radius - softness, radius + softness, distanceFromCenter);
+                        gl_FragColor = vec4(col.rgb * mask, col.a);
+                    } else {
+                        gl_FragColor = col;
                     }
                 }
             """.trimIndent()

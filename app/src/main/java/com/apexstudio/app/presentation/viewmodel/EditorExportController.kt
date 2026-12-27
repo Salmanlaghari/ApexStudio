@@ -338,6 +338,7 @@ fun EditorViewModel.startExport(
             denoiseEnabled = selected?.denoiseEnabled ?: false,
             denoiseStrength = selected?.denoiseStrength
                 ?: com.apexstudio.app.domain.model.DenoiseStrength.MEDIUM,
+            voiceIsolateStrength = selected?.voiceIsolateStrength ?: 0f,
             reverbEnabled = audioSt.reverbEnabled,
             reverbPreset = audioSt.reverbPreset,
             echoEnabled = audioSt.echoEnabled,
@@ -448,7 +449,8 @@ internal fun buildAudioExportSources(
                 constantSpeedOverride = if (audibleOverlay) 1f else clip.speedMultiplier,
                 sourceGain = if (audibleOverlay) clip.overlayVolume else clip.volume,
                 denoiseEnabled = clip.denoiseEnabled,
-                denoiseStrength = clip.denoiseStrength
+                denoiseStrength = clip.denoiseStrength,
+                voiceIsolateStrength = clip.voiceIsolateStrength
             )
         )
         if (mainVisual) {
@@ -594,8 +596,23 @@ fun EditorViewModel.startPhotoExport(
         var tempVideo: File? = null
         try {
             val trimmedMs = photoExportSourceDurationMs(clip)
-            val bitmap = PhotoEditRenderer.renderEdited(ctx, clip.uri, clip.photoEdit, maxDim = photoMaxDim)
-                ?: throw IllegalStateException("Could not decode photo: ${clip.name}")
+            // Same Colour Match resolution as the live preview: the clip's
+            // own match wins, else the project-wide match.
+            val clipColorMatch = clip.gpuFilterConfig.colorMatch
+            val photoColorMatch = clipColorMatch ?: snapshot.adjustments.colorMatch
+            val photoColorMatchIntensity = if (clipColorMatch != null) {
+                clip.gpuFilterConfig.colorMatchIntensity
+            } else {
+                snapshot.adjustments.colorMatchIntensity
+            }
+            val bitmap = PhotoEditRenderer.renderEdited(
+                ctx,
+                clip.uri,
+                clip.photoEdit,
+                maxDim = photoMaxDim,
+                colorMatch = photoColorMatch,
+                colorMatchIntensity = photoColorMatchIntensity
+            ) ?: throw IllegalStateException("Could not decode photo: ${clip.name}")
             // Phase 4: Ken Burns motion bakes into the still-video when enabled.
             try {
                 tempVideo = PhotoVideoEncoder.encodeStillImage(

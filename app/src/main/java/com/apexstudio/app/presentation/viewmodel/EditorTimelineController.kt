@@ -468,17 +468,9 @@ fun EditorViewModel.upsertKeyframeParam(
  */
 fun EditorViewModel.pinchZoomSelectedClip(zoomFactor: Float) {
     if (zoomFactor == 1f || !zoomFactor.isFinite()) return
-    // No fallback to the first clip: pinching with no explicit
-    // selection must be a no-op, never a surprise keyframe on an
-    // unselected clip.
-    val clipId = _state.value.selectedClipId ?: return
-    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
-    if (clip.type == ClipType.OVERLAY) return
-    if (clip.keyframes.keyframes.isEmpty()) return
-    val playheadMs = livePlayheadMs()
-    val current = clip.keyframes.interpolateAt(playheadMs).scale
-    val next = (current * zoomFactor).coerceIn(0.1f, 4f)
-    upsertKeyframeParam(clip.id, playheadMs, KeyframeParam.SCALE, next)
+    // Same preview auto-key path as drag / rotate: no fallback to an
+    // unselected clip and the first keyframe stays manual.
+    transformSelectedClipAtPlayhead(0f, 0f, zoomFactor, 0f, persist = true)
 }
 
 /** Copy a keyframe with a single [KeyframeParam] replaced. */
@@ -648,6 +640,7 @@ fun EditorViewModel.dismissKeyframeCurveEditor() =
 
 
 fun EditorViewModel.toggleKeyframeAtPlayhead() {
+    if (toggleKeyframeAtPlayheadForSelection()) return
     val clipId = _state.value.selectedClipId ?: _state.value.project?.clips?.firstOrNull()?.id ?: return
     toggleKeyframeAtPlayheadFor(clipId)
 }
@@ -895,11 +888,17 @@ fun EditorViewModel.applyClipAnimation(
         )
         return false
     }
-    val clip = if (targetClipId != null) {
+    // Bound to the captured targetClipId (the clip under selection when the
+    // Animation panel opened) — never retargeted to a different clip if the
+    // timeline selection changes while the panel is open. When a target was
+    // captured but it no longer resolves, no-op rather than retargeting to
+    // the live selection. Only fall back to the live anchor when no target
+    // was captured at all.
+    val clip = if (targetClipId == null) {
+        _state.value.keyframeAnchor() ?: return false
+    } else {
         _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
             ?.takeIf { it.isKeyframeTarget() } ?: return false
-    } else {
-        _state.value.keyframeAnchor() ?: return false
     }
     val settings = com.apexstudio.app.domain.model.ClipAnimationSettings(
         inPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.IN },
@@ -921,11 +920,14 @@ fun EditorViewModel.applyClipAnimation(
 
 /** Wave 4C: remove the clip's preset animation, keeping its keyframes. */
 fun EditorViewModel.clearClipAnimation(targetClipId: String? = null): Boolean {
-    val clip = if (targetClipId != null) {
+    // Never retarget to the live selection when the captured clip no longer
+    // resolves — no-op instead. Only fall back to the live anchor when no
+    // target was captured at all.
+    val clip = if (targetClipId == null) {
+        _state.value.keyframeAnchor() ?: return false
+    } else {
         _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
             ?.takeIf { it.isKeyframeTarget() } ?: return false
-    } else {
-        _state.value.keyframeAnchor() ?: return false
     }
     if (clip.clipAnimation == null) return false
     pushUndo()

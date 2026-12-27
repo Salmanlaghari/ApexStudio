@@ -98,7 +98,7 @@ class ExportCompletionUxTest {
             "It is saved in ApexStudio's app-specific export folder on this device. Closing this dialog will not delete it."
         ).assertIsDisplayed()
         compose.onNodeWithText("Play video").assertIsDisplayed()
-        compose.onNodeWithText("Share").assertIsDisplayed()
+        compose.onAllNodesWithText("Share").assertCountEquals(2) // bottom bar + completion dialog
         compose.onNodeWithText("Premium info").performClick()
         compose.onNodeWithTag("export-premium-info-dialog").assertIsDisplayed()
         compose.onNodeWithText("cannot start a purchase", substring = true).assertIsDisplayed()

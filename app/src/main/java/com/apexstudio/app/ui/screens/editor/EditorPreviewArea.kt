@@ -203,6 +203,12 @@ fun VideoPreviewArea(
     // on an overlay/sticker are consumed by their own canvases first
     // and never reach this handler.
     onPinchZoom: ((Float) -> Unit)? = null,
+    // Preview auto-keyframe gestures on the selected keyframed clip: pinch
+    // zooms, drag moves position, two-finger rotate rotates. Live moves
+    // stream with persist=false; the final persist=true call commits.
+    previewTransformAutoKey: Boolean = false,
+    onPreviewTransformStart: (() -> Unit)? = null,
+    onPreviewTransform: ((panXFraction: Float, panYFraction: Float, zoomFactor: Float, rotationDeltaDeg: Float, persist: Boolean) -> Unit)? = null,
     // Per-clip saturation keyframes: factor multiplying the global
     // saturation in the preview grade (1f = global grade unchanged).
     keyframedSaturationFactor: Float = 1f,
@@ -618,6 +624,10 @@ fun VideoPreviewArea(
         androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
     }
     val composeTransform = composeTransformForPreview(photoClip != null, animatedTransform)
+    // Preview gestures belong to the selected keyframed clip when armed;
+    // otherwise they keep the existing canvas zoom / overlay behaviour.
+    val previewAutoKeyGestureActive = previewTransformAutoKey && !drawingEnabled &&
+        selectedOverlayClipId == null && onPreviewTransform != null
     // Canvas pinch zoom (Prince, 13 Dec): two fingers zoom/pan the
     // preview itself (editing view only, export untouched), indicator
     // shows 1/2 · 1x · 2x, double-tap resets.
@@ -650,12 +660,12 @@ fun VideoPreviewArea(
                     onDoubleTap = { canvasZoom = 1f; canvasPanX = 0f; canvasPanY = 0f }
                 )
             }
-            .pointerInput(drawingEnabled, selectedOverlayClipId) {
+            .pointerInput(drawingEnabled, selectedOverlayClipId, previewAutoKeyGestureActive) {
                 // Overlay selected ho to two-finger gesture overlay ka hai
                 // (pinch/rotate), preview canvas zoom ka nahi — warna
                 // video zoom hota tha aur overlay apni jagah, dono ka
                 // hisaab alag ho jata tha (Prince, 17 Dec 2026).
-                if (drawingEnabled || selectedOverlayClipId != null) return@pointerInput
+                if (drawingEnabled || selectedOverlayClipId != null || previewAutoKeyGestureActive) return@pointerInput
                 detectTransformGestures { _, pan, zoom, _ ->
                     if (zoom != 1f) {
                         canvasZoom = (canvasZoom * zoom).coerceIn(0.5f, 4f)
@@ -684,10 +694,43 @@ fun VideoPreviewArea(
                     scaleX = canvasZoom; scaleY = canvasZoom
                     translationX = canvasPanX; translationY = canvasPanY
                 }
-                .pointerInput(onPinchZoom, drawingEnabled) {
-                    // Two-finger pinch only: single taps fall through
-                    // to the outer tap handler (show controls).
-                    if (drawingEnabled || onPinchZoom == null) return@pointerInput
+                .pointerInput(onPinchZoom, drawingEnabled, previewAutoKeyGestureActive, previewTransformAutoKey) {
+                    // Selected keyframed clip: one detector handles drag
+                    // position, pinch scale and two-finger rotation; every
+                    // streamed move auto-keys, the end call persists.
+                    if (drawingEnabled) return@pointerInput
+                    if (previewAutoKeyGestureActive) {
+                        val viewportWidth = size.width.coerceAtLeast(1).toFloat()
+                        val viewportHeight = size.height.coerceAtLeast(1).toFloat()
+                        var gestureActive = false
+                        try {
+                            detectTransformGestures { _, pan, zoom, rotation ->
+                                if (pan == androidx.compose.ui.geometry.Offset.Zero && zoom == 1f && rotation == 0f) {
+                                    return@detectTransformGestures
+                                }
+                                if (!gestureActive) {
+                                    gestureActive = true
+                                    onPreviewTransformStart?.invoke()
+                                }
+                                onPreviewTransform?.invoke(
+                                    pan.x / viewportWidth,
+                                    pan.y / viewportHeight,
+                                    zoom,
+                                    rotation,
+                                    false
+                                )
+                            }
+                        } finally {
+                            if (gestureActive) {
+                                onPreviewTransform?.invoke(0f, 0f, 1f, 0f, true)
+                            }
+                        }
+                        return@pointerInput
+                    }
+                    // Non-keyframed clips keep the legacy pinch callback when
+                    // a caller supplies one; otherwise the parent canvas zoom
+                    // detector handles the gesture.
+                    if (onPinchZoom == null) return@pointerInput
                     detectTransformGestures { _, _, zoom, _ ->
                         if (zoom != 1f) onPinchZoom(zoom)
                     }

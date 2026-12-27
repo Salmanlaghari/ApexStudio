@@ -131,7 +131,7 @@ fun EditorViewModel.transformSelectedClipAtPlayhead(
     if (dx == 0f && dy == 0f && zoom == 1f && deltaRotation == 0f) {
         if (persist) {
             // Gesture end: flush the streamed live edits to disk.
-            if (previewTransformUndoArmed) persistProject()
+            val hadEdits = previewTransformUndoArmed; if (hadEdits) { persistProject(); disarmPreviewTransformUndo(); return true }
             disarmPreviewTransformUndo()
         }
         return false

@@ -1124,6 +1124,7 @@ private fun shiftProjectTime(startMs: Long, deltaMs: Long): Long {
 
 fun EditorViewModel.trimClip(clipId: String, startMs: Long, endMs: Long) {
     val source = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
+    if (isVideoLayerLocked(clipId)) return
     if (source.durationMs <= 0L) return
     // Round-2 (TR-6): still-image clips have a synthetic duration and
     // may extend past their imported length (CapCut behaviour). A
@@ -1405,6 +1406,7 @@ fun EditorViewModel.clearTransformerTrimStatus() {
 
 
 fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
+    if (isVideoLayerLocked(clipId)) return
     // Overlay no-op guard BEFORE pushUndo: splitting with the playhead
     // outside the overlay's span must not burn an undo entry.
     val preProject = _state.value.project
@@ -1519,6 +1521,7 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
 
 
 fun EditorViewModel.duplicateClip(clipId: String) {
+    if (isVideoLayerLocked(clipId)) return
     pushUndo()
     var changedAudioTracks: List<AudioTrack>? = null
     _state.update { s ->
@@ -1584,6 +1587,7 @@ fun EditorViewModel.duplicateClip(clipId: String) {
 
 
 fun EditorViewModel.deleteClip(clipId: String) {
+    if (isVideoLayerLocked(clipId)) return
     pushUndo()
     var changedAudioTracks: List<AudioTrack>? = null
     _state.update { s ->
@@ -1672,6 +1676,7 @@ fun EditorViewModel.moveClipToTrack(clipId: String, newType: ClipType, newTrackI
 fun EditorViewModel.setClipTimelineOffset(clipId: String, offsetMs: Long) {
     val before = _state.value
     val source = before.project?.clips?.firstOrNull { it.id == clipId } ?: return
+    if (isVideoLayerLocked(clipId)) return
     val zoom = before.timelineZoom.coerceIn(TIMELINE_MIN_ZOOM, TIMELINE_MAX_ZOOM)
     val thresholdMs = (8_000f / (54f * zoom)).toLong().coerceAtLeast(1L)
     val snappedOffset = findMagneticSnapPoint(
@@ -1697,6 +1702,7 @@ fun EditorViewModel.shiftClipTimelineOffset(clipId: String, deltaMs: Long) {
     if (deltaMs == 0L) return
     val before = _state.value.project ?: return
     val source = before.clips.firstOrNull { it.id == clipId } ?: return
+    if (isVideoLayerLocked(clipId)) return
     val members = before.clips.filter { source.groupId != null && it.groupId == source.groupId }
     val movedClipIds = (setOf(clipId) + members.map { it.id }).toSet()
     val effectiveDelta = if (members.isEmpty()) deltaMs else deltaMs.coerceAtLeast(-members.minOf { it.timelineOffsetMs })
@@ -1731,6 +1737,7 @@ internal fun EditorViewModel.pushUndo(
  * one is added using the interpolated transform at the playhead.
  */
 fun EditorViewModel.toggleKeyframeAtPlayheadFor(clipId: String) {
+    if (isVideoLayerLocked(clipId)) return
     val original = _state.value.project ?: return
     val project = original.syncSharedTimeline()
     val legacy = project.clips.firstOrNull { it.id == clipId } ?: return
@@ -1753,6 +1760,7 @@ fun EditorViewModel.toggleKeyframeAtPlayheadFor(clipId: String) {
  * Moves a clip keyframe to a new timeline position (from diamond drag on the timeline).
  */
 fun EditorViewModel.moveKeyframe(clipId: String, keyframeId: String, newTimeMs: Long) {
+    if (isVideoLayerLocked(clipId)) return
     val project = _state.value.project?.syncSharedTimeline() ?: return
     val clip = project.clips.firstOrNull { it.id == clipId } ?: return
     val prior = project.sharedKeyframeTrackFor(clipId, clip.keyframes).keyframes
@@ -1826,6 +1834,12 @@ fun EditorViewModel.moveTextKeyframe(clipId: String, overlayId: String, keyframe
 
 /** Maximum number of video layers (V1..V10). */
 const val MAX_VIDEO_LAYERS = 10
+
+/** CapCut rule: a locked video layer remains selectable, but its content cannot be mutated. */
+private fun EditorViewModel.isVideoLayerLocked(clipId: String): Boolean {
+    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return false
+    return clip.trackIndex in _state.value.lockedVideoLayers
+}
 
 /** Toggle a video layer's visibility (eye). Hidden layers are skipped in preview, export and timeline. */
 fun EditorViewModel.toggleVideoLayerVisibility(layer: Int) {

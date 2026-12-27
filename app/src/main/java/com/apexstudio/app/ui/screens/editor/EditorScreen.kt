@@ -197,6 +197,9 @@ private fun EditorScreenContent(
             if (vm.state.value.isFullscreenPreview) vm.toggleFullscreenPreview()
         }
         if (entryWorkspace == "audio") vm.openAudioMixer()
+        // Script to Video must always show the script paste sheet first,
+        // even before the freshly created project finishes loading.
+        if (entryWorkspace == "script-to-video") vm.openScriptToVideo()
     }
     var showVideoPresets by remember(projectId) { mutableStateOf(false) }
     var showVideoUpscale by remember(projectId) { mutableStateOf(false) }
@@ -208,6 +211,7 @@ private fun EditorScreenContent(
             "bg-removal" -> vm.closeBackgroundRemovalPanel()
             "mega-pack", "community-download" -> vm.closeMegaPackPanel()
             "voiceover" -> vm.closeTtsPanel()
+            "script-to-video" -> vm.closeScriptToVideo()
             "music" -> vm.closeMusicLibraryPanel()
             "beauty" -> vm.closeGpuFilterPanel()
             "photo-edit" -> vm.closePhotoEditPanel()

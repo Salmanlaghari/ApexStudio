@@ -596,10 +596,14 @@ object StockMediaApi {
         return parseImages(fetchText(imageSearchUrl(query)))
     }
 
-    /** Same contract as [searchImages]: failures reach the caller. */
-    suspend fun searchVideos(query: String): List<StockItem> {
+    /**
+     * Same contract as [searchImages]: failures reach the caller. When
+     * [fallbackToNature] is false an empty category stays empty instead of
+     * returning unrelated nature videos (Script-to-Video matches by relevance).
+     */
+    suspend fun searchVideos(query: String, fallbackToNature: Boolean = true): List<StockItem> {
         val items = parseVideos(fetchText(videoSearchUrl(query)))
-        if (items.isNotEmpty()) return items
+        if (items.isNotEmpty() || !fallbackToNature) return items
         // Category empty/unavailable: fall back to the nature videos
         // category (blank query) so the tab never shows only bundled items.
         return parseVideos(fetchText(videoSearchUrl("")))

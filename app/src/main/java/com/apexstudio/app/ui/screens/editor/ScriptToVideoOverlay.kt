@@ -79,6 +79,7 @@ import com.apexstudio.app.presentation.viewmodel.selectTtsVoice
 import com.apexstudio.app.presentation.viewmodel.synthesizeScriptSceneVoice
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -114,6 +115,12 @@ private fun fileExtension(url: String): String {
     val path = url.substringBefore('?').substringBefore('#')
     val fileName = path.substringAfterLast('/')
     return fileName.substringAfterLast('.', "").takeIf { it.isNotEmpty() } ?: "webm"
+}
+
+/** SHA-256 hex digest of a string, used for cache keys to avoid String.hashCode() collisions. */
+private fun sha256(input: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
+    return digest.joinToString("") { "%02x".format(it) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -157,7 +164,13 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 parsed.forEachIndexed { i, scene ->
                     val apiItems = runCatching {
                         StockMediaApi.searchVideos(scene.keyword)
-                    }.getOrDefault(emptyList())
+                    }.fold(
+                        onSuccess = { it },
+                        onFailure = { e ->
+                            if (e is CancellationException) throw e
+                            emptyList()
+                        }
+                    )
                     val pool = if (apiItems.isNotEmpty()) apiItems else StockMediaApi.FALLBACK_ITEMS.filter { it.isVideo }
                     val pick = pool.firstOrNull { it.id !in usedIds } ?: pool.firstOrNull()
                     if (pick != null) usedIds.add(pick.id)
@@ -171,7 +184,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             } catch (t: Throwable) {
                 errorMessage = "Could not match stock clips: ${t.message ?: "Check internet connection."}"
             } finally {
-                busy = false
+                if (workJob.value == coroutineContext[Job]) busy = false
             }
         }
     }
@@ -199,7 +212,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                         ?: throw IllegalStateException("Scene ${idx + 1} has no matched clip. Tap Replace to choose one.")
                     status = "Scene ${idx + 1}/${scenes.size}: Downloading free clip…"
                     val cleanExt = fileExtension(stockItem.downloadUrl)
-                    val dest = File(stockDir, "s2v_${stockItem.id.hashCode()}.$cleanExt")
+                    val dest = File(stockDir, "s2v_${sha256(stockItem.id)}.$cleanExt")
                     if (!dest.exists() || dest.length() == 0L) {
                         StockMediaApi.download(stockItem.downloadUrl, dest)
                     }
@@ -210,7 +223,17 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                     val voOutcome = vm.synthesizeScriptSceneVoice(scene.text, selectedVoiceId)
                     val (voPath, voDurMs) = when (voOutcome) {
                         is TtsGenerationOutcome.Success -> voOutcome.file.absolutePath to voOutcome.durationMs
-                        else -> null to 0L
+                        else -> {
+                            val reason = when (voOutcome) {
+                                is TtsGenerationOutcome.InvalidText -> voOutcome.reason.toString()
+                                is TtsGenerationOutcome.SynthesisFailed -> voOutcome.reason
+                                TtsGenerationOutcome.EngineUnavailable -> "TTS engine unavailable"
+                                TtsGenerationOutcome.InvalidOutput -> "Invalid TTS output"
+                                TtsGenerationOutcome.Cancelled -> "TTS cancelled"
+                            }
+                            status = "Scene ${idx + 1}/${scenes.size}: Voiceover failed — $reason"
+                            null to 0L
+                        }
                     }
                     doneSteps++
                     progress = doneSteps.toFloat() / totalSteps.toFloat()
@@ -237,10 +260,11 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 }
             } catch (c: CancellationException) {
                 status = "Cancelled."
+                throw c
             } catch (t: Throwable) {
                 errorMessage = t.message ?: "Failed to build video. Check internet and try again."
             } finally {
-                busy = false
+                if (workJob.value == coroutineContext[Job]) busy = false
             }
         }
     }

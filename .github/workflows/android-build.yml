@@ -396,7 +396,7 @@ jobs:
           KEY_PASSWORD: ${{ env.CI_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
-          ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace --no-daemon 2>&1 | tee gradle-release.log
+          ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace --no-daemon --max-workers=2 2>&1 | tee gradle-release.log
 
       - name: Verify subtitle model availability in the actual Release APK
         run: python3 scripts/verify-release-model-availability.py app/build/outputs/apk/release/app-release.apk

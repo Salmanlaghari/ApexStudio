@@ -151,7 +151,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
 
     val fontOptions = remember { TEXT_FONT_OPTIONS.take(8).ifEmpty { listOf("sans" to "Sans") } }
 
-    fun toggleSceneSearch(scene: ScriptScene) {
+    fun toggleSceneSearch(scene: ScriptScene) { if (clipSearchBusy && replaceTargetSceneId != scene.id) return;
         errorMessage = null
         if (replaceTargetSceneId == scene.id) {
             replaceTargetSceneId = null
@@ -185,8 +185,8 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 }
                 val pool = (apiItems + StockMediaApi.FALLBACK_ITEMS.filter { it.isVideo }).distinctBy { it.id }
                 val relevant = ScriptToVideoEngine.rankStockMatches(query, pool, limit = 12)
-                clipSearchResults = relevant
-                clipSearchError = when {
+                if (replaceTargetSceneId == scene.id) clipSearchResults = relevant
+                if (replaceTargetSceneId == scene.id) clipSearchError = when {
                     relevant.isNotEmpty() -> null
                     searchFailure != null -> searchFailure
                     else -> "No free stock clip matched \"$query\". Try a simple word from the scene, like beach, city, forest or lion."

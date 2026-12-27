@@ -200,7 +200,7 @@ object ClipCategoryIsolation {
             )
         }
         return clip.copy(
-            id = newId,
+            id = newId, groupId = null,
             speedPoints = clip.speedPoints.map { it.copy() },
             backgroundReplace = clip.backgroundReplace?.copy(),
             backgroundRemoval = clip.backgroundRemoval.copy(),

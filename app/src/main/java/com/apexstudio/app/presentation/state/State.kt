@@ -394,6 +394,14 @@ data class EditorState(
     // Volume / Fade bottom sheets for the contextual toolbar.
     val clipVolumeSheetOpen: Boolean = false,
     val audioFadeSheetOpen: Boolean = false,
+    // Isolate Voice panel (per-clip voice isolation). The target clip id
+    // is captured on open so Apply always lands on the clip the user
+    // selected, even if selection changes while the panel is up.
+    val voiceIsolatePanelOpen: Boolean = false,
+    val voiceIsolateTargetClipId: String? = null,
+    val voiceIsolateDraftStrength: Float = 0.6f,
+    /** Before/after preview: true plays the original (unprocessed) audio. */
+    val voiceIsolateCompareOriginal: Boolean = false,
     val signaturePanelOpen: Boolean = false,
     // Timeline insert/delete/trim behavior for V1. Default on to preserve the
     // existing linked-layer behavior; turning it off keeps overlays and audio

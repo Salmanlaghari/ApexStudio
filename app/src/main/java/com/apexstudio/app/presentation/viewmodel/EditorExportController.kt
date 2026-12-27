@@ -338,6 +338,7 @@ fun EditorViewModel.startExport(
             denoiseEnabled = selected?.denoiseEnabled ?: false,
             denoiseStrength = selected?.denoiseStrength
                 ?: com.apexstudio.app.domain.model.DenoiseStrength.MEDIUM,
+            voiceIsolateStrength = selected?.voiceIsolateStrength ?: 0f,
             reverbEnabled = audioSt.reverbEnabled,
             reverbPreset = audioSt.reverbPreset,
             echoEnabled = audioSt.echoEnabled,
@@ -448,7 +449,8 @@ internal fun buildAudioExportSources(
                 constantSpeedOverride = if (audibleOverlay) 1f else clip.speedMultiplier,
                 sourceGain = if (audibleOverlay) clip.overlayVolume else clip.volume,
                 denoiseEnabled = clip.denoiseEnabled,
-                denoiseStrength = clip.denoiseStrength
+                denoiseStrength = clip.denoiseStrength,
+                voiceIsolateStrength = clip.voiceIsolateStrength
             )
         )
         if (mainVisual) {

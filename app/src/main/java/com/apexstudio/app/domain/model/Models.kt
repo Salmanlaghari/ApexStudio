@@ -364,6 +364,13 @@ data class MediaClip(
     // SpectralDenoiser's KDoc for the honest reasoning.
     val denoiseEnabled: Boolean = false,
     val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+    // Isolate Voice: per-clip continuous voice isolation (0 = off, 0.05..1).
+    // Uses the same spectral-gating DSP as Clean Voice plus voice-band
+    // weighting that suppresses background noise and music outside the
+    // speech band. Preview runs the DenoiseAudioProcessor instance in the
+    // player audio sink; export runs a fresh instance first in the audio
+    // chain, so preview == export. Backwards-compatible: old JSON = off.
+    val voiceIsolateStrength: Float = 0f,
     // Background replace (PR-G): per-clip MediaPipe person
     // segmentation. Null = original background (no processing).
     // When set, [uri] points at the processed video file (same

@@ -155,7 +155,7 @@ class PreviewAutoKeyframeTest {
         assertEquals(-0.1f, key.translateY, 0.0001f)
         assertEquals(1.5f, key.scale, 0.0001f)
         assertEquals(30f, key.rotationDeg, 0.0001f)
-        assertEquals(KeyframeCurve.BEZIER, key.curve)
+        if (key.timeMs != 2_800L) assertEquals(KeyframeCurve.BEZIER, key.curve) // final key has no outgoing segment; adapter stores LINEAR there
         val quarter = vm.textOverlay().keyframes.interpolateAt(1_250L)
         assertEquals(0.2f * 0.15625f, quarter.translateX, 0.001f)
         assertEquals(1f + 0.5f * 0.15625f, quarter.scale, 0.001f)
@@ -246,12 +246,12 @@ class PreviewAutoKeyframeTest {
         assertEquals(1f, keys.first { it.timeMs == 2_800L }.scale, 0.0001f)
         // Generated keys are offsets: position / rotation / opacity stay put,
         // and the base overlay fields are untouched.
-        keys.dropLast(1).forEach { key ->
+        keys.forEach { key ->
             assertEquals(0f, key.translateX, 0.0001f)
             assertEquals(0f, key.translateY, 0.0001f)
             assertEquals(0f, key.rotationDeg, 0.0001f)
             assertEquals(1f, key.opacity, 0.0001f)
-            assertEquals(KeyframeCurve.BEZIER, key.curve)
+            if (key.timeMs != 2_800L) assertEquals(KeyframeCurve.BEZIER, key.curve) // final key has no outgoing segment; adapter stores LINEAR there
         }
         assertEquals(2f, vm.textOverlay().sizeScale, 0.0001f)
         // 200 ms into the 500 ms pulse: smoothstep(0.4) = 0.352.

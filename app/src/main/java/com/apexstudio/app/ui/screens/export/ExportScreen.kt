@@ -61,6 +61,7 @@ import com.apexstudio.app.ui.components.GlassCard
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeTokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -306,13 +307,15 @@ fun ExportScreen(
     var observedExportRun by remember(projectId) { mutableStateOf(export.isExporting) }
     var completionDialogUri by remember(projectId) { mutableStateOf<String?>(null) }
     var showPremiumInfo by remember(projectId) { mutableStateOf(false) }
-    LaunchedEffect(export.isExporting, export.outputUri, export.error) {
-        if (export.isExporting) {
-            observedExportRun = true
-        } else if (observedExportRun) {
-            observedExportRun = false
-            if (export.outputUri != null && export.error == null) {
-                completionDialogUri = export.outputUri
+    LaunchedEffect(projectId, vm) {
+        vm.export.collect { currentExport ->
+            if (currentExport.isExporting) {
+                observedExportRun = true
+            } else if (observedExportRun) {
+                observedExportRun = false
+                if (currentExport.outputUri != null && currentExport.error == null) {
+                    completionDialogUri = currentExport.outputUri
+                }
             }
         }
     }

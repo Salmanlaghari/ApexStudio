@@ -1459,6 +1459,50 @@ fun PinSwayPanelOverlay(
     }
 }
 
+/** One-click Camera Tracking & Face Effect bottom-sheet overlay. */
+@Composable
+fun CameraTrackingPanelOverlay(state: EditorState, vm: EditorViewModel) {
+    if (!state.cameraTrackingPanelOpen) return
+    val clip = state.project?.clips
+        ?.firstOrNull { it.id == state.selectedClipId }
+        ?.takeIf { it.isCameraTrackingTarget() }
+    val settings = clip?.cameraTracking ?: com.apexstudio.app.domain.model.CameraTrackingSettings()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .background(Color.Transparent)
+            .clickable { vm.closeCameraTrackingPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            CameraTrackingPanel(
+                clipId = clip?.id,
+                settings = settings,
+                analyzing = state.cameraTrackingAnalyzing,
+                progress = state.cameraTrackingProgress,
+                message = state.cameraTrackingMessage,
+                candidates = state.cameraTrackingCandidates,
+                selectedCandidateId = state.cameraTrackingSelectedCandidateId,
+                manualAdjustMode = state.cameraTrackingManualAdjustMode,
+                onTrackOneClick = { vm.startOneClickCameraTracking() },
+                onCancelTracking = { vm.cancelCameraTrackingAnalysis() },
+                onRescanSubjects = { vm.detectCameraTrackingSubjectsAtPlayhead() },
+                onSelectCandidate = { vm.selectCameraTrackingSubject(it) },
+                onEnabledChange = { enabled -> clip?.id?.let { vm.setCameraTrackingEnabled(it, enabled) } },
+                onSmoothingChange = { v, persist -> clip?.id?.let { vm.setCameraTrackingSmoothing(it, v, persist) } },
+                onZoomChange = { v, persist -> clip?.id?.let { vm.setCameraTrackingZoom(it, v, persist) } },
+                onEffectStyleChange = { style -> clip?.id?.let { vm.setCameraTrackingEffectStyle(it, style) } },
+                onEffectIntensityChange = { v, persist -> clip?.id?.let { vm.setCameraTrackingEffectIntensity(it, v, persist) } },
+                onToggleManualAdjust = { vm.toggleCameraTrackingManualAdjust() },
+                onReset = { clip?.id?.let { vm.resetCameraTracking(it) } },
+                onClose = { vm.closeCameraTrackingPanel() },
+            )
+        }
+    }
+}
+
 /** Slice Reveal bottom-sheet overlay for the selected main video clip. */
 @Composable
 fun SliceRevealPanelOverlay(state: EditorState, vm: EditorViewModel) {
@@ -2934,6 +2978,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             onPinSwayDragPin = { pinId, x, y, persist ->
                 currentSelectedClip?.id?.let { vm.moveSwayPin(it, pinId, x, y, persist) }
             },
+            cameraTrackingSettings = if (!isTransitionPreview && state.cameraTrackingPanelOpen &&
+                currentSelectedClip?.id == mainPreviewClip?.id &&
+                currentSelectedClip?.isCameraTrackingTarget() == true
+            ) currentSelectedClip.cameraTracking else null,
+            cameraTrackingCandidates = state.cameraTrackingCandidates,
+            cameraTrackingSelectedCandidateId = state.cameraTrackingSelectedCandidateId,
+            cameraTrackingManualAdjustMode = state.cameraTrackingManualAdjustMode,
+            onCameraTrackingSelectCandidate = { vm.selectCameraTrackingSubject(it) },
+            onCameraTrackingManualKeyframeTap = { x, y ->
+                currentSelectedClip?.id?.let { vm.setCameraTrackingManualKeyframeAtPlayhead(it, x, y) }
+            },
             // Only V1 images replace the background preview. Image overlays
             // are rendered independently in PipOverlayCanvas via Coil.
             photoClip = mainPreviewClip?.takeIf { it.type == ClipType.IMAGE },
@@ -3717,6 +3772,7 @@ fun EditPackPanelOverlay(
                         "freeze" -> vm.freezeFrameAtPlayhead()
                         "reverse" -> if (clipId != null) onOpenTimeActions()
                         "stabilise" -> vm.openGpuFilterPanel()
+                        "camera_tracking" -> vm.openCameraTrackingPanelTopLevel()
                         "tracking" -> vm.openPinSwayPanelTopLevel()
                         "slice" -> vm.openSliceRevealPanelTopLevel()
                         "mask" -> vm.openMaskPanelTopLevel()

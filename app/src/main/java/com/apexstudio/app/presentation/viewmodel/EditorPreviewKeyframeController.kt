@@ -286,7 +286,7 @@ fun EditorViewModel.applyBeatSyncZoom(
                     translateY = sampled.translateY,
                     scale = key.value,
                     rotationDeg = sampled.rotationDeg,
-                    opacity = sampled.opacity,
+                    opacity = if (sampled.opacity > 0f) sampled.opacity else ov.opacity,
                     curve = KeyframeCurve.BEZIER
                 )
             }

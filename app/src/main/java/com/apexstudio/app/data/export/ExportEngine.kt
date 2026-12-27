@@ -931,14 +931,17 @@ class ExportEngine(private val context: Context) {
                                     }
                                 ))
                             }
-                            if (!config.adjustments.isDefault) {
+                            val projectAdjustments = if (clip.gpuFilterConfig.colorMatch != null) {
+                                config.adjustments.copy(colorMatch = null, colorMatchIntensity = 1f)
+                            } else config.adjustments
+                            if (!projectAdjustments.isDefault) {
                                 val matrix = com.apexstudio.app.data.filter.FilterColorMatrix.getCombinedMatrix(
                                     filterId = null,
                                     intensity = 0f,
-                                    adjustments = config.adjustments
+                                    adjustments = projectAdjustments
                                 )
                                 add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(matrix))
-                                val v2 = config.adjustments
+                                val v2 = projectAdjustments
                                 if (v2.hasNonMatrixAdjustments) {
                                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
                                         adjustments = v2.copy(
@@ -1917,7 +1920,11 @@ class ExportEngine(private val context: Context) {
                 // Matrix-covered knobs are zeroed out so nothing
                 // double-applies (ColorMatrix above handles those).
                 run {
-                    val v2 = config.adjustments
+                    // The per-clip Colour Match (gpuFilterConfig) wins over a
+                    // project-wide match, matching the preview.
+                    val v2 = if (config.gpuFilterConfig.colorMatch != null) {
+                        config.adjustments.copy(colorMatch = null, colorMatchIntensity = 1f)
+                    } else config.adjustments
                     if (v2.hasNonMatrixAdjustments) {
                         videoEffects.add(
                             com.apexstudio.app.data.adjust.AdjustmentsGlEffect(

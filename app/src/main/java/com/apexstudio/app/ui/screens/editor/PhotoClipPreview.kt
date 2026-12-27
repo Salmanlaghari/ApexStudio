@@ -83,7 +83,10 @@ fun PhotoClipPreview(
     // on CPU here — without this the grade showed in export only.
     gradeLutId: String? = null,
     gradeLutIntensity: Float = 1f,
-    gradeMatrix: FloatArray? = null
+    gradeMatrix: FloatArray? = null,
+    // Colour Match (LAB mean/std grade) for stills: shared with export.
+    colorMatch: com.apexstudio.app.domain.model.ColorMatchProfile? = null,
+    colorMatchIntensity: Float = 1f
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -177,7 +180,7 @@ fun PhotoClipPreview(
     val gradeMatrixKey = remember(gradeMatrix) { gradeMatrix?.contentHashCode() }
     LaunchedEffect(
         rawBitmap, effectiveSettings, activeLut, projectSelectiveHsl, projectHslArea,
-        activeGradeLut, gradeLutIntensity, gradeMatrixKey
+        activeGradeLut, gradeLutIntensity, gradeMatrixKey, colorMatch, colorMatchIntensity
     ) {
         val src = rawBitmap
         try {
@@ -192,7 +195,8 @@ fun PhotoClipPreview(
                 val next = withContext(Dispatchers.Default) {
                     try {
                         var rendered = PhotoEditRenderer.applyEdits(
-                            src, effectiveSettings, activeLut, projectSelectiveHsl, projectHslArea
+                            src, effectiveSettings, activeLut, projectSelectiveHsl, projectHslArea,
+                            colorMatch, colorMatchIntensity
                         )
                         // Overlay grade, same order as export
                         // (PipOverlayGlEffect): LUT first, then matrix.

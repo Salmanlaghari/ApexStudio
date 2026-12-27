@@ -68,7 +68,6 @@ fun EditorViewModel.openColourPanel(tab: Int) {
 /** HSL Area apna button (Prince, 14 Dec 2026): seedha area controls par kholo. */
 fun EditorViewModel.openHslAreaPanel() {
     val snapshot = _state.value
-    val capturedId = snapshot.resolveCapturedColourTargetClipId()
     val targetConfig = resolveGpuFilterTargetClip(
         snapshot.project?.clips.orEmpty(),
         snapshot.selectedClipId
@@ -81,7 +80,7 @@ fun EditorViewModel.openHslAreaPanel() {
             lutCompareMode = false,
             colourPanelTab = COLOUR_TAB_ADJUST,
             colourHslAreaRequested = true,
-            colourTargetClipId = capturedId,
+            colourTargetClipId = null,
             colourAutoStatus = null
         )
     }

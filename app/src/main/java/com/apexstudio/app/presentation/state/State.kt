@@ -226,10 +226,17 @@ data class EditorState(
     val adjustmentsCompareMode: Boolean = false,
     /** Colour panel (round-2): 0 Presets, 1 Filters, 2 Adjust, 3 Video quality. The panel itself reuses [adjustmentsPanelOpen]. */
     val colourPanelTab: Int = 2,
+    /**
+     * Per-clip Colour isolation: the main-track VIDEO clip the Colour panel
+     * is bound to. Captured once in [EditorViewModel.openColourPanel] and
+     * cleared in [EditorViewModel.closeAdjustmentsPanel]. Selection changes
+     * while the panel is open do NOT retarget it — the panel keeps grading
+     * the captured clip only, so colour never bleeds to other timeline clips.
+     * Null = project-wide / adjustment-layer grade path (existing behavior).
+     */
+    val colourTargetClipId: String? = null,
     /** True when HSL Area was opened from its own toolbar button: Colour panel lands on the area controls. */
     val colourHslAreaRequested: Boolean = false,
-    /** Captured target clip id while the Colour panel is open (per-clip Colour isolation). */
-    val colourTargetClipId: String? = null,
     /** Honest status line for Auto adjust / Auto enhance / Colour match. */
     val colourAutoStatus: String? = null,
     val colourAutoBusy: Boolean = false,

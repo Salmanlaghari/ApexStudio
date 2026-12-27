@@ -135,7 +135,7 @@ object ScriptToVideoEngine {
     /** Picks a stock-video search keyword matching [sceneText]. Never invents "nature" for unrelated text. */
     fun extractSceneKeyword(sceneText: String): String {
         knownKeyword(sceneText)?.let { return it }
-        return contentTokens(sceneText).firstOrNull() ?: "nature"
+        return contentTokens(sceneText).firstOrNull() ?: ""
     }
 
     /**

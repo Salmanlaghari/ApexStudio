@@ -17,11 +17,19 @@ import kotlinx.coroutines.flow.update
  * lives in the project-wide [VideoAdjustments].
  */
 
-/** The clip this panel grades: the selected video clip, else the first main-track video. */
-fun EditorState.colorMatchTargetClip(): MediaClip? =
-    project?.clips?.firstOrNull { it.id == selectedClipId && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO }
-        ?: project?.clips?.firstOrNull { it.trackIndex == 0 && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO }
+/** The clip this panel grades: the selected video/photo clip, else the first main-track visual clip. */
+fun EditorState.colorMatchTargetClip(): MediaClip? {
+    val visual = setOf(
+        com.apexstudio.app.domain.model.ClipType.VIDEO,
+        com.apexstudio.app.domain.model.ClipType.IMAGE
+    )
+    return project?.clips?.firstOrNull { it.id == selectedClipId && it.type in visual }
+        ?: project?.clips?.firstOrNull { it.trackIndex == 0 && it.type in visual }
+        ?: project?.clips?.firstOrNull {
+            it.id == selectedClipId && it.type == com.apexstudio.app.domain.model.ClipType.VIDEO
+        }
         ?: project?.clips?.firstOrNull { it.id == selectedClipId }
+}
 
 private fun EditorViewModel.writeClipColorMatch(
     clipId: String,

@@ -389,7 +389,9 @@ fun VideoPreviewArea(
                                     lightnessProvider = { liveGpuAdjustments.get().lightness },
                                     whitesProvider = { liveGpuAdjustments.get().whites },
                                     blacksProvider = { liveGpuAdjustments.get().blacks },
-                                    hueProvider = { liveGpuAdjustments.get().hue }
+                                    hueProvider = { liveGpuAdjustments.get().hue },
+                                    colorMatchProvider = { liveGpuAdjustments.get().colorMatch },
+                                    colorMatchIntensityProvider = { liveGpuAdjustments.get().colorMatchIntensity }
                                 ))
                             }
                         }
@@ -702,6 +704,13 @@ fun VideoPreviewArea(
             // Photo clip (PR F): still image rendered with its edits via
             // the same CPU pipeline the export uses — WYSIWYG.
             if (photoClip != null) {
+                val clipColorMatch = photoClip.gpuFilterConfig.colorMatch
+                val effectiveColorMatch = clipColorMatch ?: adjustments.colorMatch
+                val effectiveColorMatchIntensity = if (clipColorMatch != null) {
+                    photoClip.gpuFilterConfig.colorMatchIntensity
+                } else {
+                    adjustments.colorMatchIntensity
+                }
                 PhotoClipPreview(
                     uri = photoClip.uri,
                     settings = photoClip.photoEdit,
@@ -711,6 +720,8 @@ fun VideoPreviewArea(
                     isCoverMode = isCoverMode,
                     projectSelectiveHsl = adjustments.selectiveHsl,
                     projectHslArea = adjustments.hslArea,
+                    colorMatch = effectiveColorMatch,
+                    colorMatchIntensity = effectiveColorMatchIntensity,
                     onImageAspectRatioChange = { photoAspectRatio = it }
                 )
             } else if (previewPlayer != null || transitionPlayer != null) {

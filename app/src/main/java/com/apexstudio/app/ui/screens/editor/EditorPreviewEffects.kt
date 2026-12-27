@@ -139,7 +139,13 @@ internal fun gpuFilterConfigPreviewKey(config: GpuFilterConfig): GpuFilterConfig
             com.apexstudio.app.domain.model.BeautySettings()
         } else {
             com.apexstudio.app.domain.model.BeautySettings(skinSmooth = 1f)
-        }
+        },
+        // Colour Match is a live uniform: only its presence is structural,
+        // so dragging the strength slider never reinstalls the GL chain.
+        colorMatch = if (config.colorMatch != null) {
+            com.apexstudio.app.domain.model.ColorMatchProfile(id = "colour-match")
+        } else null,
+        colorMatchIntensity = 1f
     )
 
 private const val GRADE_STAGE_MARKER = 0.001f

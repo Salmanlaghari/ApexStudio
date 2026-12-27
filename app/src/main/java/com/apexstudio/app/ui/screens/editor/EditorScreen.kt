@@ -1456,6 +1456,13 @@ private fun EditorScreenContent(
                         denoiseProvider = { liveAdjustments.get().denoise },
                         selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
                             hslAreaProvider = { liveAdjustments.get().hslArea },
+                        // Project-wide Colour Match, live; a per-clip match wins
+                        // so the two never stack on the same frame.
+                        colorMatchProvider = {
+                            if (liveGpuAdjustments.get().colorMatch != null) null
+                            else liveAdjustments.get().colorMatch
+                        },
+                        colorMatchIntensityProvider = { liveAdjustments.get().colorMatchIntensity },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                     )
                 )
@@ -1752,6 +1759,11 @@ private fun EditorScreenContent(
                             denoiseProvider = { liveAdjustments.get().denoise },
                             selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
                             hslAreaProvider = { liveAdjustments.get().hslArea },
+                            colorMatchProvider = {
+                                if (clipGpuConfig.colorMatch != null) null
+                                else liveAdjustments.get().colorMatch
+                            },
+                            colorMatchIntensityProvider = { liveAdjustments.get().colorMatchIntensity },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                         ))
                     }

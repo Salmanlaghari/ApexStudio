@@ -21,7 +21,7 @@ object ClipReorderMath {
         if (clipCount <= 0) return 0
         var slot = 0
         for (idx in 0 until clipCount) {
-            val bounds = boundsByIndex[idx] ?: continue
+            val bounds = boundsByIndex[idx] ?: break
             val midpoint = bounds.first + bounds.second / 2f
             if (dragCenterX >= midpoint) {
                 slot = idx + 1

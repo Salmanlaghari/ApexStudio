@@ -184,7 +184,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             } catch (t: Throwable) {
                 errorMessage = "Could not match stock clips: ${t.message ?: "Check internet connection."}"
             } finally {
-                if (workJob.value == coroutineContext[Job]) busy = false
+                if (workJob == coroutineContext[Job]) busy = false
             }
         }
     }
@@ -230,6 +230,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                                 TtsGenerationOutcome.EngineUnavailable -> "TTS engine unavailable"
                                 TtsGenerationOutcome.InvalidOutput -> "Invalid TTS output"
                                 TtsGenerationOutcome.Cancelled -> "TTS cancelled"
+                                else -> "Unknown TTS error"
                             }
                             status = "Scene ${idx + 1}/${scenes.size}: Voiceover failed — $reason"
                             null to 0L
@@ -264,7 +265,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             } catch (t: Throwable) {
                 errorMessage = t.message ?: "Failed to build video. Check internet and try again."
             } finally {
-                if (workJob.value == coroutineContext[Job]) busy = false
+                if (workJob == coroutineContext[Job]) busy = false
             }
         }
     }

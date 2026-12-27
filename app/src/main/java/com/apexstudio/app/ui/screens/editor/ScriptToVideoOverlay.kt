@@ -80,6 +80,7 @@ import com.apexstudio.app.presentation.viewmodel.selectTtsVoice
 import com.apexstudio.app.presentation.viewmodel.synthesizeScriptSceneVoice
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -115,6 +116,12 @@ private fun fileExtension(url: String): String {
     val path = url.substringBefore('?').substringBefore('#')
     val fileName = path.substringAfterLast('/')
     return fileName.substringAfterLast('.', "").takeIf { it.isNotEmpty() } ?: "webm"
+}
+
+/** SHA-256 hex digest of a string, used for cache keys to avoid String.hashCode() collisions. */
+private fun sha256(input: String): String {
+    val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray())
+    return digest.joinToString("") { "%02x".format(it) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -249,7 +256,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
             } catch (t: Throwable) {
                 errorMessage = "Could not match stock clips: ${t.message ?: "Check internet connection."}"
             } finally {
-                busy = false
+                if (workJob == coroutineContext[Job]) busy = false
             }
         }
     }
@@ -304,7 +311,7 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                         ?: throw IllegalStateException("Scene $sceneNo has no matched clip. Tap Search clip to choose a relevant one.")
                     status = "Scene $sceneNo/${scenes.size}: Downloading free clip…"
                     val cleanExt = fileExtension(stockItem.downloadUrl)
-                    val dest = File(stockDir, "s2v_${stockItem.id.hashCode()}.$cleanExt")
+                    val dest = File(stockDir, "s2v_${sha256(stockItem.id)}.$cleanExt")
                     if (!dest.exists() || dest.length() == 0L) {
                         StockMediaApi.download(stockItem.downloadUrl, dest)
                     }
@@ -364,10 +371,11 @@ fun ScriptToVideoOverlay(state: EditorState, vm: EditorViewModel) {
                 }
             } catch (c: CancellationException) {
                 status = "Cancelled."
+                throw c
             } catch (t: Throwable) {
                 errorMessage = t.message ?: "Failed to build video. Check internet and try again."
             } finally {
-                busy = false
+                if (workJob == coroutineContext[Job]) busy = false
             }
         }
     }

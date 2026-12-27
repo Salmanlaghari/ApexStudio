@@ -24,6 +24,7 @@ import com.apexstudio.app.data.ar.ArFaceGlEffect
 import com.apexstudio.app.data.ar.ArFilterCatalog
 import com.apexstudio.app.data.audio.AudioTrackEnvelopeAudioProcessor
 import com.apexstudio.app.data.audio.DenoiseAudioProcessor
+import com.apexstudio.app.data.audio.DenoiseSettings
 import com.apexstudio.app.data.audio.SharedVideoClipAudioProcessor
 import com.apexstudio.app.data.effect.TextOverlayGlEffect
 import com.apexstudio.app.data.effect.VideoCropGlEffect
@@ -166,7 +167,8 @@ class ExportEngine(private val context: Context) {
                 volume = (baseVolume * sourceGain).coerceIn(0f, 2f),
                 speedPoints = source.speedPoints,
                 denoiseEnabled = source.denoiseEnabled,
-                denoiseStrength = source.denoiseStrength
+                denoiseStrength = source.denoiseStrength,
+                voiceIsolateStrength = source.voiceIsolateStrength
             )
         }
 
@@ -328,6 +330,8 @@ class ExportEngine(private val context: Context) {
         // SpectralDenoiser's KDoc for the honest reasoning.
         val denoiseEnabled: Boolean = false,
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+        /** Isolate Voice strength 0..1; when > 0 the export runs voice isolation. */
+        val voiceIsolateStrength: Float = 0f,
         val reverbEnabled: Boolean = false,
         val reverbPreset: Short = 0,
         val echoEnabled: Boolean = false,
@@ -458,6 +462,8 @@ class ExportEngine(private val context: Context) {
         // video clip, and music must never be noise-gated.
         val denoiseEnabled: Boolean = false,
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+        /** Isolate Voice strength for THIS source (per-clip), 0 = off. */
+        val voiceIsolateStrength: Float = 0f,
         // Standalone tracks apply absolute scalar/keyframed volume and fades
         // after pitch/speed processing; do not also put their scalar in sourceGain.
         val trackVolume: Float? = null,
@@ -770,7 +776,8 @@ class ExportEngine(private val context: Context) {
                             sharedVideoClip = config.sharedVideoClips[clip.id],
                             volume = (config.volume * clip.volume).coerceIn(0f, 2f),
                             denoiseEnabled = config.denoiseEnabled || clip.denoiseEnabled,
-                            denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength
+                            denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength,
+                            voiceIsolateStrength = if (clip.voiceIsolateStrength > 0f) clip.voiceIsolateStrength else config.voiceIsolateStrength
                         )
                         val speedPair = buildSpeedProvider(
                             itemConfig,
@@ -1182,7 +1189,8 @@ class ExportEngine(private val context: Context) {
                                     sharedVideoClip = config.sharedVideoClips[clip.id],
                                     volume = (config.volume * clip.volume).coerceIn(0f, 2f),
                                     denoiseEnabled = config.denoiseEnabled || clip.denoiseEnabled,
-                                    denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength
+                                    denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength,
+                                    voiceIsolateStrength = if (clip.voiceIsolateStrength > 0f) clip.voiceIsolateStrength else config.voiceIsolateStrength
                                 )
                                 val speedPair = buildTransitionAudioSpeedProvider(itemConfig, segment)?.let {
                                     Effects.createExperimentalSpeedChangingEffect(it)
@@ -2267,8 +2275,18 @@ class ExportEngine(private val context: Context) {
     private fun denoiseProcessorOrNull(
         config: ExportConfig
     ): androidx.media3.common.audio.AudioProcessor? {
-        if (!config.denoiseEnabled) return null
-        return DenoiseAudioProcessor(config.denoiseStrength, enabled = true)
+        val isolate = if (config.voiceIsolateStrength.isFinite()) {
+            config.voiceIsolateStrength.coerceIn(0f, 1f)
+        } else 0f
+        if (!config.denoiseEnabled && isolate <= 0f) return null
+        val enabled = config.denoiseEnabled || isolate > 0f
+        return DenoiseAudioProcessor(config.denoiseStrength, enabled = enabled).also {
+            it.denoiseSettings = DenoiseSettings(
+                enabled = enabled,
+                strength = config.denoiseStrength,
+                isolateStrength = isolate
+            )
+        }
     }
 
     private fun keyframeClockFor(config: ExportConfig) =

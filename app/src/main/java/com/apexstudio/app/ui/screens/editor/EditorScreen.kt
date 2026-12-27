@@ -1009,22 +1009,37 @@ private fun EditorScreenContent(
         }
     }
 
-    // Clean Voice (per-clip voice noise cleanup): the preview runs the
-    // SAME DenoiseAudioProcessor class the export uses, so what you hear
-    // is exactly what bakes into the MP4. The shared processor already
-    // sits in the player's audio chain (DenoiseRenderersFactory), so
-    // toggling just flips its runtime fields — it takes effect on the
-    // next queued audio buffer, no player rebuild, no seek.
+    // Clean Voice + Isolate Voice (per-clip voice cleanup): the preview
+    // runs the SAME DenoiseAudioProcessor class the export uses, so what
+    // you hear is exactly what bakes into the MP4. The shared processor
+    // already sits in the player's audio chain (DenoiseRenderersFactory),
+    // so toggling/sliding just flips its runtime fields — it takes effect
+    // on the next queued audio buffer, no player rebuild, no seek.
     LaunchedEffect(
         mainPreviewClip?.id,
         mainPreviewClip?.denoiseEnabled,
-        mainPreviewClip?.denoiseStrength
+        mainPreviewClip?.denoiseStrength,
+        mainPreviewClip?.voiceIsolateStrength,
+        state.voiceIsolatePanelOpen,
+        state.voiceIsolateTargetClipId,
+        state.voiceIsolateDraftStrength,
+        state.voiceIsolateCompareOriginal
     ) {
         val clip = mainPreviewClip ?: return@LaunchedEffect
+        val isolatingThisClip = state.voiceIsolatePanelOpen &&
+            state.voiceIsolateTargetClipId == clip.id
+        val compareOriginal = isolatingThisClip && state.voiceIsolateCompareOriginal
+        val isolateStrength = when {
+            compareOriginal -> 0f
+            isolatingThisClip -> state.voiceIsolateDraftStrength
+            else -> clip.voiceIsolateStrength
+        }
+        val denoiseEnabled = if (compareOriginal) false else clip.denoiseEnabled
         denoiseProcessor.denoiseSettings =
             com.apexstudio.app.data.audio.DenoiseSettings(
-                clip.denoiseEnabled,
-                clip.denoiseStrength
+                enabled = denoiseEnabled || isolateStrength > 0f,
+                strength = clip.denoiseStrength,
+                isolateStrength = isolateStrength
             )
     }
 
@@ -3364,6 +3379,7 @@ private fun EditorScreenContent(
     // composable under the JVM 64KB method limit.
     if (activeEditorPanel == EditorPanelKey.CLIP_VOLUME) ClipVolumeSheetOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.AUDIO_FADE) AudioFadeSheetOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.VOICE_ISOLATE) VoiceIsolateSheetOverlay(state = state, vm = vm)
 
     if (activeEditorPanel == EditorPanelKey.ROYALTY_MUSIC_SHEET ||
         activeEditorPanel == EditorPanelKey.ROYALTY_MUSIC_DIALOG) {

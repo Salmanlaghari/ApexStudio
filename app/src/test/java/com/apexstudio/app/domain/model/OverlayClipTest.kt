@@ -66,7 +66,7 @@ class OverlayClipTest {
         assertEquals(0L, view.startMs)
         assertEquals(30_000L, view.endMs)
         assertEquals(OverlayClip.MAX_SCALE, view.scale, 0.0001f)
-        assertEquals(-4.5f, view.x, 0.0001f)
+        assertEquals(-4.0f, view.x, 0.0001f)
         assertEquals(1f, view.opacity, 0.0001f)
         assertTrue("window must never invert", view.endMs > view.startMs)
 

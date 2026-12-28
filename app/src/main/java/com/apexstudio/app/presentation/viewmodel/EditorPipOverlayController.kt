@@ -425,7 +425,7 @@ object MediaClipPipScale {
         val safe = if (scale.isFinite()) scale.coerceIn(MIN, MAX) else 1f
         if (safe <= 1f) return 0f..1f
         val half = safe * 0.5f
-        return (0.5f - half)..(0.5f + half)
+        return (1f - half)..half
     }
 }
 

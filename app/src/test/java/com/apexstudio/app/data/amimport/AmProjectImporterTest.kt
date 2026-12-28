@@ -137,11 +137,11 @@ class AmProjectImporterTest {
         val photo = project.clips[1]
         assertEquals(ClipType.OVERLAY, photo.type)
         assertEquals("content://media/external/images/media/42", photo.uri)
-        // size holds half-extents: 2 * 540 * 1 / 1080 = full width,
-        // brought to the editor's 0.9 overlay maximum (preview and
-        // export share that contract) and reported as approximated.
-        assertEquals(0.9f, photo.pipScale, 0.001f)
-        assertTrue(ok.report.approximated.any { it.contains("photo.jpg") })
+        // size holds half-extents: 2 * 540 * 1 / 1080 = full width (1.0),
+        // preserved directly now that overlays support up to 10.0x (1000%)
+        // in both preview and export without clamping at 0.9.
+        assertEquals(1.0f, photo.pipScale, 0.001f)
+        assertTrue(ok.report.approximated.none { it.contains("photo.jpg") })
         // Animated location became keyframes; the easing declared on
         // the first keyframe describes the segment, so it lands on
         // the second Apex keyframe as a cubic bezier.

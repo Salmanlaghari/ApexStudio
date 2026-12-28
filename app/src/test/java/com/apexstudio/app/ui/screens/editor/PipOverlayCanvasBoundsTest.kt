@@ -52,11 +52,11 @@ class PipOverlayCanvasBoundsTest {
     @Test
     fun zoomed1000PercentOverlayAllowsFullEdgePanAndStaysFrameBounded() {
         val bounds = overlayCenterBounds(1000f, 1000f, 10000f, 10000f, 0f)
-        assertEquals(-4.5f, bounds.first.first, 0.001f)
-        assertEquals(5.5f, bounds.first.second, 0.001f)
+        assertEquals(-4.0f, bounds.first.first, 0.001f)
+        assertEquals(5.0f, bounds.first.second, 0.001f)
         val clamped = clampOverlayCenter(-10f, 10f, 1000f, 1000f, 10000f, 10000f, 0f)
-        assertEquals(-4.5f, clamped.first, 0.001f)
-        assertEquals(5.5f, clamped.second, 0.001f)
+        assertEquals(-4.0f, clamped.first, 0.001f)
+        assertEquals(5.0f, clamped.second, 0.001f)
     }
 
     @Test

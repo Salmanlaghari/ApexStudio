@@ -170,9 +170,9 @@ fun FilterPanel(
                     }
                 },
                 colors = TextFieldDefaults.colors(
-                    backgroundColor = EditorPalette.BgElevated,
-                    focusedBackgroundColor = EditorPalette.BgElevated,
-                    unfocusedBackgroundColor = EditorPalette.BgElevated,
+                    focusedContainerColor = EditorPalette.BgElevated, unfocusedContainerColor = EditorPalette.BgElevated,
+                    focusedfocusedContainerColor = EditorPalette.BgElevated, unfocusedContainerColor = EditorPalette.BgElevated,
+                    unfocusedfocusedContainerColor = EditorPalette.BgElevated, unfocusedContainerColor = EditorPalette.BgElevated,
                     cursorColor = palette.primary
                 ),
                 modifier = Modifier.weight(1f)
@@ -202,7 +202,7 @@ fun FilterPanel(
                 CategoryPill(
                     id = c.id,
                     label = c.name,
-                    this.selected = selected,
+                            selected = selected,
                     onClick = { onCategoryChange(c.id) }
                 )
             }

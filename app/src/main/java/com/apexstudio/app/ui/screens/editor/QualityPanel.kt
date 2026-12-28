@@ -66,6 +66,7 @@ import com.apexstudio.app.presentation.viewmodel.applyManualLutFilter
 import com.apexstudio.app.presentation.viewmodel.closeQualityPanel
 import com.apexstudio.app.presentation.viewmodel.effectiveColourAdjustments
 import com.apexstudio.app.presentation.viewmodel.resetAllAdjustments
+import com.apexstudio.app.presentation.viewmodel.setCropMode
 import com.apexstudio.app.presentation.viewmodel.setFilterIntensity
 import com.apexstudio.app.presentation.viewmodel.startWholeProjectExport
 import com.apexstudio.app.presentation.viewmodel.toggleAdjustmentsCompareMode
@@ -352,7 +353,8 @@ private fun QualityAdjustTab(
 
     QualitySectionTitle("ADJUST")
     // Basic tools row: Sharpness, Structure, Clarity, Saturation, Vibrance,
-    // Exposure, Contrast, Highlights, Tint, Vignette, Glow, Curve, Border
+    // Exposure, Contrast, Highlights, Tint, Vignette, Glow, Curve, Border.
+    // Crop is a real interactive tool (opens the existing crop mode).
     val basicTools = listOf(
         "sharpness" to "Sharpness",
         "structure" to "Structure",
@@ -366,23 +368,34 @@ private fun QualityAdjustTab(
         "vignette" to "Vignette",
         "glow" to "Glow",
         "curve" to "Curve",
-        "border" to "Border"
+        "border" to "Border",
+        "crop" to "Crop"
     )
     var selectedTool by remember { mutableStateOf(basicTools.first().first) }
 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         items(basicTools, key = { it.first }) { (id, label) ->
-            val tool = ColourTools.byId(id)
-            val enabled = tool != null && (!overlayTarget || tool.overlaySupported)
-            QualityCircularTool(
-                label = label,
-                icon = colourToolIcon(id),
-                selected = selectedTool == id,
-                modified = tool != null && tool.isModified(adjustments),
-                enabled = enabled,
-                testTag = "quality_adjust_tool_$id"
-            ) {
-                if (enabled) selectedTool = id
+            if (id == "crop") {
+                QualityCircularTool(
+                    label = label,
+                    icon = Icons.Default.Crop,
+                    selected = selectedTool == id,
+                    enabled = true,
+                    testTag = "quality_adjust_tool_crop"
+                ) { selectedTool = id; vm.setCropMode(true) }
+            } else {
+                val tool = ColourTools.byId(id)
+                val enabled = tool != null && (!overlayTarget || tool.overlaySupported)
+                QualityCircularTool(
+                    label = label,
+                    icon = colourToolIcon(id),
+                    selected = selectedTool == id,
+                    modified = tool != null && tool.isModified(adjustments),
+                    enabled = enabled,
+                    testTag = "quality_adjust_tool_$id"
+                ) {
+                    if (enabled) selectedTool = id
+                }
             }
         }
         if (hslSupported) {
@@ -435,6 +448,9 @@ private fun QualityAdjustTab(
         }
     } else if (selectedTool == "hsl" && hslSupported && !overlayTarget) {
         // HSL sliders for the selected band handled by QualityHslBandPicker above
+        Text("")
+    } else if (selectedTool == "crop") {
+        // Crop opens the existing interactive crop mode — no slider.
         Text("")
     } else {
         Text(

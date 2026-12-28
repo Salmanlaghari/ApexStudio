@@ -192,13 +192,9 @@ internal fun FilterWorkspacePanel(
         selectedId = id
         val currentIdx = selectedIndex
         // Tapping a look is an explicit "use this", so it turns the row on.
-        // Only replace the selected slot when it already holds a workspace filter;
-        // otherwise append so a prior non-filter effect (e.g. a raw clip with no
-        // filter) is preserved instead of being overwritten.
-        val replace = currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)
-        val entry = currentDraft().copy(id = id, enabled = true)
         // Only replace the selected entry when it is itself a workspace filter;
         // otherwise (e.g. "Original"/none selected) append a new filter entry.
+        val entry = currentDraft().copy(id = id, enabled = true)
         val replaceIdx = currentIdx.takeIf { idx ->
             idx != null && idx in effects.indices && isWorkspaceFilterId(effects[idx].id)
         }

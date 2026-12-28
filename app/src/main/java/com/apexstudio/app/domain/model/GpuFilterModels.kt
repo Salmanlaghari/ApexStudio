@@ -1,5 +1,6 @@
 package com.apexstudio.app.domain.model
 
+import androidx.annotation.FloatRange
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -62,6 +64,8 @@ import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.ColourAutoMode
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.applyColourAuto
+import com.apexstudio.app.presentation.viewmodel.applyColourAutoLive
 import com.apexstudio.app.presentation.viewmodel.applyManualLutFilter
 import com.apexstudio.app.presentation.viewmodel.closeQualityPanel
 import com.apexstudio.app.presentation.viewmodel.effectiveColourAdjustments
@@ -163,7 +167,7 @@ fun QualityPanel(
                     when {
                         state.gradeTargetLayerId != null -> "Adjustment layer"
                         else -> state.project?.clips?.firstOrNull { it.id == state.selectedClipId }
-                            ?.name.ifBlank { "Clip" } ?: "Main clip"
+                            ?.name?.ifBlank { "Clip" } ?: "Main clip"
                     },
                     color = ApexPalette.TextTertiary,
                     fontSize = 9.sp
@@ -254,7 +258,7 @@ fun QualityPanel(
                     onSmartStrengthChange = { smartStrength = it },
                     onSmartProgressChange = { smartProgress = it },
                     onSmartBusyChange = { smartBusy = it })
-                else -> QualityExportTab(state, vm, settings, onExport)
+                else -> QualityExportTab(state, vm, exportState, settings, onExport)
             }
             Spacer(Modifier.height(6.dp))
         }
@@ -305,14 +309,16 @@ private fun QualityFiltersTab(
     // Custom filters — real GPU/LUT filter pipeline from the colour panel.
     QualitySectionTitle("Custom")
     val manifest = remember(filterEngine) { filterEngine.manifest }
-    items(manifest.filters, key = { it.id }) { filter ->
-        QualityFilterChip(
-            name = filter.name,
-            color = ApexPalette.BgElevated,
-            selected = state.activeFilterId == filter.id,
-            testTag = "quality_filter_custom_${filter.id}"
-        ) {
-            applyManualLutFilter(filter.id)
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(manifest.filters, key = { it.id }) { filter ->
+            QualityFilterChip(
+                name = filter.name,
+                color = ApexPalette.BgElevated,
+                selected = state.activeFilterId == filter.id,
+                testTag = "quality_filter_custom_${filter.id}"
+            ) {
+                applyManualLutFilter(filter.id)
+            }
         }
     }
     if (manifest.filters.isEmpty()) {
@@ -547,10 +553,10 @@ private fun QualityEnhanceTab(
     vm: EditorViewModel,
     adjustments: VideoAdjustments,
     overlayTarget: Boolean,
-    enhanceMode: Int,
-    smartStrength: Float,
-    smartProgress: Float,
-    smartBusy: Boolean,
+    var enhanceMode: Int,
+    var smartStrength: Float,
+    var smartProgress: Float,
+    var smartBusy: Boolean,
     onModeChange: (Int) -> Unit,
     onSmartStrengthChange: (Float) -> Unit,
     onSmartProgressChange: (Float) -> Unit,
@@ -687,6 +693,7 @@ private fun QualityEnhanceTab(
 private fun QualityExportTab(
     state: EditorState,
     vm: EditorViewModel,
+    exportState: com.apexstudio.app.presentation.state.ExportState,
     settings: com.apexstudio.app.domain.model.ExportSettings,
     onExport: () -> Unit
 ) {
@@ -707,8 +714,8 @@ private fun QualityExportTab(
         }
     }
     Spacer(Modifier.height(6.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(listOf(24, 30, 60), key = { it }) { fps ->
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(listOf(24, 30, 60), key = { it.toString() }) { fps ->
             QualityChip("$fps fps", settings.frameRate == fps) {
                 vm.updateExport {
                     it.copy(frameRate = fps, ultraSmooth = it.ultraSmooth && fps == 60)
@@ -884,7 +891,7 @@ private fun QualityToolSlider(
     label: String,
     valueText: String,
     value: Float,
-    range: androidx.compose.foundation.layout.ClosedFloatingPointRange<Float>,
+    range: kotlin.ranges.ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
     onReset: () -> Unit,
     labelTestTag: String? = "quality_active_tool"
@@ -981,7 +988,7 @@ private fun QualityHslSlider(
         }
         Box(
             modifier = Modifier
-                .testTag(testTag)
+                .then(if (testTag != null) Modifier.testTag(testTag) else Modifier)
                 .fillMaxWidth(),
             contentAlignment = Alignment.Center
         ) {

@@ -1312,9 +1312,15 @@ private fun EditorScreenContent(
         mainPreviewClip?.takeIf { it.isPinSwayTarget() }
     )
     val pinSwayHasMovement = pinSwayPreviewClip?.pinSway?.hasMovement == true
+    val cameraTrackingPreviewClip by rememberUpdatedState(
+        mainPreviewClip?.takeIf { it.isCameraTrackingTarget() }
+    )
+    val cameraTrackingActive = cameraTrackingPreviewClip?.cameraTracking?.isActive == true
     val currentEffects = remember(
         pinSwayPreviewClip?.id,
         pinSwayHasMovement,
+        cameraTrackingPreviewClip?.id,
+        cameraTrackingActive,
         activePreset,
         downloadedFilterRegistryVersion,
         previewGpuFilterStageConfig,
@@ -1502,6 +1508,21 @@ private fun EditorScreenContent(
                     },
                     clipLocalMsAtPresentationTimeUs = { timeUs ->
                         pinSwayPreviewClip?.let { clip ->
+                            com.apexstudio.app.domain.model.ClipTimeMapping
+                                .outputOffsetAtSourceTime(clip, timeUs / 1_000L)
+                        } ?: timeUs / 1_000L
+                    }
+                ))
+            }
+            // Camera Tracking & synchronized Face Effect (same GL stage & clock as export).
+            if (cameraTrackingActive) {
+                add(com.apexstudio.app.data.effect.CameraTrackingGlEffect(
+                    settingsProvider = {
+                        cameraTrackingPreviewClip?.cameraTracking
+                            ?: com.apexstudio.app.domain.model.CameraTrackingSettings()
+                    },
+                    clipLocalMsAtPresentationTimeUs = { timeUs ->
+                        cameraTrackingPreviewClip?.let { clip ->
                             com.apexstudio.app.domain.model.ClipTimeMapping
                                 .outputOffsetAtSourceTime(clip, timeUs / 1_000L)
                         } ?: timeUs / 1_000L
@@ -1788,6 +1809,15 @@ private fun EditorScreenContent(
                 if (clip.isPinSwayTarget()) {
                     com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
                         clip.pinSway
+                    ) { timeUs ->
+                        (projectTimeAtPresentationTimeUs(timeUs) - entry.timelineStartMs)
+                            .coerceAtLeast(0L)
+                    }?.let(::add)
+                }
+                // Camera Tracking & synchronized Face Effect (same GL stage & clock as export).
+                if (clip.isCameraTrackingTarget()) {
+                    com.apexstudio.app.data.effect.CameraTrackingGlEffect.fromSettings(
+                        clip.cameraTracking
                     ) { timeUs ->
                         (projectTimeAtPresentationTimeUs(timeUs) - entry.timelineStartMs)
                             .coerceAtLeast(0L)
@@ -3438,6 +3468,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.CAMERA_TRACKING) CameraTrackingPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)

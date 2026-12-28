@@ -306,6 +306,15 @@ data class EditorState(
     val sliceRevealPanelOpen: Boolean = false,
     val pinSwaySelectedPinId: String? = null,
     val pinSwayMoveOverTime: Boolean = false,
+    // One-click Camera Tracking / Face Effect sheet state (ephemeral UI state;
+    // persisted track data and effect choice live on MediaClip.cameraTracking).
+    val cameraTrackingPanelOpen: Boolean = false,
+    val cameraTrackingAnalyzing: Boolean = false,
+    val cameraTrackingProgress: Float = 0f,
+    val cameraTrackingMessage: String = "",
+    val cameraTrackingCandidates: List<com.apexstudio.app.domain.model.CameraSubjectCandidate> = emptyList(),
+    val cameraTrackingSelectedCandidateId: Int? = null,
+    val cameraTrackingManualAdjustMode: Boolean = false,
     // Overlay (PiP) properties panel: opacity / blend / mask shape /
     // border / shadow / flip / volume / track / keyframes for the
     // selected overlay clip. Opened from the clip bar's "Properties"

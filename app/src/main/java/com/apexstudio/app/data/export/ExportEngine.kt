@@ -24,6 +24,7 @@ import com.apexstudio.app.data.ar.ArFaceGlEffect
 import com.apexstudio.app.data.ar.ArFilterCatalog
 import com.apexstudio.app.data.audio.AudioTrackEnvelopeAudioProcessor
 import com.apexstudio.app.data.audio.DenoiseAudioProcessor
+import com.apexstudio.app.data.audio.DenoiseSettings
 import com.apexstudio.app.data.audio.SharedVideoClipAudioProcessor
 import com.apexstudio.app.data.effect.TextOverlayGlEffect
 import com.apexstudio.app.data.effect.VideoCropGlEffect
@@ -166,7 +167,8 @@ class ExportEngine(private val context: Context) {
                 volume = (baseVolume * sourceGain).coerceIn(0f, 2f),
                 speedPoints = source.speedPoints,
                 denoiseEnabled = source.denoiseEnabled,
-                denoiseStrength = source.denoiseStrength
+                denoiseStrength = source.denoiseStrength,
+                voiceIsolateStrength = source.voiceIsolateStrength
             )
         }
 
@@ -220,7 +222,8 @@ class ExportEngine(private val context: Context) {
         val stage: ExportProgressStage? = null,
         val outputUri: String? = null,
         val error: String? = null,
-        val warning: String? = null
+        val warning: String? = null,
+        val actualExportSummary: ActualExportSummary? = null
     )
 
     data class ExportConfig(
@@ -237,8 +240,11 @@ class ExportEngine(private val context: Context) {
         val bitrateMbps: Int = 0, // 0 = auto (resolution-based default)
         /** Output MIME selected by the device capability gate; defaults to AVC for legacy exports. */
         val videoMimeType: String = MimeTypes.VIDEO_H264,
-        /** Exact hardware encoder name validated for an 8K request; null keeps Media3's normal selection. */
+        /** Exact hardware encoder name validated for an 8K/HDR/Dolby Vision request; null keeps Media3's normal selection. */
         val videoEncoderName: String? = null,
+        /** Explicit output dynamic range target; defaults to SDR for legacy behavior. */
+        val hdrOutputMode: com.apexstudio.app.domain.model.HdrOutputMode =
+            com.apexstudio.app.domain.model.HdrOutputMode.SDR,
         /** True only for the still-image-to-video export route, which is capped at 4K. */
         val isPhotoExport: Boolean = false,
         val filterPreset: FilterPreset? = null,
@@ -328,6 +334,8 @@ class ExportEngine(private val context: Context) {
         // SpectralDenoiser's KDoc for the honest reasoning.
         val denoiseEnabled: Boolean = false,
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+        /** Isolate Voice strength 0..1; when > 0 the export runs voice isolation. */
+        val voiceIsolateStrength: Float = 0f,
         val reverbEnabled: Boolean = false,
         val reverbPreset: Short = 0,
         val echoEnabled: Boolean = false,
@@ -458,6 +466,8 @@ class ExportEngine(private val context: Context) {
         // video clip, and music must never be noise-gated.
         val denoiseEnabled: Boolean = false,
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+        /** Isolate Voice strength for THIS source (per-clip), 0 = off. */
+        val voiceIsolateStrength: Float = 0f,
         // Standalone tracks apply absolute scalar/keyframed volume and fades
         // after pitch/speed processing; do not also put their scalar in sourceGain.
         val trackVolume: Float? = null,
@@ -486,6 +496,7 @@ class ExportEngine(private val context: Context) {
                 return
             }
             val capabilityFailure = Export8kCapability.configFailure(context, config)
+                ?: DolbyVisionCapability.configFailure(config)
             if (capabilityFailure != null) {
                 _exportState.value = ExportProgressState(error = capabilityFailure)
                 return
@@ -770,7 +781,8 @@ class ExportEngine(private val context: Context) {
                             sharedVideoClip = config.sharedVideoClips[clip.id],
                             volume = (config.volume * clip.volume).coerceIn(0f, 2f),
                             denoiseEnabled = config.denoiseEnabled || clip.denoiseEnabled,
-                            denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength
+                            denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength,
+                            voiceIsolateStrength = if (clip.voiceIsolateStrength > 0f) clip.voiceIsolateStrength else config.voiceIsolateStrength
                         )
                         val speedPair = buildSpeedProvider(
                             itemConfig,
@@ -931,14 +943,17 @@ class ExportEngine(private val context: Context) {
                                     }
                                 ))
                             }
-                            if (!config.adjustments.isDefault) {
+                            val projectAdjustments = if (clip.gpuFilterConfig.colorMatch != null) {
+                                config.adjustments.copy(colorMatch = null, colorMatchIntensity = 1f)
+                            } else config.adjustments
+                            if (!projectAdjustments.isDefault) {
                                 val matrix = com.apexstudio.app.data.filter.FilterColorMatrix.getCombinedMatrix(
                                     filterId = null,
                                     intensity = 0f,
-                                    adjustments = config.adjustments
+                                    adjustments = projectAdjustments
                                 )
                                 add(com.apexstudio.app.data.filter.ColorMatrixGlEffect(matrix))
-                                val v2 = config.adjustments
+                                val v2 = projectAdjustments
                                 if (v2.hasNonMatrixAdjustments) {
                                     add(com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
                                         adjustments = v2.copy(
@@ -1124,11 +1139,13 @@ class ExportEngine(private val context: Context) {
                     val directSingleItem = items.singleOrNull()?.takeIf {
                         plan.transitions.isEmpty() && compositionProjectEffects.isEmpty()
                     }
-                    val composition = if (directSingleItem != null) {
+                    val keepHdr = config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR
+                    val composition = if (directSingleItem != null && !keepHdr) {
                         null
                     } else if (plan.transitions.isEmpty()) {
                         Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
                             .apply {
+                                if (keepHdr) setHdrMode(Composition.HDR_MODE_KEEP_HDR)
                                 if (compositionProjectEffects.isNotEmpty()) {
                                     setEffects(Effects(emptyList(), compositionProjectEffects))
                                 }
@@ -1179,7 +1196,8 @@ class ExportEngine(private val context: Context) {
                                     sharedVideoClip = config.sharedVideoClips[clip.id],
                                     volume = (config.volume * clip.volume).coerceIn(0f, 2f),
                                     denoiseEnabled = config.denoiseEnabled || clip.denoiseEnabled,
-                                    denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength
+                                    denoiseStrength = if (clip.denoiseEnabled) clip.denoiseStrength else config.denoiseStrength,
+                                    voiceIsolateStrength = if (clip.voiceIsolateStrength > 0f) clip.voiceIsolateStrength else config.voiceIsolateStrength
                                 )
                                 val speedPair = buildTransitionAudioSpeedProvider(itemConfig, segment)?.let {
                                     Effects.createExperimentalSpeedChangingEffect(it)
@@ -1213,6 +1231,9 @@ class ExportEngine(private val context: Context) {
                         }
                         val sequences = videoSequences + listOfNotNull(audioSequence)
                         Composition.Builder(sequences)
+                            .apply {
+                                if (keepHdr) setHdrMode(Composition.HDR_MODE_KEEP_HDR)
+                            }
                             .setVideoCompositorSettings(
                                 ProjectTransitionCompositorSettings(plan, outputWidth, outputHeight)
                             )
@@ -1337,6 +1358,10 @@ class ExportEngine(private val context: Context) {
                         // Same-directory rename is the publication commit point and preserves any prior export on failure.
                         Os.rename(finishedFile.absolutePath, destination.absolutePath)
                     }
+                    val projectSummary = inspectActualExportSummary(destination, config.hdrOutputMode)
+                    val projectHdrWarning = if (projectSummary != null && !projectSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                        "Output was encoded as ${projectSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                    } else null
                     publishProjectStage(run, ExportProgressStage.COMPLETE, diagnostics)
                     diagnostics.stage(
                         "project_export_completed",
@@ -1349,7 +1374,8 @@ class ExportEngine(private val context: Context) {
                                 progress = 1f,
                                 stage = ExportProgressStage.COMPLETE,
                                 outputUri = Uri.fromFile(destination).toString(),
-                                warning = validationWarning
+                                warning = listOfNotNull(validationWarning, projectHdrWarning).distinct().joinToString(" ").ifBlank { null },
+                                actualExportSummary = projectSummary
                             )
                         }
                     }
@@ -1516,7 +1542,7 @@ class ExportEngine(private val context: Context) {
                     .addListener(listener)
                     .build()
                 transformer = active
-                if (directSingleItem != null) {
+                if (directSingleItem != null && composition == null) {
                     diagnostics.stage("project_transformer_input", "single_edited_media_item")
                     active!!.start(directSingleItem, outputFile.absolutePath)
                 } else {
@@ -1561,6 +1587,7 @@ class ExportEngine(private val context: Context) {
     ) {
         val run = reserveNonProjectExport() ?: return
         val capabilityFailure = Export8kCapability.configFailure(context, config)
+            ?: DolbyVisionCapability.configFailure(config)
         if (capabilityFailure != null) {
             synchronized(projectRunLock) {
                 if (nonProjectRun === run) {
@@ -1917,7 +1944,11 @@ class ExportEngine(private val context: Context) {
                 // Matrix-covered knobs are zeroed out so nothing
                 // double-applies (ColorMatrix above handles those).
                 run {
-                    val v2 = config.adjustments
+                    // The per-clip Colour Match (gpuFilterConfig) wins over a
+                    // project-wide match, matching the preview.
+                    val v2 = if (config.gpuFilterConfig.colorMatch != null) {
+                        config.adjustments.copy(colorMatch = null, colorMatchIntensity = 1f)
+                    } else config.adjustments
                     if (v2.hasNonMatrixAdjustments) {
                         videoEffects.add(
                             com.apexstudio.app.data.adjust.AdjustmentsGlEffect(
@@ -2141,7 +2172,18 @@ class ExportEngine(private val context: Context) {
                             verifiedCfrSourceRepeatIntervalUs = videoVerifiedRepeatIntervalUs
                         )
                     },
-                    start = { it.start(editedMediaItem, outputFile.absolutePath) },
+                    start = {
+                        if (config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            val hdrComposition = Composition.Builder(
+                                EditedMediaItemSequence.withAudioAndVideoFrom(listOf(editedMediaItem))
+                            )
+                                .setHdrMode(Composition.HDR_MODE_KEEP_HDR)
+                                .build()
+                            it.start(hdrComposition, outputFile.absolutePath)
+                        } else {
+                            it.start(editedMediaItem, outputFile.absolutePath)
+                        }
+                    },
                     diagnostics = diagnostics
                 )
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -2260,8 +2302,18 @@ class ExportEngine(private val context: Context) {
     private fun denoiseProcessorOrNull(
         config: ExportConfig
     ): androidx.media3.common.audio.AudioProcessor? {
-        if (!config.denoiseEnabled) return null
-        return DenoiseAudioProcessor(config.denoiseStrength, enabled = true)
+        val isolate = if (config.voiceIsolateStrength.isFinite()) {
+            config.voiceIsolateStrength.coerceIn(0f, 1f)
+        } else 0f
+        if (!config.denoiseEnabled && isolate <= 0f) return null
+        val enabled = config.denoiseEnabled || isolate > 0f
+        return DenoiseAudioProcessor(config.denoiseStrength, enabled = enabled).also {
+            it.denoiseSettings = DenoiseSettings(
+                enabled = enabled,
+                strength = config.denoiseStrength,
+                isolateStrength = isolate
+            )
+        }
     }
 
     private fun keyframeClockFor(config: ExportConfig) =
@@ -3070,12 +3122,17 @@ class ExportEngine(private val context: Context) {
                         publishNonProjectStage(run, ExportProgressStage.FINALIZATION, diagnostics, 0.99f)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed")
+                        val outputSummary = inspectActualExportSummary(outputFile, config.hdrOutputMode)
+                        val hdrMismatchWarning = if (outputSummary != null && !outputSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            "Output was encoded as ${outputSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                        } else null
                         publishPostMixState(run, owner, ExportProgressState(
                             isExporting = false,
                             progress = 1f,
                             stage = ExportProgressStage.COMPLETE,
                             outputUri = outputUri,
-                            warning = validationWarning
+                            warning = listOfNotNull(validationWarning, hdrMismatchWarning).distinct().joinToString(" ").ifBlank { null },
+                            actualExportSummary = outputSummary
                         ))
                     }
                     postMixJob = validationJob
@@ -3217,10 +3274,15 @@ class ExportEngine(private val context: Context) {
                         val mixWarning = result.warning ?: AudioMixExportNotice.forSkippedTracks(result.skippedTracks)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed")
+                        val mixedSummary = inspectActualExportSummary(mixedFile, config.hdrOutputMode)
+                        val mixedHdrWarning = if (mixedSummary != null && !mixedSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            "Output was encoded as ${mixedSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                        } else null
                         publishPostMixState(run, owner, ExportProgressState(
                                 isExporting = false, progress = 1f, stage = ExportProgressStage.COMPLETE,
                                 outputUri = Uri.fromFile(mixedFile).toString(),
-                                warning = listOfNotNull(videoValidationWarning, overlayWarning, mixWarning).distinct().joinToString(" ").ifBlank { null }
+                                warning = listOfNotNull(videoValidationWarning, overlayWarning, mixWarning, mixedHdrWarning).distinct().joinToString(" ").ifBlank { null },
+                                actualExportSummary = mixedSummary
                             ))
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         diagnostics?.failPhase("cancelled=true")
@@ -3236,9 +3298,12 @@ class ExportEngine(private val context: Context) {
                         publishNonProjectStage(run, ExportProgressStage.FINALIZATION, diagnostics, 0.99f)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed", "audioMix=failed")
+                        val fallbackSummary = inspectActualExportSummary(outputFile, config.hdrOutputMode)
                         publishPostMixState(run, owner, ExportProgressState(
                                 isExporting = false, progress = 1f, stage = ExportProgressStage.COMPLETE,
-                                outputUri = Uri.fromFile(outputFile).toString(), warning = warning
+                                outputUri = Uri.fromFile(outputFile).toString(),
+                                warning = warning,
+                                actualExportSummary = fallbackSummary
                             ))
                     } finally {
                         preparedOverlay?.let { temp ->

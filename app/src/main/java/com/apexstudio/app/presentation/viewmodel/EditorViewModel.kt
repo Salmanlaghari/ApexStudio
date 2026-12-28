@@ -296,6 +296,11 @@ class EditorViewModel(
     // the interaction ends (see EditorPipOverlayController).
     internal var overlayEditUndoArmed: Boolean = false
 
+    // Preview pinch / drag / rotate and text canvas gestures: one undo
+    // entry per gesture, armed on the first live mutation and disarmed
+    // when the gesture commits (see EditorPreviewKeyframeController).
+    internal var previewTransformUndoArmed: Boolean = false
+
     internal val mediaPicker = context?.let { MediaPickerHelper(it) }
     internal val mediaAnalyzer = context?.let { MediaAnalyzer() }
     private val exportEngineInitialization = context?.let { suppliedContext ->
@@ -351,7 +356,8 @@ class EditorViewModel(
                             stage = st.stage,
                             outputUri = st.outputUri,
                             error = st.error,
-                            warning = st.warning
+                            warning = st.warning,
+                            actualExportSummary = st.actualExportSummary
                         )
                     }
                 }

@@ -91,6 +91,14 @@ class SpectralDenoiser : VoiceNoiseSuppressor {
     // Strength -> (over-subtraction alpha, spectral floor).
     private var alpha = 1.1f
     private var spectralFloor = 0.15f
+    // Isolate Voice mode (0 = off). Adds voice-band weighting on top of
+    // the spectral gate: bins outside the speech band get extra gain
+    // reduction, so steady noise and music outside 150..4500 Hz are
+    // suppressed more than in Clean Voice. This is still spectral gating,
+    // not a neural source separator; music inside the speech band is only
+    // reduced by the stronger gate.
+    private var isolateStrength = 0f
+    private var isolateMode = false
 
     private var sampleRate = 48000
 
@@ -128,10 +136,27 @@ class SpectralDenoiser : VoiceNoiseSuppressor {
     private var hpCoeff = hpCoeffFor(sampleRate)
 
     fun setStrength(strength: DenoiseStrength) {
+        isolateMode = false
+        isolateStrength = 0f
         when (strength) {
             DenoiseStrength.LIGHT -> { alpha = 0.6f; spectralFloor = 0.30f }
             DenoiseStrength.MEDIUM -> { alpha = 1.1f; spectralFloor = 0.15f }
             DenoiseStrength.STRONG -> { alpha = 1.7f; spectralFloor = 0.06f }
+        }
+    }
+
+    /**
+     * Continuous Isolate Voice strength 0..1. 0 disables isolation mode
+     * (leaves the Clean Voice parameters untouched; callers pair this
+     * with [setStrength] or rely on the next setStrength call).
+     */
+    fun setIsolateStrength(strength: Float) {
+        val safe = if (strength.isFinite()) strength.coerceIn(0f, 1f) else 0f
+        isolateStrength = safe
+        isolateMode = safe > 0f
+        if (isolateMode) {
+            alpha = 0.8f + 1.4f * safe
+            spectralFloor = 0.30f - 0.28f * safe
         }
     }
 
@@ -308,6 +333,18 @@ class SpectralDenoiser : VoiceNoiseSuppressor {
             val left = gainSmooth[(b - 1).coerceAtLeast(0)]
             val right = gainSmooth[(b + 1).coerceAtMost(BIN_COUNT - 1)]
             gainTmp[b] = (left + gainSmooth[b] + right) / 3f
+        }
+        // Isolate Voice: attenuate bins outside the speech band so
+        // background music and rumble drop more than the voice band.
+        if (isolateMode) {
+            val binHz = sampleRate.toFloat() / FRAME_SIZE
+            val outOfBandFloor = 1f - 0.85f * isolateStrength
+            for (b in 0 until BIN_COUNT) {
+                val hz = b * binHz
+                if (hz < 150f || hz > 4500f) {
+                    gainTmp[b] *= outOfBandFloor
+                }
+            }
         }
         // Apply gains symmetrically (positive + negative frequencies).
         for (b in 0 until BIN_COUNT) {

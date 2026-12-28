@@ -89,13 +89,19 @@ class GpuStylisticGlEffect(
             try {
                 glProgram.use()
                 glProgram.setSamplerTexIdUniform("uTexSampler", inputTexId, 0)
-                glProgram.setIntUniform("uKind", config.stylisticEffect.ordinal)
-                glProgram.setFloatUniform(
-                    "uIntensity", config.stylisticIntensity.coerceIn(0f, 1f)
-                )
-                glProgram.setFloatUniform(
-                    "uParam", config.effectParam.coerceIn(0f, 1f)
-                )
+                if (config.stylisticEffect == StylisticEffectType.NONE) {
+                    glProgram.setIntUniform("uKind", 0)
+                    glProgram.setFloatUniform("uIntensity", 0f)
+                    glProgram.setFloatUniform("uParam", 0f)
+                } else {
+                    glProgram.setIntUniform("uKind", config.stylisticEffect.ordinal)
+                    glProgram.setFloatUniform(
+                        "uIntensity", config.stylisticIntensity.coerceIn(0f, 1f)
+                    )
+                    glProgram.setFloatUniform(
+                        "uParam", config.effectParam.coerceIn(0f, 1f)
+                    )
+                }
                 glProgram.setFloatUniform(
                     "uGamma", config.gamma.coerceIn(0.2f, 3f)
                 )

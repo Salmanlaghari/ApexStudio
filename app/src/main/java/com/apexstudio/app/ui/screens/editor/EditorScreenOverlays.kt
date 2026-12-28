@@ -1700,18 +1700,23 @@ fun KeyframePanelOverlay(
     // and export both sample.
     val project = state.project
     val selectedClip = state.keyframeAnchor()
-    var animTargetClipId by remember { mutableStateOf<String?>(null) }
+    // Bound to the clip under selection when the Animation panel opened: the
+    // panel applies/removes animation on THIS captured clip only, even if the
+    // timeline selection changes while the panel stays open.
+    var targetClipId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.keyframePanelOpen) {
         if (state.keyframePanelOpen) {
-            animTargetClipId = state.keyframeAnchor()?.id
+            targetClipId = state.keyframeAnchor()?.id
         } else {
-            animTargetClipId = null
+            targetClipId = null
         }
     }
-    val animTargetClip = if (animTargetClipId != null) {
-        state.project?.clips?.firstOrNull { it.id == animTargetClipId && it.isKeyframeTarget() }
-    } else {
-        selectedClip
+    // The panel edits only the captured target clip; derive the settings
+    // preview and apply-enablement from that captured clip (not live
+    // selection), so the cards never show a different clip's settings while
+    // applying/removing animation on the captured clip.
+    val targetClip = targetClipId?.let { id ->
+        state.project?.clips?.firstOrNull { it.id == id }?.takeIf { it.isKeyframeTarget() }
     }
     val textTarget = state.selectedTextOverlayId?.let { ovId ->
         project?.clips?.asSequence()?.flatMap { clip ->
@@ -1794,11 +1799,12 @@ fun KeyframePanelOverlay(
                     },
                     onCommitCurve = { original, edited ->
                         if (editingText && textClipId != null && textOverlayId != null) {
-                            vm.updateTextKeyframe(textClipId, textOverlayId, original.id) { _ -> edited }
+                            vm.commitTextKeyframeCurve(textClipId, textOverlayId, original, edited)
                         } else {
                             selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
                         }
                     },
+                    onBeatZoom = { direction -> vm.applyBeatSyncZoom(direction) },
                     onUpsertParam = { param, value ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.upsertTextKeyframeParam(textClipId, textOverlayId, vm.livePlayheadMs(), param, value)
@@ -1836,14 +1842,14 @@ fun KeyframePanelOverlay(
             } else {
                 KeyframePresetCards(
                     onApplyPreset = { preset ->
-                        vm.applyAnimationPreset(preset, animTargetClipId)
+                        vm.applyAnimationPreset(preset, targetClipId)
                     },
-                    canApply = animTargetClip != null,
-                    initialSettings = animTargetClip?.clipAnimation,
+                    canApply = targetClip != null,
+                    initialSettings = targetClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
-                        vm.applyClipAnimation(category, presetId, duration, intensity, animTargetClipId)
+                        vm.applyClipAnimation(category, presetId, duration, intensity, targetClipId)
                     },
-                    onClearClipAnimation = { vm.clearClipAnimation(animTargetClipId) },
+                    onClearClipAnimation = { vm.clearClipAnimation(targetClipId) },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )
@@ -2741,6 +2747,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // No plain-video banner (Prince, 14 Dec 2026): raw fallback is
         // a brief auto-retry bridge, preview must equal export.
         val displayedPreviewNotice = transitionPreviewNotice
+        // Preview pinch/drag/rotate auto-keys the selected main clip only
+        // after its first (manual) keyframe exists.
+        val previewAutoKeyClip = mainPreviewClip?.takeIf { mainClip ->
+            !isTransitionPreview && megaOnMain == null &&
+                mainClip.id == state.selectedClipId &&
+                !mainClip.isOverlayLayerClip &&
+                state.selectedTextOverlayId == null &&
+                state.selectedStickerId == null &&
+                state.selectedAudioTrackId == null &&
+                mainClip.keyframes.keyframes.isNotEmpty()
+        }
 
         Box(modifier = Modifier.fillMaxSize()) {
         VideoPreviewArea(
@@ -2860,9 +2877,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             fxSpeed = state.fxSpeed,
             isPlaying = state.isPlaying,
             animatedTransform = if (isTransitionPreview) AnimatedTransform.Identity else animatedTransform,
-            // CapCut-style V1 pinch-to-zoom (stable lambda: the VM
-            // reads the current selection + playhead on each event).
-            onPinchZoom = remember(vm) { { zoom: Float -> vm.pinchZoomSelectedClip(zoom) } },
+            // Preview auto-keyframe gestures on the selected keyframed main clip
+            // (stable lambdas: the VM reads the live selection + playhead).
+            previewTransformAutoKey = previewAutoKeyClip != null,
+            onPreviewTransformStart = remember(vm) { { vm.beginPreviewTransformGesture() } },
+            onPreviewTransform = remember(vm) { { panX, panY, zoom, rotation, persist ->
+                vm.transformSelectedClipAtPlayhead(panX, panY, zoom, rotation, persist)
+            } },
             // Per-clip saturation keyframes: factor from the
             // selected clip's track at the playhead (1f = no pins).
             keyframedSaturationFactor = if (isTransitionPreview) 1f else animatedTransform.saturation ?: 1f,
@@ -3388,17 +3409,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     }
     val keyframeTarget = selectedVideoKeyframeTarget(state, livePlayheadMs)
     val kfClip = keyframeTarget?.takeIf { it.canEdit }?.clip
-    val hasKeyframeAtPlayhead = when {
-        selectedTextPair != null -> selectedTextPair.second.keyframes.keyframes.any {
-            kotlin.math.abs(it.timeMs - livePlayheadMs) <= 150L
-        }
-        selectedSticker != null -> selectedSticker.keyframes.keyframes.any {
-            kotlin.math.abs(it.timeMs - livePlayheadMs) <= 150L
-        }
-        else -> kfClip?.let {
-            hasKeyframeAtProjectFrame(it, livePlayheadMs, project?.fps ?: 60)
-        } == true
-    }
+    val hasKeyframeAtPlayhead = hasKeyframeAtPlayheadForSelection(state, livePlayheadMs)
     val canEditAnyKeyframe = selectedTextPair != null || selectedSticker != null || keyframeTarget?.canEdit == true
 
     if (!compactLandscape && showPlaybackBar) {
@@ -3411,27 +3422,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onTogglePlay = { vm.togglePlay() },
         onUndo = { vm.undo() },
         onRedo = { vm.redo() },
-        onToggleKeyframe = {
-            val s = vm.state.value
-            val p = s.project
-            val textId = s.selectedTextOverlayId
-            val stickerId = s.selectedStickerId
-            when {
-                textId != null && p != null -> {
-                    val owner = p.clips.firstOrNull { c -> c.textOverlays.any { it.id == textId } }
-                    if (owner != null) vm.toggleTextKeyframeAtPlayhead(owner.id, textId)
-                }
-                stickerId != null && p?.stickers?.any { it.id == stickerId } == true -> {
-                    vm.toggleStickerKeyframeAtPlayhead(stickerId)
-                }
-                else -> {
-                    val renderedTargetId = keyframeTarget?.clip?.id
-                    val liveTarget = selectedVideoKeyframeTarget(s, vm.livePlayheadMs())
-                    liveTarget?.takeIf { it.canEdit && it.clip.id == renderedTargetId }
-                        ?.let { vm.toggleFrameKeyframeAtPlayheadFor(it.clip.id) }
-                }
-            }
-        },
+        onToggleKeyframe = { vm.toggleKeyframeAtPlayheadForSelection() },
         onOpenKeyframePanel = { vm.openKeyframeAnimationPanel() },
         onFullscreenToggle = { vm.toggleFullscreenPreview() },
         currentTimeMs = state.playerPositionMs,

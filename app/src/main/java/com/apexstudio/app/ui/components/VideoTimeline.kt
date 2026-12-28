@@ -2015,24 +2015,28 @@ fun VideoTimeline(
                                         val currentBound = clipLayoutBounds[origIdx]
                                         if (currentBound != null) {
                                             val currentCenterX = currentBound.first + (currentBound.second / 2f) + dragAccumulatedOffsetPx
-                                            // Build remaining clip centres strictly in track order
-                                            // (never SnapshotStateMap insertion order) so slot 0 = first
-                                            // and slot N = last always resolve deterministically.
-                                            val remainingCentres = videoClips.indices
-                                                .filter { it != origIdx }
-                                                .mapNotNull { idx ->
-                                                    clipLayoutBounds[idx]?.let { it.first + it.second / 2f }
-                                                }
-                                            targetDropIndex = computeDropSlot(remainingCentres, currentCenterX)
+                                            targetDropIndex = ClipReorderMath.insertionSlotForCenter(
+                                                dragCenterX = currentCenterX,
+                                                clipCount = videoClips.size,
+                                                boundsByIndex = clipLayoutBounds
+                                            )
                                         }
                                     }
                                 },
                                 onReorderByDragEnd = {
                                     val clipId = draggingClipId
                                     val origIdx = videoClips.indexOfFirst { it.id == clipId }
-                                    if (clipId != null && origIdx != -1 && targetDropIndex != -1 && origIdx != targetDropIndex) {
-                                        onReorderClips(videoClips.toMutableList().apply { val moved = removeAt(origIdx); add(targetDropIndex.coerceIn(0, size), moved) }.map { it.id })
+                                    if (clipId != null && origIdx != -1 && targetDropIndex >= 0) {
+                                        val reordered = ClipReorderMath.moveToSlot(videoClips, origIdx, targetDropIndex)
+                                        if (reordered.map { it.id } != videoClips.map { it.id }) {
+                                            onReorderClips(reordered.map { it.id })
+                                        }
                                     }
+                                    draggingClipId = null
+                                    dragAccumulatedOffsetPx = 0f
+                                    targetDropIndex = -1
+                                },
+                                onReorderByDragCancel = {
                                     draggingClipId = null
                                     dragAccumulatedOffsetPx = 0f
                                     targetDropIndex = -1
@@ -4975,6 +4979,7 @@ private fun TimelineVideoTrack(
     onTrimClip: (clipId: String, startMs: Long, endMs: Long) -> Unit = { _, _, _ -> },
     onReorderByDrag: (clipId: String, deltaX: Float) -> Unit = { _, _ -> },
     onReorderByDragEnd: () -> Unit = {},
+    onReorderByDragCancel: () -> Unit = {},
     onMoveKeyframe: (clipId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _ -> },
     // T2b (MV-5/TR-11/MS-4): live snap inputs for trim drags + the
     // long-press reorder. Playhead is a provider (read in drag
@@ -5162,6 +5167,16 @@ private fun TimelineVideoTrack(
                                 scaleY = 1.05f
                                 shadowElevation = 16f
                                 alpha = 0.92f
+                            } else if (draggingClipId != null && targetDropIndex >= 0) {
+                                val draggedIdx = videoClips.indexOfFirst { it.id == draggingClipId }
+                                val draggedDur = videoClips.getOrNull(draggedIdx)?.effectiveDurationMs() ?: 0L
+                                val draggedWidthPx = (draggedDur * msToDp).dp.toPx()
+                                translationX = ClipReorderMath.visualShiftPx(
+                                    index = index,
+                                    origIndex = draggedIdx,
+                                    targetSlot = targetDropIndex,
+                                    draggedWidthPx = draggedWidthPx
+                                )
                             }
                         }
                         .clip(RoundedCornerShape(7.dp))
@@ -5223,7 +5238,7 @@ private fun TimelineVideoTrack(
                                     },
                                     onDragCancel = {
                                         onDragSessionEnd()
-                                        onReorderByDragEnd()
+                                        onReorderByDragCancel()
                                     }
                                 )
                             }
@@ -7260,12 +7275,12 @@ private fun TimelineTransitionJunctionBadge(
             .graphicsLayer { alpha = if (enabled) 1f else 0.42f }
             .clip(RoundedCornerShape(6.dp))
             .background(
-                if (hasTransition) Color(0xFFF1EDFA)
-                else Color.White
+                if (hasTransition) Color(0xFF141822)
+                else Color(0xFF1F2430)
             )
             .border(
                 width = if (hasTransition) 1.5.dp else 1.dp,
-                color = if (hasTransition) Color(0xFF007F76) else Color(0xFFCBD5E1),
+                color = if (hasTransition) Color(0xFF00E5FF) else Color(0xAAFFFFFF),
                 shape = RoundedCornerShape(6.dp)
             )
             .padding(horizontal = 2.dp, vertical = 2.dp),
@@ -7275,7 +7290,7 @@ private fun TimelineTransitionJunctionBadge(
             Icon(
                 imageVector = if (hasTransition) transDef?.icon ?: Icons.Default.Transform else Icons.Default.Transform,
                 contentDescription = if (hasTransition) transDef?.name ?: "Transition" else "Add Transition",
-                tint = if (hasTransition) Color(0xFF007F76) else Color(0xFF0F172A),
+                tint = if (hasTransition) Color(0xFF00E5FF) else Color.White,
                 modifier = Modifier.size(15.dp)
             )
         } else if (hasTransition) {
@@ -7286,12 +7301,12 @@ private fun TimelineTransitionJunctionBadge(
                 Icon(
                     imageVector = transDef?.icon ?: Icons.Default.Transform,
                     contentDescription = transDef?.name ?: "Transition",
-                    tint = Color(0xFF007F76),
+                    tint = Color(0xFF00E5FF),
                     modifier = Modifier.size(14.dp)
                 )
                 Text(
                     text = transDef?.badgeText?.take(4) ?: "TRN",
-                    color = Color(0xFF374151),
+                    color = Color.White,
                     fontSize = 7.5.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1
@@ -7304,7 +7319,7 @@ private fun TimelineTransitionJunctionBadge(
             ) {
                 Text(
                     "+",
-                    color = Color(0xFF0F172A),
+                    color = Color.White,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )

@@ -257,6 +257,23 @@ internal object TransitionCompositeMath {
                 sample(bPixels, width, height, u - bow * p - (1f - p) * 0.85f, v, scratch, CHANNELS)
                 mixInto(scratch, smoothstep(0.15f, 0.85f, p))
             }
+            18 -> {
+                val echo = sin(p * PI.toFloat())
+                val ox = echo * 0.032f
+                val oy = -echo * 0.012f
+                val echoW = 0.38f * echo
+                blendSample(scratch, 0, aPixels, width, height, u - ox, v - oy, 1f - echoW)
+                blendSample(scratch, CHANNELS, bPixels, width, height, u + ox, v + oy, 1f - echoW)
+                mixInto(scratch, smoothstep(0.1f, 0.9f, p))
+            }
+            19 -> {
+                val d = abs(u - 0.5f) + abs(v - 0.5f)
+                val softness = 0.04f
+                val radius = p * (1f + softness * 2f) - softness
+                val mask = smoothstep(radius - softness, radius + softness, d)
+                // mix(b, a, mask)
+                mixInto(scratch, 1f - mask)
+            }
             else -> mixInto(scratch, p)
         }
     }

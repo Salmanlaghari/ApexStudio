@@ -72,6 +72,7 @@ import com.apexstudio.app.domain.model.KeyframeCurveMath
 import com.apexstudio.app.domain.model.KeyframeParam
 import com.apexstudio.app.domain.model.KeyframeTrack
 import com.apexstudio.app.domain.model.AnimatedTransform
+import com.apexstudio.app.domain.model.timeline.BeatZoomDirection
 import com.apexstudio.app.domain.model.timeline.KeyframeRuntime
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import com.apexstudio.app.ui.theme.ApexThemeTokens
@@ -140,7 +141,9 @@ fun KeyframePanel(
     onPreviewCurve: (Keyframe) -> Unit = {},
     onCommitCurve: ((Keyframe, Keyframe) -> Unit)? = null,
     onDragStart: () -> Unit = {},
-    onSeek: (Long) -> Unit = {}
+    onSeek: (Long) -> Unit = {},
+    /** Beat-sync zoom: applies smooth zoom pulses on the detected beats or BPM grid. */
+    onBeatZoom: ((BeatZoomDirection) -> Unit)? = null
 ) {
     val theme = ApexThemeTokens.current
     val sorted = remember(track) { track.sorted().keyframes }
@@ -354,6 +357,23 @@ fun KeyframePanel(
                 }
                 Text("Copy keeps all pin values. Paste creates or replaces the pin at the playhead.",
                     color = ApexPalette.TextTertiary, fontSize = 10.sp)
+            }
+
+            if (onBeatZoom != null) {
+                Column(
+                    Modifier.width(210.dp).fillMaxHeight().keyframePanelCard().padding(9.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text("Beat sync zoom", color = ApexPalette.NeonCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Smooth zoom pulses on every beat. Uses detected beats, or the BPM grid when none are analysed.",
+                        color = ApexPalette.TextTertiary, fontSize = 10.sp)
+                    KeyframeAction("Beat Zoom In", enabled = true) {
+                        onBeatZoom.invoke(BeatZoomDirection.ZOOM_IN)
+                    }
+                    KeyframeAction("Beat Zoom Out", enabled = true) {
+                        onBeatZoom.invoke(BeatZoomDirection.ZOOM_OUT)
+                    }
+                }
             }
 
             if (activeKeyframe == null) {

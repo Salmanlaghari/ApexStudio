@@ -482,7 +482,7 @@ class TimelineRipplePreservationTest {
         assertTrue(vm.groupSelectedClips())
         val groupIds = vm.state.value.project!!.clips.filter { it.id == "a" || it.id == "b" }.map { it.groupId }.toSet()
         assertEquals(1, groupIds.size)
-        vm.reorderClips(0, 2)
+        vm.reorderClips(0, 3) // slot N = after last clip
         assertEquals(listOf("tail", "a", "b"), vm.state.value.project!!.clips.map { it.id })
     }
 

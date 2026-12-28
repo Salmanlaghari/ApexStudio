@@ -66,7 +66,6 @@ import com.apexstudio.app.presentation.viewmodel.ColourAutoMode
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.applyColourAuto
 import com.apexstudio.app.presentation.viewmodel.applyColourAutoLive
-import com.apexstudio.app.presentation.viewmodel.applyManualLutFilter
 import com.apexstudio.app.presentation.viewmodel.closeQualityPanel
 import com.apexstudio.app.presentation.viewmodel.effectiveColourAdjustments
 import com.apexstudio.app.presentation.viewmodel.resetAllAdjustments
@@ -317,7 +316,7 @@ private fun QualityFiltersTab(
                 selected = state.activeFilterId == filter.id,
                 testTag = "quality_filter_custom_${filter.id}"
             ) {
-                applyManualLutFilter(filter.id)
+                vm.applyManualLutFilter(filter.id)
             }
         }
     }
@@ -553,10 +552,10 @@ private fun QualityEnhanceTab(
     vm: EditorViewModel,
     adjustments: VideoAdjustments,
     overlayTarget: Boolean,
-    var enhanceMode: Int,
-    var smartStrength: Float,
-    var smartProgress: Float,
-    var smartBusy: Boolean,
+    enhanceMode: Int,
+    smartStrength: Float,
+    smartProgress: Float,
+    smartBusy: Boolean,
     onModeChange: (Int) -> Unit,
     onSmartStrengthChange: (Float) -> Unit,
     onSmartProgressChange: (Float) -> Unit,
@@ -624,15 +623,15 @@ private fun QualityEnhanceTab(
     Spacer(Modifier.height(6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         QualityChip("Halka", smartStrength == 0.4f) {
-            smartStrength = 0.4f
+            onSmartStrengthChange(0.4f)
             vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, 0.4f)
         }
         QualityChip("Darmiyana", smartStrength == 0.7f) {
-            smartStrength = 0.7f
+            onSmartStrengthChange(0.7f)
             vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, 0.7f)
         }
         QualityChip("Full", smartStrength == 1f) {
-            smartStrength = 1f
+            onSmartStrengthChange(1f)
             vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, 1f)
         }
     }
@@ -646,7 +645,7 @@ private fun QualityEnhanceTab(
             onSmartStrengthChange(it)
             vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, it)
         },
-        onReset = { smartStrength = 1f },
+        onReset = { onSmartStrengthChange(1f) },
         labelTestTag = "quality_smart_strength"
     )
     Spacer(Modifier.height(6.dp))

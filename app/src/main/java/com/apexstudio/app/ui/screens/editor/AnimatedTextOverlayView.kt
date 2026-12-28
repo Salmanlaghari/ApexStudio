@@ -61,6 +61,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -141,13 +142,22 @@ fun AnimatedTextOverlayView(
     // keyframe interpolation). Local state leads during a gesture so
     // the box follows the finger with zero model round-trip lag; the
     // model is written live with persist=false and persisted on release.
-    val kfAtPlayhead = if (overlay.keyframes.keyframes.isNotEmpty()) {
+    val textKfEval = if (overlay.textKeyframes.isNotEmpty()) {
+        com.apexstudio.app.domain.model.TextKeyframeEvaluator.evaluate(
+            overlay, (currentTimeMs - overlay.startMs).coerceAtLeast(0L)
+        )
+    } else null
+    val kfAtPlayhead = if (textKfEval == null && overlay.keyframes.keyframes.isNotEmpty()) {
         overlay.keyframes.interpolateAt(keyframeTimeMs)
     } else null
-    val effModelX = overlay.x + (kfAtPlayhead?.translateX ?: 0f)
-    val effModelY = overlay.y + (kfAtPlayhead?.translateY ?: 0f)
-    val effModelScale = overlay.sizeScale * (kfAtPlayhead?.scale ?: 1f)
-    val effModelRotation = overlay.rotationDeg + (kfAtPlayhead?.rotationDeg ?: 0f)
+    val effModelX = textKfEval?.x ?: (overlay.x + (kfAtPlayhead?.translateX ?: 0f))
+    val effModelY = textKfEval?.y ?: (overlay.y + (kfAtPlayhead?.translateY ?: 0f))
+    val effModelScale = textKfEval?.sizeScale ?: (overlay.sizeScale * (kfAtPlayhead?.scale ?: 1f))
+    val effModelRotation = textKfEval?.rotationDeg ?: (overlay.rotationDeg + (kfAtPlayhead?.rotationDeg ?: 0f))
+    val effFontFamily = textKfEval?.fontFamily ?: overlay.fontFamily
+    val effIsBold = textKfEval?.isBold ?: overlay.isBold
+    val effIsItalic = textKfEval?.isItalic ?: overlay.isItalic
+    val effColorArgb = textKfEval?.colorArgb ?: overlay.colorArgb
 
     var posX by remember(overlay.id) { mutableFloatStateOf(effModelX) }
     var posY by remember(overlay.id) { mutableFloatStateOf(effModelY) }
@@ -195,14 +205,12 @@ fun AnimatedTextOverlayView(
     }
     fun commitEditing() {
         if (!editing) return
-        // Capture and commit the typed text BEFORE flipping editing off,
-        // so a recomposition triggered by editing=false can never discard
-        // the draft (the frame would otherwise show the TEXT placeholder
-        // again while the model still holds the old words).
-        val newText = editValue.text.trim()
-        // Blank words would leave an invisible, untappable overlay;
-        // keep the previous text instead (delete handle removes it).
-        if (newText.isNotEmpty() && newText != overlay.text) onTextChange?.invoke(newText)
+        val newText = editValue.text
+        // Commit BEFORE flipping editing off so deselect/recomposition
+        // never drops typed words or restores the default placeholder.
+        if (newText != overlay.text) {
+            onTextChange?.invoke(newText)
+        }
         editing = false
     }
     LaunchedEffect(isSelected) {
@@ -242,12 +250,13 @@ fun AnimatedTextOverlayView(
     val mountedSelected = remember(overlay.id) { isSelected }
     LaunchedEffect(isSelected, overlay.id) {
         if (mountedSelected && isSelected && !autoEditDone &&
-            overlay.text in setOf("Text", "Your title", "Your Title")
+            (overlay.text.isBlank() || overlay.text in setOf("Text", "Your title", "Your Title"))
         ) {
             autoEditDone = true
             startEditing()
         }
     }
+    
     // Shared animation math — identical to what export bakes.
     val anim = TextAnimEngine.compute(overlay, currentTimeMs)
     val captionFrame = CaptionStyleEngine.frameForOverlay(overlay, currentTimeMs, captionTrackOverlays)
@@ -261,7 +270,7 @@ fun AnimatedTextOverlayView(
     // selected/editing text never disappears under the user's
     // fingers, even at an intro/outro edge or outside its window.
     val displayAlpha = TextEditorVisibility.editorAlphaFloor(
-        animAlpha = (overlay.opacity * (kfAtPlayhead?.opacity ?: 1f) * anim.alpha * captionFrame.alpha).coerceIn(0f, 1f),
+        animAlpha = ((textKfEval?.opacity ?: (overlay.opacity * (kfAtPlayhead?.opacity ?: 1f))) * anim.alpha * captionFrame.alpha).coerceIn(0f, 1f),
         isSelected = isSelected,
         isEditing = editing
     )
@@ -279,6 +288,12 @@ fun AnimatedTextOverlayView(
     val displayText = com.apexstudio.app.data.text.TextPremiumMath.displayText(
         rawDisplayText, overlay.textCase
     )
+    // Urdu/Arabic captions render right-to-left in preview exactly like export.
+    val rtlTextDirection = if (com.apexstudio.app.data.text.CaptionRtl.isRtl(overlay)) {
+        TextDirection.Rtl
+    } else {
+        TextDirection.Ltr
+    }
 
     // LEFT pins the block's left edge at the anchor, RIGHT the right
     // edge; CENTER keeps the classic centred behaviour. The content
@@ -296,12 +311,12 @@ fun AnimatedTextOverlayView(
     // Bundled OFL fonts ship real bold/italic faces, so the typeface
     // already carries the weight — don't double up with synthetic
     // Compose styling. System families still use B/I styling.
-    val isBundledFont = remember(overlay.fontFamily) {
-        TextFontRegistry.find(overlay.fontFamily)?.regularAsset != null
+    val isBundledFont = remember(effFontFamily) {
+        TextFontRegistry.find(effFontFamily)?.regularAsset != null
     }
-    val fontFam = rememberTextFontFamily(overlay.fontFamily, overlay.isBold, overlay.isItalic, overlay.captionFontWeight)
+    val fontFam = rememberTextFontFamily(effFontFamily, effIsBold, effIsItalic, overlay.captionFontWeight)
 
-    val textColor = Color(overlay.colorArgb.toInt())
+    val textColor = Color(effColorArgb.toInt())
     // Shadow geometry comes from the same TextStyleMath the sprite
     // renderer (preview bitmap + export) uses, fed with the container
     // (= video frame) height, so the interactive twin tracks export.
@@ -422,8 +437,8 @@ fun AnimatedTextOverlayView(
         buildKaraokeText(fontSizeSp, baseBounceBaselineShift)
     }
     val textFontWeight = if (overlay.captionFontWeight != null) FontWeight.Normal
-        else if (!isBundledFont && overlay.isBold) FontWeight.Bold else FontWeight.Normal
-    val textFontStyle = if (!isBundledFont && overlay.isItalic) FontStyle.Italic else FontStyle.Normal
+        else if (!isBundledFont && effIsBold) FontWeight.Bold else FontWeight.Normal
+    val textFontStyle = if (!isBundledFont && effIsItalic) FontStyle.Italic else FontStyle.Normal
     val textLetterSpacing = overlay.letterSpacingEm.coerceIn(-0.2f, 1f).sp
     val measurementStyle = TextStyle(
         fontSize = fontSizeSp.sp,
@@ -714,6 +729,7 @@ fun AnimatedTextOverlayView(
                         fontStyle = textFontStyle,
                         fontFamily = fontFam,
                         letterSpacing = textLetterSpacing,
+                        textDirection = rtlTextDirection,
                         textAlign = when {
                             bubbleShape != null ->
                                 androidx.compose.ui.text.style.TextAlign.Center
@@ -786,6 +802,7 @@ fun AnimatedTextOverlayView(
                     shadow = shadow,
                     lineHeight = (fittedFontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
                     letterSpacing = textLetterSpacing,
+                    textDirection = rtlTextDirection,
                     // Bubble words centre inside the shape; plain text
                     // keeps the overlay's own alignment (same mapping
                     // the export sprite renderer uses).

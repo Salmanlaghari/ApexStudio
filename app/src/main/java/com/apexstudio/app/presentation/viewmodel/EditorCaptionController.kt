@@ -97,9 +97,14 @@ internal fun isExistingProjectVideoCaptionSource(clip: MediaClip): Boolean =
 /** Engine segments are relative to the trimmed SOURCE; text overlays use clip OUTPUT time.
  * Both boundaries must pass through the original speed curve (not an independently restarted ramp).
  */
-internal fun captionOverlaysFor(clip: MediaClip, segments: List<WhisperCaptionEngine.CaptionSegment>): List<TextOverlay> {
+internal fun captionOverlaysFor(
+    clip: MediaClip,
+    segments: List<WhisperCaptionEngine.CaptionSegment>,
+    captionLanguage: String? = null,
+): List<TextOverlay> {
     val span = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(0L)
     if (span == 0L) return emptyList()
+    val language = captionLanguage?.takeIf { it.isNotBlank() && it != WhisperCaptionEngine.LANG_AUTO }
     return segments.mapNotNull { seg ->
         val sourceStart = seg.startMs.coerceIn(0L, span)
         val sourceEnd = seg.endMs.coerceIn(0L, span)
@@ -110,7 +115,7 @@ internal fun captionOverlaysFor(clip: MediaClip, segments: List<WhisperCaptionEn
         TextOverlay.of(
             text = seg.text, x = 0.5f, y = 0.82f, sizeScale = 0.85f,
             colorArgb = 0xFFFFFFFFL, bgArgb = 0xB3000000L, isBold = true, presetId = "caption_auto",
-        ).copy(startMs = start, endMs = end)
+        ).copy(startMs = start, endMs = end, captionLanguage = language)
     }
 }
 
@@ -119,6 +124,7 @@ internal fun karaokeCaptionOverlaysFor(
     clip: MediaClip,
     phrases: List<WhisperCaptionEngine.CaptionSegment>,
     words: List<WordCue>,
+    captionLanguage: String? = null,
 ): List<TextOverlay> {
     alignedCaptionSegments(words)
     val span = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(0L)
@@ -160,6 +166,9 @@ internal fun karaokeCaptionOverlaysFor(
                 highlightStartUtf16 = token?.range?.first, highlightEndUtf16 = token?.range?.last?.plus(1),
                 highlightSourceFingerprint = fingerprint, karaokePhraseGroupId = karaokePhraseGroupId,
                 highlightColorArgb = 0xFFFFFF00L,
+                captionLanguage = captionLanguage?.takeIf {
+                    it.isNotBlank() && it != WhisperCaptionEngine.LANG_AUTO
+                },
             )
         }
         var cursor = phrase.startMs
@@ -199,14 +208,16 @@ internal fun EditorViewModel.applyCaptionResult(
     snapshot: CaptionSourceSnapshot,
     segments: List<WhisperCaptionEngine.CaptionSegment>,
     karaokeWords: List<WordCue>? = null,
+    captionLanguage: String? = null,
 ): Int? {
     val project = _state.value.project ?: return null
     val current = project.clips.firstOrNull { it.id == snapshot.clip.id } ?: return null
     if (!snapshot.matches(project.id, current)) return null
     val style = current.textOverlays.firstOrNull { it.presetId == "caption_auto" }
         ?.captionStyleId?.let(CaptionStyles::find) ?: CaptionStyles.presets.first()
-    val overlays = karaokeWords?.let { karaokeCaptionOverlaysFor(current, segments, it) }
-        ?: captionOverlaysFor(current, segments)
+    val overlays = karaokeWords?.let {
+        karaokeCaptionOverlaysFor(current, segments, it, captionLanguage)
+    } ?: captionOverlaysFor(current, segments, captionLanguage)
     if (overlays.isEmpty()) return 0
     val styledOverlays = overlays.map(style::applyTo)
     pushUndo()
@@ -296,7 +307,7 @@ fun EditorViewModel.generateAutoCaptions(clipId: String) {
                     segments
                 } else measuredSegments
             } else segments
-            val added = applyCaptionResult(snapshot, finalSegments, karaokeWords)
+            val added = applyCaptionResult(snapshot, finalSegments, karaokeWords, language)
             updateCaptionRequest(request) {
                 when (added) {
                     null -> it.copy(phase = CaptionPhase.FAILED,

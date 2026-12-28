@@ -56,6 +56,9 @@ internal fun workspaceApplyTargetReason(
     originalClip: MediaClip,
 ): String? {
     val persistedClip = project?.clips?.firstOrNull { it.id == originalClip.id }
+    // Compare the whole persisted clip, not just the id: if the clip changed
+    // (trim range, effects, etc.) since the workspace opened, the draft is stale
+    // and Apply must stay disabled until the workspace restarts from fresh state.
     val targetCurrent = project?.id == projectId && selectedClipId == originalClip.id &&
         persistedClip == originalClip
     val isEditableMedia = (originalClip.type == ClipType.VIDEO || originalClip.type == ClipType.OVERLAY) &&

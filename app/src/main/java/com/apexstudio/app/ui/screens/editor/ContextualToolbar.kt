@@ -81,15 +81,30 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 /** Tools exposed by tapping More. Duplicates of the primary bar
  * (Mega Pack, Colour, FX/Collections, Filters, Laghari Pack, Audio/Device
  * Music) were removed 17 Dec 2026 — Prince: "neeche ke har feature kis
- * kaam ke? ApexStudio complicated lagta hai." Audio tools sit together. */
+ * kaam ke? ApexStudio complicated lagta hai." Audio tools sit together.
+ *
+ * Prince exact grouping order (no grouped button appears outside its group):
+ *   Music:    Audio Mix, TTS Voice, Voiceover, SFX, Device Music, Isolate Voice
+ *   Text:     Captions, Banners, Draw, Challenges
+ *   Effects:  AR Face, Scopes
+ *   Edit:     BG Remove, Layers, AE Scripts, Colourize, Canvas, Pin & Sway,
+ *             Layout, Edit Pack, Auto Clip, Next
+ * Non-grouped utility items (Magic, Stickers, Transition, ...) keep their
+ * relative order and are not duplicated inside any group. */
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
-    "Magic", "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
-    "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX", "Isolate Voice",
-    "Draw", "AI", "AR Face", "Chroma Key", "Mask", "BG Remove",
-    "HSL Area", "HSL", "Pin & Sway", "Layers", "Layout", "Canvas",
-    "Edit Pack", "Project tools", "Free Stock", "Upscale", "Auto Clip",
-    "Scopes", "AE Scripts", "Colorize/Depth", "Challenge", "Next",
-    "Settings", "History", "Signature", "Help"
+    // --- Non-grouped utility items (relative order preserved) ---
+    "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI", "Music",
+    "Face Track", "Chroma Key", "Mask", "HSL Area", "HSL", "Project tools",
+    "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
+    // --- Music group ---
+    "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
+    // --- Text group ---
+    "Captions", "Banners", "Draw", "Challenges",
+    // --- Effects group ---
+    "AR Face", "Scopes",
+    // --- Edit group ---
+    "BG Remove", "Layers", "AE Scripts", "Colourize", "Canvas", "Pin & Sway",
+    "Layout", "Edit Pack", "Auto Clip", "Next"
 )
 
 fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
@@ -218,6 +233,7 @@ fun ContextualBottomToolbar(
     // the Snap Camera Kit live-camera lens browser; Filters opens
     // the GPU filter gallery directly.
     onArFace: () -> Unit,
+    onFaceTrack: () -> Unit = {},
     onLenses: () -> Unit,
     onFilters: () -> Unit,
     onLaghariPack: () -> Unit = onFilters,
@@ -472,45 +488,52 @@ fun ContextualBottomToolbar(
     // One entry per feature, grouped by job. Nothing here duplicates
     // the primary bar; every entry opens its real panel/action.
     val secondaryItems: List<CtxToolItem> = listOf(
+        // --- Non-grouped utility items (relative order preserved) ---
         CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, tint = ApexPalette.NeonCyan, onClick = onStickers),
-        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
-        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
         CtxToolItem("Transition", Icons.Default.Transform, tint = ApexPalette.NeonCyan, onClick = onTransition),
         CtxToolItem("Add Image", Icons.Default.Image, tint = ApexPalette.NeonCyan, onClick = onAddOverlayImage),
         CtxToolItem("Add Video", Icons.Default.VideoLibrary, tint = ApexPalette.NeonCyan, onClick = onAddOverlayVideo),
-        CtxToolItem("Audio Mix", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onAudioMix),
-        CtxToolItem("Voiceover", Icons.Default.Mic, tint = ApexPalette.NeonCyan, onClick = onRecord),
-        CtxToolItem("TTS Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onTtsVoiceover),
-        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
-        CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary),
-        CtxToolItem("Isolate Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onVoiceIsolate),
-        CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
         CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onAi),
-        CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, tint = ApexPalette.NeonCyan, onClick = onArFace),
+        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
+        CtxToolItem("Face Track", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onFaceTrack),
         CtxToolItem("Chroma Key", Icons.Default.Colorize, tint = ApexPalette.NeonCyan, onClick = onChromaKey),
         CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),
-        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
         CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea),
         CtxToolItem("HSL", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust),
-        CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
-        CtxToolItem("Layers", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onNovaLayers),
-        CtxToolItem("Layout", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onLayoutPicker),
-        CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
-        CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack),
         CtxToolItem("Project tools", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onProjectVideoTools),
         CtxToolItem("Free Stock", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onStockLibrary),
         CtxToolItem("Upscale", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onUpscaleSheet),
-        CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
-        CtxToolItem("Scopes", Icons.Default.Insights, tint = ApexPalette.NeonCyan, onClick = onScopes),
-        CtxToolItem("AE Scripts", Icons.Default.Code, tint = ApexPalette.NeonCyan, onClick = onAeScripts),
-        CtxToolItem("Colorize/Depth", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
-        CtxToolItem("Challenge", Icons.Default.LocalFireDepartment, tint = ApexPalette.NeonCyan, onClick = onChallenge),
-        CtxToolItem("Next", Icons.Default.Share, tint = ApexPalette.NeonCyan, onClick = onNext),
         CtxToolItem("Settings", Icons.Default.Settings, tint = ApexPalette.NeonCyan, onClick = onAdvancedSettings),
         CtxToolItem("History", Icons.Default.History, tint = ApexPalette.NeonCyan, onClick = onHistory),
         CtxToolItem("Signature", Icons.Default.Verified, tint = ApexPalette.NeonCyan, onClick = onSignature),
-        CtxToolItem("Help", Icons.Outlined.Info, tint = ApexPalette.NeonCyan, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai")
+        CtxToolItem("Help", Icons.Outlined.Info, tint = ApexPalette.NeonCyan, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai"),
+        // --- Music group ---
+        CtxToolItem("Audio Mix", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onAudioMix),
+        CtxToolItem("TTS Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onTtsVoiceover),
+        CtxToolItem("Voiceover", Icons.Default.Mic, tint = ApexPalette.NeonCyan, onClick = onRecord),
+        CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary),
+        CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio),
+        CtxToolItem("Isolate Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onVoiceIsolate),
+        // --- Text group ---
+        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
+        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
+        CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
+        CtxToolItem("Challenges", Icons.Default.LocalFireDepartment, tint = ApexPalette.NeonCyan, onClick = onChallenge),
+        // --- Effects group ---
+        CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, tint = ApexPalette.NeonCyan, onClick = onArFace),
+        CtxToolItem("Scopes", Icons.Default.Insights, tint = ApexPalette.NeonCyan, onClick = onScopes),
+        // --- Edit group ---
+        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
+        CtxToolItem("Layers", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onNovaLayers),
+        CtxToolItem("AE Scripts", Icons.Default.Code, tint = ApexPalette.NeonCyan, onClick = onAeScripts),
+        CtxToolItem("Colourize", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
+        CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
+        CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
+        CtxToolItem("Layout", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onLayoutPicker),
+        CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack),
+        CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
+        CtxToolItem("Next", Icons.Default.Share, tint = ApexPalette.NeonCyan, onClick = onNext),
     )
     check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
     check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
@@ -1540,6 +1563,7 @@ fun EditorBottomToolbarSection(
     mediaPicker: com.apexstudio.app.data.picker.MediaPickerHelper,
     horizontalProjectLayout: Boolean = false,
     onAi: () -> Unit = {},
+    onFaceTrack: () -> Unit = {},
     onDraw: () -> Unit = {},
     onDeviceAudio: () -> Unit = {
         vm.setPendingAddAsOverlay(false)
@@ -1737,6 +1761,7 @@ fun EditorBottomToolbarSection(
         onLayoutPicker = { vm.openLayoutPicker() },
         onAdvancedSettings = { vm.openAdvancedSettings() },
         onArFace = { vm.openArFilterPanel() },
+            onFaceTrack = onFaceTrack,
         onLenses = {}, // Legacy API only: the editor no longer exposes Camera Kit.
         onFilters = onQuickFilters,
         onLaghariPack = { vm.openLaghariPack() },

@@ -2928,6 +2928,7 @@ private fun EditorScreenContent(
                 onTimelineFocusModeChange = { isTimelineFocusMode = it },
                 isFullscreenPreview = state.isFullscreenPreview,
                 horizontalProjectLayout = horizontalProjectLayout,
+                        onFaceTrack = { showLocalAnalysis = true },
                 timelinePaneResized = timelinePaneResized && manualTimelinePaneHeight != null,
                 fillTimelineViewport = timelinePaneResized,
                 onScrubActiveChange = { active -> previewScrubbing = active },
@@ -2992,6 +2993,7 @@ private fun EditorScreenContent(
                 vm = vm,
                 mediaPicker = mediaPicker,
                 horizontalProjectLayout = horizontalProjectLayout,
+                        onFaceTrack = { showLocalAnalysis = true },
                 // Grouped Effects sheet (Video/Body/Photo/Smart); the
                 // per-clip workspace stays reachable from its Video group.
                 onEffectsWorkspace = {

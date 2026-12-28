@@ -217,7 +217,7 @@ fun PlaybackControlBar(
                 } else {
                     Spacer(Modifier.width(keyframeWidth))
                 }
-                TransportIconButton(Icons.Default.Fullscreen, "Toggle fullscreen", true, onFullscreenToggle, buttonWidth = iconWidth)
+                TransportIconButton(Icons.Default.Fullscreen, "Toggle fullscreen", true, onFullscreenToggle, buttonWidth = iconWidth, activeTint = Color(0xFF00E5DF))
             }
         }
     }
@@ -230,29 +230,41 @@ private fun TransportIconButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
     buttonWidth: Dp = 38.dp,
-    prominent: Boolean = false
+    prominent: Boolean = false,
+    activeTint: Color? = null
 ) {
     Box(
         modifier = Modifier
-            .size(width = buttonWidth, height = 44.dp)
+            .size(width = if (prominent) maxOf(buttonWidth, 48.dp) else buttonWidth, height = 44.dp)
             .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = description }
-            .padding(2.dp)
-            .clip(if (prominent) CircleShape else RoundedCornerShape(8.dp))
-            .then(if (prominent) Modifier
-                .background(Color.White, CircleShape) else Modifier),
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = imageVector,
-            contentDescription = null,
-            tint = when {
-                !enabled -> EditorPalette.TextMuted
-                prominent -> PremiumTokens.OnGradient
-                else -> EditorPalette.TextSecondary
+        Box(
+            modifier = if (prominent) {
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (enabled) Color.White else Color.White.copy(alpha = 0.45f), CircleShape)
+            } else {
+                Modifier
+                    .padding(2.dp)
+                    .clip(RoundedCornerShape(8.dp))
             },
-            modifier = Modifier.size(if (prominent) 21.dp else 19.dp)
-        )
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = null,
+                tint = when {
+                    !enabled -> EditorPalette.TextMuted
+                    prominent -> Color(0xFF0A0E12)
+                    activeTint != null -> activeTint
+                    else -> EditorPalette.TextPrimary
+                },
+                modifier = Modifier.size(if (prominent) 24.dp else 20.dp)
+            )
+        }
     }
 }
 
@@ -340,19 +352,18 @@ private fun KeyframeDiamondAddButton(
     buttonWidth: Dp = 48.dp,
 ) {
     val pillBg = when {
-        !enabled -> EditorPalette.BgElevated.copy(alpha = 0.6f)
-        hasKeyframeAtPlayhead -> EditorPalette.AccentSoft
-        else -> EditorPalette.BgElevated
+        !enabled -> Color(0xFF0F1A22).copy(alpha = 0.6f)
+        hasKeyframeAtPlayhead -> Color(0xFF00E5DF).copy(alpha = 0.22f)
+        else -> Color(0xFF0F2329)
     }
     val pillBorder = when {
-        !enabled -> EditorPalette.BorderGlass.copy(alpha = 0.6f)
-        hasKeyframeAtPlayhead -> EditorPalette.Accent
-        else -> EditorPalette.BorderGlass
+        !enabled -> EditorPalette.BorderGlass.copy(alpha = 0.5f)
+        hasKeyframeAtPlayhead -> Color(0xFF00E5DF)
+        else -> Color(0xFF00E5DF).copy(alpha = 0.55f)
     }
     val strokeColor = when {
         !enabled -> EditorPalette.TextMuted
-        hasKeyframeAtPlayhead -> EditorPalette.Accent
-        else -> EditorPalette.Accent
+        else -> Color(0xFF00E5DF)
     }
     val diamondBrush = Brush.linearGradient(
         colors = listOf(EditorPalette.Accent, EditorPalette.AccentSecondary)

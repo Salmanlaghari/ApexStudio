@@ -65,6 +65,7 @@ internal fun buildProjectExportConfig(
     bitrateMbps = settings.bitrateMbps,
     videoMimeType = encoderPlan?.mimeType ?: androidx.media3.common.MimeTypes.VIDEO_H264,
     videoEncoderName = encoderPlan?.codecName,
+    hdrOutputMode = if (settings.dolbyVisionEnabled) com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION else settings.hdrOutputMode,
     filterPreset = filterPreset,
     filterIntensity = state.filterIntensity,
     signature = state.project?.signature,
@@ -126,12 +127,21 @@ internal fun wholeProjectExportUnsupportedReason(
     audio: AudioStudioState,
     settings: ExportSettings,
     filterPreset: FilterPreset? = null,
-    eightKAvailability: EightKExportAvailability? = null
+    eightKAvailability: EightKExportAvailability? = null,
+    hdrCapability: com.apexstudio.app.data.export.HdrExportCapabilitySnapshot? = null
 ): String? {
-    if (ExportResolution.canonical(settings.resolution) == "8K") {
+    val effectiveHdrMode = if (settings.dolbyVisionEnabled) {
+        com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
+    } else settings.hdrOutputMode
+    if (ExportResolution.canonical(settings.resolution) == "8K" ||
+        effectiveHdrMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR
+    ) {
         val settingsReason = videoExportSettingsUnsupportedReason(
-            "8K", settings.frameRate, settings.quality.label.lowercase(),
-            settings.aspectRatio, settings.bitrateMbps, eightKAvailability
+            ExportResolution.canonical(settings.resolution), settings.frameRate,
+            settings.quality.label.lowercase(), settings.aspectRatio, settings.bitrateMbps,
+            eightKAvailability = eightKAvailability,
+            hdrOutputMode = effectiveHdrMode,
+            hdrCapability = hdrCapability
         )
         if (settingsReason != null) return settingsReason
     }
@@ -153,7 +163,8 @@ internal fun wholeProjectExportUnsupportedReason(
             projectMainExportClips(state),
             buildProjectExportConfig(
                 state, audio, settings, filterPreset, includeSharedVideoClips = false,
-                encoderPlan = (eightKAvailability as? EightKExportAvailability.Supported)?.plan
+                encoderPlan = hdrCapability?.planFor(effectiveHdrMode)
+                    ?: (eightKAvailability as? EightKExportAvailability.Supported)?.plan
             )
         )
     }
@@ -168,6 +179,16 @@ fun EditorViewModel.startWholeProjectExport() {
     val eightKRequest = eightKCapabilityRequestForSettings(
         settings.aspectRatio, settings.frameRate, settings.quality.label.lowercase(), settings.bitrateMbps
     )
+    val effectiveHdrMode = if (settings.dolbyVisionEnabled) {
+        com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
+    } else settings.hdrOutputMode
+    val hdrRequest = com.apexstudio.app.data.export.hdrCapabilityRequestForSettings(
+        settings.resolution, settings.aspectRatio, settings.frameRate,
+        settings.quality.label.lowercase(), settings.bitrateMbps
+    )
+    val hdrSnapshot = if (effectiveHdrMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+        com.apexstudio.app.data.export.DolbyVisionCapability.cached(hdrRequest)
+    } else null
     val eightKAvailability = if (ExportResolution.canonical(settings.resolution) == "8K") {
         Export8kCapability.cached(eightKRequest)
     } else null
@@ -184,13 +205,14 @@ fun EditorViewModel.startWholeProjectExport() {
         }
     } else null
     val reason = wholeProjectExportUnsupportedReason(
-        snapshot, audioSnapshot, settings, filterPreset, eightKAvailability
+        snapshot, audioSnapshot, settings, filterPreset, eightKAvailability, hdrSnapshot
     )
     if (reason != null) {
         _export.update { it.copy(error = reason, outputUri = null, warning = null) }
         return
     }
-    val encoderPlan = (eightKAvailability as? EightKExportAvailability.Supported)?.plan
+    val encoderPlan = hdrSnapshot?.planFor(effectiveHdrMode)
+        ?: (eightKAvailability as? EightKExportAvailability.Supported)?.plan
     if (ExportResolution.canonical(settings.resolution) == "8K") {
         val memoryFailure = if (context == null) {
             "Device memory status could not be verified for 8K export."

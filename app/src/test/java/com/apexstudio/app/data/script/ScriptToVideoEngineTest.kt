@@ -2,12 +2,16 @@ package com.apexstudio.app.data.script
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.apexstudio.app.data.captions.CaptionStyles
 import com.apexstudio.app.data.stock.StockItem
 import com.apexstudio.app.data.tts.NarratorVoicePrefs
 import com.apexstudio.app.domain.model.AudioTrack
+import com.apexstudio.app.domain.model.TextOverlayKaraoke
 import com.apexstudio.app.domain.model.VideoFitMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,6 +62,41 @@ class ScriptToVideoEngineTest {
         assertEquals(3_000L, words.last().endMs)
         assertEquals(words[0].endMs, words[1].startMs)
         assertEquals(words[1].endMs, words[2].startMs)
+    }
+
+    @Test
+    fun stockSearchQuery_usesSceneTopicInsteadOfRandomNatureFallback() {
+        assertEquals("forest", ScriptToVideoEngine.stockSearchQuery("A quiet forest river flows fast."))
+        val unknown = ScriptToVideoEngine.stockSearchQuery("Quantum blockchain startup launches today")
+        assertTrue(unknown.contains("quantum"))
+        assertFalse(unknown.contains("nature"))
+    }
+
+    @Test
+    fun splitScriptIntoScenes_unknownTopicDoesNotBecomeNature() {
+        val scenes = ScriptToVideoEngine.splitScriptIntoScenes("Quantum blockchain startup launches today.")
+        assertEquals(1, scenes.size)
+        assertNotEquals("nature", scenes[0].keyword)
+    }
+
+    @Test
+    fun rankStockMatches_returnsOnlyRelevantClipsInBestOrder() {
+        val items = listOf(
+            stock("1", "Random city skyline at night"),
+            stock("2", "Ocean waves on the beach"),
+            stock("3", "Mountain river valley")
+        )
+        val ranked = ScriptToVideoEngine.rankStockMatches("Huge ocean waves crash on the beach", items)
+        assertEquals("2", ranked.first().id)
+        assertTrue(ranked.none { it.id == "1" })
+        assertTrue(ranked.none { it.id == "3" })
+        assertTrue(ScriptToVideoEngine.rankStockMatches("Quantum blockchain startup", items).isEmpty())
+    }
+
+    @Test
+    fun matchesScene_rejectsStaleClipAfterTextEdit() {
+        assertTrue(ScriptToVideoEngine.matchesScene("Waves crash on the beach", "Waves at Hikkaduwa beach"))
+        assertFalse(ScriptToVideoEngine.matchesScene("Quantum blockchain startup", "Waves at Hikkaduwa beach"))
     }
 
     @Test
@@ -133,14 +172,36 @@ class ScriptToVideoEngineTest {
         assertEquals(1, built.audioTracks.size)
         assertEquals(AudioTrack.Kind.SFX, built.audioTracks[0].kind)
 
-        val cap = built.clips[0].textOverlays.single()
+        // Real word-level subtitles: one timed overlay per spoken word on the
+        // same phrase, each carrying a verified highlight range for preview/export.
+        val overlays = built.clips[0].textOverlays
+        assertEquals(4, overlays.size)
+        assertEquals(0L, overlays.first().startMs)
+        assertEquals(4_199L, overlays.last().endMs)
+        assertEquals(overlays[0].endMs + 1L, overlays[1].startMs)
+        assertTrue(overlays.all { it.presetId == "caption_script" })
+        assertTrue(overlays.all { it.captionStyleId == CaptionStyles.KARAOKE_FILL_ID })
+        assertTrue(overlays.all { TextOverlayKaraoke.validRange(it) != null })
+        assertTrue(overlays.all { it.karaokePhraseGroupId == overlays.first().karaokePhraseGroupId })
+        assertTrue(overlays.all { it.startMs in 0L..4_199L && it.endMs in it.startMs..4_199L })
+        val cap = overlays.first()
         assertEquals("serif", cap.fontFamily)
         assertEquals(0xFFFFFF00L, cap.colorArgb)
         assertEquals(0xFF00E5FFL, cap.highlightColorArgb)
         assertEquals(0.25f, cap.y, 0.001f)
         assertEquals("TYPEWRITER", cap.animationType)
-        assertEquals(4, cap.captionWords.size)
-        assertEquals("WORD", cap.staggerMode)
+        assertEquals("WHOLE", cap.staggerMode)
+        assertEquals(
+            "Golden",
+            cap.text.substring(cap.highlightStartUtf16!!, cap.highlightEndUtf16!!)
+        )
+        assertEquals(
+            "ocean",
+            overlays.last().text.substring(
+                overlays.last().highlightStartUtf16!!,
+                overlays.last().highlightEndUtf16!!
+            )
+        )
     }
 
     @Test

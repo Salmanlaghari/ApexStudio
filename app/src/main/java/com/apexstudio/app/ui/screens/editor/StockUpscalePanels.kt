@@ -277,7 +277,7 @@ fun StockLibraryContent(
         when (allowedFilter) {
             PickerMediaFilter.VIDEO_ONLY -> listOf("Videos", "Saved")
             PickerMediaFilter.PHOTO_ONLY -> listOf("Images", "Saved")
-            PickerMediaFilter.ALL -> listOf("Recent", "Stock")
+            PickerMediaFilter.ALL -> listOf("Recent", "Stock", "For You", "Videos", "Images", "Saved")
         }
     }
     var tab by remember(availableTabs) { mutableStateOf(availableTabs.first()) }
@@ -576,6 +576,7 @@ fun StockLibraryContent(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
             )
+<<<<<<< HEAD
             Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
         }
         Row(
@@ -607,6 +608,60 @@ fun StockLibraryContent(
             }
         }
 
+=======
+            Button(
+                onClick = { load() },
+                enabled = !busy,
+                modifier = Modifier.testTag("stock_search_button")
+            ) {
+                Text("Search", maxLines = 1, softWrap = false)
+            }
+        }
+
+        // Trending + category chips
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            STOCK_CATEGORIES.forEach { (label, catQuery) ->
+                val active = selectedCategory == label
+                Surface(
+                    color = if (active) ApexPalette.Accent.copy(alpha = 0.2f) else ApexPalette.BgElevated,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .clip(RoundedCornerShape(16.dp))
+                        .border(
+                            width = 1.dp,
+                            color = if (active) ApexPalette.Accent else Color.Transparent,
+                            shape = RoundedCornerShape(16.dp)
+                        )
+                        .clickable {
+                            selectedCategory = label
+                            query = if (label == "Trending") "" else catQuery
+                            val targetTab = if (tab == "Saved") availableTabs.first() else tab
+                            val tabChanged = targetTab != tab
+                            tab = targetTab
+                            if (!tabChanged) load(queryOverride = query, tabOverride = targetTab)
+                        }
+                        .testTag("stock_cat_${label.lowercase()}")
+                ) {
+                    Text(
+                        text = label,
+                        color = if (active) ApexPalette.Accent else ApexPalette.TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
+>>>>>>> origin/main
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
         // Feed status / retry

@@ -10,12 +10,13 @@ import com.apexstudio.app.data.tts.NarratorVoicePrefs
 import com.apexstudio.app.data.tts.TtsGenerationOutcome
 import com.apexstudio.app.data.tts.TtsOutputFiles
 import com.apexstudio.app.data.tts.TtsSynthesisCoordinator
+import com.apexstudio.app.domain.model.timeline.syncSharedTimeline
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 fun EditorViewModel.openScriptToVideo() {
-    _state.update { it.copy(scriptToVideoOpen = true) }
+    _state.update { it.copy(scriptToVideoOpen = true, ttsErrorMessage = null) }
     loadTtsVoices()
 }
 
@@ -80,10 +81,14 @@ fun EditorViewModel.applyScriptToVideo(
     }
     val updatedProject = currentProject.copy(
         clips = built.clips,
-        audioTracks = built.audioTracks,
+        audioTracks = currentProject.audioTracks + built.audioTracks.filter { newTrack -> currentProject.audioTracks.none { it.id == newTrack.id } },
         durationMs = built.totalDurationMs,
         videoAspectRatio = built.aspectRatio,
         resolution = built.resolution
+    ).syncSharedTimeline(
+        refreshLegacyClipFields = true,
+        refreshLegacyAudioFields = true,
+        refreshLegacyTextStickerFields = true
     )
     _state.update { st ->
         st.clearedItemSelection().copy(
@@ -95,6 +100,9 @@ fun EditorViewModel.applyScriptToVideo(
             scriptToVideoOpen = false
         )
     }
+    // Keep the separate mixer mirror coherent with the project audio tracks
+    // (the same list the preview and export both read).
+    _audio.update { it.copy(tracks = updatedProject.audioTracks) }
     refreshTimelineDuration()
     seekTo(0L)
     built.clips.forEach { loadClipThumbnails(it) }

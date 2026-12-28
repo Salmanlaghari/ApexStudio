@@ -339,7 +339,7 @@ internal fun encoderSelectorForPlan(plan: ExportVideoEncoderPlan): androidx.medi
             }.getOrNull()
             if (match == null) {
                 throw IllegalStateException(
-                    "The verified 8K encoder ${plan.codecName} is no longer available. Reopen Export and retry the capability check."
+                    "The verified encoder ${plan.codecName} (${plan.mimeType}) is no longer available. Reopen Export and retry the capability check."
                 )
             }
             ImmutableList.of(match)

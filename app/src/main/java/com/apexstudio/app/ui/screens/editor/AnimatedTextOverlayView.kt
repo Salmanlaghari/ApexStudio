@@ -204,10 +204,10 @@ fun AnimatedTextOverlayView(
 
     fun commitEditing() {
         if (!editing) return
-        val newText = editValue.text.trim()
+        val newText = editValue.text
         // Commit BEFORE flipping editing off so deselect/recomposition
         // never drops typed words or restores the default placeholder.
-        if (newText.isNotEmpty() && newText != overlay.text) {
+        if (newText != overlay.text) {
             onTextChange?.invoke(newText)
         }
         editing = false
@@ -258,14 +258,7 @@ fun AnimatedTextOverlayView(
             startEditing()
         }
     }
-    fun commitEditing() {
-        if (!editing) return
-        editing = false
-        val newText = editValue.text
-        // Commit exact text (including empty so placeholder stays UI-only and never leaks to export).
-        if (newText != overlay.text) onTextChange?.invoke(newText)
-    }
-
+    
     // Shared animation math — identical to what export bakes.
     val anim = TextAnimEngine.compute(overlay, currentTimeMs)
     val captionFrame = CaptionStyleEngine.frameForOverlay(overlay, currentTimeMs, captionTrackOverlays)

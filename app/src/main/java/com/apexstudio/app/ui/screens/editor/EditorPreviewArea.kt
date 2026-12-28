@@ -196,6 +196,12 @@ fun VideoPreviewArea(
     onPinSwayDragStart: () -> Unit = {},
     onPinSwayDragPin: (pinId: String, x: Float, y: Float, persist: Boolean) -> Unit =
         { _, _, _, _ -> },
+    cameraTrackingSettings: com.apexstudio.app.domain.model.CameraTrackingSettings? = null,
+    cameraTrackingCandidates: List<com.apexstudio.app.domain.model.CameraSubjectCandidate> = emptyList(),
+    cameraTrackingSelectedCandidateId: Int? = null,
+    cameraTrackingManualAdjustMode: Boolean = false,
+    onCameraTrackingSelectCandidate: (com.apexstudio.app.domain.model.CameraSubjectCandidate) -> Unit = {},
+    onCameraTrackingManualKeyframeTap: (Float, Float) -> Unit = { _, _ -> },
     // CapCut-style pinch-to-zoom on the V1 video/photo layer: a
     // two-finger pinch multiplies the selected clip's keyframed scale
     // at the playhead (auto-keyframe; no-op with no keyframes yet).
@@ -1024,6 +1030,18 @@ fun VideoPreviewArea(
                         onSelectPin = onPinSwaySelectPin,
                         onDragStart = onPinSwayDragStart,
                         onDragPin = onPinSwayDragPin,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                if (cameraTrackingSettings != null) {
+                    CameraTrackingPreviewOverlay(
+                        settings = cameraTrackingSettings,
+                        clipLocalMs = sliceLocalMs,
+                        candidates = cameraTrackingCandidates,
+                        selectedCandidateId = cameraTrackingSelectedCandidateId,
+                        manualAdjustMode = cameraTrackingManualAdjustMode,
+                        onSelectCandidate = onCameraTrackingSelectCandidate,
+                        onManualKeyframeTap = onCameraTrackingManualKeyframeTap,
                         modifier = Modifier.fillMaxSize()
                     )
                 }

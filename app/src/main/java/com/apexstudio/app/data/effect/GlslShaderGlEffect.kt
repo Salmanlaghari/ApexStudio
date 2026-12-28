@@ -41,6 +41,8 @@ class GlslShaderGlEffect(
         private val fallbackProgram: Boolean
         private val program: GlProgram
         private val active: Set<String>
+        private var width = 1
+        private var height = 1
 
         init {
             val compiled = runCatching { GlProgram(VERTEX_SHADER, ShaderPackAdapter.wrapPack(shaderSource)) }

@@ -1459,6 +1459,50 @@ fun PinSwayPanelOverlay(
     }
 }
 
+/** One-click Camera Tracking & Face Effect bottom-sheet overlay. */
+@Composable
+fun CameraTrackingPanelOverlay(state: EditorState, vm: EditorViewModel) {
+    if (!state.cameraTrackingPanelOpen) return
+    val clip = state.project?.clips
+        ?.firstOrNull { it.id == state.selectedClipId }
+        ?.takeIf { it.isCameraTrackingTarget() }
+    val settings = clip?.cameraTracking ?: com.apexstudio.app.domain.model.CameraTrackingSettings()
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .background(Color.Transparent)
+            .clickable { vm.closeCameraTrackingPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+            CameraTrackingPanel(
+                clipId = clip?.id,
+                settings = settings,
+                analyzing = state.cameraTrackingAnalyzing,
+                progress = state.cameraTrackingProgress,
+                message = state.cameraTrackingMessage,
+                candidates = state.cameraTrackingCandidates,
+                selectedCandidateId = state.cameraTrackingSelectedCandidateId,
+                manualAdjustMode = state.cameraTrackingManualAdjustMode,
+                onTrackOneClick = { vm.startOneClickCameraTracking() },
+                onCancelTracking = { vm.cancelCameraTrackingAnalysis() },
+                onRescanSubjects = { vm.detectCameraTrackingSubjectsAtPlayhead() },
+                onSelectCandidate = { vm.selectCameraTrackingSubject(it) },
+                onEnabledChange = { enabled -> clip?.id?.let { vm.setCameraTrackingEnabled(it, enabled) } },
+                onSmoothingChange = { v, persist -> clip?.id?.let { vm.setCameraTrackingSmoothing(it, v, persist) } },
+                onZoomChange = { v, persist -> clip?.id?.let { vm.setCameraTrackingZoom(it, v, persist) } },
+                onEffectStyleChange = { style -> clip?.id?.let { vm.setCameraTrackingEffectStyle(it, style) } },
+                onEffectIntensityChange = { v, persist -> clip?.id?.let { vm.setCameraTrackingEffectIntensity(it, v, persist) } },
+                onToggleManualAdjust = { vm.toggleCameraTrackingManualAdjust() },
+                onReset = { clip?.id?.let { vm.resetCameraTracking(it) } },
+                onClose = { vm.closeCameraTrackingPanel() },
+            )
+        }
+    }
+}
+
 /** Slice Reveal bottom-sheet overlay for the selected main video clip. */
 @Composable
 fun SliceRevealPanelOverlay(state: EditorState, vm: EditorViewModel) {
@@ -1699,10 +1743,11 @@ fun KeyframePanelOverlay(
     // overlay on the shared [TextOverlay.keyframes] track that preview
     // and export both sample.
     val project = state.project
-    val selectedClip = state.keyframeAnchor()
     // Bound to the clip under selection when the Animation panel opened: the
-    // panel applies/removes animation on THIS captured clip only, even if the
-    // timeline selection changes while the panel stays open.
+    // panel edits (presets, animation cards and manual clip keyframes) target
+    // THIS captured clip only, even if the timeline selection changes while
+    // the panel stays open. That keeps presets and manual edits on the same
+    // clip and preserves per-clip animation isolation.
     var targetClipId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(state.keyframePanelOpen) {
         if (state.keyframePanelOpen) {
@@ -1711,10 +1756,6 @@ fun KeyframePanelOverlay(
             targetClipId = null
         }
     }
-    // The panel edits only the captured target clip; derive the settings
-    // preview and apply-enablement from that captured clip (not live
-    // selection), so the cards never show a different clip's settings while
-    // applying/removing animation on the captured clip.
     val targetClip = targetClipId?.let { id ->
         state.project?.clips?.firstOrNull { it.id == id }?.takeIf { it.isKeyframeTarget() }
     }
@@ -1728,11 +1769,11 @@ fun KeyframePanelOverlay(
     val editingText = textOverlay != null
     val track = when {
         textOverlay != null -> textOverlay.keyframes
-        selectedClip != null -> project?.sharedKeyframeTrackFor(selectedClip.id, selectedClip.keyframes)
+        targetClip != null -> project?.sharedKeyframeTrackFor(targetClip.id, targetClip.keyframes)
             ?: com.apexstudio.app.domain.model.KeyframeTrack()
         else -> com.apexstudio.app.domain.model.KeyframeTrack()
     }
-    val sharedClip = (textClip ?: selectedClip)?.let { project?.sharedVideoClip(it.id) }
+    val sharedClip = (textClip ?: targetClip)?.let { project?.sharedVideoClip(it.id) }
     val sharedPlayheadValue = sharedClip?.animationTransformAt(state.playerPositionMs)
     val textAtPlayheadTransform = textOverlay?.keyframes?.interpolateAt(state.playerPositionMs)
     val initialPropertyFilter = state.keyframePropertyFilter?.let {
@@ -1754,12 +1795,12 @@ fun KeyframePanelOverlay(
                     track = track,
                     playheadMs = state.playerPositionMs,
                     clipDurationMs = state.durationMs,
-                    canAdd = selectedClip != null || editingText,
+                    canAdd = targetClip != null || editingText,
                     onAdd = { atMs ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.addTextKeyframeAt(textClipId, textOverlayId, atMs)
                         } else {
-                            selectedClip?.let { clip ->
+                            targetClip?.let { clip ->
                                 val sampled = state.project?.sharedVideoClip(clip.id)?.animationTransformAt(atMs)
                                     ?: track.interpolateAt(atMs)
                                 vm.addKeyframe(clip.id, atMs, sampled)
@@ -1770,7 +1811,7 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.pasteTextKeyframe(textClipId, textOverlayId, pin, atMs)
                         } else {
-                            selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) }
+                            targetClip?.let { vm.pasteKeyframe(it.id, pin, atMs) }
                         }
                     },
                     atPlayheadTransform = textAtPlayheadTransform ?: sharedPlayheadValue,
@@ -1781,27 +1822,27 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.updateTextKeyframe(textClipId, textOverlayId, kf.id) { _ -> kf }
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.updateKeyframe(it.id, kf.id) { _ -> kf }
                             }
                         }
                     },
                     onDragStart = {
-                        selectedClip?.let { vm.beginKeyframeDrag(it.id) }
+                        targetClip?.let { vm.beginKeyframeDrag(it.id) }
                     },
                     onSeek = { vm.seekTo(it) },
                     onPreviewCurve = { kf ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.previewTextKeyframeCurve(textClipId, textOverlayId, kf)
                         } else {
-                            selectedClip?.let { vm.previewKeyframeCurve(it.id, kf) }
+                            targetClip?.let { vm.previewKeyframeCurve(it.id, kf) }
                         }
                     },
                     onCommitCurve = { original, edited ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.commitTextKeyframeCurve(textClipId, textOverlayId, original, edited)
                         } else {
-                            selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
+                            targetClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
                         }
                     },
                     onBeatZoom = { direction -> vm.applyBeatSyncZoom(direction) },
@@ -1809,7 +1850,7 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.upsertTextKeyframeParam(textClipId, textOverlayId, vm.livePlayheadMs(), param, value)
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
                             }
                         }
@@ -1819,7 +1860,7 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.removeTextKeyframe(textClipId, textOverlayId, kfId)
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.removeKeyframe(it.id, kfId)
                             }
                         }
@@ -1828,7 +1869,7 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.clearTextKeyframes(textClipId, textOverlayId)
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.clearKeyframes(it.id)
                             }
                         }
@@ -2934,6 +2975,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             onPinSwayDragPin = { pinId, x, y, persist ->
                 currentSelectedClip?.id?.let { vm.moveSwayPin(it, pinId, x, y, persist) }
             },
+            cameraTrackingSettings = if (!isTransitionPreview && state.cameraTrackingPanelOpen &&
+                currentSelectedClip?.id == mainPreviewClip?.id &&
+                currentSelectedClip?.isCameraTrackingTarget() == true
+            ) currentSelectedClip.cameraTracking else null,
+            cameraTrackingCandidates = state.cameraTrackingCandidates,
+            cameraTrackingSelectedCandidateId = state.cameraTrackingSelectedCandidateId,
+            cameraTrackingManualAdjustMode = state.cameraTrackingManualAdjustMode,
+            onCameraTrackingSelectCandidate = { vm.selectCameraTrackingSubject(it) },
+            onCameraTrackingManualKeyframeTap = { x, y ->
+                currentSelectedClip?.id?.let { vm.setCameraTrackingManualKeyframeAtPlayhead(it, x, y) }
+            },
             // Only V1 images replace the background preview. Image overlays
             // are rendered independently in PipOverlayCanvas via Coil.
             photoClip = mainPreviewClip?.takeIf { it.type == ClipType.IMAGE },
@@ -3717,6 +3769,7 @@ fun EditPackPanelOverlay(
                         "freeze" -> vm.freezeFrameAtPlayhead()
                         "reverse" -> if (clipId != null) onOpenTimeActions()
                         "stabilise" -> vm.openGpuFilterPanel()
+                        "camera_tracking" -> vm.openCameraTrackingPanelTopLevel()
                         "tracking" -> vm.openPinSwayPanelTopLevel()
                         "slice" -> vm.openSliceRevealPanelTopLevel()
                         "mask" -> vm.openMaskPanelTopLevel()

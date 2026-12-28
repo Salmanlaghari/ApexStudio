@@ -69,8 +69,8 @@ data class OverlayClip(
         fun centerRangeForScale(scale: Float): ClosedFloatingPointRange<Float> {
             val safe = if (scale.isFinite()) scale.coerceIn(MIN_SCALE, MAX_SCALE) else 1f
             if (safe <= 1f) return 0f..1f
-            val half = safe * 0.5f
-            return (1f - half)..half
+            val pan = (safe - 1f) * 0.5f
+            return maxOf(-4f, -pan)..minOf(5f, 1f + pan)
         }
 
         /**

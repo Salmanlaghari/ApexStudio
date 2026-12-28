@@ -147,3 +147,10 @@
 -keepclassmembers class com.apexstudio.app.data.packs.download.DownloadedPacks { *; }
 -keepclassmembers class com.apexstudio.app.data.packs.download.PackManifestRepo { *; }
 -keepclassmembers class com.apexstudio.app.data.drive.DriveStudioRepository { *; }
+
+
+# EditorScreen VerifyError guard (crash evidence: E5.Tb register v263 Float):
+# the huge EditorScreen composable must not be R8-inlined/merged into an
+# unverifiable method. Keep its entry class and editor-package members.
+-keep class com.apexstudio.app.ui.screens.editor.EditorScreenKt { *; }
+-keepclassmembers class com.apexstudio.app.ui.screens.editor.** { *; }

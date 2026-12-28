@@ -71,7 +71,7 @@ class PhaseZeroToolbarTest {
     }
 
     @Test
-    fun `mobile quick tools dispatch project tools music text canvas effects stickers captions and filters`() {
+    fun `mobile quick tools dispatch project tools music effects stickers captions filters and canvas through groups`() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent {
             var kind by remember { mutableStateOf(ToolbarSelectionKind.NONE) }
@@ -82,11 +82,17 @@ class PhaseZeroToolbarTest {
             })
         }
 
-        listOf("Text", "FX", "Mega Pack").forEach { label ->
-            composeRule.onNodeWithText(label).assertIsDisplayed().performClick()
-        }
+        // FX / Mega Pack live on the primary bar.
+        composeRule.onNodeWithText("FX").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Mega Pack").assertIsDisplayed().performClick()
+        // Text opens its group sub-panel; Captions inside it is the real
+        // captions route, and Canvas (Edit group) opens crop.
+        composeRule.onNodeWithText("Text").performClick()
+        composeRule.onNodeWithText("Captions").performClick()
+        composeRule.onNodeWithText("Edit").performClick()
+        composeRule.onNodeWithText("Canvas").performClick()
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
-        listOf("Captions", "Stickers", "Music", "Project tools", "Canvas").forEach { label ->
+        listOf("Stickers", "Music", "Project tools").forEach { label ->
             composeRule.onNodeWithText(label).performScrollTo().performClick()
         }
         // 17 Dec 2026 dedupe: Filters is not duplicated in More; it
@@ -97,8 +103,8 @@ class PhaseZeroToolbarTest {
         composeRule.onNodeWithText("Filters").performScrollTo().performClick()
 
         listOf(
-            "music", "text", "project-tools", "crop",
-            "effects", "stickers", "captions", "filters", "media"
+            "music", "effects", "project-tools", "crop",
+            "stickers", "captions", "filters", "media"
         ).forEach { action -> assertEquals("$action callback", 1, calls[action] ?: 0) }
     }
 
@@ -198,8 +204,8 @@ class PhaseZeroToolbarTest {
         composeRule.onNodeWithText("Music").performScrollTo().performClick()
         assertEquals(1, calls["music"] ?: 0)
         composeRule.onNodeWithContentDescription("Back").performClick()
-        composeRule.onNodeWithText("Text").assertIsDisplayed().performClick()
-        assertEquals(1, calls["text"] ?: 0)
+        composeRule.onNodeWithText("FX").assertIsDisplayed().performClick()
+        assertEquals(1, calls["effects"] ?: 0)
     }
 
     @Test fun approvedPrimaryDockAndOverlayChoicesDispatchRealRoutes() {

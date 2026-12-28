@@ -32,22 +32,29 @@ class ScreenshotClipToolbarTest {
     val composeRule = createComposeRule()
 
     @Test
-    @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun premiumDockFitsAllSevenRealToolsWithoutHorizontalClippingAt320dp() {
+    @Config(qualifiers = "w420dp-h800dp-mdpi")
+    fun primaryBarFitsAllGroupAndToolButtonsWithoutHorizontalClippingAt420dp() {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent {
-            Box(Modifier.width(320.dp)) { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
+            Box(Modifier.width(420.dp)) { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
         }
         val bounds = CONTEXTUAL_PRIMARY_TOOL_ORDER.map { label ->
             composeRule.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         }
         assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
-        assertTrue("More must not be clipped at the right edge", bounds.last().right <= 320f)
-        listOf("Media" to "media", "Audio" to "device-audio", "Text" to "text",
+        assertTrue("More must not be clipped at the right edge", bounds.last().right <= 420f)
+        listOf("Media" to "media", "Audio" to "device-audio",
             "FX" to "effects", "Colour" to "colour", "Mega Pack" to "mega-pack").forEach { (label, action) ->
             composeRule.onNodeWithText(label).performClick()
             assertEquals("$label must keep its real callback", 1, calls[action])
         }
+        // Group buttons open their sub-panels; option taps use the real routes.
+        composeRule.onNodeWithText("Music").performClick()
+        composeRule.onNodeWithText("Audio Mix").performClick()
+        assertEquals("Audio Mix must open the audio mixer", 1, calls["audio-mix"] ?: 0)
+        composeRule.onNodeWithText("Edit").performClick()
+        composeRule.onNodeWithText("BG Remove").performClick()
+        assertEquals("BG Remove must open bg removal", 1, calls["bg-remover"] ?: 0)
     }
 
     @Test

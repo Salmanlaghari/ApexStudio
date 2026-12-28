@@ -170,9 +170,8 @@ fun FilterPanel(
                     }
                 },
                 colors = TextFieldDefaults.colors(
-                    focusedContainerColor = EditorPalette.BgElevated, unfocusedContainerColor = EditorPalette.BgElevated,
-                    focusedfocusedContainerColor = EditorPalette.BgElevated, unfocusedContainerColor = EditorPalette.BgElevated,
-                    unfocusedfocusedContainerColor = EditorPalette.BgElevated, unfocusedContainerColor = EditorPalette.BgElevated,
+                    focusedContainerColor = EditorPalette.BgElevated,
+                    unfocusedContainerColor = EditorPalette.BgElevated,
                     cursorColor = palette.primary
                 ),
                 modifier = Modifier.weight(1f)

@@ -202,7 +202,7 @@ fun FilterPanel(
                 CategoryPill(
                     id = c.id,
                     label = c.name,
-                    selected = selected,
+                    this.selected = selected,
                     onClick = { onCategoryChange(c.id) }
                 )
             }
@@ -269,7 +269,7 @@ fun FilterPanel(
                 Slider(
                     value = intensity,
                     onValueChange = { onIntensityChange(it) },
-                    onValueChangeFinished = { onIntensityChangeFinished(it) },
+                    onValueChangeFinished = { onIntensityChangeFinished(intensity) },
                     valueRange = 0f..1f,
                     enabled = !isOriginal,
                     colors = SliderDefaults.colors(
@@ -342,7 +342,7 @@ private fun CategoryPill(
             .testTag("filter-category-$id")
             .semantics {
                 contentDescription = "$label category, $selected"
-                selected = selected
+                this.selected = selected
             }
             .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {
@@ -387,7 +387,7 @@ private fun FilterCard(
             .testTag(testTag)
             .semantics {
                 contentDescription = "$label, ${if (selected) "selected" else "not selected"} filter"
-                selected = selected
+                this.selected = selected
             }
             .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {

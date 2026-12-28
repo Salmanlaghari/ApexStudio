@@ -325,9 +325,9 @@ object StockMediaApi {
             "mountain" in q -> "Category:Videos of mountains"
             "river" in q -> "Category:Videos of rivers"
             "food" in q -> "Category:Videos of food"
-            "forest" in q || "tree" in q -> "Category:Videos of forests"
+            "forest" in q || "tree" in q || "jungle" in q || "woods" in q || "rainforest" in q -> "Category:Videos of forests"
             "people" in q || "person" in q -> "Category:Videos of people"
-            "nature" in q || "landscape" in q || q.isBlank() -> "Category:Videos of nature"
+            "nature" in q || "landscape" in q || "green" in q || "outdoor" in q || "wildlife" in q || q.isBlank() -> "Category:Videos of nature"
             else -> "Category:Videos"
         }
     }

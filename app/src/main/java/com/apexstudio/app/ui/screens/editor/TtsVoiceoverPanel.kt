@@ -52,7 +52,7 @@ fun TtsVoiceoverPanel(
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var demoMessage by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(selectedVoiceId) { demoMessage = null }
+    
     val selectedAvailability = selectedVoiceId?.let { availability[it] }
 
     Column(

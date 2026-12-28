@@ -109,8 +109,8 @@ class ContextualToolbarTest {
             assertEquals(1, CONTEXTUAL_MORE_TOOL_ORDER.count { it == m })
         }
 
-        // --- Text group: Captions, Banners, Draw, Challenge ---
-        val text = listOf("Captions", "Banners", "Draw", "Challenge")
+        // --- Text group: Captions, Banners, Draw, Challenges ---
+        val text = listOf("Captions", "Banners", "Draw", "Challenges")
         assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(text))
         for (i in text.indices) {
             assertEquals(text[i], CONTEXTUAL_MORE_TOOL_ORDER[CONTEXTUAL_MORE_TOOL_ORDER.indexOf(text[0]) + i])
@@ -129,10 +129,10 @@ class ContextualToolbarTest {
             assertEquals(1, CONTEXTUAL_MORE_TOOL_ORDER.count { it == e })
         }
 
-        // --- Edit group: BG Remove, Layers, AE Scripts, Colorize/Depth, Canvas,
+        // --- Edit group: BG Remove, Layers, AE Scripts, Colourize, Canvas,
         //     Pin & Sway, Layout, Edit Pack, Auto Clip, Next ---
         val edit = listOf(
-            "BG Remove", "Layers", "AE Scripts", "Colorize/Depth", "Canvas",
+            "BG Remove", "Layers", "AE Scripts", "Colourize", "Canvas",
             "Pin & Sway", "Layout", "Edit Pack", "Auto Clip", "Next"
         )
         assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(edit))

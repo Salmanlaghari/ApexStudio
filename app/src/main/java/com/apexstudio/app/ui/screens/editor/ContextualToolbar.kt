@@ -85,9 +85,9 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
  *
  * Prince exact grouping order (no grouped button appears outside its group):
  *   Music:    Audio Mix, TTS Voice, Voiceover, SFX, Device Music, Isolate Voice
- *   Text:     Captions, Banners, Draw, Challenge
+ *   Text:     Captions, Banners, Draw, Challenges
  *   Effects:  AR Face, Scopes
- *   Edit:     BG Remove, Layers, AE Scripts, Colorize/Depth, Canvas, Pin & Sway,
+ *   Edit:     BG Remove, Layers, AE Scripts, Colourize, Canvas, Pin & Sway,
  *             Layout, Edit Pack, Auto Clip, Next
  * Non-grouped utility items (Magic, Stickers, Transition, ...) keep their
  * relative order and are not duplicated inside any group. */
@@ -99,11 +99,11 @@ internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     // --- Music group ---
     "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
     // --- Text group ---
-    "Captions", "Banners", "Draw", "Challenge",
+    "Captions", "Banners", "Draw", "Challenges",
     // --- Effects group ---
     "AR Face", "Scopes",
     // --- Edit group ---
-    "BG Remove", "Layers", "AE Scripts", "Colorize/Depth", "Canvas", "Pin & Sway",
+    "BG Remove", "Layers", "AE Scripts", "Colourize", "Canvas", "Pin & Sway",
     "Layout", "Edit Pack", "Auto Clip", "Next"
 )
 
@@ -519,7 +519,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
         CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
         CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
-        CtxToolItem("Challenge", Icons.Default.LocalFireDepartment, tint = ApexPalette.NeonCyan, onClick = onChallenge),
+        CtxToolItem("Challenges", Icons.Default.LocalFireDepartment, tint = ApexPalette.NeonCyan, onClick = onChallenge),
         // --- Effects group ---
         CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, tint = ApexPalette.NeonCyan, onClick = onArFace),
         CtxToolItem("Scopes", Icons.Default.Insights, tint = ApexPalette.NeonCyan, onClick = onScopes),
@@ -527,7 +527,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
         CtxToolItem("Layers", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onNovaLayers),
         CtxToolItem("AE Scripts", Icons.Default.Code, tint = ApexPalette.NeonCyan, onClick = onAeScripts),
-        CtxToolItem("Colorize/Depth", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
+        CtxToolItem("Colourize", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
         CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
         CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
         CtxToolItem("Layout", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onLayoutPicker),

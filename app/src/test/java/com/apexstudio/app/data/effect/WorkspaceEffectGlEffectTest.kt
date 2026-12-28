@@ -115,7 +115,7 @@ class WorkspaceEffectGlEffectTest {
         val first = WorkspaceEffectGlEffect.fragmentShaderSource()
         val second = WorkspaceEffectGlEffect.fragmentShaderSource()
         assertTrue("Compiler GLSL must be non-empty", first.isNotBlank())
-        assertTrue("Shader source must be cached, not rebuilt per stage", first === second)
+        assertSame("Shader source must be cached, not rebuilt per stage", first, second)
     }
 
     @Test

@@ -96,6 +96,63 @@ class WorkspaceFilterThumbnailGeneratorTest {
     }
 
     @Test
+    fun `dash magnifier thumbnail renders the lens instead of identity`() {
+        val source = Bitmap.createBitmap(88, 88, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until height) for (x in 0 until width) {
+                setPixel(x, y, Color.rgb((30 + x * 2) % 256, (60 + y * 2) % 256, 120))
+            }
+        }
+        val out = WorkspaceFilterThumbnailGenerator.applyPreset(source, "dash_magnifier", 1f)
+        val again = WorkspaceFilterThumbnailGenerator.applyPreset(source, "dash_magnifier", 1f)
+        assertEquals("dash magnifier is nondeterministic", out.getPixel(44, 44), again.getPixel(44, 44))
+        assertTrue("dash magnifier thumbnail silently produced identity",
+            (0 until source.width * source.height).any { i ->
+                out.getPixel(i % source.width, i / source.width) !=
+                    source.getPixel(i % source.width, i / source.width)
+            })
+    }
+
+    @Test
+    fun `studio featured and smart looks have deterministic non-identity thumbnails`() {
+        val source = Bitmap.createBitmap(88, 88, Bitmap.Config.ARGB_8888).apply {
+            for (y in 0 until height) for (x in 0 until width) {
+                setPixel(x, y, Color.rgb((24 + x * 17) % 256, (48 + y * 23) % 256, (90 + x * 11 + y * 7) % 256))
+            }
+        }
+        val studioIds = listOf(
+            "studio_neon_glow", "studio_cinematic_film", "studio_soft_bokeh",
+            "studio_cyberpunk_glow", "studio_smoke_fog", "studio_portrait_enhance",
+            "studio_background_blur", "studio_dramatic_lighting", "dash_magnifier"
+        )
+        val outputs = studioIds.map { id ->
+            val first = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            val second = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            assertEquals("$id is nondeterministic", first.getPixel(40, 30), second.getPixel(40, 30))
+            assertTrue("$id silently produced identity",
+                (0 until source.width * source.height).any { i ->
+                    first.getPixel(i % source.width, i / source.width) !=
+                        source.getPixel(i % source.width, i / source.width)
+                })
+            first.getPixel(40, 30)
+        }
+        assertTrue("Studio looks should not all look the same", outputs.toSet().size >= 5)
+    }
+
+    @Test
+    fun `every stack catalog entry has a renderable thumbnail preview`() {
+        val source = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888) {
+            Color.rgb(88, 112, 138)
+        }
+        val catalogIds = com.apexstudio.app.domain.model.EffectStack.catalog.map { it.id }
+        catalogIds.forEach { id ->
+            val first = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            val second = WorkspaceFilterThumbnailGenerator.applyPreset(source, id)
+            assertEquals("$id changed size", source.width, first.width)
+            assertEquals("$id is nondeterministic", first.getPixel(3, 3), second.getPixel(3, 3))
+        }
+    }
+
+    @Test
     fun `unknown effect preview is rejected instead of returning identity`() {
         val source = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
         assertThrows(IllegalArgumentException::class.java) {

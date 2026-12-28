@@ -110,6 +110,14 @@ class WorkspaceEffectGlEffectTest {
     }
 
     @Test
+    fun `shader source is cached once for every preview and export stage`() {
+        val first = WorkspaceEffectGlEffect.fragmentShaderSource()
+        val second = WorkspaceEffectGlEffect.fragmentShaderSource()
+        assertTrue("Compiler GLSL must be non-empty", first.isNotBlank())
+        assertTrue("Shader source must be cached, not rebuilt per stage", first === second)
+    }
+
+    @Test
     fun switchedOffStackEffectNeverActivatesAndExportDropsItsSlot() {
         val on = WorkspaceEffect(WorkspaceEffectPresets.MONO, 0L, 1_000L)
         val off = on.copy(enabled = false)

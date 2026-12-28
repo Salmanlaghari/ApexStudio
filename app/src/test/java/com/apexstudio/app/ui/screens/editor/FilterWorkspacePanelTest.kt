@@ -2,6 +2,7 @@ package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.apexstudio.app.data.export.ExportEngine
@@ -40,8 +41,8 @@ class FilterWorkspacePanelTest {
     }
     private fun choose(id: String) {
         showCard("filter-presets-card")
-        compose.onNodeWithTag("filter-preset-$id").performScrollTo().performClick()
-        compose.waitForIdle()
+        compose.onNodeWithTag("filter-preset-$id").performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(5_000) { compose.onNodeWithTag("filter-preset-$id").fetchSemanticsNode().config.getOrElse(SemanticsProperties.Selected) { false } }
     }
     private fun moveStart() {
         showCard("filter-source-card")

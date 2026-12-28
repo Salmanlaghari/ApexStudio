@@ -130,7 +130,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import com.apexstudio.app.domain.model.AudioTrack
@@ -3540,29 +3542,29 @@ private fun TimelineVideoLayerRow(
             .align(Alignment.TopEnd)
             .padding(end = 4.dp, top = 2.dp)
             .zIndex(200f)
-            .background(Color(0xCC111B28), RoundedCornerShape(6.dp))
+            .background(EditorPalette.ToolbarSurface.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
             .padding(horizontal = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(
             onClick = { onToggleVisibility(layerIndex) },
-            modifier = Modifier.size(24.dp).testTag("timeline-layer-visibility-$layerIndex")
+            modifier = Modifier.size(24.dp).testTag("timeline-layer-visibility-$layerIndex").semantics { role = Role.ToggleButton }
         ) {
             Icon(
                 if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
                 contentDescription = if (isHidden) "Show layer V${layerIndex + 1}" else "Hide layer V${layerIndex + 1}",
-                tint = if (isHidden) Color(0xFFFBBF24) else Color.White,
+                tint = if (isHidden) EditorPalette.Warning else EditorPalette.TextPrimary,
                 modifier = Modifier.size(14.dp)
             )
         }
         IconButton(
             onClick = { onToggleLock(layerIndex) },
-            modifier = Modifier.size(24.dp).testTag("timeline-layer-lock-$layerIndex")
+            modifier = Modifier.size(24.dp).testTag("timeline-layer-lock-$layerIndex").semantics { role = Role.ToggleButton }
         ) {
             Icon(
                 if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
                 contentDescription = if (isLocked) "Unlock layer V${layerIndex + 1}" else "Lock layer V${layerIndex + 1}",
-                tint = if (isLocked) Color(0xFFFBBF24) else Color.White,
+                tint = if (isLocked) EditorPalette.Warning else EditorPalette.TextPrimary,
                 modifier = Modifier.size(14.dp)
             )
         }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.GraphicEq
@@ -103,6 +104,12 @@ val PRO_TOOL_ITEMS: List<ProToolItem> = listOf(
         group = "Motion"
     ),
     ProToolItem(
+        id = "camera_tracking",
+        title = "Camera Tracking",
+        subtitle = "One-click follow (face + side/body) & FX",
+        group = "Motion"
+    ),
+    ProToolItem(
         id = "tracking",
         title = "Pin & Sway",
         subtitle = "Pin points and make it move",
@@ -165,6 +172,7 @@ private fun proToolIcon(id: String): ImageVector {
         "freeze" -> Icons.Filled.AcUnit
         "reverse" -> Icons.Filled.Replay
         "stabilise" -> Icons.Filled.Videocam
+        "camera_tracking" -> Icons.Filled.CenterFocusStrong
         "tracking" -> Icons.Filled.PushPin
         "slice" -> Icons.Filled.Layers
         "mask" -> Icons.Filled.CropSquare

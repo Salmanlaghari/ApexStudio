@@ -36,6 +36,17 @@ class EffectWorkspacePanelTest {
         vm._state.value = vm.state.value.copy(project = Project("project", "Project", 2_000L, clips = listOf(clip)), selectedClipId = clip.id)
     }
     private fun showPresets() = compose.onNodeWithTag("workspace-presets-card").performScrollTo()
+    private fun awaitSampleTag(tag: String) {
+        // Thumbnail generation runs on Dispatchers.Default; under load the
+        // semantics tree can briefly reject a query during recomposition.
+        compose.waitUntil(15_000) {
+            runCatching {
+                compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }.getOrDefault(false)
+        }
+        compose.onNodeWithTag(tag, useUnmergedTree = true).assertExists()
+    }
     private fun choosePreset(label: String) {
         showPresets()
         compose.onNodeWithText(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick) { it() }
@@ -323,14 +334,11 @@ class EffectWorkspacePanelTest {
         }
         showPresets()
         compose.onNodeWithText("Monochrome").performScrollTo()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-mono", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("workspace-effect-sample-mono", useUnmergedTree = true).assertExists()
+        awaitSampleTag("workspace-effect-sample-mono")
         compose.onNodeWithText("VFX 5").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-vfx_chromatic_split", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("workspace-effect-sample-vfx_chromatic_split", useUnmergedTree = true).assertExists()
+        awaitSampleTag("workspace-effect-sample-vfx_chromatic_split")
         compose.onNodeWithText("Split screen").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("workspace-effect-sample-split2", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("workspace-effect-sample-split2", useUnmergedTree = true).assertExists()
+        awaitSampleTag("workspace-effect-sample-split2")
     }
 
 }

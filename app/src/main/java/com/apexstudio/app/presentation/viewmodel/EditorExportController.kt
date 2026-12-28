@@ -332,6 +332,7 @@ fun EditorViewModel.startExport(
             mask = selected?.mask,
             // Pin & Sway pins (main-track video only, matching the tool).
             pinSway = selected?.takeIf { it.isPinSwayTarget() }?.pinSway,
+            cameraTracking = selected?.takeIf { it.isCameraTrackingTarget() }?.cameraTracking,
         sliceReveal = selected?.sliceReveal,
             textOverlays = selected?.textOverlays ?: emptyList(),
             signature = s.project?.signature,

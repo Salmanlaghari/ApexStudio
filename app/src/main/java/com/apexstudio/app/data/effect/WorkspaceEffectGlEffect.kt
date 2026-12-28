@@ -49,6 +49,8 @@ class WorkspaceEffectGlEffect(
         private val offsetUniform = FloatArray(3)
         private val toneUniform = FloatArray(3)
         private val texelUniform = FloatArray(2)
+        private var width = 1
+        private var height = 1
         private val fallbackProgram: Boolean
         private val program: GlProgram
 

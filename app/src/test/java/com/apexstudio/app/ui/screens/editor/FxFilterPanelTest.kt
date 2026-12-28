@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,7 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import com.apexstudio.app.data.fx.DownloadedFxEffect
 import com.apexstudio.app.data.fx.FxPreset
@@ -123,8 +124,8 @@ class FxFilterPanelTest {
             }
         }
 
-        compose.onNodeWithTag("fx-intensity-slider").performScrollTo().performTouchInput { swipeRight() }
-        compose.onNodeWithTag("fx-speed-slider").performScrollTo().performTouchInput { swipeRight() }
+        compose.onNodeWithTag("fx-intensity-slider").performScrollTo().performTouchInput { swipe(center, center + Offset(50f, 0f), 300) }
+        compose.onNodeWithTag("fx-speed-slider").performScrollTo().performTouchInput { swipe(center, center + Offset(50f, 0f), 300) }
         compose.runOnIdle {
             assertEquals(1, intensityCommits)
             assertEquals(1, speedCommits)

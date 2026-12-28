@@ -84,7 +84,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
  * kaam ke? ApexStudio complicated lagta hai." Audio tools sit together. */
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Magic", "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
-    "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX",
+    "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX", "Isolate Voice",
     "Draw", "AI", "AR Face", "Chroma Key", "Mask", "BG Remove",
     "HSL Area", "HSL", "Pin & Sway", "Layers", "Layout", "Canvas",
     "Edit Pack", "Project tools", "Free Stock", "Upscale", "Auto Clip",
@@ -483,7 +483,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("Voiceover", Icons.Default.Mic, tint = ApexPalette.NeonCyan, onClick = onRecord),
         CtxToolItem("TTS Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onTtsVoiceover),
         CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
-        CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary),
+        CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary), CtxToolItem("Isolate Voice", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onVoiceIsolate),
         CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
         CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onAi),
         CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, tint = ApexPalette.NeonCyan, onClick = onArFace),

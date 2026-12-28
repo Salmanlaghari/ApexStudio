@@ -2196,7 +2196,7 @@ class ExportTimestampParityInstrumentedTest {
                 require(overlay.endMs > overlay.startMs) { "Factory caption has no visible window" }
                 overlay.startMs * 1_000L + (overlay.endMs - overlay.startMs) * 1_000L / 2L
             }
-            val phaseWindowUs = 1_000_000L / 30L + 1_000L
+            val phaseWindowUs = 2_000_000L / 30L + 1_000L // 2 frames: 4-export common PTS can miss the midpoint frame
             val chosenPhasePtsUs = overlays.mapIndexed { index, overlay ->
                 val visibleCommonPtsUs = commonPtsUs.filter {
                     it >= overlay.startMs * 1_000L && it < overlay.endMs * 1_000L

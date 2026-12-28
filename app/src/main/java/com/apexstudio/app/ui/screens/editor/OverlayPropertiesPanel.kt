@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.PictureInPicture
 import androidx.compose.material3.Icon
@@ -76,6 +76,20 @@ import java.util.Locale
  * feather is the closest approximation and is documented as such).
  * None clears the mask.
  */
+/** Visual tokens matching the Photo Edit / PiP Properties dark slate-navy design. */
+internal object OverlayPropertiesDesignTokens {
+    val Surface = Color(0xFF101B24)
+    val CardBg = Color(0xFF14222D)
+    val Border = Color(0xFF22323B)
+    val Accent = Color(0xFF00E5DF)
+    val QUICK_SWATCHES: List<Int> = listOf(
+        0xFF9C5CE6.toInt(),
+        0xFF2DD4BF.toInt(),
+        0xFF65C43F.toInt(),
+        0xFFF58B28.toInt()
+    )
+}
+
 @Composable
 fun OverlayPropertiesPanel(
     clip: MediaClip,
@@ -119,10 +133,9 @@ fun OverlayPropertiesPanel(
         mask.shape == MaskShape.RECTANGLE -> OverlayMaskShape.RECT
         else -> OverlayMaskShape.NONE
     }
-    val borderColors = listOf(
+    val borderColors = OverlayPropertiesDesignTokens.QUICK_SWATCHES + listOf(
         0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 0xFFE53935.toInt(),
-        0xFF00E5FF.toInt(), 0xFFFFD600.toInt(), 0xFFEC4899.toInt(),
-        0xFF00E676.toInt(), 0xFF7C4DFF.toInt()
+        0xFFFFD600.toInt(), 0xFFEC4899.toInt()
     )
 
     // Give overlay editing enough room to feel complete on portrait phones.
@@ -134,7 +147,12 @@ fun OverlayPropertiesPanel(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .background(Color(0xFF141420))
+            .background(OverlayPropertiesDesignTokens.Surface)
+            .border(
+                1.dp,
+                OverlayPropertiesDesignTokens.Border,
+                RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+            )
             .padding(16.dp)
             .heightIn(max = maxSheetHeight)
             .testTag("overlay-properties-panel-root")
@@ -155,16 +173,31 @@ fun OverlayPropertiesPanel(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = "Edit Overlay",
-                    color = ApexPalette.TextPrimary,
+                    color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(OverlayPropertiesDesignTokens.Accent.copy(alpha = 0.14f))
+                        .border(1.dp, OverlayPropertiesDesignTokens.Accent.copy(alpha = 0.45f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Text(
+                        text = "Properties",
+                        color = OverlayPropertiesDesignTokens.Accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
             IconButton(onClick = onClose) {
                 Icon(
-                    imageVector = Icons.Default.Close,
+                    imageVector = Icons.Default.KeyboardArrowDown,
                     contentDescription = "Close",
-                    tint = Color.White.copy(alpha = 0.7f)
+                    tint = Color.White.copy(alpha = 0.85f)
                 )
             }
         }
@@ -348,22 +381,26 @@ fun OverlayPropertiesPanel(
             onValueChange = { onBorder(it * OVERLAY_MAX_BORDER_WIDTH, clip.overlayBorderColor) }
         )
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             borderColors.forEach { argb ->
                 val selected = clip.overlayBorderColor == argb
+                val isQuickSwatch = argb in OverlayPropertiesDesignTokens.QUICK_SWATCHES
+                val swatchShape = if (isQuickSwatch) RoundedCornerShape(8.dp) else CircleShape
                 androidx.compose.foundation.layout.Box(
                     modifier = Modifier
-                        .size(24.dp)
-                        .clip(CircleShape)
+                        .size(if (isQuickSwatch) 30.dp else 24.dp)
+                        .clip(swatchShape)
                         .background(Color(argb))
                         .border(
                             width = if (selected) 2.dp else 1.dp,
-                            color = if (selected) ApexPalette.NeonCyan
-                            else ApexPalette.TextPrimary.copy(alpha = 0.3f),
-                            shape = CircleShape
+                            color = if (selected) OverlayPropertiesDesignTokens.Accent
+                            else Color.White.copy(alpha = 0.25f),
+                            shape = swatchShape
                         )
                         .clickable {
                             onBorder(clip.overlayBorderWidth, argb)
@@ -578,7 +615,8 @@ private fun PropsCard(content: @Composable ColumnScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.035f))
+            .background(OverlayPropertiesDesignTokens.CardBg)
+            .border(1.dp, OverlayPropertiesDesignTokens.Border, RoundedCornerShape(12.dp))
             .padding(12.dp),
         content = content
     )
@@ -598,16 +636,16 @@ private fun PanelSliderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(text = label, color = ApexPalette.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        Text(text = valueLabel, color = ApexPalette.TextPrimary.copy(alpha = 0.7f), fontSize = 12.sp)
+        Text(text = label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = valueLabel, color = OverlayPropertiesDesignTokens.Accent, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
     Slider(
         value = value.coerceIn(0f, 1f),
         onValueChange = onValueChange,
         colors = SliderDefaults.colors(
-            thumbColor = ApexPalette.NeonCyan,
-            activeTrackColor = ApexPalette.NeonCyan,
-            inactiveTrackColor = Color.White.copy(alpha = 0.2f)
+            thumbColor = Color.White,
+            activeTrackColor = OverlayPropertiesDesignTokens.Accent,
+            inactiveTrackColor = Color(0xFF24333C)
         ),
         modifier = Modifier.fillMaxWidth()
     )

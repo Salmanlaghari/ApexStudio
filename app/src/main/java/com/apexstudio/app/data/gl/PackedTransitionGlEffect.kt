@@ -45,7 +45,8 @@ internal class PackedTransitionGlEffect(
             "fade_black", "dip_black", "fade_white", "flash", "dip_white",
             "wipe_right", "wipe_up", "wipe_down", "clock_wipe", "radial_wipe", "circle",
             "slide_right", "slide_up", "light_leak", "cross_blur", "blur",
-            "doorway", "pixelize", "crosswarp"
+            "doorway", "pixelize", "crosswarp",
+            "ghost_dissolve", "ghost", "diamond_wipe", "tr_wip_diamond", "diamond"
         )
 
         /**
@@ -73,6 +74,8 @@ internal class PackedTransitionGlEffect(
             "doorway" -> 15
             "pixelize" -> 16
             "crosswarp" -> 17
+            "ghost_dissolve", "ghost" -> 18
+            "diamond_wipe", "tr_wip_diamond", "diamond" -> 19
             else -> null
         }
     }
@@ -560,6 +563,18 @@ void main() {
         vec2 uvA = uv + vec2(bow * (1.0 - p) + p * 0.85, 0.0);
         vec2 uvB = uv + vec2(-bow * p - (1.0 - p) * 0.85, 0.0);
         fragColor = mix(fromColor(uvA), toColor(uvB), smoothstep(0.15, 0.85, p));
+    } else if (uType == 18) {
+        float echo = sin(p * 3.14159265);
+        vec2 off = vec2(echo * 0.032, -echo * 0.012);
+        vec4 colA = mix(a, fromColor(uv - off), 0.38 * echo);
+        vec4 colB = mix(b, toColor(uv + off), 0.38 * echo);
+        fragColor = mix(colA, colB, smoothstep(0.1, 0.9, p));
+    } else if (uType == 19) {
+        float d = abs(uv.x - 0.5) + abs(uv.y - 0.5);
+        float softness = 0.04;
+        float radius = p * (1.0 + softness * 2.0) - softness;
+        float mask = smoothstep(radius - softness, radius + softness, d);
+        fragColor = mix(b, a, mask);
     } else {
         fragColor = mix(a, b, p);
     }

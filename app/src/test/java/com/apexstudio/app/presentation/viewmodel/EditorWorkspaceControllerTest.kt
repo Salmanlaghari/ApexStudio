@@ -1,6 +1,8 @@
 package com.apexstudio.app.presentation.viewmodel
 
 import com.apexstudio.app.domain.model.*
+import com.apexstudio.app.ui.screens.editor.WORKSPACE_STALE_TARGET_REASON
+import com.apexstudio.app.ui.screens.editor.workspaceApplyTargetReason
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
@@ -112,5 +114,31 @@ class EditorWorkspaceControllerTest {
         assertEquals(listOf(WorkspaceEffect("mono", 1_000L, 2_000L)),
             project.clips.first { it.id == other.id }.workspaceEffects)
         assertEquals(1, vm.undoStack.size)
+    }
+
+    @Test fun `changed saved clip marks the workspace target stale`() {
+        val project = Project("project", "Project", 6_000L, clips = listOf(clip))
+        assertTrue(workspaceApplyTargetReason("project", project, clip.id, clip) == null)
+        val changed = project.copy(clips = listOf(clip.copy(trimEndMs = 3_500L)))
+        assertEquals(
+            WORKSPACE_STALE_TARGET_REASON,
+            workspaceApplyTargetReason("project", changed, clip.id, clip)
+        )
+    }
+
+    @Test fun `deleteClip clears captured GPU filter and colour targets`() {
+        val other = clip.copy(id = "other", name = "Other", uri = "file:///other.mp4")
+        val vm = editor()
+        vm._state.value = vm.state.value.copy(
+            project = vm.state.value.project!!.copy(clips = listOf(clip, other)),
+            selectedClipId = clip.id,
+            colourTargetClipId = clip.id,
+            gpuFilterTargetClipId = clip.id
+        )
+        vm.deleteClip(clip.id)
+        val state = vm.state.value
+        assertNull(state.colourTargetClipId)
+        assertNull(state.gpuFilterTargetClipId)
+        assertEquals(listOf(other.id), state.project!!.clips.map { it.id })
     }
 }

@@ -364,6 +364,13 @@ data class MediaClip(
     // SpectralDenoiser's KDoc for the honest reasoning.
     val denoiseEnabled: Boolean = false,
     val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
+    // Isolate Voice: per-clip continuous voice isolation (0..1, 0 = off).
+    // Uses the same spectral-gating DSP as Clean Voice plus voice-band
+    // weighting that suppresses background noise and music outside the
+    // speech band. Preview runs the DenoiseAudioProcessor instance in the
+    // player audio sink; export runs a fresh instance first in the audio
+    // chain, so preview == export. Backwards-compatible: old JSON = off.
+    val voiceIsolateStrength: Float = 0f,
     // Background replace (PR-G): per-clip MediaPipe person
     // segmentation. Null = original background (no processing).
     // When set, [uri] points at the processed video file (same
@@ -2127,8 +2134,28 @@ data class ExportSettings(
      * grade itself persists with the clip adjustments. This is NOT HDR10
      * output — the export stays standard SDR video.
      */
-    val ultraSmooth: Boolean = false
+    val ultraSmooth: Boolean = false,
+    /**
+     * Explicit user opt-in for genuine Dolby Vision encoding (video/dolby-vision).
+     * Never silently forced; requires a verified hardware/platform Dolby Vision
+     * encoder profile on the current device.
+     */
+    val dolbyVisionEnabled: Boolean = false,
+    /**
+     * Explicit HDR/SDR output selection. Defaults to SDR for backwards compatibility.
+     * When Dolby Vision is unavailable, the UI offers only genuinely supported
+     * fallbacks (HDR10, HLG, or SDR) — never renaming HDR10 as Dolby Vision.
+     */
+    val hdrOutputMode: HdrOutputMode = HdrOutputMode.SDR
 )
+
+/** Honest output dynamic-range target selected by the user for video export. */
+enum class HdrOutputMode(val label: String) {
+    SDR("SDR"),
+    HLG("HLG"),
+    HDR10("HDR10"),
+    DOLBY_VISION("Dolby Vision")
+}
 
 /** Shared source-aspect validation for project creation, preview sizing and export defaults. */
 object ProjectAspectRatio {

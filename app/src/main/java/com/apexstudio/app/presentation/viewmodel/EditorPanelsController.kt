@@ -319,7 +319,7 @@ internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     TEXT_MASK, PIN_SWAY, SLICE_REVEAL, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
     COLOR_SCOPES, BG_REMOVER, BACKGROUND_REPLACE, BACKGROUND_REMOVAL, AUTO_CLIP, MUSIC_LIBRARY, SFX_LIBRARY,
     HISTORY_DRAFTS, MARKER_DIALOG, MARKER_LIST,
-    AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
+    VOICE_ISOLATE, AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
     CROP(false), VIDEO_DRAWING(false), ADD_MEDIA_MENU(false),
     ROYALTY_MUSIC_SHEET(false), LOCAL_CHALLENGE(false)
 }
@@ -339,6 +339,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (audioMixerOpen) add(EditorPanelKey.AUDIO_MIXER)
     if (clipVolumeSheetOpen) add(EditorPanelKey.CLIP_VOLUME)
     if (audioFadeSheetOpen) add(EditorPanelKey.AUDIO_FADE)
+    if (voiceIsolatePanelOpen) add(EditorPanelKey.VOICE_ISOLATE)
     if (royaltyMusicDialogOpen) add(EditorPanelKey.ROYALTY_MUSIC_DIALOG)
     if (speedPanelOpen) add(EditorPanelKey.SPEED)
     if (stickerPanelOpen) add(EditorPanelKey.STICKER)
@@ -401,6 +402,9 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             audioMixerOpen = active == EditorPanelKey.AUDIO_MIXER && state.audioMixerOpen,
             clipVolumeSheetOpen = active == EditorPanelKey.CLIP_VOLUME && state.clipVolumeSheetOpen,
             audioFadeSheetOpen = active == EditorPanelKey.AUDIO_FADE && state.audioFadeSheetOpen,
+            voiceIsolatePanelOpen = active == EditorPanelKey.VOICE_ISOLATE && state.voiceIsolatePanelOpen,
+            voiceIsolateCompareOriginal = if (active == EditorPanelKey.VOICE_ISOLATE) state.voiceIsolateCompareOriginal else false,
+            voiceIsolateTargetClipId = if (active == EditorPanelKey.VOICE_ISOLATE) state.voiceIsolateTargetClipId else null,
             royaltyMusicDialogOpen = active == EditorPanelKey.ROYALTY_MUSIC_DIALOG && state.royaltyMusicDialogOpen,
             speedPanelOpen = active == EditorPanelKey.SPEED && state.speedPanelOpen,
             stickerPanelOpen = active == EditorPanelKey.STICKER && state.stickerPanelOpen,

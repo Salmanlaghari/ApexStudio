@@ -213,7 +213,7 @@ fun EditorViewModel.applyGpuFilterToSelectedClip() {
                 gpuFilterTargetClipId = null
             )
         }
-        persistProject(refreshLegacyClipFields = true)
+        // updateClip already persists with legacy refresh
     } else {
         closeGpuFilterPanel()
     }
@@ -231,7 +231,7 @@ fun EditorViewModel.applyGpuFilterToAllClips() {
             gpuFilterPanelOpen = false
         )
     }
-    persistProject(refreshLegacyClipFields = true)
+    // updateClip already persists with legacy refresh
 }
 
 
@@ -294,7 +294,7 @@ fun EditorViewModel.applyBeautyToAllClips(beauty: com.apexstudio.app.domain.mode
         )
     }
     _state.value.project?.clips?.forEach { prepareBeautyFaceGeometry(it) }
-    persistProject(refreshLegacyClipFields = true)
+    // updateClip already persists with legacy refresh
 }
 
 
@@ -711,3 +711,57 @@ fun EditorViewModel.applyMidtones(v: Float) { colorGradingEngine.applyMidtones(v
 fun EditorViewModel.applyHighlights(v: Float) { colorGradingEngine.applyHighlights(v) }
 
 fun EditorViewModel.applyLut(lutId: String) { colorGradingEngine.applyLut(lutId) }
+
+fun EditorViewModel.setClipColorAdjustments(targetClipId: String, color: ClipColorAdjustments) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeColorAdjustments(it, color) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.clearClipColorAdjustments(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearColorAdjustments(it) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.setClipFilterSelection(targetClipId: String, filter: ClipFilterSelection) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeFilter(it, filter) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.clearClipFilterSelection(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearFilter(it) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.setClipEffectsSelection(targetClipId: String, effects: ClipEffectsSelection) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeEffects(it, effects) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.clearClipEffectsSelection(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearEffects(it) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.setClipAnimationSelection(targetClipId: String, animation: ClipAnimationSelection) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.writeAnimation(it, animation) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.clearClipAnimationSelection(targetClipId: String) {
+    pushUndo()
+    updateClip(targetClipId) { ClipCategoryIsolation.clearAnimation(it) }
+    // updateClip already persists with legacy refresh
+}
+
+fun EditorViewModel.setGpuFilterConfigForClip(targetClipId: String, config: GpuFilterConfig) {
+    pushUndo()
+    updateClip(targetClipId) { it.copy(gpuFilterConfig = config) }
+    // updateClip already persists with legacy refresh
+}

@@ -68,7 +68,6 @@ fun EditorViewModel.openColourPanel(tab: Int) {
 /** HSL Area apna button (Prince, 14 Dec 2026): seedha area controls par kholo. */
 fun EditorViewModel.openHslAreaPanel() {
     val snapshot = _state.value
-    val capturedId = snapshot.resolveCapturedColourTargetClipId()
     val targetConfig = resolveGpuFilterTargetClip(
         snapshot.project?.clips.orEmpty(),
         snapshot.selectedClipId
@@ -81,7 +80,7 @@ fun EditorViewModel.openHslAreaPanel() {
             lutCompareMode = false,
             colourPanelTab = COLOUR_TAB_ADJUST,
             colourHslAreaRequested = true,
-            colourTargetClipId = capturedId,
+            colourTargetClipId = null,
             colourAutoStatus = null
         )
     }
@@ -263,10 +262,17 @@ fun EditorViewModel.applyColourAuto(
             return@launch
         }
         if (targetStats == null || (mode == ColourAutoMode.COLOUR_MATCH && referenceStats == null)) {
+            val message = when {
+                targetStats == null && target.type == ClipType.IMAGE ->
+                    "Couldn't read this photo — nothing changed."
+                targetStats == null ->
+                    "Couldn't read this clip's frames — nothing changed."
+                else -> "Couldn't read the reference frames — nothing changed."
+            }
             _state.update {
                 it.copy(
                     colourAutoBusy = false,
-                    colourAutoStatus = "Couldn't read this clip's frames — nothing changed."
+                    colourAutoStatus = message
                 )
             }
             return@launch
@@ -319,26 +325,17 @@ private suspend fun sampleClipStats(
     ctx: android.content.Context,
     clip: MediaClip
 ): FrameColourStats? = withContext(Dispatchers.IO) {
-    val playable = runCatching {
-        com.apexstudio.app.data.media.MediaUriResolver.resolvePlayableUri(ctx, clip.uri).toString()
-    }.getOrNull() ?: return@withContext null
-    val span = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1L)
-    val times = listOf(
-        clip.trimStartMs + span / 4,
-        clip.trimStartMs + span / 2,
-        clip.trimStartMs + span * 3 / 4
-    ).distinct()
-    val stats = times.mapNotNull { timeMs ->
-        val bitmap = runCatching {
-            com.apexstudio.app.data.media.VideoThumbnailExtractor.extractFrame(ctx, playable, timeMs)
-        }.getOrNull() ?: return@mapNotNull null
-        try {
-            bitmapStats(bitmap)
-        } finally {
-            if (!bitmap.isRecycled) bitmap.recycle()
-        }
+    // Shared Colour Match reader: video frames for clips, the edited still
+    // for photo clips (MediaMetadataRetriever cannot read JPEG/PNG).
+    val frames = com.apexstudio.app.data.colormatch.ColorMatchFrameReader
+        .sampleClipFrames(ctx, clip, maxDim = 160)
+    if (frames.isEmpty()) return@withContext null
+    try {
+        val stats = frames.mapNotNull { bitmap -> bitmapStats(bitmap) }
+        AutoAdjust.mergeStats(stats)
+    } finally {
+        frames.forEach { if (!it.isRecycled) it.recycle() }
     }
-    AutoAdjust.mergeStats(stats)
 }
 
 private fun bitmapStats(bitmap: Bitmap): FrameColourStats? {

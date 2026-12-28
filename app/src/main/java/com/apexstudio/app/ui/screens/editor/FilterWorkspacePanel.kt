@@ -192,16 +192,20 @@ internal fun FilterWorkspacePanel(
         selectedId = id
         val currentIdx = selectedIndex
         // Tapping a look is an explicit "use this", so it turns the row on.
+        // Only replace the selected slot when it already holds a workspace filter;
+        // otherwise append so a prior non-filter effect (e.g. a raw clip with no
+        // filter) is preserved instead of being overwritten.
+        val replace = currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)
         val entry = currentDraft().copy(id = id, enabled = true)
-        // Only replace the selected stack row when it is itself a workspace
-        // filter; tapping a look on a non-filter slot (or no selection)
-        // appends instead, so the selected clip's draft always reflects the
-        // chosen look and Apply stays enabled for the fresh selection.
-        val replaceAt = currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)
-        effects = if (replaceAt) {
-            effects.toMutableList().also { it[currentIdx] = entry }
+        // Only replace the selected entry when it is itself a workspace filter;
+        // otherwise (e.g. "Original"/none selected) append a new filter entry.
+        val replaceIdx = currentIdx.takeIf { idx ->
+            idx != null && idx in effects.indices && isWorkspaceFilterId(effects[idx].id)
+        }
+        effects = if (replaceIdx != null) {
+            effects.toMutableList().also { it[replaceIdx] = entry }
         } else effects + entry
-        selectedIndex = if (replaceAt) currentIdx else effects.lastIndex
+        selectedIndex = replaceIdx ?: effects.lastIndex
         // Single source of truth: publish the preview synchronously so a
         // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
         // older effects list (Kilo: effects 0->1->0 on filter tap).

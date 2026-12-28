@@ -197,6 +197,9 @@ private fun EditorScreenContent(
             if (vm.state.value.isFullscreenPreview) vm.toggleFullscreenPreview()
         }
         if (entryWorkspace == "audio") vm.openAudioMixer()
+        // Script to Video must always show the script paste sheet first,
+        // even before the freshly created project finishes loading.
+        if (entryWorkspace == "script-to-video") vm.openScriptToVideo()
     }
     var showVideoPresets by remember(projectId) { mutableStateOf(false) }
     var showVideoUpscale by remember(projectId) { mutableStateOf(false) }
@@ -208,6 +211,7 @@ private fun EditorScreenContent(
             "bg-removal" -> vm.closeBackgroundRemovalPanel()
             "mega-pack", "community-download" -> vm.closeMegaPackPanel()
             "voiceover" -> vm.closeTtsPanel()
+            "script-to-video" -> vm.closeScriptToVideo()
             "music" -> vm.closeMusicLibraryPanel()
             "beauty" -> vm.closeGpuFilterPanel()
             "photo-edit" -> vm.closePhotoEditPanel()
@@ -462,6 +466,7 @@ private fun EditorScreenContent(
                 activateLocalEditorPanel(EditorPanelKey.VIDEO_UPSCALE)
             }
             "stock" -> vm.openStockLibrary()
+            "script-to-video" -> vm.openScriptToVideo()
             "voiceover" -> vm.openTtsPanel()
             "music" -> vm.openMusicLibraryPanel()
             "beauty" -> {
@@ -1004,22 +1009,37 @@ private fun EditorScreenContent(
         }
     }
 
-    // Clean Voice (per-clip voice noise cleanup): the preview runs the
-    // SAME DenoiseAudioProcessor class the export uses, so what you hear
-    // is exactly what bakes into the MP4. The shared processor already
-    // sits in the player's audio chain (DenoiseRenderersFactory), so
-    // toggling just flips its runtime fields — it takes effect on the
-    // next queued audio buffer, no player rebuild, no seek.
+    // Clean Voice + Isolate Voice (per-clip voice cleanup): the preview
+    // runs the SAME DenoiseAudioProcessor class the export uses, so what
+    // you hear is exactly what bakes into the MP4. The shared processor
+    // already sits in the player's audio chain (DenoiseRenderersFactory),
+    // so toggling/sliding just flips its runtime fields — it takes effect
+    // on the next queued audio buffer, no player rebuild, no seek.
     LaunchedEffect(
         mainPreviewClip?.id,
         mainPreviewClip?.denoiseEnabled,
-        mainPreviewClip?.denoiseStrength
+        mainPreviewClip?.denoiseStrength,
+        mainPreviewClip?.voiceIsolateStrength,
+        state.voiceIsolatePanelOpen,
+        state.voiceIsolateTargetClipId,
+        state.voiceIsolateDraftStrength,
+        state.voiceIsolateCompareOriginal
     ) {
         val clip = mainPreviewClip ?: return@LaunchedEffect
+        val isolatingThisClip = state.voiceIsolatePanelOpen &&
+            state.voiceIsolateTargetClipId == clip.id
+        val compareOriginal = isolatingThisClip && state.voiceIsolateCompareOriginal
+        val isolateStrength = when {
+            compareOriginal -> 0f
+            isolatingThisClip -> state.voiceIsolateDraftStrength
+            else -> clip.voiceIsolateStrength
+        }
+        val denoiseEnabled = if (compareOriginal) false else clip.denoiseEnabled
         denoiseProcessor.denoiseSettings =
             com.apexstudio.app.data.audio.DenoiseSettings(
-                clip.denoiseEnabled,
-                clip.denoiseStrength
+                enabled = denoiseEnabled || isolateStrength > 0f,
+                strength = clip.denoiseStrength,
+                isolateStrength = isolateStrength
             )
     }
 
@@ -1451,6 +1471,13 @@ private fun EditorScreenContent(
                         denoiseProvider = { liveAdjustments.get().denoise },
                         selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
                             hslAreaProvider = { liveAdjustments.get().hslArea },
+                        // Project-wide Colour Match, live; a per-clip match wins
+                        // so the two never stack on the same frame.
+                        colorMatchProvider = {
+                            if (liveGpuAdjustments.get().colorMatch != null) null
+                            else liveAdjustments.get().colorMatch
+                        },
+                        colorMatchIntensityProvider = { liveAdjustments.get().colorMatchIntensity },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                     )
                 )
@@ -1747,6 +1774,11 @@ private fun EditorScreenContent(
                             denoiseProvider = { liveAdjustments.get().denoise },
                             selectiveHslProvider = { liveAdjustments.get().selectiveHsl },
                             hslAreaProvider = { liveAdjustments.get().hslArea },
+                            colorMatchProvider = {
+                                if (clipGpuConfig.colorMatch != null) null
+                                else liveAdjustments.get().colorMatch
+                            },
+                            colorMatchIntensityProvider = { liveAdjustments.get().colorMatchIntensity },
                         splitProvider = { com.apexstudio.app.data.filter.SplitApply(liveAdjustments.get().splitMode, liveAdjustments.get().splitPosition, liveAdjustments.get().splitFeather).sanitized() }
                         ))
                     }
@@ -2695,10 +2727,8 @@ private fun EditorScreenContent(
         transitionPreviewEligible = transitionPreviewEligible,
         transitionPreviewReady = transitionPreviewReady,
         transitionPreviewFailed = transitionPreviewFailed,
-        hasKeyframeAtPlayhead = state.project?.clips
-            ?.firstOrNull { it.id == state.selectedClipId }
-            ?.keyframes?.keyframes
-            ?.any { kotlin.math.abs(it.timeMs - state.playerPositionMs) <= 150L } == true
+        hasKeyframeAtPlayhead = com.apexstudio.app.presentation.viewmodel
+            .hasKeyframeAtPlayheadForSelection(state, state.playerPositionMs)
     )
 
     LaunchedEffect(projectId, savedState.project?.clips, entryWorkspace, horizontalProjectLayout) {
@@ -3349,6 +3379,7 @@ private fun EditorScreenContent(
     // composable under the JVM 64KB method limit.
     if (activeEditorPanel == EditorPanelKey.CLIP_VOLUME) ClipVolumeSheetOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.AUDIO_FADE) AudioFadeSheetOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.VOICE_ISOLATE) VoiceIsolateSheetOverlay(state = state, vm = vm)
 
     if (activeEditorPanel == EditorPanelKey.ROYALTY_MUSIC_SHEET ||
         activeEditorPanel == EditorPanelKey.ROYALTY_MUSIC_DIALOG) {
@@ -3364,6 +3395,7 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
     NovaLayersOverlay(state = state, vm = vm)
     StockLibraryOverlay(state = state, vm = vm)
+    ScriptToVideoOverlay(state = state, vm = vm)
     UpscaleSheetOverlay(state = state, vm = vm)
     AeScriptsOverlay(state = state, vm = vm)
     NovaToolsOverlay(state = state, vm = vm)

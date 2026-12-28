@@ -2,7 +2,6 @@ package com.apexstudio.app.ui.screens.editor
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -49,10 +48,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.data.colormatch.ColorMatchFrameReader
 import com.apexstudio.app.data.colormatch.ColorMatchMath
 import com.apexstudio.app.data.colormatch.ColorMatchPresetStore
-import com.apexstudio.app.data.media.MediaUriResolver
-import com.apexstudio.app.data.media.VideoThumbnailExtractor
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.ColorMatchProfile
 import com.apexstudio.app.domain.model.MediaClip
@@ -166,7 +164,14 @@ internal fun ColourMatchCard(state: EditorState, vm: EditorViewModel) {
             }
             busy = false
             if (selection == null) {
-                status = "Couldn't read frames from that clip."
+                val still = withContext(Dispatchers.IO) {
+                    ColorMatchFrameReader.isStillClip(context, clip)
+                }
+                status = if (still) {
+                    "Couldn't read that photo — try another one."
+                } else {
+                    "Couldn't read frames from that clip."
+                }
             } else {
                 loadReference(selection)
             }
@@ -183,7 +188,7 @@ internal fun ColourMatchCard(state: EditorState, vm: EditorViewModel) {
             return
         }
         val clip = target ?: run {
-            status = "Select a video clip first."
+            status = "Select a clip first."
             return
         }
         scope.launch {
@@ -199,7 +204,14 @@ internal fun ColourMatchCard(state: EditorState, vm: EditorViewModel) {
             }
             if (source == null) {
                 busy = false
-                status = "Couldn't read this clip's frames — nothing changed."
+                val still = withContext(Dispatchers.IO) {
+                    ColorMatchFrameReader.isStillClip(context, clip)
+                }
+                status = if (still) {
+                    "Couldn't read this photo — nothing changed."
+                } else {
+                    "Couldn't read this clip's frames — nothing changed."
+                }
                 return@launch
             }
             val profile = ColorMatchMath.buildProfile(
@@ -221,7 +233,7 @@ internal fun ColourMatchCard(state: EditorState, vm: EditorViewModel) {
                 "Applied to ${if (timelineWide) "the whole timeline" else clip.name.ifBlank { "the clip" }}. " +
                     "Intensity 0% returns the original."
             } else {
-                "Select a video clip first."
+                "Select a clip first."
             }
         }
     }
@@ -317,7 +329,13 @@ internal fun ColourMatchCard(state: EditorState, vm: EditorViewModel) {
             Text("Or use a project frame", color = ApexPalette.TextSecondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(3.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(clips.filter { it.id != target?.id && it.uri.isNotBlank() }, key = { it.id }) { clip ->
+                items(
+                    clips.filter {
+                        it.id != target?.id && it.uri.isNotBlank() &&
+                            it.type != ClipType.AUDIO && it.type != ClipType.SFX
+                    },
+                    key = { it.id }
+                ) { clip ->
                     ColourChip(
                         label = clip.name.ifBlank { "Clip" },
                         selected = reference?.label == clip.name,
@@ -437,7 +455,7 @@ internal fun ColourMatchCard(state: EditorState, vm: EditorViewModel) {
                         } else {
                             vm.applyColorMatchToSelectedClip(preset, intensity)
                         }
-                        status = if (applied) "Preset applied: ${preset.name}" else "Select a video clip first."
+                        status = if (applied) "Preset applied: ${preset.name}" else "Select a clip first."
                     }
                 }
             }
@@ -478,89 +496,48 @@ internal fun ColourMatchCard(state: EditorState, vm: EditorViewModel) {
 // ---------- Analysis helpers (real pixel reads, no placeholders) ----------
 
 private suspend fun imageSelection(context: Context, uri: Uri): ReferenceSelection? {
-    val bitmap = decodeSampledImage(context, uri) ?: return null
-    val stats = ColorMatchMath.statsFromPixels(samplePixels(bitmap))
+    val bitmap = ColorMatchFrameReader.readImageBitmap(context, uri.toString()) ?: return null
+    val pixels = ColorMatchFrameReader.samplePixels(bitmap)
+    val stats = ColorMatchMath.statsFromPixels(pixels)
     if (stats == null) {
         if (!bitmap.isRecycled) bitmap.recycle()
         return null
     }
-    val swatches = ColorMatchMath.paletteFromPixels(samplePixels(bitmap))
+    val swatches = ColorMatchMath.paletteFromPixels(pixels)
     val label = runCatching { uri.lastPathSegment?.substringAfterLast('/') }.getOrNull()
         ?.takeIf { it.isNotBlank() } ?: "Image"
     return ReferenceSelection(bitmap, stats, swatches, label)
 }
 
 private suspend fun clipReferenceSelection(context: Context, clip: MediaClip): ReferenceSelection? {
-    val playable = runCatching {
-        MediaUriResolver.resolvePlayableUri(context, clip.uri).toString()
-    }.getOrNull() ?: return null
-    val span = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1L)
-    val times = listOf(
-        clip.trimStartMs + span / 4,
-        clip.trimStartMs + span / 2,
-        clip.trimStartMs + span * 3 / 4
-    ).distinct()
-    val frames = times.mapNotNull { timeMs ->
-        runCatching { VideoThumbnailExtractor.extractFrame(context, playable, timeMs) }.getOrNull()
-    }
+    val frames = ColorMatchFrameReader.sampleClipFrames(context, clip)
     if (frames.isEmpty()) return null
     val stats = ColorMatchMath.mergeStats(frames.mapNotNull { frame ->
-        ColorMatchMath.statsFromPixels(samplePixels(frame))
-    }) ?: run {
+        val pixels = ColorMatchFrameReader.samplePixels(frame)
+        if (pixels.isEmpty()) null else ColorMatchMath.statsFromPixels(pixels)
+    })
+    if (stats == null) {
         frames.forEach { if (!it.isRecycled) it.recycle() }
         return null
     }
     val hero = frames[frames.size / 2]
     // Keep the hero frame for the preview; release the other frames.
     frames.filter { it !== hero }.forEach { if (!it.isRecycled) it.recycle() }
-    val swatches = ColorMatchMath.paletteFromPixels(samplePixels(hero))
-    return ReferenceSelection(hero, stats, swatches, clip.name.ifBlank { "Clip frame" })
+    val swatches = ColorMatchMath.paletteFromPixels(ColorMatchFrameReader.samplePixels(hero))
+    val fallback = if (ColorMatchFrameReader.isStillClip(context, clip)) "Photo" else "Clip frame"
+    return ReferenceSelection(hero, stats, swatches, clip.name.ifBlank { fallback })
 }
 
-/** LAB stats of the selected clip, i.e. the "source" side of the transfer. */
+/** LAB stats of the selected clip or photo, i.e. the "source" side of the transfer. */
 private suspend fun clipSourceStats(context: Context, clip: MediaClip): ColorMatchMath.LabStats? {
-    val playable = runCatching {
-        MediaUriResolver.resolvePlayableUri(context, clip.uri).toString()
-    }.getOrNull() ?: return null
-    val span = (clip.trimEndMs - clip.trimStartMs).coerceAtLeast(1L)
-    val times = listOf(
-        clip.trimStartMs + span / 4,
-        clip.trimStartMs + span / 2,
-        clip.trimStartMs + span * 3 / 4
-    ).distinct()
-    val stats = times.mapNotNull { timeMs ->
-        val frame = runCatching {
-            VideoThumbnailExtractor.extractFrame(context, playable, timeMs)
-        }.getOrNull() ?: return@mapNotNull null
-        try {
-            ColorMatchMath.statsFromPixels(samplePixels(frame))
-        } finally {
-            if (!frame.isRecycled) frame.recycle()
-        }
+    val frames = ColorMatchFrameReader.sampleClipFrames(context, clip)
+    if (frames.isEmpty()) return null
+    return try {
+        ColorMatchMath.mergeStats(frames.mapNotNull { frame ->
+            val pixels = ColorMatchFrameReader.samplePixels(frame)
+            if (pixels.isEmpty()) null else ColorMatchMath.statsFromPixels(pixels)
+        })
+    } finally {
+        frames.forEach { if (!it.isRecycled) it.recycle() }
     }
-    return ColorMatchMath.mergeStats(stats)
-}
-
-private fun samplePixels(bitmap: Bitmap): IntArray {
-    val width = bitmap.width.coerceAtLeast(1)
-    val height = bitmap.height.coerceAtLeast(1)
-    val pixels = IntArray(width * height)
-    bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-    return pixels
-}
-
-private fun decodeSampledImage(context: Context, uri: Uri): Bitmap? {
-    return runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, bounds)
-        }
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-        var sample = 1
-        while (bounds.outWidth / sample > 320 || bounds.outHeight / sample > 320) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        context.contentResolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, options)
-        }
-    }.getOrNull()?.takeIf { it.width > 0 && it.height > 0 }
 }

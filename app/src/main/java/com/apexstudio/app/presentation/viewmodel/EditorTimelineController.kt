@@ -468,17 +468,9 @@ fun EditorViewModel.upsertKeyframeParam(
  */
 fun EditorViewModel.pinchZoomSelectedClip(zoomFactor: Float) {
     if (zoomFactor == 1f || !zoomFactor.isFinite()) return
-    // No fallback to the first clip: pinching with no explicit
-    // selection must be a no-op, never a surprise keyframe on an
-    // unselected clip.
-    val clipId = _state.value.selectedClipId ?: return
-    val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
-    if (clip.type == ClipType.OVERLAY) return
-    if (clip.keyframes.keyframes.isEmpty()) return
-    val playheadMs = livePlayheadMs()
-    val current = clip.keyframes.interpolateAt(playheadMs).scale
-    val next = (current * zoomFactor).coerceIn(0.1f, 4f)
-    upsertKeyframeParam(clip.id, playheadMs, KeyframeParam.SCALE, next)
+    // Same preview auto-key path as drag / rotate: no fallback to an
+    // unselected clip and the first keyframe stays manual.
+    transformSelectedClipAtPlayhead(0f, 0f, zoomFactor, 0f, persist = true)
 }
 
 /** Copy a keyframe with a single [KeyframeParam] replaced. */
@@ -648,6 +640,7 @@ fun EditorViewModel.dismissKeyframeCurveEditor() =
 
 
 fun EditorViewModel.toggleKeyframeAtPlayhead() {
+    if (toggleKeyframeAtPlayheadForSelection()) return
     val clipId = _state.value.selectedClipId ?: _state.value.project?.clips?.firstOrNull()?.id ?: return
     toggleKeyframeAtPlayheadFor(clipId)
 }
@@ -814,7 +807,9 @@ fun EditorViewModel.reorderMainVideoClips(orderedIds: List<String>) {
             }
         }
         var index = 0
-        val updatedClips = p.clips.map { if (isMainTrack(it)) normalized[index++] else it }
+        val reorderedClips = p.clips.map { if (isMainTrack(it)) normalized[index++] else it }
+        val updatedClips = com.apexstudio.app.ui.components.ClipReorderMath
+            .recomputeMainTrackOffsets(reorderedClips, ::isMainTrack)
         val transitions = com.apexstudio.app.data.export.ProjectTransitionTimeline
             .normalizeTransitions(updatedClips, p.transitions)
         val duration = computeTimelineDurationMs(updatedClips, p.audioTracks, transitions)
@@ -826,15 +821,17 @@ fun EditorViewModel.reorderMainVideoClips(orderedIds: List<String>) {
     persistProject(refreshLegacyClipFields = true)
 }
 
-fun EditorViewModel.reorderClips(fromIndex: Int, toIndex: Int) {
+/** toSlot is an insertion slot in 0..main.size (0=first, size=last), not an index. */fun EditorViewModel.reorderClips(fromIndex: Int, toSlot: Int) {
     val main = _state.value.project?.clips?.filter(::isMainTrack).orEmpty()
-    if (fromIndex !in main.indices || toIndex !in main.indices || fromIndex == toIndex) return
+    if (fromIndex !in main.indices || toSlot !in 0..main.size) return
     val source = main[fromIndex]
-    val group = source.groupId?.let { gid -> main.filter { it.groupId == gid } } ?: listOf(source)
-    val remaining = main.filterNot { it.id in group.map { member -> member.id }.toSet() }.toMutableList()
-    val insertion = toIndex.coerceIn(0, remaining.size)
-    remaining.addAll(insertion, group)
-    reorderMainVideoClips(remaining.map { it.id })
+    val groupIndices = source.groupId?.let { gid ->
+        main.mapIndexedNotNull { i, clip -> if (clip.groupId == gid) i else null }
+    } ?: listOf(fromIndex)
+    val reordered = com.apexstudio.app.ui.components.ClipReorderMath
+        .moveRangeToSlot(main, groupIndices, toSlot)
+    if (reordered.map { it.id } == main.map { it.id }) return
+    reorderMainVideoClips(reordered.map { it.id })
 }
 fun EditorViewModel.applyConfiguredAnimationPreset(
     preset: com.apexstudio.app.data.animation.AnimationPresetType,
@@ -891,11 +888,17 @@ fun EditorViewModel.applyClipAnimation(
         )
         return false
     }
-    val clip = if (targetClipId != null) {
+    // Bound to the captured targetClipId (the clip under selection when the
+    // Animation panel opened) — never retargeted to a different clip if the
+    // timeline selection changes while the panel is open. When a target was
+    // captured but it no longer resolves, no-op rather than retargeting to
+    // the live selection. Only fall back to the live anchor when no target
+    // was captured at all.
+    val clip = if (targetClipId == null) {
+        _state.value.keyframeAnchor() ?: return false
+    } else {
         _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
             ?.takeIf { it.isKeyframeTarget() } ?: return false
-    } else {
-        _state.value.keyframeAnchor() ?: return false
     }
     val settings = com.apexstudio.app.domain.model.ClipAnimationSettings(
         inPreset = presetId.takeIf { category == com.apexstudio.app.data.animation.ClipAnimationCategory.IN },
@@ -917,11 +920,14 @@ fun EditorViewModel.applyClipAnimation(
 
 /** Wave 4C: remove the clip's preset animation, keeping its keyframes. */
 fun EditorViewModel.clearClipAnimation(targetClipId: String? = null): Boolean {
-    val clip = if (targetClipId != null) {
+    // Never retarget to the live selection when the captured clip no longer
+    // resolves — no-op instead. Only fall back to the live anchor when no
+    // target was captured at all.
+    val clip = if (targetClipId == null) {
+        _state.value.keyframeAnchor() ?: return false
+    } else {
         _state.value.project?.clips?.firstOrNull { it.id == targetClipId }
             ?.takeIf { it.isKeyframeTarget() } ?: return false
-    } else {
-        _state.value.keyframeAnchor() ?: return false
     }
     if (clip.clipAnimation == null) return false
     pushUndo()
@@ -1460,14 +1466,12 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
         val firstHalfEffects = c.workspaceEffects.map { it.copy() }
         val secondHalfEffects = c.workspaceEffects.map { it.copy() }
         val originalEnd = c.trimEndMs
-        val newClip = c.copy(
-            id = "clip_${System.currentTimeMillis()}_split",
+        val newClip = com.apexstudio.app.domain.model.ClipCategoryIsolation.deepCloneForBranch(
+            c,
+            newId = "clip_${System.currentTimeMillis()}_split"
+        ).copy(
             trimStartMs = safeSplit,
             trimEndMs = originalEnd,
-            // Each split half owns its filter config: deep-clone so the two
-            // halves never share the same GpuFilterConfig instance (editing
-            // one half's filter must not mutate the other).
-            gpuFilterConfig = c.gpuFilterConfig.copy(),
             // Overlay and V1 trim bounds remain in source-time coordinates;
             // retain the original source-duration ceiling for later trim edits.
             durationMs = if (isOverlay || isMainVideo) c.durationMs else originalEnd - safeSplit,
@@ -1525,13 +1529,10 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         // would land precisely on top of the original (invisible,
         // unselectable underneath). CapCut-style: place the duplicate
         // right after the original on the same track.
-        val deepEffects = target.workspaceEffects.map { it.copy() }
-        val newClip = target.copy(
-            id = "clip_${System.currentTimeMillis()}_dup",
-            workspaceEffects = deepEffects,
-            // The duplicate owns its filter config: deep-clone so the copy
-            // never shares the original clip's GpuFilterConfig instance.
-            gpuFilterConfig = target.gpuFilterConfig.copy(),
+        val newClip = com.apexstudio.app.domain.model.ClipCategoryIsolation.deepCloneForBranch(
+            target,
+            newId = "clip_${System.currentTimeMillis()}_dup"
+        ).copy(
             timelineOffsetMs = if (isOverlay) {
                 target.timelineOffsetMs + (target.trimEndMs - target.trimStartMs)
             } else target.timelineOffsetMs

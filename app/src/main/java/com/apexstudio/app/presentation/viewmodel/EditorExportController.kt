@@ -149,17 +149,34 @@ fun EditorViewModel.startExport(
         return
     }
     val eightKRequest = eightKCapabilityRequestForSettings(aspectRatio, fps, quality, bitrateMbps)
+    val effectiveHdrMode = if (_export.value.settings.dolbyVisionEnabled) {
+        com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
+    } else {
+        _export.value.settings.hdrOutputMode
+    }
+    val hdrRequest = com.apexstudio.app.data.export.hdrCapabilityRequestForSettings(
+        resolvedResolution, aspectRatio, fps, quality, bitrateMbps
+    )
+    val hdrSnapshot = if (effectiveHdrMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+        com.apexstudio.app.data.export.DolbyVisionCapability.cached(hdrRequest)
+    } else null
     val eightKAvailability = if (resolvedResolution == "8K") Export8kCapability.cached(eightKRequest) else null
     val settingsReason = videoExportSettingsUnsupportedReason(
         resolvedResolution, fps, quality, aspectRatio, bitrateMbps,
         eightKAvailability = eightKAvailability,
-        isPhotoExport = selected?.type == com.apexstudio.app.domain.model.ClipType.IMAGE
+        isPhotoExport = selected?.type == com.apexstudio.app.domain.model.ClipType.IMAGE,
+        hdrOutputMode = effectiveHdrMode,
+        hdrCapability = hdrSnapshot
     )
     if (settingsReason != null) {
         _export.update { it.copy(error = settingsReason, outputUri = null, warning = null) }
         return
     }
     val eightKPlan = (eightKAvailability as? EightKExportAvailability.Supported)?.plan
+    val hdrPlan = if (effectiveHdrMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+        hdrSnapshot?.planFor(effectiveHdrMode)
+    } else null
+    val selectedEncoderPlan = hdrPlan ?: eightKPlan
     if (resolvedResolution == "8K") {
         val memoryFailure = if (context == null) {
             "Device memory status could not be verified for 8K export."
@@ -273,8 +290,9 @@ fun EditorViewModel.startExport(
             aspectRatio = aspectRatio,
             videoFitMode = selected?.videoFitMode ?: com.apexstudio.app.domain.model.VideoFitMode.COVER,
             bitrateMbps = bitrateMbps,
-            videoMimeType = eightKPlan?.mimeType ?: androidx.media3.common.MimeTypes.VIDEO_H264,
-            videoEncoderName = eightKPlan?.codecName,
+            videoMimeType = selectedEncoderPlan?.mimeType ?: androidx.media3.common.MimeTypes.VIDEO_H264,
+            videoEncoderName = selectedEncoderPlan?.codecName,
+            hdrOutputMode = effectiveHdrMode,
             filterPreset = filterPreset,
             filterIntensity = if (usesViralHdrPipeline) 0f else s.filterIntensity,
             adjustments = s.adjustments,
@@ -338,6 +356,7 @@ fun EditorViewModel.startExport(
             denoiseEnabled = selected?.denoiseEnabled ?: false,
             denoiseStrength = selected?.denoiseStrength
                 ?: com.apexstudio.app.domain.model.DenoiseStrength.MEDIUM,
+            voiceIsolateStrength = selected?.voiceIsolateStrength ?: 0f,
             reverbEnabled = audioSt.reverbEnabled,
             reverbPreset = audioSt.reverbPreset,
             echoEnabled = audioSt.echoEnabled,
@@ -448,7 +467,8 @@ internal fun buildAudioExportSources(
                 constantSpeedOverride = if (audibleOverlay) 1f else clip.speedMultiplier,
                 sourceGain = if (audibleOverlay) clip.overlayVolume else clip.volume,
                 denoiseEnabled = clip.denoiseEnabled,
-                denoiseStrength = clip.denoiseStrength
+                denoiseStrength = clip.denoiseStrength,
+                voiceIsolateStrength = clip.voiceIsolateStrength
             )
         )
         if (mainVisual) {
@@ -594,8 +614,23 @@ fun EditorViewModel.startPhotoExport(
         var tempVideo: File? = null
         try {
             val trimmedMs = photoExportSourceDurationMs(clip)
-            val bitmap = PhotoEditRenderer.renderEdited(ctx, clip.uri, clip.photoEdit, maxDim = photoMaxDim)
-                ?: throw IllegalStateException("Could not decode photo: ${clip.name}")
+            // Same Colour Match resolution as the live preview: the clip's
+            // own match wins, else the project-wide match.
+            val clipColorMatch = clip.gpuFilterConfig.colorMatch
+            val photoColorMatch = clipColorMatch ?: snapshot.adjustments.colorMatch
+            val photoColorMatchIntensity = if (clipColorMatch != null) {
+                clip.gpuFilterConfig.colorMatchIntensity
+            } else {
+                snapshot.adjustments.colorMatchIntensity
+            }
+            val bitmap = PhotoEditRenderer.renderEdited(
+                ctx,
+                clip.uri,
+                clip.photoEdit,
+                maxDim = photoMaxDim,
+                colorMatch = photoColorMatch,
+                colorMatchIntensity = photoColorMatchIntensity
+            ) ?: throw IllegalStateException("Could not decode photo: ${clip.name}")
             // Phase 4: Ken Burns motion bakes into the still-video when enabled.
             try {
                 tempVideo = PhotoVideoEncoder.encodeStillImage(

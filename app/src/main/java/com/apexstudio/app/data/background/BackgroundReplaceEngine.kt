@@ -365,7 +365,18 @@ object BackgroundReplaceEngine {
                         audioEos = true
                         return
                     }
-                    audioInfo.set(0, n, pts, ax.sampleFlags)
+                    val codecFlags =
+                        (if (ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+                            MediaCodec.BUFFER_FLAG_KEY_FRAME
+                        } else {
+                            0
+                        }) or
+                            (if (ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
+                                MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+                            } else {
+                                0
+                            })
+                    audioInfo.set(0, n, pts, codecFlags)
                     mx.writeSampleData(audioTrackIndex, audioBuffer, audioInfo)
                     ax.advance()
                 }

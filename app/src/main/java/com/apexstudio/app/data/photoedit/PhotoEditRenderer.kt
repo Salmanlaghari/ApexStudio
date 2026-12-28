@@ -11,12 +11,14 @@ import android.graphics.Paint
 import android.media.ExifInterface
 import android.net.Uri
 import android.util.Log
+import com.apexstudio.app.data.colormatch.ColorMatchMath
 import com.apexstudio.app.data.engine.ColorGradingProcessor
 import com.apexstudio.app.data.filter.FilterColorMatrix
 import com.apexstudio.app.data.filter.FilterPreset
 import com.apexstudio.app.data.filter.LutBitmapCache
 import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.data.filter.LutTexture
+import com.apexstudio.app.domain.model.ColorMatchProfile
 import com.apexstudio.app.domain.model.PhotoCropRect
 import com.apexstudio.app.domain.model.PhotoEditSettings
 import com.apexstudio.app.domain.model.SelectiveHslAdjustments
@@ -283,7 +285,9 @@ object PhotoEditRenderer {
         uriString: String,
         settings: PhotoEditSettings,
         maxDim: Int = 1280,
-        lutLoader: (suspend (FilterPreset) -> LutTexture?)? = null
+        lutLoader: (suspend (FilterPreset) -> LutTexture?)? = null,
+        colorMatch: ColorMatchProfile? = null,
+        colorMatchIntensity: Float = 1f
     ): Bitmap? = withContext(Dispatchers.Default) {
         val effectiveUri = resolveSourceUri(context, uriString, settings)
         val src = loadBitmap(context, effectiveUri, maxDim) ?: return@withContext null
@@ -297,7 +301,13 @@ object PhotoEditRenderer {
                         ?: LutBitmapCache.getOrLoad(context, preset)
                 }
             }
-            val rendered = applyEdits(src, settings, lutTexture)
+            val rendered = applyEdits(
+                src = src,
+                settings = settings,
+                lutTexture = lutTexture,
+                colorMatch = colorMatch,
+                colorMatchIntensity = colorMatchIntensity
+            )
             // renderEdited owns its decode; applyEdits intentionally doesn't.
             // This is safe here, unlike recycling a displayed preview frame.
             if (rendered !== src) src.recycle()
@@ -318,7 +328,9 @@ object PhotoEditRenderer {
         settings: PhotoEditSettings,
         lutTexture: LutTexture?,
         projectSelectiveHsl: SelectiveHslAdjustments = SelectiveHslAdjustments(),
-        projectHslArea: com.apexstudio.app.domain.model.HslAreaMask = com.apexstudio.app.domain.model.HslAreaMask()
+        projectHslArea: com.apexstudio.app.domain.model.HslAreaMask = com.apexstudio.app.domain.model.HslAreaMask(),
+        colorMatch: ColorMatchProfile? = null,
+        colorMatchIntensity: Float = 1f
     ): Bitmap {
         var cur = src
         // Advance the pipeline, recycling the previous stage's bitmap
@@ -362,6 +374,8 @@ object PhotoEditRenderer {
         if (!settings.adjustments.isDefault) {
             advance(applyAdjustments(cur, settings))
         }
+        // Colour Match is applied at the end (step 8 below) so the photo
+        // preview and export share the video shader's ordering.
         // 6. LUT filter — the real .cube data, same as export.
         if (lutTexture != null && settings.filterId != null && settings.filterIntensity > 0f) {
             advance(LutBitmapCache.applyToBitmap(cur, lutTexture, settings.filterIntensity))
@@ -401,7 +415,30 @@ object PhotoEditRenderer {
                 )
             )
         }
+        // Colour Match runs last, like the shared video shader, so it targets
+        // the fully edited palette. Preview and export both call this method
+        // with the same profile/intensity, so the photo grade is WYSIWYG.
+        if (colorMatch != null && colorMatchIntensity > 0f) {
+            advance(applyColorMatchProfile(cur, colorMatch, colorMatchIntensity))
+        }
         return cur
+    }
+
+    private fun applyColorMatchProfile(
+        src: Bitmap,
+        profile: ColorMatchProfile,
+        intensity: Float
+    ): Bitmap {
+        val width = src.width
+        val height = src.height
+        if (width <= 0 || height <= 0) return src
+        val pixels = IntArray(width * height)
+        src.getPixels(pixels, 0, width, 0, 0, width, height)
+        val matched = ColorMatchMath.applyTransferToArgbPixels(pixels, profile, intensity)
+        if (matched === pixels) return src
+        val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        out.setPixels(matched, 0, width, 0, 0, width, height)
+        return out
     }
 
     private fun applyRotateFlip(src: Bitmap, steps: Int, flipH: Boolean, flipV: Boolean): Bitmap {

@@ -100,8 +100,8 @@ fun PhotoEditPanel(
             .fillMaxWidth()
             .heightIn(max = 520.dp)
             .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-            .background(ApexPalette.BgSurface)
-            .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            .background(Color(0xFF0E171D))
+            .border(1.dp, Color(0xFF22323B), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         // Header
@@ -153,7 +153,7 @@ fun PhotoEditPanel(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.18f) else Color(0xFF1E1E2E))
+                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.18f) else Color(0xFF131F26))
                         .border(
                             1.dp,
                             if (selected) ApexPalette.NeonCyan else Color.Transparent,
@@ -270,10 +270,10 @@ private fun PhotoCropTab(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.18f) else Color(0xFF1E1E2E))
+                        .background(if (selected) ApexPalette.NeonCyan.copy(alpha = 0.18f) else Color(0xFF131F26))
                         .border(
                             1.dp,
-                            if (selected) ApexPalette.NeonCyan else Color(0xFF2A2A3C),
+                            if (selected) ApexPalette.NeonCyan else Color(0xFF22323B),
                             RoundedCornerShape(10.dp)
                         )
                         .clickable { onCropAspectPreset(id) }
@@ -357,9 +357,9 @@ private fun PhotoAdjustTab(
                     valueRange = item.range,
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(
-                        thumbColor = ApexPalette.NeonCyan,
-                        activeTrackColor = ApexPalette.NeonCyan,
-                        inactiveTrackColor = Color(0xFF2A2A3C)
+                        thumbColor = Color.White,
+                        activeTrackColor = Color(0xFF00E5DF),
+                        inactiveTrackColor = Color(0xFF22323B)
                     )
                 )
                 Text(
@@ -484,9 +484,9 @@ private fun PhotoFiltersTab(
                     valueRange = 0f..1f,
                     modifier = Modifier.weight(1f),
                     colors = SliderDefaults.colors(
-                        thumbColor = ApexPalette.NeonCyan,
-                        activeTrackColor = ApexPalette.NeonCyan,
-                        inactiveTrackColor = Color(0xFF2A2A3C)
+                        thumbColor = Color.White,
+                        activeTrackColor = Color(0xFF00E5DF),
+                        inactiveTrackColor = Color(0xFF22323B)
                     )
                 )
                 Text(
@@ -516,7 +516,7 @@ private fun PhotoFilterThumb(
             modifier = Modifier
                 .size(64.dp)
                 .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF1E1E2E))
+                .background(Color(0xFF131F26))
                 .border(
                     2.dp,
                     if (selected) ApexPalette.NeonCyan else Color.Transparent,
@@ -609,10 +609,10 @@ private fun PhotoRotateButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (active) ApexPalette.NeonCyan.copy(alpha = 0.15f) else Color(0xFF1E1E2E))
+            .background(if (active) ApexPalette.NeonCyan.copy(alpha = 0.15f) else Color(0xFF131F26))
             .border(
                 1.dp,
-                if (active) ApexPalette.NeonCyan else Color(0xFF2A2A3C),
+                if (active) ApexPalette.NeonCyan else Color(0xFF22323B),
                 RoundedCornerShape(12.dp)
             )
             .clickable { onClick() }

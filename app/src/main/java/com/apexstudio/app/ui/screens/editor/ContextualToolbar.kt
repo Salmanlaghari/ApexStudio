@@ -232,6 +232,7 @@ fun ContextualBottomToolbar(
     onReplace: () -> Unit,
     onSpeed: () -> Unit,
     onVolume: () -> Unit,
+    onVoiceIsolate: () -> Unit = {},
     onAnimation: () -> Unit,
     onDelete: () -> Unit,
     // PR-G: per-clip Background replace (MediaPipe person segmentation).
@@ -617,6 +618,7 @@ fun ContextualBottomToolbar(
                 "Volume", Icons.Default.VolumeUp, tint = ApexPalette.NeonCyan,
                 onClick = if (isOverlaySelected) onOverlayProps else onVolume
             ))
+            add(CtxToolItem("Isolate Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onVoiceIsolate))
             // Animation opens the real keyframe/animation panel. The add/remove
             // toggle is in the fixed playback row, so it is not duplicated here.
             add(CtxToolItem("Animation", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onAnimation))
@@ -1910,6 +1912,10 @@ fun EditorBottomToolbarSection(
                     vm.openClipVolumeSheet()
                 }
             }
+        },
+        onVoiceIsolate = {
+            if (state.selectedClipId == null && selectedAudioTrack == null) ensureMainVideoSelected()
+            vm.openVoiceIsolatePanel()
         },
         onAnimation = {
             if (state.selectedClipId == null) ensureMainVideoSelected()

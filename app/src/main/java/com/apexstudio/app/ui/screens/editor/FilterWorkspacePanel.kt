@@ -190,24 +190,18 @@ internal fun FilterWorkspacePanel(
         // a fresh frame, so the selected look appeared to do nothing.
         onSeekSource(startMs)
         selectedId = id
-        // Tapping a look adds it as a NEW range (append) so previously
-        // tuned ranges are preserved ("multiple ranges preserve prior
-        // effects"). Tuning an existing range in place is done by
-        // updateSelected(...) from the strength/range sliders;
-        // previewPreset never clobbers the selected entry.
-        val entry = currentDraft().copy(id = id, enabled = true)
-        effects = effects + entry
-        selectedIndex = effects.lastIndex
         val currentIdx = selectedIndex
-        // Only replace the selected slot when it already holds a workspace
-        // filter; otherwise append so a prior non-filter effect is preserved
-        // instead of being overwritten (PR #624).
-        val replace = currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)
+        // Tapping a look is an explicit "use this", so it turns the row on.
+        // Only replace the selected entry when it is itself a workspace filter;
+        // otherwise (e.g. "Original"/none selected) append a new filter entry.
         val entry = currentDraft().copy(id = id, enabled = true)
-        effects = if (replace) {
-            effects.toMutableList().also { it[currentIdx] = entry }
+        val replaceIdx = currentIdx.takeIf { idx ->
+            idx != null && idx in effects.indices && isWorkspaceFilterId(effects[idx].id)
+        }
+        effects = if (replaceIdx != null) {
+            effects.toMutableList().also { it[replaceIdx] = entry }
         } else effects + entry
-        selectedIndex = if (replace) currentIdx else effects.lastIndex
+        selectedIndex = replaceIdx ?: effects.lastIndex
         // Single source of truth: publish the preview synchronously so a
         // stale LaunchedEffect/onPlayback tick cannot overwrite it with an
         // older effects list (Kilo: effects 0->1->0 on filter tap).

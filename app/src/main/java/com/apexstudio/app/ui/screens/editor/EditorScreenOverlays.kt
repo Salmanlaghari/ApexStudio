@@ -1699,7 +1699,22 @@ fun KeyframePanelOverlay(
     // overlay on the shared [TextOverlay.keyframes] track that preview
     // and export both sample.
     val project = state.project
-    val selectedClip = state.keyframeAnchor()
+    // Bound to the clip under selection when the Animation panel opened: the
+    // panel edits (presets, animation cards and manual clip keyframes) target
+    // THIS captured clip only, even if the timeline selection changes while
+    // the panel stays open. That keeps presets and manual edits on the same
+    // clip and preserves per-clip animation isolation.
+    var targetClipId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(state.keyframePanelOpen) {
+        if (state.keyframePanelOpen) {
+            targetClipId = state.keyframeAnchor()?.id
+        } else {
+            targetClipId = null
+        }
+    }
+    val targetClip = targetClipId?.let { id ->
+        state.project?.clips?.firstOrNull { it.id == id }?.takeIf { it.isKeyframeTarget() }
+    }
     val textTarget = state.selectedTextOverlayId?.let { ovId ->
         project?.clips?.asSequence()?.flatMap { clip ->
             clip.textOverlays.asSequence().map { clip to it }
@@ -1710,11 +1725,11 @@ fun KeyframePanelOverlay(
     val editingText = textOverlay != null
     val track = when {
         textOverlay != null -> textOverlay.keyframes
-        selectedClip != null -> project?.sharedKeyframeTrackFor(selectedClip.id, selectedClip.keyframes)
+        targetClip != null -> project?.sharedKeyframeTrackFor(targetClip.id, targetClip.keyframes)
             ?: com.apexstudio.app.domain.model.KeyframeTrack()
         else -> com.apexstudio.app.domain.model.KeyframeTrack()
     }
-    val sharedClip = (textClip ?: selectedClip)?.let { project?.sharedVideoClip(it.id) }
+    val sharedClip = (textClip ?: targetClip)?.let { project?.sharedVideoClip(it.id) }
     val sharedPlayheadValue = sharedClip?.animationTransformAt(state.playerPositionMs)
     val textAtPlayheadTransform = textOverlay?.keyframes?.interpolateAt(state.playerPositionMs)
     val initialPropertyFilter = state.keyframePropertyFilter?.let {
@@ -1736,12 +1751,12 @@ fun KeyframePanelOverlay(
                     track = track,
                     playheadMs = state.playerPositionMs,
                     clipDurationMs = state.durationMs,
-                    canAdd = selectedClip != null || editingText,
+                    canAdd = targetClip != null || editingText,
                     onAdd = { atMs ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.addTextKeyframeAt(textClipId, textOverlayId, atMs)
                         } else {
-                            selectedClip?.let { clip ->
+                            targetClip?.let { clip ->
                                 val sampled = state.project?.sharedVideoClip(clip.id)?.animationTransformAt(atMs)
                                     ?: track.interpolateAt(atMs)
                                 vm.addKeyframe(clip.id, atMs, sampled)
@@ -1752,7 +1767,7 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.pasteTextKeyframe(textClipId, textOverlayId, pin, atMs)
                         } else {
-                            selectedClip?.let { vm.pasteKeyframe(it.id, pin, atMs) }
+                            targetClip?.let { vm.pasteKeyframe(it.id, pin, atMs) }
                         }
                     },
                     atPlayheadTransform = textAtPlayheadTransform ?: sharedPlayheadValue,
@@ -1763,34 +1778,35 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.updateTextKeyframe(textClipId, textOverlayId, kf.id) { _ -> kf }
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.updateKeyframe(it.id, kf.id) { _ -> kf }
                             }
                         }
                     },
                     onDragStart = {
-                        selectedClip?.let { vm.beginKeyframeDrag(it.id) }
+                        targetClip?.let { vm.beginKeyframeDrag(it.id) }
                     },
                     onSeek = { vm.seekTo(it) },
                     onPreviewCurve = { kf ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.previewTextKeyframeCurve(textClipId, textOverlayId, kf)
                         } else {
-                            selectedClip?.let { vm.previewKeyframeCurve(it.id, kf) }
+                            targetClip?.let { vm.previewKeyframeCurve(it.id, kf) }
                         }
                     },
                     onCommitCurve = { original, edited ->
                         if (editingText && textClipId != null && textOverlayId != null) {
-                            vm.updateTextKeyframe(textClipId, textOverlayId, original.id) { _ -> edited }
+                            vm.commitTextKeyframeCurve(textClipId, textOverlayId, original, edited)
                         } else {
-                            selectedClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
+                            targetClip?.let { vm.commitKeyframeCurve(it.id, original, edited) }
                         }
                     },
+                    onBeatZoom = { direction -> vm.applyBeatSyncZoom(direction) },
                     onUpsertParam = { param, value ->
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.upsertTextKeyframeParam(textClipId, textOverlayId, vm.livePlayheadMs(), param, value)
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.upsertKeyframeParam(it.id, vm.livePlayheadMs(), param, value)
                             }
                         }
@@ -1800,7 +1816,7 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.removeTextKeyframe(textClipId, textOverlayId, kfId)
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.removeKeyframe(it.id, kfId)
                             }
                         }
@@ -1809,7 +1825,7 @@ fun KeyframePanelOverlay(
                         if (editingText && textClipId != null && textOverlayId != null) {
                             vm.clearTextKeyframes(textClipId, textOverlayId)
                         } else {
-                            selectedClip?.let {
+                            targetClip?.let {
                                 vm.clearKeyframes(it.id)
                             }
                         }
@@ -1823,14 +1839,14 @@ fun KeyframePanelOverlay(
             } else {
                 KeyframePresetCards(
                     onApplyPreset = { preset ->
-                        vm.applyAnimationPreset(preset, selectedClip?.id)
+                        vm.applyAnimationPreset(preset, targetClipId)
                     },
-                    canApply = selectedClip != null,
-                    initialSettings = selectedClip?.clipAnimation,
+                    canApply = targetClip != null,
+                    initialSettings = targetClip?.clipAnimation,
                     onApplyClipAnimation = { category, presetId, duration, intensity ->
-                        vm.applyClipAnimation(category, presetId, duration, intensity, selectedClip?.id)
+                        vm.applyClipAnimation(category, presetId, duration, intensity, targetClipId)
                     },
-                    onClearClipAnimation = { vm.clearClipAnimation(selectedClip?.id) },
+                    onClearClipAnimation = { vm.clearClipAnimation(targetClipId) },
                     onOpenCustomized = { showManualPanel = true },
                     onClose = { vm.setKeyframePanelOpen(false) }
                 )
@@ -2728,6 +2744,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // No plain-video banner (Prince, 14 Dec 2026): raw fallback is
         // a brief auto-retry bridge, preview must equal export.
         val displayedPreviewNotice = transitionPreviewNotice
+        // Preview pinch/drag/rotate auto-keys the selected main clip only
+        // after its first (manual) keyframe exists.
+        val previewAutoKeyClip = mainPreviewClip?.takeIf { mainClip ->
+            !isTransitionPreview && megaOnMain == null &&
+                mainClip.id == state.selectedClipId &&
+                !mainClip.isOverlayLayerClip &&
+                state.selectedTextOverlayId == null &&
+                state.selectedStickerId == null &&
+                state.selectedAudioTrackId == null &&
+                mainClip.keyframes.keyframes.isNotEmpty()
+        }
 
         Box(modifier = Modifier.fillMaxSize()) {
         VideoPreviewArea(
@@ -2847,9 +2874,13 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             fxSpeed = state.fxSpeed,
             isPlaying = state.isPlaying,
             animatedTransform = if (isTransitionPreview) AnimatedTransform.Identity else animatedTransform,
-            // CapCut-style V1 pinch-to-zoom (stable lambda: the VM
-            // reads the current selection + playhead on each event).
-            onPinchZoom = remember(vm) { { zoom: Float -> vm.pinchZoomSelectedClip(zoom) } },
+            // Preview auto-keyframe gestures on the selected keyframed main clip
+            // (stable lambdas: the VM reads the live selection + playhead).
+            previewTransformAutoKey = previewAutoKeyClip != null,
+            onPreviewTransformStart = remember(vm) { { vm.beginPreviewTransformGesture() } },
+            onPreviewTransform = remember(vm) { { panX, panY, zoom, rotation, persist ->
+                vm.transformSelectedClipAtPlayhead(panX, panY, zoom, rotation, persist)
+            } },
             // Per-clip saturation keyframes: factor from the
             // selected clip's track at the playhead (1f = no pins).
             keyframedSaturationFactor = if (isTransitionPreview) 1f else animatedTransform.saturation ?: 1f,
@@ -3375,17 +3406,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
     }
     val keyframeTarget = selectedVideoKeyframeTarget(state, livePlayheadMs)
     val kfClip = keyframeTarget?.takeIf { it.canEdit }?.clip
-    val hasKeyframeAtPlayhead = when {
-        selectedTextPair != null -> selectedTextPair.second.keyframes.keyframes.any {
-            kotlin.math.abs(it.timeMs - livePlayheadMs) <= 150L
-        }
-        selectedSticker != null -> selectedSticker.keyframes.keyframes.any {
-            kotlin.math.abs(it.timeMs - livePlayheadMs) <= 150L
-        }
-        else -> kfClip?.let {
-            hasKeyframeAtProjectFrame(it, livePlayheadMs, project?.fps ?: 60)
-        } == true
-    }
+    val hasKeyframeAtPlayhead = hasKeyframeAtPlayheadForSelection(state, livePlayheadMs)
     val canEditAnyKeyframe = selectedTextPair != null || selectedSticker != null || keyframeTarget?.canEdit == true
 
     if (!compactLandscape && showPlaybackBar) {
@@ -3398,27 +3419,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         onTogglePlay = { vm.togglePlay() },
         onUndo = { vm.undo() },
         onRedo = { vm.redo() },
-        onToggleKeyframe = {
-            val s = vm.state.value
-            val p = s.project
-            val textId = s.selectedTextOverlayId
-            val stickerId = s.selectedStickerId
-            when {
-                textId != null && p != null -> {
-                    val owner = p.clips.firstOrNull { c -> c.textOverlays.any { it.id == textId } }
-                    if (owner != null) vm.toggleTextKeyframeAtPlayhead(owner.id, textId)
-                }
-                stickerId != null && p?.stickers?.any { it.id == stickerId } == true -> {
-                    vm.toggleStickerKeyframeAtPlayhead(stickerId)
-                }
-                else -> {
-                    val renderedTargetId = keyframeTarget?.clip?.id
-                    val liveTarget = selectedVideoKeyframeTarget(s, vm.livePlayheadMs())
-                    liveTarget?.takeIf { it.canEdit && it.clip.id == renderedTargetId }
-                        ?.let { vm.toggleFrameKeyframeAtPlayheadFor(it.clip.id) }
-                }
-            }
-        },
+        onToggleKeyframe = { vm.toggleKeyframeAtPlayheadForSelection() },
         onOpenKeyframePanel = { vm.openKeyframeAnimationPanel() },
         onFullscreenToggle = { vm.toggleFullscreenPreview() },
         currentTimeMs = state.playerPositionMs,

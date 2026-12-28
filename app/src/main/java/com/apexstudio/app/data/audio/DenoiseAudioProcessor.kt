@@ -66,6 +66,8 @@ import java.nio.ByteOrder
 data class DenoiseSettings(
     val enabled: Boolean,
     val strength: DenoiseStrength,
+    /** Isolate Voice strength 0..1; when > 0 the denoiser runs isolation mode. */
+    val isolateStrength: Float = 0f,
 )
 
 class DenoiseAudioProcessor(
@@ -88,6 +90,7 @@ class DenoiseAudioProcessor(
     // Strength last applied to the denoiser (setStrength is called
     // only when it changes, not on every queueInput).
     private var appliedStrength: DenoiseStrength? = null
+    private var appliedIsolate: Float = -1f
 
     private var sampleRate = 0
     private var channelCount = 0
@@ -119,6 +122,8 @@ class DenoiseAudioProcessor(
         outputQueue.clear()
         inputEnded = false
         prevRatio = 1f
+        appliedStrength = null
+        appliedIsolate = -1f
         // Output format == input format: same rate, channels, encoding.
         return inputAudioFormat
     }
@@ -129,7 +134,11 @@ class DenoiseAudioProcessor(
         if (!inputBuffer.hasRemaining()) return
         // One atomic snapshot: enabled + strength always consistent.
         val settings = denoiseSettings
-        if (passthrough || channelCount <= 0 || !settings.enabled) {
+        val isolate = if (settings.isolateStrength.isFinite()) {
+            settings.isolateStrength.coerceIn(0f, 1f)
+        } else 0f
+        val active = settings.enabled || isolate > 0f
+        if (passthrough || channelCount <= 0 || !active) {
             val copy = ByteBuffer.allocateDirect(inputBuffer.remaining())
                 .order(ByteOrder.LITTLE_ENDIAN)
             copy.put(inputBuffer)
@@ -140,9 +149,21 @@ class DenoiseAudioProcessor(
         // Strength is applied here (audio thread) rather than in a
         // setter so all denoiser state stays on one thread, and only
         // when it actually changed.
-        if (settings.strength != appliedStrength) {
-            denoiser.setStrength(settings.strength)
-            appliedStrength = settings.strength
+        if (isolate > 0f) {
+            if (isolate != appliedIsolate) {
+                denoiser.setIsolateStrength(isolate)
+                appliedIsolate = isolate
+                appliedStrength = null
+            }
+        } else {
+            if (appliedIsolate != 0f) {
+                denoiser.setIsolateStrength(0f)
+                appliedIsolate = 0f
+            }
+            if (settings.strength != appliedStrength) {
+                denoiser.setStrength(settings.strength)
+                appliedStrength = settings.strength
+            }
         }
         val floats = decode(inputBuffer)
         if (floats.isEmpty()) return

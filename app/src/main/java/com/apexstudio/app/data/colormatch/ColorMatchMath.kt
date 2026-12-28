@@ -155,6 +155,95 @@ object ColorMatchMath {
         return labToRgb(blended[0], blended[1], blended[2])
     }
 
+    /**
+     * Precomputed transfer constants for repeated pixel work (photo CPU
+     * pipeline). Mirrors [applyTransfer] exactly, without per-pixel profile
+     * sanitising.
+     */
+    class TransferPlan internal constructor(
+        profile: ColorMatchProfile,
+        intensity: Float
+    ) {
+        private val strengths = intensity
+        private val safe = profile.sanitized()
+        private val ratioL = (safe.referenceStd[0] / safe.sourceStd[0].coerceAtLeast(0.75f))
+            .coerceIn(0.2f, 5f)
+        private val ratioA = (safe.referenceStd[1] / safe.sourceStd[1].coerceAtLeast(0.75f))
+            .coerceIn(0.2f, 5f)
+        private val ratioB = (safe.referenceStd[2] / safe.sourceStd[2].coerceAtLeast(0.75f))
+            .coerceIn(0.2f, 5f)
+        private val skinProtect = safe.skinProtect.coerceIn(0f, 1f)
+
+        fun applyTo(r: Float, g: Float, b: Float, out: FloatArray) {
+            val lab = rgbToLab(r, g, b)
+            val targetL = (safe.referenceMean[0] + (lab[0] - safe.sourceMean[0]) * ratioL)
+                .let { it.coerceIn(lab[0] - LUMA_LIMIT, lab[0] + LUMA_LIMIT) }
+            val targetA = safe.referenceMean[1] + (lab[1] - safe.sourceMean[1]) * ratioA
+            val targetB = safe.referenceMean[2] + (lab[2] - safe.sourceMean[2]) * ratioB
+            var deltaA = targetA - lab[1]
+            var deltaB = targetB - lab[2]
+            val shift = sqrt(deltaA * deltaA + deltaB * deltaB)
+            if (shift > CHROMA_LIMIT) {
+                val scale = CHROMA_LIMIT / shift
+                deltaA *= scale
+                deltaB *= scale
+            }
+            var outA = lab[1] + deltaA
+            var outB = lab[2] + deltaB
+            val skin = skinWeight(labToRgb(lab[0], lab[1], lab[2])) * skinProtect
+            if (skin > 0f) {
+                val keep = (skin * SKIN_CHROMA_SUPPRESS).coerceIn(0f, 0.95f)
+                outA += (lab[1] - outA) * keep
+                outB += (lab[2] - outB) * keep
+            }
+            val targetLClamped = targetL.coerceIn(LAB_L_MIN, LAB_L_MAX)
+            val blendedL = lab[0] + (targetLClamped - lab[0]) * strengths
+            val blendedA = lab[1] + (outA - lab[1]) * strengths
+            val blendedB = lab[2] + (outB - lab[2]) * strengths
+            val rgb = labToRgb(blendedL, blendedA, blendedB)
+            out[0] = rgb[0]
+            out[1] = rgb[1]
+            out[2] = rgb[2]
+        }
+    }
+
+    /** Null when the profile or intensity cannot change a pixel. */
+    fun transferPlan(profile: ColorMatchProfile?, intensity: Float): TransferPlan? {
+        if (profile == null || !profile.isUsable) return null
+        val strength = if (intensity.isFinite()) intensity.coerceIn(0f, 1f) else 1f
+        if (strength <= 0f) return null
+        return TransferPlan(profile, strength)
+    }
+
+    /**
+     * Apply the match to an ARGB pixel buffer with the same maths as
+     * [applyTransfer] (used by the photo preview/export CPU pipeline).
+     * Returns the input array unchanged when nothing applies.
+     */
+    fun applyTransferToArgbPixels(
+        pixels: IntArray,
+        profile: ColorMatchProfile?,
+        intensity: Float
+    ): IntArray {
+        val plan = transferPlan(profile, intensity) ?: return pixels
+        val out = IntArray(pixels.size)
+        val rgb = FloatArray(3)
+        for (i in pixels.indices) {
+            val p = pixels[i]
+            plan.applyTo(
+                ((p shr 16) and 0xFF) / 255f,
+                ((p shr 8) and 0xFF) / 255f,
+                (p and 0xFF) / 255f,
+                rgb
+            )
+            val r = (rgb[0].coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
+            val g = (rgb[1].coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
+            val b = (rgb[2].coerceIn(0f, 1f) * 255f + 0.5f).toInt().coerceIn(0, 255)
+            out[i] = (p and 0xFF000000.toInt()) or (r shl 16) or (g shl 8) or b
+        }
+        return out
+    }
+
     /** The un-blended LAB target for a LAB input. */
     fun transferLab(
         labIn: FloatArray,

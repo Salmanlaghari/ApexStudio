@@ -70,7 +70,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -163,7 +163,9 @@ internal data class CtxToolItem(
     /** Text glyph rendered in place of [icon] (e.g. the mockup's bold "T" for Text). */
     val glyph: String? = null,
     /** Degrees to rotate [icon] (e.g. 90 for the mockup's horizontal Adjust sliders). */
-    val iconRotationDeg: Float = 0f
+    val iconRotationDeg: Float = 0f,
+    /** Optional micro badge on top-right of the icon (e.g. "HD"). */
+    val badge: String? = null
 ) {
     init {
         require(icon != null || glyph != null) { "CtxToolItem needs an icon or a glyph" }
@@ -205,6 +207,7 @@ fun ContextualBottomToolbar(
     onDraw: () -> Unit = {},
     onEffects: () -> Unit,
     onMagic: () -> Unit = {},
+    onQualityEnhance: () -> Unit = {},
     onStickers: () -> Unit,
     onNovaLayers: () -> Unit = {},
     onStockLibrary: () -> Unit = {},
@@ -448,6 +451,13 @@ fun ContextualBottomToolbar(
             "Overlay", Icons.Outlined.Collections, tint = ApexPalette.NeonCyan,
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
         ),
+        CtxToolItem(
+            "Quality", Icons.Default.AutoAwesome,
+            tint = Color(0xFFA855F7),
+            onClick = onQualityEnhance,
+            contentDescription = "Quality Enhance HD",
+            badge = "HD"
+        ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
@@ -460,6 +470,13 @@ fun ContextualBottomToolbar(
     )
     val referenceItems: List<CtxToolItem> = listOf(
         CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onReferenceTrim),
+        CtxToolItem(
+            "Quality", Icons.Default.AutoAwesome,
+            tint = Color(0xFFA855F7),
+            onClick = onQualityEnhance,
+            contentDescription = "Quality Enhance HD",
+            badge = "HD"
+        ),
         CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
         CtxToolItem("Laghari Pack", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onLaghariPack),
@@ -637,6 +654,13 @@ fun ContextualBottomToolbar(
             if (!isOverlaySelected) {
                 add(CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"))
             }
+            add(CtxToolItem(
+                "Quality", Icons.Default.AutoAwesome,
+                tint = Color(0xFFA855F7),
+                onClick = onQualityEnhance,
+                contentDescription = "Quality Enhance HD",
+            badge = "HD"
+            ))
             add(CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic))
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             add(CtxToolItem("Crop", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop))
@@ -1191,7 +1215,7 @@ private fun ToolbarBarRow(
             fitVisibleCount != null -> ((maxWidth - leadingWidth).coerceAtLeast(0.dp) /
                 fitVisibleCount.coerceAtLeast(1).toFloat()).coerceAtMost(itemWidth)
             // 9 items must fit 320dp ("Move & size" added 12 Dec 2026) - allow shrinking below default item width
-            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(30.dp)
+            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(28.dp)
             else -> itemWidth
         }
         Row(
@@ -1239,14 +1263,33 @@ private fun ToolbarBarRow(
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                             } else {
-                                Icon(
-                                    imageVector = item.icon!!,
-                                    contentDescription = item.contentDescription ?: item.label,
-                                    tint = itemTint,
-                                    modifier = Modifier
-                                        .size(if (compact) 21.dp else 19.dp)
-                                        .graphicsLayer { rotationZ = item.iconRotationDeg }
-                                )
+                                Box {
+                                    Icon(
+                                        imageVector = item.icon!!,
+                                        contentDescription = item.contentDescription ?: item.label,
+                                        tint = itemTint,
+                                        modifier = Modifier
+                                            .size(if (compact) 21.dp else 19.dp)
+                                            .graphicsLayer { rotationZ = item.iconRotationDeg }
+                                    )
+                                    if (item.badge != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(itemTint)
+                                                .padding(horizontal = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = item.badge,
+                                                color = Color.White,
+                                                fontSize = 6.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
                             }
                             Spacer(Modifier.height(if (compact) 2.dp else 1.dp))
                             Text(
@@ -1554,6 +1597,7 @@ fun EditorBottomToolbarSection(
     // Optional override for hosts that own a dedicated effects workspace;
     // the default remains the real in-app FX panel route.
     onEffectsWorkspace: () -> Unit = { vm.openFxPanel() },
+    onQualityEnhance: () -> Unit = { vm.openQualityEnhancePanel() },
     onProjectVideoTools: () -> Unit = { vm.openTransmissionTemplatesPanel() },
     onQuickFilters: () -> Unit = { vm.openFilterPanel() },
     onChallenge: () -> Unit = { vm.openTextPanel() },
@@ -1762,6 +1806,7 @@ fun EditorBottomToolbarSection(
         referenceActiveTool = referenceActiveTool,
         horizontalProjectLayout = horizontalProjectLayout,
         onMagic = { vm.openMagicPanel() },
+        onQualityEnhance = onQualityEnhance,
         onAdjust = { vm.openAdjustmentsPanel() },
         // Overlay: system photo/video picker → overlay (PiP) clip at
         // the playhead. Same picker path as the V2-track "+" button.

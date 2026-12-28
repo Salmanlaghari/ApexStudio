@@ -3032,6 +3032,10 @@ private fun EditorScreenContent(
                     // does not reliably re-activate the FX sheet.
                     activeEditorPanel = EditorPanelKey.FX
                 },
+                onQualityEnhance = {
+                    vm.openQualityEnhancePanel()
+                    activeEditorPanel = EditorPanelKey.QUALITY_ENHANCE
+                },
                 onProjectVideoTools = {
                     showVideoPresets = true
                     activateLocalEditorPanel(EditorPanelKey.VIDEO_PRESETS)
@@ -3291,6 +3295,12 @@ private fun EditorScreenContent(
         ColorGradingPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
     }
     if (activeEditorPanel == EditorPanelKey.ADJUSTMENTS) AdjustmentsPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
+    if (activeEditorPanel == EditorPanelKey.QUALITY_ENHANCE) QualityEnhanceSheetOverlay(
+        state = state,
+        vm = vm,
+        filterEngine = filterEngine,
+        onOpenExport = { showExportSheet = true }
+    )
     MagicPanelOverlay(state = state, vm = vm)
     AdjustmentLayerInspectorOverlay(state = state, vm = vm)
 

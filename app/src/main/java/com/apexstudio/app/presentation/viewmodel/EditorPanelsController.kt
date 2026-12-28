@@ -313,7 +313,7 @@ fun EditorViewModel.openMaskPanelTopLevel() {
 
 /** UI-only ownership key for the editor's mutually exclusive feature surfaces. */
 internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
-    TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, FX, TRANSMISSION, AUTO_TEMPLATES, TRANSITION,
+    TRIM, GPU_FILTER, COLOR_GRADING, ADJUSTMENTS, QUALITY_ENHANCE, FX, TRANSMISSION, AUTO_TEMPLATES, TRANSITION,
     TEXT, TEXT_HUB, AUDIO_MIXER, CLIP_VOLUME, AUDIO_FADE, ROYALTY_MUSIC_DIALOG, SPEED, STICKER,
     SIGNATURE, VOICE_RECORDER, TTS_VOICEOVER, AR_FILTER, COVER, CHROMA_KEY, MASK,
     TEXT_MASK, PIN_SWAY, SLICE_REVEAL, CAMERA_TRACKING, OVERLAY_PROPERTIES, HELP, KEYFRAME, PHOTO_EDIT, EDIT_PACK, MEGA_PACK, ADJUST_PACK,
@@ -330,6 +330,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (gpuFilterPanelOpen) add(EditorPanelKey.GPU_FILTER)
     if (filterPanelOpen || colorGradingLutPanelOpen) add(EditorPanelKey.COLOR_GRADING)
     if (adjustmentsPanelOpen) add(EditorPanelKey.ADJUSTMENTS)
+    if (qualityEnhancePanelOpen) add(EditorPanelKey.QUALITY_ENHANCE)
     if (fxPanelOpen) add(EditorPanelKey.FX)
     if (transmissionPanelOpen) add(EditorPanelKey.TRANSMISSION)
     if (autoTemplatePanelOpen) add(EditorPanelKey.AUTO_TEMPLATES)
@@ -394,6 +395,17 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             colorGradingLutPanelOpen = active == EditorPanelKey.COLOR_GRADING && state.colorGradingLutPanelOpen,
             adjustmentsPanelOpen = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsPanelOpen,
             adjustmentsCompareMode = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsCompareMode,
+            qualityEnhancePanelOpen = active == EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen,
+            adjustments = if (active != EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen && state.adjustments.splitMode != 0) {
+                state.adjustments.copy(splitMode = 0, splitPosition = 0.5f)
+            } else {
+                state.adjustments
+            },
+            project = if (active != EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen && state.adjustments.splitMode != 0) {
+                state.project?.copy(adjustments = state.adjustments.copy(splitMode = 0, splitPosition = 0.5f))
+            } else {
+                state.project
+            },
             fxPanelOpen = active == EditorPanelKey.FX && state.fxPanelOpen,
             transmissionPanelOpen = active == EditorPanelKey.TRANSMISSION && state.transmissionPanelOpen,
             autoTemplatePanelOpen = active == EditorPanelKey.AUTO_TEMPLATES && state.autoTemplatePanelOpen,

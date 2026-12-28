@@ -10,6 +10,7 @@ import com.apexstudio.app.domain.quality.QualityAdjustField
 import com.apexstudio.app.domain.quality.QualityEnhanceMode
 import com.apexstudio.app.domain.quality.QualityExportSelection
 import com.apexstudio.app.domain.quality.qualityPortraitBeautySettings
+import com.apexstudio.app.presentation.state.EditorState
 import kotlinx.coroutines.flow.update
 
 /**
@@ -24,25 +25,36 @@ fun EditorViewModel.openQualityEnhancePanel() {
     }
 }
 
+/**
+ * Target-aware grade write for Quality Enhance preview-only split-compare.
+ * When an adjustment layer is targeted ([EditorState.gradeTargetLayerId]),
+ * writes strictly to that layer instead of clobbering `Project.videoAdjustments`.
+ */
+internal fun EditorState.withQualitySplitAdjustments(next: VideoAdjustments): EditorState {
+    val project = this.project ?: return copy(adjustments = next)
+    val targetId = gradeTargetLayerId
+    val updatedProject = if (targetId != null && project.adjustmentLayers.any { it.id == targetId }) {
+        project.copy(
+            adjustmentLayers = project.adjustmentLayers.map { layer ->
+                if (layer.id == targetId) layer.copy(adjustments = next) else layer
+            }
+        )
+    } else {
+        project.copy(videoAdjustments = next)
+    }
+    return copy(adjustments = next, project = updatedProject)
+}
+
 fun EditorViewModel.closeQualityEnhancePanel() {
     _state.update { s ->
         // Never leave a live split-compare line active after leaving the sheet.
         val clearSplit = s.adjustments.splitMode != 0
-        val cleanedAdj = if (clearSplit) {
-            s.adjustments.copy(splitMode = 0, splitPosition = 0.5f)
+        val updated = if (clearSplit) {
+            s.withQualitySplitAdjustments(s.adjustments.copy(splitMode = 0, splitPosition = 0.5f))
         } else {
-            s.adjustments
+            s
         }
-        val updatedProject = if (clearSplit) {
-            s.project?.copy(videoAdjustments = cleanedAdj)
-        } else {
-            s.project
-        }
-        s.copy(
-            qualityEnhancePanelOpen = false,
-            adjustments = cleanedAdj,
-            project = updatedProject
-        )
+        updated.copy(qualityEnhancePanelOpen = false)
     }
 }
 
@@ -58,8 +70,7 @@ fun EditorViewModel.setQualitySplitCompare(enabled: Boolean, position: Float = 0
             splitMode = if (enabled) 1 else 0,
             splitPosition = safePos
         )
-        val project = s.project?.copy(videoAdjustments = next)
-        s.copy(adjustments = next, project = project)
+        s.withQualitySplitAdjustments(next)
     }
 }
 

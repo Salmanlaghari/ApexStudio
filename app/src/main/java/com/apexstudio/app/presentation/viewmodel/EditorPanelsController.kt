@@ -387,15 +387,15 @@ internal fun activeEditorPanelAfterStateChange(
 
 /** Close all state-backed peers when another local or state-backed panel takes ownership. */
 internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
-    _state.update { state ->
+    _state.update { rawState ->
         val clearQualitySplit =
             active != EditorPanelKey.QUALITY_ENHANCE &&
-                state.qualityEnhancePanelOpen &&
-                state.adjustments.splitMode != 0
-        val nextAdjustments = if (clearQualitySplit) {
-            state.adjustments.copy(splitMode = 0, splitPosition = 0.5f)
+                rawState.qualityEnhancePanelOpen &&
+                rawState.adjustments.splitMode != 0
+        val state = if (clearQualitySplit) {
+            rawState.withQualitySplitAdjustments(rawState.adjustments.copy(splitMode = 0, splitPosition = 0.5f))
         } else {
-            state.adjustments
+            rawState
         }
         state.copy(
             trimPanelOpen = active == EditorPanelKey.TRIM && state.trimPanelOpen,
@@ -405,12 +405,6 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             adjustmentsPanelOpen = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsPanelOpen,
             adjustmentsCompareMode = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsCompareMode,
             qualityEnhancePanelOpen = active == EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen,
-            adjustments = nextAdjustments,
-            project = if (clearQualitySplit) {
-                state.project?.copy(videoAdjustments = nextAdjustments)
-            } else {
-                state.project
-            },
             fxPanelOpen = active == EditorPanelKey.FX && state.fxPanelOpen,
             transmissionPanelOpen = active == EditorPanelKey.TRANSMISSION && state.transmissionPanelOpen,
             autoTemplatePanelOpen = active == EditorPanelKey.AUTO_TEMPLATES && state.autoTemplatePanelOpen,

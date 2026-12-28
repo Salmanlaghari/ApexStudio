@@ -1,6 +1,7 @@
 package com.apexstudio.app.domain.quality
 
 import com.apexstudio.app.data.filter.FilterPreset
+import com.apexstudio.app.domain.model.AdjustmentLayerClip
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.Project
@@ -174,5 +175,43 @@ class QualityEnhanceTest {
         val vm = EditorViewModel()
         vm.resetQualityAdjustField(QualityAdjustField.EXPOSURE)
         assertEquals(0f, vm.state.value.adjustments.exposure, 0.0001f)
+    }
+
+    @Test
+    fun splitCompareAndClosePreserveProjectGradeWhenAdjustmentLayerTargeted() {
+        val projectGrade = VideoAdjustments(exposure = 0.25f)
+        val layerGrade = VideoAdjustments(exposure = -0.14f)
+        val layer = AdjustmentLayerClip(id = "layer1", adjustments = layerGrade)
+        val vm = EditorViewModel()
+        vm._state.value = vm.state.value.copy(
+            project = Project(
+                id = "p3",
+                name = "Layered",
+                durationMs = 5_000L,
+                videoAdjustments = projectGrade,
+                adjustmentLayers = listOf(layer)
+            ),
+            gradeTargetLayerId = layer.id,
+            adjustments = layerGrade
+        )
+
+        vm.openQualityEnhancePanel()
+        vm.setQualitySplitCompare(true, 0.35f)
+        assertEquals(0.25f, vm.state.value.project!!.videoAdjustments.exposure, 0.0001f)
+        assertEquals(0, vm.state.value.project!!.videoAdjustments.splitMode)
+        assertEquals(1, vm.state.value.project!!.adjustmentLayers.first().adjustments.splitMode)
+        assertEquals(0.35f, vm.state.value.project!!.adjustmentLayers.first().adjustments.splitPosition, 0.001f)
+
+        vm.closeQualityEnhancePanel()
+        assertEquals(0.25f, vm.state.value.project!!.videoAdjustments.exposure, 0.0001f)
+        assertEquals(0, vm.state.value.project!!.videoAdjustments.splitMode)
+        assertEquals(0, vm.state.value.project!!.adjustmentLayers.first().adjustments.splitMode)
+
+        vm.openQualityEnhancePanel()
+        vm.setQualitySplitCompare(true, 0.7f)
+        vm.keepOnlyEditorPanel(EditorPanelKey.SPEED)
+        assertEquals(0.25f, vm.state.value.project!!.videoAdjustments.exposure, 0.0001f)
+        assertEquals(0, vm.state.value.project!!.videoAdjustments.splitMode)
+        assertEquals(0, vm.state.value.project!!.adjustmentLayers.first().adjustments.splitMode)
     }
 }

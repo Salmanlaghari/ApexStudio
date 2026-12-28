@@ -139,3 +139,11 @@
 -dontwarn org.freedesktop.gstreamer.**
 -keep class com.sun.jna.** { *; }
 -dontwarn com.sun.jna.**
+
+# Launch VerifyError guard: do not inline/rename the Application entry point
+# or the pack-registration callees it invokes from onCreate. R8 full-mode
+# inlining produced an unverifiable ApexApp.onCreate (register v264 Float).
+-keep class com.apexstudio.app.ApexApp { *; }
+-keepclassmembers class com.apexstudio.app.data.packs.download.DownloadedPacks { *; }
+-keepclassmembers class com.apexstudio.app.data.packs.download.PackManifestRepo { *; }
+-keepclassmembers class com.apexstudio.app.data.drive.DriveStudioRepository { *; }

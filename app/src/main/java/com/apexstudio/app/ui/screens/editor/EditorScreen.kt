@@ -2928,8 +2928,7 @@ private fun EditorScreenContent(
                 onTimelineFocusModeChange = { isTimelineFocusMode = it },
                 isFullscreenPreview = state.isFullscreenPreview,
                 horizontalProjectLayout = horizontalProjectLayout,
-                        onFaceTrack = { showLocalAnalysis = true },
-                timelinePaneResized = timelinePaneResized && manualTimelinePaneHeight != null,
+                        timelinePaneResized = timelinePaneResized && manualTimelinePaneHeight != null,
                 fillTimelineViewport = timelinePaneResized,
                 onScrubActiveChange = { active -> previewScrubbing = active },
                 // V2 track "+" adds DIRECTLY as an overlay clip: the flag is
@@ -2993,7 +2992,7 @@ private fun EditorScreenContent(
                 vm = vm,
                 mediaPicker = mediaPicker,
                 horizontalProjectLayout = horizontalProjectLayout,
-                        onFaceTrack = { showLocalAnalysis = true },
+                        onFaceTrack = { showLocalAnalysis = true; activateLocalEditorPanel(EditorPanelKey.LOCAL_ANALYSIS) },
                 // Grouped Effects sheet (Video/Body/Photo/Smart); the
                 // per-clip workspace stays reachable from its Video group.
                 onEffectsWorkspace = {

@@ -35,7 +35,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material3.ExperimentalMaterialApi
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -183,7 +183,7 @@ internal fun List<CtxToolItem>.withoutGroupToolEntries(): List<CtxToolItem> =
     filterNot { it.label in GROUP_OPTION_LABELS }
 
 /** Bottom-sheet sub-panel for one grouped tool button. */
-@OptIn(ExperimentalMaterialApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupToolsSheet(
     kind: GroupToolsKind,

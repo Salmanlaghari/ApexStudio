@@ -1463,6 +1463,10 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
             c.trimStartMs + 100L, (c.trimEndMs - 100L).coerceAtLeast(c.trimStartMs + 100L)
         )
 
+        // Deep-clone the per-clip effect config so each split half owns an
+        // independent stack: applying/removing an effect on one half never
+        // touches the other half (per-clip effects isolation). Each half gets
+        // its own fresh copy (not a shared list/instance).
         val firstHalfEffects = c.workspaceEffects.map { it.copy() }
         val secondHalfEffects = c.workspaceEffects.map { it.copy() }
         val originalEnd = c.trimEndMs
@@ -1529,6 +1533,8 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         // would land precisely on top of the original (invisible,
         // unselectable underneath). CapCut-style: place the duplicate
         // right after the original on the same track.
+        // Deep-clone the per-clip effect/filter/animation/keyframe config so
+        // the duplicate owns an independent stack (per-clip effects isolation).
         val newClip = com.apexstudio.app.domain.model.ClipCategoryIsolation.deepCloneForBranch(
             target,
             newId = "clip_${System.currentTimeMillis()}_dup"
@@ -1621,7 +1627,8 @@ fun EditorViewModel.deleteClip(clipId: String) {
             // PiP canvas selection must follow the clip: a deleted
             // overlay cannot stay selected.
             selectedOverlayClipId = if (s.selectedOverlayClipId == clipId) null else s.selectedOverlayClipId,
-            colourTargetClipId = if (s.colourTargetClipId == clipId) null else s.colourTargetClipId
+            colourTargetClipId = if (s.colourTargetClipId == clipId) null else s.colourTargetClipId,
+            gpuFilterTargetClipId = if (s.gpuFilterTargetClipId == clipId) null else s.gpuFilterTargetClipId
         )
     }
     changedAudioTracks?.let { tracks -> _audio.update { it.copy(tracks = tracks) } }

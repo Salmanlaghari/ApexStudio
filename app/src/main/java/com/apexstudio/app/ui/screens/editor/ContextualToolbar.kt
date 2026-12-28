@@ -85,7 +85,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Magic", "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
     "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX",
-    "Draw", "AI", "AR Face", "Chroma Key", "Mask", "BG Remove",
+    "Draw", "AI", "AR Face", "Face Track", "Chroma Key", "Mask", "BG Remove",
     "HSL Area", "HSL", "Pin & Sway", "Layers", "Layout", "Canvas",
     "Edit Pack", "Project tools", "Free Stock", "Upscale", "Auto Clip",
     "Scopes", "AE Scripts", "Colorize/Depth", "Challenge", "Next",
@@ -218,6 +218,7 @@ fun ContextualBottomToolbar(
     // the Snap Camera Kit live-camera lens browser; Filters opens
     // the GPU filter gallery directly.
     onArFace: () -> Unit,
+    onFaceTrack: () -> Unit = {},
     onLenses: () -> Unit,
     onFilters: () -> Unit,
     onLaghariPack: () -> Unit = onFilters,
@@ -487,6 +488,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
         CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onAi),
         CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, tint = ApexPalette.NeonCyan, onClick = onArFace),
+        CtxToolItem("Face Track", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onFaceTrack),
         CtxToolItem("Chroma Key", Icons.Default.Colorize, tint = ApexPalette.NeonCyan, onClick = onChromaKey),
         CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),
         CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
@@ -1539,6 +1541,7 @@ fun EditorBottomToolbarSection(
     mediaPicker: com.apexstudio.app.data.picker.MediaPickerHelper,
     horizontalProjectLayout: Boolean = false,
     onAi: () -> Unit = {},
+    onFaceTrack: () -> Unit = {},
     onDraw: () -> Unit = {},
     onDeviceAudio: () -> Unit = {
         vm.setPendingAddAsOverlay(false)
@@ -1736,6 +1739,7 @@ fun EditorBottomToolbarSection(
         onLayoutPicker = { vm.openLayoutPicker() },
         onAdvancedSettings = { vm.openAdvancedSettings() },
         onArFace = { vm.openArFilterPanel() },
+            onFaceTrack = onFaceTrack,
         onLenses = {}, // Legacy API only: the editor no longer exposes Camera Kit.
         onFilters = onQuickFilters,
         onLaghariPack = { vm.openLaghariPack() },

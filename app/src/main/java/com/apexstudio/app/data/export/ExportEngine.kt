@@ -2465,7 +2465,7 @@ class ExportEngine(private val context: Context) {
 
     /**
      * Small ApexStudio corner watermark, appended above every other layer.
-     * Position is normalized to the output frame, so it stays in the bottom-right
+     * Position is normalized to the output frame, so it stays in the top-right
      * corner in 16:9, 9:16 and 1:1 and does not cover centre content. It is a
      * plain text overlay (same sprite renderer as captions), not an AI effect.
      */
@@ -2478,9 +2478,9 @@ class ExportEngine(private val context: Context) {
                 context,
                 TextOverlay(
                     id = com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID,
-                    text = "ApexStudio",
+                    text = "A ApexStudio 4K",
                     x = 0.97f,
-                    y = 0.952f,
+                    y = 0.048f,
                     sizeScale = 0.36f,
                     colorArgb = 0xFFFFFFFFL,
                     fontFamily = "sans",

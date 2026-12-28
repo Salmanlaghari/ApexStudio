@@ -802,7 +802,7 @@ private fun ExportSettingsContent(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "ApexStudio watermark (bottom-right corner)",
+                "ApexStudio watermark (top-right corner)",
                 color = ApexPalette.TextPrimary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -1127,7 +1127,7 @@ private fun ExportPreviewBox(
     }
 }
 
-/** Preview copy of the exported ApexStudio corner watermark (bottom-right, small). */
+/** Preview copy of the exported ApexStudio corner watermark (top-right, small). */
 @Composable
 internal fun ApexWatermarkPreviewOverlay(modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier) {
@@ -1135,13 +1135,13 @@ internal fun ApexWatermarkPreviewOverlay(modifier: Modifier = Modifier) {
         val padVertical = (maxHeight.value * 0.01f).coerceAtLeast(1f)
         val fontSize = (maxHeight.value * 0.015f).coerceIn(4f, 8f).sp
         Text(
-            text = "ApexStudio",
+            text = "A ApexStudio 4K",
             color = Color.White.copy(alpha = 0.86f),
             fontSize = fontSize,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(Alignment.TopEnd)
                 .padding(end = padHorizontal.dp, bottom = padVertical.dp)
                 .background(Color.Black.copy(alpha = 0.28f), RoundedCornerShape(3.dp))
                 .padding(horizontal = 2.dp, vertical = 1.dp)

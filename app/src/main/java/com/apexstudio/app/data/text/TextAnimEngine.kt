@@ -174,15 +174,18 @@ object TextAnimEngine {
             val ev = com.apexstudio.app.domain.model.TextKeyframeEvaluator.evaluate(
                 overlay, (timeMs - overlay.startMs).coerceAtLeast(0L)
             )
-            val baseOpacity = overlay.opacity.takeIf { it > 0.0001f } ?: 1f
-            val baseScale = overlay.sizeScale.takeIf { it > 0.0001f } ?: 1f
+            // Absolute values, matching what the preview renderer applies
+            // directly (textKfEval.opacity/.x/.rotationDeg) so preview ==
+            // export. base opacity/scale/rotation are NOT factored out:
+            // fullState composes them with compute() so base stays in the
+            // result.
             return State(
-                alpha = (ev.opacity / baseOpacity).coerceIn(0f, 1f),
-                scaleX = ev.sizeScale / baseScale,
-                scaleY = ev.sizeScale / baseScale,
-                transXFrac = ev.x - overlay.x,
-                transYFrac = ev.y - overlay.y,
-                rotZDeg = ev.rotationDeg - overlay.rotationDeg
+                alpha = ev.opacity.coerceIn(0f, 1f),
+                scaleX = ev.sizeScale,
+                scaleY = ev.sizeScale,
+                transXFrac = ev.x,
+                transYFrac = ev.y,
+                rotZDeg = ev.rotationDeg
             )
         }
         if (overlay.keyframes.keyframes.isEmpty()) return State.Identity

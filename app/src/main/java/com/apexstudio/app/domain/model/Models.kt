@@ -533,7 +533,9 @@ data class MediaClip(
     // Manual background replace (Picsart-style brush cutout) for photo
     // overlays. Null = untouched. When set, uri is the baked cutout PNG
     // and manualCutout.originalUri + strokes allow re-editing.
-    val manualCutout: ManualCutoutSettings? = null
+    val manualCutout: ManualCutoutSettings? = null,
+    // One-click Camera Tracking & synchronized Face Effects (preview == export GL stage).
+    val cameraTracking: CameraTrackingSettings = CameraTrackingSettings()
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze

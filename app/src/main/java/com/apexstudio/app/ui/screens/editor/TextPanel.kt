@@ -2982,6 +2982,7 @@ private fun AutoCaptionsTab(
                             if (isSel) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
                             RoundedCornerShape(16.dp)
                         )
+                        .testTag("caption-language-$code")
                         .clickable { onLanguageChange(code) }
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center
@@ -3045,6 +3046,13 @@ private fun AutoCaptionsTab(
                 Text(CaptionStyles.find(captionStyleId)?.description.orEmpty(),
                     color = ApexThemeTokens.current.textTertiary, fontSize = 10.sp)
             }
+        }
+        if (captionUiState.language == "ur") {
+            Text(
+                "Urdu captions render right-to-left (RTL) in preview and export. Pick اردو above before generating.",
+                color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp,
+                modifier = Modifier.testTag("caption-urdu-rtl-hint")
+            )
         }
         Text(
             if (captionUiState.language != "en") "Select English to enable measured word timing and karaoke."

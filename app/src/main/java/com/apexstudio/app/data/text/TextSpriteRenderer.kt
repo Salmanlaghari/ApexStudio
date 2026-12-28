@@ -43,6 +43,22 @@ object TextSpriteRenderer {
 
     /** Base caption height as a fraction of the frame height. */
     const val BASE_FONT_FRACTION = 0.07f
+
+    /** Draws one line with the same paragraph direction the editor preview uses. */
+    private fun drawBidiText(
+        canvas: Canvas,
+        text: String,
+        x: Float,
+        y: Float,
+        rtl: Boolean,
+        paint: Paint
+    ) {
+        if (rtl && text.isNotEmpty()) {
+            canvas.drawTextRun(text, 0, text.length, 0, text.length, x, y, true, paint)
+        } else {
+            canvas.drawText(text, x, y, paint)
+        }
+    }
     // Pill fractions now live in TextStyleMath (shared with the preview).
 
     /**
@@ -306,8 +322,10 @@ object TextSpriteRenderer {
             effFontFamily, effIsBold, effIsItalic, overlay.captionFontWeight
         )
 
+        val rtl = CaptionRtl.isRtl(overlay)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.typeface = typeface
+            if (rtl) textLocale = java.util.Locale.forLanguageTag(CaptionRtl.localeTag(overlay))
             textAlign = when (overlay.textAlign.uppercase()) {
                 "LEFT" -> Paint.Align.LEFT
                 "RIGHT" -> Paint.Align.RIGHT
@@ -460,7 +478,7 @@ object TextSpriteRenderer {
                     )
                 }
                 lines.forEachIndexed { i, line ->
-                    canvas.drawText(line, centerX, textTop + lineHeightPx * i, glowPaint)
+                    drawBidiText(canvas, line, centerX, textTop + lineHeightPx * i, rtl, glowPaint)
                 }
             }
 
@@ -496,15 +514,15 @@ object TextSpriteRenderer {
             if (lines.size > 1) {
                 lines.forEachIndexed { i, line ->
                     val y = textTop + lineHeightPx * i
-                    strokePaint?.let { canvas.drawText(line, centerX, y, it) }
-                    canvas.drawText(line, centerX, y, paint)
+                    strokePaint?.let { drawBidiText(canvas, line, centerX, y, rtl, it) }
+                    drawBidiText(canvas, line, centerX, y, rtl, paint)
                 }
             } else if (karaokeRange != null && wordLocalMotion) {
                 // Keep the full source as shaping context for every piece. The cloned
                 // paints preserve the line's shader and shadow while its word moves.
                 fun drawRun(start: Int, end: Int, x: Float, runPaint: Paint) {
                     if (end > start) canvas.drawTextRun(
-                        text, start, end, 0, text.length, x, textTop, false, runPaint
+                        text, start, end, 0, text.length, x, textTop, rtl, runPaint
                     )
                 }
                 val baseRunPaint = Paint(paint).apply { textAlign = Paint.Align.LEFT }
@@ -563,13 +581,15 @@ object TextSpriteRenderer {
                     }
                     baseStroke?.let { sp ->
                         val unitStroke = Paint(sp).apply { alpha = (255 * visualAlpha * up).toInt().coerceIn(0, 255) }
-                        canvas.drawTextRun(text, range.first, range.last + 1, 0, text.length, x, y, false, unitStroke)
+                        canvas.drawTextRun(text, range.first, range.last + 1, 0, text.length, x, y, rtl, unitStroke)
                     }
-                    canvas.drawTextRun(text, range.first, range.last + 1, 0, text.length, x, y, false, unitPaint)
+                    canvas.drawTextRun(text, range.first, range.last + 1, 0, text.length, x, y, rtl, unitPaint)
                 }
             } else {
                 val curveOn = overlay.curveAmount != 0f
-                val waveOn = (overlay.waveEnabled || curveOn) && waveAppliesTo(text)
+                // Per-character drawing breaks Arabic/Urdu letter joining, so RTL text
+                // keeps the shaped whole-line path.
+                val waveOn = !rtl && (overlay.waveEnabled || curveOn) && waveAppliesTo(text)
                 if (waveOn) {
                     val waveSettings = TextWaveSettings(
                         overlay.waveAmplitudePx, overlay.waveFrequency,
@@ -600,8 +620,8 @@ object TextSpriteRenderer {
                         strokePaint?.let { it.textAlign = savedStrokeAlign ?: Paint.Align.LEFT }
                     }
                 } else {
-                    strokePaint?.let { canvas.drawText(text, centerX, textTop, it) }
-                    canvas.drawText(text, centerX, textTop, paint)
+                    strokePaint?.let { drawBidiText(canvas, text, centerX, textTop, rtl, it) }
+                    drawBidiText(canvas, text, centerX, textTop, rtl, paint)
                 }
                 if (karaokeRange != null) {
                     val highlightPaint = Paint(paint).apply {
@@ -610,7 +630,7 @@ object TextSpriteRenderer {
                         textAlign = Paint.Align.LEFT
                     }
                     canvas.drawTextRun(text, karaokeRange.startUtf16, karaokeRange.endUtf16Exclusive,
-                        0, text.length, fullTextLeft + requireNotNull(prefixWidth), textTop, false, highlightPaint)
+                        0, text.length, fullTextLeft + requireNotNull(prefixWidth), textTop, rtl, highlightPaint)
                 }
             }
 
@@ -657,10 +677,12 @@ object TextSpriteRenderer {
     ) {
         val centerX = overlay.x.coerceIn(0f, 1f) * width
         val centerY = overlay.y.coerceIn(0f, 1f) * height
+        val rtl = CaptionRtl.isRtl(overlay)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = TextFontRegistry.resolve(
                 overlay.fontFamily, overlay.isBold, overlay.isItalic, overlay.captionFontWeight
             )
+            if (rtl) textLocale = java.util.Locale.forLanguageTag(CaptionRtl.localeTag(overlay))
             textAlign = Paint.Align.CENTER
             color = withAlpha(overlay.colorArgb, visualAlpha)
             textSize = height * BASE_FONT_FRACTION * overlay.sizeScale.coerceIn(0.3f, 12f)
@@ -740,8 +762,8 @@ object TextSpriteRenderer {
             }
             var baseline = top - metrics.ascent + (lineHeight - (metrics.descent - metrics.ascent)) / 2f
             for (line in lines) {
-                strokePaint?.let { canvas.drawText(line, centerX, baseline, it) }
-                canvas.drawText(line, centerX, baseline, paint)
+                strokePaint?.let { drawBidiText(canvas, line, centerX, baseline, rtl, it) }
+                drawBidiText(canvas, line, centerX, baseline, rtl, paint)
                 baseline += lineHeight
             }
             if (isHighlighted) {

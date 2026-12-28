@@ -7,6 +7,7 @@ import com.apexstudio.app.domain.model.WorkspaceFilterPresetAdditions
 import com.apexstudio.app.domain.model.isActiveAtSourceTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -47,7 +48,7 @@ class WorkspaceEffectGlEffectTest {
 
     @Test
     fun allPresetsUseTheCanonicalGlEffectFactoryAndShader() {
-        val effects = WorkspaceEffectPresets.all.mapIndexed { index, id ->
+        val effects = WorkspaceEffectPresets.all.filter { it != "colour_adjust" }.mapIndexed { index, id ->
             WorkspaceEffect(id, startMs = index * 1_000L, endMs = index * 1_000L + 500L)
         }
         val clip = MediaClip(

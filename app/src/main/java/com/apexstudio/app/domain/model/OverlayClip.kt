@@ -61,9 +61,17 @@ data class OverlayClip(
         /** Highest legal overlay lane — V1 (main) occupies lane 0. */
         const val MAX_LAYER = 9
 
-        /** Scale slider bounds, matching the preview pinch range. */
+        /** Scale slider bounds, matching the preview/export pinch range (5%..1000%). */
         const val MIN_SCALE = 0.05f
-        const val MAX_SCALE = 0.9f
+        const val MAX_SCALE = 10.0f
+
+        /** Normalized center pan bounds for [scale] (0..1 when <= 1x; widened for zoom). */
+        fun centerRangeForScale(scale: Float): ClosedFloatingPointRange<Float> {
+            val safe = if (scale.isFinite()) scale.coerceIn(MIN_SCALE, MAX_SCALE) else 1f
+            if (safe <= 1f) return 0f..1f
+            val half = safe * 0.5f
+            return (0.5f - half)..(0.5f + half)
+        }
 
         /**
          * Project an [overlay]-typed clip into [OverlayClip], clamping
@@ -75,15 +83,17 @@ data class OverlayClip(
             val source = clip.durationMs.coerceAtLeast(0L)
             val start = clip.trimStartMs.coerceIn(0L, source)
             val end = clip.trimEndMs.coerceIn(start, source)
+            val clampedScale = finiteClamp(clip.pipScale, MIN_SCALE..MAX_SCALE, 0.25f)
+            val centerRange = centerRangeForScale(clampedScale)
             return OverlayClip(
                 id = clip.id,
                 uri = clip.uri,
                 sourceDurationMs = source,
                 startMs = start,
                 endMs = if (end < start) start else end,
-                x = finiteClamp(clip.pipX, 0f..1f, 0.85f),
-                y = finiteClamp(clip.pipY, 0f..1f, 0.85f),
-                scale = finiteClamp(clip.pipScale, MIN_SCALE..MAX_SCALE, 0.25f),
+                x = finiteClamp(clip.pipX, centerRange, 0.85f),
+                y = finiteClamp(clip.pipY, centerRange, 0.85f),
+                scale = clampedScale,
                 rotationDeg = finiteClamp(clip.pipRotationDeg, -180f..180f, 0f),
                 opacity = finiteClamp(clip.pipOpacity, 0f..1f, 1f),
                 layer = clip.trackIndex.coerceIn(1, MAX_LAYER)
@@ -165,12 +175,14 @@ data class OverlayClip(
      */
     fun writeTo(clip: MediaClip): MediaClip {
         require(clip.id == id) { "OverlayClip($id) cannot write to ${clip.id}" }
+        val clampedScale = finiteClamp(scale, MIN_SCALE..MAX_SCALE, finiteClamp(clip.pipScale, MIN_SCALE..MAX_SCALE, 0.25f))
+        val centerRange = centerRangeForScale(clampedScale)
         return clip.copy(
             trimStartMs = startMs,
             trimEndMs = endMs,
-            pipX = finiteClamp(x, 0f..1f, finiteClamp(clip.pipX, 0f..1f, 0.85f)),
-            pipY = finiteClamp(y, 0f..1f, finiteClamp(clip.pipY, 0f..1f, 0.85f)),
-            pipScale = finiteClamp(scale, MIN_SCALE..MAX_SCALE, finiteClamp(clip.pipScale, MIN_SCALE..MAX_SCALE, 0.25f)),
+            pipX = finiteClamp(x, centerRange, finiteClamp(clip.pipX, centerRange, 0.85f)),
+            pipY = finiteClamp(y, centerRange, finiteClamp(clip.pipY, centerRange, 0.85f)),
+            pipScale = clampedScale,
             pipRotationDeg = finiteClamp(rotationDeg, -180f..180f, finiteClamp(clip.pipRotationDeg, -180f..180f, 0f)),
             pipOpacity = finiteClamp(opacity, 0f..1f, finiteClamp(clip.pipOpacity, 0f..1f, 1f)),
             trackIndex = if (clip.type == ClipType.OVERLAY) layer.coerceIn(1, MAX_LAYER) else clip.trackIndex

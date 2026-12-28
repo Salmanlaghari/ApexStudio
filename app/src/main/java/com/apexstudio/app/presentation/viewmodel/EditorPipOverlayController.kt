@@ -83,9 +83,10 @@ fun EditorViewModel.moveOverlayClip(
     updateClip(clipId, persist) { clip ->
         val x = clip.pipX.finiteOr(0.85f)
         val y = clip.pipY.finiteOr(0.85f)
+        val centerRange = MediaClipPipScale.centerBoundsForScale(clip.pipScale)
         clip.copy(
-            pipX = (x + dx.finiteOr(0f)).coerceIn(0f, 1f),
-            pipY = (y + dy.finiteOr(0f)).coerceIn(0f, 1f)
+            pipX = (x + dx.finiteOr(0f)).coerceIn(centerRange),
+            pipY = (y + dy.finiteOr(0f)).coerceIn(centerRange)
         )
     }
 }
@@ -158,6 +159,51 @@ fun EditorViewModel.removeOverlayClip(clipId: String) {
     if (_state.value.selectedOverlayClipId == clipId) {
         _state.update { it.copy(selectedOverlayClipId = null) }
     }
+}
+
+/**
+ * Duplicate an overlay onto its own new overlay track while preserving its
+ * timeline position, transform (size/pos/rotation/opacity), and keyframes.
+ * The new layer gets the next free track index so it renders on top of the
+ * original in both preview and export.
+ */
+fun EditorViewModel.duplicateOverlayClip(clipId: String) {
+    val project = _state.value.project ?: return
+    val target = project.clips.firstOrNull { it.id == clipId }
+        ?.takeIf { it.isOverlayLayerClip } ?: return
+    pushUndo()
+    disarmOverlayUndo()
+    val occupied = project.clips
+        .filter { it.isOverlayLayerClip }
+        .map { it.trackIndex }
+    val newLayer = nextOverlayTrackIndex(occupied)
+    val newId = "clip_${System.currentTimeMillis()}_ovdup"
+    val cloned = com.apexstudio.app.domain.model.ClipCategoryIsolation.deepCloneForBranch(
+        target,
+        newId = newId
+    ).copy(
+        type = ClipType.OVERLAY,
+        trackIndex = newLayer,
+        timelineOffsetMs = target.timelineOffsetMs
+    )
+    _state.update { s ->
+        val p = s.project ?: return@update s
+        val updated = p.clips + cloned
+        val newDur = computeTimelineDurationMs(updated, p.audioTracks, p.transitions)
+        s.clearedItemSelection().copy(
+            project = p.copy(clips = updated, durationMs = newDur),
+            durationMs = newDur,
+            selectedClipId = cloned.id,
+            selectedOverlayClipId = cloned.id,
+            canUndo = true,
+            canRedo = redoStack.isNotEmpty()
+        )
+    }
+    persistProject(
+        importLegacyAnimation = true,
+        refreshLegacyClipFields = true,
+        refreshLegacyTextStickerFields = true
+    )
 }
 
 
@@ -264,10 +310,11 @@ fun EditorViewModel.upsertOverlayKeyframe(
         val kfs = clip.keyframes.keyframes
         val nearest = kfs.minByOrNull { kotlin.math.abs(it.timeMs - timeMs) }
         val previous = nearest?.takeIf { kotlin.math.abs(it.timeMs - timeMs) <= 1000L }
-        val safeX = x.finiteOr(previous?.translateX?.finiteOr(clip.pipX.finiteOr(0.85f)) ?: clip.pipX.finiteOr(0.85f)).coerceIn(0f, 1f)
-        val safeY = y.finiteOr(previous?.translateY?.finiteOr(clip.pipY.finiteOr(0.85f)) ?: clip.pipY.finiteOr(0.85f)).coerceIn(0f, 1f)
         val safeScale = scale.finiteOr(previous?.scale?.finiteOr(clip.pipScale.finiteOr(0.25f)) ?: clip.pipScale.finiteOr(0.25f))
             .coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX)
+        val centerRange = MediaClipPipScale.centerBoundsForScale(safeScale)
+        val safeX = x.finiteOr(previous?.translateX?.finiteOr(clip.pipX.finiteOr(0.85f)) ?: clip.pipX.finiteOr(0.85f)).coerceIn(centerRange)
+        val safeY = y.finiteOr(previous?.translateY?.finiteOr(clip.pipY.finiteOr(0.85f)) ?: clip.pipY.finiteOr(0.85f)).coerceIn(centerRange)
         val safeRotation = rotationDeg.finiteOr(previous?.rotationDeg?.finiteOr(clip.pipRotationDeg.finiteOr(0f)) ?: clip.pipRotationDeg.finiteOr(0f))
         val safeOpacity = opacity.finiteOr(previous?.opacity?.finiteOr(clip.pipOpacity.finiteOr(1f)) ?: clip.pipOpacity.finiteOr(1f)).coerceIn(0f, 1f)
         val newKf = if (nearest != null && kotlin.math.abs(nearest.timeMs - timeMs) <= 1000L) {
@@ -365,7 +412,21 @@ fun EditorViewModel.resetOverlayTransform(clipId: String) {
 
 object MediaClipPipScale {
     const val MIN: Float = 0.05f
-    const val MAX: Float = 0.9f
+    /** 1000% zoom cap shared by preview, keyframe editor, importer, and GL export. */
+    const val MAX: Float = 10.0f
+
+    /**
+     * Normalized center pan range for an overlay at [scale].
+     * At scale <= 1.0 the center stays within 0..1; when zoomed past full
+     * frame (up to 1000%) the center may pan outside 0..1 so any cropped edge
+     * of the zoomed media can be framed while staying clipped to the canvas.
+     */
+    fun centerBoundsForScale(scale: Float): ClosedFloatingPointRange<Float> {
+        val safe = if (scale.isFinite()) scale.coerceIn(MIN, MAX) else 1f
+        if (safe <= 1f) return 0f..1f
+        val half = safe * 0.5f
+        return (0.5f - half)..(0.5f + half)
+    }
 }
 
 // ---- Manual background replace (brush cutout) ----

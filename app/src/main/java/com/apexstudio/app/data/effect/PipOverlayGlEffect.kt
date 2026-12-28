@@ -552,12 +552,19 @@ class PipOverlayGlEffect(
             outW: Float,
             outH: Float
         ): Pair<FloatArray, FloatArray> {
-            val pipW = outW * widthFrac.coerceIn(0.05f, 0.9f)
+            val clampedScale = widthFrac.coerceIn(
+                com.apexstudio.app.presentation.viewmodel.MediaClipPipScale.MIN,
+                com.apexstudio.app.presentation.viewmodel.MediaClipPipScale.MAX
+            )
+            val pipW = outW * clampedScale
             val pipH = pipW / aspect.coerceIn(0.1f, 10f)
+            val centerRange = com.apexstudio.app.presentation.viewmodel.MediaClipPipScale
+                .centerBoundsForScale(clampedScale)
             // NDC: x in [-1, 1] left-to-right, y in [-1, 1] bottom-to-top.
-            // centre x/y are normalised 0..1 from the left / top.
-            val cx = (cxNorm.coerceIn(0f, 1f) * 2f) - 1f
-            val cy = 1f - (cyNorm.coerceIn(0f, 1f) * 2f)
+            // centre x/y use the same scale-aware pan bounds as preview;
+            // zoomed overflow is clipped cleanly to the output frame.
+            val cx = (cxNorm.coerceIn(centerRange) * 2f) - 1f
+            val cy = 1f - (cyNorm.coerceIn(centerRange) * 2f)
             return floatArrayOf(cx, cy) to
                 floatArrayOf((pipW / outW) * 2f, (pipH / outH) * 2f)
         }

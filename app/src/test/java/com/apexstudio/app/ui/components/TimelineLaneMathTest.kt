@@ -142,6 +142,13 @@ class TimelineLaneMathTest {
     }
 
     @Test
+    fun belowMainOrderPlacesNewestOverlaysLowerInTimeline() {
+        assertEquals(listOf(1, 2, 3), overlayTimelineBelowMainOrder(listOf(3, 1, 2)))
+        assertEquals(listOf(1, 2), overlayTimelineBelowMainOrder(listOf(2, 1, 2, 0, 10, -1)))
+        assertEquals(emptyList<Int>(), overlayTimelineBelowMainOrder(emptyList()))
+    }
+
+    @Test
     fun laneTimeRangeLabelShowsPlacementAndLength() {
         assertEquals("0:03–0:08 · 5.0s", laneTimeRangeLabel(3_000L, 8_000L))
         assertEquals("1:05–1:20 · 15s", laneTimeRangeLabel(65_000L, 80_000L))

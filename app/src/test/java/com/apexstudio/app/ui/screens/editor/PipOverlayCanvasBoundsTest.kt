@@ -44,8 +44,19 @@ class PipOverlayCanvasBoundsTest {
     @Test
     fun overlayZoomScaleAllowsZoomPastFrameFitUpToExportMax() {
         assertEquals(0.05f, overlayZoomScale(0.01f), 0.001f)
-        assertEquals(0.9f, overlayZoomScale(2f), 0.001f)
+        assertEquals(3.5f, overlayZoomScale(3.5f), 0.001f)
+        assertEquals(10.0f, overlayZoomScale(15f), 0.001f)
         assertEquals(0.5f, overlayZoomScale(0.5f), 0.001f)
+    }
+
+    @Test
+    fun zoomed1000PercentOverlayAllowsFullEdgePanAndStaysFrameBounded() {
+        val bounds = overlayCenterBounds(1000f, 1000f, 10000f, 10000f, 0f)
+        assertEquals(-4.5f, bounds.first.first, 0.001f)
+        assertEquals(5.5f, bounds.first.second, 0.001f)
+        val clamped = clampOverlayCenter(-10f, 10f, 1000f, 1000f, 10000f, 10000f, 0f)
+        assertEquals(-4.5f, clamped.first, 0.001f)
+        assertEquals(5.5f, clamped.second, 0.001f)
     }
 
     @Test

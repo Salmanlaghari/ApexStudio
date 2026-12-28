@@ -117,6 +117,7 @@ fun VideoPreviewArea(
     onRotateOverlayClip: ((id: String, deltaDeg: Float, persist: Boolean) -> Unit)? = null,
     onOverlayGestureEnd: ((String) -> Unit)? = null,
     onRemoveOverlayClip: ((String) -> Unit)? = null,
+    onDuplicateOverlayClip: ((String) -> Unit)? = null,
     // Keyframe upsert for canvas gestures while the selected overlay
     // has keyframes (gesture edits the keyframe, not pip base values).
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)? = null,
@@ -1342,6 +1343,7 @@ fun VideoPreviewArea(
                     },
                     onOverlayGestureEnd = { onOverlayGestureEnd?.invoke(it) },
                     onRemoveOverlayClip = { onRemoveOverlayClip?.invoke(it) },
+                    onDuplicateOverlayClip = onDuplicateOverlayClip,
                     onUpsertOverlayKeyframe = onUpsertOverlayKeyframe,
                     modifier = Modifier.fillMaxSize()
                 )

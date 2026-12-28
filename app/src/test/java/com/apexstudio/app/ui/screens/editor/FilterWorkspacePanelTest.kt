@@ -294,7 +294,9 @@ class FilterWorkspacePanelTest {
         }
 
         // Selecting Original removes the filter from the live preview draft.
-        compose.onNodeWithTag("filter-preset-original-none").performClick()
+        // Scroll it back into view first: choosing a look above scrolls the
+        // LazyRow horizontally, so Original can be off-screen.
+        compose.onNodeWithTag("filter-preset-original-none").performScrollTo().performClick()
         compose.runOnIdle {
             assertTrue(preview!!.workspaceEffects.isEmpty())
         }

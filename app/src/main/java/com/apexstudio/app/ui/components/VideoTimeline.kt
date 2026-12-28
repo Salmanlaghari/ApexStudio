@@ -2015,24 +2015,28 @@ fun VideoTimeline(
                                         val currentBound = clipLayoutBounds[origIdx]
                                         if (currentBound != null) {
                                             val currentCenterX = currentBound.first + (currentBound.second / 2f) + dragAccumulatedOffsetPx
-                                            // Build remaining clip centres strictly in track order
-                                            // (never SnapshotStateMap insertion order) so slot 0 = first
-                                            // and slot N = last always resolve deterministically.
-                                            val remainingCentres = videoClips.indices
-                                                .filter { it != origIdx }
-                                                .mapNotNull { idx ->
-                                                    clipLayoutBounds[idx]?.let { it.first + it.second / 2f }
-                                                }
-                                            targetDropIndex = computeDropSlot(remainingCentres, currentCenterX)
+                                            targetDropIndex = ClipReorderMath.insertionSlotForCenter(
+                                                dragCenterX = currentCenterX,
+                                                clipCount = videoClips.size,
+                                                boundsByIndex = clipLayoutBounds
+                                            )
                                         }
                                     }
                                 },
                                 onReorderByDragEnd = {
                                     val clipId = draggingClipId
                                     val origIdx = videoClips.indexOfFirst { it.id == clipId }
-                                    if (clipId != null && origIdx != -1 && targetDropIndex != -1 && origIdx != targetDropIndex) {
-                                        onReorderClips(videoClips.toMutableList().apply { val moved = removeAt(origIdx); add(targetDropIndex.coerceIn(0, size), moved) }.map { it.id })
+                                    if (clipId != null && origIdx != -1 && targetDropIndex >= 0) {
+                                        val reordered = ClipReorderMath.moveToSlot(videoClips, origIdx, targetDropIndex)
+                                        if (reordered.map { it.id } != videoClips.map { it.id }) {
+                                            onReorderClips(reordered.map { it.id })
+                                        }
                                     }
+                                    draggingClipId = null
+                                    dragAccumulatedOffsetPx = 0f
+                                    targetDropIndex = -1
+                                },
+                                onReorderByDragCancel = {
                                     draggingClipId = null
                                     dragAccumulatedOffsetPx = 0f
                                     targetDropIndex = -1
@@ -4975,6 +4979,7 @@ private fun TimelineVideoTrack(
     onTrimClip: (clipId: String, startMs: Long, endMs: Long) -> Unit = { _, _, _ -> },
     onReorderByDrag: (clipId: String, deltaX: Float) -> Unit = { _, _ -> },
     onReorderByDragEnd: () -> Unit = {},
+    onReorderByDragCancel: () -> Unit = {},
     onMoveKeyframe: (clipId: String, keyframeId: String, newTimeMs: Long) -> Unit = { _, _, _ -> },
     // T2b (MV-5/TR-11/MS-4): live snap inputs for trim drags + the
     // long-press reorder. Playhead is a provider (read in drag
@@ -5162,6 +5167,16 @@ private fun TimelineVideoTrack(
                                 scaleY = 1.05f
                                 shadowElevation = 16f
                                 alpha = 0.92f
+                            } else if (draggingClipId != null && targetDropIndex >= 0) {
+                                val draggedIdx = videoClips.indexOfFirst { it.id == draggingClipId }
+                                val draggedDur = videoClips.getOrNull(draggedIdx)?.effectiveDurationMs() ?: 0L
+                                val draggedWidthPx = (draggedDur * msToDp).dp.toPx()
+                                translationX = ClipReorderMath.visualShiftPx(
+                                    index = index,
+                                    origIndex = draggedIdx,
+                                    targetSlot = targetDropIndex,
+                                    draggedWidthPx = draggedWidthPx
+                                )
                             }
                         }
                         .clip(RoundedCornerShape(7.dp))
@@ -5223,7 +5238,7 @@ private fun TimelineVideoTrack(
                                     },
                                     onDragCancel = {
                                         onDragSessionEnd()
-                                        onReorderByDragEnd()
+                                        onReorderByDragCancel()
                                     }
                                 )
                             }

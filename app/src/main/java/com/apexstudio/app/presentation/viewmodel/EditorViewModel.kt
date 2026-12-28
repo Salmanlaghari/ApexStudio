@@ -358,7 +358,8 @@ class EditorViewModel(
                             stage = st.stage,
                             outputUri = st.outputUri,
                             error = st.error,
-                            warning = st.warning
+                            warning = st.warning,
+                            actualExportSummary = st.actualExportSummary
                         )
                     }
                 }

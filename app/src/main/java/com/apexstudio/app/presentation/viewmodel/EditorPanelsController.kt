@@ -388,6 +388,15 @@ internal fun activeEditorPanelAfterStateChange(
 /** Close all state-backed peers when another local or state-backed panel takes ownership. */
 internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
     _state.update { state ->
+        val clearQualitySplit =
+            active != EditorPanelKey.QUALITY_ENHANCE &&
+                state.qualityEnhancePanelOpen &&
+                state.adjustments.splitMode != 0
+        val nextAdjustments = if (clearQualitySplit) {
+            state.adjustments.copy(splitMode = 0, splitPosition = 0.5f)
+        } else {
+            state.adjustments
+        }
         state.copy(
             trimPanelOpen = active == EditorPanelKey.TRIM && state.trimPanelOpen,
             gpuFilterPanelOpen = active == EditorPanelKey.GPU_FILTER && state.gpuFilterPanelOpen,
@@ -396,13 +405,9 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             adjustmentsPanelOpen = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsPanelOpen,
             adjustmentsCompareMode = active == EditorPanelKey.ADJUSTMENTS && state.adjustmentsCompareMode,
             qualityEnhancePanelOpen = active == EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen,
-            adjustments = if (active != EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen && state.adjustments.splitMode != 0) {
-                state.adjustments.copy(splitMode = 0, splitPosition = 0.5f)
-            } else {
-                state.adjustments
-            },
-            project = if (active != EditorPanelKey.QUALITY_ENHANCE && state.qualityEnhancePanelOpen && state.adjustments.splitMode != 0) {
-                state.project?.copy(adjustments = state.adjustments.copy(splitMode = 0, splitPosition = 0.5f))
+            adjustments = nextAdjustments,
+            project = if (clearQualitySplit) {
+                state.project?.copy(videoAdjustments = nextAdjustments)
             } else {
                 state.project
             },

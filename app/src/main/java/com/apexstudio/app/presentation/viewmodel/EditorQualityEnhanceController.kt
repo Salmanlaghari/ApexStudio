@@ -27,13 +27,14 @@ fun EditorViewModel.openQualityEnhancePanel() {
 fun EditorViewModel.closeQualityEnhancePanel() {
     _state.update { s ->
         // Never leave a live split-compare line active after leaving the sheet.
-        val cleanedAdj = if (s.adjustments.splitMode != 0) {
+        val clearSplit = s.adjustments.splitMode != 0
+        val cleanedAdj = if (clearSplit) {
             s.adjustments.copy(splitMode = 0, splitPosition = 0.5f)
         } else {
             s.adjustments
         }
-        val updatedProject = if (s.adjustments.splitMode != 0) {
-            s.project?.copy(adjustments = cleanedAdj)
+        val updatedProject = if (clearSplit) {
+            s.project?.copy(videoAdjustments = cleanedAdj)
         } else {
             s.project
         }
@@ -57,14 +58,15 @@ fun EditorViewModel.setQualitySplitCompare(enabled: Boolean, position: Float = 0
             splitMode = if (enabled) 1 else 0,
             splitPosition = safePos
         )
-        val project = s.project?.copy(adjustments = next)
+        val project = s.project?.copy(videoAdjustments = next)
         s.copy(adjustments = next, project = project)
     }
 }
 
 /**
  * Applies a Wink-style Quality Enhancer card to real rendering pipelines.
- * Returns an honest status message if a clip requirement is missing.
+ * Never overrides the user's clip selection or applies video beauty settings
+ * to non-video clips; returns an honest message when requirements are missing.
  */
 fun EditorViewModel.applyQualityEnhanceMode(
     mode: QualityEnhanceMode,
@@ -76,7 +78,6 @@ fun EditorViewModel.applyQualityEnhanceMode(
     val selectedMainVideo = s.selectedClipId
         ?.let { id -> project.clips.firstOrNull { it.id == id } }
         ?.takeIf { it.type == ClipType.VIDEO && it.trackIndex == 0 }
-        ?: project.clips.firstOrNull { it.type == ClipType.VIDEO && it.trackIndex == 0 }
 
     return when (mode) {
         QualityEnhanceMode.ORIGINAL -> {
@@ -92,13 +93,9 @@ fun EditorViewModel.applyQualityEnhanceMode(
         }
         QualityEnhanceMode.ULTRA_HD -> {
             if (selectedMainVideo == null) {
-                _videoUpscaleUi.value = VideoUpscaleUiState(
-                    message = "Add or select a video clip on the main track first."
-                )
-                return "Add or select a video clip on the main track first."
-            }
-            if (s.selectedClipId != selectedMainVideo.id) {
-                _state.update { it.copy(selectedClipId = selectedMainVideo.id) }
+                val msg = "Select a video clip on the main track first."
+                _videoUpscaleUi.value = VideoUpscaleUiState(message = msg)
+                return msg
             }
             applyExistingVideoUpscale(
                 projectId = project.id,
@@ -112,10 +109,10 @@ fun EditorViewModel.applyQualityEnhanceMode(
             null
         }
         QualityEnhanceMode.PORTRAIT -> {
-            val target = selectedMainVideo
-                ?: s.selectedClipId?.let { id -> project.clips.firstOrNull { it.id == id } }
-                ?: return "Select a clip first for Portrait enhance."
-            updateBeauty(target.id, qualityPortraitBeautySettings())
+            if (selectedMainVideo == null) {
+                return "Select a video clip on the main track first for Portrait enhance."
+            }
+            updateBeauty(selectedMainVideo.id, qualityPortraitBeautySettings())
             "Portrait enhance applied"
         }
     }

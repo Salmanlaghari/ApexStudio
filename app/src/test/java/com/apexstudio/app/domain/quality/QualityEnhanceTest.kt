@@ -1,6 +1,9 @@
 package com.apexstudio.app.domain.quality
 
 import com.apexstudio.app.data.filter.FilterPreset
+import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.MediaClip
+import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.VideoAdjustments
 import com.apexstudio.app.presentation.viewmodel.EditorPanelKey
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
@@ -14,7 +17,6 @@ import com.apexstudio.app.presentation.viewmodel.resetQualityAdjustField
 import com.apexstudio.app.presentation.viewmodel.setQualitySplitCompare
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,30 +99,64 @@ class QualityEnhanceTest {
     @Test
     fun openAndCloseQualitySheetArbitratesPanelAndClearsSplitCompare() {
         val vm = EditorViewModel()
+        vm._state.value = vm.state.value.copy(
+            project = Project(id = "p1", name = "Test", durationMs = 5_000L)
+        )
         vm.openQualityEnhancePanel()
         assertTrue(vm.state.value.qualityEnhancePanelOpen)
         assertTrue(EditorPanelKey.QUALITY_ENHANCE in vm.state.value.openEditorPanelKeys())
 
         vm.setQualitySplitCompare(true, 0.4f)
         assertEquals(1, vm.state.value.adjustments.splitMode)
+        assertEquals(1, vm.state.value.project?.videoAdjustments?.splitMode)
         assertEquals(0.4f, vm.state.value.adjustments.splitPosition, 0.001f)
 
         vm.keepOnlyEditorPanel(EditorPanelKey.SPEED)
         assertFalse(vm.state.value.qualityEnhancePanelOpen)
         assertEquals(0, vm.state.value.adjustments.splitMode)
+        assertEquals(0, vm.state.value.project?.videoAdjustments?.splitMode)
 
         vm.openQualityEnhancePanel()
         vm.setQualitySplitCompare(true, 0.65f)
         vm.closeQualityEnhancePanel()
         assertFalse(vm.state.value.qualityEnhancePanelOpen)
         assertEquals(0, vm.state.value.adjustments.splitMode)
+        assertEquals(0, vm.state.value.project?.videoAdjustments?.splitMode)
     }
 
     @Test
-    fun ultraHdReportsHonestMessageWhenNoVideoClipExists() {
+    fun ultraHdReportsHonestMessageWhenNoProjectIsOpen() {
         val vm = EditorViewModel()
-        val msg = vm.applyQualityEnhanceMode(QualityEnhanceMode.ULTRA_HD)
-        assertNotNull(msg)
+        assertEquals("Open a project first.", vm.applyQualityEnhanceMode(QualityEnhanceMode.ULTRA_HD))
+    }
+
+    @Test
+    fun ultraHdAndPortraitRejectMissingOrNonVideoMainTrackSelection() {
+        val vm = EditorViewModel()
+        val photo = MediaClip(
+            id = "img1",
+            name = "Photo 1",
+            uri = "content://photo/1",
+            type = ClipType.IMAGE,
+            durationMs = 3_000L,
+            trimStartMs = 0L,
+            trimEndMs = 3_000L,
+            trackIndex = 0
+        )
+        vm._state.value = vm.state.value.copy(
+            project = Project(id = "p2", name = "Photo", durationMs = 3_000L, clips = listOf(photo)),
+            selectedClipId = photo.id
+        )
+        assertEquals(
+            "Select a video clip on the main track first.",
+            vm.applyQualityEnhanceMode(QualityEnhanceMode.ULTRA_HD)
+        )
+        // Must not silently replace the user's clip selection.
+        assertEquals("img1", vm.state.value.selectedClipId)
+        assertEquals(
+            "Select a video clip on the main track first for Portrait enhance.",
+            vm.applyQualityEnhanceMode(QualityEnhanceMode.PORTRAIT)
+        )
     }
 
     @Test

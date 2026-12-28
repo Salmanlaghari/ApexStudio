@@ -576,7 +576,6 @@ fun StockLibraryContent(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { if (!busy) load() })
             )
-<<<<<<< HEAD
             Button(onClick = { load() }, enabled = !busy) { Text("Dhoondo", maxLines = 1, softWrap = false) }
         }
         Row(
@@ -607,17 +606,6 @@ fun StockLibraryContent(
                 ) { Text(cat.replaceFirstChar { it.uppercase() }, fontSize = 12.sp, maxLines = 1, softWrap = false) }
             }
         }
-
-=======
-            Button(
-                onClick = { load() },
-                enabled = !busy,
-                modifier = Modifier.testTag("stock_search_button")
-            ) {
-                Text("Search", maxLines = 1, softWrap = false)
-            }
-        }
-
         // Trending + category chips
         Row(
             modifier = Modifier
@@ -660,8 +648,6 @@ fun StockLibraryContent(
                 }
             }
         }
-
->>>>>>> origin/main
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
 
         // Feed status / retry

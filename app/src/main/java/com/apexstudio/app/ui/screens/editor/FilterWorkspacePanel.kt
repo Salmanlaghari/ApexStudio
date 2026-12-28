@@ -198,17 +198,10 @@ internal fun FilterWorkspacePanel(
         val replace = currentIdx != null && currentIdx in effects.indices && isWorkspaceFilterId(effects[currentIdx].id)
         val entry = currentDraft().copy(id = id, enabled = true)
         // Only replace the selected entry when it is itself a workspace filter;
-<<<<<<< HEAD
         // otherwise append a new workspace filter (must not clobber an unrelated
         // existing effect). (#624)
         val replaceIdx = if (currentIdx != null && currentIdx in effects.indices &&
             isWorkspaceFilterId(effects[currentIdx].id)) currentIdx else null
-=======
-        // otherwise (e.g. "Original"/none selected) append a new filter entry.
-        val replaceIdx = currentIdx.takeIf { idx ->
-            idx != null && idx in effects.indices && isWorkspaceFilterId(effects[idx].id)
-        }
->>>>>>> origin/main
         effects = if (replaceIdx != null) {
             effects.toMutableList().also { it[replaceIdx] = entry }
         } else effects + entry

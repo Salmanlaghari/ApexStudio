@@ -141,7 +141,7 @@ class AmProjectImporterTest {
         // preserved directly now that overlays support up to 10.0x (1000%)
         // in both preview and export without clamping at 0.9.
         assertEquals(1.0f, photo.pipScale, 0.001f)
-        assertTrue(ok.report.approximated.filter { it.contains("photo.jpg") }.all { it.contains("blur radius") })
+        assertTrue(ok.report.approximated.filter { it.contains("photo.jpg") }.all { it.contains("Blur on") })
         // Animated location became keyframes; the easing declared on
         // the first keyframe describes the segment, so it lands on
         // the second Apex keyframe as a cubic bezier.

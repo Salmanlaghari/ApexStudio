@@ -294,7 +294,7 @@ class FilterWorkspacePanelTest {
         }
 
         // Selecting Original removes the filter from the live preview draft.
-        compose.onNodeWithTag("filter-preset-original-none").performClick()
+        compose.onNodeWithTag("filter-preset-original-none").performScrollTo().performClick()
         compose.runOnIdle {
             assertTrue(preview!!.workspaceEffects.isEmpty())
         }

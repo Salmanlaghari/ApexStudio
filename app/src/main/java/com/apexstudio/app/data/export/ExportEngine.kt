@@ -222,7 +222,8 @@ class ExportEngine(private val context: Context) {
         val stage: ExportProgressStage? = null,
         val outputUri: String? = null,
         val error: String? = null,
-        val warning: String? = null
+        val warning: String? = null,
+        val actualExportSummary: ActualExportSummary? = null
     )
 
     data class ExportConfig(
@@ -239,8 +240,11 @@ class ExportEngine(private val context: Context) {
         val bitrateMbps: Int = 0, // 0 = auto (resolution-based default)
         /** Output MIME selected by the device capability gate; defaults to AVC for legacy exports. */
         val videoMimeType: String = MimeTypes.VIDEO_H264,
-        /** Exact hardware encoder name validated for an 8K request; null keeps Media3's normal selection. */
+        /** Exact hardware encoder name validated for an 8K/HDR/Dolby Vision request; null keeps Media3's normal selection. */
         val videoEncoderName: String? = null,
+        /** Explicit output dynamic range target; defaults to SDR for legacy behavior. */
+        val hdrOutputMode: com.apexstudio.app.domain.model.HdrOutputMode =
+            com.apexstudio.app.domain.model.HdrOutputMode.SDR,
         /** True only for the still-image-to-video export route, which is capped at 4K. */
         val isPhotoExport: Boolean = false,
         val filterPreset: FilterPreset? = null,
@@ -492,6 +496,7 @@ class ExportEngine(private val context: Context) {
                 return
             }
             val capabilityFailure = Export8kCapability.configFailure(context, config)
+                ?: DolbyVisionCapability.configFailure(config)
             if (capabilityFailure != null) {
                 _exportState.value = ExportProgressState(error = capabilityFailure)
                 return
@@ -1134,11 +1139,13 @@ class ExportEngine(private val context: Context) {
                     val directSingleItem = items.singleOrNull()?.takeIf {
                         plan.transitions.isEmpty() && compositionProjectEffects.isEmpty()
                     }
-                    val composition = if (directSingleItem != null) {
+                    val keepHdr = config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR
+                    val composition = if (directSingleItem != null && !keepHdr) {
                         null
                     } else if (plan.transitions.isEmpty()) {
                         Composition.Builder(EditedMediaItemSequence.withAudioAndVideoFrom(items))
                             .apply {
+                                if (keepHdr) setHdrMode(Composition.HDR_MODE_KEEP_HDR)
                                 if (compositionProjectEffects.isNotEmpty()) {
                                     setEffects(Effects(emptyList(), compositionProjectEffects))
                                 }
@@ -1224,6 +1231,9 @@ class ExportEngine(private val context: Context) {
                         }
                         val sequences = videoSequences + listOfNotNull(audioSequence)
                         Composition.Builder(sequences)
+                            .apply {
+                                if (keepHdr) setHdrMode(Composition.HDR_MODE_KEEP_HDR)
+                            }
                             .setVideoCompositorSettings(
                                 ProjectTransitionCompositorSettings(plan, outputWidth, outputHeight)
                             )
@@ -1348,6 +1358,10 @@ class ExportEngine(private val context: Context) {
                         // Same-directory rename is the publication commit point and preserves any prior export on failure.
                         Os.rename(finishedFile.absolutePath, destination.absolutePath)
                     }
+                    val projectSummary = inspectActualExportSummary(destination, config.hdrOutputMode)
+                    val projectHdrWarning = if (projectSummary != null && !projectSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                        "Output was encoded as ${projectSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                    } else null
                     publishProjectStage(run, ExportProgressStage.COMPLETE, diagnostics)
                     diagnostics.stage(
                         "project_export_completed",
@@ -1360,7 +1374,8 @@ class ExportEngine(private val context: Context) {
                                 progress = 1f,
                                 stage = ExportProgressStage.COMPLETE,
                                 outputUri = Uri.fromFile(destination).toString(),
-                                warning = validationWarning
+                                warning = listOfNotNull(validationWarning, projectHdrWarning).distinct().joinToString(" ").ifBlank { null },
+                                actualExportSummary = projectSummary
                             )
                         }
                     }
@@ -1527,7 +1542,7 @@ class ExportEngine(private val context: Context) {
                     .addListener(listener)
                     .build()
                 transformer = active
-                if (directSingleItem != null) {
+                if (directSingleItem != null && composition == null) {
                     diagnostics.stage("project_transformer_input", "single_edited_media_item")
                     active!!.start(directSingleItem, outputFile.absolutePath)
                 } else {
@@ -1572,6 +1587,7 @@ class ExportEngine(private val context: Context) {
     ) {
         val run = reserveNonProjectExport() ?: return
         val capabilityFailure = Export8kCapability.configFailure(context, config)
+            ?: DolbyVisionCapability.configFailure(config)
         if (capabilityFailure != null) {
             synchronized(projectRunLock) {
                 if (nonProjectRun === run) {
@@ -2156,7 +2172,18 @@ class ExportEngine(private val context: Context) {
                             verifiedCfrSourceRepeatIntervalUs = videoVerifiedRepeatIntervalUs
                         )
                     },
-                    start = { it.start(editedMediaItem, outputFile.absolutePath) },
+                    start = {
+                        if (config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            val hdrComposition = Composition.Builder(
+                                EditedMediaItemSequence.withAudioAndVideoFrom(listOf(editedMediaItem))
+                            )
+                                .setHdrMode(Composition.HDR_MODE_KEEP_HDR)
+                                .build()
+                            it.start(hdrComposition, outputFile.absolutePath)
+                        } else {
+                            it.start(editedMediaItem, outputFile.absolutePath)
+                        }
+                    },
                     diagnostics = diagnostics
                 )
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
@@ -3095,12 +3122,17 @@ class ExportEngine(private val context: Context) {
                         publishNonProjectStage(run, ExportProgressStage.FINALIZATION, diagnostics, 0.99f)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed")
+                        val outputSummary = inspectActualExportSummary(outputFile, config.hdrOutputMode)
+                        val hdrMismatchWarning = if (outputSummary != null && !outputSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            "Output was encoded as ${outputSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                        } else null
                         publishPostMixState(run, owner, ExportProgressState(
                             isExporting = false,
                             progress = 1f,
                             stage = ExportProgressStage.COMPLETE,
                             outputUri = outputUri,
-                            warning = validationWarning
+                            warning = listOfNotNull(validationWarning, hdrMismatchWarning).distinct().joinToString(" ").ifBlank { null },
+                            actualExportSummary = outputSummary
                         ))
                     }
                     postMixJob = validationJob
@@ -3242,10 +3274,15 @@ class ExportEngine(private val context: Context) {
                         val mixWarning = result.warning ?: AudioMixExportNotice.forSkippedTracks(result.skippedTracks)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed")
+                        val mixedSummary = inspectActualExportSummary(mixedFile, config.hdrOutputMode)
+                        val mixedHdrWarning = if (mixedSummary != null && !mixedSummary.matchedRequestedMode && config.hdrOutputMode != com.apexstudio.app.domain.model.HdrOutputMode.SDR) {
+                            "Output was encoded as ${mixedSummary.formatLabel}, not ${config.hdrOutputMode.label}."
+                        } else null
                         publishPostMixState(run, owner, ExportProgressState(
                                 isExporting = false, progress = 1f, stage = ExportProgressStage.COMPLETE,
                                 outputUri = Uri.fromFile(mixedFile).toString(),
-                                warning = listOfNotNull(videoValidationWarning, overlayWarning, mixWarning).distinct().joinToString(" ").ifBlank { null }
+                                warning = listOfNotNull(videoValidationWarning, overlayWarning, mixWarning, mixedHdrWarning).distinct().joinToString(" ").ifBlank { null },
+                                actualExportSummary = mixedSummary
                             ))
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         diagnostics?.failPhase("cancelled=true")
@@ -3261,9 +3298,12 @@ class ExportEngine(private val context: Context) {
                         publishNonProjectStage(run, ExportProgressStage.FINALIZATION, diagnostics, 0.99f)
                         diagnostics?.phase(null)
                         diagnostics?.stage("export_completed", "audioMix=failed")
+                        val fallbackSummary = inspectActualExportSummary(outputFile, config.hdrOutputMode)
                         publishPostMixState(run, owner, ExportProgressState(
                                 isExporting = false, progress = 1f, stage = ExportProgressStage.COMPLETE,
-                                outputUri = Uri.fromFile(outputFile).toString(), warning = warning
+                                outputUri = Uri.fromFile(outputFile).toString(),
+                                warning = warning,
+                                actualExportSummary = fallbackSummary
                             ))
                     } finally {
                         preparedOverlay?.let { temp ->

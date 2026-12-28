@@ -240,6 +240,8 @@ data class EditorState(
     /** Honest status line for Auto adjust / Auto enhance / Colour match. */
     val colourAutoStatus: String? = null,
     val colourAutoBusy: Boolean = false,
+    /** Quality panel (Koloro/Wink style): separate from the Colour panel; opens from the Quality toolbar button. */
+    val qualityPanelOpen: Boolean = false,
     // Photo-editing tools (PR F): true while the Edit Photo bottom
     // sheet is open for the selected IMAGE clip; photoEditTab selects
     // which tool tab is visible (the Crop tab also arms the drag

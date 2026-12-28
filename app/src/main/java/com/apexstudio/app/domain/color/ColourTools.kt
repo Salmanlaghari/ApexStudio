@@ -69,9 +69,13 @@ object ColourTools {
         tool("brilliance", "Brilliance", -1f..1f, overlaySupported = false, get = { it.brilliance }) { a, v -> a.copy(brilliance = v) },
         tool("hdr", "SDR Tone Map", 0f..1f, overlaySupported = false, get = { it.hdr }) { a, v -> a.copy(hdr = v) },
         tool("sharpness", "Sharpness", 0f..1f, overlaySupported = false, get = { it.sharpness }) { a, v -> a.copy(sharpness = v) },
+        tool("structure", "Structure", 0f..1f, overlaySupported = false, get = { it.structure }) { a, v -> a.copy(structure = v) },
         tool("clarity", "Clarity", -1f..1f, overlaySupported = false, get = { it.clarity }) { a, v -> a.copy(clarity = v) },
+        tool("curve", "Curve", -1f..1f, overlaySupported = false, get = { it.curve }) { a, v -> a.copy(curve = v) },
         tool("denoise", "Reduce Noise", 0f..1f, overlaySupported = false, get = { it.denoise }) { a, v -> a.copy(denoise = v) },
+        tool("glow", "Glow", 0f..1f, overlaySupported = false, get = { it.glow }) { a, v -> a.copy(glow = v) },
         tool("vignette", "Vignette", 0f..1f, overlaySupported = false, get = { it.vignette }) { a, v -> a.copy(vignette = v) },
+        tool("border", "Border", 0f..1f, overlaySupported = false, get = { it.border }) { a, v -> a.copy(border = v) },
         tool("grain", "Film Grain", 0f..1f, overlaySupported = false, get = { it.grain }) { a, v -> a.copy(grain = v) },
         tool("fade", "Fade", 0f..1f, overlaySupported = false, get = { it.fade }) { a, v -> a.copy(fade = v) }
     )

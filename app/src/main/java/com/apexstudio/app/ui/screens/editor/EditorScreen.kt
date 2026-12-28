@@ -3291,6 +3291,14 @@ private fun EditorScreenContent(
         ColorGradingPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
     }
     if (activeEditorPanel == EditorPanelKey.ADJUSTMENTS) AdjustmentsPanelOverlay(state = state, vm = vm, filterEngine = filterEngine)
+    if (activeEditorPanel == EditorPanelKey.QUALITY) {
+        QualityPanelOverlay(
+            state = state,
+            vm = vm,
+            filterEngine = filterEngine,
+            onExport = { showExportSheet = true }
+        )
+    }
     MagicPanelOverlay(state = state, vm = vm)
     AdjustmentLayerInspectorOverlay(state = state, vm = vm)
 

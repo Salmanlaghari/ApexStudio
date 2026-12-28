@@ -51,8 +51,9 @@ class ColourToolsTest {
             assertTrue(tool.isModified(changed))
             assertFalse(tool.isModified(base))
         }
-        // All 21 grade parameters are reachable from Customize.
-        assertEquals(21, ColourTools.customizeTools.size)
+        // All grade parameters are reachable from Customize (incl. Quality-panel
+        // additions: structure, curve, glow, border).
+        assertEquals(25, ColourTools.customizeTools.size)
         assertEquals(
             ColourTools.customizeTools.size,
             ColourTools.customizeTools.map { it.id }.distinct().size
@@ -96,5 +97,44 @@ class ColourToolsTest {
             setOf("brightness", "contrast", "saturation", "exposure", "temperature", "tint"),
             supported
         )
+    }
+
+    @Test
+    fun `structure tool drives the structure parameter`() {
+        val tool = ColourTools.byId("structure")!!
+        val out = tool.set(VideoAdjustments(), 0.7f)
+        assertEquals(0.7f, out.structure, 0.0001f)
+        assertEquals(0f, tool.reset(out).structure, 0.0001f)
+    }
+
+    @Test
+    fun `curve tool drives the curve parameter`() {
+        val tool = ColourTools.byId("curve")!!
+        val out = tool.set(VideoAdjustments(), -0.5f)
+        assertEquals(-0.5f, out.curve, 0.0001f)
+        assertEquals(0f, tool.reset(out).curve, 0.0001f)
+    }
+
+    @Test
+    fun `glow tool drives the glow parameter`() {
+        val tool = ColourTools.byId("glow")!!
+        val out = tool.set(VideoAdjustments(), 0.6f)
+        assertEquals(0.6f, out.glow, 0.0001f)
+        assertEquals(0f, tool.reset(out).glow, 0.0001f)
+    }
+
+    @Test
+    fun `border tool drives the border parameter`() {
+        val tool = ColourTools.byId("border")!!
+        val out = tool.set(VideoAdjustments(), 0.8f)
+        assertEquals(0.8f, out.border, 0.0001f)
+        assertEquals(0f, tool.reset(out).border, 0.0001f)
+    }
+
+    @Test
+    fun `quality tools are not overlay supported`() {
+        listOf("structure", "curve", "glow", "border").forEach { id ->
+            assertFalse("${id} should not be overlay supported", ColourTools.byId(id)!!.overlaySupported)
+        }
     }
 }

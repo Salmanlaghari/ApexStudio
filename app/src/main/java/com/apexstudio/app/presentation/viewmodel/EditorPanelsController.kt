@@ -6,6 +6,17 @@ import kotlinx.coroutines.flow.update
 
 fun EditorViewModel.openAdjustmentsPanel() = openColourPanel(COLOUR_TAB_ADJUST)
 
+/** Quality panel (Koloro/Wink style): separate sheet from Colour panel. */
+fun EditorViewModel.openQualityPanel() {
+    _state.update { it.copy(qualityPanelOpen = true, adjustmentsPanelOpen = false) }
+    flushProject()
+}
+
+fun EditorViewModel.closeQualityPanel() {
+    _state.update { it.copy(qualityPanelOpen = false) }
+    flushProject()
+}
+
 fun EditorViewModel.closeAdjustmentsPanel() {
     _state.update {
         it.copy(
@@ -321,7 +332,8 @@ internal enum class EditorPanelKey(val stateBacked: Boolean = true) {
     HISTORY_DRAFTS, MARKER_DIALOG, MARKER_LIST,
     VOICE_ISOLATE, AI_TOOLS(false), VIDEO_PRESETS(false), VIDEO_UPSCALE(false), LOCAL_ANALYSIS(false),
     CROP(false), VIDEO_DRAWING(false), ADD_MEDIA_MENU(false),
-    ROYALTY_MUSIC_SHEET(false), LOCAL_CHALLENGE(false)
+    ROYALTY_MUSIC_SHEET(false), LOCAL_CHALLENGE(false),
+    QUALITY(false)
 }
 
 /** Open state-backed editor sheets, kept in visual priority order for first-frame arbitration. */
@@ -368,6 +380,7 @@ internal fun EditorState.openEditorPanelKeys(): Set<EditorPanelKey> = buildSet {
     if (autoClipPanelOpen) add(EditorPanelKey.AUTO_CLIP)
     if (musicLibraryPanelOpen) add(EditorPanelKey.MUSIC_LIBRARY)
     if (sfxLibraryPanelOpen) add(EditorPanelKey.SFX_LIBRARY)
+    if (qualityPanelOpen) add(EditorPanelKey.QUALITY)
     if (historyDraftsPanelOpen) add(EditorPanelKey.HISTORY_DRAFTS)
     if (markerDialogMarkerId != null) add(EditorPanelKey.MARKER_DIALOG)
     if (markerListVisible) add(EditorPanelKey.MARKER_LIST)
@@ -439,6 +452,7 @@ internal fun EditorViewModel.keepOnlyEditorPanel(active: EditorPanelKey?) {
             autoClipPanelOpen = active == EditorPanelKey.AUTO_CLIP && state.autoClipPanelOpen,
             musicLibraryPanelOpen = active == EditorPanelKey.MUSIC_LIBRARY && state.musicLibraryPanelOpen,
             sfxLibraryPanelOpen = active == EditorPanelKey.SFX_LIBRARY && state.sfxLibraryPanelOpen,
+            qualityPanelOpen = active == EditorPanelKey.QUALITY && state.qualityPanelOpen,
             historyDraftsPanelOpen = active == EditorPanelKey.HISTORY_DRAFTS && state.historyDraftsPanelOpen,
             markerDialogMarkerId = if (active == EditorPanelKey.MARKER_DIALOG) state.markerDialogMarkerId else null,
             markerDialogIsNew = active == EditorPanelKey.MARKER_DIALOG && state.markerDialogIsNew,

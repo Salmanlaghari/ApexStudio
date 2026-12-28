@@ -101,6 +101,17 @@ data class GpuFilterConfig(
     val clarity: Float = 0f,
     val denoise: Float = 0f,
     val sharpness: Float = 0f,
+    // Quality-panel additions (Koloro/Wink style): structure / curve /
+    // glow / border sliders. Mirrored in VideoAdjustments so preview and
+    // export share identical params.
+    @FloatRange(from = 0.0, to = 1.0)
+    val structure: Float = 0f,
+    @FloatRange(from = -1.0, to = 1.0)
+    val curve: Float = 0f,
+    @FloatRange(from = 0.0, to = 1.0)
+    val glow: Float = 0f,
+    @FloatRange(from = 0.0, to = 1.0)
+    val border: Float = 0f,
     val activeProfileId: String? = null,
     val profileIntensity: Float = 1.0f,
     val beauty: BeautySettings = BeautySettings(),
@@ -113,7 +124,8 @@ data class GpuFilterConfig(
             brightness == 0f && contrast == 1f && saturation == 1f && temperature == 5000f && tint == 0f &&
             exposure == 0f && gamma == 1f && highlights == 1f && shadows == 0f && vibrance == 0f &&
             lightness == 0f && whites == 0f && blacks == 0f && hue == 0f && vignette == 0f && grain == 0f &&
-            clarity == 0f && denoise == 0f && sharpness == 0f && beauty.isDefault &&
+            clarity == 0f && denoise == 0f && sharpness == 0f && structure == 0f &&
+            curve == 0f && glow == 0f && border == 0f && beauty.isDefault &&
             colorMatch == null
 }
 
@@ -146,6 +158,10 @@ fun GpuFilterConfig.toVideoAdjustments(): VideoAdjustments = VideoAdjustments(
     clarity = clarity,
     denoise = denoise,
     vibrance = vibrance,
+    structure = structure,
+    curve = curve,
+    glow = glow,
+    border = border,
     colorMatch = colorMatch?.sanitized(),
     colorMatchIntensity = colorMatchIntensity.coerceIn(0f, 1f)
 )
@@ -196,6 +212,10 @@ fun GpuFilterConfig.mergeVideoAdjustments(updated: VideoAdjustments): GpuFilterC
         clarity = updated.clarity,
         denoise = updated.denoise,
         sharpness = baseSharpness,
+        structure = updated.structure,
+        curve = updated.curve,
+        glow = updated.glow,
+        border = updated.border,
         vignette = baseVignette,
         grain = updated.grain
     )

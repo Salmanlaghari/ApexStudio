@@ -2305,6 +2305,18 @@ data class VideoAdjustments(
     val fade: Float = 0f,
     val vignette: Float = 0f,
     val grain: Float = 0f,
+    // Quality-panel additions (Koloro/Wink style): structure / curve /
+    // glow / border sliders. All default to "no change" so old saved
+    // projects keep working. Wired through GpuFilterConfig round-trip so
+    // preview and export share identical params.
+    @FloatRange(from = 0.0, to = 1.0)
+    val structure: Float = 0f,
+    @FloatRange(from = -1.0, to = 1.0)
+    val curve: Float = 0f,
+    @FloatRange(from = 0.0, to = 1.0)
+    val glow: Float = 0f,
+    @FloatRange(from = 0.0, to = 1.0)
+    val border: Float = 0f,
     // Video Adjustments v2 (photo-editor parity):
     // lightness/whites/blacks/clarity are -1..1, hue is degrees -180..180,
     // denoise is 0..1. All default to "no change" so old saved
@@ -2358,6 +2370,10 @@ data class VideoAdjustments(
                 clarity == 0f &&
                 denoise == 0f &&
                 vibrance == 0f &&
+                structure == 0f &&
+                curve == 0f &&
+                glow == 0f &&
+                border == 0f &&
                 selectiveHsl.isDefault &&
                 splitMode == 0 &&
                 colorMatch == null
@@ -2373,6 +2389,7 @@ data class VideoAdjustments(
                 sharpness != 0f || fade != 0f || vignette != 0f || grain != 0f ||
                 lightness != 0f || whites != 0f || blacks != 0f || hue != 0f ||
                 vibrance != 0f || clarity != 0f || denoise != 0f ||
+                structure != 0f || curve != 0f || glow != 0f || border != 0f ||
                 !selectiveHsl.isDefault || colorMatch != null
 }
 

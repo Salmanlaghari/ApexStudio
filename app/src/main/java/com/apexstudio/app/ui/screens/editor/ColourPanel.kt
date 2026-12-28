@@ -553,9 +553,13 @@ internal fun colourToolIcon(id: String): ImageVector = when (id) {
     "brilliance" -> Icons.Default.AutoFixHigh
     "hdr" -> Icons.Default.Hd
     "sharpness" -> Icons.Default.Details
+    "structure" -> Icons.Default.HighQuality
     "clarity" -> Icons.Default.HighQuality
+    "curve" -> Icons.Default.ShowChart
     "denoise" -> Icons.Default.BlurOn
+    "glow" -> Icons.Default.WbSunny
     "vignette" -> Icons.Default.Vignette
+    "border" -> Icons.Default.Image
     "grain" -> Icons.Default.FilterVintage
     "fade" -> Icons.Default.Gradient
     "hsl" -> Icons.Default.Tune

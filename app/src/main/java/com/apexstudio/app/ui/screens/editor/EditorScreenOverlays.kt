@@ -347,6 +347,34 @@ fun AdjustmentsPanelOverlay(
     }
 }
 
+/** Quality bottom-sheet overlay (Koloro/Wink style). */
+@Composable
+fun QualityPanelOverlay(
+    state: EditorState,
+    vm: EditorViewModel,
+    filterEngine: LutFilterEngine,
+    onExport: () -> Unit = {}
+) {
+    if (!state.qualityPanelOpen) return
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .background(Color.Transparent)
+            .clickable { vm.closeQualityPanel() },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = false) {}
+        ) {
+            QualityPanel(state = state, vm = vm, filterEngine = filterEngine, onExport = onExport)
+        }
+    }
+}
+
 /** Animated FX bottom-sheet overlay. */
 @Composable
 fun FxPanelOverlay(

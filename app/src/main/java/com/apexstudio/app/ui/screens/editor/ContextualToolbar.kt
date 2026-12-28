@@ -70,7 +70,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Quality", "Mega Pack", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -282,6 +282,9 @@ fun ContextualBottomToolbar(
     // duplicateAudioTrack when a track is selected).
     onDuplicateText: () -> Unit = {},
     onDuplicateSticker: () -> Unit = {},
+    // Quality panel (Koloro/Wink style): opens the dedicated quality
+    // sheet for both video and photo clips.
+    onQuality: () -> Unit = {},
     // Round-2 (TB-3): Freeze in the video clip bar — the engine
     // (freezeFrameAtPlayhead) existed but was only reachable from the
     // Edit Pack panel; CapCut puts Freeze in the selected-clip bar.
@@ -455,6 +458,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
+        CtxToolItem("Quality", Icons.Default.HighQuality, tint = ApexPalette.NeonCyan, onClick = onQuality),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem(
             "More", Icons.Outlined.MoreHoriz,
@@ -1604,6 +1608,7 @@ fun EditorBottomToolbarSection(
     onChallenge: () -> Unit = { vm.openTextPanel() },
     onNext: () -> Unit = {},
     onColorWorkspace: () -> Unit = { vm.openColorGradingLutPanel() },
+    onQuality: () -> Unit = { vm.openQualityPanel() },
     onSignature: () -> Unit = { vm.openSignaturePanel() },
     onBeforeToolAction: () -> Unit = {},
     // Main-timeline media picker; EditorScreen may override when it owns the route.
@@ -1800,6 +1805,7 @@ fun EditorBottomToolbarSection(
         onMedia = onMedia,
         onOverlay = onOverlay,
         onColorWorkspace = onColorWorkspace,
+        onQuality = onQuality,
         onHslArea = { vm.openHslAreaPanel() },
         onBeforeToolAction = onBeforeToolAction,
         onReferenceTrim = onReferenceTrim,

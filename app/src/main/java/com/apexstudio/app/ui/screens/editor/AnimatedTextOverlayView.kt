@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.BaselineShift
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -280,6 +281,12 @@ fun AnimatedTextOverlayView(
     val displayText = com.apexstudio.app.data.text.TextPremiumMath.displayText(
         rawDisplayText, overlay.textCase
     )
+    // Urdu/Arabic captions render right-to-left in preview exactly like export.
+    val rtlTextDirection = if (com.apexstudio.app.data.text.CaptionRtl.isRtl(overlay)) {
+        TextDirection.Rtl
+    } else {
+        TextDirection.Ltr
+    }
 
     // LEFT pins the block's left edge at the anchor, RIGHT the right
     // edge; CENTER keeps the classic centred behaviour. The content
@@ -715,6 +722,7 @@ fun AnimatedTextOverlayView(
                         fontStyle = textFontStyle,
                         fontFamily = fontFam,
                         letterSpacing = textLetterSpacing,
+                        textDirection = rtlTextDirection,
                         textAlign = when {
                             bubbleShape != null ->
                                 androidx.compose.ui.text.style.TextAlign.Center
@@ -786,6 +794,7 @@ fun AnimatedTextOverlayView(
                     shadow = shadow,
                     lineHeight = (fittedFontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
                     letterSpacing = textLetterSpacing,
+                    textDirection = rtlTextDirection,
                     // Bubble words centre inside the shape; plain text
                     // keeps the overlay's own alignment (same mapping
                     // the export sprite renderer uses).

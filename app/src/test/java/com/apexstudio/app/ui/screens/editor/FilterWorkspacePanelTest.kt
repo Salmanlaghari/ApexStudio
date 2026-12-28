@@ -285,7 +285,7 @@ class FilterWorkspacePanelTest {
         showCard("filter-presets-card")
 
         // Original (none) must be the very first option in the looks list.
-        compose.onNodeWithTag("filter-preset-original-none").assertIsDisplayed()
+        compose.onNodeWithTag("filter-preset-original-none").performScrollTo().assertIsDisplayed()
 
         // Tapping a bundled filter applies it to the live preview draft.
         choose(WorkspaceEffectPresets.FILTER_SOFT_WARM)
@@ -294,7 +294,7 @@ class FilterWorkspacePanelTest {
         }
 
         // Selecting Original removes the filter from the live preview draft.
-        compose.onNodeWithTag("filter-preset-original-none").performClick()
+        compose.onNodeWithTag("filter-preset-original-none").performScrollTo().performClick()
         compose.runOnIdle {
             assertTrue(preview!!.workspaceEffects.isEmpty())
         }

@@ -31,6 +31,7 @@ internal object WorkspaceFilterThumbnailGenerator {
     ): Map<String, ImageBitmap> = withContext(Dispatchers.Default) {
         val base = source?.let(::centerCrop) ?: bundledSample(context)
         val result = presetIds.distinct().associateWith { id ->
+            try {
             val shader = com.apexstudio.app.data.drive.DownloadedShaderStore.find(id)
             if (shader != null) {
                 com.apexstudio.app.data.drive.ShaderThumbnailRenderer.render(
@@ -42,6 +43,9 @@ internal object WorkspaceFilterThumbnailGenerator {
                 )?.asImageBitmap() ?: base.asImageBitmap()
             } else {
                 applyPreset(base, id, strength).asImageBitmap()
+            }
+            } catch (_: Exception) {
+                base.asImageBitmap()
             }
         }
         if (base !== source && !base.isRecycled) base.recycle()

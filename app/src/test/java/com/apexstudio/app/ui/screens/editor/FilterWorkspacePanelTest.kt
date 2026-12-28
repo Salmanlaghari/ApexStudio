@@ -288,7 +288,7 @@ class FilterWorkspacePanelTest {
         showCard("filter-presets-card")
 
         // Original (none) must be the very first option in the looks list.
-        compose.onNodeWithTag("filter-preset-original-none").assertIsDisplayed()
+        compose.onNodeWithTag("filter-preset-original-none").performScrollTo().assertIsDisplayed()
 
         // Tapping a bundled filter applies it to the live preview draft.
         choose(WorkspaceEffectPresets.FILTER_SOFT_WARM)
@@ -297,7 +297,14 @@ class FilterWorkspacePanelTest {
         }
 
         // Selecting Original removes the filter from the live preview draft.
-        compose.onNodeWithTag("filter-preset-original-none").performClick()
+        // Use the semantics click action: choosing a look above can scroll the
+        // LazyRow horizontally so the Original tile is outside the viewport.
+        compose.onNodeWithTag("filter-preset-original-none")
+            .performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick) { it() }
+        compose.waitUntil(5_000L) {
+            preview?.workspaceEffects?.isEmpty() == true
+        }
         compose.runOnIdle {
             assertTrue(preview!!.workspaceEffects.isEmpty())
         }

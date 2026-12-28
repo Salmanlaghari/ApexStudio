@@ -150,6 +150,8 @@ class EditorViewModel(
     val motionTracking: StateFlow<MotionTrackingUiState> = _motionTracking.asStateFlow()
     internal var motionTrackJob: Job? = null
     internal var motionTrackToken: AiCancellationToken? = null
+    internal var cameraTrackingJob: Job? = null
+    internal var cameraTrackingToken: AiCancellationToken? = null
 
     internal val _gestureEditing = MutableStateFlow(GestureEditingUiState())
     val gestureEditing: StateFlow<GestureEditingUiState> = _gestureEditing.asStateFlow()
@@ -380,6 +382,8 @@ class EditorViewModel(
         faceTrackReviewJob?.cancel()
         motionTrackToken?.cancel()
         motionTrackJob?.cancel()
+        cameraTrackingToken?.cancel()
+        cameraTrackingJob?.cancel()
         videoUpscaleJob?.cancel()
         hdVideoExportJob?.cancel()
         photoAiEnhanceJob?.cancel()

@@ -348,6 +348,7 @@ class ExportEngine(private val context: Context) {
         // Pin & Sway pins on the main clip (selected-clip export; the
         // whole-project path reads them from each clip directly).
         val pinSway: com.apexstudio.app.domain.model.PinSwaySettings? = null,
+        val cameraTracking: com.apexstudio.app.domain.model.CameraTrackingSettings? = null,
         val sliceReveal: com.apexstudio.app.domain.model.SliceRevealSettings? = null,
         // Timeline music: unmuted extra audio tracks are decoded and mixed over
         // the exported audio after the Transformer pass (see MusicExportMixer),
@@ -988,6 +989,17 @@ class ExportEngine(private val context: Context) {
                             // mask clock below.
                             com.apexstudio.app.data.effect.PinSwayGlEffect.fromSettings(
                                 clip.pinSway
+                            ) { compositionTimeUs ->
+                                (keyframeClock.projectTimeMs(
+                                    com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
+                                        compositionTimeUs, segment.timelineStartMs
+                                    )
+                                ) - segment.timelineStartMs + segment.clipOutputOffsetMs)
+                                    .coerceAtLeast(0L)
+                            }?.let(::add)
+                            // Camera Tracking & synchronized Face Effect (same GL stage as preview).
+                            com.apexstudio.app.data.effect.CameraTrackingGlEffect.fromSettings(
+                                clip.cameraTracking
                             ) { compositionTimeUs ->
                                 (keyframeClock.projectTimeMs(
                                     com.apexstudio.app.data.animation.itemLocalPresentationTimeUs(
@@ -2055,6 +2067,13 @@ class ExportEngine(private val context: Context) {
                     (keyframeClock.projectTimeMs(presentationTimeUs) -
                         config.keyframeTimelineStartMs).coerceAtLeast(0L)
                 }?.let { videoEffects.add(it) }
+                // Camera Tracking & synchronized Face Effect (same GL stage as preview).
+                com.apexstudio.app.data.effect.CameraTrackingGlEffect.fromSettings(
+                    config.cameraTracking
+                ) { presentationTimeUs ->
+                    (keyframeClock.projectTimeMs(presentationTimeUs) -
+                        config.keyframeTimelineStartMs).coerceAtLeast(0L)
+                }?.let { videoEffects.add(it) }
 
                 // Keyframes are stored against the project playhead. Evaluate them on the
                 // clipped source clock before SpeedChangeEffect rewrites frame timestamps.
@@ -2465,7 +2484,7 @@ class ExportEngine(private val context: Context) {
 
     /**
      * Small ApexStudio corner watermark, appended above every other layer.
-     * Position is normalized to the output frame, so it stays in the bottom-right
+     * Position is normalized to the output frame, so it stays in the top-right
      * corner in 16:9, 9:16 and 1:1 and does not cover centre content. It is a
      * plain text overlay (same sprite renderer as captions), not an AI effect.
      */
@@ -2478,9 +2497,9 @@ class ExportEngine(private val context: Context) {
                 context,
                 TextOverlay(
                     id = com.apexstudio.app.domain.model.APEX_WATERMARK_OVERLAY_ID,
-                    text = "ApexStudio",
+                    text = "A ApexStudio 4K",
                     x = 0.97f,
-                    y = 0.952f,
+                    y = 0.048f,
                     sizeScale = 0.36f,
                     colorArgb = 0xFFFFFFFFL,
                     fontFamily = "sans",

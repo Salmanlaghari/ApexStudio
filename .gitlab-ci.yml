@@ -13,6 +13,7 @@ before_script:
     - yes | sdkmanager --licenses > /dev/null 2>&1 || true
     - sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
     - chmod +x gradlew
+  - if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks; export KEYSTORE_PATH="$CI_PROJECT_DIR/my-upload-key.jks"; fi
 debug:
     stage: build
     script: [./gradlew assembleDebug --stacktrace]
@@ -24,5 +25,5 @@ release:
     stage: release
     script: [./gradlew assembleRelease bundleRelease --stacktrace]
     artifacts: {paths: [app/build/outputs/apk/release/, app/build/outputs/bundle/release/], expire_in: 14 days}
-    rules: [{if: '$CI_COMMIT_BRANCH == "main"'}, {if: '$CI_PIPELINE_SOURCE == "merge_request_event"'}]
+    rules: [{if: '$ANDROID_KEYSTORE_BASE64 && $CI_COMMIT_BRANCH == "main"'}, {if: '$ANDROID_KEYSTORE_BASE64 && $CI_PIPELINE_SOURCE == "merge_request_event"'}]
     

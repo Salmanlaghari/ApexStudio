@@ -17,6 +17,7 @@ import com.apexstudio.app.domain.model.TextOverlayKaraoke
 import com.apexstudio.app.domain.model.VideoMask
 import com.apexstudio.app.domain.model.MaskModel
 import com.apexstudio.app.domain.model.MaskPoint
+import com.apexstudio.app.domain.model.MaskPoint
 import com.apexstudio.app.data.captions.CaptionStyleEngine
 import com.apexstudio.app.data.captions.CaptionStyles
 
@@ -355,20 +356,31 @@ object TextSpriteRenderer {
             paint.maskFilter = BlurMaskFilter(state.blurFrac * height, BlurMaskFilter.Blur.NORMAL)
         }
 
-        // Auto-fit long captions: start at the requested size and
-        // shrink until the string fits the safe width.
-        // Multi-line titles: draw each line (Canvas.drawText does
-        // not break on \n, so multi-line text used to bake as one
-        // broken line while the preview showed two).
-        val lines = text.split("\n")
-        // Same growing auto-fit cap as the preview: pinching the
-        // text bigger grows it past the frame edges (clipped by
-        // the frame) instead of shrinking back to 90% width.
-        val maxW = width * TextBoxTransformMath.maxTextWidthFraction(overlay.sizeScale)
-        val widestLine = lines.maxOfOrNull { paint.measureText(it) } ?: 0f
-        if (widestLine > maxW) {
-            paint.textSize *= maxW / widestLine
-        }
+        // Auto-fit (shared rules with the Compose preview, TextAutoFit):
+        // words wrap ONLY at spaces / explicit newlines, a single word
+        // wider than the frame shrinks the font instead of breaking, and
+        // the whole block shrinks to stay inside the frame width and
+        // height. The fitted font follows the text and the pinch size.
+        val maxW = width * TextAutoFit.MAX_WIDTH_FRACTION
+        val maxH = height * TextAutoFit.MAX_HEIGHT_FRACTION
+        val baseTextSize = paint.textSize
+        val baseMetrics = paint.fontMetrics
+        val lineHeightScale = overlay.lineHeightScale.coerceIn(0.7f, 2f)
+        val baseLineHeightFactor = if (baseTextSize > 0f) {
+            ((baseMetrics.descent - baseMetrics.ascent) / baseTextSize) *
+                1.12f * lineHeightScale
+        } else 1.12f * lineHeightScale
+        val fit = TextAutoFit.fit(
+            text = text,
+            baseFontPx = baseTextSize,
+            maxWidthPx = maxW,
+            maxHeightPx = maxH,
+            lineHeightFactor = baseLineHeightFactor,
+            spaceWidth = paint.measureText(" ").coerceAtLeast(baseTextSize * 0.2f),
+            measure = { word -> paint.measureText(word) }
+        )
+        paint.textSize = fit.fontPx
+        val lines = fit.lines
 
         // Vertical centering: align the text block's middle (between
         // ascent and descent) to the requested centre point.

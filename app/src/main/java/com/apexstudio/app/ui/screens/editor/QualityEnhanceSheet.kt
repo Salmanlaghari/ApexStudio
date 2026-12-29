@@ -60,12 +60,15 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -133,6 +136,7 @@ import kotlin.math.roundToInt
 /** Purple accent reserved for the Koloro + Wink Quality Enhance entry & sheet. */
 val QualityAccentPurple = Color(0xFFA855F7)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QualityEnhanceSheetOverlay(
     state: EditorState,
@@ -142,6 +146,7 @@ fun QualityEnhanceSheetOverlay(
 ) {
     if (!state.qualityEnhancePanelOpen) return
     val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val exportState by vm.export.collectAsStateWithLifecycle()
     val upscaleUi by vm.videoUpscaleUi.collectAsStateWithLifecycle()
 
@@ -193,96 +198,112 @@ fun QualityEnhanceSheetOverlay(
         state.customImportedLuts.map { it.id }.toSet()
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.BottomCenter
+    ModalBottomSheet(
+        onDismissRequest = { vm.closeQualityEnhancePanel() },
+        sheetState = sheetState,
+        containerColor = EditorPalette.BgSurface
     ) {
-        QualityEnhanceSheetContent(
-            state = state,
-            allFilters = allFilters,
-            customFilterIds = customFilterIds,
-            upscaleUi = upscaleUi,
-            isExporting = exportState.isExporting,
-            exportProgress = exportState.progress,
-            hasCompletedExport = exportState.outputUri != null,
-            onClose = { vm.closeQualityEnhancePanel() },
-            onUndo = { vm.undo() },
-            onRedo = { vm.redo() },
-            onCompareToggle = { enabled, pos -> vm.setQualitySplitCompare(enabled, pos) },
-            onSelectFilter = { id -> vm.selectFilter(id, state.filterIntensity) },
-            onFilterIntensityChange = { vm.setFilterIntensity(it) },
-            onSelectFx = { id -> vm.selectFx(id, state.fxIntensity) },
-            onFxIntensityChange = { vm.setFxIntensity(it) },
-            onAdjustChange = { field, value ->
-                vm.updateColourAdjustments { field.applyDisplayValue(it, value) }
-            },
-            onAdjustReset = { field -> vm.resetQualityAdjustField(field) },
-            onAdjustRestore = { snapshot -> vm.restoreQualityAdjustments(snapshot) },
-            onHslUpdate = { update ->
-                vm.updateColourAdjustments { it.copy(selectiveHsl = update(it.selectiveHsl)) }
-            },
-            onOpenCrop = {
-                vm.closeQualityEnhancePanel()
-                vm.setCropMode(true)
-            },
-            onApplyEnhanceMode = { mode, fps, is4k ->
-                val status = vm.applyQualityEnhanceMode(mode, upscaleFpsCap = fps, upscale4k = is4k)
-                if (status != null) {
-                    Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
-                }
-            },
-            onCancelUpscale = { vm.cancelExistingVideoUpscale() },
-            onSmartEnhance = { strength ->
-                vm.applyColourAuto(ColourAutoMode.AUTO_ENHANCE, strength)
-            },
-            onSmartEnhanceLive = { strength ->
-                vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, strength)
-            },
-            onNextExport = { selection ->
-                vm.applyQualityExportSelection(selection)
-                vm.closeQualityEnhancePanel()
-                onOpenExport()
-            },
-            onSaveToGallery = { selection ->
-                vm.applyQualityExportSelection(selection)
-                val res = selection.resolution ?: exportState.settings.resolution
-                val fps = selection.fps ?: exportState.settings.frameRate
-                val output = exportState.outputUri
-                if (output != null && selection.resolution == null && selection.fps == null) {
-                    val result = saveCompletedExportToGallery(context, output)
-                    result.onSuccess {
-                        Toast.makeText(context, "Saved successfully", Toast.LENGTH_SHORT).show()
-                    }.onFailure { err ->
-                        Toast.makeText(context, err.message ?: "Save failed", Toast.LENGTH_LONG).show()
-                    }
-                } else {
-                    exportSawRunning = false
-                    pendingGallerySave = true
-                    Toast.makeText(context, "Exporting $res · ${fps}fps…", Toast.LENGTH_SHORT).show()
-                    vm.startExport(resolution = res, fps = fps)
-                }
-            },
-            onShareExport = { selection ->
-                vm.applyQualityExportSelection(selection)
-                val res = selection.resolution ?: exportState.settings.resolution
-                val fps = selection.fps ?: exportState.settings.frameRate
-                val output = exportState.outputUri
-                if (output != null && selection.resolution == null && selection.fps == null) {
-                    runCatching { shareCompletedExport(context, output) }
-                        .onFailure { err ->
-                            Toast.makeText(context, err.message ?: "Share failed", Toast.LENGTH_LONG).show()
-                        }
-                } else {
-                    exportSawRunning = false
-                    pendingShareAfterExport = true
-                    Toast.makeText(context, "Preparing export to share…", Toast.LENGTH_SHORT).show()
-                    vm.startExport(resolution = res, fps = fps)
-                }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            // Drag handle so the sheet is visibly grabbable and dismissable.
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp, 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(EditorPalette.TextSecondary.copy(alpha = 0.32f))
+                )
             }
-        )
+            QualityEnhanceSheetContent(
+                state = state,
+                allFilters = allFilters,
+                customFilterIds = customFilterIds,
+                upscaleUi = upscaleUi,
+                isExporting = exportState.isExporting,
+                exportProgress = exportState.progress,
+                hasCompletedExport = exportState.outputUri != null,
+                onClose = { vm.closeQualityEnhancePanel() },
+                onUndo = { vm.undo() },
+                onRedo = { vm.redo() },
+                onCompareToggle = { enabled, pos -> vm.setQualitySplitCompare(enabled, pos) },
+                onSelectFilter = { id -> vm.selectFilter(id, state.filterIntensity) },
+                onFilterIntensityChange = { vm.setFilterIntensity(it) },
+                onSelectFx = { id -> vm.selectFx(id, state.fxIntensity) },
+                onFxIntensityChange = { vm.setFxIntensity(it) },
+                onAdjustChange = { field, value ->
+                    vm.updateColourAdjustments { field.applyDisplayValue(it, value) }
+                },
+                onAdjustReset = { field -> vm.resetQualityAdjustField(field) },
+                onAdjustRestore = { snapshot -> vm.restoreQualityAdjustments(snapshot) },
+                onHslUpdate = { update ->
+                    vm.updateColourAdjustments { it.copy(selectiveHsl = update(it.selectiveHsl)) }
+                },
+                onOpenCrop = {
+                    vm.closeQualityEnhancePanel()
+                    vm.setCropMode(true)
+                },
+                onApplyEnhanceMode = { mode, fps, is4k ->
+                    val status = vm.applyQualityEnhanceMode(mode, upscaleFpsCap = fps, upscale4k = is4k)
+                    if (status != null) {
+                        Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onCancelUpscale = { vm.cancelExistingVideoUpscale() },
+                onSmartEnhance = { strength ->
+                    vm.applyColourAuto(ColourAutoMode.AUTO_ENHANCE, strength)
+                },
+                onSmartEnhanceLive = { strength ->
+                    vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, strength)
+                },
+                onNextExport = { selection ->
+                    vm.applyQualityExportSelection(selection)
+                    vm.closeQualityEnhancePanel()
+                    onOpenExport()
+                },
+                onSaveToGallery = { selection ->
+                    vm.applyQualityExportSelection(selection)
+                    val res = selection.resolution ?: exportState.settings.resolution
+                    val fps = selection.fps ?: exportState.settings.frameRate
+                    val output = exportState.outputUri
+                    if (output != null && selection.resolution == null && selection.fps == null) {
+                        val result = saveCompletedExportToGallery(context, output)
+                        result.onSuccess {
+                            Toast.makeText(context, "Saved successfully", Toast.LENGTH_SHORT).show()
+                        }.onFailure { err ->
+                            Toast.makeText(context, err.message ?: "Save failed", Toast.LENGTH_LONG).show()
+                        }
+                    } else {
+                        exportSawRunning = false
+                        pendingGallerySave = true
+                        Toast.makeText(context, "Exporting $res · ${fps}fps…", Toast.LENGTH_SHORT).show()
+                        vm.startExport(resolution = res, fps = fps)
+                    }
+                },
+                onShareExport = { selection ->
+                    vm.applyQualityExportSelection(selection)
+                    val res = selection.resolution ?: exportState.settings.resolution
+                    val fps = selection.fps ?: exportState.settings.frameRate
+                    val output = exportState.outputUri
+                    if (output != null && selection.resolution == null && selection.fps == null) {
+                        runCatching { shareCompletedExport(context, output) }
+                            .onFailure { err ->
+                                Toast.makeText(context, err.message ?: "Share failed", Toast.LENGTH_LONG).show()
+                            }
+                    } else {
+                        exportSawRunning = false
+                        pendingShareAfterExport = true
+                        Toast.makeText(context, "Preparing export to share…", Toast.LENGTH_SHORT).show()
+                        vm.startExport(resolution = res, fps = fps)
+                    }
+                }
+            )
+        }
     }
 }
 

@@ -218,6 +218,39 @@ class OverlayClipTest {
     }
 
     @Test
+    fun `end handle extends overlay to full source duration but not beyond`() {
+        val view = OverlayClip.from(overlay()) // source 30s, window 2s..10s
+        val full = view.withEnd(view.sourceDurationMs)
+        assertEquals(view.sourceDurationMs, full.endMs)
+        assertEquals(view.startMs, full.startMs)
+        // Extending past the source is clamped to the source end.
+        val beyond = view.withEnd(view.sourceDurationMs + 1_000_000L)
+        assertEquals(view.sourceDurationMs, beyond.endMs)
+        // Minimum duration is 1 ms: end cannot go to/before start.
+        val min = view.withEnd(view.startMs)
+        assertEquals(view.startMs + 1L, min.endMs)
+        assertTrue(min.endMs > min.startMs)
+    }
+
+    @Test
+    fun `trimmed extends to full duration and never beyond or below minimum`() {
+        val view = OverlayClip.from(overlay())
+        // Full-span request clamps exactly to the source (full duration).
+        val full = view.trimmed(0L, view.sourceDurationMs)
+        assertEquals(0L, full.startMs)
+        assertEquals(view.sourceDurationMs, full.endMs)
+        assertEquals(view.sourceDurationMs, full.durationMs)
+        // Requested end beyond source clamps to source end.
+        val beyond = view.trimmed(0L, Long.MAX_VALUE)
+        assertEquals(view.sourceDurationMs, beyond.endMs)
+        // Zero-length request collapses to the minimum 1 ms span.
+        val min = view.trimmed(5_000L, 5_000L)
+        assertEquals(5_000L, min.startMs)
+        assertEquals(5_001L, min.endMs)
+        assertEquals(1L, min.durationMs)
+    }
+
+    @Test
     fun `preferredLayer prefers a free lane`() {
         assertEquals(1, OverlayClip.preferredLayer(emptyList()))
         assertEquals(2, OverlayClip.preferredLayer(listOf(1)))

@@ -210,6 +210,16 @@ private data class EffOverlayTransform(
     val opacity: Float
 )
 
+/**
+ * Exponential (damped) move toward a target. Used to make overlay drag
+ * slow and smooth (no teleport/jitter): each frame the current position is
+ * lerped part-way toward the drag target by [alpha] (0 = frozen, 1 = instant).
+ * Pure function — safe to unit test. Callers apply the result inside
+ * [clampOverlayCenter] so the overlay stays within the frame.
+ */
+internal fun smoothLerp(current: Float, target: Float, alpha: Float): Float =
+    current + (target - current) * alpha.coerceIn(0f, 1f)
+
 /** Safe normalized center range for an overlay's rotated bounding box. */
 internal fun overlayCenterBounds(
     canvasWpx: Float,

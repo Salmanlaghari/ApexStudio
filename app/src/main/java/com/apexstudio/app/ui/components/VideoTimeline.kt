@@ -817,8 +817,6 @@ fun VideoTimeline(
     // Pinch-to-zoom interactive state
     var isPinchZooming by remember { mutableStateOf(false) }
     var activeZoomDisplay by remember { mutableFloatStateOf(effectiveZoom) }
-    var showZoomHud by remember { mutableStateOf(false) }
-    var hudDismissJob by remember { mutableStateOf<Job?>(null) }
     val latestEffectiveZoom = rememberUpdatedState(effectiveZoom)
     val latestOnZoomChange = rememberUpdatedState(onZoomChange)
     val pinchScrollTargets = remember { Channel<Int>(Channel.CONFLATED) }
@@ -1491,12 +1489,6 @@ fun VideoTimeline(
                     .coerceIn(TIMELINE_MIN_ZOOM, TIMELINE_MAX_ZOOM)
                 activeZoomDisplay = fitZoom
                 onZoomChange(fitZoom)
-                showZoomHud = true
-                hudDismissJob?.cancel()
-                hudDismissJob = coroutineScope.launch {
-                    delay(1200)
-                    showZoomHud = false
-                }
                 coroutineScope.launch {
                     // Record before the write so the T1b lane-scrub
                     // observer never mistakes this fit-zoom jump for a
@@ -1539,8 +1531,6 @@ fun VideoTimeline(
                         onPinchStart = {
                             isPinchZooming = true
                             activeZoomDisplay = latestEffectiveZoom.value
-                            hudDismissJob?.cancel()
-                            showZoomHud = true
                         },
                         onPinchTransform = { centroidX, previousCentroidX, zoomRatio ->
                             val oldZoom = activeZoomDisplay
@@ -1578,11 +1568,6 @@ fun VideoTimeline(
                         },
                         onPinchEnd = {
                             isPinchZooming = false
-                            hudDismissJob?.cancel()
-                            hudDismissJob = coroutineScope.launch {
-                                delay(1200)
-                                showZoomHud = false
-                            }
                         }
                     )
                 }
@@ -2553,24 +2538,6 @@ fun VideoTimeline(
             }
             // NOTE: the canvas Box stays open — the Zoom HUD + multi-select
             // overlays below are its children (they use BoxScope align).
-
-        // Floating Zoom HUD & Frame Precision indicator overlay
-        if (showZoomHud || isPinchZooming) {
-            TimelineZoomHud(
-                zoom = activeZoomDisplay,
-                onResetZoom = {
-                    activeZoomDisplay = 1.0f
-                    onZoomChange(1.0f)
-                    showZoomHud = true
-                    hudDismissJob?.cancel()
-                    hudDismissJob = coroutineScope.launch { delay(1200); showZoomHud = false }
-                },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 4.dp)
-                    .zIndex(30f)
-            )
-        }
 
         // Compact, accessible multi-select action menu. Mutating actions stay
         // in multi-select; delete is the sole action that clears selection.
@@ -7113,77 +7080,6 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.detectTi
                     onPinchEnd()
                 }
                 break
-            }
-        }
-    }
-}
-
-/**
- * Floating Zoom HUD badge displaying current scale and frame editing precision level.
- */
-@Composable
-private fun TimelineZoomHud(
-    zoom: Float,
-    onResetZoom: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val precisionLabel = when {
-        zoom >= 6.0f -> "Frame Precision (30fps)"
-        zoom >= 3.0f -> "Fine Sub-Second"
-        zoom >= 1.5f -> "Detailed View"
-        zoom <= 0.8f -> "Overview"
-        else -> "Standard View"
-    }
-
-    Surface(
-        modifier = modifier
-            .shadow(elevation = 8.dp, shape = RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp)),
-        color = Color(0xF00F131D),
-        border = BorderStroke(1.dp, EditorPalette.NeonCyan.copy(alpha = 0.5f))
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(EditorPalette.NeonCyan)
-            )
-
-            Text(
-                text = "${String.format(java.util.Locale.US, "%.1f", zoom)}x",
-                color = Color(0xFF111827),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace
-            )
-
-            Text(
-                text = precisionLabel,
-                color = Color(0xFF007F76),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Medium
-            )
-
-            if (abs(zoom - 1.0f) > 0.05f) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color(0xFFE9EDF2))
-                        .clickable(onClick = onResetZoom)
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "1.0x",
-                        color = Color(0xFF374151),
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
             }
         }
     }

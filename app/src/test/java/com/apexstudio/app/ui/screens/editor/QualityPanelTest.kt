@@ -3,6 +3,8 @@ package com.apexstudio.app.ui.screens.editor
 import com.apexstudio.app.domain.color.ColourTools
 import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.VideoAdjustments
+import com.apexstudio.app.domain.model.mergeVideoAdjustments
+import com.apexstudio.app.domain.model.toVideoAdjustments
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,7 +26,7 @@ class QualityPanelTest {
     }
 
     @Test
-    fun `video adjustments structure/curve/glow/border are written and read back`() {
+    fun `video adjustments structure curve glow border are written and read back`() {
         val base = VideoAdjustments()
         val changed = base.copy(structure = 0.7f, curve = -0.4f, glow = 0.6f, border = 0.8f)
         assertEquals(0.7f, changed.structure, 0.0001f)

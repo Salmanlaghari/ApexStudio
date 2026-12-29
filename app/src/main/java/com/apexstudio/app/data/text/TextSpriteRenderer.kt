@@ -17,7 +17,6 @@ import com.apexstudio.app.domain.model.TextOverlayKaraoke
 import com.apexstudio.app.domain.model.VideoMask
 import com.apexstudio.app.domain.model.MaskModel
 import com.apexstudio.app.domain.model.MaskPoint
-import com.apexstudio.app.domain.model.MaskPoint
 import com.apexstudio.app.data.captions.CaptionStyleEngine
 import com.apexstudio.app.data.captions.CaptionStyles
 

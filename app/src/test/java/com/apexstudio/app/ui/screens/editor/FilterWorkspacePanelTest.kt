@@ -43,7 +43,7 @@ class FilterWorkspacePanelTest {
         showCard("filter-presets-card")
         compose.onNodeWithTag("filter-preset-$id").performScrollTo()
         compose.onNodeWithTag("filter-preset-$id").performSemanticsAction(SemanticsActions.OnClick) { it() }
-        compose.waitUntil(5_000) { compose.onNodeWithTag("filter-preset-$id").fetchSemanticsNodeOrNull()?.config?.getOrElse(SemanticsProperties.Selected) { false } ?: false }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("filter-preset-$id").fetchSemanticsNodes().firstOrNull()?.config?.getOrElse(SemanticsProperties.Selected) { false } ?: false }
     }
     private fun moveStart() {
         showCard("filter-source-card")

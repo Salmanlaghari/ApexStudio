@@ -222,6 +222,8 @@ data class EditorState(
     val isFullscreenPreview: Boolean = false,
     val adjustments: VideoAdjustments = VideoAdjustments(),
     val adjustmentsPanelOpen: Boolean = false,
+    /** Koloro + Wink unified Quality Enhance bottom sheet. */
+    val qualityEnhancePanelOpen: Boolean = false,
     /** Preview-only A/B state; never persisted to the project. */
     val adjustmentsCompareMode: Boolean = false,
     /** Colour panel (round-2): 0 Presets, 1 Filters, 2 Adjust, 3 Video quality. The panel itself reuses [adjustmentsPanelOpen]. */

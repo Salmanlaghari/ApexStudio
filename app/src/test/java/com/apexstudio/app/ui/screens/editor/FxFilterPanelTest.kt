@@ -123,8 +123,14 @@ class FxFilterPanelTest {
             }
         }
 
-        compose.onNodeWithTag("fx-intensity-slider").performScrollTo().performTouchInput { swipeRight() }
-        compose.onNodeWithTag("fx-speed-slider").performScrollTo().performTouchInput { swipeRight() }
+        compose.onNodeWithTag("fx-intensity-slider").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithTag("fx-intensity-slider").assertIsDisplayed()
+            .performTouchInput { swipeRight() }
+        compose.onNodeWithTag("fx-speed-slider").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithTag("fx-speed-slider").assertIsDisplayed()
+            .performTouchInput { swipeRight() }
         compose.runOnIdle {
             assertEquals(1, intensityCommits)
             assertEquals(1, speedCommits)

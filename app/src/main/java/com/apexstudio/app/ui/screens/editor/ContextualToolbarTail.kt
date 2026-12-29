@@ -121,6 +121,7 @@ internal fun ToolbarBarRow(
                                     if (item.label == selectedLabel) ApexPalette.NeonPurple.copy(alpha = 0.5f) else Color.Transparent,
                                     RoundedCornerShape(9.dp))
                                 .clickable(enabled = item.enabled, onClick = item.onClick)
+                                .testTag("toolbar_${item.label}")
                         ) {
                             if (item.glyph != null) {
                                 // Mockup text glyph (e.g. the bold "T" for the Text tab).

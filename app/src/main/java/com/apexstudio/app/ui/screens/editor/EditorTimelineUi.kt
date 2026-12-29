@@ -18,6 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -585,15 +591,34 @@ fun BottomTimelineActionRow(
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (!canEditKeyframe) EditorPalette.BgElevated else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan.copy(alpha = 0.18f) else EditorPalette.BgElevated)
                         .clickable(enabled = canEditKeyframe, onClick = onToggleKeyframe, role = Role.Button)
+                        .testTag("timeline-keyframe-toggle-button")
                         .semantics { contentDescription = if (!canEditKeyframe) "Keyframe editing unavailable" else if (hasKeyframeAtPlayhead) "Remove keyframe at playhead" else "Add keyframe at playhead" },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = if (hasKeyframeAtPlayhead) "−KF" else "+KF",
-                        color = if (!canEditKeyframe) EditorPalette.TextMuted else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan else EditorPalette.TextPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    // CapCut-style diamond: filled with a minus when a keyframe exists at the playhead,
+                    // outlined with a plus when tapping will add one.
+                    val diamondColor = if (!canEditKeyframe) EditorPalette.TextMuted else EditorPalette.NeonCyan
+                    Canvas(Modifier.size(20.dp)) {
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val r = size.width * 0.40f
+                        val diamond = Path().apply {
+                            moveTo(cx, cy - r)
+                            lineTo(cx + r, cy)
+                            lineTo(cx, cy + r)
+                            lineTo(cx - r, cy)
+                            close()
+                        }
+                        val arm = r * 0.38f
+                        if (hasKeyframeAtPlayhead && canEditKeyframe) {
+                            drawPath(diamond, diamondColor)
+                            drawLine(Color.Black.copy(alpha = 0.85f), Offset(cx - arm, cy), Offset(cx + arm, cy), 2f, cap = StrokeCap.Round)
+                        } else {
+                            drawPath(diamond, color = diamondColor, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
+                            drawLine(diamondColor, Offset(cx - arm, cy), Offset(cx + arm, cy), 1.6f, cap = StrokeCap.Round)
+                            if (canEditKeyframe) drawLine(diamondColor, Offset(cx, cy - arm), Offset(cx, cy + arm), 1.6f, cap = StrokeCap.Round)
+                        }
+                    }
                 }
                 TimelinePrecisionButton(
                     icon = Icons.Default.FastForward,

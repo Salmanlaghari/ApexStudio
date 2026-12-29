@@ -203,3 +203,74 @@ fun PulsingPlayButton(
         }
     }
 }
+
+/**
+ * Premium grouped-toolbar button matching the Music/Text/Effects/Edit chrome:
+ * rounded surface, gradient/surface fill, icon+label, selected/pressed states,
+ * and consistent spacing. Keeps [testTag] and [contentDescription] stable so
+ * existing tests keep passing.
+ */
+@Composable
+fun PremiumGroupedButton(
+    icon: ImageVector?,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    testTag: String? = null,
+    contentDescription: String? = null
+) {
+    val colors = MaterialTheme.colorScheme
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val surface = if (selected) colors.primary.copy(alpha = 0.20f) else colors.surface.copy(alpha = 0.82f)
+    val gradient = if (selected || isPressed)
+        Brush.linearGradient(listOf(colors.primary, colors.secondary))
+    else Brush.linearGradient(listOf(surface, surface))
+    val textColor = if (selected || isPressed) colors.primary else colors.onSurface
+    val iconTint = if (selected || isPressed) colors.primary else colors.onSurface.copy(alpha = 0.7f)
+
+    Box(
+        modifier = modifier
+            .height(56.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(gradient)
+            .border(
+                if (selected || isPressed) 1.2.dp else 0.dp,
+                if (selected || isPressed) colors.primary else colors.outline.copy(alpha = 0.2f),
+                RoundedCornerShape(14.dp)
+            )
+            .clickable(
+                enabled = enabled,
+                onClick = onClick,
+                interactionSource = interactionSource
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .testTag(testTag)
+            .semantics { contentDescription = contentDescription },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = iconTint,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                text = label,
+                color = textColor,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = if (selected || isPressed) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1
+            )
+        }
+    }
+}

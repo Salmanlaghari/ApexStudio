@@ -404,6 +404,13 @@ object VideoUpscaleEngine {
             var frames = 0L
             var nextKeepPtsUs = rangeStartUs
             var lastProgressAtMs = 0L
+            // Cache of the previous kept frame's ESPCN input + output. ESPCN is a
+            // deterministic function of its input, so an identical consecutive kept
+            // frame reuses the previous upscaled output instead of re-running
+            // inference. Lossless: identical input => identical output.
+            var previousFitted: Bitmap? = null
+            var previousUpscaled: Bitmap? = null
+            var previousNv12: ByteArray? = null
             while (!outputEos) {
                 coroutineContext.ensureActive()
                 check(android.os.SystemClock.elapsedRealtime() - startedAtMs <= MAX_PROCESSING_MS) { "Video upscale exceeded the 30-minute processing limit." }
@@ -444,16 +451,41 @@ object VideoUpscaleEngine {
                                     val oriented = rotate(frame, info.rotation)
                                     val fitted = if (oriented.width == info.processWidth && oriented.height == info.processHeight) oriented
                                         else android.graphics.Bitmap.createScaledBitmap(oriented, info.processWidth, info.processHeight, true)
-                                    try {
+                                    val (upscaled, nv12) = if (previousFitted != null && bitmapsEqual(fitted, previousFitted)) {
+                                        // Duplicate of the previous kept frame: ESPCN is deterministic, so reuse the
+                                        // previous upscaled output instead of re-running inference. Lossless: identical
+                                        // input yields identical output, skipping the per-frame AI cost.
+                                        require(previousUpscaled != null && previousNv12 != null) { "Duplicate-frame cache is inconsistent." }
+                                        previousUpscaled!! to previousNv12!!
+                                    } else {
                                         val upscaled = GlobalModerationEnforcement.withExistingProjectVideoUpscaling {
                                             adapter.upscaleExistingProjectVideoFrame(fitted, modelSession!!)
                                         }
-                                        try {
-                                            require(upscaled.width == outW && upscaled.height == outH) { "ESPCN returned unexpected output dimensions." }
-                                            feedEncoder(PhotoVideoEncoder.argbToNv12(upscaled, outW, outH), decInfo.presentationTimeUs - rangeStartUs)
-                                        } finally { upscaled.recycle() }
-                                    } finally { if (fitted !== oriented) fitted.recycle(); if (oriented !== frame) oriented.recycle() }
-                                } finally { frame.recycle() }
+                                        require(upscaled.width == outW && upscaled.height == outH) { "ESPCN returned unexpected output dimensions." }
+                                        val nv12 = PhotoVideoEncoder.argbToNv12(upscaled, outW, outH)
+                                        // Rotate the duplicate-frame cache: release previous cached bitmaps and adopt the
+                                        // current fitted/upscaled pair (recycled when next replaced or at the end).
+                                        previousFitted?.recycle()
+                                        previousFitted = fitted
+                                        previousUpscaled?.recycle()
+                                        previousUpscaled = upscaled
+                                        previousNv12 = nv12
+                                        upscaled to nv12
+                                    }
+                                    try {
+                                        feedEncoder(nv12, decInfo.presentationTimeUs - rangeStartUs)
+                                    } finally {
+                                        // Recycle upscaled only when this iteration created it and it is not the
+                                        // cached previousUpscaled (reused on duplicate frames).
+                                        if (upscaled !== previousUpscaled) upscaled.recycle()
+                                    }
+                                } finally {
+                                    // Recycle per-frame bitmaps unless they were adopted into the
+                                    // duplicate-frame cache (previousFitted/previousUpscaled).
+                                    if (oriented !== frame && oriented !== fitted && oriented !== previousFitted) oriented.recycle()
+                                    if (fitted !== frame && fitted !== previousFitted) fitted.recycle()
+                                    if (frame !== previousFitted) frame.recycle()
+                                }
                             } finally { image.close() }
                             drainEncoder(false)
                             frames++
@@ -510,6 +542,8 @@ object VideoUpscaleEngine {
             try { videoExtractor?.release() } catch (_: Exception) { }
             try { audioExtractor?.release() } catch (_: Exception) { }
             try { modelSession?.close() } catch (_: Exception) { }
+            previousFitted?.recycle()
+            previousUpscaled?.recycle()
         }
     }
 
@@ -586,6 +620,16 @@ object VideoUpscaleEngine {
     private fun rotate(source: Bitmap, degrees: Int): Bitmap {
         if (degrees == 0) return source
         return Bitmap.createBitmap(source, 0, 0, source.width, source.height, Matrix().apply { postRotate(degrees.toFloat()) }, true)
+    }
+
+    /** True when two same-size bitmaps hold identical pixel data (used for lossless duplicate-frame dedup). */
+    private fun bitmapsEqual(a: Bitmap, b: Bitmap): Boolean {
+        if (a.width != b.width || a.height != b.height) return false
+        val pa = IntArray(a.width * a.height)
+        val pb = IntArray(b.width * b.height)
+        a.getPixels(pa, 0, a.width, 0, 0, a.width, a.height)
+        b.getPixels(pb, 0, b.width, 0, 0, b.width, b.height)
+        return pa.contentEquals(pb)
     }
 
     private fun imageToBitmap(image: Image, params: YuvParams): Bitmap {

@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pi
+import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -87,11 +87,11 @@ object MaskMath {
     private fun starSdf(px: Float, py: Float, points: Int = 5): Float {
         val r = 0.5f
         val innerR = 0.2f
-        var angle = -pi / 2f
+        var angle = -PI / 2f
         var sx = cos(angle) * r
         var sy = sin(angle) * r
         var minDist = Float.MAX_VALUE
-        val step = pi / points
+        val step = PI / points
         for (i in 0 until points * 2) {
             val rad = if (i % 2 == 0) r else innerR
             val nx = cos(angle) * rad
@@ -122,7 +122,7 @@ object MaskMath {
         val ry = s.sizeY / 2f
         // Apply rotation inversely to the sample point (rotate point into
         // the unrotated shape frame).
-        val rad = s.rotationDeg * pi / 180f
+        val rad = s.rotationDeg * PI / 180f
         val cr = cos(rad)
         val sr = sin(rad)
         val rx_ = px * cr + py * sr
@@ -152,7 +152,7 @@ object MaskMath {
         val alpha = when {
             d <= -edge -> 1f                      // deep inside
             d >= edge -> 0f                       // deep outside
-            else -> 0.5f * (1.0f + cos((d + edge) * pi / max(edge * 2f, 1e-6f))) // smooth falloff
+            else -> 0.5f * (1.0f + cos((d + edge) * PI / max(edge * 2f, 1e-6f))) // smooth falloff
         }
         return if (s.invert) 1f - alpha else alpha
     }

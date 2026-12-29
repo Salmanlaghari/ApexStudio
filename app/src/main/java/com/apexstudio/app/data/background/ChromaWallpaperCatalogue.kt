@@ -1,5 +1,7 @@
 package com.apexstudio.app.data.background
 
+import kotlin.math.roundToInt
+
 /**
  * Procedurally generated free-stock chroma wallpaper catalogue.
  *
@@ -141,12 +143,12 @@ object ChromaWallpaperCatalogue {
         val x = c * (1f - Math.abs(((h / 60f) % 2f) - 1f).toFloat())
         val m = l - c / 2f
         val (r, g, b) = when {
-            h < 60f -> c to x to 0f
-            h < 120f -> x to c to 0f
-            h < 180f -> 0f to c to x
-            h < 240f -> 0f to x to c
-            h < 300f -> x to 0f to c
-            else -> c to 0f to x
+            h < 60f -> Triple(c, x, 0f)
+            h < 120f -> Triple(x, c, 0f)
+            h < 180f -> Triple(0f, c, x)
+            h < 240f -> Triple(0f, x, c)
+            h < 300f -> Triple(x, 0f, c)
+            else -> Triple(c, 0f, x)
         }
         val toByte = { v: Float -> ((v + m) * 255f).coerceIn(0f, 255f).toInt() }
         return 0xFF000000 or (toByte(r) shl 16) or (toByte(g) shl 8) or toByte(b)

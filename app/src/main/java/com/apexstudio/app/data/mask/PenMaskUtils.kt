@@ -1,5 +1,7 @@
 package com.apexstudio.app.data.mask
 
+import kotlin.math.abs
+
 /**
  * Pen / freehand mask path construction with degenerate-path guards.
  *

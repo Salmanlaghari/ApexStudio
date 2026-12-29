@@ -47,6 +47,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import com.apexstudio.app.data.export.HdrCapabilitySnapshot
+import com.apexstudio.app.data.export.HdrExportCapabilityChecker
+import com.apexstudio.app.data.export.HdrOutputMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -334,6 +338,15 @@ internal fun ExportSettingsSheet(
         }
     }
 
+    val hdrCapability by produceState<HdrCapabilitySnapshot?>(null, settings, effectiveResolution, videoScope) {
+        value = withContext(Dispatchers.IO) {
+            HdrExportCapabilityChecker.snapshot(
+                context = context,
+                settings = settings.copy(resolution = effectiveResolution),
+                isPhotoExport = videoScope.baseClip?.type == ClipType.IMAGE
+            )
+        }
+    }
     val capabilityReady = capability != null
     val resolutionSupported = effectiveResolution in supportedResolutions
     val fpsSupportedNow = isExportFpsSupported(capability, effectiveResolution, settings.frameRate)
@@ -549,7 +562,14 @@ internal fun ExportSettingsSheet(
                             vm.updateExport { it.copy(apexWatermarkEnabled = true) }
                             watermarkMessage = null
                         },
-                        exportError = export.error,
+                        hdrCapability = hdrCapability,
+                    onToggleDolbyVision = { enabled ->
+                        vm.updateExport(settings.copy(dolbyVisionEnabled = enabled))
+                    },
+                    onSelectHdrMode = { mode ->
+                        vm.updateExport(settings.copy(hdrOutputMode = mode))
+                    },
+                    exportError = export.error,
                         cancelledNotice = cancelledNotice,
                         blockReason = blockReason,
                         canExport = canExport && !export.isExporting,
@@ -589,6 +609,9 @@ private fun ExportSettingsContent(
     previewClipUri: String?,
     previewClipIsImage: Boolean,
     watermarkMessage: String?,
+    hdrCapability: HdrCapabilitySnapshot?,
+    onToggleDolbyVision: (Boolean) -> Unit,
+    onSelectHdrMode: (HdrOutputMode) -> Unit,
     onRemoveWatermark: () -> Unit,
     onRestoreWatermark: () -> Unit,
     exportError: String?,
@@ -849,6 +872,13 @@ private fun ExportSettingsContent(
         }
     }
 
+    SheetSectionLabel("APEX VISION / HDR")
+    DolbyVisionOptionContent(
+        settings = settings,
+        capability = hdrCapability,
+        onToggleDolbyVision = onToggleDolbyVision,
+        onSelectHdrMode = onSelectHdrMode
+    )
     // Honest note: no AI ultra HD / optical flow toggles because they are not applied here.
     Text(
         "No AI Ultra HD or optical-flow toggle is shown: this export does not apply them. Simple upscaling/sharpening is not labelled AI.",

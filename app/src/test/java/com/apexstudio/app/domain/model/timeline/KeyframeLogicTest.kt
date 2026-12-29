@@ -18,10 +18,39 @@ class KeyframeLogicTest {
     private fun track(vararg keys: LegacyKeyframe) = KeyframeTrack(keys.toList())
 
     @Test
-    fun `seven curve presets map onto real curves`() {
-        assertEquals(7, KeyframeCurvePreset.values().size)
+    fun `eight curve presets map onto real curves including bounce`() {
+        assertEquals(8, KeyframeCurvePreset.values().size)
         assertEquals(KeyframeCurve.BEZIER, KeyframeCurvePreset.SMOOTH_BEZIER.curve)
+        assertEquals(KeyframeCurve.BOUNCE, KeyframeCurvePreset.BOUNCE.curve)
         assertEquals(KeyframeCurve.HOLD, KeyframeCurvePreset.HOLD.curve)
+    }
+
+    @Test
+    fun `speed presets map Slow Normal Fast Smooth Bounce onto real evaluated curves`() {
+        val base = LegacyKeyframe(id = "k1", timeMs = 0L, scale = 1f)
+        assertEquals(
+            listOf("Slow", "Normal", "Fast", "Smooth", "Bounce"),
+            KeyframeSpeedPreset.entries.map { it.label }
+        )
+        KeyframeSpeedPreset.entries.forEach { preset ->
+            val applied = preset.applyTo(base)
+            assertTrue("${preset.label} must match after apply", preset.matches(applied))
+            val mid = com.apexstudio.app.domain.model.KeyframeCurveMath.evaluate(
+                0.5f, applied.curve,
+                applied.bezierCp1X, applied.bezierCp1Y,
+                applied.bezierCp2X, applied.bezierCp2Y
+            )
+            assertTrue("${preset.label} mid progress must be finite", mid.isFinite())
+        }
+        val slow = KeyframeSpeedPreset.SLOW.applyTo(base)
+        val fast = KeyframeSpeedPreset.FAST.applyTo(base)
+        val slowMid = com.apexstudio.app.domain.model.KeyframeCurveMath.evaluate(
+            0.5f, slow.curve, slow.bezierCp1X, slow.bezierCp1Y, slow.bezierCp2X, slow.bezierCp2Y
+        )
+        val fastMid = com.apexstudio.app.domain.model.KeyframeCurveMath.evaluate(
+            0.5f, fast.curve, fast.bezierCp1X, fast.bezierCp1Y, fast.bezierCp2X, fast.bezierCp2Y
+        )
+        assertTrue("Fast must progress further than Slow at t=0.5 (fast=$fastMid, slow=$slowMid)", fastMid > slowMid)
     }
 
     @Test

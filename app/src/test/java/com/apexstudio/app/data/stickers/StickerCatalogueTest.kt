@@ -79,7 +79,7 @@ class StickerCatalogueTest {
 
     @Test
     fun byIdLookup() {
-        val first = StickerCatalogue.all.firstOrNull() ?: fail("catalogue empty")
+        val first = checkNotNull(StickerCatalogue.all.firstOrNull()) { "catalogue empty" }
         assertEquals(first.id, StickerCatalogue.byId(first.id)?.id)
         assertNull(StickerCatalogue.byId("does-not-exist"))
     }

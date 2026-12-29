@@ -64,6 +64,7 @@ import com.apexstudio.app.data.filter.LutFilterEngine
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.ColourAutoMode
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.applyManualLutFilter
 import com.apexstudio.app.presentation.viewmodel.applyColourAuto
 import com.apexstudio.app.presentation.viewmodel.applyColourAutoLive
 import com.apexstudio.app.presentation.viewmodel.closeQualityPanel

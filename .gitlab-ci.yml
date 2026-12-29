@@ -13,7 +13,7 @@ before_script:
     - yes | sdkmanager --licenses > /dev/null 2>&1 || true
     - sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
     - chmod +x gradlew
-  - if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks; export KEYSTORE_PATH="$CI_PROJECT_DIR/my-upload-key.jks"; fi
+      - 'if test -n "$ANDROID_KEYSTORE_BASE64"; then echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks; export KEYSTORE_PATH="$CI_PROJECT_DIR/my-upload-key.jks"; fi'
 debug:
     stage: build
     script: [./gradlew assembleDebug --stacktrace]

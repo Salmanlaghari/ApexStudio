@@ -1104,7 +1104,7 @@ fun ContextualBottomToolbar(
                         Box(
                             modifier = Modifier.width(42.dp).fillMaxHeight().clickable {
                                 setShowMoreTools(false)
-                            },
+                            }.testTag("editor-more-back"),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.NeonCyan)
@@ -1317,6 +1317,7 @@ private fun ToolbarBarRow(
                                     if (item.label == selectedLabel) ApexPalette.NeonPurple.copy(alpha = 0.5f) else Color.Transparent,
                                     RoundedCornerShape(9.dp))
                                 .clickable(enabled = item.enabled, onClick = item.onClick)
+                                .testTag("toolbar_${item.label}")
                         ) {
                             if (item.glyph != null) {
                                 // Mockup text glyph (e.g. the bold "T" for the Text tab).

@@ -50,10 +50,10 @@ class ScreenshotClipToolbarTest {
         }
         // Group buttons open their sub-panels; option taps use the real routes.
         composeRule.onNodeWithText("Music").performClick()
-        composeRule.onNodeWithText("Audio Mix").performClick()
+        composeRule.onNodeWithTag("group-option-Audio Mix").performClick()
         assertEquals("Audio Mix must open the audio mixer", 1, calls["audio-mix"] ?: 0)
         composeRule.onNodeWithText("Edit").performClick()
-        composeRule.onNodeWithText("BG Remove").performClick()
+        composeRule.onNodeWithTag("group-option-BG Remove").performClick()
         assertEquals("BG Remove must open bg removal", 1, calls["bg-remover"] ?: 0)
     }
 
@@ -192,7 +192,7 @@ class ScreenshotClipToolbarTest {
         val calls = mutableMapOf<String, Int>()
         composeRule.setContent { testToolbar(calls, selectionKind = ToolbarSelectionKind.NONE) }
 
-        composeRule.onNodeWithText("More").performClick()
+        composeRule.onNodeWithTag("toolbar_More").performClick()
         composeRule.onNodeWithText("Camera").assertDoesNotExist()
         composeRule.onNodeWithText("Lenses").assertDoesNotExist()
         composeRule.onNodeWithText("Transition").performScrollTo().assertExists()
@@ -275,7 +275,7 @@ class ScreenshotClipToolbarTest {
         // Device Music is deduped out of the landscape More bar; it lives in
         // the Music group sub-panel opened from the Music group button.
         composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
-        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithTag("editor-more-back").performClick()
         composeRule.onNodeWithText("Music").performClick()
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the landscape device-picker import route", 1, calls["device-audio"] ?: 0)

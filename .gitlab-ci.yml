@@ -3,9 +3,11 @@ variables:
     ANDROID_SDK_ROOT: "$CI_PROJECT_DIR/.android-sdk"
     GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
 cache:
-    key: "$CI_COMMIT_REF_SLUG"
+    key: apexstudio-shared-v1
     paths: [.gradle/caches, .android-sdk]
-stages: [build, test, release]
+stages: [build, release]
+workflow: {auto_cancel: {on_new_commit: interruptible}}
+default: {interruptible: true}
 before_script:
     - apt-get update -qq && apt-get install -y -qq git unzip wget > /dev/null
     - if [ ! -d "$ANDROID_SDK_ROOT/cmdline-tools" ]; then mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"; wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip; unzip -q /tmp/cmdtools.zip -d "$ANDROID_SDK_ROOT/cmdline-tools"; mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"; fi
@@ -15,11 +17,8 @@ before_script:
     - chmod +x gradlew
 debug:
     stage: build
-    script: [./gradlew assembleDebug --stacktrace]
+    script: [./gradlew assembleDebug testDebugUnitTest --parallel --build-cache --stacktrace]
     artifacts: {paths: [app/build/outputs/apk/debug/], expire_in: 7 days}
-test:
-    stage: test
-    script: [./gradlew testDebugUnitTest --stacktrace]
 release:
     stage: release
     script: ['echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks', 'KEYSTORE_PATH="$CI_PROJECT_DIR/my-upload-key.jks" ./gradlew assembleRelease bundleRelease --stacktrace']

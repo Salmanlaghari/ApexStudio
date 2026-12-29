@@ -70,7 +70,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -81,15 +81,30 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 /** Tools exposed by tapping More. Duplicates of the primary bar
  * (Mega Pack, Colour, FX/Collections, Filters, Laghari Pack, Audio/Device
  * Music) were removed 17 Dec 2026 — Prince: "neeche ke har feature kis
- * kaam ke? ApexStudio complicated lagta hai." Audio tools sit together. */
+ * kaam ke? ApexStudio complicated lagta hai." Audio tools sit together.
+ *
+ * Prince exact grouping order (no grouped button appears outside its group):
+ *   Music:    Audio Mix, TTS Voice, Voiceover, SFX, Device Music, Isolate Voice
+ *   Text:     Captions, Banners, Draw, Challenges
+ *   Effects:  AR Face, Scopes
+ *   Edit:     BG Remove, Layers, AE Scripts, Colourize, Canvas, Pin & Sway,
+ *             Layout, Edit Pack, Auto Clip, Next
+ * Non-grouped utility items (Magic, Stickers, Transition, ...) keep their
+ * relative order and are not duplicated inside any group. */
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
-    "Magic", "Stickers", "Captions", "Banners", "Transition", "Add Image", "Add Video",
-    "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX", "Isolate Voice",
-    "Draw", "AI", "AR Face", "Chroma Key", "Mask", "BG Remove", "Face Track",
-    "HSL Area", "HSL", "Pin & Sway", "Layers", "Layout", "Canvas",
-    "Edit Pack", "Project tools", "Free Stock", "Upscale", "Auto Clip",
-    "Scopes", "AE Scripts", "Colorize/Depth", "Challenge", "Next",
-    "Settings", "History", "Signature", "Help"
+    // --- Non-grouped utility items (relative order preserved) ---
+    "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI", "Music",
+    "Face Track", "Chroma Key", "Mask", "HSL Area", "HSL", "Project tools",
+    "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
+    // --- Music group ---
+    "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
+    // --- Text group ---
+    "Captions", "Banners", "Draw", "Challenges",
+    // --- Effects group ---
+    "AR Face", "Scopes",
+    // --- Edit group ---
+    "BG Remove", "Layers", "AE Scripts", "Colourize", "Canvas", "Pin & Sway",
+    "Layout", "Edit Pack", "Auto Clip", "Next"
 )
 
 fun resolveToolbarSelection(state: EditorState): ToolbarSelectionKind {
@@ -163,7 +178,9 @@ internal data class CtxToolItem(
     /** Text glyph rendered in place of [icon] (e.g. the mockup's bold "T" for Text). */
     val glyph: String? = null,
     /** Degrees to rotate [icon] (e.g. 90 for the mockup's horizontal Adjust sliders). */
-    val iconRotationDeg: Float = 0f
+    val iconRotationDeg: Float = 0f,
+    /** Optional micro badge on top-right of the icon (e.g. "HD"). */
+    val badge: String? = null
 ) {
     init {
         require(icon != null || glyph != null) { "CtxToolItem needs an icon or a glyph" }
@@ -205,6 +222,7 @@ fun ContextualBottomToolbar(
     onDraw: () -> Unit = {},
     onEffects: () -> Unit,
     onMagic: () -> Unit = {},
+    onQualityEnhance: () -> Unit = {},
     onStickers: () -> Unit,
     onNovaLayers: () -> Unit = {},
     onStockLibrary: () -> Unit = {},
@@ -452,6 +470,13 @@ fun ContextualBottomToolbar(
             "Overlay", Icons.Outlined.Collections, tint = ApexPalette.NeonCyan,
             onClick = { if (onOverlay != null) onOverlay() else showOverlayChoices = true }
         ),
+        CtxToolItem(
+            "Quality", Icons.Default.AutoAwesome,
+            tint = Color(0xFFA855F7),
+            onClick = onQualityEnhance,
+            contentDescription = "Quality Enhance HD",
+            badge = "HD"
+        ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
@@ -464,6 +489,13 @@ fun ContextualBottomToolbar(
     )
     val referenceItems: List<CtxToolItem> = listOf(
         CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onReferenceTrim),
+        CtxToolItem(
+            "Quality", Icons.Default.AutoAwesome,
+            tint = Color(0xFFA855F7),
+            onClick = onQualityEnhance,
+            contentDescription = "Quality Enhance HD",
+            badge = "HD"
+        ),
         CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Filters", Icons.Default.FilterVintage, tint = ApexPalette.NeonCyan, onClick = onFilters),
         CtxToolItem("Laghari Pack", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onLaghariPack),
@@ -477,46 +509,52 @@ fun ContextualBottomToolbar(
     // One entry per feature, grouped by job. Nothing here duplicates
     // the primary bar; every entry opens its real panel/action.
     val secondaryItems: List<CtxToolItem> = listOf(
+        // --- Non-grouped utility items (relative order preserved) ---
         CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
         CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, tint = ApexPalette.NeonCyan, onClick = onStickers),
-        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
-        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
         CtxToolItem("Transition", Icons.Default.Transform, tint = ApexPalette.NeonCyan, onClick = onTransition),
         CtxToolItem("Add Image", Icons.Default.Image, tint = ApexPalette.NeonCyan, onClick = onAddOverlayImage),
         CtxToolItem("Add Video", Icons.Default.VideoLibrary, tint = ApexPalette.NeonCyan, onClick = onAddOverlayVideo),
-        CtxToolItem("Audio Mix", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onAudioMix),
-        CtxToolItem("Voiceover", Icons.Default.Mic, tint = ApexPalette.NeonCyan, onClick = onRecord),
-        CtxToolItem("TTS Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onTtsVoiceover),
-        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
-        CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary),
-        CtxToolItem("Isolate Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onVoiceIsolate),
-        CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
         CtxToolItem("AI", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onAi),
-        CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, tint = ApexPalette.NeonCyan, onClick = onArFace),
+        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
         CtxToolItem("Face Track", Icons.Default.CenterFocusStrong, tint = ApexPalette.NeonCyan, onClick = onFaceTrack),
         CtxToolItem("Chroma Key", Icons.Default.Colorize, tint = ApexPalette.NeonCyan, onClick = onChromaKey),
         CtxToolItem("Mask", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onMask),
-        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
         CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea),
         CtxToolItem("HSL", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust),
-        CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
-        CtxToolItem("Layers", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onNovaLayers),
-        CtxToolItem("Layout", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onLayoutPicker),
-        CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
-        CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack),
         CtxToolItem("Project tools", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onProjectVideoTools),
         CtxToolItem("Free Stock", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onStockLibrary),
         CtxToolItem("Upscale", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onUpscaleSheet),
-        CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
-        CtxToolItem("Scopes", Icons.Default.Insights, tint = ApexPalette.NeonCyan, onClick = onScopes),
-        CtxToolItem("AE Scripts", Icons.Default.Code, tint = ApexPalette.NeonCyan, onClick = onAeScripts),
-        CtxToolItem("Colorize/Depth", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
-        CtxToolItem("Challenge", Icons.Default.LocalFireDepartment, tint = ApexPalette.NeonCyan, onClick = onChallenge),
-        CtxToolItem("Next", Icons.Default.Share, tint = ApexPalette.NeonCyan, onClick = onNext),
         CtxToolItem("Settings", Icons.Default.Settings, tint = ApexPalette.NeonCyan, onClick = onAdvancedSettings),
         CtxToolItem("History", Icons.Default.History, tint = ApexPalette.NeonCyan, onClick = onHistory),
         CtxToolItem("Signature", Icons.Default.Verified, tint = ApexPalette.NeonCyan, onClick = onSignature),
-        CtxToolItem("Help", Icons.Outlined.Info, tint = ApexPalette.NeonCyan, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai")
+        CtxToolItem("Help", Icons.Outlined.Info, tint = ApexPalette.NeonCyan, onClick = { showToolbarNotes = true }, contentDescription = "Har feature kis kaam ka hai"),
+        // --- Music group ---
+        CtxToolItem("Audio Mix", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onAudioMix),
+        CtxToolItem("TTS Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onTtsVoiceover),
+        CtxToolItem("Voiceover", Icons.Default.Mic, tint = ApexPalette.NeonCyan, onClick = onRecord),
+        CtxToolItem("SFX", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onSfxLibrary),
+        CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio),
+        CtxToolItem("Isolate Voice", Icons.Default.RecordVoiceOver, tint = ApexPalette.NeonCyan, onClick = onVoiceIsolate),
+        // --- Text group ---
+        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
+        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
+        CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw),
+        CtxToolItem("Challenges", Icons.Default.LocalFireDepartment, tint = ApexPalette.NeonCyan, onClick = onChallenge),
+        // --- Effects group ---
+        CtxToolItem("AR Face", Icons.Default.FaceRetouchingNatural, tint = ApexPalette.NeonCyan, onClick = onArFace),
+        CtxToolItem("Scopes", Icons.Default.Insights, tint = ApexPalette.NeonCyan, onClick = onScopes),
+        // --- Edit group ---
+        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
+        CtxToolItem("Layers", Icons.Default.Layers, tint = ApexPalette.NeonCyan, onClick = onNovaLayers),
+        CtxToolItem("AE Scripts", Icons.Default.Code, tint = ApexPalette.NeonCyan, onClick = onAeScripts),
+        CtxToolItem("Colourize", Icons.Default.Palette, tint = ApexPalette.NeonCyan, onClick = onNovaTools),
+        CtxToolItem("Canvas", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop),
+        CtxToolItem("Pin & Sway", Icons.Default.PushPin, tint = ApexPalette.NeonCyan, onClick = onPinSway),
+        CtxToolItem("Layout", Icons.Default.Dashboard, tint = ApexPalette.NeonCyan, onClick = onLayoutPicker),
+        CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack),
+        CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
+        CtxToolItem("Next", Icons.Default.Share, tint = ApexPalette.NeonCyan, onClick = onNext),
     )
     check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
     check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
@@ -641,6 +679,13 @@ fun ContextualBottomToolbar(
             if (!isOverlaySelected) {
                 add(CtxToolItem("HSL Area", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onHslArea, contentDescription = "HSL Area select — sirf selected jagah ka rang badlega"))
             }
+            add(CtxToolItem(
+                "Quality", Icons.Default.AutoAwesome,
+                tint = Color(0xFFA855F7),
+                onClick = onQualityEnhance,
+                contentDescription = "Quality Enhance HD",
+            badge = "HD"
+            ))
             add(CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic))
             add(CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects))
             add(CtxToolItem("Crop", Icons.Default.Crop, tint = ApexPalette.NeonCyan, onClick = onCrop))
@@ -1236,7 +1281,7 @@ private fun ToolbarBarRow(
             fitVisibleCount != null -> ((maxWidth - leadingWidth).coerceAtLeast(0.dp) /
                 fitVisibleCount.coerceAtLeast(1).toFloat()).coerceAtMost(itemWidth)
             // 9 items must fit 320dp ("Move & size" added 12 Dec 2026) - allow shrinking below default item width
-            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(30.dp)
+            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(28.dp)
             else -> itemWidth
         }
         Row(
@@ -1284,14 +1329,33 @@ private fun ToolbarBarRow(
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                 )
                             } else {
-                                Icon(
-                                    imageVector = item.icon!!,
-                                    contentDescription = item.contentDescription ?: item.label,
-                                    tint = itemTint,
-                                    modifier = Modifier
-                                        .size(if (compact) 21.dp else 19.dp)
-                                        .graphicsLayer { rotationZ = item.iconRotationDeg }
-                                )
+                                Box {
+                                    Icon(
+                                        imageVector = item.icon!!,
+                                        contentDescription = item.contentDescription ?: item.label,
+                                        tint = itemTint,
+                                        modifier = Modifier
+                                            .size(if (compact) 21.dp else 19.dp)
+                                            .graphicsLayer { rotationZ = item.iconRotationDeg }
+                                    )
+                                    if (item.badge != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .clip(RoundedCornerShape(3.dp))
+                                                .background(itemTint)
+                                                .padding(horizontal = 2.dp)
+                                        ) {
+                                            Text(
+                                                text = item.badge,
+                                                color = Color.White,
+                                                fontSize = 6.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
                             }
                             Spacer(Modifier.height(if (compact) 2.dp else 1.dp))
                             Text(
@@ -1599,6 +1663,7 @@ fun EditorBottomToolbarSection(
     // Optional override for hosts that own a dedicated effects workspace;
     // the default remains the real in-app FX panel route.
     onEffectsWorkspace: () -> Unit = { vm.openFxPanel() },
+    onQualityEnhance: () -> Unit = { vm.openQualityEnhancePanel() },
     onProjectVideoTools: () -> Unit = { vm.openTransmissionTemplatesPanel() },
     onQuickFilters: () -> Unit = { vm.openFilterPanel() },
     onChallenge: () -> Unit = { vm.openTextPanel() },
@@ -1807,6 +1872,7 @@ fun EditorBottomToolbarSection(
         referenceActiveTool = referenceActiveTool,
         horizontalProjectLayout = horizontalProjectLayout,
         onMagic = { vm.openMagicPanel() },
+        onQualityEnhance = onQualityEnhance,
         onAdjust = { vm.openAdjustmentsPanel() },
         // Overlay: system photo/video picker → overlay (PiP) clip at
         // the playhead. Same picker path as the V2-track "+" button.

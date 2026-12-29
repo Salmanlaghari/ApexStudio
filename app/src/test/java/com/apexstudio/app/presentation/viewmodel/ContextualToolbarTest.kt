@@ -79,7 +79,7 @@ class ContextualToolbarTest {
     @Test
     fun `primary tools follow approved compact order`() {
         assertEquals(
-            listOf("Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Mega Pack", "More"),
+            listOf("Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"),
             CONTEXTUAL_PRIMARY_TOOL_ORDER
         )
     }
@@ -88,20 +88,61 @@ class ContextualToolbarTest {
     fun `More retains the supported secondary tool routes`() {
         // 17 Dec 2026: primary-bar duplicates removed from More so the
         // editor reads simple; audio tools grouped together.
+        // Prince exact grouping order: no grouped button appears outside
+        // its group; grouped items are adjacent in the specified order.
         assertEquals(CONTEXTUAL_MORE_TOOL_ORDER.size, CONTEXTUAL_MORE_TOOL_ORDER.distinct().size)
         assertFalse(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(listOf("Mega Pack")))
         assertTrue("Mega Pack" !in CONTEXTUAL_MORE_TOOL_ORDER)
         assertTrue("Colour & CC" !in CONTEXTUAL_MORE_TOOL_ORDER)
         assertTrue("Collections" !in CONTEXTUAL_MORE_TOOL_ORDER)
-        assertTrue("Device Music" !in CONTEXTUAL_MORE_TOOL_ORDER)
-        assertEquals(
-            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Audio Mix") + 1,
-            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Voiceover")
+        // Device Music is now inside the Music group.
+        assertTrue("Device Music" in CONTEXTUAL_MORE_TOOL_ORDER)
+
+        // --- Music group: Audio Mix, TTS Voice, Voiceover, SFX, Device Music, Isolate Voice ---
+        val music = listOf("Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice")
+        assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(music))
+        for (i in music.indices) {
+            assertEquals(music[i], CONTEXTUAL_MORE_TOOL_ORDER[CONTEXTUAL_MORE_TOOL_ORDER.indexOf(music[0]) + i])
+        }
+        // Each music item appears exactly once (no duplicate outside the group).
+        for (m in music) {
+            assertEquals(1, CONTEXTUAL_MORE_TOOL_ORDER.count { it == m })
+        }
+
+        // --- Text group: Captions, Banners, Draw, Challenges ---
+        val text = listOf("Captions", "Banners", "Draw", "Challenges")
+        assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(text))
+        for (i in text.indices) {
+            assertEquals(text[i], CONTEXTUAL_MORE_TOOL_ORDER[CONTEXTUAL_MORE_TOOL_ORDER.indexOf(text[0]) + i])
+        }
+        for (t in text) {
+            assertEquals(1, CONTEXTUAL_MORE_TOOL_ORDER.count { it == t })
+        }
+
+        // --- Effects group: AR Face, Scopes ---
+        val effects = listOf("AR Face", "Scopes")
+        assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(effects))
+        for (i in effects.indices) {
+            assertEquals(effects[i], CONTEXTUAL_MORE_TOOL_ORDER[CONTEXTUAL_MORE_TOOL_ORDER.indexOf(effects[0]) + i])
+        }
+        for (e in effects) {
+            assertEquals(1, CONTEXTUAL_MORE_TOOL_ORDER.count { it == e })
+        }
+
+        // --- Edit group: BG Remove, Layers, AE Scripts, Colourize, Canvas,
+        //     Pin & Sway, Layout, Edit Pack, Auto Clip, Next ---
+        val edit = listOf(
+            "BG Remove", "Layers", "AE Scripts", "Colourize", "Canvas",
+            "Pin & Sway", "Layout", "Edit Pack", "Auto Clip", "Next"
         )
-        assertEquals(
-            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("Voiceover") + 1,
-            CONTEXTUAL_MORE_TOOL_ORDER.indexOf("TTS Voice")
-        )
+        assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(edit))
+        for (i in edit.indices) {
+            assertEquals(edit[i], CONTEXTUAL_MORE_TOOL_ORDER[CONTEXTUAL_MORE_TOOL_ORDER.indexOf(edit[0]) + i])
+        }
+        for (e in edit) {
+            assertEquals(1, CONTEXTUAL_MORE_TOOL_ORDER.count { it == e })
+        }
+
         assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.containsAll(listOf(
             "Draw", "AI", "Canvas", "Mask", "Add Image", "Add Video", "Transition", "HSL",
             "SFX", "Audio Mix", "Voiceover", "History", "Project tools", "Scopes", "BG Remove", "Help"

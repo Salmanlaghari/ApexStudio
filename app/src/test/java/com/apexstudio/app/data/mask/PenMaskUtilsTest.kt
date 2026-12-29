@@ -7,14 +7,14 @@ class PenMaskUtilsTest {
 
     @Test
     fun zeroPointsDoNotThrow() {
-        assertEquals(PenMaskMode.None, PenMaskUtils.buildPenMask(emptyList()).mode)
+        assertEquals(PenMaskUtils.PenMaskMode.None, PenMaskUtils.buildPenMask(emptyList()).mode)
         assertFalse(PenMaskUtils.buildPenMask(emptyList()).hasArea)
     }
 
     @Test
     fun onePointIsASafeDot() {
         val r = PenMaskUtils.buildPenMask(listOf(PenMaskUtils.PenPoint(0.5f, 0.5f)))
-        assertEquals(PenMaskMode.Dot, r.mode)
+        assertEquals(PenMaskUtils.PenMaskMode.Dot, r.mode)
         assertEquals(1, r.points.size)
         assertFalse(r.hasArea)
     }
@@ -24,7 +24,7 @@ class PenMaskUtilsTest {
         val r = PenMaskUtils.buildPenMask(
             listOf(PenMaskUtils.PenPoint(0.2f, 0.3f), PenMaskUtils.PenPoint(0.7f, 0.8f))
         )
-        assertEquals(PenMaskMode.Line, r.mode)
+        assertEquals(PenMaskUtils.PenMaskMode.Line, r.mode)
         assertEquals(2, r.points.size)
         assertFalse(r.hasArea)
     }
@@ -38,7 +38,7 @@ class PenMaskUtilsTest {
                 PenMaskUtils.PenPoint(0.5f, 0.8f)
             )
         )
-        assertEquals(PenMaskMode.Polygon, r.mode)
+        assertEquals(PenMaskUtils.PenMaskMode.Polygon, r.mode)
         assertEquals(3, r.points.size)
         assertTrue(r.hasArea)
     }
@@ -50,7 +50,7 @@ class PenMaskUtilsTest {
             PenMaskUtils.PenPoint(0.8f, 0.8f), PenMaskUtils.PenPoint(0.2f, 0.8f)
         )
         val r = PenMaskUtils.buildPenMask(pts)
-        assertEquals(PenMaskMode.Polygon, r.mode)
+        assertEquals(PenMaskUtils.PenMaskMode.Polygon, r.mode)
         assertEquals(4, r.points.size)
         assertTrue(r.hasArea)
     }

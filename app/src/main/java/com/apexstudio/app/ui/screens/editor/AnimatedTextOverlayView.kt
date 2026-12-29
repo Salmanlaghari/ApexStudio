@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -207,7 +208,6 @@ fun AnimatedTextOverlayView(
         editHadFocus = false
         editing = true
     }
-
     fun commitEditing() {
         if (!editing) return
         val newText = editValue.text
@@ -218,9 +218,6 @@ fun AnimatedTextOverlayView(
         }
         editing = false
     }
-
-    // Leaving selection (tap elsewhere, panel, OK, focus loss)
-    // commits typed words FIRST before ending inline editing.
     LaunchedEffect(isSelected) {
         if (!isSelected) commitEditing()
     }
@@ -855,6 +852,7 @@ fun AnimatedTextOverlayView(
                     modifier = Modifier
                         .widthIn(min = minOf(90.dp, maxTextWidthDp), max = maxTextWidthDp)
                         .focusRequester(editFocusRequester)
+                        .testTag("inline-text-field")
                         .onFocusChanged { state ->
                             if (state.isFocused) editHadFocus = true
                             else if (editHadFocus) commitEditing()

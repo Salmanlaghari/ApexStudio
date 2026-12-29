@@ -2539,8 +2539,6 @@ fun VideoTimeline(
             // NOTE: the canvas Box stays open — the Zoom HUD + multi-select
             // overlays below are its children (they use BoxScope align).
 
-        }
-
         // Compact, accessible multi-select action menu. Mutating actions stay
         // in multi-select; delete is the sole action that clears selection.
         if (multiSelectMode) {

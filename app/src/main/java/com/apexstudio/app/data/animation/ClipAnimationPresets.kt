@@ -27,15 +27,15 @@ data class ClipAnimationEntry(
 )
 
 /**
- * Fixed, deterministic clip-animation catalogue (Wave 4C).
+ * Fixed, deterministic clip-animation catalogue (Wave 4C + Expanded Pack).
  *
  * In/Out entries reuse the existing [AnimationPresetType] entrances —
  * Out entries store the *source entrance* id and are materialised with
  * [AnimationPresetMode.OUT], whose reversal logic turns any entrance
  * into its matching exit, so the Out grid is as rich as the In grid
  * with no new preset math. Combo entries pair an entrance at the clip
- * head with an exit at the clip tail, or tile a loop preset (Pulse /
- * Shake) across the whole clip.
+ * head with an exit at the clip tail, or tile a loop preset across
+ * the whole clip.
  *
  * Everything here is a pure function of the stored settings and the
  * clip's timeline edges: the render path ([KeyframeAnimationEffect])
@@ -51,6 +51,16 @@ object ClipAnimationPresets {
     const val COMBO_SPIN_ZOOM = "spin_zoom"
     const val COMBO_PULSE_LOOP = "pulse_loop"
     const val COMBO_SHAKE_LOOP = "shake_loop"
+    const val COMBO_SWING = "swing_combo"
+    const val COMBO_TILT_ZOOM = "tilt_zoom_combo"
+    const val COMBO_BOUNCE_LEFT = "bounce_slide_left"
+    const val COMBO_BOUNCE_RIGHT = "bounce_slide_right"
+    const val COMBO_CRASH_ZOOM = "crash_zoom_combo"
+    const val COMBO_UNFOLD = "unfold_combo"
+    const val COMBO_ROCK_VERTICAL_LOOP = "rock_vertical_loop"
+    const val COMBO_PENDULUM_LOOP = "pendulum_loop"
+    const val COMBO_HEARTBEAT_LOOP = "heartbeat_loop"
+    const val COMBO_FLOAT_GLIDE_LOOP = "float_glide_loop"
 
     private fun inEntry(type: AnimationPresetType, label: String) =
         ClipAnimationEntry(type.name, label, ClipAnimationCategory.IN, type)
@@ -64,10 +74,26 @@ object ClipAnimationPresets {
         inEntry(AnimationPresetType.SLIDE_LEFT, "Slide Left"),
         inEntry(AnimationPresetType.SLIDE_RIGHT, "Slide Right"),
         inEntry(AnimationPresetType.SLIDE_UP, "Slide Up"),
+        inEntry(AnimationPresetType.SLIDE_DOWN, "Slide Down"),
         inEntry(AnimationPresetType.POP_FADE_IN, "Pop In"),
         inEntry(AnimationPresetType.SPRING_IN, "Spring In"),
         inEntry(AnimationPresetType.BLUR_IN, "Blur In"),
-        inEntry(AnimationPresetType.SPIN_ZOOM_IN, "Spin Zoom In")
+        inEntry(AnimationPresetType.SPIN_ZOOM_IN, "Spin Zoom"),
+        inEntry(AnimationPresetType.ZOOM_FADE_IN, "Zoom Fade"),
+        inEntry(AnimationPresetType.MINI_ZOOM_OUT, "Mini Zoom"),
+        inEntry(AnimationPresetType.CRASH_ZOOM, "Crash Zoom"),
+        inEntry(AnimationPresetType.DROP_IN, "Drop In"),
+        inEntry(AnimationPresetType.SWING_IN, "Swing In"),
+        inEntry(AnimationPresetType.UNFOLD, "Unfold"),
+        inEntry(AnimationPresetType.WHIP_LEFT, "Whip Left"),
+        inEntry(AnimationPresetType.WHIP_RIGHT, "Whip Right"),
+        inEntry(AnimationPresetType.SLIDE_BOUNCE_LEFT, "Bounce Left"),
+        inEntry(AnimationPresetType.SLIDE_BOUNCE_RIGHT, "Bounce Right"),
+        inEntry(AnimationPresetType.ROTATE, "Rotate In"),
+        inEntry(AnimationPresetType.BOUNCE, "Bounce In"),
+        inEntry(AnimationPresetType.POP, "Pop"),
+        inEntry(AnimationPresetType.SPIN, "Spin In"),
+        inEntry(AnimationPresetType.TILT_ZOOM_IN, "Tilt Zoom")
     )
 
     val outEntries: List<ClipAnimationEntry> = listOf(
@@ -76,10 +102,24 @@ object ClipAnimationPresets {
         outEntry(AnimationPresetType.SLIDE_LEFT, "Slide Right"),
         outEntry(AnimationPresetType.SLIDE_RIGHT, "Slide Left"),
         outEntry(AnimationPresetType.SLIDE_UP, "Slide Down"),
+        outEntry(AnimationPresetType.SLIDE_DOWN, "Slide Up"),
         outEntry(AnimationPresetType.POP_FADE_IN, "Pop Out"),
         outEntry(AnimationPresetType.SPRING_IN, "Spring Out"),
         outEntry(AnimationPresetType.BLUR_IN, "Blur Out"),
-        outEntry(AnimationPresetType.SPIN_ZOOM_IN, "Spin Zoom Out")
+        outEntry(AnimationPresetType.SPIN_ZOOM_IN, "Spin Zoom"),
+        outEntry(AnimationPresetType.ZOOM_FADE_IN, "Zoom Fade"),
+        outEntry(AnimationPresetType.MINI_ZOOM_OUT, "Mini Zoom"),
+        outEntry(AnimationPresetType.CRASH_ZOOM, "Crash Out"),
+        outEntry(AnimationPresetType.DROP_IN, "Rise Out"),
+        outEntry(AnimationPresetType.SWING_IN, "Swing Out"),
+        outEntry(AnimationPresetType.UNFOLD, "Fold Out"),
+        outEntry(AnimationPresetType.WHIP_LEFT, "Whip Right"),
+        outEntry(AnimationPresetType.WHIP_RIGHT, "Whip Left"),
+        outEntry(AnimationPresetType.SLIDE_BOUNCE_LEFT, "Bounce Out ←"),
+        outEntry(AnimationPresetType.SLIDE_BOUNCE_RIGHT, "Bounce Out →"),
+        outEntry(AnimationPresetType.ROTATE, "Rotate Out"),
+        outEntry(AnimationPresetType.SPIN, "Spin Out"),
+        outEntry(AnimationPresetType.TILT_ZOOM_IN, "Tilt Out")
     )
 
     val comboEntries: List<ClipAnimationEntry> = listOf(
@@ -87,8 +127,18 @@ object ClipAnimationPresets {
         ClipAnimationEntry(COMBO_SLIDE_FADE, "Slide Fade", ClipAnimationCategory.COMBO, AnimationPresetType.SLIDE_FADE_UP),
         ClipAnimationEntry(COMBO_POP_FADE, "Pop Fade", ClipAnimationCategory.COMBO, AnimationPresetType.POP_FADE_IN),
         ClipAnimationEntry(COMBO_SPIN_ZOOM, "Spin Zoom", ClipAnimationCategory.COMBO, AnimationPresetType.SPIN_ZOOM_IN),
+        ClipAnimationEntry(COMBO_SWING, "Swing", ClipAnimationCategory.COMBO, AnimationPresetType.SWING_IN),
+        ClipAnimationEntry(COMBO_TILT_ZOOM, "Tilt Zoom", ClipAnimationCategory.COMBO, AnimationPresetType.TILT_ZOOM_IN),
+        ClipAnimationEntry(COMBO_BOUNCE_LEFT, "Bounce Left", ClipAnimationCategory.COMBO, AnimationPresetType.SLIDE_BOUNCE_LEFT),
+        ClipAnimationEntry(COMBO_BOUNCE_RIGHT, "Bounce Right", ClipAnimationCategory.COMBO, AnimationPresetType.SLIDE_BOUNCE_RIGHT),
+        ClipAnimationEntry(COMBO_CRASH_ZOOM, "Crash Zoom", ClipAnimationCategory.COMBO, AnimationPresetType.CRASH_ZOOM),
+        ClipAnimationEntry(COMBO_UNFOLD, "Unfold", ClipAnimationCategory.COMBO, AnimationPresetType.UNFOLD),
         ClipAnimationEntry(COMBO_PULSE_LOOP, "Pulse", ClipAnimationCategory.COMBO, AnimationPresetType.PULSE),
-        ClipAnimationEntry(COMBO_SHAKE_LOOP, "Shake", ClipAnimationCategory.COMBO, AnimationPresetType.SHAKE)
+        ClipAnimationEntry(COMBO_HEARTBEAT_LOOP, "Heartbeat", ClipAnimationCategory.COMBO, AnimationPresetType.HEARTBEAT),
+        ClipAnimationEntry(COMBO_SHAKE_LOOP, "Shake", ClipAnimationCategory.COMBO, AnimationPresetType.SHAKE),
+        ClipAnimationEntry(COMBO_PENDULUM_LOOP, "Pendulum", ClipAnimationCategory.COMBO, AnimationPresetType.PENDULUM),
+        ClipAnimationEntry(COMBO_ROCK_VERTICAL_LOOP, "Float", ClipAnimationCategory.COMBO, AnimationPresetType.ROCK_VERTICAL),
+        ClipAnimationEntry(COMBO_FLOAT_GLIDE_LOOP, "Drift", ClipAnimationCategory.COMBO, AnimationPresetType.FLOAT_GLIDE)
     )
 
     fun entriesFor(category: ClipAnimationCategory): List<ClipAnimationEntry> = when (category) {
@@ -102,12 +152,22 @@ object ClipAnimationPresets {
         COMBO_ZOOM_FADE to AnimationPresetType.ZOOM_FADE_IN,
         COMBO_SLIDE_FADE to AnimationPresetType.SLIDE_FADE_UP,
         COMBO_POP_FADE to AnimationPresetType.POP_FADE_IN,
-        COMBO_SPIN_ZOOM to AnimationPresetType.SPIN_ZOOM_IN
+        COMBO_SPIN_ZOOM to AnimationPresetType.SPIN_ZOOM_IN,
+        COMBO_SWING to AnimationPresetType.SWING_IN,
+        COMBO_TILT_ZOOM to AnimationPresetType.TILT_ZOOM_IN,
+        COMBO_BOUNCE_LEFT to AnimationPresetType.SLIDE_BOUNCE_LEFT,
+        COMBO_BOUNCE_RIGHT to AnimationPresetType.SLIDE_BOUNCE_RIGHT,
+        COMBO_CRASH_ZOOM to AnimationPresetType.CRASH_ZOOM,
+        COMBO_UNFOLD to AnimationPresetType.UNFOLD
     )
 
     private val comboLoopTypes = mapOf(
         COMBO_PULSE_LOOP to AnimationPresetType.PULSE,
-        COMBO_SHAKE_LOOP to AnimationPresetType.SHAKE
+        COMBO_SHAKE_LOOP to AnimationPresetType.SHAKE,
+        COMBO_HEARTBEAT_LOOP to AnimationPresetType.HEARTBEAT,
+        COMBO_PENDULUM_LOOP to AnimationPresetType.PENDULUM,
+        COMBO_ROCK_VERTICAL_LOOP to AnimationPresetType.ROCK_VERTICAL,
+        COMBO_FLOAT_GLIDE_LOOP to AnimationPresetType.FLOAT_GLIDE
     )
 
     /**

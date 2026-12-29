@@ -1,0 +1,28 @@
+image: eclipse-temurin:17-jdk-jammy
+variables:
+    ANDROID_SDK_ROOT: "$CI_PROJECT_DIR/.android-sdk"
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
+cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths: [.gradle/caches, .android-sdk]
+stages: [build, test, release]
+before_script:
+    - apt-get update -qq && apt-get install -y -qq unzip wget > /dev/null
+    - if [ ! -d "$ANDROID_SDK_ROOT/cmdline-tools" ]; then mkdir -p "$ANDROID_SDK_ROOT/cmdline-tools"; wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip; unzip -q /tmp/cmdtools.zip -d "$ANDROID_SDK_ROOT/cmdline-tools"; mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"; fi
+    - export PATH="$ANDROID_SDK_ROOT/cmdline-tools/latest/bin:$ANDROID_SDK_ROOT/platform-tools:$PATH"
+    - yes | sdkmanager --licenses > /dev/null 2>&1 || true
+    - sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" > /dev/null
+    - chmod +x gradlew
+debug:
+    stage: build
+    script: [./gradlew assembleDebug --stacktrace]
+    artifacts: {paths: [app/build/outputs/apk/debug/], expire_in: 7 days}
+test:
+    stage: test
+    script: [./gradlew testDebugUnitTest --stacktrace]
+release:
+    stage: release
+    script: [./gradlew assembleRelease bundleRelease --stacktrace]
+    artifacts: {paths: [app/build/outputs/apk/release/, app/build/outputs/bundle/release/], expire_in: 14 days}
+    rules: [{if: '$CI_COMMIT_BRANCH == "main"'}, {if: '$CI_PIPELINE_SOURCE == "merge_request_event"'}]
+    

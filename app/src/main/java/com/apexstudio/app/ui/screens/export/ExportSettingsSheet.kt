@@ -347,8 +347,8 @@ internal fun ExportSettingsSheet(
                 request = hdrCapabilityRequestForSettings(
                     resolution = effectiveResolution,
                     aspectRatio = settings.aspectRatio,
-                    frameRate = settings.frameRate,
-                    qualityLabel = settings.quality.name.lowercase(),
+                    fps = settings.frameRate,
+                    quality = settings.quality.name.lowercase(),
                     bitrateMbps = settings.bitrateMbps
                 ),
                 isPhotoExport = isPhotoExport

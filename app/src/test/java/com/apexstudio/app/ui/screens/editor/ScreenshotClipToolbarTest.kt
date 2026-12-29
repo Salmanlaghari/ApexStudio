@@ -272,9 +272,13 @@ class ScreenshotClipToolbarTest {
 
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
         composeRule.onNodeWithText("More").performClick()
-        composeRule.onAllNodesWithText("Device Music").assertCountEquals(1)
-        composeRule.onNodeWithText("Device Music").performScrollTo().performClick()
-        assertEquals("Device Music remains the landscape More-menu import route", 1, calls["device-audio"] ?: 0)
+        // Device Music is deduped out of the landscape More bar; it lives in
+        // the Music group sub-panel opened from the Music group button.
+        composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Music").performClick()
+        composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
+        assertEquals("Device Music remains the landscape device-picker import route", 1, calls["device-audio"] ?: 0)
     }
 
     @Test fun selectedClipBarReplacesGlobalDockWithoutTabs() {
@@ -340,7 +344,9 @@ class ScreenshotClipToolbarTest {
             composeRule.onNodeWithText(it).assertDoesNotExist()
         }
         composeRule.onNodeWithText("Audio").assertDoesNotExist()
-        composeRule.onAllNodesWithText("Device Music").assertCountEquals(1)
+        // Device Music is deduped out of the easy More bar; it lives in the
+        // Music group sub-panel on the dock.
+        composeRule.onAllNodesWithText("Device Music").assertCountEquals(0)
         listOf(
             "Banners" to "banners",
             "Stickers" to "stickers",
@@ -356,7 +362,10 @@ class ScreenshotClipToolbarTest {
             ).performScrollTo().performClick()
             assertEquals("$label callback", 1, calls[action] ?: 0)
         }
-        composeRule.onNodeWithText("Device Music").performScrollTo().performClick()
+        // Device Music via the Music group button on the dock.
+        composeRule.onNodeWithContentDescription("Back").performClick()
+        composeRule.onNodeWithText("Music").performClick()
+        composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the easy-mode device picker", 1, calls["device-audio"] ?: 0)
     }
 

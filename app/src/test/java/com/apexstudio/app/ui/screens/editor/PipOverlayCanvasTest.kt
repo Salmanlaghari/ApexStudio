@@ -394,6 +394,44 @@ class PipOverlayCanvasTest {
     }
 
     @Test
+    fun selectedOverlayShowsTopLeftDeleteAndBottomLeftDuplicateHandles() {
+        var duplicatedId: String? = null
+        var removedId: String? = null
+        composeRule.setContent {
+            Box(Modifier.size(400.dp, 300.dp)) {
+                PipOverlayCanvas(
+                    overlayClips = listOf(overlay()),
+                    selectedOverlayClipId = "pip-image",
+                    currentTimeMs = 1_000L,
+                    overlayPlayer = null,
+                    overlayPlayerClipId = null,
+                    onSelectOverlayClip = {},
+                    onMoveOverlayClip = { _, _, _, _ -> },
+                    onScaleOverlayClip = { _, _, _ -> },
+                    onRotateOverlayClip = { _, _, _ -> },
+                    onOverlayGestureEnd = {},
+                    onRemoveOverlayClip = { removedId = it },
+                    onDuplicateOverlayClip = { duplicatedId = it },
+                    overlayIsVideo = mapOf("pip-image" to false),
+                )
+            }
+        }
+        val removeBounds = composeRule.onNodeWithTag("pip-overlay-remove-pip-image", useUnmergedTree = true)
+            .assertExists().fetchSemanticsNode().boundsInRoot
+        val dupBounds = composeRule.onNodeWithTag("pip-overlay-duplicate-pip-image", useUnmergedTree = true)
+            .assertExists().fetchSemanticsNode().boundsInRoot
+        assertTrue("Duplicate sits below Delete on the left edge", dupBounds.top > removeBounds.top)
+        composeRule.onNodeWithTag("pip-overlay-duplicate-pip-image", useUnmergedTree = true)
+            .performTouchInput { click() }
+        composeRule.onNodeWithTag("pip-overlay-remove-pip-image", useUnmergedTree = true)
+            .performTouchInput { click() }
+        composeRule.runOnIdle {
+            assertEquals("pip-image", duplicatedId)
+            assertEquals("pip-image", removedId)
+        }
+    }
+
+    @Test
     fun draggingRotateHandleChangesRotationAndEndsOneGesture() {
         val rotations = mutableListOf<Float>()
         var gestureEndCount = 0

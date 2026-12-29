@@ -71,6 +71,9 @@ internal fun buildPipOverlayExportConfigs(
     // the timeline lane, so it must composite in export too — type
     // alone dropped it silently (Prince, 17 Dec 2026).
     .filter { it.isOverlayLayerClip && it.trackIndex !in hiddenVideoLayers }
+    // Deterministic stacking order matching preview: ascending trackIndex so
+    // later/lower timeline overlay layers render last (on top) in export.
+    .sortedBy { it.trackIndex }
     .map { overlay ->
         ExportEngine.PipOverlayConfig(
             uri = overlay.uri,

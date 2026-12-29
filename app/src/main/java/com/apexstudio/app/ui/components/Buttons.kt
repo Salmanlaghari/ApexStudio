@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -242,9 +243,10 @@ fun PremiumGroupedButton(
                 RoundedCornerShape(14.dp)
             )
             .clickable(
+                interactionSource = interactionSource,
+                indication = null,
                 enabled = enabled,
-                onClick = onClick,
-                interactionSource = interactionSource
+                onClick = onClick
             )
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .testTag(testTag)

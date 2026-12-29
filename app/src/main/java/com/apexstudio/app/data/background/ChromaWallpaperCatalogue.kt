@@ -151,7 +151,7 @@ object ChromaWallpaperCatalogue {
             else -> Triple(c, 0f, x)
         }
         val toByte = { v: Float -> ((v + m) * 255f).coerceIn(0f, 255f).toInt() }
-        return 0xFF000000 or (toByte(r) shl 16) or (toByte(g) shl 8) or toByte(b)
+        return (0xFF000000.toInt()) or (toByte(r) shl 16) or (toByte(g) shl 8) or toByte(b)
     }
 }
 

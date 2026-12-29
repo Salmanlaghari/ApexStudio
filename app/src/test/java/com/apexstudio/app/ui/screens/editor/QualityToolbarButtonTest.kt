@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.apexstudio.app.presentation.viewmodel.EditorPanelKey
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.openEditorPanelKeys
+import com.apexstudio.app.presentation.viewmodel.openQualityEnhancePanel
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -41,6 +42,20 @@ class QualityToolbarButtonTest {
                     onToggleTransformBox = {},
                     selectionKind = ToolbarSelectionKind.NONE,
                     horizontalProjectLayout = true,
+                    onText = {}, onEffects = {}, onStickers = {}, onArFace = {},
+                    onLenses = {}, onFilters = {}, onAddOverlayImage = {},
+                    onAddOverlayVideo = {}, onAdjust = {}, onReplace = {},
+                    onSpeed = {}, onVolume = {}, onAnimation = {}, onDelete = {},
+                    onBackground = {}, onFade = {}, onBeats = {}, onPhotoCrop = {},
+                    onPhotoAdjust = {}, onPhotoFilters = {}, onPhotoRotate = {},
+                    onMusic = {}, onAutoClip = {}, onHistory = {}, onEditPack = {},
+                    onScopes = {}, onBgRemover = {}, onCollapse = {}, onSplit = {},
+                    onTrim = {}, onMask = {}, onDuplicate = {}, onOverlayProps = {},
+                    onAudioMix = {}, onRecord = {}, onRoyaltyMusic = {},
+                    onEditText = {}, onToggleTextKeyframe = {}, onDeleteText = {},
+                    onDeleteSticker = {}, onTransition = {},
+                    onToggleLayerVisibility = {}, onToggleLayerLock = {},
+                    onToggleTrackMute = {},
                     onQualityEnhance = { vm.openQualityEnhancePanel() }
                 )
             }

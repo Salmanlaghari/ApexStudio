@@ -150,6 +150,8 @@ fun TimelineTrackArea(
     onOpenMarkerList: () -> Unit = {},
     compactTimeline: Boolean = false,
     showLayerControls: Boolean = false,
+    onToggleVideoLayerVisibility: (Int) -> Unit = {},
+    onToggleVideoLayerLock: (Int) -> Unit = {},
     focused: Boolean = false,
     onToggleFocus: () -> Unit = {},
     onToggleRippleEditing: () -> Unit = {},
@@ -501,6 +503,8 @@ fun TimelineTrackArea(
             onSelectAudioTrack = onSelectAudioTrack,
             onMoveAudioTrack = onMoveAudioTrack,
             onTrimAudioTrack = onTrimAudioTrack,
+            onToggleVideoLayerVisibility = onToggleVideoLayerVisibility,
+            onToggleVideoLayerLock = onToggleVideoLayerLock,
             onSelectTextOverlay = onSelectTextOverlay,
             onSelectSticker = onSelectSticker,
             onOpenFilter = onOpenFilter,
@@ -655,5 +659,4 @@ private fun TimelinePrecisionButton(
         )
     }
 }
-
 

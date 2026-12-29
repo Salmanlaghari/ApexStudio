@@ -3550,6 +3550,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorTransportSection(
         state = state,
         compactTimeline = compactPhoneTimeline,
         showLayerControls = !(compactLandscape && !horizontalProjectLayout),
+        onToggleVideoLayerVisibility = { layer -> vm.toggleVideoLayerVisibility(layer) },
+        onToggleVideoLayerLock = { layer -> vm.toggleVideoLayerLock(layer) },
         focused = isTimelineFocusMode,
         onToggleFocus = { onTimelineFocusModeChange(!isTimelineFocusMode) },
         onToggleRippleEditing = { vm.toggleRippleEditing() },

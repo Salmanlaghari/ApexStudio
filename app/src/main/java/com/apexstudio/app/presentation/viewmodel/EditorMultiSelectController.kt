@@ -16,8 +16,12 @@ fun EditorViewModel.deleteSelectedClips(): Boolean {
     val ids = _state.value.selectedClipIds
     if (ids.isEmpty()) return false
     val project = _state.value.project ?: return false
-    val targets = project.clips.filter { it.id in ids }
+    // Locked layers may stay selected, but bulk delete must never remove them.
+    val targets = project.clips.filter {
+        it.id in ids && it.trackIndex !in _state.value.lockedVideoLayers
+    }
     if (targets.isEmpty()) return false
+    val editableIds = targets.map { it.id }.toSet()
     pushUndo()
     var changedAudioTracks: List<com.apexstudio.app.domain.model.AudioTrack>? = null
     _state.update { state ->
@@ -49,7 +53,7 @@ fun EditorViewModel.deleteSelectedClips(): Boolean {
                     )
                 }
         } else current.markers
-        val updated = rippled.filterNot { it.id in ids }
+        val updated = rippled.filterNot { it.id in editableIds }
         val transitions = com.apexstudio.app.data.export.ProjectTransitionTimeline
             .normalizeTransitions(updated, current.transitions)
         val duration = computeTimelineDurationMs(updated, audioTracks, transitions)
@@ -58,11 +62,11 @@ fun EditorViewModel.deleteSelectedClips(): Boolean {
             durationMs = duration,
             selectedClipIds = emptySet(),
             multiSelectMode = false,
-            selectedClipId = state.selectedClipId?.takeUnless { it in ids }
+            selectedClipId = state.selectedClipId?.takeUnless { it in editableIds }
                 ?: updated.firstOrNull()?.id,
-            selectedOverlayClipId = state.selectedOverlayClipId?.takeUnless { it in ids },
-            overlayClipId = state.overlayClipId?.takeUnless { it in ids },
-            overlayTransform = if (state.overlayClipId in ids)
+            selectedOverlayClipId = state.selectedOverlayClipId?.takeUnless { it in editableIds },
+            overlayClipId = state.overlayClipId?.takeUnless { it in editableIds },
+            overlayTransform = if (state.overlayClipId in editableIds)
                 com.apexstudio.app.presentation.state.OverlayTransform.Identity
             else state.overlayTransform
         )

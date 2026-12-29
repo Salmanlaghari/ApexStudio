@@ -68,6 +68,8 @@ import androidx.compose.material.icons.filled.Transform
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.DropdownMenu
@@ -128,7 +130,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.selected
 import com.apexstudio.app.domain.model.AudioTrack
@@ -651,6 +655,8 @@ fun VideoTimeline(
     // layers 1..9 = overlay layers (V2..V10) composited PiP above the main.
     hiddenVideoLayers: Set<Int> = emptySet(),
     lockedVideoLayers: Set<Int> = emptySet(),
+    onToggleVideoLayerVisibility: (Int) -> Unit = {},
+    onToggleVideoLayerLock: (Int) -> Unit = {},
     /**
      * 60fps-safe playhead stream. When provided, the playhead + ruler
      * collect it in isolated composables so playback ticks do NOT
@@ -1920,6 +1926,8 @@ fun VideoTimeline(
                                     msToDp = msToDp,
                                     isHidden = layer in hiddenVideoLayers,
                                     isLocked = layer in lockedVideoLayers,
+                                    onToggleVisibility = onToggleVideoLayerVisibility,
+                                    onToggleLock = onToggleVideoLayerLock,
                                     onSelectClip = onSelectClip,
                                     onMoveClipOffset = onMoveClipOffset,
                                     onDeleteClip = onDeleteClip,
@@ -2166,6 +2174,8 @@ fun VideoTimeline(
                                     msToDp = msToDp,
                                     isHidden = layer in hiddenVideoLayers,
                                     isLocked = layer in lockedVideoLayers,
+                                    onToggleVisibility = onToggleVideoLayerVisibility,
+                                    onToggleLock = onToggleVideoLayerLock,
                                     onSelectClip = onSelectClip,
                                     onMoveClipOffset = onMoveClipOffset,
                                     onDeleteClip = onDeleteClip,
@@ -3480,6 +3490,8 @@ private fun TimelineVideoLayerRow(
     msToDp: Float,
     isHidden: Boolean,
     isLocked: Boolean,
+    onToggleVisibility: (Int) -> Unit = {},
+    onToggleLock: (Int) -> Unit = {},
     onSelectClip: (String) -> Unit,
     onMoveClipOffset: (clipId: String, offsetMs: Long) -> Unit,
     onDeleteClip: (String) -> Unit,
@@ -3525,6 +3537,38 @@ private fun TimelineVideoLayerRow(
     // Y of the filmstrip's top within the lane: column padding (4).
     val bubbleTopYDp = 4 - 20
     Box(modifier = modifier) {
+    Row(
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .padding(end = 4.dp, top = 2.dp)
+            .zIndex(200f)
+            .background(EditorPalette.ToolbarSurface.copy(alpha = 0.8f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 1.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(
+            onClick = { onToggleVisibility(layerIndex) },
+            modifier = Modifier.size(24.dp).testTag("timeline-layer-visibility-$layerIndex").semantics { role = Role.ToggleButton }
+        ) {
+            Icon(
+                if (isHidden) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                contentDescription = if (isHidden) "Show layer V${layerIndex + 1}" else "Hide layer V${layerIndex + 1}",
+                tint = if (isHidden) EditorPalette.Warning else EditorPalette.TextPrimary,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+        IconButton(
+            onClick = { onToggleLock(layerIndex) },
+            modifier = Modifier.size(24.dp).testTag("timeline-layer-lock-$layerIndex").semantics { role = Role.ToggleButton }
+        ) {
+            Icon(
+                if (isLocked) Icons.Default.Lock else Icons.Default.LockOpen,
+                contentDescription = if (isLocked) "Unlock layer V${layerIndex + 1}" else "Lock layer V${layerIndex + 1}",
+                tint = if (isLocked) EditorPalette.Warning else EditorPalette.TextPrimary,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
     // Readable filmstrip with a source name and keyframe strip. T4: no
     // in-lane header row and no identity chip — lane identity is conveyed
     // by row order plus the first clip's label (LN-1/LN-4).

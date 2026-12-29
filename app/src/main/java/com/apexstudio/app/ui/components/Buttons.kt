@@ -254,7 +254,7 @@ fun PremiumGroupedButton(
             )
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .testTag(testTag ?: "")
-            .semantics { this.contentDescription = contentDescriptionText },
+            .semantics { contentDescriptionText?.let { this.contentDescription = it } },
         contentAlignment = Alignment.Center
     ) {
         Row(

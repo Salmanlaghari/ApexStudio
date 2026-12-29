@@ -219,7 +219,8 @@ fun GroupToolsSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onOptionClick(option) }
-                        .padding(vertical = 14.dp),
+                        .padding(vertical = 14.dp)
+                        .testTag("group-option-${option.label}"),
                     contentAlignment = Alignment.CenterStart
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -88,9 +88,9 @@ class PhaseZeroToolbarTest {
         // Text opens its group sub-panel; Captions inside it is the real
         // captions route, and Canvas (Edit group) opens crop.
         composeRule.onNodeWithText("Text").performClick()
-        composeRule.onNodeWithText("Captions").performClick()
+        composeRule.onNodeWithTag("group-option-Captions").performScrollTo().performClick()
         composeRule.onNodeWithText("Edit").performClick()
-        composeRule.onNodeWithText("Canvas").performClick()
+        composeRule.onNodeWithTag("group-option-Canvas").performScrollTo().performClick()
         composeRule.onNodeWithText("More").assertIsDisplayed().performClick()
         listOf("Stickers", "Music", "Project tools").forEach { label ->
             composeRule.onNodeWithText(label).performScrollTo().performClick()

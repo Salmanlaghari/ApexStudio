@@ -1105,7 +1105,7 @@ fun VideoTimeline(
     // on the video. Overlay clips and additional video layers share
     // the one z-order, merged here by trackIndex descending.
     val aboveMainRows = remember(overlayRows, additionalVideoLayers, layerContentIndex) {
-        capCutAboveMainStackOrder(
+        overlayTimelineBelowMainOrder(
             overlayRows.map { it.trackIndex } + additionalVideoLayers
         ).map { layer ->
             layer to (
@@ -1442,8 +1442,7 @@ fun VideoTimeline(
                     .fillMaxHeight()
                     .background(EditorPalette.BgBase)
                     .padding(
-                        top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp +
-                            overlayViewportHeightDp.dp,
+                        top = rulerHeight + TIMELINE_HEADER_PAN_GAP_HEIGHT_DP.dp,
                         start = 4.dp,
                         end = 4.dp
                     )
@@ -1887,81 +1886,6 @@ fun VideoTimeline(
                                 )
                             }
 
-                            // CapCut layer stack (Prince, 11 Dec 2026):
-                            // overlay/video layers directly ABOVE the
-                            // main strip, topmost = frontmost (highest
-                            // trackIndex). One row per populated layer;
-                            // empty layers collapse to the slim
-                            // "+ Add overlay" row below the main strip.
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(overlayViewportHeightDp.dp)
-                                    .clipToBounds()
-                                    .then(
-                                        if (overlayViewportHeightDp < pinnedOverlayRowsTotal) {
-                                            Modifier.verticalScroll(vScrollState)
-                                        } else Modifier
-                                    )
-                                    .testTag("timeline-overlay-scroll-area")
-                            ) {
-                                Column(modifier = Modifier.fillMaxWidth()) {
-                            pinnedOverlayRows.forEach { (layer, rowClips) ->
-                                TimelineVideoLayerRow(
-                                    layerIndex = layer,
-                                    clips = rowClips,
-                                    filmstripFrames = filmstripFrames,
-                                    frameIntervalMs = frameIntervalMs,
-                                    visibleWindowPx = visibleWindowPx,
-                                    selectedClipId = selectedClipId,
-                                    selectedClipIds = selectedClipIds,
-                                    multiSelectMode = multiSelectMode,
-                                    onToggleSelectedClip = onToggleSelectedClip,
-                                    msToDp = msToDp,
-                                    isHidden = layer in hiddenVideoLayers,
-                                    isLocked = layer in lockedVideoLayers,
-                                    onSelectClip = onSelectClip,
-                                    onMoveClipOffset = onMoveClipOffset,
-                                    onDeleteClip = onDeleteClip,
-                                    onSeekToKeyframe = onScrub,
-                                    onMoveKeyframe = onMoveKeyframe,
-                                    onToggleKeyframeAtPlayhead = onToggleKeyframeAtPlayhead,
-                                    playheadMsProvider = playheadMsProvider,
-                                    snapEdges = allSnapEdges,
-                                    magneticSnapping = magneticSnapping,
-                                    snapToBeat = snapToBeat,
-                                    beatMarkersMs = beatMarkersMs,
-                                    markersMs = markersSnapMs,
-                                    onPickupHaptic = pickupHapticAction,
-                                    onSnapGuideChange = snapGuideAction,
-                                    onSnapTick = snapTickAction,
-                                    onDragSessionStart = dragSessionStartAction,
-                                    onDragSessionEnd = dragSessionEndAction,
-                                    onTrimClip = onTrimClip,
-                                    visibleWindowProvider = visibleWindowProvider,
-                                    onScrub = onScrub,
-                                    onScrubActiveChange = onScrubActiveChange,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(overlayLayerHeight)
-                                        // Ordinary swipe on the overlay
-                                        // row pans the timeline (like V1);
-                                        // long-press drag moves the clip.
-                                        .scrollable(
-                                            state = scrollState,
-                                            orientation = Orientation.Horizontal,
-                                            reverseDirection = true
-                                        )
-                                        .semantics {
-                                            contentDescription = "Overlay lane V${layer + 1}"
-                                        }
-                                        .testTag("timeline-overlay-lane-$layer")
-                                )
-                                Spacer(Modifier.height(TIMELINE_LANE_GAP_DP.dp))
-                            }
-                                }
-                            }
-
                             // TRACK 1: V1 (Main Video + Photo Filmstrip Track,
                             // layer 0 only). Keep its timing model untouched;
                             // simply don't consume screen space when it has
@@ -2112,6 +2036,80 @@ fun VideoTimeline(
                                     )
                                 }
                             }
+                            // Overlay layers directly BELOW the main video
+                            // track, ascending trackIndex top-to-bottom so
+                            // newer/lower rows render ON TOP in preview &
+                            // export. Scrolls vertically while preview canvas
+                            // and main track stay pinned.
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(overlayViewportHeightDp.dp)
+                                    .clipToBounds()
+                                    .then(
+                                        if (overlayViewportHeightDp < pinnedOverlayRowsTotal) {
+                                            Modifier.verticalScroll(vScrollState)
+                                        } else Modifier
+                                    )
+                                    .testTag("timeline-overlay-scroll-area")
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                            pinnedOverlayRows.forEach { (layer, rowClips) ->
+                                TimelineVideoLayerRow(
+                                    layerIndex = layer,
+                                    clips = rowClips,
+                                    filmstripFrames = filmstripFrames,
+                                    frameIntervalMs = frameIntervalMs,
+                                    visibleWindowPx = visibleWindowPx,
+                                    selectedClipId = selectedClipId,
+                                    selectedClipIds = selectedClipIds,
+                                    multiSelectMode = multiSelectMode,
+                                    onToggleSelectedClip = onToggleSelectedClip,
+                                    msToDp = msToDp,
+                                    isHidden = layer in hiddenVideoLayers,
+                                    isLocked = layer in lockedVideoLayers,
+                                    onSelectClip = onSelectClip,
+                                    onMoveClipOffset = onMoveClipOffset,
+                                    onDeleteClip = onDeleteClip,
+                                    onSeekToKeyframe = onScrub,
+                                    onMoveKeyframe = onMoveKeyframe,
+                                    onToggleKeyframeAtPlayhead = onToggleKeyframeAtPlayhead,
+                                    playheadMsProvider = playheadMsProvider,
+                                    snapEdges = allSnapEdges,
+                                    magneticSnapping = magneticSnapping,
+                                    snapToBeat = snapToBeat,
+                                    beatMarkersMs = beatMarkersMs,
+                                    markersMs = markersSnapMs,
+                                    onPickupHaptic = pickupHapticAction,
+                                    onSnapGuideChange = snapGuideAction,
+                                    onSnapTick = snapTickAction,
+                                    onDragSessionStart = dragSessionStartAction,
+                                    onDragSessionEnd = dragSessionEndAction,
+                                    onTrimClip = onTrimClip,
+                                    visibleWindowProvider = visibleWindowProvider,
+                                    onScrub = onScrub,
+                                    onScrubActiveChange = onScrubActiveChange,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(overlayLayerHeight)
+                                        // Ordinary swipe on the overlay
+                                        // row pans the timeline (like V1);
+                                        // long-press drag moves the clip.
+                                        .scrollable(
+                                            state = scrollState,
+                                            orientation = Orientation.Horizontal,
+                                            reverseDirection = true
+                                        )
+                                        .semantics {
+                                            contentDescription = "Overlay lane V${layer + 1}"
+                                        }
+                                        .testTag("timeline-overlay-lane-$layer")
+                                )
+                                Spacer(Modifier.height(TIMELINE_LANE_GAP_DP.dp))
+                            }
+                                }
+                            }
+
                         }
                     }
                 }

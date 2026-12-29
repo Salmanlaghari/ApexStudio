@@ -77,6 +77,14 @@ object TextStyleGallery {
 
     val styles: List<TextStylePreset> = listOf(
         TextStylePreset(
+            id = "style_plain", name = "Plain",
+            fontFamily = "inter", isBold = false,
+            colorArgb = 0xFFFFFFFFL,
+            bgArgb = null, strokeColorArgb = null,
+            shadowColorArgb = null, glowColorArgb = null,
+            bgPaddingScale = 1f, bgCornerRadiusScale = 0f, bgOpacity = 0f
+        ),
+        TextStylePreset(
             id = "style_neon_glow", name = "Neon Glow",
             fontFamily = "orbitron",
             colorArgb = 0xFFE8FBFFL,
@@ -98,8 +106,8 @@ object TextStyleGallery {
             id = "style_sticker_pop", name = "Sticker Pop",
             fontFamily = "fredoka",
             colorArgb = 0xFF14213DL,
-            bgArgb = 0xFFFFFFFFL, bgPaddingScale = 1.6f,
-            bgCornerRadiusScale = 2.2f, bgOpacity = 1f,
+            bgArgb = 0xFFFFFFFFL, bgPaddingScale = 1.15f,
+            bgCornerRadiusScale = 1.2f, bgOpacity = 1f,
             shadowColorArgb = 0xFF000000L,
             shadowAngleDeg = 90f, shadowDistanceScale = 0.8f,
             shadowBlurScale = 0.8f, shadowOpacity = 0.35f
@@ -339,6 +347,8 @@ object TextStyleGallery {
             letterSpacingEm = 0.08f, textAlign = "LEFT"
         )
     )
+
+    fun plain(): TextStylePreset = styles.first()
 
     fun find(id: String?): TextStylePreset? =
         styles.firstOrNull { it.id == id }

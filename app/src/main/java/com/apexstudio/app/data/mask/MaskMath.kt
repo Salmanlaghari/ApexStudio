@@ -150,6 +150,8 @@ object MaskMath {
         val px = (nx - s.centerX) * 2f / s.sizeX.coerceAtLeast(0.01f)
         val py = (ny - s.centerY) * 2f / s.sizeY.coerceAtLeast(0.01f)
         val d = signedDistance(s, px, py)
+        val rx = s.sizeX / 2f
+        val ry = s.sizeY / 2f
         // Feather: smoothstep around the edge, scaled to mask half-size.
         val edge = max(rx, ry) * s.feather.coerceIn(0f, 1f)
         val alpha = when {

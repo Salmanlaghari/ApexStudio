@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 
 @Composable
 fun NeonIconButton(
@@ -232,6 +233,7 @@ fun PremiumGroupedButton(
     else Brush.linearGradient(listOf(surface, surface))
     val textColor = if (selected || isPressed) colors.primary else colors.onSurface
     val iconTint = if (selected || isPressed) colors.primary else colors.onSurface.copy(alpha = 0.7f)
+    val contentDescriptionText = contentDescription
 
     Box(
         modifier = modifier
@@ -250,8 +252,8 @@ fun PremiumGroupedButton(
                 onClick = onClick
             )
             .padding(horizontal = 10.dp, vertical = 6.dp)
-            .testTag(testTag)
-            .semantics { contentDescription = contentDescription },
+            .testTag(testTag ?: "")
+            .semantics { this.contentDescription = contentDescriptionText },
         contentAlignment = Alignment.Center
     ) {
         Row(

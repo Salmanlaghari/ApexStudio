@@ -48,9 +48,10 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
-import com.apexstudio.app.data.export.HdrCapabilitySnapshot
-import com.apexstudio.app.data.export.HdrExportCapabilityChecker
-import com.apexstudio.app.data.export.HdrOutputMode
+import com.apexstudio.app.data.export.DolbyVisionCapability
+import com.apexstudio.app.data.export.HdrExportCapabilitySnapshot
+import com.apexstudio.app.data.export.hdrCapabilityRequestForSettings
+import com.apexstudio.app.domain.model.HdrOutputMode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -338,12 +339,19 @@ internal fun ExportSettingsSheet(
         }
     }
 
-    val hdrCapability by produceState<HdrCapabilitySnapshot?>(null, settings, effectiveResolution, videoScope) {
+    val isPhotoExport = videoScope.baseClip?.type == ClipType.IMAGE
+    val hdrCapability by produceState<HdrExportCapabilitySnapshot?>(null, settings, effectiveResolution, isPhotoExport) {
         value = withContext(Dispatchers.IO) {
-            HdrExportCapabilityChecker.snapshot(
+            DolbyVisionCapability.probeAndCache(
                 context = context,
-                settings = settings.copy(resolution = effectiveResolution),
-                isPhotoExport = videoScope.baseClip?.type == ClipType.IMAGE
+                request = hdrCapabilityRequestForSettings(
+                    resolution = effectiveResolution,
+                    aspectRatio = settings.aspectRatio,
+                    frameRate = settings.frameRate,
+                    qualityLabel = settings.quality.name.lowercase(),
+                    bitrateMbps = settings.bitrateMbps
+                ),
+                isPhotoExport = isPhotoExport
             )
         }
     }
@@ -563,11 +571,22 @@ internal fun ExportSettingsSheet(
                             watermarkMessage = null
                         },
                         hdrCapability = hdrCapability,
-                    onToggleDolbyVision = { enabled ->
-                        vm.updateExport(settings.copy(dolbyVisionEnabled = enabled))
+                    isPhotoExport = isPhotoExport,
+                    onToggleDolbyVision = { checked ->
+                        vm.updateExport { current ->
+                            current.copy(
+                                dolbyVisionEnabled = checked,
+                                hdrOutputMode = if (checked) HdrOutputMode.DOLBY_VISION else HdrOutputMode.SDR
+                            )
+                        }
                     },
                     onSelectHdrMode = { mode ->
-                        vm.updateExport(settings.copy(hdrOutputMode = mode))
+                        vm.updateExport { current ->
+                            current.copy(
+                                dolbyVisionEnabled = mode == HdrOutputMode.DOLBY_VISION,
+                                hdrOutputMode = mode
+                            )
+                        }
                     },
                     exportError = export.error,
                         cancelledNotice = cancelledNotice,
@@ -609,7 +628,8 @@ private fun ExportSettingsContent(
     previewClipUri: String?,
     previewClipIsImage: Boolean,
     watermarkMessage: String?,
-    hdrCapability: HdrCapabilitySnapshot?,
+    hdrCapability: HdrExportCapabilitySnapshot?,
+    isPhotoExport: Boolean,
     onToggleDolbyVision: (Boolean) -> Unit,
     onSelectHdrMode: (HdrOutputMode) -> Unit,
     onRemoveWatermark: () -> Unit,
@@ -874,10 +894,13 @@ private fun ExportSettingsContent(
 
     SheetSectionLabel("APEX VISION / HDR")
     DolbyVisionOptionContent(
-        settings = settings,
+        dolbyVisionEnabled = settings.dolbyVisionEnabled,
+        selectedHdrMode = settings.hdrOutputMode,
         capability = hdrCapability,
+        enabled = true,
+        isPhotoExport = isPhotoExport,
         onToggleDolbyVision = onToggleDolbyVision,
-        onSelectHdrMode = onSelectHdrMode
+        onSelectFallbackMode = onSelectHdrMode
     )
     // Honest note: no AI ultra HD / optical flow toggles because they are not applied here.
     Text(

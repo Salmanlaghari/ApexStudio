@@ -134,8 +134,8 @@ object MaskMath {
             MaskShape.Ellipse -> ellipseSdf(rx_, ry_, rx, ry)
             MaskShape.Linear -> linearSdf(rx_, ry_, rx)
             MaskShape.Radial -> radialSdf(rx_, ry_, rx, ry)
-            MaskShape.Heart -> heartSdf(rx_ / max(rx, 1e-6f), ry_ / max(ry, 1e-6f))
-            MaskShape.Star -> starSdf(rx_ / max(rx, 1e-6f), ry_ / max(ry, 1e-6f))
+            MaskShape.Heart -> heartSdf(rx_, ry_)
+            MaskShape.Star -> starSdf(rx_, ry_)
         }
     }
 
@@ -150,8 +150,8 @@ object MaskMath {
         val px = (nx - s.centerX) * 2f / s.sizeX.coerceAtLeast(0.01f)
         val py = (ny - s.centerY) * 2f / s.sizeY.coerceAtLeast(0.01f)
         val d = signedDistance(s, px, py)
-        // Feather: smoothstep around the edge in normalised units.
-        val edge = 1f - s.feather.coerceIn(0f, 1f)
+        // Feather: smoothstep around the edge, scaled to mask half-size.
+        val edge = max(rx, ry) * s.feather.coerceIn(0f, 1f)
         val alpha = when {
             d <= -edge -> 1f                      // deep inside
             d >= edge -> 0f                       // deep outside

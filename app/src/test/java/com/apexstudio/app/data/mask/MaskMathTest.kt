@@ -21,6 +21,21 @@ class MaskMathTest {
     }
 
     @Test
+    fun heartStaysInsideBoxWhenZoomedOut() {
+        // A small heart (size 0.2) should not fill the whole frame at centre.
+        val heart = rect.copy(shape = MaskMath.MaskShape.Heart, sizeX = 0.2f, sizeY = 0.2f)
+        assertTrue("heart centre inside", MaskMath.maskAlpha(heart, 0.5f, 0.5f) > 0.9f)
+        assertTrue("heart edge near bounds", MaskMath.maskAlpha(heart, 0.5f, 0.5f + 0.15f) < 0.5f)
+    }
+
+    @Test
+    fun starStaysInsideBoxWhenZoomedOut() {
+        val star = rect.copy(shape = MaskMath.MaskShape.Star, sizeX = 0.2f, sizeY = 0.2f)
+        assertTrue("star centre inside", MaskMath.maskAlpha(star, 0.5f, 0.5f) > 0.9f)
+        assertTrue("star edge near bounds", MaskMath.maskAlpha(star, 0.5f, 0.5f + 0.15f) < 0.5f)
+    }
+
+    @Test
     fun featherMakesEdgeMonotonicFromInsideToOutside() {
         val feathered = rect.copy(feather = 0.2f)
         val center = MaskMath.maskAlpha(feathered, 0.5f, 0.5f)

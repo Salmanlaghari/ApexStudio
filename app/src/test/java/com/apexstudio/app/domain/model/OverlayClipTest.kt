@@ -58,17 +58,25 @@ class OverlayClipTest {
         val jagged = overlay().copy(
             trimStartMs = -5_000L,   // below source zero
             trimEndMs = 999_999L,    // past the end of the media
-            pipScale = 3.5f,         // pre-normalisation bug
-            pipX = -2f,
+            pipScale = 15.0f,        // past 1000% max zoom
+            pipX = -20f,
             pipOpacity = 4f
         )
         val view = OverlayClip.from(jagged)
         assertEquals(0L, view.startMs)
         assertEquals(30_000L, view.endMs)
         assertEquals(OverlayClip.MAX_SCALE, view.scale, 0.0001f)
-        assertEquals(0f, view.x, 0.0001f)
+        assertEquals(-4.0f, view.x, 0.0001f)
         assertEquals(1f, view.opacity, 0.0001f)
         assertTrue("window must never invert", view.endMs > view.startMs)
+
+        // Unzoomed overlay (<= 100%) keeps centre inside 0..1.
+        val unzoomed = OverlayClip.from(overlay().copy(pipScale = 0.5f, pipX = -2f))
+        assertEquals(0f, unzoomed.x, 0.0001f)
+        // 350% zoom is preserved within the 1000% cap.
+        val zoomed = OverlayClip.from(overlay().copy(pipScale = 3.5f, pipX = -1.0f))
+        assertEquals(3.5f, zoomed.scale, 0.0001f)
+        assertEquals(-1.0f, zoomed.x, 0.0001f)
     }
 
     @Test

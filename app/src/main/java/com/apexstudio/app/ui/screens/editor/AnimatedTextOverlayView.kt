@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -42,6 +43,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -50,9 +52,11 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.atan2
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -66,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.TextAnimEngine
+import com.apexstudio.app.data.text.TextAutoFit
 import com.apexstudio.app.data.text.TextEditorVisibility
 import com.apexstudio.app.data.text.TextBoxTransformMath
 import com.apexstudio.app.data.text.TextFontRegistry
@@ -355,9 +360,9 @@ fun AnimatedTextOverlayView(
     // frameHeight * 0.07 * sizeScale. The old fixed 20sp preview made
     // on-screen text a different size from the baked MP4 and capped
     // pinch-resize at 80sp regardless of frame size.
-    val fontSizeSp = with(density) {
-        (containerHeightPx * 0.07f * TextBoxTransformMath.clampScale(currentScale)).toSp().value
-    }
+    val baseFontPx = containerHeightPx * 0.07f *
+        TextBoxTransformMath.clampScale(currentScale)
+    val fontSizeSp = with(density) { baseFontPx.toSp().value }
     // Case transform offsets ko badal sakta hai; karaoke highlight
     // sirf asal case par (preview = export).
     val karaokeRange = if (displayText.contains('\n') ||
@@ -432,46 +437,83 @@ fun AnimatedTextOverlayView(
         }
     }
 
-    val baseBounceBaselineShift = baselineShiftFor(fontSizeSp)
-    val baseKaraokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
-        captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, baseBounceBaselineShift, fontSizeSp,
-        overlay.waveEnabled, if (overlay.waveEnabled || (anim.staggerProgress != null && anim.staggerProgress < 1f)) currentTimeMs else 0L, overlay.staggerMode, overlay.staggerAmount,
-        overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed, overlay.curveAmount) {
-        buildKaraokeText(fontSizeSp, baseBounceBaselineShift)
-    }
     val textFontWeight = if (overlay.captionFontWeight != null) FontWeight.Normal
         else if (!isBundledFont && effIsBold) FontWeight.Bold else FontWeight.Normal
     val textFontStyle = if (!isBundledFont && effIsItalic) FontStyle.Italic else FontStyle.Normal
     val textLetterSpacing = overlay.letterSpacingEm.coerceIn(-0.2f, 1f).sp
+    // Speech/thought bubble: same TextBubble primitives the export
+    // sprite renderer draws, fed to the Compose canvas instead. Null =
+    // plain text: no bubble and no box behind the words.
+    val bubbleShape = com.apexstudio.app.data.text.TextBubble.Shape.fromId(overlay.bubbleShape)
+    val bubblePadXPx = containerHeightPx * 0.028f
+    val bubblePadYPx = containerHeightPx * 0.022f
+    val bubblePadXDp = with(density) { bubblePadXPx.toDp() }
+    val bubblePadYDp = with(density) { bubblePadYPx.toDp() }
+    val lineHeightScale = overlay.lineHeightScale.coerceIn(0.7f, 2f)
+    val lineHeightFactor = 1.12f * lineHeightScale
+    // Text frame shared with the export renderer: plain text fits inside
+    // the frame (96% width); a bubble uses its own 62% safe width.
+    val maxTextWidthPx = containerWidthPx * if (bubbleShape != null) {
+        com.apexstudio.app.data.text.TextBubble.MAX_BUBBLE_WIDTH_FRACTION
+    } else {
+        TextAutoFit.MAX_WIDTH_FRACTION
+    }
+    val maxTextHeightPx = containerHeightPx * TextAutoFit.MAX_HEIGHT_FRACTION
+    val textMeasurer = rememberTextMeasurer()
     val measurementStyle = TextStyle(
         fontSize = fontSizeSp.sp,
-        lineHeight = (fontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
+        lineHeight = (fontSizeSp * lineHeightFactor).sp,
         fontWeight = textFontWeight,
         fontStyle = textFontStyle,
         fontFamily = fontFam,
-        letterSpacing = textLetterSpacing
+        letterSpacing = textLetterSpacing,
+        textDirection = rtlTextDirection
     )
-    val textMeasurer = rememberTextMeasurer()
-    val naturalTextWidthPx = remember(baseKaraokeText, measurementStyle) {
-        textMeasurer.measure(
-            text = baseKaraokeText,
+    // Measure each word once at the base size; TextAutoFit scales widths
+    // linearly with the font size (same rules as the export renderer).
+    val measureWordAtBase: (String) -> Float = remember(textMeasurer, measurementStyle) {
+        { s ->
+            if (s.isEmpty()) 0f else textMeasurer.measure(
+                text = AnnotatedString(s),
+                style = measurementStyle,
+                softWrap = false,
+                maxLines = 1
+            ).size.width.toFloat()
+        }
+    }
+    val spaceWidthAtBase = remember(textMeasurer, measurementStyle, baseFontPx) {
+        val measured = textMeasurer.measure(
+            text = AnnotatedString(" "),
             style = measurementStyle,
             softWrap = false,
-            maxLines = 2
+            maxLines = 1
         ).size.width.toFloat()
+        if (measured > 0f) measured else (baseFontPx * 0.25f).coerceAtLeast(1f)
     }
-    // Auto-fit width grows with the user's pinch size (shared math
-    // with the export renderer): at sizeScale 1 long captions fit
-    // 90% of the frame, but pinching bigger must visibly grow the
-    // words past the frame edges like CapCut instead of the fit
-    // cap silently eating the gesture.
-    val maxPreviewTextWidthPx = containerWidthPx *
-        TextBoxTransformMath.maxTextWidthFraction(currentScale)
-    val textFitScale = if (naturalTextWidthPx > maxPreviewTextWidthPx && naturalTextWidthPx > 0f) {
-        (maxPreviewTextWidthPx * 0.98f) / naturalTextWidthPx
-    } else 1f
-    // Bubble words wrap instead of shrink-to-fit (export wraps too).
-    val fittedFontSizeSp = if (overlay.bubbleShape != null) fontSizeSp else fontSizeSp * textFitScale
+    // Auto-fit (shared with export): words wrap ONLY at spaces / explicit
+    // newlines; a single word wider than the frame shrinks the font instead
+    // of breaking; the whole block shrinks to stay inside the frame. The
+    // fitted font follows every typed character and every pinch resize.
+    val fitResult = remember(
+        displayText, fontSizeSp, measurementStyle, maxTextWidthPx,
+        maxTextHeightPx, lineHeightFactor, spaceWidthAtBase
+    ) {
+        TextAutoFit.fit(
+            text = displayText,
+            baseFontPx = baseFontPx,
+            maxWidthPx = maxTextWidthPx,
+            maxHeightPx = maxTextHeightPx,
+            lineHeightFactor = lineHeightFactor,
+            spaceWidth = spaceWidthAtBase,
+            measure = measureWordAtBase
+        )
+    }
+    val fittedFontSizeSp = with(density) { fitResult.fontPx.toSp().value }
+    val fittedMaxLines = fitResult.lines.size.coerceAtLeast(1)
+    // Text content is capped to the text frame: the fitted font already
+    // keeps every word inside maxTextWidthPx, so Compose wraps only at
+    // spaces and never splits a word.
+    val maxTextWidthDp = with(density) { maxTextWidthPx.toDp() }
     val bounceBaselineShift = baselineShiftFor(fittedFontSizeSp)
     val karaokeText = remember(displayText, karaokeRange, overlay.highlightColorArgb, overlay.text,
         captionStyle?.id, captionStyle?.wordAnimation, captionFrame.scale, bounceBaselineShift, fittedFontSizeSp,
@@ -485,13 +527,6 @@ fun AnimatedTextOverlayView(
         overlay.waveAmplitudePx, overlay.waveFrequency, overlay.wavePhase, overlay.waveSpeed, overlay.curveAmount) {
         buildKaraokeText(fittedFontSizeSp, bounceBaselineShift, outlineOnly = true)
     }
-    // Speech/thought bubble: same TextBubble primitives the export
-    // sprite renderer draws, fed to the Compose canvas instead.
-    val bubbleShape = com.apexstudio.app.data.text.TextBubble.Shape.fromId(overlay.bubbleShape)
-    val bubblePadXPx = containerHeightPx * 0.028f
-    val bubblePadYPx = containerHeightPx * 0.022f
-    val bubblePadXDp = with(density) { bubblePadXPx.toDp() }
-    val bubblePadYDp = with(density) { bubblePadYPx.toDp() }
     val outlineStyle = overlay.strokeColorArgb?.let {
         textOverlayOutlineStyle(it, containerHeightPx, overlay.strokeWidthScale)
             .copy(letterSpacing = textLetterSpacing)
@@ -563,6 +598,59 @@ fun AnimatedTextOverlayView(
                         startEditing()
                     })
                 }
+            )
+            .then(
+                if (editing) Modifier.pointerInput(overlay.id) {
+                    // CapCut two-finger pinch while the inline keyboard is
+                    // up: scale and rotate together, smoothly. Runs in the
+                    // Initial pass so the text field never steals the two
+                    // fingers; one-finger touches pass through to the field.
+                    awaitEachGesture {
+                        var pinchActive = false
+                        var startSpan = 1f
+                        var startAngleDeg = 0f
+                        var startScale = 1f
+                        var startRotationDeg = 0f
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.size < 2) {
+                                if (pinchActive || pressed.isEmpty()) break
+                                continue
+                            }
+                            val p0 = pressed[0].position
+                            val p1 = pressed[1].position
+                            val span = (p1 - p0).getDistance().coerceAtLeast(1f)
+                            val angle = Math.toDegrees(
+                                atan2((p1.y - p0.y).toDouble(), (p1.x - p0.x).toDouble())
+                            ).toFloat()
+                            if (!pinchActive) {
+                                pinchActive = true
+                                startSpan = span
+                                startAngleDeg = angle
+                                startScale = currentScale
+                                startRotationDeg = rotationDeg
+                                rawRotationDeg = rotationDeg
+                                beginGesture()
+                            } else {
+                                currentScale = TextBoxTransformMath.clampScale(
+                                    startScale * (span / startSpan)
+                                )
+                                rawRotationDeg = startRotationDeg +
+                                    TextBoxTransformMath.normalizeDeg(angle - startAngleDeg)
+                                rotationDeg = TextBoxTransformMath.normalizeDeg(rawRotationDeg)
+                                emitTransform(persist = false)
+                            }
+                            pressed.forEach { it.consume() }
+                        }
+                        if (pinchActive) {
+                            rotationDeg = TextBoxTransformMath.snapRotationDeg(rawRotationDeg)
+                            rawRotationDeg = rotationDeg
+                            currentScale = TextBoxTransformMath.clampScale(currentScale)
+                            endGesture()
+                        }
+                    }
+                } else Modifier
             )
             .then(
                 if (editing) Modifier else Modifier.pointerInput(overlay.id) {
@@ -671,37 +759,35 @@ fun AnimatedTextOverlayView(
                         )
                     } else Modifier
                 )
-                // A bubble replaces the pill: no clip (the tail must
-                // escape the box) and no pill background.
+                // Background ONLY on an explicit user choice: a bubble
+                // (bubbleShape) or a chosen pill colour (bgArgb). Default
+                // plain text has no box, no clip and no padding at all.
                 .then(
-                    if (bubbleShape == null) Modifier
+                    if (bubbleShape == null && overlay.bgArgb != null) Modifier
                         .clip(RoundedCornerShape(8.dp * overlay.bgCornerRadiusScale.coerceIn(0f, 3f)))
                         .background(
-                            if (overlay.bgArgb != null) Color(overlay.bgArgb.toInt()).copy(
+                            Color(overlay.bgArgb.toInt()).copy(
                                 alpha = Color(overlay.bgArgb.toInt()).alpha *
                                     overlay.bgOpacity.coerceIn(0f, 1f)
                             )
-                            else Color.Transparent
                         )
                     else Modifier
                 )
                 .padding(
-                    horizontal = if (bubbleShape != null) bubblePadXDp
-                        else 12.dp * overlay.bgPaddingScale.coerceIn(0f, 3f),
-                    vertical = if (bubbleShape != null) bubblePadYDp
-                        else 6.dp * overlay.bgPaddingScale.coerceIn(0f, 3f)
+                    horizontal = when {
+                        bubbleShape != null -> bubblePadXDp
+                        overlay.bgArgb != null -> 12.dp * overlay.bgPaddingScale.coerceIn(0f, 3f)
+                        else -> 0.dp
+                    },
+                    vertical = when {
+                        bubbleShape != null -> bubblePadYDp
+                        overlay.bgArgb != null -> 6.dp * overlay.bgPaddingScale.coerceIn(0f, 3f)
+                        else -> 0.dp
+                    }
                 )
-                .then(
-                    // Box max = wrap fraction + bubble padding on both
-                    // sides, so the TEXT wraps at exactly
-                    // MAX_BUBBLE_WIDTH_FRACTION of the frame — the same
-                    // maxLineWidth the export sprite renderer uses.
-                    if (bubbleShape != null) Modifier.widthIn(
-                        max = containerWidth *
-                            com.apexstudio.app.data.text.TextBubble.MAX_BUBBLE_WIDTH_FRACTION +
-                            bubblePadXDp * 2
-                    ) else Modifier
-                )
+                // Cap the text to its frame so wrapping happens only at
+                // spaces (the fitted font keeps every word inside it).
+                .widthIn(max = maxTextWidthDp)
         ) {
             if (editing) {
                 // Inline word editing on the canvas itself (CapCut):
@@ -715,6 +801,25 @@ fun AnimatedTextOverlayView(
                     // same frame); ask for the keyboard explicitly.
                     keyboardController?.show()
                 }
+                // Auto-fit the live edit text the same way as the rendered
+                // text: while typing, the font shrinks to keep the words
+                // inside the frame and never breaks a word.
+                val editFit = remember(
+                    editValue.text, fontSizeSp, measurementStyle, maxTextWidthPx,
+                    maxTextHeightPx, lineHeightFactor, spaceWidthAtBase
+                ) {
+                    TextAutoFit.fit(
+                        text = editValue.text,
+                        baseFontPx = baseFontPx,
+                        maxWidthPx = maxTextWidthPx,
+                        maxHeightPx = maxTextHeightPx,
+                        lineHeightFactor = lineHeightFactor,
+                        spaceWidth = spaceWidthAtBase,
+                        measure = measureWordAtBase
+                    )
+                }
+                val editFontSizeSp = with(density) { editFit.fontPx.toSp().value }
+                val editMaxLines = editFit.lines.size.coerceAtLeast(1)
                 BasicTextField(
                     value = editValue,
                     onValueChange = { newValue ->
@@ -726,8 +831,8 @@ fun AnimatedTextOverlayView(
                     },
                     textStyle = TextStyle(
                         color = textColor,
-                        fontSize = fittedFontSizeSp.sp,
-                        lineHeight = (fittedFontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
+                        fontSize = editFontSizeSp.sp,
+                        lineHeight = (editFontSizeSp * lineHeightFactor).sp,
                         fontWeight = textFontWeight,
                         fontStyle = textFontStyle,
                         fontFamily = fontFam,
@@ -746,9 +851,9 @@ fun AnimatedTextOverlayView(
                     cursorBrush = SolidColor(ApexPalette.NeonCyan),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { commitEditing() }),
-                    maxLines = 4,
+                    maxLines = editMaxLines,
                     modifier = Modifier
-                        .widthIn(min = 90.dp, max = containerWidth * 0.86f)
+                        .widthIn(min = minOf(90.dp, maxTextWidthDp), max = maxTextWidthDp)
                         .focusRequester(editFocusRequester)
                         .onFocusChanged { state ->
                             if (state.isFocused) editHadFocus = true
@@ -769,8 +874,8 @@ fun AnimatedTextOverlayView(
                     fontStyle = textFontStyle,
                     fontFamily = fontFam,
                     style = TextStyle(letterSpacing = textLetterSpacing),
-                    softWrap = bubbleShape != null,
-                    maxLines = if (bubbleShape != null) 4 else 2,
+                    softWrap = true,
+                    maxLines = fittedMaxLines,
                     overflow = TextOverflow.Clip,
                     modifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         Modifier.blur(glowBlurDp)
@@ -785,8 +890,8 @@ fun AnimatedTextOverlayView(
                     fontStyle = textFontStyle,
                     fontFamily = fontFam,
                     style = style,
-                    softWrap = bubbleShape != null,
-                    maxLines = if (bubbleShape != null) 4 else 2,
+                    softWrap = true,
+                    maxLines = fittedMaxLines,
                     overflow = TextOverflow.Clip
                 )
             }
@@ -802,7 +907,7 @@ fun AnimatedTextOverlayView(
                 style = TextStyle(
                     brush = gradientBrush,
                     shadow = shadow,
-                    lineHeight = (fittedFontSizeSp * 1.12f * overlay.lineHeightScale.coerceIn(0.7f, 2f)).sp,
+                    lineHeight = (fittedFontSizeSp * lineHeightFactor).sp,
                     letterSpacing = textLetterSpacing,
                     textDirection = rtlTextDirection,
                     // Bubble words centre inside the shape; plain text
@@ -821,8 +926,8 @@ fun AnimatedTextOverlayView(
                         else -> androidx.compose.ui.text.style.TextAlign.Center
                     }
                 ),
-                softWrap = bubbleShape != null,
-                maxLines = if (bubbleShape != null) 4 else 2,
+                softWrap = true,
+                maxLines = fittedMaxLines,
                 overflow = TextOverflow.Clip,
                 onTextLayout = { textWidthPx = it.size.width.toFloat() }
             )

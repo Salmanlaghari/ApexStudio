@@ -2622,12 +2622,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // canvas shows the ones active at the playhead and lets the user
         // edit them. Hidden layers are skipped.
         val overlayClips = remember(state.project?.clips, state.hiddenVideoLayers, megaPreview) {
-            val overlays = state.project?.clips?.filter {
-                // isOverlayLayerClip, not type alone: a VIDEO/IMAGE clip
-                // on V2+ shows in the timeline overlay lane and must
-                // show in preview too (Prince, 17 Dec 2026).
-                it.isOverlayLayerClip && it.trackIndex !in state.hiddenVideoLayers
-            } ?: emptyList()
+            val overlays = state.project?.clips
+                ?.filter {
+                    // isOverlayLayerClip, not type alone: a VIDEO/IMAGE clip
+                    // on V2+ shows in the timeline overlay lane and must
+                    // show in preview too (Prince, 17 Dec 2026).
+                    it.isOverlayLayerClip && it.trackIndex !in state.hiddenVideoLayers
+                }
+                // Deterministic stacking order matching export: ascending
+                // trackIndex so lower timeline rows paint last (on top).
+                ?.sortedBy { it.trackIndex }
+                ?: emptyList()
             // Overlay-target grade preview: same gpuFilterConfig math
             // apply uses for overlays, on a copy — saved clip untouched.
             val grade = megaPreview?.preset?.grade
@@ -2876,6 +2881,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             onOverlayGestureEnd = { vm.persistOverlayClipGesture(it) },
             onRemoveOverlayClip = { vm.removeOverlayClip(it) },
+            onDuplicateOverlayClip = { vm.duplicateOverlayClip(it) },
             onUpsertOverlayKeyframe = { id, timeMs, x, y, scale, rotation, opacity, persist ->
                 vm.upsertOverlayKeyframe(id, timeMs, x, y, scale, rotation, opacity, persist)
             },

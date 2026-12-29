@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.RotateRight
@@ -298,7 +299,7 @@ internal fun frameFitScale(scale: Float, fitMax: Float): Float =
  * zoom in zoom out bhi ho"). Zoom may pass the frame-fit size; the
  * canvas clips the overflow at the frame edge and the centre clamp
  * keeps it pannable. MAX matches the export widthFraction cap
- * (PipOverlayGlEffect coerceIn 0.05..0.9), so preview = export.
+ * (MediaClipPipScale.MIN..MediaClipPipScale.MAX = 0.05..10.0), so preview = export.
  */
 internal fun overlayZoomScale(scale: Float): Float =
     scale.coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX)
@@ -310,10 +311,12 @@ private fun effectiveOverlayTransform(clip: MediaClip, timeMs: Long): EffOverlay
         )
     } else {
         val t = clip.keyframes.interpolateAt(timeMs)
+        val safeScale = t.scale.coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX)
+        val centerRange = MediaClipPipScale.centerBoundsForScale(safeScale)
         EffOverlayTransform(
-            x = t.translateX.coerceIn(0f, 1f),
-            y = t.translateY.coerceIn(0f, 1f),
-            scale = t.scale.coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX),
+            x = t.translateX.coerceIn(centerRange),
+            y = t.translateY.coerceIn(centerRange),
+            scale = safeScale,
             rotationDeg = t.rotationDeg,
             opacity = t.opacity.coerceIn(0f, 1f)
         )
@@ -329,10 +332,12 @@ private fun effectiveOverlayTransform(clip: MediaClip, timeMs: Long): EffOverlay
         clip.timelineOffsetMs + clip.overlayTimelineDurationMs(),
         timeMs
     ) ?: return base
+    val finalScale = (base.scale * preset.scale).coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX)
+    val finalCenterRange = MediaClipPipScale.centerBoundsForScale(finalScale)
     return EffOverlayTransform(
-        x = (base.x + preset.translateX).coerceIn(0f, 1f),
-        y = (base.y + preset.translateY).coerceIn(0f, 1f),
-        scale = (base.scale * preset.scale).coerceIn(MediaClipPipScale.MIN, MediaClipPipScale.MAX),
+        x = (base.x + preset.translateX).coerceIn(finalCenterRange),
+        y = (base.y + preset.translateY).coerceIn(finalCenterRange),
+        scale = finalScale,
         rotationDeg = base.rotationDeg + preset.rotationDeg,
         opacity = (base.opacity * preset.opacity).coerceIn(0f, 1f)
     )
@@ -369,6 +374,7 @@ fun PipOverlayCanvas(
     onRotateOverlayClip: (id: String, deltaDeg: Float, persist: Boolean) -> Unit,
     onOverlayGestureEnd: (id: String) -> Unit,
     onRemoveOverlayClip: (String) -> Unit,
+    onDuplicateOverlayClip: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
     overlayIsVideo: Map<String, Boolean> = emptyMap(),
     // Upsert a keyframe at [timeMs] with the given ABSOLUTE overlay
@@ -387,7 +393,11 @@ fun PipOverlayCanvas(
         val canvasHpx = with(density) { maxHeight.toPx() }
         if (canvasWpx < 1f || canvasHpx < 1f) return@BoxWithConstraints
 
-        val activeClips = overlayClips.filter { it.isOverlayActiveAt(currentTimeMs) }
+        // Deterministic stacking order matching export: ascending trackIndex
+        // so higher trackIndex (newer/lower timeline row) draws last (on top).
+        val activeClips = overlayClips
+            .filter { it.isOverlayActiveAt(currentTimeMs) }
+            .sortedBy { it.trackIndex }
         val selectedId = selectedOverlayClipId
         val playerClip = activeClips.firstOrNull { it.id == overlayPlayerClipId }
         LaunchedEffect(
@@ -665,8 +675,9 @@ fun PipOverlayCanvas(
             // CapCut-style snap-to-center alignment guides when selected overlay nears center
             val selectedOverlay = activeClips.firstOrNull { it.id == selectedId }
             if (selectedOverlay != null) {
-                val snapX = kotlin.math.abs(selectedOverlay.pipX - 0.5f) < 0.025f
-                val snapY = kotlin.math.abs(selectedOverlay.pipY - 0.5f) < 0.025f
+                val effGuide = effectiveOverlayTransform(selectedOverlay, currentTimeMs)
+                val snapX = kotlin.math.abs(effGuide.x - 0.5f) < 0.025f
+                val snapY = kotlin.math.abs(effGuide.y - 0.5f) < 0.025f
                 if (snapX || snapY) {
                     val snapGuideColor = ApexPalette.NeonCyan.copy(alpha = 0.85f)
                     Canvas(modifier = Modifier.fillMaxSize()) {
@@ -709,6 +720,7 @@ fun PipOverlayCanvas(
                         onSelectOverlayClip = onSelectOverlayClip,
                         onOverlayGestureEnd = onOverlayGestureEnd,
                         onRemoveOverlayClip = onRemoveOverlayClip,
+                        onDuplicateOverlayClip = onDuplicateOverlayClip,
                         onUpsertOverlayKeyframe = onUpsertOverlayKeyframe
                     )
                 }
@@ -737,10 +749,11 @@ private fun pipHandleLocalHitTest(
     fun inside(left: Float, top: Float, right: Float, bottom: Float) =
         pos.x in left..right && pos.y in top..bottom
 
-    // Handles are inside the box (36dp targets at three corners),
-    // matching the layout below — never outside the frame, and the
-    // centre stays free for drag even on short wide overlays.
-    return inside(boxW - 36f * density, 0f, boxW, 36f * density) ||
+    // Handles sit inside all four corners (36dp targets):
+    // top-start delete (X), top-end rotate, bottom-start duplicate,
+    // bottom-end resize/expand. The centre stays free for dragging.
+    return inside(0f, 0f, 36f * density, 36f * density) ||
+            inside(boxW - 36f * density, 0f, boxW, 36f * density) ||
             inside(0f, boxH - 36f * density, 36f * density, boxH) ||
             inside(boxW - 36f * density, boxH - 36f * density, boxW, boxH)
 }
@@ -916,6 +929,7 @@ private fun PipOverlayItem(
     onSelectOverlayClip: (String?) -> Unit,
     onOverlayGestureEnd: (id: String) -> Unit,
     onRemoveOverlayClip: (String) -> Unit,
+    onDuplicateOverlayClip: ((String) -> Unit)? = null,
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)?
 ) {
     val density = LocalDensity.current
@@ -1332,29 +1346,12 @@ private fun PipOverlayItem(
             val boxWdp = with(density) { boxWpx.toDp() }
             val boxHdp = with(density) { boxHpx.toDp() }
             val handleVisualSize = if (boxHdp < 52.dp) 20.dp else 22.dp
-            // Hide the label on compact overlays so it never covers media.
-            if (boxWdp >= 140.dp) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(4.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(Color.Black.copy(alpha = 0.7f))
-                        .padding(horizontal = 5.dp, vertical = 2.dp)
-                ) {
-                    Text(
-                        text = "PIP",
-                        color = Color(0xFF00F0FF),
-                        fontSize = 8.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-            // Delete handle (top-end, inside corner): 36dp touch target.
+            // Delete handle (top-start, inside corner): 36dp target matching hit-test.
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
+                    .align(Alignment.TopStart)
                     .size(36.dp)
+                    .testTag("pip-overlay-remove-${clip.id}")
                     .clickable { onRemoveOverlayClip(clip.id) },
                 contentAlignment = Alignment.Center
             ) {
@@ -1374,11 +1371,12 @@ private fun PipOverlayItem(
                     )
                 }
             }
-            // Rotate handle (bottom-start, inside corner): drag around centre.
+            // Rotate handle (top-end, inside corner): drag around box centre.
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
+                    .align(Alignment.TopEnd)
                     .size(36.dp)
+                    .testTag("pip-overlay-rotate-${clip.id}")
                     .pointerInput(clip.id, canvasWpx, canvasHpx, density) {
                         var prevAngle: Float? = null
                         fun centrePx(): Pair<Float, Float> {
@@ -1386,10 +1384,9 @@ private fun PipOverlayItem(
                                 effectiveOverlayTransform(latest, latestTimeMs).scale
                             )
                             val (w, h) = pipBoxSizePx(latest, canvasWpx, effScale)
-                            // Handle sits at the bottom-start corner, so
-                            // the box centre is w/2 right of the handle
-                            // origin and (36dp - h/2) below it.
-                            return (w / 2f) to (with(density) { 36.dp.toPx() } - h / 2f)
+                            // Handle sits at the top-end corner, so box centre
+                            // is (36dp - w/2) right of handle origin and h/2 below it.
+                            return (with(density) { 36.dp.toPx() } - w / 2f) to (h / 2f)
                         }
                         detectDragGestures(
                             onDragStart = { down ->
@@ -1434,6 +1431,33 @@ private fun PipOverlayItem(
                         tint = Color.White,
                         modifier = Modifier.size(12.dp)
                     )
+                }
+            }
+            // Duplicate handle (bottom-start, inside corner): clones onto a new layer.
+            if (onDuplicateOverlayClip != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .size(36.dp)
+                        .testTag("pip-overlay-duplicate-${clip.id}")
+                        .clickable { onDuplicateOverlayClip(clip.id) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(handleVisualSize)
+                            .clip(CircleShape)
+                            .background(Color(0xFF0B1420))
+                            .border(1.dp, Color.White, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Default.ContentCopy,
+                            contentDescription = "Duplicate overlay",
+                            tint = Color.White,
+                            modifier = Modifier.size(12.dp)
+                        )
+                    }
                 }
             }
             // Resize handle (bottom-end, inside corner): drag to zoom.

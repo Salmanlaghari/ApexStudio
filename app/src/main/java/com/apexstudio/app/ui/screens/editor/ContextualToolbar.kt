@@ -53,7 +53,7 @@ import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI, ADJUSTMENT, TRANSITION }
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"
 )
 internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
     "Split", "Trim", "Speed", "Volume", "Animation"
@@ -291,6 +291,7 @@ fun ContextualBottomToolbar(
         internalShowMoreTools = value
         onMoreToolsChange(value)
     }
+    var showGroupTools by remember { mutableStateOf<GroupToolsKind?>(null) }
     var durationDialogTarget by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(referenceToolMode) {
         if (referenceToolMode) setShowMoreTools(false)
@@ -299,7 +300,10 @@ fun ContextualBottomToolbar(
     val mainItems: List<CtxToolItem> = listOf(
         CtxToolItem("Media", Icons.Outlined.VideoLibrary, tint = ApexPalette.NeonCyan, onClick = onMedia),
         CtxToolItem("Audio", Icons.Outlined.MusicNote, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio),
-        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
+        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.TEXT }),
+        CtxToolItem("Music", Icons.Outlined.MusicNote, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.MUSIC }),
+        CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.EFFECTS }),
+        CtxToolItem("Edit", Icons.Default.Edit, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.EDIT }),
         CtxToolItem(
             "Move & size", Icons.Default.OpenWith,
             tint = if (showTransformBox) ApexPalette.NeonCyan else ApexPalette.TextPrimary,
@@ -683,9 +687,12 @@ fun ContextualBottomToolbar(
         .filterNot { it.label == "Device Music" && audioPickerInVisibleDock }
         .map(::routed)
     val layoutOrderedSecondary = orderToolsForLayout(secondaryItems, editorLayout)
-    val moreItems = layoutOrderedSecondary.filterNot {
+    val moreItems = layoutOrderedSecondary
+    .withoutGroupToolEntries()
+    .filterNot {
         it.label == "Device Music" && audioPickerInVisibleDock
-    }.map(::routed)
+    }
+    .map(::routed)
     val horizontalEditItems = listOf(
         CtxToolItem("Split", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onSplit),
         CtxToolItem("Trim", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onTrim),
@@ -699,7 +706,10 @@ fun ContextualBottomToolbar(
     val easyPrimaryItems = listOf(
         CtxToolItem("Trim", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onTrim),
         CtxToolItem("Split", Icons.Default.CallSplit, tint = ApexPalette.NeonCyan, onClick = onSplit),
-        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
+        CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.TEXT }),
+        CtxToolItem("Music", Icons.Outlined.MusicNote, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.MUSIC }),
+        CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.EFFECTS }),
+        CtxToolItem("Edit", Icons.Default.Edit, tint = ApexPalette.NeonCyan, onClick = { showGroupTools = GroupToolsKind.EDIT }),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
         CtxToolItem(
@@ -769,16 +779,17 @@ fun ContextualBottomToolbar(
     }
     val easyMoreShortcuts = listOf(
         CtxToolItem("Stickers", Icons.Outlined.SentimentSatisfiedAlt, tint = ApexPalette.NeonCyan, onClick = onStickers),
-        CtxToolItem("Captions", Icons.Default.Subtitles, tint = ApexPalette.NeonCyan, onClick = onCaptions),
-        CtxToolItem("Banners", Icons.Default.Celebration, tint = ApexPalette.NeonCyan, onClick = onBanners),
-        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
-        CtxToolItem("BG Remove", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onBgRemover),
         CtxToolItem("History", Icons.Default.History, tint = ApexPalette.NeonCyan, onClick = onHistory),
+        // Branch: Music group entry point; the grouped Music sheet owns Device Music.
+        CtxToolItem("Music", Icons.Default.MusicNote, tint = ApexPalette.NeonCyan, onClick = onMusic),
+        // Main: Effects group entry point and Device Music route.
         CtxToolItem("Effects", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
-        CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio)
+        CtxToolItem("Device Music", Icons.Default.LibraryMusic, tint = ApexPalette.NeonCyan, onClick = onDeviceAudio),
+        // Branch: FX effects route kept distinct from the Effects group button.
+        CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects)
     ).map(::routed)
     val easyMoreRepeatedLabels = setOf(
-        "Stickers", "Captions", "Banners", "Music", "BG Remove", "History", "Effects", "Device Music"
+        "Stickers", "History", "Music", "FX", "Effects", "Device Music"
     )
     val easyMoreItems = easyMoreShortcuts + moreItems.filterNot { it.label in easyMoreRepeatedLabels }
     if (showToolbarNotes) {
@@ -841,7 +852,7 @@ fun ContextualBottomToolbar(
                         Box(
                             modifier = Modifier.width(42.dp).fillMaxHeight().clickable {
                                 setShowMoreTools(false)
-                            },
+                            }.testTag("editor-more-back"),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ApexPalette.NeonCyan)
@@ -937,5 +948,43 @@ fun ContextualBottomToolbar(
                 )
             }
         }
+    }
+
+    val groupActions = GroupToolActions(
+        onAudioMix = onAudioMix,
+        onTtsVoiceover = onTtsVoiceover,
+        onRecord = onRecord,
+        onSfxLibrary = onSfxLibrary,
+        onDeviceMusic = onDeviceAudio,
+        onVoiceIsolate = onVoiceIsolate,
+        onCaptions = onCaptions,
+        onBanners = onBanners,
+        onDraw = onDraw,
+        onChallenge = onChallenge,
+        onArFace = onArFace,
+        onScopes = onScopes,
+        onBgRemover = onBgRemover,
+        onNovaLayers = onNovaLayers,
+        onAeScripts = onAeScripts,
+        onNovaTools = onNovaTools,
+        onCanvas = onCrop,
+        onPinSway = onPinSway,
+        onLayoutPicker = onLayoutPicker,
+        onEditPack = onEditPack,
+        onAutoClip = onAutoClip,
+        onNext = onNext
+    )
+
+    showGroupTools?.let { kind ->
+        GroupToolsSheet(
+            kind = kind,
+            options = buildGroupToolOptions(kind, groupActions),
+            onOptionClick = { option ->
+                onBeforeToolAction()
+                option.onClick()
+                showGroupTools = null
+            },
+            onDismiss = { showGroupTools = null }
+        )
     }
 }

@@ -163,9 +163,8 @@ jobs:
     name: Build APK (Debug)
     needs: host-gles-regression
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    timeout-minutes:    60
+     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

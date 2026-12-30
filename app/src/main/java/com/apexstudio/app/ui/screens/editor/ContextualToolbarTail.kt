@@ -38,6 +38,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -106,15 +111,51 @@ internal fun ToolbarBarRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     items.forEach { item ->
-                        PremiumGroupedButton(
-                            icon = item.icon,
-                            label = item.label,
-                            onClick = item.onClick,
-                            selected = item.label == selectedLabel,
-                            enabled = item.enabled,
-                            testTag = "toolbar_${item.label}",
-                            contentDescription = item.contentDescription ?: item.label
-                        )
+                        val isSelected = item.label == selectedLabel
+                        Box(
+                            modifier = Modifier
+                                .then(
+                                    if (fitVisibleCount != null || compact) Modifier.width(targetWidth)
+                                    else Modifier.widthIn(min = 44.dp).padding(horizontal = 6.dp)
+                                )
+                                .fillMaxHeight()
+                                .clickable(
+                                    enabled = item.enabled,
+                                    role = Role.Button,
+                                    onClick = item.onClick
+                                )
+                                .testTag("toolbar_${item.label}")
+                                .semantics {
+                                    contentDescription = item.contentDescription ?: item.label
+                                    selected = isSelected
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                if (item.icon != null) {
+                                    Icon(
+                                        imageVector = item.icon,
+                                        contentDescription = null,
+                                        tint = if (isSelected) Color.White else ApexPalette.NeonCyan,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Spacer(Modifier.height(2.dp))
+                                }
+                                Text(
+                                    text = item.label,
+                                    color = if (isSelected) Color.White else ApexPalette.NeonCyan,
+                                    fontSize = if (compact) 9.sp else 10.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 }
                 // Edge fades (no touch handling — gestures pass

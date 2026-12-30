@@ -176,7 +176,7 @@ import kotlin.math.roundToLong
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
 internal const val TIMELINE_RULER_HEIGHT_DP = 24 // preview-space rebalance: thinner ruler, more preview
-internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 60 // slimmer track height for more preview space
+internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76 // reference filmstrip height
 /**
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
@@ -1460,6 +1460,13 @@ fun VideoTimeline(
                     testTag = "timeline-cover",
                     onClick = onOpenCover
                 )
+                TimelineLeftControl(
+                    label = "Add",
+                    icon = Icons.Default.Add,
+                    testTag = "timeline-left-add",
+                    contentDescription = "Add clip media",
+                    onClick = { onAddMedia(ClipType.VIDEO) }
+                )
             }
         }
     BoxWithConstraints(
@@ -2006,8 +2013,8 @@ fun VideoTimeline(
                                         .width(stripWidthDp)
                                         .height(waveformStripHeight.dp)
                                         .clip(RoundedCornerShape(7.dp))
-                                        .background(EditorPalette.BgElevated)
-                                        .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(7.dp))
+                                        .background(Color(0xFF2F6DB5))
+                                        .border(1.dp, Color(0xFF5B9BE6), RoundedCornerShape(7.dp))
                                         .semantics(mergeDescendants = true) { contentDescription = "Source audio waveform" }
                                 ) {
                                     AudioWaveformBars(
@@ -2016,7 +2023,8 @@ fun VideoTimeline(
                                         playheadMsProvider = playheadMsProvider,
                                         beatMarkersMs = emptyList(),
                                         isMuted = isClipMuted,
-                                        modifier = Modifier.fillMaxSize()
+                                        barColor = Color(0xFF0E2A55),
+                                        modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 2.dp)
                                     )
                                 }
                             }
@@ -3325,17 +3333,18 @@ private fun TimelineLeftControl(
     label: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     testTag: String,
+    contentDescription: String = label,
     onClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .width(48.dp)
             .height(48.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(EditorPalette.Timeline.addTile)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xFF1C1C1E))
             .clickable(onClick = onClick)
             .testTag(testTag)
-            .semantics { contentDescription = label }
+            .semantics { this.contentDescription = contentDescription }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -3343,12 +3352,12 @@ private fun TimelineLeftControl(
         Icon(
             icon,
             contentDescription = null,
-            tint = EditorPalette.Timeline.laneText,
+            tint = if (testTag == "timeline-left-add") Color(0xFF00E5DF) else Color.White,
             modifier = Modifier.size(16.dp)
         )
         Text(
             text = label,
-            color = EditorPalette.Timeline.laneText,
+            color = if (testTag == "timeline-left-add") Color(0xFF00E5DF) else Color.White,
             fontSize = 9.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1
@@ -3495,7 +3504,7 @@ private fun TimelineVideoLayerRow(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(EditorPalette.Timeline.textLane)
+            .background(Color(0xFF5B3FA8))
             .padding(vertical = 4.dp)
     ) {
         if (isHidden) {
@@ -3689,10 +3698,10 @@ private fun TimelineVideoLayerRow(
                             }
                             .clip(RoundedCornerShape(7.dp))
                             .background(
-                                if (isMultiSelected) Color(0xFF28231B)
-                                else if (isSelected) Color(0xFF124554)
-                                else if (isDragging) Color(0xFF145363)
-                                else Color(0xFF0D2A3A)
+                                if (isMultiSelected) Color(0xFF3A2E63)
+                                else if (isSelected) Color(0xFF8E74F0)
+                                else if (isDragging) Color(0xFF9C84FF)
+                                else Color(0xFF7A5CE0)
                             )
                             // Round-2 (SEL-2): white selection border,
                             // matching the main track; no chip/accent.
@@ -3700,8 +3709,8 @@ private fun TimelineVideoLayerRow(
                                 width = if (isSelected || isMultiSelected || isDragging) 2.5.dp else 1.dp,
                                 color = if (isMultiSelected) EditorPalette.NeonAmber
                                 else if (isSelected) Color.White
-                                else if (isDragging) EditorPalette.NeonCyan
-                                else EditorPalette.NeonCyan.copy(alpha = 0.5f),
+                                else if (isDragging) Color.White
+                                else Color(0xFFB7A4FF).copy(alpha = 0.8f),
                                 shape = RoundedCornerShape(7.dp)
                             )
                             .pointerInput(clip, clipIsLocked, msToDp, density.density) {
@@ -3803,7 +3812,7 @@ private fun TimelineVideoLayerRow(
                             placeholderIconSize = 10.dp,
                             modifier = Modifier.fillMaxSize()
                         )
-                        Box(Modifier.fillMaxSize().background(Color(0xFF00C7D9).copy(alpha = 0.16f)))
+                        Box(Modifier.fillMaxSize().background(Color(0xFF3B2A7A).copy(alpha = 0.22f)))
                         Text(
                             // Lane identity first (Prince, 17 Dec 2026:
                             // "main clip neeche, overlay upar kiyun?" —
@@ -3817,7 +3826,7 @@ private fun TimelineVideoLayerRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.align(Alignment.BottomStart).padding(start = 13.dp, bottom = 2.dp)
-                                .background(Color(0xBB111B28), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp))
+                                .background(Color(0xCC2A1B5E), RoundedCornerShape(3.dp)).padding(horizontal = 3.dp))
                         if (clip.speedPoints.size >= 2) {
                             Box(
                                 modifier = Modifier.align(Alignment.TopStart).padding(2.dp)
@@ -5011,7 +5020,7 @@ private fun TimelineVideoTrack(
     // as the boundary marker between them.
     Box(
         modifier = modifier
-            .background(EditorPalette.Timeline.canvas)
+            .background(Color(0xFF2E9150))
     ) {
             if (videoClips.isNotEmpty()) {
                 // Round-2 (LN-8): leading "+" tile BEFORE the first
@@ -5145,9 +5154,9 @@ private fun TimelineVideoTrack(
                         }
                         .clip(RoundedCornerShape(7.dp))
                         .background(
-                            if (isMultiSelected) Color(0xFF28231B)
-                            else if (isSelected) Color(0xFF103442)
-                            else Color(0xFF0D2636)
+                            if (isMultiSelected) Color(0xFF3A3A1B)
+                            else if (isSelected) Color(0xFF35A862)
+                            else Color(0xFF1E7A45)
                         )
                         // Round-2 (SEL-2): CapCut selection treatment —
                         // a thick WHITE border on all four edges, no
@@ -5155,10 +5164,10 @@ private fun TimelineVideoTrack(
                         // trim grips remain the edge affordance.
                         .border(
                             width = if (isBeingDragged) 2.5.dp else if (isSelected || isMultiSelected) 2.5.dp else 1.dp,
-                            color = if (isBeingDragged) EditorPalette.NeonCyan
+                            color = if (isBeingDragged) Color.White
                             else if (isMultiSelected) EditorPalette.NeonAmber
                             else if (isSelected) Color.White
-                            else Color(0xFF178B9B).copy(alpha = 0.75f),
+                            else Color(0xFF9BE8B8).copy(alpha = 0.80f),
                             shape = RoundedCornerShape(7.dp)
                         )
                         .pointerInput(clip.id) {
@@ -5226,7 +5235,7 @@ private fun TimelineVideoTrack(
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.horizontalGradient(
-                                listOf(Color(0xFF00C7D9).copy(alpha = 0.14f), Color(0xFF123D59).copy(alpha = 0.08f))
+                                listOf(Color(0xFF4FD17F).copy(alpha = 0.12f), Color(0xFF1B5E36).copy(alpha = 0.06f))
                             )
                         )
                     )
@@ -5273,10 +5282,10 @@ private fun TimelineVideoTrack(
                         }
                     }
 
-                    Text("Main · V1 · ${clip.name}", color = Color.White, fontSize = 9.sp, maxLines = 1,
+                    Text("Main - V1 · ${clip.name}", color = Color.White, fontSize = 9.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 4.dp)
-                            .background(Color(0xBB111B28), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
+                            .background(Color(0xCC14532E), RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp))
 
                     // Mask badge (Mask tool): shown when a shape mask is
                     // attached to the clip.
@@ -6514,7 +6523,7 @@ private fun AudioTrackLaneRow(
     onTrimBubble: (LaneTrimBubble?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val accent = if (track.kind != AudioTrack.Kind.MUSIC) Color(0xFF26D7C8) else Color(0xFFA17AFF)
+    val accent = Color(0xFF7FB4F0)
     val density = LocalDensity.current
     var transientDxPx by remember(track.id) { mutableFloatStateOf(0f) }
     var gestureMode by remember(track.id) { mutableStateOf(AudioBlockGesture.NONE) }
@@ -6632,8 +6641,8 @@ private fun AudioTrackLaneRow(
                 .fillMaxHeight()
                 .padding(vertical = 3.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(if (isSelected) Color(0xFF102A35) else Color(0xFF101D2B))
-                .border(if (isSelected) 1.5.dp else 1.dp, if (isSelected) EditorPalette.NeonCyan else accent.copy(alpha = 0.55f), RoundedCornerShape(6.dp))
+                .background(if (isSelected) Color(0xFF2E64B0) else Color(0xFF2F6DB5))
+                .border(if (isSelected) 1.5.dp else 1.dp, if (isSelected) Color.White else accent.copy(alpha = 0.65f), RoundedCornerShape(6.dp))
                 .testTag("timeline-audio-track-${track.id}")
                 .semantics { selected = isSelected }
                 .clickable(onClick = onSelect)
@@ -6774,7 +6783,7 @@ private fun AudioTrackLaneRow(
                 playheadMsProvider = { (playheadMsProvider() - previewStart).coerceAtLeast(0L) },
                 beatMarkersMs = visibleBeatMarkersMs,
                 isMuted = isMuted,
-                barColor = accent,
+                barColor = Color(0xFF0E2A55),
                 modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp)
             )
             Row(
@@ -6782,12 +6791,12 @@ private fun AudioTrackLaneRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Icon(Icons.Default.MusicNote, contentDescription = null, tint = accent, modifier = Modifier.size(12.dp))
+                Icon(Icons.Default.MusicNote, contentDescription = null, tint = Color(0xFFBBD9FF), modifier = Modifier.size(12.dp))
                 Text(track.name.ifBlank { "Audio" }, color = EditorPalette.Timeline.laneText, fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 110.dp))
                 if (track.isMuted) Icon(Icons.Default.VolumeOff, contentDescription = "Muted", tint = EditorPalette.TextTertiary, modifier = Modifier.size(12.dp))
             }
-            Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
-            Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(accent.copy(alpha = 0.65f)))
+            Box(Modifier.align(Alignment.CenterStart).width(14.dp).fillMaxHeight().background(Color(0xFF1B4C8E).copy(alpha = 0.65f)))
+            Box(Modifier.align(Alignment.CenterEnd).width(14.dp).fillMaxHeight().background(Color(0xFF1B4C8E).copy(alpha = 0.65f)))
         }
 
     }
@@ -6844,7 +6853,7 @@ private fun AudioWaveformBars(
     playheadMsProvider: () -> Long = { 0L },
     beatMarkersMs: List<Long>,
     isMuted: Boolean,
-    barColor: Color = EditorPalette.NeonCyan,
+    barColor: Color = Color(0xFF0E2A55),
     modifier: Modifier = Modifier
 ) {
     val theme = ApexThemeTokens.current
@@ -6880,10 +6889,10 @@ private fun AudioWaveformBars(
                 val barH = size.height * amp
                 val x = i * slotW + (slotW - barW) / 2f
                 val color = when {
-                    isMuted -> Color(0xFF64748B)
-                    i in beatBars -> theme.primary
-                    barFrac <= progress -> Color(0xFF225E65)
-                    else -> Color(0xFF26D7C8).copy(alpha = 0.9f)
+                    isMuted -> barColor.copy(alpha = 0.55f)
+                    i in beatBars -> barColor
+                    barFrac <= progress -> barColor.copy(alpha = 0.55f)
+                    else -> barColor.copy(alpha = 0.92f)
                 }
                 drawRoundRect(
                     color = color,

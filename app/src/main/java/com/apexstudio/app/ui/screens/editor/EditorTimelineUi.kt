@@ -429,7 +429,7 @@ fun TimelineTrackArea(
                 onZoomIn = { onSetZoom((state.timelineZoom * 1.25f).coerceAtMost(TIMELINE_MAX_ZOOM)) },
                 onZoomOut = { onSetZoom((state.timelineZoom / 1.25f).coerceAtLeast(TIMELINE_MIN_ZOOM)) },
                 onZoomReset = { onSetZoom(1.0f) },
-                modifier = Modifier.weight(1f, fill = false)
+                modifier = Modifier.weight(1f)
             )
             Spacer(Modifier.width(4.dp))
             if (showLayerControls) {

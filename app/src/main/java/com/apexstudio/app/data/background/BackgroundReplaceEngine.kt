@@ -1,5 +1,6 @@
 package com.apexstudio.app.data.background
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -353,6 +354,10 @@ object BackgroundReplaceEngine {
             var audioEos = false
             var lastProgressEmitMs = 0L
 
+            // The extractor sample flags are mapped explicitly to MediaCodec.BUFFER_FLAG_*
+            // constants before BufferInfo.set; the suppression only covers lint's IntDef
+            // check, which cannot tell equal-valued MediaExtractor sample flags apart.
+            @SuppressLint("WrongConstant")
             fun writeAudioUpTo(limitUs: Long) {
                 if (audioFormat == null || audioEos || !muxerStarted) return
                 val ax = audioExtractor ?: return
@@ -365,17 +370,11 @@ object BackgroundReplaceEngine {
                         audioEos = true
                         return
                     }
-                    val codecFlags =
-                        (if (ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
-                            MediaCodec.BUFFER_FLAG_KEY_FRAME
-                        } else {
-                            0
-                        }) or
-                            (if (ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
-                                MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
-                            } else {
-                                0
-                            })
+                    val isSync = ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0
+                    val isPartial = ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0
+                    var codecFlags = 0
+                    if (isSync) codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+                    if (isPartial) codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
                     audioInfo.set(0, n, pts, codecFlags)
                     mx.writeSampleData(audioTrackIndex, audioBuffer, audioInfo)
                     ax.advance()

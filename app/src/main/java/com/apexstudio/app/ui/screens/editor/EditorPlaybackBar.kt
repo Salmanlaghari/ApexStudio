@@ -109,7 +109,7 @@ fun PlaybackControlBar(
             else -> 42.dp
         }
         val playWidth = when {
-            showFrameStepButtons && compact -> 38.dp
+            showFrameStepButtons && compact -> 44.dp
             showFrameStepButtons -> 44.dp
             compact -> 44.dp
             else -> 48.dp
@@ -124,31 +124,31 @@ fun PlaybackControlBar(
 
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = EditorPalette.TextPrimary, fontWeight = FontWeight.SemiBold)) {
+                withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) {
                     append(
                         if (fps > 0) frameTimecode(currentTimeMs, fps)
                         else TimeFormat.msToShort(currentTimeMs)
                     )
                 }
-                withStyle(SpanStyle(color = EditorPalette.TextSecondary)) {
+                withStyle(SpanStyle(color = Color.White.copy(alpha = 0.72f), fontWeight = FontWeight.Medium)) {
                     append(
                         " / " + if (fps > 0) frameTimecode(durationMs, fps)
                         else TimeFormat.msToShort(durationMs)
                     )
                 }
             },
-            color = EditorPalette.TextPrimary,
-            // Round-2 (RU-4): the current/total readout is the
-            // primary numeric time display — 8-9sp was illegible at
-            // arm's length. (Update-rate source is PH-5, deferred.)
-            fontSize = 9.sp,
+            color = Color.White,
+            // Reference layout: white timecode centered above the
+            // transport controls. Glyphs sit lower in the 52dp bar so
+            // the readout never overlaps them.
+            fontSize = 12.sp,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             softWrap = false,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 2.dp)
+                .padding(top = 1.dp)
                 .padding(horizontal = 6.dp, vertical = 1.dp)
                 .testTag("playback-timecode")
         )
@@ -234,14 +234,48 @@ private fun TransportIconButton(
     prominent: Boolean = false,
     activeTint: Color? = null
 ) {
-    PremiumGroupedButton(
-        icon = imageVector,
-        label = "",
-        onClick = onClick,
-        enabled = enabled,
-        height = 44.dp,
-        contentDescription = description
-    )
+    Box(
+        modifier = Modifier
+            .size(width = buttonWidth, height = 44.dp)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        if (prominent) {
+            Box(
+                modifier = Modifier
+                    .padding(bottom = 2.dp)
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(if (enabled) Color.White else Color(0xFF5A5A5E)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = imageVector,
+                    contentDescription = null,
+                    tint = Color(0xFF0B0B0D),
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        } else {
+            Icon(
+                imageVector = imageVector,
+                contentDescription = null,
+                tint = when {
+                    !enabled -> Color(0xFF7A7A80)
+                    activeTint != null -> activeTint
+                    else -> Color.White
+                },
+                modifier = Modifier
+                    .padding(bottom = 5.dp)
+                    .size(22.dp)
+            )
+        }
+    }
 }
 
 /** MM:SS:FF at [fps]; past an hour the HH:MM:SS:FF form is kept whole. */
@@ -327,19 +361,10 @@ private fun KeyframeDiamondAddButton(
     unavailableDescription: String = "Keyframe editing unavailable",
     buttonWidth: Dp = 48.dp,
 ) {
-    val pillBg = when {
-        !enabled -> Color(0xFF0F1A22).copy(alpha = 0.6f)
-        hasKeyframeAtPlayhead -> Color(0xFF00E5DF).copy(alpha = 0.22f)
-        else -> Color(0xFF0F2329)
-    }
-    val pillBorder = when {
-        !enabled -> EditorPalette.BorderGlass.copy(alpha = 0.5f)
-        hasKeyframeAtPlayhead -> Color(0xFF00E5DF)
-        else -> Color(0xFF00E5DF).copy(alpha = 0.55f)
-    }
+    val cyan = Color(0xFF00E5DF)
     val strokeColor = when {
-        !enabled -> EditorPalette.TextMuted
-        else -> Color(0xFF00E5DF)
+        !enabled -> Color(0xFF7A7A80)
+        else -> cyan
     }
     val diamondBrush = Brush.linearGradient(
         colors = listOf(EditorPalette.Accent, EditorPalette.AccentSecondary)
@@ -359,21 +384,17 @@ private fun KeyframeDiamondAddButton(
                 contentDescription = if (!enabled) unavailableDescription
                 else if (hasKeyframeAtPlayhead) "Remove keyframe" else "Add keyframe"
             },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.BottomCenter
     ) {
-        // Modern CapCut-style glassmorphic capsule with glowing rounded diamond
-        Box(
-            modifier = Modifier
-                .size(width = (buttonWidth - 6.dp).coerceIn(26.dp, 36.dp), height = 28.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(pillBg)
-                .border(1.dp, pillBorder, RoundedCornerShape(9.dp)),
-            contentAlignment = Alignment.Center
+        // Reference layout: flat cyan diamond-plus, no capsule box.
+        Canvas(
+            Modifier
+                .padding(bottom = 5.dp)
+                .size(22.dp)
         ) {
-            Canvas(Modifier.size(18.dp)) {
                 val cx = size.width / 2f
                 val cy = size.height / 2f
-                val r = size.width * 0.43f
+                val r = size.width * 0.44f
                 val diamond = Path().apply {
                     moveTo(cx, cy - r)
                     lineTo(cx + r, cy)
@@ -383,43 +404,36 @@ private fun KeyframeDiamondAddButton(
                 }
                 if (enabled && hasKeyframeAtPlayhead) {
                     drawPath(diamond, brush = diamondBrush)
-                    drawPath(
-                        diamond,
-                        color = Color.White,
-                        style = Stroke(width = 1.4.dp.toPx(), join = StrokeJoin.Round)
-                    )
-                    // Subtle crisp minus bar inside filled diamond
                     val arm = r * 0.42f
                     drawLine(
                         color = onAccent,
                         start = Offset(cx - arm, cy),
                         end = Offset(cx + arm, cy),
-                        strokeWidth = 1.8.dp.toPx(),
+                        strokeWidth = 2.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                 } else {
                     drawPath(
                         diamond,
                         color = strokeColor,
-                        style = Stroke(width = 1.6.dp.toPx(), join = StrokeJoin.Round)
+                        style = Stroke(width = 1.8.dp.toPx(), join = StrokeJoin.Round)
                     )
-                    val arm = r * 0.38f
+                    val arm = r * 0.40f
                     drawLine(
                         color = strokeColor,
                         start = Offset(cx - arm, cy),
                         end = Offset(cx + arm, cy),
-                        strokeWidth = 1.5.dp.toPx(),
+                        strokeWidth = 1.8.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                     drawLine(
                         color = strokeColor,
                         start = Offset(cx, cy - arm),
                         end = Offset(cx, cy + arm),
-                        strokeWidth = 1.5.dp.toPx(),
+                        strokeWidth = 1.8.dp.toPx(),
                         cap = StrokeCap.Round
                     )
                 }
-            }
         }
     }
 }

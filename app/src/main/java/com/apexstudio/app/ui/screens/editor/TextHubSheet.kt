@@ -76,7 +76,7 @@ enum class TextHubEntry(
     ADD_TEXT(
         "Add text",
         "New editable title",
-        "Adds a text overlay at the playhead clip and opens the text editor panel, Fonts tab"
+        "Adds a new text layer at the playhead and opens the inline editor on the video"
     ),
     AUTO_CAPTIONS(
         "Auto Captions",

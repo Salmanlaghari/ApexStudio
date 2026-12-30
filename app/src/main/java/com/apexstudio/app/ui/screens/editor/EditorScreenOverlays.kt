@@ -1,4 +1,5 @@
 package com.apexstudio.app.ui.screens.editor
+import androidx.compose.foundation.layout.widthIn
 
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -1628,9 +1629,14 @@ fun OverlayPropertiesPanelOverlay(
             .fillMaxSize()
             .background(Color.Transparent)
             .clickable { vm.closeOverlayPropsPanel() },
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = Alignment.BottomEnd
     ) {
-        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+        Box(
+            modifier = Modifier
+                .padding(end = 10.dp, bottom = 150.dp)
+                .widthIn(max = 224.dp)
+                .clickable(enabled = false) {}
+        ) {
             OverlayPropertiesPanel(
                 clip = selectedClip,
                 isVideo = isVideo == true,
@@ -1677,6 +1683,7 @@ fun OverlayPropertiesPanelOverlay(
                 onRemoveKeyframe = { kfId ->
                     vm.removeOverlayKeyframe(selectedClip.id, kfId)
                 },
+                onSpeed = { vm.setClipSpeed(selectedClip.id, it) },
                 onClose = { vm.closeOverlayPropsPanel() }
             )
         }

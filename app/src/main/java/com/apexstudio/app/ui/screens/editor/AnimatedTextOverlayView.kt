@@ -650,7 +650,14 @@ fun AnimatedTextOverlayView(
                 } else Modifier
             )
             .then(
-                if (editing) Modifier else Modifier.pointerInput(overlay.id) {
+                // Keep drag-move installed while the inline editor is
+                // open: a selected text used to drop this detector as
+                // soon as tap-to-edit flipped `editing` on, so the box
+                // could not be dragged at all. The 16dp handle ring
+                // around the words sits outside the text field, so
+                // one-finger drags there move the box; two-finger pinch
+                // still runs in the Initial pass above.
+                Modifier.pointerInput(overlay.id) {
                     // One detector for drag-move + pinch-resize +
                     // pinch-rotate. Re-armed in a loop so each
                     // completed gesture persists exactly once.

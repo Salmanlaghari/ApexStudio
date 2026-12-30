@@ -31,7 +31,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,8 +44,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,9 +51,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.data.text.StaggerMode
 import com.apexstudio.app.data.text.TextAnimPreset
+import com.apexstudio.app.data.text.TextAnimPresetRegistry
 import com.apexstudio.app.data.text.TextAnimationCatalogue
-import com.apexstudio.app.data.text.TextStaggerMath
+import com.apexstudio.app.data.text.UserTextAnimPreset
+import com.apexstudio.app.data.text.UserTextAnimPresetStore
+import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.ui.theme.ApexThemeTokens
+import java.util.UUID
 
 private fun staggerWords(mode: StaggerMode): String = when (mode) {
     StaggerMode.WHOLE -> "whole text"
@@ -64,8 +68,8 @@ private fun staggerWords(mode: StaggerMode): String = when (mode) {
 @Composable
 fun TextAnimCataloguePanel(
     previewText: String,
-    onPreview: (TextAnimPreset) -> Unit,
-    onApply: (TextAnimPreset) -> Unit
+    onPreview: (TextAnimPreset, TextAnimPresetRegistry.Params) -> Unit,
+    onApply: (TextAnimPreset, TextAnimPresetRegistry.Params) -> Unit
 ) {
     val colors = ApexThemeTokens.current
     val context = LocalContext.current
@@ -80,8 +84,19 @@ fun TextAnimCataloguePanel(
     var selectedPreset by remember {
         mutableStateOf(TextAnimationCatalogue.presets.firstOrNull())
     }
+    var params by remember { mutableStateOf(TextAnimPresetRegistry.Params()) }
+    val store = remember { UserTextAnimPresetStore.forContext(context) }
+    var customPresets by remember { mutableStateOf(emptyList<UserTextAnimPreset>()) }
+    var newPresetName by remember { mutableStateOf("") }
+    LaunchedEffect(selectedPreset) {
+        params = selectedPreset?.defaultParams ?: TextAnimPresetRegistry.Params()
+    }
+    LaunchedEffect(store) {
+        customPresets = store.load()
+    }
     val counts = remember { TextAnimationCatalogue.countsByCategory() }
     val total = remember { TextAnimationCatalogue.presets.size }
+    val customTotal = customPresets.size
     val displayText = remember(previewText) {
         previewText.trim().ifBlank { "Your text" }.take(28)
     }
@@ -117,13 +132,13 @@ fun TextAnimCataloguePanel(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
-            text = "Text animations — ${TextAnimationCatalogue.presets.size} ready styles",
+            text = "Text animations — ${total} built-in + $customTotal saved",
             color = colors.textPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Pick a style and see your words move. Tap a card to preview, then apply it to your layer.",
+            text = "Pick a style and see your words move. Tap a card, tune duration/strength/direction, then apply it to your layer.",
             color = colors.textSecondary,
             fontSize = 12.sp
         )
@@ -212,12 +227,14 @@ fun TextAnimCataloguePanel(
                 items(filtered, key = { it.id }) { preset ->
                     PresetCard(
                         preset = preset,
+                        params = params,
                         displayText = displayText,
                         selected = selectedPreset?.id == preset.id,
                         isFav = preset.id in favIds,
                         onClick = {
                             selectedPreset = preset
-                            onPreview(preset)
+                            params = preset.defaultParams
+                            onPreview(preset, params)
                         },
                         onToggleFav = { toggleFav(preset) }
                     )
@@ -225,7 +242,58 @@ fun TextAnimCataloguePanel(
             }
         }
 
+        if (customPresets.isNotEmpty()) {
+            Text(
+                text = "My animations (${customPresets.size}) — base preset + my duration/strength/direction, saved on this device",
+                color = colors.textPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(vertical = 2.dp)
+            ) {
+                items(customPresets, key = { it.id }) { custom ->
+                    Row(
+                        modifier = Modifier
+                            .background(colors.bgElevated, RoundedCornerShape(10.dp))
+                            .border(1.dp, colors.border, RoundedCornerShape(10.dp))
+                            .clickable {
+                                val base = TextAnimPresetRegistry.find(custom.basePresetId) ?: return@clickable
+                                val params = TextAnimPresetRegistry.Params(
+                                    durationMs = custom.durationMs,
+                                    intensity = custom.intensity,
+                                    direction = custom.direction
+                                )
+                                selectedPreset = base
+                                params = params
+                                onPreview(base, params)
+                            }
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = custom.name,
+                            color = colors.textPrimary,
+                            fontSize = 12.sp,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = "✕",
+                            color = colors.textSecondary,
+                            fontSize = 14.sp,
+                            modifier = Modifier
+                                .clickable { customPresets = store.delete(custom.id) ?: customPresets }
+                                .padding(2.dp)
+                        )
+                    }
+                }
+            }
+        }
+
         selectedPreset?.let { preset ->
+            val description = TextAnimPresetRegistry.engineDescription(preset.engineId)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -268,14 +336,16 @@ fun TextAnimCataloguePanel(
                     fontSize = 12.sp
                 )
                 Text(
-                    text = "In ${preset.introMs}ms · Out ${preset.outroMs}ms",
+                    text = "${staggerWords(preset.stagger)} · ${description.easing}",
                     color = colors.textSecondary,
                     fontSize = 12.sp
                 )
                 Text(
-                    text = staggerWords(preset.stagger),
-                    color = colors.textSecondary,
-                    fontSize = 12.sp
+                    text = description.transformOpacity,
+                    color = colors.textTertiary,
+                    fontSize = 11.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 if (preset.plainHint.isNotBlank()) {
                     Text(
@@ -286,17 +356,119 @@ fun TextAnimCataloguePanel(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
-                Button(
-                    onClick = { onApply(preset) },
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.primary,
-                        contentColor = Color.White
-                    )
+
+                Text(
+                    text = "This preset on your text (${params.durationMs}ms · strength ${(params.intensity * 100).toInt()}%" +
+                        if (params.direction != null) " · ${params.direction!!.lowercase()}" else "") +
+                        " — edited per text, saved with the project.",
+                    color = colors.textSecondary,
+                    fontSize = 11.sp
+                )
+
+                Text(
+                    text = "Duration: ${params.durationMs} ms",
+                    color = colors.textPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Slider(
+                    value = params.durationMs.toFloat(),
+                    onValueChange = { params = params.copy(durationMs = it.toLong()) },
+                    valueRange = TextAnimPresetRegistry.MIN_DURATION_MS.toFloat()..TextAnimPresetRegistry.MAX_DURATION_MS.toFloat(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    text = "Strength: ${(params.intensity * 100).toInt()}% (0% = static)",
+                    color = colors.textPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                Slider(
+                    value = params.intensity,
+                    onValueChange = { params = params.copy(intensity = it) },
+                    valueRange = 0f..1f,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TextButton(onClick = { params = params.copy(direction = null) }) { Text("Natural") }
+                    TextButton(onClick = { params = params.copy(direction = "LEFT") }) { Text("← Left") }
+                    TextButton(onClick = { params = params.copy(direction = "RIGHT") }) { Text("→ Right") }
+                    TextButton(onClick = { params = params.copy(direction = "UP") }) { Text("↑ Up") }
+                    TextButton(onClick = { params = params.copy(direction = "DOWN") }) { Text("↓ Down") }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Button(
+                        onClick = { onPreview(preset, params) },
+                        modifier = Modifier.weight(1f).height(40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primary,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Preview", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(
+                        onClick = { onApply(preset, params) },
+                        modifier = Modifier.weight(1f).height(40.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primary,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text("Apply to layer", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Apply to layer", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(
+                        value = newPresetName,
+                        onValueChange = { newPresetName = it },
+                        modifier = Modifier.weight(1f),
+                        singleLine = true,
+                        placeholder = { Text("Save as…") },
+                        textStyle = androidx.compose.ui.text.TextStyle(color = colors.textPrimary, fontSize = 13.sp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = colors.primary,
+                            unfocusedBorderColor = colors.border,
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary,
+                            cursorColor = colors.primary,
+                            focusedContainerColor = colors.bgElevated,
+                            unfocusedContainerColor = colors.bgElevated
+                        )
+                    )
+                    Button(
+                        onClick = {
+                            val name = newPresetName.trim()
+                            if (name.isNotEmpty()) {
+                                val saved = store.save(
+                                    UserTextAnimPreset(
+                                        id = "custom_" + UUID.randomUUID().toString().take(12),
+                                        name = name,
+                                        basePresetId = preset.id,
+                                        durationMs = params.durationMs,
+                                        intensity = params.intensity,
+                                        direction = params.direction
+                                    )
+                                )
+                                customPresets = saved ?: customPresets
+                                newPresetName = ""
+                            }
+                        },
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Save", fontSize = 13.sp)
+                    }
                 }
             }
         }
@@ -334,6 +506,7 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
 @Composable
 private fun PresetCard(
     preset: TextAnimPreset,
+    params: TextAnimPresetRegistry.Params,
     displayText: String,
     selected: Boolean,
     isFav: Boolean,
@@ -341,18 +514,59 @@ private fun PresetCard(
     onToggleFav: () -> Unit
 ) {
     val colors = ApexThemeTokens.current
-    val duration = remember(preset.id, preset.introMs) {
-        (preset.introMs + 600L).toInt().coerceAtLeast(600)
+    // A full loop of the preset's own cycle (hold + outro + gap), so the
+    // thumbnail loops through intro -> hold -> outro -> restart exactly as
+    // the engine's preview cycle does. Shared with the real cycle math.
+    val loopMs = remember(preset.id, params.durationMs, params.intensity, params.direction) {
+        val candidate = TextAnimationAssist.Candidate(
+            introType = preset.intro,
+            outroType = preset.outro,
+            introDurationMs = params.durationMs,
+            outroDurationMs = params.durationMs,
+            staggerMode = preset.stagger.name,
+            staggerAmount = params.intensity
+        ).clamped()
+        TextAnimationAssist.cycleMs(candidate)
     }
     val transition = rememberInfiniteTransition(label = preset.id)
-    val globalP by transition.animateFloat(
+    val loopP by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = duration, easing = LinearEasing),
+            animation = tween(
+                durationMillis = loopMs.coerceIn(1_000L, 40_000L).toInt(),
+                easing = LinearEasing
+            ),
             repeatMode = RepeatMode.Restart
         ),
         label = "p_${preset.id}"
+    )
+    // Sample the REAL engine at the playhead inside the loop so the
+    // thumbnail animates with the exact same code the canvas and export use.
+    val phaseMs = (loopP * loopMs).toLong() % loopMs
+    val sampleOverlay = remember(preset.id) {
+        TextOverlay(
+            id = "preview_${preset.id}",
+            text = displayText,
+            startMs = 0L,
+            endMs = loopMs,
+            animationWindowStartMs = 0L,
+            animationWindowEndMs = loopMs
+        )
+    }
+    val frame = remember(preset.id, params, loopMs, phaseMs) {
+        TextAnimPresetRegistry.render(
+            preset = preset,
+            params = params,
+            overlay = sampleOverlay,
+            timeMs = phaseMs,
+            forExport = false
+        )
+    }
+    AnimatedFrame(
+        frame = frame,
+        text = displayText,
+        baseColor = colors.textPrimary
     )
 
     Box(
@@ -377,9 +591,8 @@ private fun PresetCard(
                 contentAlignment = Alignment.Center
             ) {
                 AnimatedPreviewText(
-                    preset = preset,
+                    frame = frame,
                     text = displayText,
-                    globalP = globalP,
                     baseColor = colors.textPrimary
                 )
             }
@@ -412,60 +625,47 @@ private fun PresetCard(
     }
 }
 
+/**
+ * Renders one engine frame of text: alpha + dx/dy fractions, scale and
+ * rotation applied to the same [TextAnimEngine] state the canvas preview
+ * and export sample. Only alpha/offset/scale/rotation are composable here
+ * (glyph rasterization is the sprite's job in export); everything is driven
+ * by the engine, so the picker thumbnail shows real motion, not a fake.
+ */
 @Composable
-private fun AnimatedPreviewText(
-    preset: TextAnimPreset,
+private fun AnimatedFrame(
+    frame: com.apexstudio.app.data.text.TextAnimEngine.State,
     text: String,
-    globalP: Float,
     baseColor: Color
 ) {
-    if (preset.stagger == StaggerMode.WHOLE) {
-        val alpha = (0.15f + 0.85f * globalP).coerceIn(0f, 1f)
-        Text(
-            text = text,
-            color = baseColor.copy(alpha = alpha),
-            fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+    val alpha = frame.alpha.coerceIn(0f, 1f)
+    if (alpha <= 0.002f) {
+        Text(text, color = baseColor.copy(alpha = 0f), fontSize = 13.sp, fontWeight = FontWeight.Bold)
         return
     }
-
-    val annotated = buildAnnotatedString {
-        append(text)
-        if (preset.stagger == StaggerMode.WORD) {
-            val ranges = TextStaggerMath.wordRanges(text)
-            ranges.forEachIndexed { index, range ->
-                val p = TextStaggerMath.unitProgress(
-                    globalP, index, ranges.size.coerceAtLeast(1), preset.staggerAmount
-                )
-                val alpha = (0.15f + 0.85f * p).coerceIn(0f, 1f)
-                val end = (range.last + 1).coerceAtMost(text.length)
-                if (range.first < end) {
-                    addStyle(SpanStyle(color = baseColor.copy(alpha = alpha)), range.first, end)
-                }
-            }
-        } else {
-            val count = text.length.coerceAtLeast(1)
-            text.forEachIndexed { index, ch ->
-                val p = TextStaggerMath.unitProgress(globalP, index, count, preset.staggerAmount)
-                val alpha = if (ch == ' ') 1f else (0.15f + 0.85f * p).coerceIn(0f, 1f)
-                addStyle(
-                    SpanStyle(color = baseColor.copy(alpha = alpha)),
-                    index,
-                    index + 1
-                )
-            }
-        }
-    }
     Text(
-        text = annotated,
+        text = text,
+        color = baseColor.copy(alpha = alpha),
         fontSize = 13.sp,
         fontWeight = FontWeight.Bold,
         textAlign = TextAlign.Center,
         maxLines = 2,
-        overflow = TextOverflow.Ellipsis
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.graphicsLayer {
+            scaleX = frame.scaleX.coerceIn(0.01f, 2f)
+            scaleY = frame.scaleY.coerceIn(0.01f, 2f)
+            translationX = frame.transXFrac
+            translationY = frame.transYFrac
+            rotationZ = frame.rotZDeg
+        }
     )
+}
+
+@Composable
+private fun AnimatedPreviewText(
+    frame: com.apexstudio.app.data.text.TextAnimEngine.State,
+    text: String,
+    baseColor: Color
+) {
+    AnimatedFrame(frame = frame, text = text, baseColor = baseColor)
 }

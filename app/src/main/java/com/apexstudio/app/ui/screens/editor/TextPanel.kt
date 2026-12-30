@@ -1716,24 +1716,28 @@ fun TextPanel(
                 val animOverBudget = TextAnimationAssist.fitToSegment(animCandidate, animSegmentMs) != animCandidate
                 TextAnimCataloguePanel(
                     previewText = selected.text,
-                    onPreview = { preset ->
+                    onPreview = { preset, params ->
                         onPreviewAnimation(
                             TextAnimationAssist.Candidate(
                                 introType = preset.intro,
                                 outroType = preset.outro,
-                                introDurationMs = preset.introMs,
-                                outroDurationMs = preset.outroMs,
+                                introDurationMs = params.durationMs,
+                                outroDurationMs = params.durationMs,
                                 staggerMode = preset.stagger.name,
-                                staggerAmount = preset.staggerAmount
+                                staggerAmount = params.intensity,
+                                intensity = params.intensity,
+                                direction = params.direction
                             )
                         )
                     },
-                    onApply = { preset ->
+                    onApply = { preset, params ->
                         onPreviewAnimation(
                             TextAnimationAssist.Candidate(
                                 introType = preset.intro, outroType = preset.outro,
-                                introDurationMs = preset.introMs, outroDurationMs = preset.outroMs,
-                                staggerMode = preset.stagger.name, staggerAmount = preset.staggerAmount
+                                introDurationMs = params.durationMs, outroDurationMs = params.durationMs,
+                                staggerMode = preset.stagger.name, staggerAmount = params.intensity,
+                                intensity = params.intensity,
+                                direction = params.direction
                             )
                         )
                         onApplyAnimPreview()

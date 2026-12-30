@@ -801,6 +801,11 @@ data class TextOverlay(
     // (FADE_OUT, SLIDE_DOWN, SHRINK, or NONE).
     val outroAnimationType: String = "NONE",
     val outroAnimationDurationMs: Long = 600L,
+    // Manual text animation options, edited per text and persisted with
+    // the project. Intensity scales the preset's motion (0 = static, 1 =
+    // full strength); direction flips travel where the preset supports it.
+    val animationIntensity: Float = 1f,
+    val animationDirection: String? = null,
     val rotationDeg: Float = 0f,
     val opacity: Float = 1f,
     // Text block alignment relative to the (x, y) anchor:

@@ -295,6 +295,24 @@ fun EditorViewModel.applyBeatSyncZoom(
         return true
     }
     val clip = selectedVisibleVideoClipForKeyframe(state, playheadMs) ?: return false
+    return applyBeatZoomToClipWindow(clip.id, direction, amount)
+}
+
+/**
+ * Applies the shared BeatSyncZoom pulse track to ONE clip's active timeline
+ * window. Preview and export sample the same keyframes, and AI Auto Edit
+ * reuses this exact path for its beat zoom punch option.
+ */
+internal fun EditorViewModel.applyBeatZoomToClipWindow(
+    clipId: String,
+    direction: BeatZoomDirection,
+    amount: Float? = null,
+    pushUndo: Boolean = true,
+    persist: Boolean = true
+): Boolean {
+    val state = _state.value
+    val project = state.project ?: return false
+    val clip = project.clips.firstOrNull { it.id == clipId } ?: return false
     val window = clip.clipActiveWindowMs(project.clips) ?: return false
     val start = window.first.coerceAtLeast(0L)
     val end = (window.last + 1L).coerceAtMost(project.durationMs.coerceAtLeast(start))
@@ -302,9 +320,9 @@ fun EditorViewModel.applyBeatSyncZoom(
     val beats = BeatSyncZoom.beatTimes(state.beatMarkersMs, state.bpm, start, end)
     val pulses = BeatSyncZoom.scaleKeyframes(start, end, beats, direction, amount)
     if (pulses.isEmpty()) return false
-    pushUndo()
+    if (pushUndo) pushUndo()
     val synced = project.syncSharedTimeline()
-    val updated = synced.updateSharedKeyframeTrack(clip.id) { current ->
+    val updated = synced.updateSharedKeyframeTrack(clipId) { current ->
         // Replace the scale animation inside the clip window; pin every
         // property at the pulse times so the legacy mirror and the typed
         // timeline interpolate the same smooth segments (preview = export).
@@ -323,6 +341,6 @@ fun EditorViewModel.applyBeatSyncZoom(
         next
     }
     _state.update { current -> if (current.project?.id == project.id) current.copy(project = updated) else current }
-    persistProject()
+    if (persist) persistProject()
     return true
 }

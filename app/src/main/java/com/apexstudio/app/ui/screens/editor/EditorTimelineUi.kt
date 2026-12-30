@@ -41,6 +41,7 @@ import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.presentation.state.TIMELINE_MAX_ZOOM
 import com.apexstudio.app.presentation.state.TIMELINE_MIN_ZOOM
 import com.apexstudio.app.ui.theme.EditorPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.editor.thumbnail.TimelineThumbnailBackfill
 import com.apexstudio.editor.thumbnail.TimelineThumbnailSourceKey
 import com.apexstudio.editor.thumbnail.TimelineThumbnailRequestPass
@@ -590,6 +591,7 @@ fun BottomTimelineActionRow(
                         .size(44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(if (!canEditKeyframe) EditorPalette.BgElevated else if (hasKeyframeAtPlayhead) EditorPalette.NeonCyan.copy(alpha = 0.18f) else EditorPalette.BgElevated)
+                        .border(1.dp, if (hasKeyframeAtPlayhead && canEditKeyframe) EditorPalette.NeonCyan else EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
                         .clickable(enabled = canEditKeyframe, onClick = onToggleKeyframe, role = Role.Button)
                         .testTag("timeline-keyframe-toggle-button")
                         .semantics { contentDescription = if (!canEditKeyframe) "Keyframe editing unavailable" else if (hasKeyframeAtPlayhead) "Remove keyframe at playhead" else "Add keyframe at playhead" },
@@ -616,7 +618,7 @@ fun BottomTimelineActionRow(
                         } else {
                             drawPath(diamond, color = diamondColor, style = Stroke(width = 1.8f, join = StrokeJoin.Round))
                             drawLine(diamondColor, Offset(cx - arm, cy), Offset(cx + arm, cy), 1.6f, cap = StrokeCap.Round)
-                            if (canEditKeyframe) drawLine(diamondColor, Offset(cx, cy - arm), Offset(cx, cy + arm), 1.6f, cap = StrokeCap.Round)
+                            if (canEditKeyframe) drawLine(diamondColor, Offset(cx, cy - arm), Offset(cx, cy + r), 1.6f, cap = StrokeCap.Round)
                         }
                     }
                 }
@@ -664,21 +666,15 @@ private fun TimelinePrecisionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .size(44.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = if (enabled) description else "Keyframe editing unavailable" },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (enabled) EditorPalette.TextSecondary else EditorPalette.TextMuted,
-            modifier = Modifier.size(19.dp)
-        )
-    }
+    PremiumGroupedButton(
+        icon = icon,
+        label = "",
+        onClick = onClick,
+        enabled = enabled,
+        height = 40.dp,
+        modifier = modifier,
+        contentDescription = if (enabled) description else "Keyframe editing unavailable"
+    )
 }
 
 

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
@@ -499,59 +500,9 @@ fun SettingsGuidanceCard(
     }
 }
 
-@Composable
-fun PremiumSnapGuide(
-    modifier: Modifier = Modifier
-) {
-    val neonCyan = ApexPalette.NeonCyan
-    val neonPurple = ApexPalette.NeonPurple
 
-    Box(modifier = modifier) {
-        androidx.compose.foundation.Canvas(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            val centerX = size.width / 2f
-            val gradient = Brush.verticalGradient(
-                colors = listOf(
-                    neonCyan,
-                    neonPurple
-                ),
-                startY = 0f,
-                endY = size.height
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 8.dp.toPx(),
-                alpha = 0.25f
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 3.dp.toPx(),
-                alpha = 0.45f
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 2.dp.toPx(),
-                alpha = 1f
-            )
-        }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .size(10.dp)
-                .graphicsLayer { rotationZ = 45f }
-                .clip(RoundedCornerShape(2.dp))
-                .background(neonCyan)
-        )
-    }
-}
+
 
 @Composable
 fun TimelineChromeBar(
@@ -568,103 +519,65 @@ fun TimelineChromeBar(
     val neonCyan = ApexPalette.NeonCyan
     val textPrimary = ApexPalette.TextPrimary
     val textSecondary = ApexPalette.TextSecondary
-    val textTertiary = ApexPalette.TextTertiary
     val borderGlass = ApexPalette.BorderGlass
     val bgSurface = ApexPalette.BgSurface
-    val bgElevated = ApexPalette.BgElevated
-    val bgDeep = ApexPalette.BgDeep
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
             .background(bgSurface.copy(alpha = 0.92f))
             .border(1.dp, borderGlass, RoundedCornerShape(999.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Compact floating pill (Prince, 13 Dec): no full-width bar,
-        // timeline lanes get the space. Single clock is under preview.
+        PremiumGroupedButton(
+            icon = Icons.Default.CenterFocusStrong,
+            label = "Snap",
+            onClick = onToggleSnap,
+            selected = magneticSnapOn,
+            testTag = "timeline-snap-toggle",
+            contentDescription = "Toggle snap"
+        )
 
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(
-                    if (magneticSnapOn) neonCyan.copy(alpha = 0.18f)
-                    else bgElevated.copy(alpha = 0.7f)
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (magneticSnapOn) neonCyan.copy(alpha = 0.55f) else borderGlass,
-                    shape = RoundedCornerShape(999.dp)
-                )
-                .clickable { onToggleSnap() }
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.CenterFocusStrong,
-                contentDescription = "Toggle snap",
-                tint = if (magneticSnapOn) neonCyan else textSecondary,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = "Snap",
-                color = if (magneticSnapOn) neonCyan else textSecondary,
-                fontSize = 12.sp,
-                fontWeight = if (magneticSnapOn) FontWeight.SemiBold else FontWeight.Medium
-            )
-        }
+        PremiumGroupedButton(
+            icon = null,
+            label = if (keyframeSubLanesOpen) "◆ Keyframes" else "Keyframes",
+            onClick = onToggleKeyframeSubLanes,
+            selected = keyframeSubLanesOpen,
+            testTag = "keyframe-sublanes-toggle",
+            contentDescription = "Toggle keyframes"
+        )
 
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(if (keyframeSubLanesOpen) neonCyan.copy(alpha = 0.25f) else bgElevated.copy(alpha = 0.7f))
-                .border(1.dp, if (keyframeSubLanesOpen) neonCyan else borderGlass, RoundedCornerShape(999.dp))
-                .clickable { onToggleKeyframeSubLanes() }
-                .testTag("keyframe-sublanes-toggle")
-                .padding(horizontal = 8.dp, vertical = 3.dp)
-        ) {
-            Text("◆ Keyframes", color = if (keyframeSubLanesOpen) neonCyan else textSecondary,
-                fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        }
-
-        IconButton(
+        PremiumGroupedButton(
+            icon = Icons.Default.ZoomOut,
+            label = "",
             onClick = onZoomOut,
-            modifier = Modifier.size(28.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.ZoomOut,
-                contentDescription = "Zoom out",
-                tint = textPrimary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+            testTag = "timeline-zoom-out",
+            contentDescription = "Zoom timeline out"
+        )
 
-        Text(
-            text = "$zoomPercent% ⟲",
+        androidx.compose.material3.Text(
+            text = "$zoomPercent% ⏲",
             color = textPrimary,
             fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(52.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { onZoomReset() }.semantics { contentDescription = "Reset timeline zoom to 100 percent" }.testTag("timeline-zoom-reset"),
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = androidx.compose.ui.Modifier
+                .width(52.dp)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button) { onZoomReset() }
+                .semantics { contentDescription = "Reset timeline zoom to 100 percent" }
+                .testTag("timeline-zoom-reset"),
             maxLines = 1
         )
 
-        IconButton(
+        PremiumGroupedButton(
+            icon = Icons.Default.ZoomIn,
+            label = "",
             onClick = onZoomIn,
-            modifier = Modifier.size(28.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.ZoomIn,
-                contentDescription = "Zoom in",
-                tint = textPrimary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-
+            testTag = "timeline-zoom-in",
+            contentDescription = "Zoom timeline in"
+        )
     }
 }
 

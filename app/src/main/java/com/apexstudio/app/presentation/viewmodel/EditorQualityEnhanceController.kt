@@ -115,7 +115,8 @@ fun EditorViewModel.applyQualityEnhanceMode(
                     rangeMode = EnhanceRangeMode.TRIM,
                     fpsCap = if (upscaleFpsCap == 60) 60 else 30,
                     output4k = upscale4k
-                )
+                ),
+                addAsNew = false
             )
             null
         }

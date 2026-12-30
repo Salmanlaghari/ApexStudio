@@ -3226,6 +3226,8 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             if (exportState.settings.apexWatermarkEnabled) {
                 com.apexstudio.app.ui.screens.export.ApexWatermarkPreviewOverlay(Modifier.fillMaxSize())
             }
+            // User watermark layer (Watermark tool): live preview matches export.
+            UserWatermarkPreviewOverlay(state = state, modifier = Modifier.fillMaxSize())
         }
 
         when {

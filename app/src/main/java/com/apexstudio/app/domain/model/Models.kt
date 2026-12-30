@@ -1578,7 +1578,14 @@ data class Project(
     /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
     val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
-    val originalVideoMuted: Boolean = false
+    val originalVideoMuted: Boolean = false,
+    /**
+     * User watermark applied as a project-level layer. Preview and export both
+     * resolve it from this single source of truth, so what the user positions
+     * in the editor is exactly what bakes into the MP4. Default = off, so
+     * legacy project JSON without this field deserialises unchanged.
+     */
+    val watermark: WatermarkSettings = WatermarkSettings()
 ) {
     /** Conservative warning predicate for legacy projects affected by speed-based duration. */
     fun hasLegacyAbsolutePlacementTimingRisk(): Boolean {

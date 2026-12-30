@@ -236,6 +236,14 @@ private fun EditorScreenContent(
     val videoSettingsFlow = remember(context) { SettingsPreferences.videoSettings(context) }
     val premiumChromeFlow = remember(context) { SettingsPreferences.premiumChrome(context) }
     val premiumChrome by premiumChromeFlow.collectAsState(initial = false)
+    val premiumWatermarkFlow = remember(context) { SettingsPreferences.premiumEditorWatermark(context) }
+    val premiumWatermark by premiumWatermarkFlow.collectAsState(initial = true)
+    val premiumAiUpscaleFlow = remember(context) { SettingsPreferences.premiumEditorAiUpscale(context) }
+    val premiumAiUpscale by premiumAiUpscaleFlow.collectAsState(initial = true)
+    val premiumBeatSyncFlow = remember(context) { SettingsPreferences.premiumEditorBeatSync(context) }
+    val premiumBeatSync by premiumBeatSyncFlow.collectAsState(initial = true)
+    val premiumObjectTrackingFlow = remember(context) { SettingsPreferences.premiumEditorObjectTracking(context) }
+    val premiumObjectTracking by premiumObjectTrackingFlow.collectAsState(initial = true)
     val videoSettingsPrefs by videoSettingsFlow.collectAsStateWithLifecycle(
         initialValue = VideoSettingsPrefs()
     )
@@ -3122,6 +3130,13 @@ private fun EditorScreenContent(
                 },
                 onDeviceAudio = importPhoneMusic,
                 onSignature = { vm.openSignaturePanel() },
+                onWatermark = { vm.openWatermarkPanel() },
+                onBeatSync = { vm.openBeatSyncPanel() },
+                onObjectTracking = { vm.openObjectTrackingPanel() },
+                premiumWatermark = premiumWatermark,
+                premiumAiUpscale = premiumAiUpscale,
+                premiumBeatSync = premiumBeatSync,
+                premiumObjectTracking = premiumObjectTracking,
                 // Move & size toggle in bottom options next to Text
                 // (Prince, 12 Dec 2026); not auto-shown on preview.
                 showTransformBox = editorLayoutPrefs.showTransformBox,
@@ -3479,6 +3494,9 @@ private fun EditorScreenContent(
     if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.CAMERA_TRACKING) CameraTrackingPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.WATERMARK) WatermarkPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.BEAT_SYNC) BeatSyncPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.OBJECT_TRACKING) ObjectTrackingPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
     if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)

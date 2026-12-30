@@ -53,7 +53,7 @@ import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI, ADJUSTMENT, TRANSITION }
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Auto Edit", "Colour", "Mega Pack", "More"
 )
 internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
     "Split", "Trim", "Speed", "Volume", "Animation"
@@ -200,6 +200,10 @@ fun ContextualBottomToolbar(
     onEditPack: () -> Unit,
     onMegaPack: () -> Unit = {},
     onAutoTemplates: () -> Unit = {},
+    // AI Auto Edit (Reels/Shorts): silence cuts, beat zoom punch, captions, safe zones.
+    onAutoEdit: () -> Unit = {},
+    // Animated Banners pack (204 templates) — direct entry, not buried
+    // inside Text > Templates.
     onBanners: () -> Unit = onText,
     onTextDuration: (Long?) -> Unit = {},
     onStickerDuration: (Long?) -> Unit = {},
@@ -330,6 +334,7 @@ fun ContextualBottomToolbar(
         ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
+        CtxToolItem("Auto Edit", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onAutoEdit),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem(
@@ -983,6 +988,7 @@ fun ContextualBottomToolbar(
         onEditPack = onEditPack,
         onAutoClip = onAutoClip,
         onNext = onNext
+
     )
 
     showGroupTools?.let { kind ->

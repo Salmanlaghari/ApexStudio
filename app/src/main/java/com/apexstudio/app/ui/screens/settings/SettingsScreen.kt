@@ -1004,7 +1004,18 @@ private fun brandIcon(key: String): ImageVector = when (key) {
 @Composable
 private fun AdminSupportSection() {
     val links = AdminSupportLinks.all()
-    Column {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        // Admin/support profile image (bundled app asset).
+        androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(id = com.apexstudio.app.R.drawable.admin_support),
+            contentDescription = "ApexStudio admin profile",
+            modifier = Modifier
+                .size(96.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+                .border(2.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+        )
+        Spacer(Modifier.height(8.dp))
         Text(
             text = "Please Support me",
             style = MaterialTheme.typography.titleLarge,

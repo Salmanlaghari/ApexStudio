@@ -70,7 +70,7 @@ enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULT
 
 /** Approved, always-visible global tool order. Kept explicit for UI regression tests. */
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
-    "Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Auto Template", "Colour", "Mega Pack", "More"
+    "Media", "Audio", "Text", "Move & size", "Overlay", "FX", "Auto Template", "Auto Edit", "Colour", "Mega Pack", "More"
 )
 
 /** Selected-video clip-row priorities; the keyframe toggle stays in the playback row. */
@@ -258,6 +258,8 @@ fun ContextualBottomToolbar(
     // TikTok-style auto-templates: opens the template strip panel
     // (live preview, Apply/Cancel). See AutoTemplatesPanel.
     onAutoTemplates: () -> Unit = {},
+    // AI Auto Edit (Reels/Shorts): silence cuts, beat zoom punch, captions, safe zones.
+    onAutoEdit: () -> Unit = {},
     // Animated Banners pack (204 templates) — direct entry, not buried
     // inside Text > Templates.
     onBanners: () -> Unit = onText,
@@ -449,6 +451,7 @@ fun ContextualBottomToolbar(
         ),
         CtxToolItem("FX", Icons.Outlined.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Auto Template", Icons.Default.MovieFilter, tint = ApexPalette.NeonCyan, onClick = onAutoTemplates),
+        CtxToolItem("Auto Edit", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onAutoEdit),
         CtxToolItem("Colour", Icons.Outlined.Palette, tint = ApexPalette.NeonCyan, onClick = onColorWorkspace),
         CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ApexPalette.NeonCyan, onClick = onMegaPack),
         CtxToolItem(
@@ -1814,6 +1817,7 @@ fun EditorBottomToolbarSection(
         onEditPack = { vm.openEditPackPanel() },
         onMegaPack = { vm.openMegaPackPanel() },
         onAutoTemplates = { vm.openAutoTemplatePanel() },
+        onAutoEdit = { vm.openAutoEditPanel() },
         onBanners = { vm.openTextPanel("BANNERS") },
         onTextDuration = { vm.setSelectedTextOverlayDuration(it) },
         onStickerDuration = { vm.setSelectedStickerDuration(it) },

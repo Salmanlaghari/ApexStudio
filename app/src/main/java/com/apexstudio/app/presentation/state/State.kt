@@ -371,6 +371,10 @@ data class EditorState(
     val backgroundRemovalPreviewError: String? = null,
     // ---- Phase 3: Auto Clip / Music / History / Drafts ----
     val autoClipPanelOpen: Boolean = false,
+    // AI Auto Edit (Reels/Shorts): one-tap silence cuts, beat zoom, captions, safe zones.
+    val autoEditPanelOpen: Boolean = false,
+    val autoEdit: com.apexstudio.app.presentation.state.AutoEditUiState =
+        com.apexstudio.app.presentation.state.AutoEditUiState(),
     val musicLibraryPanelOpen: Boolean = false,
     val sfxLibraryPanelOpen: Boolean = false,
     val historyDraftsPanelOpen: Boolean = false,

@@ -3361,6 +3361,20 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
           }
         }
 
+        // AI Auto Edit 9:16 safe-zone guide (guide only, never exported).
+        if (state.autoEdit.showSafeZoneGuide) {
+            PreviewContentCanvas(
+                mediaAspectRatio = previewStageAspectRatio,
+                isCoverMode = false,
+                modifier = Modifier.fillMaxSize()
+            ) {
+                ReelsSafeZoneGuideCanvas(
+                    platform = state.autoEdit.safeZonePlatform,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+
         // Move & size toggle moved to bottom options next to Text
         // (Prince, 12 Dec 2026) - never auto-shown on the preview.
         }

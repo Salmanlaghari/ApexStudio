@@ -108,6 +108,11 @@ class EditorViewModel(
      */
     internal var captionJob: Job? = null
 
+    /** AI Auto Edit analysis job, pre-cut base state and small PCM cache (instance scoped). */
+    internal var autoEditJob: Job? = null
+    internal var autoEditBaseState: EditorState? = null
+    internal var autoEditPcmCache: Pair<String, FloatArray>? = null
+
     /**
      * Caption-translation UI state (ML Kit Translate, on-device).
      * Instance-scoped for the same reason as [_captionUi].

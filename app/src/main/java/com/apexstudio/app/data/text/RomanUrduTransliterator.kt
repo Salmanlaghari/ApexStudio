@@ -166,9 +166,12 @@ object RomanUrduTransliterator {
         "دوبارہ" to "dobara",
         "ہمیشہ" to "hamesha",
         "کبھی" to "kabhi",
+        "دیکھیں" to "dekhein",
+        "زندہ" to "zinda",
+        "پاکستان" to "pakistan",
     )
 
-    private val CHAR_MAP: Map<Char, String> = mapOf(
+    private val URDU_CHAR_MAP: Map<Char, String> = mapOf(
         'آ' to "aa",
         'ا' to "a",
         'ب' to "b",
@@ -212,7 +215,9 @@ object RomanUrduTransliterator {
         'ئ' to "i",
         'ۃ' to "h",
         'ۂ' to "h",
+    )
 
+    private val SINDHI_CHAR_MAP: Map<Char, String> = mapOf(
         // Sindhi extensions
         'ٻ' to "bb",
         'ڄ' to "jj",
@@ -231,7 +236,9 @@ object RomanUrduTransliterator {
         'ٺ' to "th",
         'ٽ' to "t",
         'پ' to "p",
+    )
 
+    private val DEVANAGARI_CHAR_MAP: Map<Char, String> = mapOf(
         // Devanagari (Hindi) transliteration
         'अ' to "a", 'आ' to "aa", 'इ' to "i", 'ई' to "ee", 'उ' to "u", 'ऊ' to "oo",
         'ए' to "e", 'ऐ' to "ai", 'ओ' to "o", 'औ' to "au", 'क' to "k", 'ख' to "kh",
@@ -243,6 +250,9 @@ object RomanUrduTransliterator {
         'ा' to "a", 'ि' to "i", 'ी' to "ee", 'ु' to "u", 'ू' to "oo",
         'े' to "e", 'ै' to "ai", 'ो' to "o", 'ौ' to "au", '्' to "", 'ं' to "n",
     )
+
+    private val CHAR_MAP: Map<Char, String> =
+        URDU_CHAR_MAP + SINDHI_CHAR_MAP + DEVANAGARI_CHAR_MAP
 
     /** Transliterates a single word. Punctuation at boundaries is preserved. */
     fun transliterateWord(word: String): String {
@@ -300,19 +310,117 @@ object RomanUrduTransliterator {
         }
     }
 
+    /** Reverse dictionary (Roman -> Urdu) built from the Urdu dictionary. */
+    private val REVERSE_WORD_DICTIONARY: Map<String, String> =
+        WORD_DICTIONARY.entries.associate { (urdu, roman) -> roman.lowercase() to urdu }
+
+    /** Roman -> Urdu sequences used only by reverse transliteration. */
+    private val REVERSE_URDU_OVERRIDES: List<Pair<String, String>> = listOf(
+        "chh" to "چھ",
+        "th" to "تھ",
+        "ph" to "پھ",
+        "bh" to "بھ",
+        "kh" to "کھ",
+        "gh" to "گھ",
+        "dh" to "دھ",
+        "jh" to "جھ",
+        "dd" to "ڈ",
+        "ny" to "ن",
+        "ng" to "نگ",
+        "bb" to "ب",
+        "jj" to "ج",
+        "ee" to "ی",
+        "oo" to "و",
+        "ai" to "ے",
+        "au" to "و",
+        "u" to "ا",
+    )
+
+    /**
+     * Longest-first Roman -> Urdu table for unknown words. Built only from
+     * Urdu-script entries, so Devanagari and Sindhi characters never leak
+     * into Roman-to-Urdu output.
+     */
+    private val REVERSE_CHAR_MAP: List<Pair<String, String>> = buildList {
+        val seen = mutableSetOf<String>()
+        for ((roman, target) in REVERSE_URDU_OVERRIDES) {
+            if (seen.add(roman)) add(roman to target)
+        }
+        for ((urdu, roman) in URDU_CHAR_MAP) {
+            val key = roman.lowercase()
+            if (key.isNotEmpty() && seen.add(key)) add(key to urdu.toString())
+        }
+    }.sortedByDescending { it.first.length }
+
+    /** One Urdu word and its Roman Urdu transliteration for 1:1 timing parity. */
+    data class RomanUrduToken(val urdu: String, val roman: String)
+
+    /** Urdu/Arabic script words with their Roman Urdu transliteration, in order. */
+    fun tokenizeWithMapping(text: String): List<RomanUrduToken> =
+        findWordTokenMatches(text).map { token ->
+            RomanUrduToken(urdu = token.value, roman = transliterateWord(token.value))
+        }
+
+    /** True when the text contains Urdu/Arabic script characters. */
+    fun isUrduOrArabicScript(text: String): Boolean = CaptionRtl.containsRtlScript(text)
+
+    /** Reverse transliteration: Roman Urdu back to Urdu script (best effort, dictionary + phonetic). */
+    fun transliterateToUrdu(text: String): String {
+        if (text.isBlank()) return text
+        val lines = text.split('\n')
+        return lines.joinToString("\n") { line ->
+            val tokens = line.split(Regex("(?<=\\s)|(?=\\s)"))
+            tokens.joinToString("") { token ->
+                if (token.isBlank()) token else transliterateWordToUrdu(token)
+            }
+        }
+    }
+
+    private fun transliterateWordToUrdu(word: String): String {
+        if (word.isBlank()) return word
+        var prefix = ""
+        var suffix = ""
+        var core = word
+        while (core.isNotEmpty() && !isLetterOrMark(core.first())) {
+            prefix += core.first()
+            core = core.substring(1)
+        }
+        while (core.isNotEmpty() && !isLetterOrMark(core.last())) {
+            suffix = core.last() + suffix
+            core = core.substring(0, core.length - 1)
+        }
+        if (core.isEmpty()) return word
+        val direct = REVERSE_WORD_DICTIONARY[core.lowercase()]
+        if (direct != null) return prefix + direct + suffix
+        val lower = core.lowercase()
+        return prefix + buildString {
+            var i = 0
+            while (i < lower.length) {
+                val match = REVERSE_CHAR_MAP.firstOrNull { lower.startsWith(it.first, i) }
+                if (match != null) {
+                    append(match.second)
+                    i += match.first.length
+                } else {
+                    append(lower[i])
+                    i++
+                }
+            }
+        } + suffix
+    }
+
     /**
      * Converts a caption [TextOverlay] between Urdu Nastaliq and Roman Urdu,
      * updating text, font family, language tag, and active karaoke highlight offsets.
      */
-    fun convertCaption(overlay: TextOverlay, toRoman: Boolean): TextOverlay {
+    fun convertCaption(overlay: TextOverlay, toRomanUrdu: Boolean): TextOverlay {
         val currentText = overlay.text
         if (currentText.isBlank()) return overlay
 
         val isRtl = CaptionRtl.containsRtlScript(currentText)
-        if (toRoman && !isRtl) return overlay // Already Latin/Roman
-        if (!toRoman && isRtl) return overlay // Already Arabic/Urdu script
+        if (toRomanUrdu && !isRtl) return overlay // Already Latin/Roman
+        if (!toRomanUrdu && isRtl) return overlay // Already Arabic/Urdu script
 
-        val newText = if (toRoman) transliterate(currentText) else currentText
+        val newText = if (toRomanUrdu) transliterate(currentText) else transliterateToUrdu(currentText)
 
         // Recalculate karaoke word highlight indices if present
         var newHighlightStart: Int? = null
@@ -337,8 +445,8 @@ object RomanUrduTransliterator {
         val fingerprint = TextOverlayKaraoke.fingerprint(newText)
         return overlay.copy(
             text = newText,
-            captionLanguage = if (toRoman) "ur-Latn" else "ur",
-            fontFamily = if (toRoman) "sans" else "urdu_nastaliq",
+            captionLanguage = if (toRomanUrdu) "ur-Latn" else "ur",
+            fontFamily = if (toRomanUrdu) "sans" else "urdu_nastaliq",
             highlightStartUtf16 = newHighlightStart,
             highlightEndUtf16 = newHighlightEnd,
             highlightSourceFingerprint = if (newHighlightStart != null) fingerprint else overlay.highlightSourceFingerprint,

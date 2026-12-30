@@ -62,6 +62,21 @@ class RomanUrduTransliteratorTest {
     }
 
     @Test
+    fun testReverseTransliterationHasNoDevanagariOrSindhi() {
+        val inputs = listOf("u", "ai", "ee", "oo", "th", "ph", "bh", "chh", "dd", "ny", "ng", "bb", "jj")
+        val sindhiExtensions = setOf(
+            'ٻ', 'ڄ', 'ڃ', 'ڏ', 'ڌ', 'ڊ', 'ڍ', 'ڙ', 'ڦ', 'ڪ', 'ڳ', 'ڱ', 'ڻ', 'ٿ', 'ٺ', 'ٽ'
+        )
+        for (input in inputs) {
+            val output = RomanUrduTransliterator.transliterateToUrdu(input)
+            assertTrue("Expected Urdu script for '$input', got '$output'", output.any { it in '\u0600'..'\u06FF' })
+            assertTrue("Devanagari leaked for '$input': '$output'", output.none { it in '\u0900'..'\u097F' })
+            assertTrue("Sindhi char leaked for '$input': '$output'", output.none { it in sindhiExtensions })
+            assertFalse("Latin passthrough for '$input': '$output'", output.any { it in 'a'..'z' || it in 'A'..'Z' })
+        }
+    }
+
+    @Test
     fun testScriptDetection() {
         assertTrue(RomanUrduTransliterator.isUrduOrArabicScript("ہم دیکھیں گے"))
         assertFalse(RomanUrduTransliterator.isUrduOrArabicScript("hum dekhein ge"))

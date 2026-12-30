@@ -87,7 +87,7 @@ internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Audio Mix", "Voiceover", "TTS Voice", "Music", "SFX",
     "Draw", "AI", "AR Face", "Chroma Key", "Mask", "BG Remove",
     "HSL Area", "HSL", "Pin & Sway", "Layers", "Layout", "Canvas",
-    "Edit Pack", "Project tools", "Free Stock", "Upscale", "Auto Clip",
+    "Edit Pack", "Project tools", "Free Stock", "Lyric B-Roll", "Upscale", "Auto Clip",
     "Scopes", "AE Scripts", "Colorize/Depth", "Challenge", "Next",
     "Settings", "History", "Signature", "Help"
 )
@@ -208,6 +208,8 @@ fun ContextualBottomToolbar(
     onStickers: () -> Unit,
     onNovaLayers: () -> Unit = {},
     onStockLibrary: () -> Unit = {},
+    // Lyric-aware B-Roll suggestions from the existing free stock system.
+    onLyricBroll: () -> Unit = {},
     onUpscaleSheet: () -> Unit = {},
     onAeScripts: () -> Unit = {},
     onNovaTools: () -> Unit = {},
@@ -499,6 +501,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("Edit Pack", Icons.Default.ContentCut, tint = ApexPalette.NeonCyan, onClick = onEditPack),
         CtxToolItem("Project tools", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onProjectVideoTools),
         CtxToolItem("Free Stock", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onStockLibrary),
+        CtxToolItem("Lyric B-Roll", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onLyricBroll),
         CtxToolItem("Upscale", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onUpscaleSheet),
         CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
         CtxToolItem("Scopes", Icons.Default.Insights, tint = ApexPalette.NeonCyan, onClick = onScopes),
@@ -1730,6 +1733,7 @@ fun EditorBottomToolbarSection(
         editorLayout = state.editorLayout,
         onNovaLayers = { vm.openNovaLayers() },
         onStockLibrary = { vm.openStockLibrary() },
+        onLyricBroll = { vm.openLyricBrollPanel() },
         onUpscaleSheet = { vm.openUpscaleSheet() },
         onAeScripts = { vm.openAeScripts() },
         onNovaTools = { vm.openNovaTools() },

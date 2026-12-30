@@ -252,6 +252,9 @@ data class EditorState(
     val stickerCropTargetId: String? = null,
     val novaLayersOpen: Boolean = false,
     val stockLibraryOpen: Boolean = false,
+    // Lyric-aware B-Roll suggestions (caption lines → free stock overlays).
+    val lyricBrollPanelOpen: Boolean = false,
+    val lyricBrollLines: List<com.apexstudio.app.presentation.state.LyricBrollLineUi> = emptyList(),
     val scriptToVideoOpen: Boolean = false,
     val upscaleSheetOpen: Boolean = false,
     val aeScriptsOpen: Boolean = false,

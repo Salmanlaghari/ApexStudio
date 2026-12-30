@@ -828,6 +828,16 @@ fun TextPanelOverlay(
                 captionStyleId = textOverlays.firstOrNull { it.presetId == "caption_auto" }?.captionStyleId
                     ?: CaptionStyles.CLASSIC_ID,
                 onCaptionStyleChange = { styleId -> textClip?.let { vm.setCaptionStyle(it.id, styleId) } },
+                onCaptionStyleApply = { styleId, applyAll ->
+                    textClip?.let {
+                        vm.setCaptionStyle(
+                            clipId = it.id,
+                            styleId = styleId,
+                            applyToAll = applyAll,
+                            targetOverlayId = if (applyAll) null else state.selectedTextOverlayId,
+                        )
+                    }
+                },
                 onCancelCaptions = { vm.cancelAutoCaptions() },
                 hasAutoCaptions = textOverlays.any { it.presetId == "caption_auto" },
                 fillerReviewState = captionFillerReview,

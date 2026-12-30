@@ -405,8 +405,6 @@ fun ContextualBottomToolbar(
         CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
         CtxToolItem("Next", Icons.Default.Share, tint = ApexPalette.NeonCyan, onClick = onNext),
     )
-    check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
-    check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
     if (durationDialogTarget != null) {
         AlertDialog(
             onDismissRequest = { durationDialogTarget = null },

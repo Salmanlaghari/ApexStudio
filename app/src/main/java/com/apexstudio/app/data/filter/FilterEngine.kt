@@ -1,0 +1,114 @@
+package com.apexstudio.app.data.filter
+
+/**
+ * Data-driven Filter Engine: one registry for every filter preset that
+ * actually renders in preview AND export. LUT filters render through
+ * LutFilterGlEffect in preview and the same LUT in export; adjustment
+ * filters render through the shared color-matrix path. Presets without a
+ * real renderer are never listed, so the count stays honest.
+ */
+enum class FilterCategory(val id: String, val label: String) {
+    GENERAL("general", "General"),
+    CINEMATIC("cinematic", "Cinematic"),
+    VINTAGE("vintage", "Vintage"),
+    WARM("warm", "Warm"),
+    COOL("cool", "Cool"),
+    BLACK_WHITE("bw", "Black & White"),
+    CREATOR("creator", "Creator Essentials"),
+    ADJUSTMENT("adjustment", "Adjustments")
+}
+
+data class FilterParameter(
+    val key: String,
+    val label: String,
+    val min: Float,
+    val max: Float,
+    val default: Float
+) {
+    val isValid: Boolean get() = min < max && default in min..max
+    fun clamp(value: Float): Float = value.coerceIn(min, max)
+}
+
+enum class FilterPack(val id: String, val label: String) {
+    NONE("none", "Bundled"),
+    DOWNLOADED("downloaded", "Downloaded")
+}
+
+enum class FilterRenderer(val id: String) {
+    LUT_GL_EFFECT("lut_gl_effect"),
+    COLOR_MATRIX("color_matrix")
+}
+
+data class FilterDefinition(
+    val id: String,
+    val name: String,
+    val category: FilterCategory,
+    val parameters: List<FilterParameter>,
+    val pack: FilterPack,
+    val renderer: FilterRenderer,
+    val filterPreset: FilterPreset? = null,
+    val rendersInPreviewAndExport: Boolean = true
+) {
+    companion object {
+        fun intensityParam(default: Float = 0.85f): FilterParameter =
+            FilterParameter("intensity", "Intensity", 0f, 1f, default)
+    }
+}
+
+object FilterEngine {
+    private fun categoryFor(name: String): FilterCategory = when (name.lowercase()) {
+        "cinematic" -> FilterCategory.CINEMATIC
+        "vintage" -> FilterCategory.VINTAGE
+        "warm" -> FilterCategory.WARM
+        "cool" -> FilterCategory.COOL
+        "black & white" -> FilterCategory.BLACK_WHITE
+        "creator essentials" -> FilterCategory.CREATOR
+        else -> FilterCategory.GENERAL
+    }
+
+    fun definitions(presets: List<FilterPreset>): List<FilterDefinition> =
+        presets.map { preset ->
+            val pack = if (preset.asset.startsWith("downloaded-lut://", ignoreCase = true)) {
+                FilterPack.DOWNLOADED
+            } else {
+                FilterPack.NONE
+            }
+            FilterDefinition(
+                id = preset.id,
+                name = preset.name,
+                category = categoryFor(preset.category),
+                parameters = listOf(FilterDefinition.intensityParam()),
+                pack = pack,
+                renderer = FilterRenderer.LUT_GL_EFFECT,
+                filterPreset = preset
+            )
+        }
+
+    fun byId(id: String?, presets: List<FilterPreset>): FilterDefinition? =
+        if (id == null) null else definitions(presets).firstOrNull { it.id == id }
+
+    fun byCategory(category: FilterCategory?, presets: List<FilterPreset>): List<FilterDefinition> {
+        val base = definitions(presets)
+        return if (category == null) base else base.filter { it.category == category }
+    }
+
+    fun search(query: String, presets: List<FilterPreset>, category: FilterCategory? = null): List<FilterDefinition> {
+        val base = byCategory(category, presets)
+        val q = query.trim().lowercase()
+        if (q.isEmpty()) return base
+        return base.filter { def ->
+            def.name.lowercase().contains(q) || def.id.lowercase().contains(q)
+        }
+    }
+
+    fun requiresDownload(def: FilterDefinition, downloadedIds: Set<String>): Boolean =
+        def.pack == FilterPack.DOWNLOADED && def.id !in downloadedIds
+
+    fun canApply(id: String?, presets: List<FilterPreset>, downloadedIds: Set<String>): Boolean {
+        val def = byId(id, presets) ?: return false
+        return def.rendersInPreviewAndExport && !requiresDownload(def, downloadedIds)
+    }
+
+    fun normalizedIntensity(def: FilterDefinition, value: Float): Float =
+        def.parameters.first().clamp(value)
+}

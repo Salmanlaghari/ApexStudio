@@ -1502,6 +1502,8 @@ data class Project(
     val lastTransitionType: String? = null,
     val lastTransitionDurationMs: Long = 500L,
     val transitions: List<ClipTransition> = emptyList(),
+    /** User-created transition presets (base preset + duration/strength/direction). */
+    val customTransitions: List<CustomTransitionPreset> = emptyList(),
     val stickers: List<StickerOverlay> = emptyList(),
     /** Freehand artwork over video; default-empty for legacy project JSON. */
     val videoDrawings: List<VideoDrawingLayer> = emptyList(),

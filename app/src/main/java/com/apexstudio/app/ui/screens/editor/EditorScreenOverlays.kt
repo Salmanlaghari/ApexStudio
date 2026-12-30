@@ -466,11 +466,33 @@ fun TransitionPickerOverlay(
     vm: EditorViewModel
 ) {
     if (!state.transitionPickerOpen) return
-    val fromClip = state.project?.clips?.firstOrNull { it.id == state.transitionPickerFromClipId }
-    val toClip = state.project?.clips?.firstOrNull { it.id == state.transitionPickerToClipId }
-    val currentTransition = state.project?.transitions?.firstOrNull {
-        it.fromClipId == state.transitionPickerFromClipId && it.toClipId == state.transitionPickerToClipId
-    }
+    val project = state.project
+    val mainClips = project?.clips?.filter {
+        it.trackIndex == 0 && (it.type == com.apexstudio.app.domain.model.ClipType.VIDEO ||
+            it.type == com.apexstudio.app.domain.model.ClipType.IMAGE)
+    } ?: emptyList()
+    val fromClip = state.transitionPickerFromClipId
+        ?.let { id -> mainClips.firstOrNull { it.id == id } }
+    val toClip = state.transitionPickerToClipId
+        ?.let { id -> mainClips.firstOrNull { it.id == id } }
+    // The selected clip owns both tabs: Start = incoming boundary,
+    // Finish = outgoing boundary. Fall back to the junction the picker
+    // was opened from when no clip is selected.
+    val anchor = state.selectedClipId?.let { id -> mainClips.firstOrNull { it.id == id } } ?: fromClip
+    val anchorIndex = anchor?.let { clip -> mainClips.indexOfFirst { it.id == clip.id } } ?: -1
+    val previousClip = if (anchorIndex > 0) mainClips.getOrNull(anchorIndex - 1) else null
+    val nextClip = if (anchorIndex >= 0) mainClips.getOrNull(anchorIndex + 1) else null
+    val side: com.apexstudio.app.ui.screens.editor.TransitionSide =
+        if (anchor != null && state.transitionPickerToClipId == anchor.id &&
+            state.transitionPickerFromClipId != anchor.id
+        ) com.apexstudio.app.ui.screens.editor.TransitionSide.START
+        else com.apexstudio.app.ui.screens.editor.TransitionSide.FINISH
+    val boundaryFrom: com.apexstudio.app.domain.model.MediaClip? =
+        if (side == com.apexstudio.app.ui.screens.editor.TransitionSide.START) previousClip ?: anchor
+        else anchor ?: fromClip
+    val boundaryTo: com.apexstudio.app.domain.model.MediaClip? =
+        if (side == com.apexstudio.app.ui.screens.editor.TransitionSide.START) anchor ?: toClip
+        else nextClip ?: toClip
 
     BoxWithConstraints(
         modifier = Modifier
@@ -494,26 +516,31 @@ fun TransitionPickerOverlay(
                 .clickable(enabled = false) {}
         ) {
             TransitionPickerSheet(
-                fromClip = fromClip,
-                toClip = toClip,
-                currentTransition = currentTransition,
-                onApplyTransition = { type, durMs ->
-                    val fId = state.transitionPickerFromClipId
-                    val tId = state.transitionPickerToClipId
-                    if (fId != null && tId != null) {
-                        vm.applyTransition(fId, tId, type, durMs)
-                    }
+                clip = anchor,
+                side = side,
+                previousClip = previousClip,
+                nextClip = nextClip,
+                allTransitions = project?.transitions.orEmpty(),
+                customPresets = project?.customTransitions.orEmpty(),
+                onApply = { fromId, toId, options ->
+                    vm.applyTransition(fromId, toId, options)
                 },
-                onApplyToAll = { type, durMs ->
-                    vm.applyTransitionToAll(type, durMs)
+                onApplyToAll = { options ->
+                    vm.applyTransitionToAll(options)
                 },
-                onRemoveTransition = {
-                    val fId = state.transitionPickerFromClipId
-                    val tId = state.transitionPickerToClipId
-                    if (fId != null && tId != null) {
-                        vm.removeTransition(fId, tId)
-                    }
+                onRemove = { fromId, toId ->
+                    vm.removeTransition(fromId, toId)
                 },
+                onSaveCustomPreset = { name, baseId, durMs, intensity, direction ->
+                    vm.saveCustomTransitionPreset(
+                        name = name,
+                        basePresetId = baseId,
+                        durationMs = durMs,
+                        intensity = intensity,
+                        direction = direction
+                    )
+                },
+                onDeleteCustomPreset = { id -> vm.deleteCustomTransitionPreset(id) },
                 onClose = { vm.closeTransitionPicker() }
             )
         }

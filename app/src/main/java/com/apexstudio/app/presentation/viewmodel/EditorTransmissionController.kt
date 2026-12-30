@@ -2,6 +2,9 @@ package com.apexstudio.app.presentation.viewmodel
 
 import android.util.Log
 import com.apexstudio.app.data.export.ProjectTransitionTimeline
+import com.apexstudio.app.data.transition.TransitionApplyOptions
+import com.apexstudio.app.data.transition.TransitionEngine
+import com.apexstudio.app.data.transition.TransitionPresetLibrary
 import com.apexstudio.app.data.template.TransmissionTemplate
 import com.apexstudio.app.domain.model.*
 import com.apexstudio.app.presentation.state.*
@@ -203,17 +206,34 @@ fun EditorViewModel.closeTransitionPicker() {
 
 
 /**
- * Apply or update a transition between [fromClipId] and [toClipId].
+ * Apply or update a transition between [fromClipId] and [toClipId] using
+ * the unified engine. The junction's stored type is the canonical preset
+ * plus direction/strength overrides; export resolves it through the same
+ * engine, so preview and export cannot diverge.
  */
-fun EditorViewModel.applyTransition(fromClipId: String, toClipId: String, type: String, durationMs: Long = 500L) {
-    if (type == "none") {
+fun EditorViewModel.applyTransition(
+    fromClipId: String,
+    toClipId: String,
+    options: TransitionApplyOptions
+) {
+    if (options.type.equals("none", ignoreCase = true)) {
         removeTransition(fromClipId, toClipId)
         return
     }
-    if (!com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(type) ||
-        durationMs !in 100L..2_000L
-    ) return
     val proj = _state.value.project ?: return
+    val resolved = TransitionEngine.resolve(
+        type = options.type,
+        durationMs = options.durationMs,
+        intensity = options.intensity,
+        direction = options.direction,
+        easing = null,
+        customPresets = proj.customTransitions
+    ) ?: return
+    if (resolved.durationMs <= 0L) return
+    if (!PackedTransitionGlEffect.supportsTransitionType(resolved.exportTypeId)) return
+    val (basePresetId, storedDirection) = TransitionEngine.canonicalBaseAndDirection(
+        resolved.basePresetId, resolved.direction
+    )
     val mainClips = proj.clips.filter {
         it.trackIndex == 0 && (it.type == com.apexstudio.app.domain.model.ClipType.VIDEO ||
             it.type == com.apexstudio.app.domain.model.ClipType.IMAGE)
@@ -224,41 +244,63 @@ fun EditorViewModel.applyTransition(fromClipId: String, toClipId: String, type: 
         mainClips[fromIndex].type != com.apexstudio.app.domain.model.ClipType.VIDEO ||
         mainClips[toIndex].type != com.apexstudio.app.domain.model.ClipType.VIDEO
     ) return
-    val existing = proj.transitions.filterNot { it.fromClipId == fromClipId && it.toClipId == toClipId }
     val newTransition = ClipTransition(
         fromClipId = fromClipId,
         toClipId = toClipId,
-        type = type,
-        durationMs = durationMs
+        // Store the canonical base preset plus the direction override;
+        // PackedTransitionGlEffect resolves the real variant through the
+        // same engine as the picker, so preview/export stay identical.
+        type = basePresetId,
+        durationMs = resolved.durationMs,
+        intensity = resolved.intensity,
+        direction = storedDirection?.takeIf { resolved.preset.supportsDirection },
+        customPresetId = options.customPresetId ?: resolved.customPresetId
     )
     if (ProjectTransitionTimeline.plannedDurationMs(proj.clips, newTransition) <= 0L) return
-    pushUndo()
+    val existing = proj.transitions.filterNot {
+        it.fromClipId == fromClipId && it.toClipId == toClipId
+    }
     val updatedTransitions = existing + newTransition
     val newDuration = computeTimelineDurationMs(proj.clips, proj.audioTracks, updatedTransitions)
     val updatedProject = proj.copy(
         durationMs = newDuration,
         transitions = updatedTransitions,
-        lastTransitionType = type,
-        lastTransitionDurationMs = durationMs
+        lastTransitionType = basePresetId,
+        lastTransitionDurationMs = resolved.durationMs
     )
     _state.update {
         it.copy(
             project = updatedProject,
             durationMs = newDuration,
-            lastTransitionType = type,
-            lastTransitionDurationMs = durationMs
+            lastTransitionType = basePresetId,
+            lastTransitionDurationMs = resolved.durationMs
         )
     }
     persistProject()
 }
 
+/** Convenience overload for callers that only have a type and duration. */
+fun EditorViewModel.applyTransition(
+    fromClipId: String,
+    toClipId: String,
+    type: String,
+    durationMs: Long = 500L
+) {
+    applyTransition(
+        fromClipId,
+        toClipId,
+        TransitionApplyOptions(type = type, durationMs = durationMs, intensity = 1f, direction = null)
+    )
+}
+
 
 /**
- * Apply the specified transition across all clip junctions in the timeline.
+ * Apply the specified transition (or custom preset) across all clip
+ * junctions in the timeline, resolving through the unified engine.
  */
-fun EditorViewModel.applyTransitionToAll(type: String, durationMs: Long = 500L) {
+fun EditorViewModel.applyTransitionToAll(options: TransitionApplyOptions) {
     val proj = _state.value.project ?: return
-    if (type == "none") {
+    if (options.type.equals("none", ignoreCase = true)) {
         if (proj.transitions.isNotEmpty()) {
             pushUndo()
             val newDuration = computeTimelineDurationMs(proj.clips, proj.audioTracks, emptyList())
@@ -272,9 +314,19 @@ fun EditorViewModel.applyTransitionToAll(type: String, durationMs: Long = 500L) 
         }
         return
     }
-    if (!com.apexstudio.app.data.gl.PackedTransitionGlEffect.supportsTransitionType(type) ||
-        durationMs !in 100L..2_000L
-    ) return
+    val resolved = TransitionEngine.resolve(
+        type = options.type,
+        durationMs = options.durationMs,
+        intensity = options.intensity,
+        direction = options.direction,
+        easing = null,
+        customPresets = proj.customTransitions
+    ) ?: return
+    if (resolved.durationMs <= 0L) return
+    if (!PackedTransitionGlEffect.supportsTransitionType(resolved.exportTypeId)) return
+    val (basePresetId, storedDirection) = TransitionEngine.canonicalBaseAndDirection(
+        resolved.basePresetId, resolved.direction
+    )
     val clips = proj.clips.filter {
         it.trackIndex == 0 && (it.type == com.apexstudio.app.domain.model.ClipType.VIDEO ||
             it.type == com.apexstudio.app.domain.model.ClipType.IMAGE)
@@ -290,8 +342,11 @@ fun EditorViewModel.applyTransitionToAll(type: String, durationMs: Long = 500L) 
             ClipTransition(
                 fromClipId = clips[i].id,
                 toClipId = clips[i + 1].id,
-                type = type,
-                durationMs = durationMs
+                type = basePresetId,
+                durationMs = resolved.durationMs,
+                intensity = resolved.intensity,
+                direction = storedDirection?.takeIf { resolved.preset.supportsDirection },
+                customPresetId = options.customPresetId ?: resolved.customPresetId
             )
         )
     }
@@ -303,18 +358,25 @@ fun EditorViewModel.applyTransitionToAll(type: String, durationMs: Long = 500L) 
     val updatedProject = proj.copy(
         durationMs = newDuration,
         transitions = plannedTransitions,
-        lastTransitionType = type,
-        lastTransitionDurationMs = durationMs
+        lastTransitionType = basePresetId,
+        lastTransitionDurationMs = resolved.durationMs
     )
     _state.update {
         it.copy(
             project = updatedProject,
             durationMs = newDuration,
-            lastTransitionType = type,
-            lastTransitionDurationMs = durationMs
+            lastTransitionType = basePresetId,
+            lastTransitionDurationMs = resolved.durationMs
         )
     }
     persistProject()
+}
+
+/** Convenience overload for callers that only have a type and duration. */
+fun EditorViewModel.applyTransitionToAll(type: String, durationMs: Long = 500L) {
+    applyTransitionToAll(
+        TransitionApplyOptions(type = type, durationMs = durationMs, intensity = 1f, direction = null)
+    )
 }
 
 
@@ -329,6 +391,64 @@ fun EditorViewModel.removeTransition(fromClipId: String, toClipId: String) {
     val newDuration = computeTimelineDurationMs(proj.clips, proj.audioTracks, updatedTransitions)
     val updatedProject = proj.copy(durationMs = newDuration, transitions = updatedTransitions)
     _state.update { it.copy(project = updatedProject, durationMs = newDuration) }
+    persistProject()
+}
+
+/**
+ * Save the current base preset + duration/strength/direction as a named
+ * custom preset. Persisted on the project; returns the new id, or null when
+ * the input is invalid (the caller shows no confirmation).
+ */
+fun EditorViewModel.saveCustomTransitionPreset(
+    name: String,
+    basePresetId: String,
+    durationMs: Long,
+    intensity: Float,
+    direction: String?
+): String? {
+    val proj = _state.value.project ?: return null
+    val cleanName = name.trim().ifEmpty { null } ?: return null
+    if (proj.customTransitions.any { it.normalizedName().equals(cleanName, ignoreCase = true) }) return null
+    val base = TransitionPresetLibrary.byIdOrNull(basePresetId) ?: return null
+    val clampedDuration = TransitionEngine.clampDurationMs(durationMs)
+    if (clampedDuration <= 0L) return null
+    val clampedIntensity = if (base.supportsIntensity) {
+        TransitionEngine.clampIntensity(intensity)
+    } else {
+        1f
+    }
+    val cleanDirection = if (base.supportsDirection) {
+        direction?.lowercase()?.takeIf { it in base.directionVariants }
+    } else {
+        null
+    }
+    val custom = CustomTransitionPreset(
+        name = cleanName,
+        basePresetId = base.id,
+        durationMs = clampedDuration,
+        intensity = clampedIntensity,
+        direction = cleanDirection,
+        createdAtMs = System.currentTimeMillis()
+    )
+    val updated = proj.copy(
+        customTransitions = proj.customTransitions + custom,
+        lastEditedMs = System.currentTimeMillis()
+    )
+    _state.update { it.copy(project = updated) }
+    persistProject()
+    return custom.id
+}
+
+/** Delete a custom preset. Existing junctions keep their stored base/params. */
+fun EditorViewModel.deleteCustomTransitionPreset(id: String) {
+    val proj = _state.value.project ?: return
+    if (proj.customTransitions.none { it.id == id }) return
+    pushUndo()
+    val updated = proj.copy(
+        customTransitions = proj.customTransitions.filterNot { it.id == id },
+        lastEditedMs = System.currentTimeMillis()
+    )
+    _state.update { it.copy(project = updated) }
     persistProject()
 }
 

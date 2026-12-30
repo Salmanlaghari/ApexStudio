@@ -516,68 +516,110 @@ fun TimelineChromeBar(
     onZoomReset: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val neonCyan = ApexPalette.NeonCyan
+    val neonCyan = Color(0xFF00D4E6)
     val textPrimary = ApexPalette.TextPrimary
     val textSecondary = ApexPalette.TextSecondary
     val borderGlass = ApexPalette.BorderGlass
     val bgSurface = ApexPalette.BgSurface
+    val darkText = Color(0xFF04222A)
 
     Row(
         modifier = modifier
+            .height(36.dp)
             .background(bgSurface.copy(alpha = 0.92f))
             .border(1.dp, borderGlass, RoundedCornerShape(999.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        PremiumGroupedButton(
-            icon = androidx.compose.material.icons.filled.CenterFocusStrong,
-            label = "Snap",
-            onClick = onToggleSnap,
-            selected = magneticSnapOn,
-            testTag = "timeline-snap-toggle",
-            contentDescription = "Toggle snap"
-        )
+        // Snap: small cyan pill (~28dp high, rounded, cyan bg, dark text).
+        Box(
+            modifier = Modifier
+                .height(28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(neonCyan)
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onToggleSnap)
+                .semantics { contentDescription = "Toggle snap" }
+                .testTag("timeline-snap-toggle"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Snap",
+                color = darkText,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
 
-        PremiumGroupedButton(
-            icon = null,
-            label = if (keyframeSubLanesOpen) "◆ Keyframes" else "Keyframes",
-            onClick = onToggleKeyframeSubLanes,
-            selected = keyframeSubLanesOpen,
-            testTag = "keyframe-sublanes-toggle",
-            contentDescription = "Toggle keyframes"
-        )
+        // Keyframes diamond button: 28dp x 28dp, transparent bg.
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onToggleKeyframeSubLanes)
+                .semantics { contentDescription = "Toggle keyframes" }
+                .testTag("keyframe-sublanes-toggle"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "◆",
+                color = if (keyframeSubLanesOpen) neonCyan else textPrimary,
+                fontSize = 14.sp
+            )
+        }
 
-        PremiumGroupedButton(
-            icon = androidx.compose.material.icons.filled.ZoomOut,
-            label = "",
-            onClick = onZoomOut,
-            testTag = "timeline-zoom-out",
-            contentDescription = "Zoom timeline out"
-        )
-
-        androidx.compose.material3.Text(
-            text = "$zoomPercent% ⏲",
+        // 100% zoom indicator: 28dp high, 12sp, 8dp horizontal padding.
+        Text(
+            text = "$zoomPercent%",
             color = textPrimary,
             fontSize = 12.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
             textAlign = androidx.compose.ui.text.TextAlign.Center,
-            modifier = androidx.compose.ui.Modifier
-                .width(52.dp)
+            modifier = Modifier
+                .height(28.dp)
+                .padding(horizontal = 8.dp)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button) { onZoomReset() }
                 .semantics { contentDescription = "Reset timeline zoom to 100 percent" }
                 .testTag("timeline-zoom-reset"),
             maxLines = 1
         )
 
-        PremiumGroupedButton(
-            icon = androidx.compose.material.icons.filled.ZoomIn,
-            label = "",
-            onClick = onZoomIn,
-            testTag = "timeline-zoom-in",
-            contentDescription = "Zoom timeline in"
-        )
+        Spacer(Modifier.weight(1f))
+
+        // Compact zoom +/- controls.
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onZoomOut)
+                .semantics { contentDescription = "Zoom timeline out" }
+                .testTag("timeline-zoom-out"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = androidx.compose.material.icons.filled.ZoomOut,
+                contentDescription = null,
+                tint = textPrimary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onZoomIn)
+                .semantics { contentDescription = "Zoom timeline in" }
+                .testTag("timeline-zoom-in"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = androidx.compose.material.icons.filled.ZoomIn,
+                contentDescription = null,
+                tint = textPrimary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
     }
 }
 

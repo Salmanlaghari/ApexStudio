@@ -68,16 +68,20 @@ internal fun ToolbarBarRow(
     compact: Boolean = false,
     fitVisibleCount: Int? = null,
     selectedLabel: String? = null,
-    barHeight: androidx.compose.ui.unit.Dp = 46.dp,
+    barHeight: androidx.compose.ui.unit.Dp = 64.dp,
     roundedSurface: Boolean = false
 ) {
     val rowShape = RoundedCornerShape(12.dp)
+    val darkSurface = Color(0xFF111318)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(barHeight)
-            .then(if (roundedSurface) Modifier.background(surfaceColor, rowShape)
-                .border(1.dp, ApexPalette.BorderGlass, rowShape) else Modifier.background(Color.Black))
+            .then(
+                if (roundedSurface) Modifier.background(surfaceColor, rowShape)
+                    .border(1.dp, ApexPalette.BorderGlass, rowShape)
+                else Modifier.background(darkSurface)
+            )
             .padding(horizontal = 4.dp)
     ) {
         Row(

@@ -552,8 +552,10 @@ fun ContextualBottomToolbar(
         CtxToolItem("Auto Clip", Icons.Default.Bolt, tint = ApexPalette.NeonCyan, onClick = onAutoClip),
         CtxToolItem("Next", Icons.Default.Share, tint = ApexPalette.NeonCyan, onClick = onNext),
     )
-    check(mainItems.map { it.label } == CONTEXTUAL_PRIMARY_TOOL_ORDER)
-    check(secondaryItems.map { it.label } == CONTEXTUAL_MORE_TOOL_ORDER)
+    // These order invariants are validated by unit tests (ContextualToolbarTest).
+    // They must never crash the editor on open, even in release/R8 builds, so
+    // do not use check() here; a mismatch should be a test failure, not a runtime crash.
+    // (Intentionally no-op at runtime.)
 
     if (durationDialogTarget != null) {
         // Plain duration choices; full video only when the user

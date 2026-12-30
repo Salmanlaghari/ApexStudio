@@ -24,11 +24,12 @@ class SadSongAutoVideoEngineTest {
 
         assertEquals(2, result.clips.size)
         assertEquals(1, result.audioTracks.size)
-        assertEquals(audioPath, result.audioTracks.first().filePath)
+        assertEquals(audioPath, result.audioTracks.first().uri)
         assertEquals(8000L, result.totalDurationMs)
         assertEquals(9f / 16f, result.aspectRatio)
         assertEquals("9:16", result.exportAspectLabel)
         assertEquals("1080P", result.resolution)
+        assertTrue(result.clips.all { it.textOverlays.isNotEmpty() })
         assertNotNull(result.suggestedTitle)
         assertTrue(result.suggestedHashtags.isNotEmpty())
     }

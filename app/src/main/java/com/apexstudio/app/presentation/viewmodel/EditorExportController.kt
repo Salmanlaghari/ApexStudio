@@ -5,10 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.apexstudio.app.data.export.ExportEngine
 import com.apexstudio.app.data.export.EightKExportAvailability
 import com.apexstudio.app.data.export.Export8kCapability
+import com.apexstudio.app.data.export.ExportPreflightRules
+import com.apexstudio.app.data.export.ExportRequest
 import com.apexstudio.app.data.export.ExportVideoEncoderPlan
 import com.apexstudio.app.data.export.ExportProgressStage
 import com.apexstudio.app.data.export.eightKCapabilityRequestForSettings
+import com.apexstudio.app.data.export.estimateExportPayloadBytes
 import com.apexstudio.app.data.export.projectCompositionUnsupportedReason
+import com.apexstudio.app.data.export.readExportResources
 import com.apexstudio.app.data.color.ColorStudioGrade
 import com.apexstudio.app.data.color.isProjectColorGradeTarget
 import com.apexstudio.app.data.photoedit.PhotoEditRenderer
@@ -109,8 +113,124 @@ internal fun buildPipOverlayExportConfigs(
     }
     .toList()
 
+/**
+ * Public export entry point (single clip or photo). Runs the low-end
+ * preflight first; when there are warnings the export waits in
+ * [ExportState.pendingExportPreflight] until the user chooses Continue or
+ * Cancel in the editor dialog. Nothing starts silently.
+ */
 @androidx.media3.common.util.UnstableApi
 fun EditorViewModel.startExport(
+    resolution: String = _export.value.settings.resolution,
+    fps: Int = _export.value.settings.frameRate,
+    quality: String = _export.value.settings.quality.label.lowercase(),
+    aspectRatio: String = _export.value.settings.aspectRatio,
+    bitrateMbps: Int = _export.value.settings.bitrateMbps
+) {
+    beginExport(
+        ExportRequest(
+            resolution = resolution,
+            fps = fps,
+            quality = quality,
+            aspectRatio = aspectRatio,
+            bitrateMbps = bitrateMbps,
+            wholeProject = false
+        )
+    )
+}
+
+/**
+ * Low-End/RAM/storage preflight for a single-clip export. On warnings the
+ * request is stored and returned to the UI; on a hard storage shortage the
+ * export is blocked with an explicit message. [confirmExportPreflight]
+ * resumes with the stored request.
+ */
+internal fun EditorViewModel.beginExport(request: ExportRequest) {
+    if (_export.value.isExporting) return
+    val state = _state.value
+    val durationMs = if (request.wholeProject) {
+        state.project?.durationMs ?: 0L
+    } else {
+        resolveExportBaseClip(state)
+            ?.let { (it.trimEndMs - it.trimStartMs).coerceAtLeast(0L) }
+            ?: 0L
+    }
+    val payloadBytes = estimateExportPayloadBytes(
+        durationMs = durationMs,
+        videoBitrateBps = request.bitrateMbps.coerceAtLeast(1) * 1_000_000,
+        audioBitrateBps = 128_000,
+    )
+    val appContext = context ?: run {
+        _export.update {
+            it.copy(
+                error = "Export is unavailable without an application context.",
+                outputUri = null
+            )
+        }
+        return
+    }
+    val resources = readExportResources(
+        context = appContext,
+        exportPayloadBytes = payloadBytes,
+        estimatedDurationMs = durationMs,
+        resolution = request.resolution,
+    )
+    val result = ExportPreflightRules.evaluate(resources)
+    if (result.blocked) {
+        _export.update {
+            it.copy(
+                error = result.blockReason,
+                outputUri = null,
+                pendingExportPreflight = null,
+                pendingExportRequest = null
+            )
+        }
+        return
+    }
+    if (result.warnings.isNotEmpty()) {
+        _export.update {
+            it.copy(
+                pendingExportPreflight = result,
+                pendingExportRequest = request,
+                error = null,
+                outputUri = null
+            )
+        }
+        return
+    }
+    startExportRequest(
+        resolution = request.resolution,
+        fps = request.fps,
+        quality = request.quality,
+        aspectRatio = request.aspectRatio,
+        bitrateMbps = request.bitrateMbps,
+    )
+}
+
+/** Resume the stored export after the user accepted the preflight warnings. */
+fun EditorViewModel.confirmExportPreflight() {
+    val request = _export.value.pendingExportRequest ?: return
+    _export.update { it.copy(pendingExportPreflight = null, pendingExportRequest = null) }
+    if (request.wholeProject) {
+        startWholeProjectExportRequest()
+    } else {
+        startExportRequest(
+            resolution = request.resolution,
+            fps = request.fps,
+            quality = request.quality,
+            aspectRatio = request.aspectRatio,
+            bitrateMbps = request.bitrateMbps,
+        )
+    }
+}
+
+/** Dismiss the preflight dialog without starting the export. */
+fun EditorViewModel.cancelExportPreflight() {
+    _export.update { it.copy(pendingExportPreflight = null, pendingExportRequest = null) }
+}
+
+@androidx.media3.common.util.UnstableApi
+private fun EditorViewModel.startExportRequest(
     resolution: String = _export.value.settings.resolution,
     fps: Int = _export.value.settings.frameRate,
     quality: String = _export.value.settings.quality.label.lowercase(),

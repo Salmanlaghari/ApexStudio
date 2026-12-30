@@ -9,11 +9,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -23,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -239,6 +245,19 @@ private fun EditorScreenContent(
     val videoSettingsPrefs by videoSettingsFlow.collectAsStateWithLifecycle(
         initialValue = VideoSettingsPrefs()
     )
+    // Low-End Performance Mode (Kamzor Phone Mode): user-selected in
+    // Settings > Premium Editor Options, persisted. Never auto-enabled.
+    val lowEndModeFlow = remember(context) { SettingsPreferences.lowEndPerformanceMode(context) }
+    val lowEndMode by lowEndModeFlow.collectAsStateWithLifecycle(initialValue = false)
+    LaunchedEffect(lowEndMode, projectId) {
+        if (lowEndMode) {
+            // Enforce the smaller preview cache ceiling whenever the mode is
+            // on (fresh install, restored preference, or a later toggle).
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.apexstudio.app.data.cache.PerformanceCacheManager.enforceLowEndLimit(context.applicationContext)
+            }
+        }
+    }
     // Editor layout choices (Prince, 12 Dec 2026): divider height +
     // Move & size box toggle, persisted per user, box default OFF.
     val editorLayoutFlow = remember(context) { SettingsPreferences.editorLayout(context) }
@@ -1336,7 +1355,8 @@ private fun EditorScreenContent(
         sharedPreviewClip,
         projectColorEffects,
         megaPreviewOnMain,
-        magicStageActive
+        magicStageActive,
+        lowEndMode
     ) {
         buildList<androidx.media3.common.Effect> {
             // Match project export's per-clip LUT/adjustment stages when the
@@ -1494,7 +1514,7 @@ private fun EditorScreenContent(
             // Before this the preview was a Compose blend overlay
             // over the video surface and Apply changed nothing
             // (Prince, 20 Dec 2026).
-            if (magicStageActive) add(liveMagicGlEffect(liveMagicPreview))
+            if (magicStageActive && !lowEndMode) add(liveMagicGlEffect(liveMagicPreview))
             // Pin & Sway warp on the footage, before the keyframe
             // transform moves the whole picture — the same position
             // and effect both export paths use. Presentation time in
@@ -1515,7 +1535,7 @@ private fun EditorScreenContent(
                 ))
             }
             // Camera Tracking & synchronized Face Effect (same GL stage & clock as export).
-            if (cameraTrackingActive) {
+            if (cameraTrackingActive && !lowEndMode) {
                 add(com.apexstudio.app.data.effect.CameraTrackingGlEffect(
                     settingsProvider = {
                         cameraTrackingPreviewClip?.cameraTracking
@@ -1607,15 +1627,18 @@ private fun EditorScreenContent(
         previewVideoTrackCount, previewHasGlWork,
         state.videoWidth, state.videoHeight,
         videoSettingsPrefs.previewQuality,
+        lowEndMode,
     ) {
-        // Settings > Video preview quality biases the policy inputs:
-        // High asks for the top (720p) tier even with layered/GL
-        // work, Balanced caps at the 540p tier for smoothness, Auto
-        // leaves the policy untouched. Thermal throttling and the
-        // dropped-frame downgrader inside the controller still apply
-        // on top, so High can still step down on a hot/struggling
-        // phone rather than stutter.
-        val previewQualityPref = videoSettingsPrefs.previewQuality
+        // Settings > Premium Editor Options / Video preview quality biases
+        // the policy inputs: High asks for the top (720p) tier even with
+        // layered/GL work, Balanced caps at the 540p tier for smoothness,
+        // Auto leaves the policy untouched. Low-End Performance Mode adds
+        // the explicit 720P/540P choices and a 540p Auto baseline. Thermal
+        // throttling and the dropped-frame downgrader still apply on top,
+        // so High/720P can still step down on a hot/struggling phone rather
+        // than stutter. Preview resolution never writes export settings.
+        val previewQualityPref = com.apexstudio.app.data.preview.PreviewQualityOptions
+            .canonical(videoSettingsPrefs.previewQuality, lowEndMode)
         val size = previewQuality.resolve(
             com.apexstudio.app.data.preview.PreviewPolicyInputs(
                 videoTrackCount = if (previewQualityPref == "High") 1 else previewVideoTrackCount,
@@ -1629,6 +1652,8 @@ private fun EditorScreenContent(
                 sourceWidth = state.videoWidth,
                 sourceHeight = state.videoHeight,
                 sourceFps = exoPlayer?.videoFormat?.frameRate?.takeIf { it > 0f },
+                previewQuality = previewQualityPref,
+                lowEndMode = lowEndMode,
             )
         )
         previewTierSize = size
@@ -1815,7 +1840,7 @@ private fun EditorScreenContent(
                     }?.let(::add)
                 }
                 // Camera Tracking & synchronized Face Effect (same GL stage & clock as export).
-                if (clip.isCameraTrackingTarget()) {
+                if (clip.isCameraTrackingTarget() && !lowEndMode) {
                     com.apexstudio.app.data.effect.CameraTrackingGlEffect.fromSettings(
                         clip.cameraTracking
                     ) { timeUs ->
@@ -1844,7 +1869,7 @@ private fun EditorScreenContent(
                 addAll(transitionProjectColorEffectsByClipId[clip.id].orEmpty())
                 // Magic Studio baked into bridge segments and live on
                 // source heads, same shader/provider as main preview.
-                if (magicStageActive) add(liveMagicGlEffect(liveMagicPreview))
+                if (magicStageActive && !lowEndMode) add(liveMagicGlEffect(liveMagicPreview))
                 val captions = clip.textOverlays.filter { it.text.isNotBlank() }
                 if (captions.isNotEmpty()) {
                     add(com.apexstudio.app.data.effect.TextOverlayGlEffect(context, captions, aspect))
@@ -2919,6 +2944,7 @@ private fun EditorScreenContent(
             currentSelectedClip = currentSelectedClip,
             previewTierWidth = previewTierSize.width,
             previewTierHeight = previewTierSize.height,
+            lowEndPerformanceMode = lowEndMode,
             seekPlayerAndState = seekPlayerAndState,
             onOpenAddMediaMenu = {
                 prepareMainMediaPickerLaunch(vm)
@@ -3137,6 +3163,46 @@ private fun EditorScreenContent(
                 Text("Importing phone music…", color = ApexPalette.TextSecondary, modifier = Modifier.padding(6.dp))
             }
         }
+    }
+    // Export preflight (low RAM / low storage / long-export battery + heat).
+    // The viewmodel stores the exact request; Continue resumes it, Cancel
+    // discards it. Nothing is exported while this dialog is open.
+    // If the export sheet was the trigger, close it so the dialog is the
+    // only thing on screen.
+    LaunchedEffect(editorExportState.pendingExportPreflight) {
+        if (editorExportState.pendingExportPreflight != null) showExportSheet = false
+    }
+    editorExportState.pendingExportPreflight?.let { preflight ->
+        AlertDialog(
+            modifier = Modifier.testTag("export-preflight-dialog"),
+            onDismissRequest = { vm.cancelExportPreflight() },
+            title = { Text("Before you export") },
+            text = {
+                        Column(
+                            modifier = Modifier
+                                .heightIn(max = 260.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                    Text(
+                        "Check these before starting the export. You can continue or cancel.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    preflight.warnings.forEach { warning ->
+                        Text("• $warning", style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { vm.confirmExportPreflight() }) {
+                    Text("Continue export")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { vm.cancelExportPreflight() }) { Text("Cancel") }
+            }
+        )
     }
     // Keep the workspace over timeline space so it does not resize the locked preview;
     // in portrait, leave the reference toolbar reachable below the panel.

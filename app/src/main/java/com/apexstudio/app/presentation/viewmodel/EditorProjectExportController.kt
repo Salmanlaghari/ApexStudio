@@ -4,6 +4,7 @@ import com.apexstudio.app.data.engine.AudioPlaybackMix
 import com.apexstudio.app.data.export.ExportEngine
 import com.apexstudio.app.data.export.EightKExportAvailability
 import com.apexstudio.app.data.export.Export8kCapability
+import com.apexstudio.app.data.export.ExportRequest
 import com.apexstudio.app.data.export.ExportVideoEncoderPlan
 import com.apexstudio.app.data.export.ExportProgressStage
 import com.apexstudio.app.data.export.eightKCapabilityRequestForSettings
@@ -172,6 +173,20 @@ internal fun wholeProjectExportUnsupportedReason(
 
 /** Explicit opt-in; the selected-clip route and its visuals remain unchanged. */
 fun EditorViewModel.startWholeProjectExport() {
+    val settings = _export.value.settings
+    beginExport(
+        ExportRequest(
+            resolution = settings.resolution,
+            fps = settings.frameRate,
+            quality = settings.quality.label.lowercase(),
+            aspectRatio = settings.aspectRatio,
+            bitrateMbps = settings.bitrateMbps,
+            wholeProject = true,
+        )
+    )
+}
+
+internal fun EditorViewModel.startWholeProjectExportRequest() {
     if (_export.value.isExporting) return
     val snapshot = _state.value
     val audioSnapshot = _audio.value

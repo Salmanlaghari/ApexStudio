@@ -1,6 +1,8 @@
 package com.apexstudio.app.presentation.state
 
+import com.apexstudio.app.data.export.ExportPreflight
 import com.apexstudio.app.data.export.ExportProgressStage
+import com.apexstudio.app.data.export.ExportRequest
 import com.apexstudio.app.domain.model.*
 
 enum class ProjectSaveStatus {
@@ -538,7 +540,11 @@ data class ExportState(
     val error: String? = null,
     val isExportEngineReady: Boolean = false,
     val warning: String? = null,
-    val actualExportSummary: com.apexstudio.app.data.export.ActualExportSummary? = null
+    val actualExportSummary: com.apexstudio.app.data.export.ActualExportSummary? = null,
+    /** Warning (low RAM/storage/battery/heat) awaiting the user's Continue/Cancel. */
+    val pendingExportPreflight: ExportPreflight? = null,
+    /** Export parameters that must run after [pendingExportPreflight] is confirmed. */
+    val pendingExportRequest: ExportRequest? = null,
 )
 
 data class ColorToolState(

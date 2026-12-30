@@ -2238,7 +2238,11 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
     mediaImportProgress: MediaImportProgress = MediaImportProgress.IDLE,
     onCancelMediaImport: (() -> Unit)? = null,
     lockPreviewGeometry: Boolean = false,
-    showTransformBox: Boolean = false
+    showTransformBox: Boolean = false,
+    // Low-End Performance Mode: background removal/body-effect mattes are
+    // not composited in preview (export still bakes them). Heavy ML
+    // stages are also skipped by the effect builder in EditorScreen.
+    lowEndPerformanceMode: Boolean = false
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -2832,6 +2836,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
                         (it.backgroundRemoval.enabled || it.bodyEffect.isEnabled)
                 },
             backgroundRemovalClips = state.project?.clips.orEmpty(),
+            lowEndPerformanceMode = lowEndPerformanceMode,
             onBackgroundRemovalError = { vm.setBackgroundRemovalPreviewError(it) },
             videoCrop = if (isTransitionPreview) null else {
                 // Frame preview: the candidate aspect window on the

@@ -230,6 +230,11 @@ fun VideoPreviewArea(
     // underneath.
     backgroundRemovalClip: MediaClip? = null,
     backgroundRemovalClips: List<MediaClip> = emptyList(),
+    // When ON (Low-End Performance Mode) the preview omits the background
+    // removal/body-effect matte compositing: preview is lightened, export
+    // still bakes the user's saved settings. The saved clip settings are
+    // never modified.
+    lowEndPerformanceMode: Boolean = false,
     onBackgroundRemovalError: (String) -> Unit = {},
     photoCropActive: Boolean = false,
     onPhotoCropRectChange: ((com.apexstudio.app.domain.model.PhotoCropRect) -> Unit)? = null,
@@ -891,7 +896,7 @@ fun VideoPreviewArea(
             // Background removal matte (PR-A): cutout over checkerboard,
             // directly above the video layer and below the grade/FX
             // overlays so their relative order is unchanged.
-            if (photoClip == null && backgroundRemovalClip != null) {
+            if (photoClip == null && backgroundRemovalClip != null && !lowEndPerformanceMode) {
                 BackgroundRemovalMatteOverlay(
                     clip = backgroundRemovalClip,
                     clips = backgroundRemovalClips,

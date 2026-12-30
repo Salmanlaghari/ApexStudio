@@ -38,6 +38,22 @@ fun EditorViewModel.toggleSnapToBeat() {
     _state.update { it.copy(snapToBeat = next) }
 }
 
+fun EditorViewModel.openBeatSyncPanel() {
+    _state.update { it.copy(beatSyncPanelOpen = true) }
+}
+
+fun EditorViewModel.closeBeatSyncPanel() {
+    _state.update { it.copy(beatSyncPanelOpen = false) }
+}
+
+fun EditorViewModel.openObjectTrackingPanel() {
+    _state.update { it.copy(objectTrackingPanelOpen = true) }
+}
+
+fun EditorViewModel.closeObjectTrackingPanel() {
+    _state.update { it.copy(objectTrackingPanelOpen = false) }
+}
+
 
 fun EditorViewModel.toggleMagneticSnapping() {
     val next = !_state.value.magneticSnapping
@@ -61,7 +77,7 @@ fun EditorViewModel.findMagneticSnapPoint(
 ): Long {
     val state = _state.value
     if (!state.magneticSnapping) {
-        if (state.snapToBeat) return findNearestBeat(timeMs, snapThresholdMs)
+        if (state.snapToBeat) return findNearestBeat(timeMs)
         // Markers remain snap targets even with magnetic snapping off, as
         // long as their own toggle is on.
         val project = state.project
@@ -136,9 +152,15 @@ private fun nearestTimelineSnap(timeMs: Long, thresholdMs: Long, candidates: Lis
     return closest
 }
 
-fun EditorViewModel.findNearestBeat(timeMs: Long, snapThresholdMs: Long = 180L): Long {
-    if (!_state.value.snapToBeat) return timeMs
-    return nearestTimelineSnap(timeMs, snapThresholdMs, _state.value.beatMarkersMs)
+fun EditorViewModel.findNearestBeat(timeMs: Long): Long {
+    val s = _state.value
+    if (!s.snapToBeat) return timeMs
+    return nearestTimelineSnap(timeMs, s.beatSnapThresholdMs, s.beatMarkersMs)
+}
+
+/** Beat-sync sensitivity: larger threshold = snaps from farther away. */
+fun EditorViewModel.setBeatSnapThresholdMs(ms: Long) {
+    _state.update { it.copy(beatSnapThresholdMs = ms.coerceIn(60L, 1000L)) }
 }
 
 // Phase E: voice-changer + audio effects. setPitch translates

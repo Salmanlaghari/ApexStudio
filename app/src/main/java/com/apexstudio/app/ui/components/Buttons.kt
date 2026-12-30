@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
@@ -237,25 +238,36 @@ fun PremiumGroupedButton(
     val iconTint = if (selected || isPressed) colors.primary else colors.onSurface.copy(alpha = 0.7f)
     val contentDescriptionText = contentDescription
 
+    val buttonShape = RoundedCornerShape(14.dp)
     Box(
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(14.dp))
+            .widthIn(min = height)
+            .clip(buttonShape)
             .background(gradient)
-            .border(
-                if (selected || isPressed) 1.2.dp else 0.dp,
-                if (selected || isPressed) colors.primary else colors.outline.copy(alpha = 0.2f),
-                RoundedCornerShape(14.dp)
+            .then(
+                if (selected || isPressed) {
+                    Modifier.border(1.2.dp, colors.primary, buttonShape)
+                } else {
+                    Modifier
+                }
             )
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
+                role = Role.Button,
                 onClick = onClick
             )
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .testTag(testTag ?: "")
-            .semantics { contentDescriptionText?.let { this.contentDescription = it } },
+            .then(if (!testTag.isNullOrEmpty()) Modifier.testTag(testTag) else Modifier)
+            .then(
+                if (contentDescriptionText != null) {
+                    Modifier.semantics { this.contentDescription = contentDescriptionText }
+                } else {
+                    Modifier
+                }
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Row(
@@ -269,15 +281,19 @@ fun PremiumGroupedButton(
                     tint = iconTint,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(Modifier.width(8.dp))
             }
-            Text(
-                text = label,
-                color = textColor,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (selected || isPressed) FontWeight.Bold else FontWeight.Medium,
-                maxLines = 1
-            )
+            if (label.isNotEmpty()) {
+                if (icon != null) {
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = label,
+                    color = textColor,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (selected || isPressed) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

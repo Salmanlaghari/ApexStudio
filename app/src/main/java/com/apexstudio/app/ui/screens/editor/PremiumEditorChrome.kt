@@ -26,14 +26,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.ZoomIn
-import androidx.compose.material.icons.filled.ZoomOut
+import Icons.Default.ZoomIn
+import Icons.Default.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -532,7 +533,7 @@ fun TimelineChromeBar(
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         PremiumGroupedButton(
-            icon = androidx.compose.material.icons.filled.CenterFocusStrong,
+            icon = Icons.Default.CenterFocusStrong,
             label = "Snap",
             onClick = onToggleSnap,
             selected = magneticSnapOn,
@@ -550,7 +551,7 @@ fun TimelineChromeBar(
         )
 
         PremiumGroupedButton(
-            icon = androidx.compose.material.icons.filled.ZoomOut,
+            icon = Icons.Default.ZoomOut,
             label = "",
             onClick = onZoomOut,
             testTag = "timeline-zoom-out",
@@ -573,7 +574,7 @@ fun TimelineChromeBar(
         )
 
         PremiumGroupedButton(
-            icon = androidx.compose.material.icons.filled.ZoomIn,
+            icon = Icons.Default.ZoomIn,
             label = "",
             onClick = onZoomIn,
             testTag = "timeline-zoom-in",

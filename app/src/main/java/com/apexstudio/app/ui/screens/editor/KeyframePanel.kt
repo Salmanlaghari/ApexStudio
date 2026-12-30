@@ -193,25 +193,38 @@ fun KeyframePanel(
             Icon(Icons.Default.Animation, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(6.dp))
             Text("Keyframe Studio", color = ApexPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
-            IconButton(
+            PremiumGroupedButton(
+                icon = Icons.Default.FastRewind,
+                label = "",
                 onClick = {
                     val prev = sorted.filter { it.timeMs < playheadMs }.maxByOrNull { it.timeMs }
                     if (prev != null) { selectedKeyframeId = prev.id; onSeek(prev.timeMs) }
                 },
                 enabled = sorted.any { it.timeMs < playheadMs },
-                modifier = Modifier.size(38.dp)
-            ) { Icon(Icons.Default.FastRewind, contentDescription = "Prev keyframe", tint = ApexPalette.TextSecondary, modifier = Modifier.size(17.dp)) }
-            IconButton(
+                height = 38.dp,
+                testTag = null,
+                contentDescription = "Prev keyframe"
+            )
+            PremiumGroupedButton(
+                icon = Icons.Default.FastForward,
+                label = "",
                 onClick = {
                     val next = sorted.filter { it.timeMs > playheadMs }.minByOrNull { it.timeMs }
                     if (next != null) { selectedKeyframeId = next.id; onSeek(next.timeMs) }
                 },
                 enabled = sorted.any { it.timeMs > playheadMs },
-                modifier = Modifier.size(38.dp)
-            ) { Icon(Icons.Default.FastForward, contentDescription = "Next keyframe", tint = ApexPalette.TextSecondary, modifier = Modifier.size(17.dp)) }
-            IconButton(onClick = onClose, modifier = Modifier.size(40.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Close", tint = ApexPalette.TextSecondary, modifier = Modifier.size(20.dp))
-            }
+                height = 38.dp,
+                testTag = null,
+                contentDescription = "Next keyframe"
+            )
+            PremiumGroupedButton(
+                icon = Icons.Default.Close,
+                label = "",
+                onClick = onClose,
+                height = 40.dp,
+                testTag = null,
+                contentDescription = "Close"
+            )
         }
 
         Row(
@@ -335,13 +348,19 @@ fun KeyframePanel(
                         }
                     }
                     if (activeKeyframe != null) {
-                        IconButton(onClick = { onRemove(activeKeyframe.id) }) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete selected keyframe", tint = ApexPalette.Danger, modifier = Modifier.size(18.dp))
-                        }
+                        PremiumGroupedButton(
+                            icon = Icons.Default.Delete,
+                            label = "",
+                            onClick = { onRemove(activeKeyframe.id) },
+                            contentDescription = "Delete selected keyframe"
+                        )
                     }
                     if (sorted.isNotEmpty()) {
-                        Text("Clear", color = ApexPalette.TextTertiary, fontSize = 10.sp,
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { onClear() }.padding(6.dp))
+                        PremiumGroupedButton(
+                            icon = null,
+                            label = "Clear",
+                            onClick = onClear
+                        )
                     }
                 }
                 Text("Select or drag a pin to edit its time", color = ApexPalette.TextTertiary, fontSize = 10.sp)
@@ -352,13 +371,24 @@ fun KeyframePanel(
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text("Pin actions", color = ApexPalette.NeonCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                KeyframeAction("Copy selected", activeKeyframe != null) { copiedKeyframe = activeKeyframe }
-                KeyframeAction("Paste at playhead", copiedKeyframe != null && canAdd && onPaste != null) {
-                    copiedKeyframe?.let { onPaste?.invoke(it, playheadMs) }
-                }
-                KeyframeAction("Reset selected", activeKeyframe != null) {
-                    activeKeyframe?.let { onUpdate(Keyframe.identity(it.timeMs, it.id).copy(saturation = 1f)) }
-                }
+                PremiumGroupedButton(
+                    icon = null,
+                    label = "Copy selected",
+                    onClick = { copiedKeyframe = activeKeyframe },
+                    enabled = activeKeyframe != null
+                )
+                PremiumGroupedButton(
+                    icon = null,
+                    label = "Paste at playhead",
+                    onClick = { copiedKeyframe?.let { onPaste?.invoke(it, playheadMs) } },
+                    enabled = copiedKeyframe != null && canAdd && onPaste != null
+                )
+                PremiumGroupedButton(
+                    icon = null,
+                    label = "Reset selected",
+                    onClick = { activeKeyframe?.let { onUpdate(Keyframe.identity(it.timeMs, it.id).copy(saturation = 1f)) } },
+                    enabled = activeKeyframe != null
+                )
                 Text("Copy keeps all pin values. Paste creates or replaces the pin at the playhead.",
                     color = ApexPalette.TextTertiary, fontSize = 10.sp)
             }
@@ -371,12 +401,16 @@ fun KeyframePanel(
                     Text("Beat sync zoom", color = ApexPalette.NeonCyan, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text("Smooth zoom pulses on every beat. Uses detected beats, or the BPM grid when none are analysed.",
                         color = ApexPalette.TextTertiary, fontSize = 10.sp)
-                    KeyframeAction("Beat Zoom In", enabled = true) {
-                        onBeatZoom.invoke(BeatZoomDirection.ZOOM_IN)
-                    }
-                    KeyframeAction("Beat Zoom Out", enabled = true) {
-                        onBeatZoom.invoke(BeatZoomDirection.ZOOM_OUT)
-                    }
+                    PremiumGroupedButton(
+                        icon = null,
+                        label = "Beat Zoom In",
+                        onClick = { onBeatZoom.invoke(BeatZoomDirection.ZOOM_IN) }
+                    )
+                    PremiumGroupedButton(
+                        icon = null,
+                        label = "Beat Zoom Out",
+                        onClick = { onBeatZoom.invoke(BeatZoomDirection.ZOOM_OUT) }
+                    )
                 }
             }
 
@@ -833,18 +867,6 @@ private fun curveProgress(keyframe: Keyframe, fraction: Float): Float = Keyframe
     keyframe.bezierCp2X,
     keyframe.bezierCp2Y
 )
-
-@Composable
-private fun KeyframeAction(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.fillMaxWidth().height(40.dp).clip(RoundedCornerShape(7.dp))
-            .background(if (enabled) ApexPalette.NeonPurple.copy(alpha = .25f) else ApexPalette.BgElevated)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(label, color = if (enabled) ApexPalette.TextPrimary else ApexPalette.TextTertiary, fontSize = 11.sp)
-    }
-}
 
 @Composable
 private fun Modifier.keyframePanelCard(): Modifier = this

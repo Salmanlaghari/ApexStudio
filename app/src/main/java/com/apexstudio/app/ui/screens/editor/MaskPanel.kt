@@ -70,9 +70,13 @@ fun MaskPanel(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Mask", color = ApexPalette.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
-                Icon(Icons.Default.Close, contentDescription = "Close mask", tint = ApexPalette.TextSecondary.copy(alpha = 0.75f))
-            }
+            PremiumGroupedButton(
+                icon = Icons.Default.Close,
+                label = "",
+                onClick = onClose,
+                height = 36.dp,
+                contentDescription = "Close mask"
+            )
         }
 
         // Recipes are deliberately first, so common one-tap looks are not
@@ -151,7 +155,9 @@ fun MaskPanel(
             if (mask != null) {
                 val active = mask
                 val stamped = active.maskKeyframes.any { it.timeMs == keyframeTimeMs }
-                OutlinedButton(
+                PremiumGroupedButton(
+                    icon = null,
+                    label = if (stamped) "Update key" else "Add key",
                     onClick = {
                         val stamp = MaskKeyframe(
                             id = "mask-$keyframeTimeMs", timeMs = keyframeTimeMs,
@@ -161,27 +167,21 @@ fun MaskPanel(
                             opacity = active.opacity, invert = active.invert
                         )
                         onUpdate(active.copy(maskKeyframes = (active.maskKeyframes.filterNot { it.timeMs == keyframeTimeMs } + stamp).sortedBy { it.timeMs }))
-                    },
-                    contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
-                ) { Text(if (stamped) "Update key" else "Add key", fontSize = 11.sp, maxLines = 1) }
+                    }
+                )
 
                 if (active.maskKeyframes.isNotEmpty()) {
-                    OutlinedButton(
-                        onClick = { onUpdate(active.copy(maskKeyframes = emptyList())) },
-                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                    ) { Text("Clear keys ${active.maskKeyframes.size}", fontSize = 11.sp, maxLines = 1) }
+                    PremiumGroupedButton(
+                        icon = null,
+                        label = "Clear keys ${active.maskKeyframes.size}",
+                        onClick = { onUpdate(active.copy(maskKeyframes = emptyList())) }
+                    )
                 }
-                OutlinedButton(
-                    onClick = { onUpdate(null) },
-                    contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.secondary)
-                ) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Remove", fontSize = 11.sp, maxLines = 1)
-                }
+                PremiumGroupedButton(
+                    icon = Icons.Default.DeleteOutline,
+                    label = "Remove",
+                    onClick = { onUpdate(null) }
+                )
             }
         }
 

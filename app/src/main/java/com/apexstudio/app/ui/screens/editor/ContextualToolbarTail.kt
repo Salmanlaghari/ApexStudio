@@ -43,7 +43,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.presentation.state.EditorState
@@ -81,14 +80,6 @@ internal fun ToolbarBarRow(
                 .border(1.dp, ApexPalette.BorderGlass, rowShape) else Modifier.background(Color.Black))
             .padding(horizontal = 4.dp)
     ) {
-        val leadingWidth = if (leadingContent != null) 45.dp else 0.dp
-        val targetWidth = when {
-            fitVisibleCount != null -> ((maxWidth - leadingWidth).coerceAtLeast(0.dp) /
-                fitVisibleCount.coerceAtLeast(1).toFloat()).coerceAtMost(itemWidth)
-            // 9 items must fit 320dp ("Move & size" added 12 Dec 2026) - allow shrinking below default item width
-            compact -> (maxWidth / items.size.coerceAtLeast(1)).coerceAtLeast(28.dp)
-            else -> itemWidth
-        }
         Row(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically

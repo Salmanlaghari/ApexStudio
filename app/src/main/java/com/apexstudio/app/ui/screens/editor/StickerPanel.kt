@@ -148,16 +148,13 @@ fun StickerPanel(
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
-            Box(
-                modifier = Modifier
-                    .size(30.dp)
-                    .clip(CircleShape)
-                    .background(ApexPalette.BgElevated)
-                    .clickable { onClose() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Close, contentDescription = "Close", tint = ApexPalette.TextSecondary, modifier = Modifier.size(16.dp))
-            }
+            PremiumGroupedButton(
+                icon = Icons.Default.Close,
+                label = "",
+                onClick = onClose,
+                height = 30.dp,
+                contentDescription = "Close"
+            )
         }
 
         if (selectedSticker != null && (onUpdateSticker != null || onDuplicate != null || onDelete != null)) {
@@ -510,12 +507,19 @@ private fun StickerPropertiesStrip(
 
             }
             if (onTrack != null) item(key = "sticker-track-${sticker.id}") {
-                Box(Modifier.width(82.dp).clip(RoundedCornerShape(10.dp)).background(ApexPalette.BgElevated).clickable { onTrack(sticker.id) }.padding(12.dp).testTag("sticker-track-button"), contentAlignment = Alignment.Center) {
-                    Text("Track", color = ApexPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                }
+                PremiumGroupedButton(
+                    icon = null,
+                    label = "Track",
+                    onClick = { onTrack(sticker.id) },
+                    testTag = "sticker-track-button"
+                )
             }
-            if (onDuplicate != null) item(key = "sticker-duplicate-${sticker.id}") { StickerActionCard("Duplicate") { onDuplicate(sticker.id) } }
-            if (onDelete != null) item(key = "sticker-delete-${sticker.id}") { StickerActionCard("Delete") { onDelete(sticker.id) } }
+            if (onDuplicate != null) item(key = "sticker-duplicate-${sticker.id}") {
+                PremiumGroupedButton(icon = null, label = "Duplicate", onClick = { onDuplicate(sticker.id) })
+            }
+            if (onDelete != null) item(key = "sticker-delete-${sticker.id}") {
+                PremiumGroupedButton(icon = null, label = "Delete", onClick = { onDelete(sticker.id) })
+            }
         }
     }
 }
@@ -525,13 +529,6 @@ private fun StickerPropertyCard(title: String, content: @Composable ColumnScope.
     Column(Modifier.width(152.dp).clip(RoundedCornerShape(10.dp)).background(ApexPalette.BgElevated).padding(horizontal = 8.dp, vertical = 6.dp)) {
         Text(title, color = ApexPalette.TextPrimary, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
         content()
-    }
-}
-
-@Composable
-private fun StickerActionCard(label: String, action: () -> Unit) {
-    Box(Modifier.width(82.dp).clip(RoundedCornerShape(10.dp)).background(ApexPalette.BgElevated).clickable(onClick = action).padding(12.dp), contentAlignment = Alignment.Center) {
-        Text(label, color = ApexPalette.TextPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

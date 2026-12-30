@@ -57,6 +57,7 @@ import com.apexstudio.app.data.magic.MagicEnhanceConfig
 import com.apexstudio.app.data.magic.MagicPreset
 import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.ui.theme.ApexPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import kotlin.math.roundToInt
 
 /**
@@ -458,31 +459,20 @@ fun MagicPanel(
 
         Spacer(Modifier.height(10.dp))
 
-        Button(
+        PremiumGroupedButton(
+            icon = Icons.Default.AutoFixHigh,
+            label = if (config.isActive) "Apply Magic Grade" else "Enable Real HDR Pro",
             onClick = {
                 if (!config.enabled) {
                     MagicEnhanceCatalog.presets.firstOrNull()?.let(onSelectPreset)
                 }
                 onClose()
             },
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = ApexPalette.NeonCyan,
-                contentColor = Color.Black
-            ),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
                 .testTag("magic_done_button")
-        ) {
-            Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(16.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                text = if (config.isActive) "Apply Magic Grade" else "Enable Real HDR Pro",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        )
     }
 }
 

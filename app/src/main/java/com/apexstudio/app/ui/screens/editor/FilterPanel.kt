@@ -422,7 +422,7 @@ fun FilterPanel(
                             )
                             Text(
                                 "Delete",
-                                color = EditorPalette.AccentAmber,
+                                color = EditorPalette.NeonAmber,
                                 fontSize = 9.sp,
                                 modifier = Modifier.clickable {
                                     customPresets = CustomFilterPresetStore.remove(customPresets, preset.id)

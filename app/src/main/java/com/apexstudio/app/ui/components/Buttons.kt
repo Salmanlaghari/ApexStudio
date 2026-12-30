@@ -222,7 +222,7 @@ fun PremiumGroupedButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
-    height: Dp = 56.dp,
+    height: Dp = 48.dp,
     testTag: String? = null,
     contentDescription: String? = null
 ) {
@@ -240,12 +240,12 @@ fun PremiumGroupedButton(
     Box(
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(gradient)
             .border(
                 if (selected || isPressed) 1.2.dp else 0.dp,
                 if (selected || isPressed) colors.primary else colors.outline.copy(alpha = 0.2f),
-                RoundedCornerShape(14.dp)
+                RoundedCornerShape(12.dp)
             )
             .clickable(
                 interactionSource = interactionSource,
@@ -274,7 +274,7 @@ fun PremiumGroupedButton(
             Text(
                 text = label,
                 color = textColor,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
                 fontWeight = if (selected || isPressed) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1
             )

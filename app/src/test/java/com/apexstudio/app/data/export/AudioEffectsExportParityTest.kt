@@ -5,7 +5,7 @@ import com.apexstudio.app.domain.model.Project
 import com.apexstudio.app.domain.model.ProjectAudioEffects
 import com.apexstudio.app.presentation.state.AudioStudioState
 import com.apexstudio.app.presentation.state.EditorState
-import com.apexstudio.app.presentation.viewmodel.ExportSettings
+import com.apexstudio.app.domain.model.ExportSettings
 import com.apexstudio.app.presentation.viewmodel.buildProjectExportConfig
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals

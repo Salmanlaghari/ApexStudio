@@ -77,8 +77,8 @@ object AutoEditSilencePlanner {
         val gaps = ArrayList<AutoEditSilenceCut>()
         var cursor = startSample
         for (interval in active.sortedBy { it.startSample }) {
-            val s = interval.startSample.coerceIn(startSample, endSample)
-            val e = interval.endSampleExclusive.coerceIn(startSample, endSample)
+            val s = interval.startSample.toLong().coerceIn(startSample, endSample)
+            val e = interval.endSampleExclusive.toLong().coerceIn(startSample, endSample)
             if (e <= cursor) continue
             if (s > cursor) gaps += AutoEditSilenceCut(relativeMs(cursor), relativeMs(s))
             cursor = maxOf(cursor, e)

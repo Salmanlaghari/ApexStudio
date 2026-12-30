@@ -987,7 +987,6 @@ fun ContextualBottomToolbar(
         onLayoutPicker = onLayoutPicker,
         onEditPack = onEditPack,
         onAutoClip = onAutoClip,
-        onAutoEdit = { vm.openAutoEditPanel() },
         onNext = onNext
 
     )

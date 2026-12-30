@@ -171,7 +171,7 @@ object RomanUrduTransliterator {
         "پاکستان" to "pakistan",
     )
 
-    private val CHAR_MAP: Map<Char, String> = mapOf(
+    private val URDU_CHAR_MAP: Map<Char, String> = mapOf(
         'آ' to "aa",
         'ا' to "a",
         'ب' to "b",
@@ -215,7 +215,9 @@ object RomanUrduTransliterator {
         'ئ' to "i",
         'ۃ' to "h",
         'ۂ' to "h",
+    )
 
+    private val SINDHI_CHAR_MAP: Map<Char, String> = mapOf(
         // Sindhi extensions
         'ٻ' to "bb",
         'ڄ' to "jj",
@@ -234,7 +236,9 @@ object RomanUrduTransliterator {
         'ٺ' to "th",
         'ٽ' to "t",
         'پ' to "p",
+    )
 
+    private val DEVANAGARI_CHAR_MAP: Map<Char, String> = mapOf(
         // Devanagari (Hindi) transliteration
         'अ' to "a", 'आ' to "aa", 'इ' to "i", 'ई' to "ee", 'उ' to "u", 'ऊ' to "oo",
         'ए' to "e", 'ऐ' to "ai", 'ओ' to "o", 'औ' to "au", 'क' to "k", 'ख' to "kh",
@@ -246,6 +250,9 @@ object RomanUrduTransliterator {
         'ा' to "a", 'ि' to "i", 'ी' to "ee", 'ु' to "u", 'ू' to "oo",
         'े' to "e", 'ै' to "ai", 'ो' to "o", 'ौ' to "au", '्' to "", 'ं' to "n",
     )
+
+    private val CHAR_MAP: Map<Char, String> =
+        URDU_CHAR_MAP + SINDHI_CHAR_MAP + DEVANAGARI_CHAR_MAP
 
     /** Transliterates a single word. Punctuation at boundaries is preserved. */
     fun transliterateWord(word: String): String {
@@ -307,12 +314,41 @@ object RomanUrduTransliterator {
     private val REVERSE_WORD_DICTIONARY: Map<String, String> =
         WORD_DICTIONARY.entries.associate { (urdu, roman) -> roman.lowercase() to urdu }
 
-    /** Longest-first Roman -> Urdu character table for unknown words. */
-    private val REVERSE_CHAR_MAP: List<Pair<String, Char>> = buildList {
+    /** Roman -> Urdu sequences used only by reverse transliteration. */
+    private val REVERSE_URDU_OVERRIDES: List<Pair<String, String>> = listOf(
+        "chh" to "چھ",
+        "th" to "تھ",
+        "ph" to "پھ",
+        "bh" to "بھ",
+        "kh" to "کھ",
+        "gh" to "گھ",
+        "dh" to "دھ",
+        "jh" to "جھ",
+        "dd" to "ڈ",
+        "ny" to "ن",
+        "ng" to "نگ",
+        "bb" to "ب",
+        "jj" to "ج",
+        "ee" to "ی",
+        "oo" to "و",
+        "ai" to "ے",
+        "au" to "و",
+        "u" to "ا",
+    )
+
+    /**
+     * Longest-first Roman -> Urdu table for unknown words. Built only from
+     * Urdu-script entries, so Devanagari and Sindhi characters never leak
+     * into Roman-to-Urdu output.
+     */
+    private val REVERSE_CHAR_MAP: List<Pair<String, String>> = buildList {
         val seen = mutableSetOf<String>()
-        for ((urdu, roman) in CHAR_MAP) {
+        for ((roman, target) in REVERSE_URDU_OVERRIDES) {
+            if (seen.add(roman)) add(roman to target)
+        }
+        for ((urdu, roman) in URDU_CHAR_MAP) {
             val key = roman.lowercase()
-            if (key.isNotEmpty() && seen.add(key)) add(key to urdu)
+            if (key.isNotEmpty() && seen.add(key)) add(key to urdu.toString())
         }
     }.sortedByDescending { it.first.length }
 

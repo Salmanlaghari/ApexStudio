@@ -152,6 +152,10 @@ object BackgroundReplaceEngine {
      * @param onProgress 0..1, throttled to ~4 emissions/second.
      * @throws Exception with a user-readable message on failure.
      */
+    // Suppression covers audioInfo.set below: extractor sample flags are mapped
+    // explicitly to MediaCodec.BUFFER_FLAG_*, but lint's IntDef check cannot tell
+    // equal-valued MediaExtractor sample flags apart on a computed flags value.
+    @SuppressLint("WrongConstant")
     suspend fun process(
         context: Context,
         sourceUri: String,
@@ -355,9 +359,7 @@ object BackgroundReplaceEngine {
             var lastProgressEmitMs = 0L
 
             // The extractor sample flags are mapped explicitly to MediaCodec.BUFFER_FLAG_*
-            // constants before BufferInfo.set; the suppression only covers lint's IntDef
-            // check, which cannot tell equal-valued MediaExtractor sample flags apart.
-            @SuppressLint("WrongConstant")
+            // constants before BufferInfo.set.
             fun writeAudioUpTo(limitUs: Long) {
                 if (audioFormat == null || audioEos || !muxerStarted) return
                 val ax = audioExtractor ?: return

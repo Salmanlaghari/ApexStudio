@@ -255,6 +255,7 @@ data class EditorState(
     val novaLayersOpen: Boolean = false,
     val stockLibraryOpen: Boolean = false,
     val scriptToVideoOpen: Boolean = false,
+    val sadSongOpen: Boolean = false,
     val upscaleSheetOpen: Boolean = false,
     val watermarkPanelOpen: Boolean = false,
     val aeScriptsOpen: Boolean = false,

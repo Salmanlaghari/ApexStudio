@@ -562,7 +562,7 @@ fun TimelineChromeBar(
             fontSize = 12.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
             fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-            textAlign = androidx.compose.ui.text.TextAlign.Center,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = androidx.compose.ui.Modifier
                 .width(52.dp)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button) { onZoomReset() }

@@ -2,6 +2,7 @@ package com.apexstudio.app.data.audio
 
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
@@ -36,6 +37,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 class DenoiseRenderersFactory(
     context: Context,
     private val processorProvider: () -> DenoiseAudioProcessor?,
+    private val extraProcessorsProvider: () -> List<AudioProcessor> = { emptyList() },
 ) : DefaultRenderersFactory(context) {
 
     init {
@@ -54,16 +56,21 @@ class DenoiseRenderersFactory(
         enableFloatOutput: Boolean,
         enableAudioTrackPlaybackParams: Boolean,
     ): AudioSink? {
-        val processor = processorProvider()
-            ?: return super.buildAudioSink(
+        val chain = buildList<AudioProcessor> {
+            processorProvider()?.let(::add)
+            addAll(extraProcessorsProvider())
+        }
+        if (chain.isEmpty()) {
+            return super.buildAudioSink(
                 context,
                 enableFloatOutput,
                 enableAudioTrackPlaybackParams,
             )
+        }
         return DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(enableFloatOutput)
             .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-            .setAudioProcessors(arrayOf(processor))
+            .setAudioProcessors(chain.toTypedArray())
             .build()
     }
 }

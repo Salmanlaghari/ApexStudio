@@ -117,6 +117,7 @@ fun VideoPreviewArea(
     onRotateOverlayClip: ((id: String, deltaDeg: Float, persist: Boolean) -> Unit)? = null,
     onOverlayGestureEnd: ((String) -> Unit)? = null,
     onRemoveOverlayClip: ((String) -> Unit)? = null,
+    onDuplicateOverlayClip: ((String) -> Unit)? = null,
     // Keyframe upsert for canvas gestures while the selected overlay
     // has keyframes (gesture edits the keyframe, not pip base values).
     onUpsertOverlayKeyframe: ((id: String, timeMs: Long, x: Float, y: Float, scale: Float, rotationDeg: Float, opacity: Float, persist: Boolean) -> Unit)? = null,
@@ -196,6 +197,12 @@ fun VideoPreviewArea(
     onPinSwayDragStart: () -> Unit = {},
     onPinSwayDragPin: (pinId: String, x: Float, y: Float, persist: Boolean) -> Unit =
         { _, _, _, _ -> },
+    cameraTrackingSettings: com.apexstudio.app.domain.model.CameraTrackingSettings? = null,
+    cameraTrackingCandidates: List<com.apexstudio.app.domain.model.CameraSubjectCandidate> = emptyList(),
+    cameraTrackingSelectedCandidateId: Int? = null,
+    cameraTrackingManualAdjustMode: Boolean = false,
+    onCameraTrackingSelectCandidate: (com.apexstudio.app.domain.model.CameraSubjectCandidate) -> Unit = {},
+    onCameraTrackingManualKeyframeTap: (Float, Float) -> Unit = { _, _ -> },
     // CapCut-style pinch-to-zoom on the V1 video/photo layer: a
     // two-finger pinch multiplies the selected clip's keyframed scale
     // at the playhead (auto-keyframe; no-op with no keyframes yet).
@@ -1027,6 +1034,18 @@ fun VideoPreviewArea(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+                if (cameraTrackingSettings != null) {
+                    CameraTrackingPreviewOverlay(
+                        settings = cameraTrackingSettings,
+                        clipLocalMs = sliceLocalMs,
+                        candidates = cameraTrackingCandidates,
+                        selectedCandidateId = cameraTrackingSelectedCandidateId,
+                        manualAdjustMode = cameraTrackingManualAdjustMode,
+                        onSelectCandidate = onCameraTrackingSelectCandidate,
+                        onManualKeyframeTap = onCameraTrackingManualKeyframeTap,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
             }
 
         // Drawings are constrained to the same centered FIT bounds as the
@@ -1342,6 +1361,7 @@ fun VideoPreviewArea(
                     },
                     onOverlayGestureEnd = { onOverlayGestureEnd?.invoke(it) },
                     onRemoveOverlayClip = { onRemoveOverlayClip?.invoke(it) },
+                    onDuplicateOverlayClip = onDuplicateOverlayClip,
                     onUpsertOverlayKeyframe = onUpsertOverlayKeyframe,
                     modifier = Modifier.fillMaxSize()
                 )

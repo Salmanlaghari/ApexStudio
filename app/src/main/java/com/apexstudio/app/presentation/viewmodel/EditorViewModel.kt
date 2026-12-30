@@ -150,6 +150,8 @@ class EditorViewModel(
     val motionTracking: StateFlow<MotionTrackingUiState> = _motionTracking.asStateFlow()
     internal var motionTrackJob: Job? = null
     internal var motionTrackToken: AiCancellationToken? = null
+    internal var cameraTrackingJob: Job? = null
+    internal var cameraTrackingToken: AiCancellationToken? = null
 
     internal val _gestureEditing = MutableStateFlow(GestureEditingUiState())
     val gestureEditing: StateFlow<GestureEditingUiState> = _gestureEditing.asStateFlow()
@@ -360,6 +362,20 @@ class EditorViewModel(
                             actualExportSummary = st.actualExportSummary
                         )
                     }
+                    // Auto-publish every finished export to Gallery (MediaStore) so it
+                    // appears there without tapping Save after export completes.
+                    val completedUri = st.outputUri
+                    val appContext = context
+                    if (appContext != null && completedUri != null &&
+                        !st.isExporting && st.error == null
+                    ) {
+                        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                com.apexstudio.app.data.export.ExportGalleryPublisher
+                                    .publishCompletedOutputOnce(appContext.applicationContext, completedUri)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -380,6 +396,8 @@ class EditorViewModel(
         faceTrackReviewJob?.cancel()
         motionTrackToken?.cancel()
         motionTrackJob?.cancel()
+        cameraTrackingToken?.cancel()
+        cameraTrackingJob?.cancel()
         videoUpscaleJob?.cancel()
         hdVideoExportJob?.cancel()
         photoAiEnhanceJob?.cancel()

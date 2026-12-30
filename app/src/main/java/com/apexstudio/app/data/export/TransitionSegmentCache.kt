@@ -11,6 +11,7 @@ import androidx.media3.transformer.Transformer
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -555,6 +556,8 @@ internal class TransitionSegmentCache(context: Context) {
     private val appContext: Context = context.applicationContext
     private val cacheDir: File = File(appContext.cacheDir, "transition-segments")
     private val renderMutex = Mutex()
+    private val verifiedCache = ConcurrentHashMap<String, File>()
+    private val failedUntilMs = ConcurrentHashMap<String, Long>()
 
     private val cacheDirReady get() = cacheDir.exists() && cacheDir.isDirectory
 
@@ -579,9 +582,13 @@ internal class TransitionSegmentCache(context: Context) {
             outputHeight,
             effectsFingerprint
         )
+        verifiedCache[key]?.let { cached ->
+            if (cached.exists() && cached.length() > 0L) return cached
+            verifiedCache.remove(key)
+        }
         val file = File(cacheDir, "$key.mp4")
-        if (!file.exists()) return null
-        if (file.length() <= 0L) return null
+        if (!file.exists() || file.length() <= 0L) return null
+        verifiedCache[key] = file
         return file
     }
 
@@ -602,6 +609,12 @@ internal class TransitionSegmentCache(context: Context) {
         previewEffectsByClipId: Map<String, List<Effect>>,
         effectsFingerprint: String
     ): File? {
+        val preKey = TransitionSegmentPlanner.cacheKey(
+            transition,
+            outputWidth,
+            outputHeight,
+            effectsFingerprint
+        )
         val cached = cachedBridgeFile(
             transition,
             outputWidth,
@@ -609,6 +622,11 @@ internal class TransitionSegmentCache(context: Context) {
             effectsFingerprint
         )
         if (cached != null) return cached
+        val now = System.currentTimeMillis()
+        val retryAfter = failedUntilMs[preKey]
+        if (retryAfter != null && now < retryAfter) {
+            return null
+        }
 
         return renderMutex.withLock {
             // Re-check after acquiring the lock: another coroutine may have rendered it.
@@ -689,11 +707,13 @@ internal class TransitionSegmentCache(context: Context) {
 
                 if (!completed.isCompleted || completed.getCompleted() != true) {
                     tempFile.delete()
+                    failedUntilMs[key] = System.currentTimeMillis() + FAILED_RETRY_COOLDOWN_MS
                     return@withLock null
                 }
 
                 if (!tempFile.exists() || tempFile.length() <= 0L) {
                     tempFile.delete()
+                    failedUntilMs[key] = System.currentTimeMillis() + FAILED_RETRY_COOLDOWN_MS
                     return@withLock null
                 }
 
@@ -713,6 +733,8 @@ internal class TransitionSegmentCache(context: Context) {
 
                 // Touch lastModified so pruning orders by newest first reliably.
                 runCatching { finalFile.setLastModified(System.currentTimeMillis()) }
+                failedUntilMs.remove(key)
+                verifiedCache[key] = finalFile
 
                 pruneCache(keepFile = finalFile)
                 finalFile
@@ -722,6 +744,7 @@ internal class TransitionSegmentCache(context: Context) {
             } catch (t: Throwable) {
                 Log.w(TAG, "Bridge render failed", t)
                 tempFile.delete()
+                failedUntilMs[key] = System.currentTimeMillis() + FAILED_RETRY_COOLDOWN_MS
                 null
             }
         }
@@ -744,6 +767,7 @@ internal class TransitionSegmentCache(context: Context) {
             if (total <= maxBytes) break
             val size = f.length()
             if (f.delete()) {
+                verifiedCache.remove(f.nameWithoutExtension)
                 total -= size
             }
         }
@@ -751,7 +775,8 @@ internal class TransitionSegmentCache(context: Context) {
 
     private companion object {
         const val TAG = "TransitionSegmentCache"
-        const val RENDER_TIMEOUT_MS = 60_000L
+        const val RENDER_TIMEOUT_MS = 15_000L
+        const val FAILED_RETRY_COOLDOWN_MS = 30_000L
         const val MAX_CACHE_BYTES = 256L * 1024L * 1024L
     }
 }

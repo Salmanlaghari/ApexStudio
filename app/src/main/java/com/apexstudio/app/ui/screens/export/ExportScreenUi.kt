@@ -313,7 +313,7 @@ internal fun ExportBrandHeader(
             }
             HorizontalDivider(color = ExportReadyDesignTokens.Divider, thickness = 1.dp)
         }
-        Row(
+        if (onBack == null && onExport == null) Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 6.dp),
@@ -420,9 +420,7 @@ internal fun ExportPrimarySettingsRows(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
             .background(ExportReadyDesignTokens.RowBg)
-            .border(1.dp, ExportReadyDesignTokens.Divider, RoundedCornerShape(14.dp))
     ) {
         ExportSettingPickerRow(
             label = "Resolution",
@@ -764,7 +762,7 @@ private fun ExportProgressRing(progress: Float, isActive: Boolean, modifier: Mod
 
 
 /**
- * Manual Dolby Vision toggle with real encoder gating, honest fallback selector
+ * Manual Apex Vision toggle with real encoder gating, honest fallback selector
  * (HDR10 / HLG / SDR only when supported), and preview-vs-export indicator.
  */
 @Composable
@@ -783,10 +781,10 @@ internal fun DolbyVisionOptionContent(
         com.apexstudio.app.domain.model.HdrOutputMode.DOLBY_VISION
     } else selectedHdrMode
     val unavailableReason = when {
-        isPhotoExport -> "Dolby Vision video encoding is unavailable for still-photo export. Choose SDR."
+        isPhotoExport -> "Apex Vision video encoding is unavailable for still-photo export. Choose SDR."
         dv is com.apexstudio.app.data.export.DolbyVisionAvailability.Unsupported -> dv.reason
         dv == com.apexstudio.app.data.export.DolbyVisionAvailability.Checking || dv == null ->
-            "Checking device Dolby Vision encoder capabilities…"
+            "Checking device Apex Vision encoder capabilities…"
         else -> null
     }
     Column(
@@ -802,7 +800,7 @@ internal fun DolbyVisionOptionContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "Dolby Vision (10-bit BT.2020 PQ)",
+                    "Apex Vision (10-bit BT.2020 PQ)",
                     color = if (dvSupported) ApexPalette.TextPrimary else ApexPalette.TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
@@ -811,7 +809,7 @@ internal fun DolbyVisionOptionContent(
                     if (dvSupported) {
                         val supported = dv as com.apexstudio.app.data.export.DolbyVisionAvailability.Supported
                         "${supported.profileLabel} · ${if (supported.hardwareAccelerated) "Hardware encoder" else "Platform encoder"}"
-                    } else "Manual opt-in · Requires device Dolby Vision encoder",
+                    } else "Manual opt-in · Requires device Apex Vision encoder",
                     color = if (dvSupported) ApexPalette.NeonCyan else ApexPalette.TextTertiary,
                     fontSize = 10.sp
                 )
@@ -883,7 +881,7 @@ internal fun DolbyVisionOptionContent(
             )
         }
         Text(
-            text = "Only genuine video/dolby-vision encodes are labelled Dolby Vision. Fallback exports are always labelled with their actual format (HDR10, HLG, or SDR).",
+            text = "Only genuine video/dolby-vision encodes are labelled Apex Vision. Fallback exports are always labelled with their actual format (HDR10, HLG, or SDR).",
             color = ApexPalette.TextTertiary,
             fontSize = 9.sp
         )

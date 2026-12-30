@@ -94,7 +94,7 @@ class TextAnimEngineRegistryTest {
         )[0].category, ignoreCase = true) })
         assertTrue(TextAnimPresetRegistry.search("fade").isNotEmpty())
         assertTrue(TextAnimPresetRegistry.search("nonexistent-xyz").isEmpty())
-        assertNotNull(TextAnimPresetRegistry.find(presets.first().id))
+        assertNotNull(TextAnimPresetRegistry.find(TextAnimPresetRegistry.presets.first().id))
     }
 
     // ------------------------------------------------------------------

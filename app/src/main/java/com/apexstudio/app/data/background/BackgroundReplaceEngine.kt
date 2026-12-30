@@ -1,6 +1,5 @@
 package com.apexstudio.app.data.background
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -84,6 +83,18 @@ import kotlin.coroutines.coroutineContext
  */
 object BackgroundReplaceEngine {
 
+    /** Maps MediaExtractor sample flags to MediaCodec.BufferInfo flags explicitly. */
+    private fun extractorFlagsToCodecFlags(sampleFlags: Int): Int {
+        var flags = 0
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_KEY_FRAME
+        }
+        if (sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0) {
+            flags = flags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+        }
+        return flags
+    }
+
     private const val TAG = "BgReplaceEngine"
 
     /** Retained for pack-metadata compatibility; the engine no longer downloads a model pack. */
@@ -152,10 +163,6 @@ object BackgroundReplaceEngine {
      * @param onProgress 0..1, throttled to ~4 emissions/second.
      * @throws Exception with a user-readable message on failure.
      */
-    // Suppression covers audioInfo.set below: extractor sample flags are mapped
-    // explicitly to MediaCodec.BUFFER_FLAG_*, but lint's IntDef check cannot tell
-    // equal-valued MediaExtractor sample flags apart on a computed flags value.
-    @SuppressLint("WrongConstant")
     suspend fun process(
         context: Context,
         sourceUri: String,
@@ -372,11 +379,7 @@ object BackgroundReplaceEngine {
                         audioEos = true
                         return
                     }
-                    val isSync = ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0
-                    val isPartial = ax.sampleFlags and MediaExtractor.SAMPLE_FLAG_PARTIAL_FRAME != 0
-                    var codecFlags = 0
-                    if (isSync) codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_KEY_FRAME
-                    if (isPartial) codecFlags = codecFlags or MediaCodec.BUFFER_FLAG_PARTIAL_FRAME
+                    val codecFlags = extractorFlagsToCodecFlags(ax.sampleFlags)
                     audioInfo.set(0, n, pts, codecFlags)
                     mx.writeSampleData(audioTrackIndex, audioBuffer, audioInfo)
                     ax.advance()

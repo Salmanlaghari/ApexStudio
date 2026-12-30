@@ -101,7 +101,8 @@ class EditorTimelineSnappingTest {
             beatMarkersMs = listOf(Long.MIN_VALUE, Long.MAX_VALUE, 1_000L)) }
         assertEquals(1_000L, vm.findNearestBeat(1_080L))
         assertEquals(Long.MAX_VALUE, vm.findNearestBeat(Long.MAX_VALUE - 1L))
-        assertEquals(1_080L, vm.findNearestBeat(1_080L, -1L))
+        vm._state.update { it.copy(beatSnapThresholdMs = -1L) }
+        assertEquals(1_080L, vm.findNearestBeat(1_080L))
         assertEquals(-1L, vm.findNearestBeat(-1L))
     }
 

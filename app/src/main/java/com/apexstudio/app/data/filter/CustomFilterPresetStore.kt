@@ -1,18 +1,21 @@
 package com.apexstudio.app.data.filter
 
 import android.content.Context
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
 /**
  * Persists named custom filter presets (filter id + intensity) in
- * SharedPreferences, same pattern as CustomEffectPresetStore. Pure
- * encode/decode functions are testable on the JVM without Android.
+ * SharedPreferences, same pattern as the effects custom preset store.
+ * Pure encode/decode functions are testable on the JVM without Android.
  */
 object CustomFilterPresetStore {
     private const val PREFS = "filters_custom_presets_v1"
     private const val KEY = "custom_presets"
+    private const val TAG = "CustomFilterPresetStore"
+    private val lock = Any()
 
     fun encode(presets: List<CustomFilterPreset>): String {
         val arr = JSONArray()
@@ -33,35 +36,44 @@ object CustomFilterPresetStore {
         val arr = JSONArray(raw)
         (0 until arr.length()).mapNotNull { i ->
             val obj = arr.optJSONObject(i) ?: return@mapNotNull null
-            val filterId = obj.optString("filterId")
-            if (FilterEngine.byId(filterId, emptyList()) != null || filterId.isNotBlank()) {
-                // Allow any non-blank id; validity is checked by the caller's manifest.
-            }
+            val id = obj.optString("id").trim()
+            // A preset without a stable id cannot be renamed or removed safely.
+            if (id.isBlank()) return@mapNotNull null
+            val filterId = obj.optString("filterId").trim()
+            val rawIntensity = obj.optDouble("intensity", 0.85).toFloat()
+            val intensity = if (rawIntensity.isFinite()) rawIntensity.coerceIn(0f, 1f) else 0.85f
             CustomFilterPreset(
-                id = obj.optString("id").ifBlank { UUID.randomUUID().toString() },
-                name = obj.optString("name"),
+                id = id,
+                name = obj.optString("name").trim(),
                 filterId = filterId,
-                intensity = obj.optDouble("intensity", 0.85).toFloat().coerceIn(0f, 1f),
+                intensity = intensity,
                 createdAtMs = obj.optLong("createdAtMs", 0L)
             ).takeIf { it.isValid() }
         }
     }.getOrDefault(emptyList())
 
-    fun load(context: Context): List<CustomFilterPreset> = runCatching {
-        val raw = context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY, null)
-        decode(raw)
-    }.getOrDefault(emptyList())
+    fun load(context: Context): List<CustomFilterPreset> = synchronized(lock) {
+        runCatching {
+            val raw = context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY, null)
+            decode(raw)
+        }.onFailure { error ->
+            Log.w(TAG, "Could not load custom filter presets", error)
+        }.getOrDefault(emptyList())
+    }
 
-    fun save(context: Context, presets: List<CustomFilterPreset>) {
+    /** Returns true when the write was submitted; failures are logged, never silent. */
+    fun save(context: Context, presets: List<CustomFilterPreset>): Boolean = synchronized(lock) {
         runCatching {
             context.applicationContext
                 .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit()
                 .putString(KEY, encode(presets))
-                .apply()
-        }
+                .commit()
+        }.onFailure { error ->
+            Log.w(TAG, "Could not save custom filter presets", error)
+        }.getOrDefault(false)
     }
 
     fun add(
@@ -72,11 +84,12 @@ object CustomFilterPresetStore {
     ): List<CustomFilterPreset>? {
         val clean = name.trim()
         if (clean.isEmpty() || filterId.isBlank()) return null
+        val safeIntensity = if (intensity.isFinite()) intensity.coerceIn(0f, 1f) else 0.85f
         val preset = CustomFilterPreset(
             id = UUID.randomUUID().toString(),
             name = clean,
-            filterId = filterId,
-            intensity = intensity.coerceIn(0f, 1f),
+            filterId = filterId.trim(),
+            intensity = safeIntensity,
             createdAtMs = System.currentTimeMillis()
         )
         return presets + preset
@@ -99,5 +112,5 @@ data class CustomFilterPreset(
     val intensity: Float,
     val createdAtMs: Long = 0L
 ) {
-    fun isValid(): Boolean = name.isNotBlank() && filterId.isNotBlank()
+    fun isValid(): Boolean = id.isNotBlank() && name.isNotBlank() && filterId.isNotBlank()
 }

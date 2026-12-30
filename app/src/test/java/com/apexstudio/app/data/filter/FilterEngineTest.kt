@@ -21,6 +21,14 @@ class FilterEngineTest {
     }
 
     @Test
+    fun `duplicate preset ids are deduped`() {
+        val duplicated = presets() + FilterPreset(id = "warm", name = "Warm copy", category = "Warm", asset = "luts/warm2.cube")
+        val defs = FilterEngine.definitions(duplicated)
+        assertEquals(3, defs.size)
+        assertEquals("Warm", defs.first { it.id == "warm" }.name)
+    }
+
+    @Test
     fun `every listed filter has a renderer and valid intensity range`() {
         val defs = FilterEngine.definitions(presets())
         assertTrue(defs.isNotEmpty())
@@ -39,10 +47,15 @@ class FilterEngineTest {
 
     @Test
     fun `search and category filter use the registry`() {
-        val defs = FilterEngine.definitions(presets())
         assertTrue(FilterEngine.search("warm", presets()).any { it.id == "warm" })
         assertTrue(FilterEngine.byCategory(FilterEngineCategory.WARM, presets()).all { it.category == FilterEngineCategory.WARM })
         assertFalse(FilterEngine.canApply("nope", presets(), emptySet()))
+    }
+
+    @Test
+    fun `search accepts null and blank query without crash`() {
+        assertEquals(3, FilterEngine.search(null, presets()).size)
+        assertEquals(3, FilterEngine.search("   ", presets()).size)
     }
 
     @Test
@@ -56,6 +69,13 @@ class FilterEngineTest {
     @Test
     fun `intensity is clamped`() {
         val def = FilterEngine.definitions(presets()).first()
+        assertEquals(1f, FilterEngine.normalizedIntensity(def, 5f), 0.0001f)
+        assertEquals(0f, FilterEngine.normalizedIntensity(def, -1f), 0.0001f)
+    }
+
+    @Test
+    fun `normalized intensity falls back when parameter is missing`() {
+        val def = FilterEngine.definitions(presets()).first().copy(parameters = emptyList())
         assertEquals(1f, FilterEngine.normalizedIntensity(def, 5f), 0.0001f)
         assertEquals(0f, FilterEngine.normalizedIntensity(def, -1f), 0.0001f)
     }

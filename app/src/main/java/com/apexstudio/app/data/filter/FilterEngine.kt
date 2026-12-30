@@ -25,8 +25,13 @@ data class FilterParameter(
     val max: Float,
     val default: Float
 ) {
-    val isValid: Boolean get() = min < max && default in min..max
-    fun clamp(value: Float): Float = value.coerceIn(min, max)
+    val isValid: Boolean get() = min.isFinite() && max.isFinite() && default.isFinite() && min < max && default in min..max
+    fun clamp(value: Float): Float {
+        if (!value.isFinite()) return default
+        val safeMin = if (min <= max) min else max
+        val safeMax = if (min <= max) max else min
+        return value.coerceIn(safeMin, safeMax)
+    }
 }
 
 enum class FilterPack(val id: String, val label: String) {
@@ -56,6 +61,11 @@ data class FilterDefinition(
 }
 
 object FilterEngine {
+    // Definitions depend only on the preset list. Cache the last mapping so
+    // repeated lookups (byId/search/byCategory) do not rebuild it.
+    private var cachedInput: List<FilterPreset>? = null
+    private var cachedDefinitions: List<FilterDefinition> = emptyList()
+
     private fun categoryFor(name: String): FilterEngineCategory = when (name.lowercase()) {
         "cinematic" -> FilterEngineCategory.CINEMATIC
         "vintage" -> FilterEngineCategory.VINTAGE
@@ -66,8 +76,12 @@ object FilterEngine {
         else -> FilterEngineCategory.GENERAL
     }
 
-    fun definitions(presets: List<FilterPreset>): List<FilterDefinition> =
-        presets.map { preset ->
+    @Synchronized
+    fun definitions(presets: List<FilterPreset>): List<FilterDefinition> {
+        val cached = cachedInput
+        if (cached != null && cached == presets) return cachedDefinitions
+        // Duplicate ids are dropped (first one wins) so every definition id is unique.
+        val built = presets.distinctBy { it.id }.map { preset ->
             val pack = if (preset.asset.startsWith("downloaded-lut://", ignoreCase = true)) {
                 FilterPack.DOWNLOADED
             } else {
@@ -83,6 +97,10 @@ object FilterEngine {
                 filterPreset = preset
             )
         }
+        cachedInput = presets.toList()
+        cachedDefinitions = built
+        return built
+    }
 
     fun byId(id: String?, presets: List<FilterPreset>): FilterDefinition? =
         if (id == null) null else definitions(presets).firstOrNull { it.id == id }
@@ -92,9 +110,13 @@ object FilterEngine {
         return if (category == null) base else base.filter { it.category == category }
     }
 
-    fun search(query: String, presets: List<FilterPreset>, category: FilterEngineCategory? = null): List<FilterDefinition> {
+    fun search(
+        query: String?,
+        presets: List<FilterPreset>,
+        category: FilterEngineCategory? = null
+    ): List<FilterDefinition> {
         val base = byCategory(category, presets)
-        val q = query.trim().lowercase()
+        val q = query?.trim()?.lowercase().orEmpty()
         if (q.isEmpty()) return base
         return base.filter { def ->
             def.name.lowercase().contains(q) || def.id.lowercase().contains(q)
@@ -109,6 +131,8 @@ object FilterEngine {
         return def.rendersInPreviewAndExport && !requiresDownload(def, downloadedIds)
     }
 
-    fun normalizedIntensity(def: FilterDefinition, value: Float): Float =
-        def.parameters.first().clamp(value)
+    fun normalizedIntensity(def: FilterDefinition, value: Float): Float {
+        val parameter = def.parameters.firstOrNull() ?: return value.coerceIn(0f, 1f)
+        return parameter.clamp(value)
+    }
 }

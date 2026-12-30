@@ -41,7 +41,7 @@ class FilterEngineTest {
     fun `search and category filter use the registry`() {
         val defs = FilterEngine.definitions(presets())
         assertTrue(FilterEngine.search("warm", presets()).any { it.id == "warm" })
-        assertTrue(FilterEngine.byCategory(FilterCategory.WARM, presets()).all { it.category == FilterCategory.WARM })
+        assertTrue(FilterEngine.byCategory(FilterEngineCategory.WARM, presets()).all { it.category == FilterEngineCategory.WARM })
         assertFalse(FilterEngine.canApply("nope", presets(), emptySet()))
     }
 

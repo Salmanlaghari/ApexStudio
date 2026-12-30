@@ -7,7 +7,7 @@ package com.apexstudio.app.data.filter
  * filters render through the shared color-matrix path. Presets without a
  * real renderer are never listed, so the count stays honest.
  */
-enum class FilterCategory(val id: String, val label: String) {
+enum class FilterEngineCategory(val id: String, val label: String) {
     GENERAL("general", "General"),
     CINEMATIC("cinematic", "Cinematic"),
     VINTAGE("vintage", "Vintage"),
@@ -42,7 +42,7 @@ enum class FilterRenderer(val id: String) {
 data class FilterDefinition(
     val id: String,
     val name: String,
-    val category: FilterCategory,
+    val category: FilterEngineCategory,
     val parameters: List<FilterParameter>,
     val pack: FilterPack,
     val renderer: FilterRenderer,
@@ -56,14 +56,14 @@ data class FilterDefinition(
 }
 
 object FilterEngine {
-    private fun categoryFor(name: String): FilterCategory = when (name.lowercase()) {
-        "cinematic" -> FilterCategory.CINEMATIC
-        "vintage" -> FilterCategory.VINTAGE
-        "warm" -> FilterCategory.WARM
-        "cool" -> FilterCategory.COOL
-        "black & white" -> FilterCategory.BLACK_WHITE
-        "creator essentials" -> FilterCategory.CREATOR
-        else -> FilterCategory.GENERAL
+    private fun categoryFor(name: String): FilterEngineCategory = when (name.lowercase()) {
+        "cinematic" -> FilterEngineCategory.CINEMATIC
+        "vintage" -> FilterEngineCategory.VINTAGE
+        "warm" -> FilterEngineCategory.WARM
+        "cool" -> FilterEngineCategory.COOL
+        "black & white" -> FilterEngineCategory.BLACK_WHITE
+        "creator essentials" -> FilterEngineCategory.CREATOR
+        else -> FilterEngineCategory.GENERAL
     }
 
     fun definitions(presets: List<FilterPreset>): List<FilterDefinition> =
@@ -87,12 +87,12 @@ object FilterEngine {
     fun byId(id: String?, presets: List<FilterPreset>): FilterDefinition? =
         if (id == null) null else definitions(presets).firstOrNull { it.id == id }
 
-    fun byCategory(category: FilterCategory?, presets: List<FilterPreset>): List<FilterDefinition> {
+    fun byCategory(category: FilterEngineCategory?, presets: List<FilterPreset>): List<FilterDefinition> {
         val base = definitions(presets)
         return if (category == null) base else base.filter { it.category == category }
     }
 
-    fun search(query: String, presets: List<FilterPreset>, category: FilterCategory? = null): List<FilterDefinition> {
+    fun search(query: String, presets: List<FilterPreset>, category: FilterEngineCategory? = null): List<FilterDefinition> {
         val base = byCategory(category, presets)
         val q = query.trim().lowercase()
         if (q.isEmpty()) return base

@@ -85,6 +85,14 @@ class ContextualToolbarTest {
     }
 
     @Test
+    fun `toolbar order lists have no duplicates and are non empty`() {
+        assertTrue(CONTEXTUAL_PRIMARY_TOOL_ORDER.isNotEmpty())
+        assertEquals(CONTEXTUAL_PRIMARY_TOOL_ORDER.size, CONTEXTUAL_PRIMARY_TOOL_ORDER.distinct().size)
+        assertTrue(CONTEXTUAL_MORE_TOOL_ORDER.isNotEmpty())
+        assertEquals(CONTEXTUAL_MORE_TOOL_ORDER.size, CONTEXTUAL_MORE_TOOL_ORDER.distinct().size)
+    }
+
+    @Test
     fun `More retains the supported secondary tool routes`() {
         // 17 Dec 2026: primary-bar duplicates removed from More so the
         // editor reads simple; audio tools grouped together.

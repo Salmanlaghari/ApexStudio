@@ -521,16 +521,11 @@ fun TimelineChromeBar(
     val bgDeep = ApexPalette.BgDeep
 
     Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(bgSurface.copy(alpha = 0.92f))
-            .border(1.dp, borderGlass, RoundedCornerShape(999.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+        modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Compact floating pill (Prince, 13 Dec): no full-width bar,
-        // timeline lanes get the space. Single clock is under preview.
+        // Compact floating pill removed (Prince): inline PremiumGroupedButton toggles.
 
         Row(
             modifier = Modifier

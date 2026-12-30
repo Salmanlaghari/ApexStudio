@@ -637,6 +637,7 @@ fun EditorBottomToolbarSection(
         editorLayout = state.editorLayout,
         onNovaLayers = { vm.openNovaLayers() },
         onStockLibrary = { vm.openStockLibrary() },
+        onLyricBroll = { vm.openLyricBrollPanel() },
         onUpscaleSheet = { vm.openUpscaleSheet() },
         onWatermark = onWatermark,
         onBeatSync = onBeatSync,

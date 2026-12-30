@@ -61,7 +61,7 @@ internal val CONTEXTUAL_VIDEO_PRIORITY_TOOL_ORDER = listOf(
 internal val CONTEXTUAL_MORE_TOOL_ORDER = listOf(
     "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI", "Music",
     "Face Track", "Chroma Key", "Mask", "HSL Area", "HSL", "Project tools",
-    "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
+    "Free Stock", "Lyric B-Roll", "Upscale", "Settings", "History", "Signature", "Help",
     "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
     "Captions", "Banners", "Draw", "Challenges",
     "AR Face", "Scopes",
@@ -161,6 +161,8 @@ fun ContextualBottomToolbar(
     onStickers: () -> Unit,
     onNovaLayers: () -> Unit = {},
     onStockLibrary: () -> Unit = {},
+    // Lyric-aware B-Roll suggestions from the existing free stock system.
+    onLyricBroll: () -> Unit = {},
     onUpscaleSheet: () -> Unit = {},
     onWatermark: () -> Unit = {},
     onBeatSync: () -> Unit = {},
@@ -374,6 +376,7 @@ fun ContextualBottomToolbar(
         CtxToolItem("HSL", Icons.Default.Tune, tint = ApexPalette.NeonCyan, onClick = onAdjust),
         CtxToolItem("Project tools", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onProjectVideoTools),
         CtxToolItem("Free Stock", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onStockLibrary),
+        CtxToolItem("Lyric B-Roll", Icons.Default.Collections, tint = ApexPalette.NeonCyan, onClick = onLyricBroll),
         CtxToolItem("Upscale", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onUpscaleSheet),
         CtxToolItem("Watermark", Icons.Default.BrandingWatermark, tint = ApexPalette.NeonCyan, onClick = onWatermark),
         CtxToolItem("Beat Sync", Icons.Default.GraphicEq, tint = ApexPalette.NeonCyan, onClick = onBeatSync),
@@ -980,6 +983,8 @@ fun ContextualBottomToolbar(
         onCaptions = onCaptions,
         onBanners = onBanners,
         onDraw = onDraw,
+
+
         onChallenge = onChallenge,
         onArFace = onArFace,
         onScopes = onScopes,

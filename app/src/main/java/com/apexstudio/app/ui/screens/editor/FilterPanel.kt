@@ -7,9 +7,10 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -259,7 +260,7 @@ fun FilterPanel(
                     testTag = "filter-card-original"
                 )
             }
-            items(visiblePresets, key = { it.id }) { preset ->
+            gridItems(visiblePresets, key = { it.id }) { preset ->
                 val custom = FilterThumbnailAssetHandler.getCustomThumbnail(context, preset.id)
                 FilterCard(
                     filterId = preset.id,
@@ -393,7 +394,7 @@ fun FilterPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                androidx.compose.foundation.lazy.items(customPresets, key = { it.id }) { preset ->
+                items(customPresets, key = { it.id }) { preset ->
                     Column(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))

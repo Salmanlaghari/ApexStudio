@@ -500,60 +500,6 @@ fun SettingsGuidanceCard(
 }
 
 @Composable
-fun PremiumSnapGuide(
-    modifier: Modifier = Modifier
-) {
-    val neonCyan = ApexPalette.NeonCyan
-    val neonPurple = ApexPalette.NeonPurple
-
-    Box(modifier = modifier) {
-        androidx.compose.foundation.Canvas(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            val centerX = size.width / 2f
-            val gradient = Brush.verticalGradient(
-                colors = listOf(
-                    neonCyan,
-                    neonPurple
-                ),
-                startY = 0f,
-                endY = size.height
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 8.dp.toPx(),
-                alpha = 0.25f
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 3.dp.toPx(),
-                alpha = 0.45f
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 2.dp.toPx(),
-                alpha = 1f
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .size(10.dp)
-                .graphicsLayer { rotationZ = 45f }
-                .clip(RoundedCornerShape(2.dp))
-                .background(neonCyan)
-        )
-    }
-}
-
-@Composable
 fun TimelineChromeBar(
     zoomPercent: Int,
     magneticSnapOn: Boolean,

@@ -118,13 +118,22 @@ fun TopAppBarSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            PremiumGroupedButton(
-                icon = Icons.AutoMirrored.Filled.ArrowBack,
-                label = "",
-                onClick = onBack,
-                height = 44.dp,
-                contentDescription = "Back to projects"
-            )
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.Transparent)
+                    .clickable(onClick = onBack, role = Role.Button)
+                    .semantics { contentDescription = "Back to projects" },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    tint = EditorPalette.TextPrimary,
+                    modifier = Modifier.size(25.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier.weight(1f).combinedClickable(

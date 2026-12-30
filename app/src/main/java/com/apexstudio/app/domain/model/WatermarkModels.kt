@@ -24,7 +24,7 @@ data class WatermarkPreset(
     /** Normalised edge padding 0 .. 0.25. */
     val defaultPadding: Float = 0.05f
 ) {
-    fun isNone() = id == NONE_ID
+    fun isNone() = id == WATERMARK_NONE_ID
     fun isLogo() = kind == "png" || kind == "logo"
     fun isText() = kind == "text"
     fun isCustom() = kind == "custom"
@@ -409,10 +409,8 @@ data class WatermarkSettings(
             WatermarkKind.TEXT, WatermarkKind.PNG, WatermarkKind.CUSTOM -> kind
             else -> WatermarkKind.TEXT
         },
-        animation = when (val a = WatermarkAnimation.valueOf(animation.uppercase())) {
-            WatermarkAnimation.NONE, WatermarkAnimation.FADE, WatermarkAnimation.SLIDE,
-            WatermarkAnimation.PULSE, WatermarkAnimation.SHIMMER, WatermarkAnimation.BOUNCE -> a.name.lowercase()
-        },
+        animation = runCatching { WatermarkAnimation.valueOf(animation.uppercase()) }
+            .getOrDefault(WatermarkAnimation.NONE).name.lowercase(),
         presetId = if (WatermarkPresets.find(presetId) == null) WATERMARK_NONE_ID else presetId,
         pngDesignId = pngDesignId.takeIf { WatermarkPngDesigns.ids.contains(it) }
     )
@@ -426,7 +424,7 @@ data class WatermarkSettings(
 
     /** The design to render for image kinds; null when not a PNG/custom image. */
     fun selectedPngDesign(): WatermarkPngDesign? =
-        if (kind == WatermarkKind.PNG) WatermarkPngDesigns.find(pngDesignId) else null
+        if (kind == WatermarkKind.PNG) pngDesignId?.let { WatermarkPngDesigns.find(it) } else null
 
     /** Whether an animation is actually active (not None and layer enabled). */
     fun isAnimated(): Boolean = enabled && animation != WatermarkAnimation.NONE.name.lowercase()

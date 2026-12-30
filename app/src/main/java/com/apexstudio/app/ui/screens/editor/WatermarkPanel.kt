@@ -1,38 +1,51 @@
 package com.apexstudio.app.ui.screens.editor
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyVerticalGrid
-import androidx.compose.foundation.lazy.GridCells
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.DrawStyle
-import androidx.compose.ui.graphics.Stroke
-import androidx.compose.ui.graphics.drawscope.drawRoundRect
-import androidx.compose.ui.graphics.drawscope.drawText
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -50,8 +63,23 @@ import com.apexstudio.app.domain.model.WATERMARK_NONE_ID
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.WatermarkAnimations
+import com.apexstudio.app.presentation.viewmodel.closeWatermarkPanel
+import com.apexstudio.app.presentation.viewmodel.setWatermarkAnimation
+import com.apexstudio.app.presentation.viewmodel.setWatermarkAnimationDurationMs
+import com.apexstudio.app.presentation.viewmodel.setWatermarkAnimationSpeed
+import com.apexstudio.app.presentation.viewmodel.setWatermarkCustomPng
+import com.apexstudio.app.presentation.viewmodel.setWatermarkEnabled
+import com.apexstudio.app.presentation.viewmodel.setWatermarkKind
+import com.apexstudio.app.presentation.viewmodel.setWatermarkOpacity
+import com.apexstudio.app.presentation.viewmodel.setWatermarkPadding
+import com.apexstudio.app.presentation.viewmodel.setWatermarkPngDesign
+import com.apexstudio.app.presentation.viewmodel.setWatermarkPosition
+import com.apexstudio.app.presentation.viewmodel.setWatermarkPreset
+import com.apexstudio.app.presentation.viewmodel.setWatermarkSize
+import com.apexstudio.app.presentation.viewmodel.setWatermarkText
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 import androidx.compose.ui.text.input.TextFieldValue
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -67,7 +95,7 @@ fun WatermarkPanel(
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val settings = state.project?.watermark.sanitized() ?: WatermarkSettings()
+    val settings = state.project?.watermark?.sanitized() ?: WatermarkSettings()
     val currentPreset = rememberUpdatedState(WatermarkPresets.find(settings.presetId))
     val design = settings.selectedPngDesign()
 
@@ -202,7 +230,7 @@ fun WatermarkPanel(
                 columns = GridCells.Fixed(5),
                 modifier = Modifier.fillMaxWidth().height(110.dp)
             ) {
-                items(
+                gridItems(
                     items = WatermarkPngDesigns.all,
                     key = { it.id }
                 ) { d ->
@@ -239,7 +267,7 @@ fun WatermarkPanel(
                     )
                     Text(
                         text = "Paste a file or content URI for your own PNG image.",
-                        style = MaterialTheme.typography.caption,
+                        style = MaterialTheme.typography.labelSmall,
                         color = ApexPalette.TextSecondary
                     )
                 }
@@ -333,14 +361,14 @@ fun WatermarkPanel(
                             ) {
                                 Text(
                                     text = markFor(pos),
-                                    style = MaterialTheme.typography.caption,
+                                    style = MaterialTheme.typography.labelSmall,
                                     color = if (selected) Color.White else Color(0xFF9FB3C2),
                                     fontSize = 10.sp
                                 )
                             }
                             Text(
                                 text = WatermarkPosition.label(pos),
-                                style = MaterialTheme.typography.caption,
+                                style = MaterialTheme.typography.labelSmall,
                                 color = ApexPalette.TextSecondary,
                                 fontSize = 9.sp,
                                 modifier = Modifier.padding(top = 2.dp)
@@ -375,7 +403,7 @@ fun WatermarkPanel(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 WatermarkAnimations.forEach { anim ->
-                    val selected = WatermarkAnimation.valueOf(settings.animation.uppercase()) == anim
+                    val selected = (WatermarkAnimation.entries.firstOrNull { it.name.equals(settings.animation, ignoreCase = true) } ?: WatermarkAnimation.NONE) == anim
                     WatermarkKindChip(
                         kind = anim.label(),
                         selected = selected,
@@ -420,13 +448,13 @@ fun WatermarkPanel(
         } else if (!settings.enabled) {
             Text(
                 text = "Switch the layer on to adjust size, opacity, position, padding and animation.",
-                style = MaterialTheme.typography.caption,
+                style = MaterialTheme.typography.labelSmall,
                 color = ApexPalette.TextSecondary
             )
         } else {
             Text(
                 text = "Choose a preset to enable manual controls.",
-                style = MaterialTheme.typography.caption,
+                style = MaterialTheme.typography.labelSmall,
                 color = ApexPalette.TextSecondary
             )
         }
@@ -470,6 +498,7 @@ private fun PngDesignThumbnail(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val textMeasurer = rememberTextMeasurer()
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -490,17 +519,17 @@ private fun PngDesignThumbnail(
             Canvas(
                 modifier = Modifier.size(44.dp, 24.dp)
             ) {
-                drawPngDesignPreview(design)
+                drawPngDesignPreview(design, textMeasurer)
             }
             Text(
                 text = design.label,
-                style = MaterialTheme.typography.caption,
+                style = MaterialTheme.typography.labelSmall,
                 color = if (selected) Color.White else ApexPalette.TextPrimary,
                 fontSize = 10.sp
             )
             Text(
                 text = design.styleLabel(),
-                style = MaterialTheme.typography.caption,
+                style = MaterialTheme.typography.labelSmall,
                 color = ApexPalette.TextSecondary,
                 fontSize = 8.sp
             )
@@ -509,11 +538,14 @@ private fun PngDesignThumbnail(
 }
 
 /** Draws a small representative preview of a PNG design (badge/gradient/etc.) using Canvas. */
-private fun DrawScope.drawPngDesignPreview(design: WatermarkPngDesign) {
+private fun DrawScope.drawPngDesignPreview(
+    design: WatermarkPngDesign,
+    textMeasurer: TextMeasurer
+) {
     val w = size.width
     val h = size.height
-    val cx = w / 2
-    val cy = h / 2
+    val cx = w / 2f
+    val cy = h / 2f
     val base = when (design.style) {
         "badge" -> Color(0xFF7F52FF)
         "gradient" -> Color(0xFFBC6C25)
@@ -533,45 +565,47 @@ private fun DrawScope.drawPngDesignPreview(design: WatermarkPngDesign) {
             color = Color.Black.copy(alpha = 0.35f),
             topLeft = Offset(2f, 2f),
             size = Size(w - 4f, h - 4f),
-            cornerRadius = Offset(6f, 6f)
+            cornerRadius = CornerRadius(6f, 6f)
         )
     }
     drawRoundRect(
         color = base,
         topLeft = Offset(1f, 1f),
         size = Size(w - 2f, h - 2f),
-        cornerRadius = Offset(6f, 6f),
-        style = if (design.style == "outline") DrawStyle(Stroke(width = 2f)) else DrawStyle.Fill
+        cornerRadius = CornerRadius(6f, 6f),
+        style = if (design.style == "outline") Stroke(width = 2f) else Fill
     )
     if (design.style == "neon") {
         drawRoundRect(
             color = Color(0xFF00F0FF).copy(alpha = 0.35f),
             topLeft = Offset(1f, 1f),
             size = Size(w - 2f, h - 2f),
-            cornerRadius = Offset(6f, 6f),
-            style = DrawStyle(Stroke(width = 1f))
+            cornerRadius = CornerRadius(6f, 6f),
+            style = Stroke(width = 1f)
         )
     }
     // Text placeholder "Ax".
-    drawText(
+    val textResult = textMeasurer.measure(
         text = AnnotatedString("Ax"),
-        x = cx - 6f,
-        y = cy + 4f,
         style = TextStyle(
-            color = when {
-                design.style == "mono" -> Color.Black
-                else -> Color.White
-            },
+            color = if (design.style == "mono") Color.Black else Color.White,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold
-        )
+        ),
+        softWrap = false,
+        maxLines = 1
+    )
+    drawText(
+        textLayoutResult = textResult,
+        topLeft = Offset(cx - textResult.size.width / 2f, cy - textResult.size.height / 2f)
     )
 }
 
+@Composable
 private fun controlRow(
     label: String,
     value: String,
-    slider: @Composable () -> Unit
+    slider: @Composable RowScope.() -> Unit
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -634,8 +668,8 @@ fun WatermarkPreview(
         Box(
             modifier = Modifier
                 .align(align)
-                .padding(if (settings.position == WatermarkPosition.CENTRE) 0.dp else settings.padding * 26f)
-                .size((boxSize * 100f).coerceAtLeast(10).dp, (boxSize * 100f).coerceAtLeast(10).dp)
+                .padding(if (settings.position == WatermarkPosition.CENTRE) 0.dp else (settings.padding * 26f).dp)
+                .size((boxSize * 100f).coerceAtLeast(10f).dp, (boxSize * 100f).coerceAtLeast(10f).dp)
                 .background(Color(0xFF7F52FF).copy(alpha = settings.opacity))
                 .clip(RoundedCornerShape(4.dp)),
             contentAlignment = Alignment.Center
@@ -673,11 +707,13 @@ fun UserWatermarkPreviewOverlay(
     // Preview animation clock driven by elapsed real time.
     val startTime = remember { System.currentTimeMillis() }
     val elapsedMs = (System.currentTimeMillis() - startTime).coerceAtLeast(0L)
-    val cycle = (elapsedMs % settings.animationDurationMs).toFloat() / settings.animationDurationMs.coerceAtLeast(1f)
+    val durationMs = settings.animationDurationMs.coerceAtLeast(1L)
+    val cycle = (elapsedMs % durationMs).toFloat() / durationMs.toFloat()
     val speed = settings.animationSpeed.coerceAtLeast(0.01f)
     val phase = (cycle * speed).coerceIn(0f, 1f)
 
-    val alpha = when (val anim = WatermarkAnimation.valueOf(settings.animation.uppercase())) {
+    val currentAnim = WatermarkAnimation.entries.firstOrNull { it.name.equals(settings.animation, ignoreCase = true) } ?: WatermarkAnimation.NONE
+    val alpha = when (currentAnim) {
         WatermarkAnimation.NONE -> settings.opacity
         WatermarkAnimation.FADE -> {
             // fade in/out over the cycle
@@ -707,7 +743,7 @@ fun UserWatermarkPreviewOverlay(
         else -> Alignment.Center
     }
     // Slide offset for SLIDE animation.
-    val slideOffset = when (val anim = WatermarkAnimation.valueOf(settings.animation.uppercase())) {
+    val slideOffset = when (currentAnim) {
         WatermarkAnimation.SLIDE -> {
             val from = when (settings.position) {
                 WatermarkPosition.TOP_LEFT, WatermarkPosition.BOTTOM_LEFT -> -boxDp

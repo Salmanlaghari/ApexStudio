@@ -1,19 +1,27 @@
 package com.apexstudio.app.ui.screens.editor
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsStateWithLifecycle
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,6 +30,10 @@ import com.apexstudio.app.domain.model.StickerOverlay
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
 import com.apexstudio.app.presentation.viewmodel.MotionTrackingStatus
+import com.apexstudio.app.presentation.viewmodel.beginMotionTrackingPick
+import com.apexstudio.app.presentation.viewmodel.cancelMotionTracking
+import com.apexstudio.app.presentation.viewmodel.closeObjectTrackingPanel
+import com.apexstudio.app.presentation.viewmodel.dismissMotionTrackingMessage
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /** Object Tracking panel: pick a sticker, tap the object in the preview, then track it
@@ -59,7 +71,7 @@ fun ObjectTrackingPanel(
             Text(text = "No stickers in the project. Add a sticker first, then track it.",
                 style = MaterialTheme.typography.bodySmall, color = ApexPalette.TextSecondary)
         } else {
-            LazyColumn(modifier = Modifier.fillMaxWidth().height(minOf(200.dp, (stickers.size * 44).toFloat() * 1.dp))) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().height((stickers.size * 44).coerceAtMost(200).dp)) {
                 items(items = stickers.distinctBy { it.id }, key = { it.id }) { sticker ->
                     Row(
                         modifier = Modifier
@@ -76,7 +88,7 @@ fun ObjectTrackingPanel(
                             Text(text = sticker.name.takeIf { it.isNotEmpty() } ?: "Sticker",
                                 style = MaterialTheme.typography.bodyMedium, color = ApexPalette.TextPrimary)
                             Text(text = "Tap to track this sticker",
-                                style = MaterialTheme.typography.caption, color = ApexPalette.TextSecondary)
+                                style = MaterialTheme.typography.labelSmall, color = ApexPalette.TextSecondary)
                         }
                     }
                 }
@@ -94,7 +106,7 @@ fun ObjectTrackingPanel(
             }
             MotionTrackingStatus.RUNNING -> {
                 androidx.compose.material3.LinearProgressIndicator(
-                    progress = tracking.progress.coerceIn(0f, 1f),
+                    progress = { tracking.progress.coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 Text(text = "${tracking.message}  (${(tracking.progress * 100).toInt()}%)",
@@ -115,7 +127,7 @@ fun ObjectTrackingPanel(
         }
 
         if (tracking.message.isNotBlank() && tracking.status != MotionTrackingStatus.IDLE) {
-            Text(text = tracking.message, style = MaterialTheme.typography.caption, color = ApexPalette.TextSecondary)
+            Text(text = tracking.message, style = MaterialTheme.typography.labelSmall, color = ApexPalette.TextSecondary)
         }
 
         TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text(text = "Close") }

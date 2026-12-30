@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -158,7 +159,7 @@ internal fun VideoUpscalePanel(
                         label = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(if (ai) "$label (AI model)" else "$label (client-side)")
-                                if (!ai) Text(" · fallback", style = MaterialTheme.typography.caption)
+                                if (!ai) Text(" · fallback", style = MaterialTheme.typography.labelSmall)
                             }
                         },
                         modifier = Modifier.testTag("enhance_scale_$factor")
@@ -253,7 +254,7 @@ internal fun VideoUpscalePanel(
                     Text(
                         if (addAsNew) "Original asset stays untouched; Undo restores it."
                             else "The enhanced render replaces this clip's media.",
-                        style = MaterialTheme.typography.caption,
+                        style = MaterialTheme.typography.labelSmall,
                         color = ApexPalette.TextSecondary
                     )
                 }

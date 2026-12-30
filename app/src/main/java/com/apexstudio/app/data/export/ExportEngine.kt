@@ -2601,8 +2601,13 @@ class ExportEngine(private val context: Context) {
                     .setOverlayFrameAnchor(ax, ay)
                     .setScale(sizeScale * 0.9f, sizeScale * 0.9f)
                     .build()
+                val parsedUri = if (imageUri.startsWith("/")) {
+                    Uri.fromFile(java.io.File(imageUri))
+                } else {
+                    Uri.parse(imageUri)
+                }
                 val bitmapOverlay = androidx.media3.effect.BitmapOverlay
-                    .createStaticBitmapOverlay(context, imageUri, logoSettings)
+                    .createStaticBitmapOverlay(context, parsedUri, logoSettings)
                 return listOf(androidx.media3.effect.OverlayEffect(listOf(bitmapOverlay)))
             }
             // Fall through: if no image URI resolved, render text instead so nothing is lost.
@@ -2622,7 +2627,7 @@ class ExportEngine(private val context: Context) {
             com.apexstudio.app.domain.model.WatermarkPosition.BOTTOM_RIGHT -> originY - 0.035f
             else -> originY
         }
-        listOf(
+        return listOf(
             com.apexstudio.app.data.effect.TextOverlayGlEffect(
                 context,
                 com.apexstudio.app.domain.model.TextOverlay(

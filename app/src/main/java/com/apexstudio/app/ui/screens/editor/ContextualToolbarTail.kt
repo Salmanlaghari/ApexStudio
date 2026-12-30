@@ -474,7 +474,14 @@ fun EditorBottomToolbarSection(
     showTransformBox: Boolean = false,
     onToggleTransformBox: () -> Unit,
     showMoreToolsOverride: Boolean? = null,
-    onMoreToolsChange: (Boolean) -> Unit = {}
+    onMoreToolsChange: (Boolean) -> Unit = {},
+    onWatermark: () -> Unit = {},
+    onBeatSync: () -> Unit = {},
+    onObjectTracking: () -> Unit = {},
+    premiumWatermark: Boolean = true,
+    premiumAiUpscale: Boolean = true,
+    premiumBeatSync: Boolean = true,
+    premiumObjectTracking: Boolean = true
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val toolbarKind = resolveToolbarSelection(state)
@@ -631,6 +638,13 @@ fun EditorBottomToolbarSection(
         onNovaLayers = { vm.openNovaLayers() },
         onStockLibrary = { vm.openStockLibrary() },
         onUpscaleSheet = { vm.openUpscaleSheet() },
+        onWatermark = onWatermark,
+        onBeatSync = onBeatSync,
+        onObjectTracking = onObjectTracking,
+        premiumWatermark = premiumWatermark,
+        premiumAiUpscale = premiumAiUpscale,
+        premiumBeatSync = premiumBeatSync,
+        premiumObjectTracking = premiumObjectTracking,
         onAeScripts = { vm.openAeScripts() },
         onNovaTools = { vm.openNovaTools() },
         onLayoutPicker = { vm.openLayoutPicker() },

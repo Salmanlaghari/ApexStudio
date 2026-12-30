@@ -1,20 +1,27 @@
 package com.apexstudio.app.ui.screens.editor
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,6 +34,11 @@ import androidx.compose.ui.unit.sp
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
+import com.apexstudio.app.presentation.viewmodel.closeBeatSyncPanel
+import com.apexstudio.app.presentation.viewmodel.setBeatSnapThresholdMs
+import com.apexstudio.app.presentation.viewmodel.splitClipAtBeats
+import com.apexstudio.app.presentation.viewmodel.toggleBeatsForTrack
+import com.apexstudio.app.presentation.viewmodel.toggleSnapToBeat
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
@@ -163,7 +175,7 @@ fun BeatSyncPanel(
             Text(text = "${threshold.toInt()} ms", style = MaterialTheme.typography.bodySmall, color = ApexPalette.TextSecondary, modifier = Modifier.width(40.dp))
         }
         Text(text = "Higher = snaps from farther away. Lower = only near-exact beat landings.",
-            style = MaterialTheme.typography.caption, color = ApexPalette.TextSecondary)
+            style = MaterialTheme.typography.labelSmall, color = ApexPalette.TextSecondary)
 
         // ---- Auto cut ----
         val selectedClip = project?.clips?.firstOrNull { it.id == state.selectedClipId }
@@ -193,7 +205,7 @@ fun BeatSyncPanel(
             Text(
                 text = if (beats.isEmpty()) "Analyse a track first."
                     else "Select a video/image/overlay clip to auto-cut.",
-                style = MaterialTheme.typography.caption,
+                style = MaterialTheme.typography.labelSmall,
                 color = ApexPalette.TextSecondary
             )
         }
@@ -205,7 +217,7 @@ fun BeatSyncPanel(
 @Composable
 private fun LinearProgress(analysing: Boolean) {
     androidx.compose.material3.LinearProgressIndicator(
-        progress = if (analysing) 0.5f else 0f,
+        progress = { if (analysing) 0.5f else 0f },
         modifier = Modifier.fillMaxWidth()
     )
 }
@@ -225,7 +237,7 @@ private fun LazyBeatList(beats: List<Long>, more: Int) {
         }
     }
     if (more > 0) {
-        Text(text = "+ $more more beats", style = MaterialTheme.typography.caption, color = ApexPalette.TextSecondary)
+        Text(text = "+ $more more beats", style = MaterialTheme.typography.labelSmall, color = ApexPalette.TextSecondary)
     }
 }
 

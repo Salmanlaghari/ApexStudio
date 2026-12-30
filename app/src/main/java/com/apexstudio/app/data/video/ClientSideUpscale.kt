@@ -73,7 +73,7 @@ object ClientSideUpscale {
     }
 
     private fun sharpenChannel(orig: Int, blurred: Int, strength: Float): Int {
-        val v = (orig + strength * (orig - blurred)).coerceIn(0, 255)
+        val v = (orig + strength * (orig - blurred)).coerceIn(0f, 255f)
         return v.toInt()
     }
 }

@@ -28,14 +28,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Camera
+import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Message
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PlayCircleOutline
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
@@ -66,6 +72,7 @@ import com.apexstudio.app.BuildConfig
 import com.apexstudio.app.data.magic.MagicStudioDesign
 import com.apexstudio.app.data.auth.AuthRepository
 import com.apexstudio.app.data.auth.DeleteAccountResult
+import com.apexstudio.app.data.social.SocialLink
 import com.apexstudio.app.data.social.SocialLinks
 import com.apexstudio.app.ui.components.AppTopBar
 import com.apexstudio.app.ui.components.BuildIdentity
@@ -996,13 +1003,14 @@ private fun brandIcon(key: String): ImageVector = when (key) {
     "threads" -> Icons.Default.ChatBubbleOutline
     "whatsapp" -> Icons.Default.Message
     "youtube" -> Icons.Default.PlayCircleOutline
-    "telegram" -> Icons.Default.Send
+    "telegram" -> Icons.AutoMirrored.Filled.Send
     else -> Icons.Default.Link
 }
 
 /** Admin / Support section: "Please Support me" heading + tappable social icons. */
 @Composable
 private fun AdminSupportSection() {
+    val context = LocalContext.current
     val links = AdminSupportLinks.all()
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // Admin/support profile image (bundled app asset).
@@ -1046,7 +1054,6 @@ private fun AdminSupportSection() {
                             .clickable(
                                 onClick = {
                                     if (ready) {
-                                        val context = LocalContext.current
                                         context.startActivity(
                                             android.content.Intent(
                                                 android.content.Intent.ACTION_VIEW,
@@ -1069,7 +1076,7 @@ private fun AdminSupportSection() {
                     }
                     Text(
                         text = link.label,
-                        style = MaterialTheme.typography.caption,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -1078,7 +1085,7 @@ private fun AdminSupportSection() {
         }
         Text(
             text = "Icons open your account/page. Some links are placeholders — replace them with real handles before shipping.",
-            style = MaterialTheme.typography.caption,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
             modifier = Modifier.padding(top = 8.dp)
         )

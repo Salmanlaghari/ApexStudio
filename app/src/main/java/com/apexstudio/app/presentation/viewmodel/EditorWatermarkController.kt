@@ -6,6 +6,7 @@ import com.apexstudio.app.domain.model.WatermarkPosition
 import com.apexstudio.app.domain.model.WatermarkPresets
 import com.apexstudio.app.domain.model.WatermarkSettings
 import com.apexstudio.app.domain.model.WATERMARK_NONE_ID
+import kotlinx.coroutines.flow.update
 
 /**
  * Watermark tool state machine. Every mutation snapshots undo, writes the
@@ -14,8 +15,8 @@ import com.apexstudio.app.domain.model.WATERMARK_NONE_ID
  */
 
 internal fun EditorViewModel.updateWatermarkSettings(
-    transform: (WatermarkSettings) -> WatermarkSettings,
-    persist: Boolean = true
+    persist: Boolean = true,
+    transform: (WatermarkSettings) -> WatermarkSettings
 ) {
     _state.update { state ->
         val project = state.project ?: return@update state
@@ -115,7 +116,7 @@ internal fun EditorViewModel.toggleWatermark() {
 
 /** Current watermark settings for the open project, or defaults when no project is loaded. */
 internal fun EditorViewModel.currentWatermarkSettings(): WatermarkSettings {
-    return _state.value.project?.watermark.sanitized() ?: WatermarkSettings()
+    return _state.value.project?.watermark?.sanitized() ?: WatermarkSettings()
 }
 
 /** The preset currently applied (falls back to None when the project has no project). */

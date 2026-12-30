@@ -159,7 +159,9 @@ fun AnimatedTextOverlayView(
     val effModelY = textKfEval?.y ?: (overlay.y + (kfAtPlayhead?.translateY ?: 0f))
     val effModelScale = textKfEval?.sizeScale ?: (overlay.sizeScale * (kfAtPlayhead?.scale ?: 1f))
     val effModelRotation = textKfEval?.rotationDeg ?: (overlay.rotationDeg + (kfAtPlayhead?.rotationDeg ?: 0f))
-    val effFontFamily = textKfEval?.fontFamily ?: overlay.fontFamily
+    val effFontFamily = if (textKfEval?.fontFamily != null) textKfEval.fontFamily
+        else if (com.apexstudio.app.data.text.CaptionRtl.isRtl(overlay) && (overlay.fontFamily == "sans" || overlay.fontFamily.isBlank())) "urdu_nastaliq"
+        else overlay.fontFamily
     val effIsBold = textKfEval?.isBold ?: overlay.isBold
     val effIsItalic = textKfEval?.isItalic ?: overlay.isItalic
     val effColorArgb = textKfEval?.colorArgb ?: overlay.colorArgb
@@ -362,8 +364,7 @@ fun AnimatedTextOverlayView(
     val fontSizeSp = with(density) { baseFontPx.toSp().value }
     // Case transform offsets ko badal sakta hai; karaoke highlight
     // sirf asal case par (preview = export).
-    val karaokeRange = if (displayText.contains('\n') ||
-        overlay.textCase.uppercase(java.util.Locale.ROOT) != "NONE") null
+    val karaokeRange = if (overlay.textCase.uppercase(java.util.Locale.ROOT) != "NONE") null
         else if (captionStyle != null) captionFrame.highlightRange else TextOverlayKaraoke.validRange(overlay)
 
     fun baselineShiftFor(sizeSp: Float): Float = with(density) {

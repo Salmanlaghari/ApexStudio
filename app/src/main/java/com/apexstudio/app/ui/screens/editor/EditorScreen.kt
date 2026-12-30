@@ -3483,6 +3483,9 @@ private fun EditorScreenContent(
     NovaLayersOverlay(state = state, vm = vm)
     StockLibraryOverlay(state = state, vm = vm)
     ScriptToVideoOverlay(state = state, vm = vm)
+    if (state.sadSongOpen) {
+        SadSongOverlay(vm = vm, onDismiss = { vm.closeSadSongModal() })
+    }
     UpscaleSheetOverlay(state = state, vm = vm)
     AeScriptsOverlay(state = state, vm = vm)
     NovaToolsOverlay(state = state, vm = vm)

@@ -6,9 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
@@ -17,10 +19,14 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import com.apexstudio.app.data.filter.CustomFilterPresetStore
+import com.apexstudio.app.data.filter.FilterEngine
 import com.apexstudio.app.data.filter.FilterUsageStore
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -93,6 +99,11 @@ fun FilterPanel(
     var query by remember { mutableStateOf("") }
     var favouriteIds by remember { mutableStateOf(FilterUsageStore.loadFavourites(context)) }
     var recentIds by remember { mutableStateOf(FilterUsageStore.loadRecents(context)) }
+    var customPresets by remember { mutableStateOf(CustomFilterPresetStore.load(context)) }
+    var savePresetDialogOpen by remember { mutableStateOf(false) }
+    var savePresetName by remember { mutableStateOf("") }
+    var renamePresetTarget by remember { mutableStateOf<com.apexstudio.app.data.filter.CustomFilterPreset?>(null) }
+    var renamePresetName by remember { mutableStateOf("") }
     val categoryPresets = remember(manifest, activeCategory, favouriteIds, recentIds) {
         FilterUsageStore.resolvePresetsForTab(
             manifest = manifest,
@@ -103,7 +114,7 @@ fun FilterPanel(
     }
     val visiblePresets = remember(query, categoryPresets) {
         if (query.isBlank()) categoryPresets
-        else categoryPresets.filter { it.name.lowercase().contains(query.lowercase()) }
+        else FilterEngine.search(query, categoryPresets).mapNotNull { it.filterPreset }
     }
 
     val isOriginal = activeFilterId == null
@@ -249,7 +260,7 @@ fun FilterPanel(
                     testTag = "filter-card-original"
                 )
             }
-            items(visiblePresets, key = { it.id }) { preset ->
+            gridItems(visiblePresets, key = { it.id }) { preset ->
                 val custom = FilterThumbnailAssetHandler.getCustomThumbnail(context, preset.id)
                 FilterCard(
                     filterId = preset.id,
@@ -344,6 +355,147 @@ fun FilterPanel(
                 )
             }
         }
+
+        // Custom filter presets (save / rename / delete).
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "Custom presets",
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f)
+            )
+            if (activeFilterId != null) {
+                Text(
+                    "Save",
+                    color = palette.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { savePresetDialogOpen = true }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+        }
+        if (customPresets.isEmpty()) {
+            Text(
+                "No custom presets yet. Apply a filter, then tap Save.",
+                color = palette.textTertiary,
+                fontSize = 10.sp,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
+        } else {
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(customPresets, key = { it.id }) { preset ->
+                    Column(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(EditorPalette.BgElevated)
+                            .border(1.dp, EditorPalette.BorderGlass, RoundedCornerShape(10.dp))
+                            .clickable { onFilterSelected(preset.filterId) }
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            preset.name,
+                            color = palette.textPrimary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(
+                                "Rename",
+                                color = palette.primary,
+                                fontSize = 9.sp,
+                                modifier = Modifier.clickable {
+                                    renamePresetTarget = preset
+                                    renamePresetName = preset.name
+                                }
+                            )
+                            Text(
+                                "Delete",
+                                color = EditorPalette.NeonAmber,
+                                fontSize = 9.sp,
+                                modifier = Modifier.clickable {
+                                    customPresets = CustomFilterPresetStore.remove(customPresets, preset.id)
+                                    CustomFilterPresetStore.save(context, customPresets)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (savePresetDialogOpen && activeFilterId != null) {
+        AlertDialog(
+            onDismissRequest = { savePresetDialogOpen = false },
+            title = { Text("Save custom filter preset", color = palette.textPrimary) },
+            text = {
+                androidx.compose.material3.TextField(
+                    value = savePresetName,
+                    onValueChange = { savePresetName = it },
+                    singleLine = true,
+                    label = { Text("Preset name") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updated = CustomFilterPresetStore.add(
+                        customPresets,
+                        savePresetName,
+                        activeFilterId,
+                        intensity
+                    )
+                    if (updated != null) {
+                        customPresets = updated
+                        CustomFilterPresetStore.save(context, updated)
+                        savePresetName = ""
+                        savePresetDialogOpen = false
+                    }
+                }) { Text("Save", color = palette.primary) }
+            },
+            dismissButton = {
+                TextButton(onClick = { savePresetDialogOpen = false }) {
+                    Text("Cancel", color = palette.textSecondary)
+                }
+            }
+        )
+    }
+    renamePresetTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { renamePresetTarget = null },
+            title = { Text("Rename preset", color = palette.textPrimary) },
+            text = {
+                androidx.compose.material3.TextField(
+                    value = renamePresetName,
+                    onValueChange = { renamePresetName = it },
+                    singleLine = true,
+                    label = { Text("Preset name") }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updated = CustomFilterPresetStore.rename(customPresets, target.id, renamePresetName)
+                    customPresets = updated
+                    CustomFilterPresetStore.save(context, updated)
+                    renamePresetTarget = null
+                }) { Text("Rename", color = palette.primary) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamePresetTarget = null }) {
+                    Text("Cancel", color = palette.textSecondary)
+                }
+            }
+        )
     }
 }
 

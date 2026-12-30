@@ -38,6 +38,28 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class ContextualToolbarTest {
 
+    @Test
+    fun `toolbar label order contract is pinned in tests not at runtime`() {
+        assertEquals(
+            listOf(
+                "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay",
+                "Quality", "FX", "Auto Template", "Auto Edit", "Colour", "Mega Pack", "More",
+            ),
+            CONTEXTUAL_PRIMARY_TOOL_ORDER,
+        )
+        assertEquals(
+            listOf(
+                "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI Music",
+                "Face Track", "Chroma", "Mask", "HSL Area", "HSL", "Project tools",
+                "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
+                "Audio Mix", "TTS", "Voiceover", "SFX", "Device Music", "Isolate",
+                "Captions", "Banners", "Draw", "Challenges", "AR", "Scopes", "BG", "Layers",
+                "AE", "Colourize", "Canvas", "Pin Layout", "Edit Pack", "Auto Clip", "Next",
+            ),
+            CONTEXTUAL_MORE_TOOL_ORDER,
+        )
+    }
+
     private fun videoClip(id: String = "clip1") = MediaClip(
         id = id,
         name = "video.mp4",

@@ -1585,7 +1585,7 @@ data class Project(
      * in the editor is exactly what bakes into the MP4. Default = off, so
      * legacy project JSON without this field deserialises unchanged.
      */
-    val watermark: WatermarkSettings = WatermarkSettings()
+    val watermark: WatermarkSettings = WatermarkSettings(),
     /** Global Audio Studio DSP settings (EQ, pitch, reverb, echo, bass boost); defaults keep legacy JSON valid. */
     val audioEffects: ProjectAudioEffects = ProjectAudioEffects()
 ) {

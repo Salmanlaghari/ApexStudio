@@ -220,6 +220,7 @@ fun PremiumGroupedButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    height: androidx.compose.ui.unit.Dp = 56.dp,
     selected: Boolean = false,
     enabled: Boolean = true,
     testTag: String? = null,
@@ -238,7 +239,7 @@ fun PremiumGroupedButton(
 
     Box(
         modifier = modifier
-            .height(56.dp)
+            .height(height)
             .clip(RoundedCornerShape(14.dp))
             .background(gradient)
             .border(

@@ -176,7 +176,7 @@ import kotlin.math.roundToLong
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
 internal const val TIMELINE_RULER_HEIGHT_DP = 28 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
-internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76
+internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 60
 /**
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
@@ -190,7 +190,7 @@ internal const val TIMELINE_LANE_GAP_DP = 4
 /** Slim "+ Add audio/text/overlay" row height (reference layout). */
 internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
 /** One row per overlay trackIndex, 48dp tall (4dp pad + 40dp filmstrip + 4dp pad). */
-internal const val OVERLAY_LAYER_HEIGHT_DP = 48
+internal const val OVERLAY_LAYER_HEIGHT_DP = 40
 internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 40
 internal const val OVERLAY_CLIP_HEIGHT_DP = 40
 /** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */

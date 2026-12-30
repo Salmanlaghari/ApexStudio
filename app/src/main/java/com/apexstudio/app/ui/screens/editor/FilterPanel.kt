@@ -15,6 +15,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import com.apexstudio.app.data.filter.FilterUsageStore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -88,8 +91,16 @@ fun FilterPanel(
 
     // Search query — filters the visible presets by name (case-insensitive).
     var query by remember { mutableStateOf("") }
-    val activeCat = manifest.categoryById(activeCategory) ?: manifest.categories.firstOrNull()
-    val categoryPresets = activeCat?.filters ?: emptyList()
+    var favouriteIds by remember { mutableStateOf(FilterUsageStore.loadFavourites(context)) }
+    var recentIds by remember { mutableStateOf(FilterUsageStore.loadRecents(context)) }
+    val categoryPresets = remember(manifest, activeCategory, favouriteIds, recentIds) {
+        FilterUsageStore.resolvePresetsForTab(
+            manifest = manifest,
+            activeCategory = activeCategory,
+            favouriteIds = favouriteIds,
+            recentIds = recentIds,
+        )
+    }
     val visiblePresets = remember(query, categoryPresets) {
         if (query.isBlank()) categoryPresets
         else categoryPresets.filter { it.name.lowercase().contains(query.lowercase()) }
@@ -188,12 +199,24 @@ fun FilterPanel(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val allSelected = activeCategory == "All"
+            val allSelected = activeCategory == FilterUsageStore.TAB_ALL
             CategoryPill(
-                id = "All",
+                id = FilterUsageStore.TAB_ALL,
                 label = "All",
                 selected = allSelected,
-                onClick = { onCategoryChange("All") }
+                onClick = { onCategoryChange(FilterUsageStore.TAB_ALL) }
+            )
+            CategoryPill(
+                id = FilterUsageStore.TAB_FAVOURITES,
+                label = "★ Favourites (${favouriteIds.size})",
+                selected = activeCategory == FilterUsageStore.TAB_FAVOURITES,
+                onClick = { onCategoryChange(FilterUsageStore.TAB_FAVOURITES) }
+            )
+            CategoryPill(
+                id = FilterUsageStore.TAB_RECENT,
+                label = "Recent (${recentIds.size})",
+                selected = activeCategory == FilterUsageStore.TAB_RECENT,
+                onClick = { onCategoryChange(FilterUsageStore.TAB_RECENT) }
             )
             manifest.categories.forEach { c ->
                 val selected = c.id == activeCategory
@@ -233,20 +256,42 @@ fun FilterPanel(
                     label = preset.name,
                     thumbnail = thumbnails[preset.id] ?: custom,
                     selected = activeFilterId == preset.id,
-                    onClick = { onFilterSelected(preset.id) },
+                    isFavourite = preset.id in favouriteIds,
+                    onToggleFavourite = {
+                        val updated = FilterUsageStore.toggleFavourite(favouriteIds, preset.id)
+                        favouriteIds = updated
+                        FilterUsageStore.saveFavourites(context, updated)
+                    },
+                    onClick = {
+                        val updatedRecents = FilterUsageStore.recordRecent(recentIds, preset.id)
+                        recentIds = updatedRecents
+                        FilterUsageStore.saveRecents(context, updatedRecents)
+                        onFilterSelected(preset.id)
+                    },
                     testTag = "filter-card-${preset.id}"
                 )
             }
         }
 
-        // Empty state when search matches nothing.
-        if (query.isNotBlank() && visiblePresets.isEmpty()) {
-            Text(
-                "No looks match “$query”",
-                color = palette.textTertiary,
-                fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp)
-            )
+        // Empty states for search, Favourites, and Recent tabs.
+        if (visiblePresets.isEmpty()) {
+            val emptyMessage = when {
+                query.isNotBlank() -> "No looks match “$query”"
+                activeCategory == FilterUsageStore.TAB_FAVOURITES -> "Tap ★ on any filter to save it to Favourites"
+                activeCategory == FilterUsageStore.TAB_RECENT -> "Filters you apply will appear here"
+                else -> null
+            }
+            if (emptyMessage != null) {
+                Text(
+                    emptyMessage,
+                    color = palette.textTertiary,
+                    fontSize = 12.sp,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 16.dp)
+                        .testTag("filter-empty-state")
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -348,6 +393,8 @@ private fun FilterCard(
     label: String,
     thumbnail: ImageBitmap?,
     selected: Boolean,
+    isFavourite: Boolean = false,
+    onToggleFavourite: (() -> Unit)? = null,
     onClick: () -> Unit,
     testTag: String
 ) {
@@ -408,6 +455,33 @@ private fun FilterCard(
                         .clip(RoundedCornerShape(8.dp))
                         .background(palette.primary.copy(alpha = 0.12f))
                 )
+            }
+            // Favourite star toggle (48.dp touch target reserved via IconButton).
+            if (filterId != null && onToggleFavourite != null) {
+                IconButton(
+                    onClick = onToggleFavourite,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .testTag("filter-fav-$filterId")
+                        .semantics {
+                            contentDescription = if (isFavourite) "Remove $label from favourites" else "Add $label to favourites"
+                        }
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(22.dp)
+                            .clip(androidx.compose.foundation.shape.CircleShape)
+                            .background(Color.Black.copy(alpha = 0.45f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = if (isFavourite) Icons.Default.Star else Icons.Default.StarBorder,
+                            contentDescription = null,
+                            tint = if (isFavourite) Color(0xFFFFD740) else Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
             }
             // Selected check badge.
             if (selected) {

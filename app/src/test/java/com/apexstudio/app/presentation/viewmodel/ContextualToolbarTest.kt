@@ -49,12 +49,12 @@ class ContextualToolbarTest {
         )
         assertEquals(
             listOf(
-                "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI Music",
-                "Face Track", "Chroma", "Mask", "HSL Area", "HSL", "Project tools",
+                "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI", "Music",
+                "Face Track", "Chroma Key", "Mask", "HSL Area", "HSL", "Project tools",
                 "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
-                "Audio Mix", "TTS", "Voiceover", "SFX", "Device Music", "Isolate",
-                "Captions", "Banners", "Draw", "Challenges", "AR", "Scopes", "BG", "Layers",
-                "AE", "Colourize", "Canvas", "Pin Layout", "Edit Pack", "Auto Clip", "Next",
+                "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
+                "Captions", "Banners", "Draw", "Challenges", "AR Face", "Scopes", "BG Remove", "Layers",
+                "AE Scripts", "Colourize", "Canvas", "Pin & Sway", "Layout", "Edit Pack", "Auto Clip", "Next",
             ),
             CONTEXTUAL_MORE_TOOL_ORDER,
         )

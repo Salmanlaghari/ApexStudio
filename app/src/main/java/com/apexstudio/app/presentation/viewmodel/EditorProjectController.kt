@@ -221,9 +221,24 @@ internal fun EditorViewModel.loadProject() {
                 "Audio track lists diverged on load (mixer=${mixerIds.size}, project=${projectIds.size}) — syncing mixer from project"
             )
         }
+        val fx = updatedP.audioEffects
         _audio.update {
-            it.copy(tracks = updatedP.audioTracks, isMuted = updatedP.originalVideoMuted)
+            it.copy(
+                tracks = updatedP.audioTracks,
+                isMuted = updatedP.originalVideoMuted,
+                volume = fx.volume.coerceIn(0f, 1f),
+                lowEQ = fx.lowEQ.coerceIn(-1500, 1500).toShort(),
+                midEQ = fx.midEQ.coerceIn(-1500, 1500).toShort(),
+                highEQ = fx.highEQ.coerceIn(-1500, 1500).toShort(),
+                pitchSemitones = fx.pitchSemitones.coerceIn(-12f, 12f),
+                reverbEnabled = fx.reverbEnabled,
+                reverbPreset = fx.reverbPreset.coerceIn(0, 6).toShort(),
+                echoEnabled = fx.echoEnabled,
+                bassBoostEnabled = fx.bassBoostEnabled,
+                bassBoostStrength = fx.bassBoostStrength.coerceIn(0, 1000).toShort(),
+            )
         }
+        applyAudioPitchToMainPlayer(fx.pitchSemitones.coerceIn(-12f, 12f))
 
         val loadedPlayheadMs = _state.value.playerPositionMs.coerceIn(0L, updatedP.durationMs)
         _state.update {
@@ -878,6 +893,24 @@ fun EditorViewModel.openSavedProject(project: com.apexstudio.app.domain.model.Pr
         project,
         _state.value.playerPositionMs.coerceAtLeast(0L)
     )
+    val fx = normalizedProject.audioEffects
+    _audio.update {
+        it.copy(
+            tracks = normalizedProject.audioTracks,
+            isMuted = normalizedProject.originalVideoMuted,
+            volume = fx.volume.coerceIn(0f, 1f),
+            lowEQ = fx.lowEQ.coerceIn(-1500, 1500).toShort(),
+            midEQ = fx.midEQ.coerceIn(-1500, 1500).toShort(),
+            highEQ = fx.highEQ.coerceIn(-1500, 1500).toShort(),
+            pitchSemitones = fx.pitchSemitones.coerceIn(-12f, 12f),
+            reverbEnabled = fx.reverbEnabled,
+            reverbPreset = fx.reverbPreset.coerceIn(0, 6).toShort(),
+            echoEnabled = fx.echoEnabled,
+            bassBoostEnabled = fx.bassBoostEnabled,
+            bassBoostStrength = fx.bassBoostStrength.coerceIn(0, 1000).toShort(),
+        )
+    }
+    applyAudioPitchToMainPlayer(fx.pitchSemitones.coerceIn(-12f, 12f))
     _state.update {
         it.copy(
             project = normalizedProject,

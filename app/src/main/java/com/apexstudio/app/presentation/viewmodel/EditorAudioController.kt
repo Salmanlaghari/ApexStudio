@@ -147,29 +147,55 @@ fun EditorViewModel.findNearestBeat(timeMs: Long, snapThresholdMs: Long = 180L):
 // change. enableReverb / enableEcho / enableBassBoost gate the
 // matching android.media.audiofx classes inside AudioEngine and
 // the export pipeline picks them up via the same state fields.
+private fun EditorViewModel.persistAudioEffectsFromState() {
+    val a = _audio.value
+    val project = _state.value.project ?: return
+    val fx = com.apexstudio.app.domain.model.ProjectAudioEffects(
+        volume = a.volume.coerceIn(0f, 1f),
+        lowEQ = a.lowEQ,
+        midEQ = a.midEQ,
+        highEQ = a.highEQ,
+        pitchSemitones = a.pitchSemitones.coerceIn(-12f, 12f),
+        reverbEnabled = a.reverbEnabled,
+        reverbPreset = a.reverbPreset.coerceIn(0, 6).toShort(),
+        echoEnabled = a.echoEnabled,
+        bassBoostEnabled = a.bassBoostEnabled,
+        bassBoostStrength = a.bassBoostStrength.coerceIn(0, 1000).toShort(),
+    )
+    if (project.audioEffects == fx) return
+    _state.update { it.copy(project = project.copy(audioEffects = fx)) }
+    persistProject()
+}
+
 fun EditorViewModel.setPitch(semitones: Float) {
     val clamped = semitones.coerceIn(-12f, 12f)
     _audio.update { it.copy(pitchSemitones = clamped) }
     audioEngine?.setPitchSemitones(clamped)
     applyAudioPitchToMainPlayer(clamped)
+    persistAudioEffectsFromState()
 }
 
 
 fun EditorViewModel.enableReverb(enabled: Boolean, preset: Short = 0) {
-    _audio.update { it.copy(reverbEnabled = enabled, reverbPreset = preset) }
-    audioEngine?.enableReverb(enabled, preset)
+    val safePreset = preset.coerceIn(0, 6).toShort()
+    _audio.update { it.copy(reverbEnabled = enabled, reverbPreset = safePreset) }
+    audioEngine?.enableReverb(false, safePreset)
+    persistAudioEffectsFromState()
 }
 
 
 fun EditorViewModel.enableEcho(enabled: Boolean) {
     _audio.update { it.copy(echoEnabled = enabled) }
-    audioEngine?.enableEcho(enabled)
+    audioEngine?.enableEcho(false)
+    persistAudioEffectsFromState()
 }
 
 
 fun EditorViewModel.enableBassBoost(enabled: Boolean, strength: Short = 0) {
-    _audio.update { it.copy(bassBoostEnabled = enabled, bassBoostStrength = strength) }
-    audioEngine?.enableBassBoost(enabled, strength)
+    val safeStrength = strength.coerceIn(0, 1000).toShort()
+    _audio.update { it.copy(bassBoostEnabled = enabled, bassBoostStrength = safeStrength) }
+    audioEngine?.enableBassBoost(false, safeStrength)
+    persistAudioEffectsFromState()
 }
 
 // Wave 4-F: one-tap voice-changer presets. A preset is just a fixed
@@ -200,10 +226,19 @@ fun EditorViewModel.unregisterMainPlayerForAudioEffects(p: androidx.media3.exopl
     if (mainPlayerRef === p) registerMainPlayerForAudioEffects(null)
 }
 
+internal fun computePlaybackParametersWithPitch(
+    currentSpeed: Float,
+    semitones: Float,
+): androidx.media3.common.PlaybackParameters {
+    val safeSpeed = currentSpeed.takeIf { it.isFinite() && it > 0f } ?: 1f
+    val clampedSemitones = semitones.takeIf { it.isFinite() }?.coerceIn(-12f, 12f) ?: 0f
+    val pitch = Math.pow(2.0, (clampedSemitones / 12.0).toDouble()).toFloat()
+    return androidx.media3.common.PlaybackParameters(safeSpeed, pitch)
+}
+
 internal fun EditorViewModel.applyAudioPitchToMainPlayer(semitones: Float) {
     val p = mainPlayerRef ?: return
-    val pitch = Math.pow(2.0, (semitones / 12.0).toDouble()).toFloat()
-    p.playbackParameters = androidx.media3.common.PlaybackParameters(1f, pitch)
+    p.playbackParameters = computePlaybackParametersWithPitch(p.playbackParameters.speed, semitones)
 }
 
 fun EditorViewModel.toggleMute(trackId: String) = toggleAudioTrackMute(trackId)
@@ -240,23 +275,31 @@ private fun EditorViewModel.logAudioTrackMismatch(trackId: String, where: String
 
 
 fun EditorViewModel.setLowEQ(gain: Short) {
-    audioEngine?.setLowGain(gain)
-    _audio.update { it.copy(lowEQ = gain) }
+    val safe = gain.coerceIn(-1500, 1500).toShort()
+    // Processed directly by shared VoiceEffectsAudioProcessor (preview == export)
+    _audio.update { it.copy(lowEQ = safe) }
+    persistAudioEffectsFromState()
 }
 
 fun EditorViewModel.setMidEQ(gain: Short) {
-    audioEngine?.setMidGain(gain)
-    _audio.update { it.copy(midEQ = gain) }
+    val safe = gain.coerceIn(-1500, 1500).toShort()
+    // Processed directly by shared VoiceEffectsAudioProcessor (preview == export)
+    _audio.update { it.copy(midEQ = safe) }
+    persistAudioEffectsFromState()
 }
 
 fun EditorViewModel.setHighEQ(gain: Short) {
-    audioEngine?.setHighGain(gain)
-    _audio.update { it.copy(highEQ = gain) }
+    val safe = gain.coerceIn(-1500, 1500).toShort()
+    // Processed directly by shared VoiceEffectsAudioProcessor (preview == export)
+    _audio.update { it.copy(highEQ = safe) }
+    persistAudioEffectsFromState()
 }
 
 fun EditorViewModel.setVolume(vol: Float) {
-    audioEngine?.setVolume(vol)
-    _audio.update { it.copy(volume = vol.coerceIn(0f, 1f)) }
+    val safe = vol.coerceIn(0f, 1f)
+    audioEngine?.setVolume(safe)
+    _audio.update { it.copy(volume = safe) }
+    persistAudioEffectsFromState()
 }
 
 fun EditorViewModel.toggleMuteEngine() {

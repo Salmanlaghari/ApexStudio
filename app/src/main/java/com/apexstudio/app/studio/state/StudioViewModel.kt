@@ -9,9 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class StudioViewModel : ViewModel() {
 
@@ -281,54 +278,16 @@ class StudioViewModel : ViewModel() {
     }
 
     fun startExport() {
-        val current = _state.value.exportConfig
-        if (current.isExporting) return
         exportJob?.cancel()
         _state.update { s ->
             s.copy(
                 exportConfig = s.exportConfig.copy(
-                    isExporting = true,
+                    isExporting = false,
                     progress = 0f,
                     completed = false,
-                    statusText = "Preparing timeline frames…",
+                    statusText = "Preview-only workspace: use the main ApexStudio editor to export real media files.",
                 )
             )
-        }
-        exportJob = viewModelScope.launch {
-            val steps = 40
-            val speedDelayMs = when (current.resolution) {
-                ExportResolution.HD_720 -> 40L
-                ExportResolution.FHD_1080 -> 55L
-                ExportResolution.UHD_4K -> 75L
-            }
-            for (i in 1..steps) {
-                delay(speedDelayMs)
-                val p = i.toFloat() / steps.toFloat()
-                val stage = when {
-                    p < 0.25f -> "Preparing timeline frames…"
-                    p < 0.72f -> "Encoding ${current.resolution.label} · ${current.fps} fps…"
-                    p < 0.94f -> "Muxing audio track…"
-                    else -> "Finalizing ${current.fileName}…"
-                }
-                _state.update { s ->
-                    s.copy(
-                        exportConfig = s.exportConfig.copy(
-                            progress = p,
-                            statusText = stage,
-                        )
-                    )
-                }
-            }
-            _state.update { s ->
-                s.copy(
-                    exportConfig = s.exportConfig.copy(
-                        isExporting = false,
-                        progress = 1f,
-                        completed = true,
-                        statusText = "Export complete",
-                    )
-                )
-            }
         }
     }
 
@@ -361,9 +320,12 @@ class StudioViewModel : ViewModel() {
     }
 
     fun savePhotoEdit() {
-        val stamp = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         _state.update { s ->
-            s.copy(photoAdjustments = s.photoAdjustments.copy(savedAtLabel = "Saved at $stamp"))
+            s.copy(
+                photoAdjustments = s.photoAdjustments.copy(
+                    savedAtLabel = "Preview only — use the main editor to save photos"
+                )
+            )
         }
     }
 

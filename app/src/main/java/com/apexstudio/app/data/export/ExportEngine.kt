@@ -26,6 +26,7 @@ import com.apexstudio.app.data.audio.AudioTrackEnvelopeAudioProcessor
 import com.apexstudio.app.data.audio.DenoiseAudioProcessor
 import com.apexstudio.app.data.audio.DenoiseSettings
 import com.apexstudio.app.data.audio.SharedVideoClipAudioProcessor
+import com.apexstudio.app.data.audio.VoiceEffectsAudioProcessor
 import com.apexstudio.app.data.effect.TextOverlayGlEffect
 import com.apexstudio.app.data.effect.VideoCropGlEffect
 import com.apexstudio.app.data.effect.FaceCropGlEffect
@@ -144,6 +145,28 @@ class ExportEngine(private val context: Context) {
 
     companion object {
         private const val TAG = "ExportEngine"
+
+        /**
+         * Fresh Audio Studio DSP processor (3-band EQ, bass boost, echo, reverb)
+         * matching the live preview sink's [VoiceEffectsAudioProcessor], or null
+         * when every control is neutral/disabled.
+         */
+        internal fun voiceEffectsProcessorOrNull(
+            config: ExportConfig
+        ): androidx.media3.common.audio.AudioProcessor? {
+            val settings = VoiceEffectsAudioProcessor.Settings(
+                lowEQ = config.lowEQ,
+                midEQ = config.midEQ,
+                highEQ = config.highEQ,
+                reverbEnabled = config.reverbEnabled,
+                reverbPreset = config.reverbPreset,
+                echoEnabled = config.echoEnabled,
+                bassBoostEnabled = config.bassBoostEnabled,
+                bassBoostStrength = config.bassBoostStrength,
+            )
+            if (settings.isEffectivelyOff) return null
+            return VoiceEffectsAudioProcessor(settings)
+        }
 
         /**
          * The curve fractions are defined across each source's retained trim,
@@ -336,6 +359,9 @@ class ExportEngine(private val context: Context) {
         val denoiseStrength: DenoiseStrength = DenoiseStrength.MEDIUM,
         /** Isolate Voice strength 0..1; when > 0 the export runs voice isolation. */
         val voiceIsolateStrength: Float = 0f,
+        val lowEQ: Short = 0,
+        val midEQ: Short = 0,
+        val highEQ: Short = 0,
         val reverbEnabled: Boolean = false,
         val reverbPreset: Short = 0,
         val echoEnabled: Boolean = false,
@@ -2228,6 +2254,7 @@ class ExportEngine(private val context: Context) {
     ): MutableList<androidx.media3.common.audio.AudioProcessor> {
         val processors = mutableListOf<androidx.media3.common.audio.AudioProcessor>()
         denoiseProcessorOrNull(config)?.let(processors::add)
+        voiceEffectsProcessorOrNull(config)?.let(processors::add)
         if (config.pitchSemitones != 0f) {
             val pitchFactor = Math.pow(2.0, (config.pitchSemitones / 12.0).toDouble()).toFloat()
             processors.add(androidx.media3.common.audio.SonicAudioProcessor().apply {
@@ -2266,6 +2293,7 @@ class ExportEngine(private val context: Context) {
         // Clean Voice first: same DenoiseAudioProcessor the preview uses,
         // so it sees the original audio before pitch / volume / speed.
         denoiseProcessorOrNull(config)?.let { audioProcessors.add(it) }
+        voiceEffectsProcessorOrNull(config)?.let { audioProcessors.add(it) }
 
         // Audio Pitch Adjustment via SonicAudioProcessor
         if (config.pitchSemitones != 0f) {

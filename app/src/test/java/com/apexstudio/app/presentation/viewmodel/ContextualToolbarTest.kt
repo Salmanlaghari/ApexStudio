@@ -93,6 +93,29 @@ class ContextualToolbarTest {
     }
 
     @Test
+    fun `secondary toolbar tool order matches More order constant exactly`() {
+        val expectedSecondaryOrder = listOf(
+            "Magic", "Stickers", "Transition", "Add Image", "Add Video", "AI", "Music",
+            "Face Track", "Chroma Key", "Mask", "HSL Area", "HSL", "Project tools",
+            "Free Stock", "Upscale", "Settings", "History", "Signature", "Help",
+            "Audio Mix", "TTS Voice", "Voiceover", "SFX", "Device Music", "Isolate Voice",
+            "Captions", "Banners", "Draw", "Challenges", "AR Face", "Scopes", "BG Remove",
+            "Layers", "AE Scripts", "Colourize", "Canvas", "Pin & Sway", "Layout",
+            "Edit Pack", "Auto Clip", "Next"
+        )
+        assertEquals(expectedSecondaryOrder, CONTEXTUAL_MORE_TOOL_ORDER)
+    }
+
+    @Test
+    fun `primary toolbar tool order matches More order constant exactly`() {
+        val expectedPrimaryOrder = listOf(
+            "Media", "Audio", "Text", "Move & size", "Overlay", "Quality", "FX",
+            "Auto Template", "Colour", "Mega Pack", "More"
+        )
+        assertEquals(expectedPrimaryOrder, CONTEXTUAL_PRIMARY_TOOL_ORDER)
+    }
+
+    @Test
     fun `More retains the supported secondary tool routes`() {
         // 17 Dec 2026: primary-bar duplicates removed from More so the
         // editor reads simple; audio tools grouped together.

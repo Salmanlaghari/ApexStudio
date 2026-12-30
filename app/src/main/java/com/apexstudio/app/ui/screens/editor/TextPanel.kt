@@ -321,6 +321,34 @@ fun TextPanel(
                 fontSize = 15.sp,
                 modifier = Modifier.weight(1f)
             )
+            // Always-visible top action: creates a new text layer from any
+            // tab (previously the only add chip sat inside a LazyRow under
+            // "1 · Add or select text" and was easy to miss / scroll away).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(ApexThemeTokens.current.primary)
+                    .clickable(onClick = onAdd)
+                    .testTag("text-add-top")
+                    .semantics { contentDescription = "Add Text" }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = null,
+                    tint = ApexThemeTokens.current.bgDeep,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    "Add Text",
+                    color = ApexThemeTokens.current.bgDeep,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             Icon(
                 Icons.Default.Close,
                 contentDescription = "Close text",

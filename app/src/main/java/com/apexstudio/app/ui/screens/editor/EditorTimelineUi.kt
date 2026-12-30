@@ -201,8 +201,12 @@ fun TimelineTrackArea(
     val cellWidthPx = remember(density) {
         (FILMSTRIP_CELL_DP * density.density).roundToInt().coerceAtLeast(32)
     }
+    // Decode at the tallest filmstrip lane so V1 thumbnails fill their
+    // 76dp row at native pixel density instead of being upscaled from a
+    // 48dp tile (the main cause of soft/blurry timeline thumbnails).
     val cellHeightPx = remember(density) {
-        (48 * density.density).roundToInt().coerceAtLeast(24)
+        (com.apexstudio.app.ui.components.MAIN_VIDEO_LANE_HEIGHT_DP * density.density)
+            .roundToInt().coerceAtLeast(24)
     }
 
     // Visible-window filmstrip frames: (source identity, clip-relative output ms) -> bitmap. Only the visible window (+1 viewport buffer) is ever

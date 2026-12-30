@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.unit.dp
@@ -200,6 +201,70 @@ class HorizontalEditorProjectLayoutTest {
             compose.onNodeWithText(label).assertIsDisplayed()
             compose.onNodeWithContentDescription(label).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun referenceDockUsesSixEqualCyanActionsAtSixtyFourDpWithTimelineAbove() {
+        val vm = editor(9f / 16f)
+        show(vm)
+        compose.waitForIdle()
+
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val timeline = compose.onNodeWithTag("centered-timeline-workspace")
+            .fetchSemanticsNode().boundsInRoot
+        val dock = compose.onNodeWithTag("toolbar_More", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+
+        // The reference 64dp dock is the last column child and never clips.
+        assertEquals("Dock must be exactly 64dp high", 64f, dock.height, 1f)
+        assertTrue("Dock must sit inside the screen root: dock=$dock root=$root",
+            dock.bottom <= root.bottom + 1f && dock.top >= root.top - 1f)
+        assertTrue("Timeline must remain above the dock: timeline=$timeline dock=$dock",
+            timeline.bottom <= dock.top + 1f)
+
+        // Six equal actions: Trim / Split / Text / Mega Pack / Colour / More.
+        val labels = listOf("Trim", "Split", "Text", "Mega Pack", "Colour", "More")
+        val bounds = labels.map { label ->
+            compose.onNodeWithTag("toolbar_$label", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot
+        }
+        assertEquals("Six reference dock actions", 6, bounds.size)
+        assertTrue("Dock actions must be equal width: $bounds",
+            bounds.zipWithNext().all { (left, right) -> kotlin.math.abs((left.right - left.left) - (right.right - right.left)) < 2f })
+        assertEquals("Dock actions must fill the root width", bounds.last().right, root.right, 1f)
+        // Each action icon is 22dp cyan, labels 10sp.
+        labels.forEach { label ->
+            compose.onNodeWithTag("toolbar_$label", useUnmergedTree = true)
+                .onChildren()
+                .filter { it.config.getOrNull(SemanticsProperties.Text)?.any { t -> t.text == label } == true }
+                .forEach { node ->
+                    assertTrue("$label label must be 10sp-scale", node.boundsInRoot.height in 6f..20f)
+                }
+        }
+        val trimIcon = compose.onNodeWithTag("toolbar_Trim", useUnmergedTree = true)
+            .fetchSemanticsNode().children
+            .first { it.boundsInRoot.height in 20f..24f }
+            .boundsInRoot
+        assertEquals("Reference dock icon must be 22dp", 22f, trimIcon.height, 1f)
+    }
+
+    @Test
+    fun referenceToolbarKeepsTimelineWeightAboveDockOnPortrait() {
+        val vm = editor(9f / 16f)
+        show(vm)
+        compose.waitForIdle()
+
+        val root = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val timeline = compose.onNodeWithTag("centered-timeline-workspace")
+            .fetchSemanticsNode().boundsInRoot
+        val dock = compose.onNodeWithTag("toolbar_More", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals("Reference dock must be 64dp high", 64f, dock.height, 1f)
+        assertEquals("Dock must pin to the screen bottom", root.bottom, dock.bottom, 1f)
+        assertTrue("Timeline must keep weight above the dock: timeline=$timeline dock=$dock",
+            timeline.bottom <= dock.top + 1f)
+        assertTrue("Timeline must not be squeezed to zero: timeline=$timeline",
+            timeline.height > 100f)
     }
 
     @Test

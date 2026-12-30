@@ -12,8 +12,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,6 +53,7 @@ import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.DenoiseStrength
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 enum class ToolbarSelectionKind { NONE, VIDEO, AUDIO, PHOTO, TEXT, STICKER, MULTI, ADJUSTMENT, TRANSITION }
+
 internal val CONTEXTUAL_PRIMARY_TOOL_ORDER = listOf(
     "Media", "Audio", "Text", "Music", "Effects", "Edit", "Move & size", "Overlay", "Quality", "FX", "Auto Template", "Colour", "Mega Pack", "More"
 )
@@ -145,7 +147,111 @@ private val DiamondOutlineIcon: ImageVector by lazy {
         strokeLineJoin = androidx.compose.ui.graphics.StrokeJoin.Round
     ).build()
 }
+/** Reference dock accent: cyan #00D4E6 (fixed for the reference design). */
+private val ReferenceDockCyan = Color(0xFF00D4E6)
+/** Reference dock surface: #111318, never an opaque black block. */
+private val ReferenceDockSurface = Color(0xFF111318)
+
+/**
+ * Reference (Prince) bottom toolbar: a 56dp transparent action row with six
+ * equal items, then a 64dp dock with six equal items
+ * (Trim / Split / Text / Mega Pack / Colour / More), cyan #00D4E6 icons,
+ * 10sp labels and a #111318 background. The dock is the last column child
+ * with fixed 64dp height plus navigationBarsPadding, so the timeline above
+ * always keeps weight(1f) and the dock can never be clipped.
+ */
 @Composable
+internal fun ReferenceToolbarDock(
+    items: List<CtxToolItem>,
+    selectedLabel: String? = null,
+    clipSelected: Boolean = false,
+    onCloseClipBar: () -> Unit = {}
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (clipSelected) {
+            // Action row stays 56dp and transparent so the timeline shows
+            // through; the collapse affordance is the dock's first action.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onCloseClipBar
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
+                items.forEachIndexed { index, item ->
+                    ReferenceDockAction(
+                        item = item,
+                        selected = item.label == selectedLabel
+                    )
+                }
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .background(ReferenceDockSurface, RoundedCornerShape(0.dp))
+                .navigationBarsPadding(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
+        ) {
+            items.forEachIndexed { index, item ->
+                ReferenceDockAction(
+                    item = item,
+                    selected = item.label == selectedLabel
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReferenceDockAction(
+    item: CtxToolItem,
+    selected: Boolean
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = item.enabled,
+                onClick = item.onClick
+            )
+            .testTag("toolbar_${item.label}")
+            .semantics {
+                contentDescription = item.contentDescription ?: item.label
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                imageVector = item.icon,
+                contentDescription = null,
+                tint = item.tint,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = item.label,
+                color = if (selected) item.tint else ApexPalette.TextSecondary,
+                fontSize = 10.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 fun ContextualBottomToolbar(
     selectionKind: ToolbarSelectionKind,
     editorLayout: String = "APEX_PRO",
@@ -346,6 +452,38 @@ fun ContextualBottomToolbar(
         CtxToolItem("Effects", Icons.Default.AutoAwesome, tint = ApexPalette.NeonCyan, onClick = onEffects),
         CtxToolItem("Text", Icons.Outlined.Title, tint = ApexPalette.NeonCyan, onClick = onText),
         CtxToolItem("Draw", Icons.Default.Brush, tint = ApexPalette.NeonCyan, onClick = onDraw)
+    )
+    // Reference (Prince design) bottom dock: exactly six equal actions —
+    // Trim / Split / Text / Mega Pack / Colour / More — in a 64dp bar with a
+    // #111318 background, 22dp cyan #00D4E6 icons and 10sp labels.
+    val referenceDockItems: List<CtxToolItem> = listOf(
+        CtxToolItem("Trim", Icons.Default.ContentCut, tint = ReferenceDockCyan, onClick = onReferenceTrim),
+        CtxToolItem("Split", Icons.Default.CallSplit, tint = ReferenceDockCyan, onClick = onSplit, enabled = splitEnabled),
+        CtxToolItem("Text", Icons.Outlined.Title, tint = ReferenceDockCyan, onClick = { showGroupTools = GroupToolsKind.TEXT }),
+        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ReferenceDockCyan, onClick = onMegaPack),
+        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ReferenceDockCyan, onClick = onColorWorkspace),
+        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = ReferenceDockCyan, onClick = { setShowMoreTools(!showMoreTools) })
+    )
+    // 56dp transparent action row used while a clip is selected in the
+    // reference dock: Centre / Properties / Volume / Mega Pack / Colour / Magic.
+    val referenceClipBarItems: List<CtxToolItem> = listOf(
+        CtxToolItem("Trim", Icons.Default.Tune, tint = ReferenceDockCyan, onClick = onReferenceTrim),
+        CtxToolItem("Split", Icons.Default.ContentCut, tint = ReferenceDockCyan, onClick = onSplit, enabled = splitEnabled),
+        CtxToolItem(
+            if (isOverlaySelected) "Properties" else "Speed",
+            if (isOverlaySelected) Icons.Default.Tune else Icons.Default.Speed,
+            tint = ReferenceDockCyan,
+            onClick = if (isOverlaySelected) onOverlayProps else onSpeed
+        ),
+        CtxToolItem(
+            "Volume",
+            Icons.Default.VolumeUp,
+            tint = ReferenceDockCyan,
+            onClick = if (isOverlaySelected) onOverlayProps else onVolume
+        ),
+        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = ReferenceDockCyan, onClick = onMegaPack),
+        CtxToolItem("Colour", Icons.Outlined.Palette, tint = ReferenceDockCyan, onClick = onColorWorkspace),
+        CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ReferenceDockCyan, onClick = onMagic)
     )
     val secondaryItems: List<CtxToolItem> = listOf(
         CtxToolItem("Magic", Icons.Default.AutoFixHigh, tint = ApexPalette.NeonCyan, onClick = onMagic),
@@ -879,7 +1017,7 @@ fun ContextualBottomToolbar(
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         val barKey = when {
-            referenceToolMode -> "reference"
+            referenceToolMode -> "reference-dock"
             showClipBar -> "clip-$selectionKind"
             showMoreTools -> "more"
             else -> "primary"
@@ -895,6 +1033,16 @@ fun ContextualBottomToolbar(
             label = "toolbarBarSwap"
         ) { key ->
             when (key) {
+                "reference-dock" -> ReferenceToolbarDock(
+                    items = referenceClipBarItems,
+                    selectedLabel = referenceActiveTool,
+                    clipSelected = showClipBar,
+                    onCloseClipBar = {
+                        setShowMoreTools(false)
+                        onBeforeToolAction()
+                        onCollapse()
+                    }
+                )
                 "clip-$selectionKind" -> ToolbarBarRow(
                     items = clipPageItems,
                     surfaceColor = ApexPalette.ToolbarSurface,

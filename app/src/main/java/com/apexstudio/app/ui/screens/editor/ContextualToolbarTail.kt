@@ -15,6 +15,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -70,15 +71,21 @@ internal fun ToolbarBarRow(
     fitVisibleCount: Int? = null,
     selectedLabel: String? = null,
     barHeight: androidx.compose.ui.unit.Dp = 46.dp,
-    roundedSurface: Boolean = false
+    roundedSurface: Boolean = false,
+    /** Opaque look for the slim reference bottom dock (64dp). */
+    dockSurface: Boolean = false
 ) {
     val rowShape = RoundedCornerShape(12.dp)
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .height(barHeight)
-            .then(if (roundedSurface) Modifier.background(surfaceColor, rowShape)
-                .border(1.dp, ApexPalette.BorderGlass, rowShape) else Modifier.background(Color.Black))
+            .then(if (dockSurface) Modifier.background(surfaceColor, rowShape)
+                .border(1.dp, ApexPalette.BorderGlass, rowShape)
+                .navigationBarsPadding()
+                else if (roundedSurface) Modifier.background(surfaceColor, rowShape)
+                .border(1.dp, ApexPalette.BorderGlass, rowShape)
+                else Modifier.background(Color.Transparent))
             .padding(horizontal = 4.dp)
     ) {
         val leadingWidth = if (leadingContent != null) 45.dp else 0.dp
@@ -119,24 +126,26 @@ internal fun ToolbarBarRow(
                 }
                 // Edge fades (no touch handling — gestures pass
                 // through to the scrollable Row below).
-                if (!compact) Box(
-                    Modifier.align(Alignment.CenterStart)
-                        .width(20.dp).fillMaxHeight()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(surfaceColor, Color.Transparent)
+                if (!dockSurface) {
+                    if (!compact) Box(
+                        Modifier.align(Alignment.CenterStart)
+                            .width(20.dp).fillMaxHeight()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(surfaceColor, Color.Transparent)
+                                )
                             )
-                        )
-                )
-                if (!compact) Box(
-                    Modifier.align(Alignment.CenterEnd)
-                        .width(20.dp).fillMaxHeight()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(Color.Transparent, surfaceColor)
+                    )
+                    if (!compact) Box(
+                        Modifier.align(Alignment.CenterEnd)
+                            .width(20.dp).fillMaxHeight()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color.Transparent, surfaceColor)
+                                )
                             )
-                        )
-                )
+                    )
+                }
             }
         }
     }

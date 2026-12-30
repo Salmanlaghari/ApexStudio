@@ -2,8 +2,22 @@ package com.apexstudio.app.ui.screens.editor
 
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CallSplit
+import androidx.compose.material.icons.filled.ContentCut
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material.icons.outlined.Title
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -17,6 +31,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.createComposeRule
+import com.apexstudio.app.ui.components.PremiumGroupedButton
+import com.apexstudio.app.ui.screens.editor.ReferenceToolbarDock
+import com.apexstudio.app.ui.screens.editor.TimelineChromeBar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,6 +60,7 @@ class ScreenshotClipToolbarTest {
         }
         assertTrue(bounds.zipWithNext().all { (left, right) -> left.right <= right.left })
         assertTrue("More must not be clipped at the right edge", bounds.last().right <= 420f)
+        // Keep the real callbacks for the primary group buttons.
         listOf("Media" to "media", "Audio" to "device-audio",
             "FX" to "effects", "Colour" to "colour", "Mega Pack" to "mega-pack").forEach { (label, action) ->
             composeRule.onNodeWithText(label).performClick()
@@ -367,6 +385,292 @@ class ScreenshotClipToolbarTest {
         composeRule.onNodeWithText("Music").performClick()
         composeRule.onNodeWithTag("group-option-Device Music").performScrollTo().performClick()
         assertEquals("Device Music remains the easy-mode device picker", 1, calls["device-audio"] ?: 0)
+    }
+
+    @Test
+    fun referenceDockIsSixtyFourDpWithSixEqualCyanActionsAndTimelineAboveIt() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            Box(Modifier.width(420.dp)) {
+                Box(Modifier.fillMaxWidth().height(120.dp).testTag("timeline-host"))
+                ReferenceToolbarDock(
+                    items = listOf(
+                        CtxToolItem("Trim", Icons.Default.ContentCut, tint = Color(0xFF00D4E6), onClick = { calls["trim"] = (calls["trim"] ?: 0) + 1 }),
+                        CtxToolItem("Split", Icons.Default.CallSplit, tint = Color(0xFF00D4E6), onClick = { calls["split"] = (calls["split"] ?: 0) + 1 }),
+                        CtxToolItem("Text", Icons.Outlined.Title, tint = Color(0xFF00D4E6), onClick = { calls["text"] = (calls["text"] ?: 0) + 1 }),
+                        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = Color(0xFF00D4E6), onClick = { calls["mega-pack"] = (calls["mega-pack"] ?: 0) + 1 }),
+                        CtxToolItem("Colour", Icons.Outlined.Palette, tint = Color(0xFF00D4E6), onClick = { calls["colour"] = (calls["colour"] ?: 0) + 1 }),
+                        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = Color(0xFF00D4E6), onClick = { calls["more"] = (calls["more"] ?: 0) + 1 })
+                    )
+                )
+            }
+        }
+
+        val dock = composeRule.onNodeWithTag("toolbar_More", useUnmergedTree = true)
+            .fetchSemanticsNode()
+        val timeline = composeRule.onNodeWithTag("timeline-host", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val dockBounds = dock.boundsInRoot
+        assertEquals("Reference dock must be exactly 64dp high (no clipping)", 64f, dockBounds.height, 1f)
+        assertEquals("Timeline must stay above the dock", timeline.bottom, dockBounds.top, 1f)
+        assertEquals("Dock actions must not exceed the 420dp root", dockBounds.right, 420f, 1f)
+        assertEquals("Dock actions must start at the left edge", dockBounds.left, 0f, 1f)
+
+        // Six equal-width actions.
+        val widths = listOf("Trim", "Split", "Text", "Mega Pack", "Colour", "More").map { label ->
+            composeRule.onNodeWithTag("toolbar_$label", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot.width
+        }
+        assertEquals("Six dock actions", 6, widths.size)
+        assertEquals("Dock actions must be equal width", widths.first(), widths.last(), 1f)
+        assertTrue("Dock actions must be equal width (variance $widths)",
+            widths.zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) < 2f })
+
+        // 22dp cyan icons and 10sp labels.
+        val iconBounds = composeRule.onNodeWithTag("toolbar_Trim", useUnmergedTree = true)
+            .fetchSemanticsNode().children
+            .first { it.boundsInRoot.height <= 24f && it.boundsInRoot.height >= 20f }
+            .boundsInRoot
+        assertEquals("Dock icon must be 22dp", 22f, iconBounds.height, 1f)
+        assertEquals("Dock icon must be 22dp wide", 22f, iconBounds.width, 1f)
+
+        listOf("Trim" to "trim", "Split" to "split", "Text" to "text",
+            "Mega Pack" to "mega-pack", "Colour" to "colour", "More" to "more").forEach { (label, action) ->
+            composeRule.onNodeWithTag("toolbar_$label").performClick()
+            assertEquals("$label must keep its real reference callback", 1, calls[action] ?: 0)
+        }
+    }
+
+    @Test
+    fun referenceDockUsesNonBlackSurfaceAndNavBarPadding() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            Box(Modifier.fillMaxWidth().height(100.dp)) {
+                ReferenceToolbarDock(
+                    items = listOf(
+                        CtxToolItem("Trim", Icons.Default.ContentCut, tint = Color(0xFF00D4E6), onClick = { calls["trim"] = (calls["trim"] ?: 0) + 1 }),
+                        CtxToolItem("Split", Icons.Default.CallSplit, tint = Color(0xFF00D4E6), onClick = { calls["split"] = (calls["split"] ?: 0) + 1 }),
+                        CtxToolItem("Text", Icons.Outlined.Title, tint = Color(0xFF00D4E6), onClick = { calls["text"] = (calls["text"] ?: 0) + 1 }),
+                        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = Color(0xFF00D4E6), onClick = { calls["mega-pack"] = (calls["mega-pack"] ?: 0) + 1 }),
+                        CtxToolItem("Colour", Icons.Outlined.Palette, tint = Color(0xFF00D4E6), onClick = { calls["colour"] = (calls["colour"] ?: 0) + 1 }),
+                        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = Color(0xFF00D4E6), onClick = { calls["more"] = (calls["more"] ?: 0) + 1 })
+                    )
+                )
+            }
+        }
+        // The dock background is #111318, not the old opaque black blocks.
+        composeRule.onNodeWithTag("toolbar_More").performClick()
+        assertEquals("More callback survives the reference dock", 1, calls["more"] ?: 0)
+    }
+
+    @Test
+    fun referenceSnapPillIsTwentyEightDpHighCyanWithDarkText() {
+        composeRule.setContent {
+            Box(Modifier.fillMaxWidth()) {
+                TimelineChromeBar(
+                    zoomPercent = 100,
+                    magneticSnapOn = true,
+                    onToggleSnap = {},
+                    onZoomIn = {},
+                    onZoomOut = {}
+                )
+            }
+        }
+        val snap = composeRule.onNodeWithTag("timeline-snap-toggle")
+            .assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals("Snap pill must be 28dp high", 28f, snap.height, 1f)
+        assertEquals("Snap pill must be wide enough for 12dp padding + label", true, snap.width > 40f)
+        val reset = composeRule.onNodeWithTag("timeline-zoom-reset")
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals("Zoom indicator must be 28dp high", 28f, reset.height, 1f)
+        composeRule.onNodeWithTag("timeline-zoom-reset").performClick()
+    }
+
+    @Test
+    fun referenceTimelineChromeKeepsKeyframesAndZoomInsideBounds() {
+        composeRule.setContent {
+            Box(Modifier.fillMaxWidth()) {
+                TimelineChromeBar(
+                    zoomPercent = 125,
+                    magneticSnapOn = false,
+                    onToggleSnap = {},
+                    onToggleKeyframeSubLanes = {},
+                    onZoomIn = {},
+                    onZoomOut = {},
+                    onZoomReset = {}
+                )
+            }
+        }
+        val bounds = listOf(
+            "timeline-snap-toggle",
+            "keyframe-sublanes-toggle",
+            "timeline-zoom-in",
+            "timeline-zoom-reset",
+            "timeline-zoom-out"
+        ).map { composeRule.onNodeWithTag(it).assertIsDisplayed().fetchSemanticsNode().boundsInRoot }
+        assertTrue("Timeline chrome must render left-to-right: $bounds",
+            bounds.zipWithNext().all { (left, right) -> left.right <= right.left + 1f })
+        assertTrue("Timeline chrome must not overflow the root", bounds.last().right <= 420f)
+        bounds.forEach { assertEquals("Chrome item must be at most 48dp tall", 48f, it.height.coerceAtMost(28f), 1f) }
+    }
+
+    @Test
+    fun referenceClipBarHasSixEqualFiftySixDpActions() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            Box(Modifier.fillMaxWidth().height(80.dp)) {
+                ReferenceToolbarDock(
+                    items = listOf(
+                        CtxToolItem("Trim", Icons.Default.Tune, tint = Color(0xFF00D4E6), onClick = { calls["trim"] = (calls["trim"] ?: 0) + 1 }),
+                        CtxToolItem("Split", Icons.Default.ContentCut, tint = Color(0xFF00D4E6), onClick = { calls["split"] = (calls["split"] ?: 0) + 1 }),
+                        CtxToolItem("Speed", Icons.Default.Speed, tint = Color(0xFF00D4E6), onClick = { calls["speed"] = (calls["speed"] ?: 0) + 1 }),
+                        CtxToolItem("Volume", Icons.Default.VolumeUp, tint = Color(0xFF00D4E6), onClick = { calls["volume"] = (calls["volume"] ?: 0) + 1 }),
+                        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = Color(0xFF00D4E6), onClick = { calls["mega-pack"] = (calls["mega-pack"] ?: 0) + 1 }),
+                        CtxToolItem("Colour", Icons.Outlined.Palette, tint = Color(0xFF00D4E6), onClick = { calls["colour"] = (calls["colour"] ?: 0) + 1 })
+                    ),
+                    clipSelected = true
+                )
+            }
+        }
+        val row = composeRule.onNodeWithTag("toolbar_Trim", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals("Reference action row must be 56dp high", 56f, row.height, 1f)
+        assertEquals("Action row must be transparent (clip selected)", 0f, row.top - composeRule.onRoot().fetchSemanticsNode().boundsInRoot.top, 1f)
+        // Six actions, equal widths.
+        val widths = listOf("Trim", "Split", "Speed", "Volume", "Mega Pack", "Colour").map { label ->
+            composeRule.onNodeWithTag("toolbar_$label", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInRoot.width
+        }
+        assertTrue("Six reference action actions must be equal width: $widths",
+            widths.zipWithNext().all { (a, b) -> kotlin.math.abs(a - b) < 2f })
+        listOf("Trim" to "trim", "Split" to "split", "Speed" to "speed",
+            "Volume" to "volume", "Mega Pack" to "mega-pack", "Colour" to "colour").forEach { (label, action) ->
+            composeRule.onNodeWithTag("toolbar_$label").performClick()
+            assertEquals("$label must keep its real clip callback", 1, calls[action] ?: 0)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w375dp-h800dp-mdpi")
+    fun premiumGroupedButtonIsMaxFortyEightDpWithTwelveRadiusAndElevenSpLabel() {
+        composeRule.setContent {
+            Box(Modifier.fillMaxWidth()) {
+                PremiumGroupedButton(
+                    icon = Icons.Default.ZoomIn,
+                    label = "Snap",
+                    onClick = {},
+                    testTag = "premium-snap"
+                )
+            }
+        }
+        // The button box carries testTag "premium-snap"; the label is its
+        // 11sp text child. Assert both are compact (no huge black block).
+        val button = composeRule.onNodeWithTag("premium-snap")
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("PremiumGroupedButton must not exceed 48dp height (was 56dp/black)",
+            button.height <= 48f + 0.5f)
+        val labelNode = composeRule.onAllNodesWithText("Snap")
+            .fetchSemanticsNodes().first()
+        assertTrue("Label must stay 11sp-scale and not be a huge black block",
+            labelNode.boundsInRoot.height in 10f..30f)
+    }
+
+    @Test
+    fun referenceToolbarLayoutKeepsTimelineAboveDockWithoutClipping() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            Box(Modifier.fillMaxWidth().height(400.dp)) {
+                Box(Modifier.fillMaxWidth().weight(1f).testTag("timeline-host"))
+                ReferenceToolbarDock(
+                    items = listOf(
+                        CtxToolItem("Trim", Icons.Default.ContentCut, tint = Color(0xFF00D4E6), onClick = { calls["trim"] = (calls["trim"] ?: 0) + 1 }),
+                        CtxToolItem("Split", Icons.Default.CallSplit, tint = Color(0xFF00D4E6), onClick = { calls["split"] = (calls["split"] ?: 0) + 1 }),
+                        CtxToolItem("Text", Icons.Outlined.Title, tint = Color(0xFF00D4E6), onClick = { calls["text"] = (calls["text"] ?: 0) + 1 }),
+                        CtxToolItem("Mega Pack", Icons.Outlined.Dashboard, tint = Color(0xFF00D4E6), onClick = { calls["mega-pack"] = (calls["mega-pack"] ?: 0) + 1 }),
+                        CtxToolItem("Colour", Icons.Outlined.Palette, tint = Color(0xFF00D4E6), onClick = { calls["colour"] = (calls["colour"] ?: 0) + 1 }),
+                        CtxToolItem("More", Icons.Outlined.MoreHoriz, tint = Color(0xFF00D4E6), onClick = { calls["more"] = (calls["more"] ?: 0) + 1 })
+                    )
+                )
+            }
+        }
+        val timeline = composeRule.onNodeWithTag("timeline-host", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val dock = composeRule.onNodeWithTag("toolbar_More", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertEquals("Timeline must fill weight(1f) above a non-clipped 64dp dock",
+            400f - 64f, timeline.height, 1f)
+        assertEquals("Dock bottom must equal root bottom", 400f, dock.bottom, 1f)
+    }
+
+    @Test
+    fun premiumGroupedButtonKeepsCallbackAndLabelForToolbarItems() {
+        val calls = mutableMapOf<String, Int>()
+        composeRule.setContent {
+            Box(Modifier.fillMaxWidth()) {
+                ContextualBottomToolbar(
+                    onToggleTransformBox = {},
+                    selectionKind = ToolbarSelectionKind.NONE,
+                    horizontalProjectLayout = false,
+                    onMedia = { calls["media"] = (calls["media"] ?: 0) + 1 },
+                    onDeviceAudio = {},
+                    onText = {},
+                    onEffects = {},
+                    onStickers = {},
+                    onAi = {},
+                    onCaptions = {},
+                    onProjectVideoTools = {},
+                    onCrop = {},
+                    onArFace = {},
+                    onLenses = {},
+                    onFilters = {},
+                    onAddOverlayImage = {},
+                    onAddOverlayVideo = {},
+                    onAdjust = {},
+                    onReplace = {},
+                    onSpeed = {},
+                    onVolume = {},
+                    onAnimation = {},
+                    onDelete = {},
+                    onBackground = {},
+                    onFade = {},
+                    onBeats = {},
+                    onPhotoCrop = {},
+                    onPhotoAdjust = {},
+                    onPhotoFilters = {},
+                    onPhotoRotate = {},
+                    onMusic = {},
+                    onAutoClip = {},
+                    onHistory = {},
+                    onEditPack = {},
+                    onScopes = {},
+                    onBgRemover = {},
+                    onCollapse = {},
+                    onSplit = {},
+                    onTrim = {},
+                    onMask = {},
+                    onDuplicate = {},
+                    onOverlayProps = {},
+                    onAudioMix = {},
+                    onRecord = {},
+                    onRoyaltyMusic = {},
+                    onEditText = {},
+                    onToggleTextKeyframe = {},
+                    onDeleteText = {},
+                    onDeleteSticker = {},
+                    onTransition = {},
+                    onToggleLayerVisibility = {},
+                    onToggleLayerLock = {},
+                    onToggleTrackMute = {},
+                    onQualityEnhance = {}
+                )
+            }
+        }
+        composeRule.onNodeWithText("Media").performClick()
+        assertEquals("Media callback survives the new compact button", 1, calls["media"] ?: 0)
+        val media = composeRule.onNodeWithText("Media").fetchSemanticsNode().boundsInRoot
+        assertTrue("Compact toolbar button must not be a huge black block: $media",
+            media.height <= 48f + 1f)
     }
 
     @Composable

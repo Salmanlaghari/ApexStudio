@@ -9,7 +9,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Movie
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
@@ -50,20 +49,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.ui.components.PremiumGroupedButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 @Composable
@@ -524,29 +527,63 @@ fun TimelineChromeBar(
 
     Row(
         modifier = modifier
-            .background(bgSurface.copy(alpha = 0.92f))
-            .border(1.dp, borderGlass, RoundedCornerShape(999.dp))
+            .fillMaxWidth()
             .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        PremiumGroupedButton(
-            icon = Icons.Default.CenterFocusStrong,
-            label = "Snap",
-            onClick = onToggleSnap,
-            selected = magneticSnapOn,
-            testTag = "timeline-snap-toggle",
-            contentDescription = "Toggle snap"
-        )
+        // Snap: small 28dp-high cyan pill (#00D4E6), 12dp horizontal padding,
+        // 14dp radius, 12sp dark text (#04222A).
+        Box(
+            modifier = Modifier
+                .height(28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(neonCyan)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onToggleSnap
+                )
+                .padding(horizontal = 12.dp)
+                .testTag("timeline-snap-toggle")
+                .semantics { contentDescription = "Toggle snap" },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "Snap",
+                color = Color(0xFF04222A),
+                fontSize = 12.sp,
+                fontWeight = if (magneticSnapOn) FontWeight.Bold else FontWeight.Medium
+            )
+        }
 
-        PremiumGroupedButton(
-            icon = null,
-            label = if (keyframeSubLanesOpen) "◆ Keyframes" else "Keyframes",
-            onClick = onToggleKeyframeSubLanes,
-            selected = keyframeSubLanesOpen,
-            testTag = "keyframe-sublanes-toggle",
-            contentDescription = "Toggle keyframes"
-        )
+        // Keyframes: transparent 28dp button with a 16dp diamond icon.
+        Box(
+            modifier = Modifier
+                .height(28.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color.Transparent)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onToggleKeyframeSubLanes
+                )
+                .padding(horizontal = 12.dp)
+                .testTag("keyframe-sublanes-toggle")
+                .semantics { contentDescription = "Toggle keyframes" },
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DiamondTimelineIcon(modifier = Modifier.size(16.dp))
+                Text(
+                    text = if (keyframeSubLanesOpen) "◆ Keyframes" else "Keyframes",
+                    color = textPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = if (keyframeSubLanesOpen) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1
+                )
+            }
+        }
 
         PremiumGroupedButton(
             icon = Icons.Default.ZoomOut,
@@ -556,20 +593,23 @@ fun TimelineChromeBar(
             contentDescription = "Zoom timeline out"
         )
 
-        androidx.compose.material3.Text(
-            text = "$zoomPercent% ⏲",
-            color = textPrimary,
-            fontSize = 12.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = androidx.compose.ui.Modifier
-                .width(52.dp)
+        // 100% indicator: 28dp-high, 12sp, zoom value.
+        Box(
+            modifier = Modifier
+                .height(28.dp)
                 .clickable(role = androidx.compose.ui.semantics.Role.Button) { onZoomReset() }
                 .semantics { contentDescription = "Reset timeline zoom to 100 percent" }
                 .testTag("timeline-zoom-reset"),
-            maxLines = 1
-        )
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "$zoomPercent%",
+                color = textPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = FontFamily.Monospace
+            )
+        }
 
         PremiumGroupedButton(
             icon = Icons.Default.ZoomIn,
@@ -577,6 +617,27 @@ fun TimelineChromeBar(
             onClick = onZoomIn,
             testTag = "timeline-zoom-in",
             contentDescription = "Zoom timeline in"
+        )
+    }
+}
+
+/** 28dp-high outline diamond keyframe icon (16dp diamond glyph). */
+@Composable
+private fun DiamondTimelineIcon(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val half = size.minDimension / 2f
+        val inset = 1.5.dp.toPx()
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(0f, -half + inset)
+            lineTo(half - inset, 0f)
+            lineTo(0f, half - inset)
+            lineTo(-half + inset, 0f)
+            close()
+        }
+        drawPath(
+            path = path,
+            color = ApexPalette.NeonCyan,
+            style = Stroke(width = 1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
         )
     }
 }

@@ -49,11 +49,11 @@ fun EditorViewModel.setCaptionStyle(
 ) {
     val style = CaptionStyles.find(styleId) ?: return
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
-    val targets = if (applyToAll || targetOverlayId == null) {
+    val targets = if (applyToAll) {
         clip.textOverlays.filter { it.presetId == "caption_auto" }
     } else {
+        if (targetOverlayId == null) return
         clip.textOverlays.filter { it.id == targetOverlayId && it.presetId == "caption_auto" }
-            .ifEmpty { clip.textOverlays.filter { it.presetId == "caption_auto" } }
     }
     if (targets.isEmpty()) return
     if (targets.all { style.applyTo(it) == it }) return

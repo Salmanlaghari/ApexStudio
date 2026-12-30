@@ -834,7 +834,7 @@ fun TextPanelOverlay(
                             clipId = it.id,
                             styleId = styleId,
                             applyToAll = applyAll,
-                            targetOverlayId = state.selectedTextOverlayId,
+                            targetOverlayId = if (applyAll) null else state.selectedTextOverlayId,
                         )
                     }
                 },

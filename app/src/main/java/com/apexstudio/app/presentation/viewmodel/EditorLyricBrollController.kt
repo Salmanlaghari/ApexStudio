@@ -12,6 +12,8 @@ import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.presentation.state.LyricBrollLineUi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -77,40 +79,60 @@ fun EditorViewModel.lyricBrollSetQuery(index: Int, query: String) {
 
 /** Searches the existing free stock video source for one lyric line. No fake fallback clips. */
 fun EditorViewModel.searchLyricBrollLine(index: Int) {
+    viewModelScope.launch {
+        searchLyricBrollLineSuspend(index)
+    }
+}
+
+/** Suspend variant used both for single-line search and concurrent multi-line search. */
+private suspend fun EditorViewModel.searchLyricBrollLineSuspend(index: Int) {
     val line = _state.value.lyricBrollLines.firstOrNull { it.index == index } ?: return
     val query = line.query.trim()
     if (query.isBlank()) {
-        updateLyricLine(index) { it.copy(error = "Type a search word, for example: rain, night, city, sunset.") }
+        updateLyricLine(index) { it.copy(error = "Type a search word, for example: rain, night, city.") }
         return
     }
     if (line.loading) return
     updateLyricLine(index) { it.copy(loading = true, error = null, results = emptyList()) }
+    try {
+        val apiItems = withContext(Dispatchers.IO) {
+            StockMediaApi.searchVideos(query, fallbackToNature = false)
+        }
+        val ranked = ScriptToVideoEngine.rankStockMatches(query, apiItems, limit = 12)
+        val results = ranked.ifEmpty { apiItems.take(12) }
+        updateLyricLine(index) { current ->
+            current.copy(
+                loading = false,
+                results = results,
+                error = if (results.isEmpty()) {
+                    "No free stock clip matched \"$query\". Edit the search word and tap Search again."
+                } else null
+            )
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        updateLyricLine(index) {
+            it.copy(
+                loading = false,
+                results = emptyList(),
+                error = "Could not reach free stock: ${failure.message?.take(80) ?: "check your internet connection"}. Tap Search to retry."
+            )
+        }
+    } finally {
+        updateLyricLine(index) { it.copy(loading = false) }
+    }
+}
+
+/** Fetches suggestions for every lyric line concurrently instead of one by one. */
+fun EditorViewModel.searchAllLyricBrollLines() {
+    val indices = _state.value.lyricBrollLines.map { it.index }
+    if (indices.isEmpty()) return
     viewModelScope.launch {
-        try {
-            val apiItems = withContext(Dispatchers.IO) {
-                StockMediaApi.searchVideos(query, fallbackToNature = false)
-            }
-            val ranked = ScriptToVideoEngine.rankStockMatches(query, apiItems, limit = 12)
-            val results = ranked.ifEmpty { apiItems.take(12) }
-            updateLyricLine(index) { current ->
-                current.copy(
-                    loading = false,
-                    results = results,
-                    error = if (results.isEmpty()) {
-                        "No free stock clip matched \"$query\". Edit the search word and tap Search again."
-                    } else null
-                )
-            }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            updateLyricLine(index) {
-                it.copy(
-                    loading = false,
-                    results = emptyList(),
-                    error = "Could not reach free stock: ${failure.message?.take(80) ?: "check your internet connection"}. Tap Search to retry."
-                )
-            }
+        coroutineScope {
+            indices.map { idx ->
+                async { searchLyricBrollLineSuspend(idx) }
+            }.awaitAll()
         }
     }
 }
@@ -225,6 +247,8 @@ fun EditorViewModel.applyLyricBrollClip(index: Int, item: StockItem, fitToLine: 
                     error = "Could not download this clip: ${failure.message?.take(80) ?: "check your internet connection"}. Try another clip or tap Apply again."
                 )
             }
+        } finally {
+            updateLyricLine(index) { it.copy(loading = false) }
         }
     }
 }

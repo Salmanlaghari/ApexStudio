@@ -44,6 +44,7 @@ import com.apexstudio.app.presentation.viewmodel.applyLyricBrollClip
 import com.apexstudio.app.presentation.viewmodel.closeLyricBrollPanel
 import com.apexstudio.app.presentation.viewmodel.lyricBrollSetQuery
 import com.apexstudio.app.presentation.viewmodel.refreshLyricBrollLines
+import com.apexstudio.app.presentation.viewmodel.searchAllLyricBrollLines
 import com.apexstudio.app.presentation.viewmodel.removeLyricBrollClip
 import com.apexstudio.app.presentation.viewmodel.searchLyricBrollLine
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
@@ -197,6 +198,7 @@ fun LyricBrollPanel(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LyricBrollAction("Reload lines", ApexPalette.NeonCyan) { vm.refreshLyricBrollLines() }
+                LyricBrollAction("Search all", ApexPalette.NeonCyan) { vm.searchAllLyricBrollLines() }
                 Box(
                     modifier = Modifier
                         .padding(start = 6.dp)

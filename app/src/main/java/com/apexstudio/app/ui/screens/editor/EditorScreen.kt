@@ -3570,6 +3570,18 @@ private fun EditorScreenContent(
             )
         }
     )
+    if (activeEditorPanel == EditorPanelKey.AUTO_EDIT && state.autoEditPanelOpen) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable { vm.closeAutoEditPanel() },
+            contentAlignment = Alignment.BottomCenter
+        ) {
+            Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+                AutoEditPanel(state = state, vm = vm)
+            }
+        }
+    }
     if (activeEditorPanel == EditorPanelKey.AUTO_CLIP) AutoClipPanelOverlay(
         state = state,
         vm = vm,

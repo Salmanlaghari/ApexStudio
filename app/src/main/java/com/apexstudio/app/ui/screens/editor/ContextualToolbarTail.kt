@@ -725,6 +725,7 @@ fun EditorBottomToolbarSection(
         onMusic = { vm.openMusicLibraryPanel() },
         onSfxLibrary = { vm.openSfxLibraryPanel() },
         onAutoClip = { vm.openAutoClipPanel() },
+        onAutoEdit = { vm.openAutoEditPanel() },
         onHistory = { vm.openHistoryDraftsPanel() },
         onSignature = onSignature,
         onEditPack = { vm.openEditPackPanel() },

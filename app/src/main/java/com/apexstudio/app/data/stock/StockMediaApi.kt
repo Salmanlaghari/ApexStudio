@@ -325,9 +325,9 @@ object StockMediaApi {
             "mountain" in q -> "Category:Videos of mountains"
             "river" in q -> "Category:Videos of rivers"
             "food" in q -> "Category:Videos of food"
-            "forest" in q || "tree" in q -> "Category:Videos of forests"
+            "forest" in q || q.split(Regex("[^a-z]+")).any { it == "tree" || it == "trees" } || "jungle" in q || "woods" in q || "rainforest" in q -> "Category:Videos of forests"
             "people" in q || "person" in q -> "Category:Videos of people"
-            "nature" in q || "landscape" in q || q.isBlank() -> "Category:Videos of nature"
+            "nature" in q || "landscape" in q || "green" in q || "outdoor" in q || "wildlife" in q || q.isBlank() -> "Category:Videos of nature"
             else -> "Category:Videos"
         }
     }
@@ -639,7 +639,11 @@ object StockMediaApi {
                     throw IOException("Download failed: HTTP $code for $url")
                 }
                 dest.parentFile?.mkdirs()
-                val total = connection.contentLength.toLong()
+                val total = connection.contentLengthLong
+                if (!StockApiConfig.isWithinDownloadLimit(total)) {
+                    val mb = total / (1024L * 1024L)
+                    throw IOException("File too large to download safely (${mb} MB exceeds 250 MB cap)")
+                }
                 var downloaded = 0L
 
                 connection.inputStream.use { input ->
@@ -651,8 +655,11 @@ object StockMediaApi {
                             }
                             val read = input.read(buffer)
                             if (read == -1) break
-                            output.write(buffer, 0, read)
                             downloaded += read
+                            if (downloaded > StockApiConfig.MAX_STOCK_DOWNLOAD_BYTES) {
+                                throw IOException("Download exceeded 250 MB safety limit and was aborted")
+                            }
+                            output.write(buffer, 0, read)
                             if (total > 0) {
                                 onProgress((downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f))
                             } else {
@@ -661,6 +668,7 @@ object StockMediaApi {
                         }
                     }
                 }
+                dest.parentFile?.let { StockApiConfig.pruneCacheDir(it, keepFile = dest) }
                 onProgress(1f)
                 dest
             } catch (t: Throwable) {

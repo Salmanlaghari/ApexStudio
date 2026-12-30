@@ -222,6 +222,8 @@ data class EditorState(
     val isFullscreenPreview: Boolean = false,
     val adjustments: VideoAdjustments = VideoAdjustments(),
     val adjustmentsPanelOpen: Boolean = false,
+    /** Koloro + Wink unified Quality Enhance bottom sheet. */
+    val qualityEnhancePanelOpen: Boolean = false,
     /** Preview-only A/B state; never persisted to the project. */
     val adjustmentsCompareMode: Boolean = false,
     /** Colour panel (round-2): 0 Presets, 1 Filters, 2 Adjust, 3 Video quality. The panel itself reuses [adjustmentsPanelOpen]. */
@@ -254,6 +256,7 @@ data class EditorState(
     val stockLibraryOpen: Boolean = false,
     val scriptToVideoOpen: Boolean = false,
     val upscaleSheetOpen: Boolean = false,
+    val watermarkPanelOpen: Boolean = false,
     val aeScriptsOpen: Boolean = false,
     val novaToolsOpen: Boolean = false,
     val layoutPickerOpen: Boolean = false,
@@ -276,9 +279,14 @@ data class EditorState(
     val helpDialogOpen: Boolean = false,
     val mediaLibraryOpen: Boolean = false,
     val snapToBeat: Boolean = false,
+    // Beat-snap sensitivity: maximum distance (ms) from a beat at which a
+    // playhead/clip edge will snap. Larger = lazier snapping. Default 180 ms.
+    val beatSnapThresholdMs: Long = 180L,
     // Project-time positions for snapping, derived from the imported audio
     // sources below after applying each track's trim and timeline placement.
     val beatMarkersMs: List<Long> = emptyList(),
+    val beatSyncPanelOpen: Boolean = false,
+    val objectTrackingPanelOpen: Boolean = false,
     // Transient source-relative PCM onset cache keyed by audio URI; multiple
     // clips can reuse one analysis. Derived markers are not project data and
     // are recalculated when the user requests Beats after loading a project.
@@ -306,6 +314,15 @@ data class EditorState(
     val sliceRevealPanelOpen: Boolean = false,
     val pinSwaySelectedPinId: String? = null,
     val pinSwayMoveOverTime: Boolean = false,
+    // One-click Camera Tracking / Face Effect sheet state (ephemeral UI state;
+    // persisted track data and effect choice live on MediaClip.cameraTracking).
+    val cameraTrackingPanelOpen: Boolean = false,
+    val cameraTrackingAnalyzing: Boolean = false,
+    val cameraTrackingProgress: Float = 0f,
+    val cameraTrackingMessage: String = "",
+    val cameraTrackingCandidates: List<com.apexstudio.app.domain.model.CameraSubjectCandidate> = emptyList(),
+    val cameraTrackingSelectedCandidateId: Int? = null,
+    val cameraTrackingManualAdjustMode: Boolean = false,
     // Overlay (PiP) properties panel: opacity / blend / mask shape /
     // border / shadow / flip / volume / track / keyframes for the
     // selected overlay clip. Opened from the clip bar's "Properties"

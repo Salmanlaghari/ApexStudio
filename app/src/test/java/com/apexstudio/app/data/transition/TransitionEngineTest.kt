@@ -403,4 +403,242 @@ class TransitionEngineTest {
         )
         assertTrue("None is a grid affordance, not a preset", "none" !in ids)
     }
+
+    @Test
+    fun gridPresetsDeduplicatesAliasToBaseMapping() {
+        val ids = TransitionEngine.gridPresets().map { it.id }
+        assertEquals("grid must not duplicate preset ids", ids.size, ids.toSet().size)
+        // Directional families keep a single base card; the direction is a
+        // control, not a second preset, so the grid stays finite and stable.
+        assertTrue("wipe_left card missing", "wipe_left" in ids)
+        assertEquals(1, ids.count { it.startsWith("wipe_") && it != "clock_wipe" && it != "wipe_left" })
+    }
+
+    @Test
+    fun builtinDirectionVariantsMapToRealBuiltinIds() {
+        for (preset in TransitionEngine.builtins()) {
+            if (!preset.supportsDirection) continue
+            assertTrue(
+                "${preset.id} declares direction variants without aliases",
+                preset.directionVariants.keys.isNotEmpty()
+            )
+            preset.directionVariants.forEach { (key, variantId) ->
+                val variant = TransitionEngine.byIdOrNull(variantId)
+                assertNotNull("$preset.id variant '$key' missing: $variantId", variant)
+                assertEquals(
+                    "variant $variantId must be an engine preset, not a random id",
+                    variantId,
+                    variant?.id
+                )
+                assertTrue(
+                    "variant $variantId must have a packed branch (it is a builtin)",
+                    variant?.builtinTypeIndex != null
+                )
+            }
+        }
+    }
+
+    @Test
+    fun unsupportedIntensityOnGlProKeepsShaderDefaults() {
+        TransitionPresetLibrary.resetForTests()
+        try {
+            TransitionPresetLibrary.registerGlPro(
+                listOf(GlTransitionInfo("FadeColor", "Fade Color", "Tester"))
+            )
+            val resolved = TransitionEngine.resolve(
+                type = "glpro_FadeColor",
+                durationMs = 900L,
+                intensity = 0.1f,
+                direction = "right",
+                easing = null
+            )!!
+            // GL Pro shaders have no junction strength/direction control:
+            // pretending otherwise would make preview differ from export.
+            assertEquals(1f, resolved.intensity, 0f)
+            assertNull(resolved.direction)
+            assertNull(resolved.preset.builtinTypeIndex)
+            assertEquals("FadeColor", resolved.preset.shaderId)
+        } finally {
+            TransitionPresetLibrary.resetForTests()
+        }
+    }
+
+    @Test
+    fun customPresetOnBuiltinAppliesOverridesToTheStoredBase() {
+        val custom = CustomTransitionPreset(
+            name = "Soft fade black",
+            basePresetId = "fade_black",
+            durationMs = 240L,
+            intensity = 0.35f,
+            direction = null
+        )
+        val resolved = TransitionEngine.resolve(
+            type = custom.id,
+            durationMs = 2_000L,
+            intensity = 1f,
+            direction = "right",
+            easing = null,
+            customPresets = listOf(custom)
+        )!!
+        assertEquals("fade_black", resolved.basePresetId)
+        assertEquals(240L, resolved.durationMs)
+        assertEquals(0.35f, resolved.intensity, 0f)
+        assertNull(resolved.direction)
+        assertFalse("a custom preset must not claim legacy mapping", resolved.legacyMapped)
+        assertEquals(TransitionRenderer.BUILTIN, resolved.preset.renderer)
+    }
+
+    @Test
+    fun unknownTypeFallsBackToCrossDissolveAndIsFlagged() {
+        val resolved = TransitionEngine.resolve(
+            type = "not-a-real-transition",
+            durationMs = 500L,
+            intensity = 1f,
+            direction = null,
+            easing = null
+        )!!
+        assertEquals("cross_dissolve", resolved.basePresetId)
+        assertEquals("cross_dissolve", resolved.exportTypeId)
+        assertTrue(resolved.legacyMapped)
+        // Legacy ids are not flagged: they genuinely resolve.
+        assertFalse(
+            TransitionEngine.resolve("dip_black", 500L, 1f, null, null)!!.legacyMapped
+        )
+    }
+
+    @Test
+    fun nullAndNoneResolveToNothing() {
+        assertNull(TransitionEngine.resolve(null, 500L, 1f, null, null))
+        assertNull(TransitionEngine.resolve("", 500L, 1f, null, null))
+        assertNull(TransitionEngine.resolve("none", 500L, 1f, null, null))
+        assertNull(TransitionEngine.resolve("NONE", 500L, 1f, null, null))
+        assertEquals(
+            "cross_dissolve",
+            TransitionEngine.resolveOrFallback(null, 500L, 1f, null, null).effectiveTypeId
+        )
+    }
+
+    @Test
+    fun previewAndExportRequestsUseThePresetBranchNotTheRequestedId() {
+        val resolved = TransitionEngine.resolve(
+            type = "slide_left",
+            durationMs = 700L,
+            intensity = 1f,
+            direction = "up",
+            easing = null
+        )!!
+        assertEquals("slide_up", resolved.effectiveTypeId)
+        val request = TransitionEngine.exportRequest(resolved, 100, 100)
+        assertEquals("slide_up", request.presetId)
+        assertEquals(12, request.builtinTypeIndex)
+        assertNull(request.glShaderId)
+    }
+}
+
+/**
+ * The picker must never display a static icon: every rendered card and the
+ * preview are built from the same resolved engine request, so an unknown id
+ * would fail here rather than silently showing a frozen image.
+ */
+class TransitionPickerPreviewParityTest {
+
+    @Test
+    fun everyGridPresetResolvesToTheSameRequestInPreviewAndExport() {
+        for (preset in TransitionEngine.gridPresets()) {
+            val resolved = TransitionEngine.resolve(
+                type = preset.id,
+                durationMs = 500L,
+                intensity = 1f,
+                direction = null,
+                easing = null
+            )!!
+            val preview = TransitionEngine.previewRequest(resolved, 1280, 720)
+            val export = TransitionEngine.exportRequest(resolved, 1280, 720)
+            assertEquals(preset.id, preview.presetId)
+            assertEquals(preview.presetId, export.presetId)
+            assertEquals(preview.builtinTypeIndex, export.builtinTypeIndex)
+            assertEquals(preview.glShaderId, export.glShaderId)
+            assertTrue(
+                "picker card ${preset.id} has no renderer",
+                preview.builtinTypeIndex != null || preview.glShaderId != null
+            )
+        }
+    }
+
+    @Test
+    fun customPresetIsResolvableByThePickerForBothBoundaries() {
+        val custom = CustomTransitionPreset(
+            id = "custom-edge",
+            name = "Edge fade",
+            basePresetId = "fade_black",
+            durationMs = 180L,
+            intensity = 0.4f,
+            direction = null
+        )
+        for (type in listOf(custom.id, custom.basePresetId)) {
+            val resolved = TransitionEngine.resolve(
+                type = type,
+                durationMs = 9_000L,
+                intensity = 1f,
+                direction = "right",
+                easing = null,
+                customPresets = listOf(custom)
+            )!!
+            assertEquals(custom.id, resolved.customPresetId)
+            assertEquals(180L, resolved.durationMs)
+            assertEquals(0.4f, resolved.intensity, 0f)
+            assertEquals("fade_black", resolved.preset.id)
+            assertEquals(TransitionRenderer.BUILTIN, resolved.preset.renderer)
+            assertEquals(5, resolved.preset.builtinTypeIndex)
+        }
+    }
+
+    @Test
+    fun removingANonePresetResolvesToNothing() {
+        assertNull(TransitionEngine.resolve("none", 500L, 1f, null, null, emptyList()))
+    }
+
+    @Test
+    fun presetCategoriesCoverThePickerTabs() {
+        val categories = TransitionEngine.builtins().map { it.category }.toSet()
+        assertTrue("dissolve category missing", TransitionEngineCategory.DISSOLVE in categories)
+        assertTrue("wipe category missing", TransitionEngineCategory.WIPE in categories)
+        assertTrue("motion category missing", TransitionEngineCategory.MOTION in categories)
+        assertTrue("effects category missing", TransitionEngineCategory.EFFECTS in categories)
+        for (preset in TransitionEngine.builtins()) {
+            assertNotNull("picker category label empty", preset.category.label)
+        }
+    }
+}
+
+/**
+ * Duration must clamp like every other boundary the picker/export path
+ * produces: 0 is a hard cut (never a negative or oversized window), and
+ * the picker's own bounds never exceed the engine maximum.
+ */
+class TransitionDurationClampTest {
+
+    @Test
+    fun overMaxIsClampedAndNegativeOrZeroIsHardCut() {
+        assertEquals(TransitionEngine.MAX_DURATION_MS, TransitionEngine.clampDurationMs(10_000L))
+        assertEquals(TransitionEngine.MAX_DURATION_MS, TransitionEngine.clampDurationMs(Long.MAX_VALUE))
+        assertEquals(0L, TransitionEngine.clampDurationMs(0L))
+        assertEquals(0L, TransitionEngine.clampDurationMs(-1L))
+        assertEquals(TransitionEngine.MIN_DURATION_MS, TransitionEngine.clampDurationMs(TransitionEngine.MIN_DURATION_MS))
+    }
+
+    @Test
+    fun resolveAppliesTheSameClamp() {
+        val clamped = TransitionEngine.resolve("cross_dissolve", 999_999L, 1f, null, null)!!
+        assertEquals(TransitionEngine.MAX_DURATION_MS, clamped.durationMs)
+        assertEquals(0L, TransitionEngine.resolve("cross_dissolve", -5L, 1f, null, null)!!.durationMs)
+    }
+
+    @Test
+    fun intensityIsClampedEvenForNonDirectionalPresets() {
+        val resolved = TransitionEngine.resolve("fade_black", 500L, -3f, null, null)!!
+        assertEquals(TransitionEngine.MIN_INTENSITY, resolved.intensity, 0f)
+        assertEquals(TransitionRenderer.BUILTIN, resolved.preset.renderer)
+        assertEquals(5, resolved.preset.builtinTypeIndex)
+    }
 }

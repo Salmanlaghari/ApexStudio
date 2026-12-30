@@ -858,7 +858,7 @@ fun ExportScreen(
                     fontSize = 10.sp
                 )
             }
-            SectionLabel("DOLBY VISION / HDR")
+            SectionLabel("APEX VISION / HDR")
             DolbyVisionOptionContent(
                 dolbyVisionEnabled = export.settings.dolbyVisionEnabled,
                 selectedHdrMode = export.settings.hdrOutputMode,

@@ -60,12 +60,15 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -126,6 +129,7 @@ import com.apexstudio.app.presentation.viewmodel.startExport
 import com.apexstudio.app.presentation.viewmodel.undo
 import com.apexstudio.app.presentation.viewmodel.updateColourAdjustments
 import com.apexstudio.app.ui.screens.export.saveCompletedExportToGallery
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.ui.screens.export.shareCompletedExport
 import com.apexstudio.app.ui.theme.EditorPalette
 import kotlin.math.roundToInt
@@ -133,6 +137,7 @@ import kotlin.math.roundToInt
 /** Purple accent reserved for the Koloro + Wink Quality Enhance entry & sheet. */
 val QualityAccentPurple = Color(0xFFA855F7)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QualityEnhanceSheetOverlay(
     state: EditorState,
@@ -142,6 +147,7 @@ fun QualityEnhanceSheetOverlay(
 ) {
     if (!state.qualityEnhancePanelOpen) return
     val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val exportState by vm.export.collectAsStateWithLifecycle()
     val upscaleUi by vm.videoUpscaleUi.collectAsStateWithLifecycle()
 
@@ -193,96 +199,112 @@ fun QualityEnhanceSheetOverlay(
         state.customImportedLuts.map { it.id }.toSet()
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.BottomCenter
+    ModalBottomSheet(
+        onDismissRequest = { vm.closeQualityEnhancePanel() },
+        sheetState = sheetState,
+        containerColor = EditorPalette.BgSurface
     ) {
-        QualityEnhanceSheetContent(
-            state = state,
-            allFilters = allFilters,
-            customFilterIds = customFilterIds,
-            upscaleUi = upscaleUi,
-            isExporting = exportState.isExporting,
-            exportProgress = exportState.progress,
-            hasCompletedExport = exportState.outputUri != null,
-            onClose = { vm.closeQualityEnhancePanel() },
-            onUndo = { vm.undo() },
-            onRedo = { vm.redo() },
-            onCompareToggle = { enabled, pos -> vm.setQualitySplitCompare(enabled, pos) },
-            onSelectFilter = { id -> vm.selectFilter(id, state.filterIntensity) },
-            onFilterIntensityChange = { vm.setFilterIntensity(it) },
-            onSelectFx = { id -> vm.selectFx(id, state.fxIntensity) },
-            onFxIntensityChange = { vm.setFxIntensity(it) },
-            onAdjustChange = { field, value ->
-                vm.updateColourAdjustments { field.applyDisplayValue(it, value) }
-            },
-            onAdjustReset = { field -> vm.resetQualityAdjustField(field) },
-            onAdjustRestore = { snapshot -> vm.restoreQualityAdjustments(snapshot) },
-            onHslUpdate = { update ->
-                vm.updateColourAdjustments { it.copy(selectiveHsl = update(it.selectiveHsl)) }
-            },
-            onOpenCrop = {
-                vm.closeQualityEnhancePanel()
-                vm.setCropMode(true)
-            },
-            onApplyEnhanceMode = { mode, fps, is4k ->
-                val status = vm.applyQualityEnhanceMode(mode, upscaleFpsCap = fps, upscale4k = is4k)
-                if (status != null) {
-                    Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
-                }
-            },
-            onCancelUpscale = { vm.cancelExistingVideoUpscale() },
-            onSmartEnhance = { strength ->
-                vm.applyColourAuto(ColourAutoMode.AUTO_ENHANCE, strength)
-            },
-            onSmartEnhanceLive = { strength ->
-                vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, strength)
-            },
-            onNextExport = { selection ->
-                vm.applyQualityExportSelection(selection)
-                vm.closeQualityEnhancePanel()
-                onOpenExport()
-            },
-            onSaveToGallery = { selection ->
-                vm.applyQualityExportSelection(selection)
-                val res = selection.resolution ?: exportState.settings.resolution
-                val fps = selection.fps ?: exportState.settings.frameRate
-                val output = exportState.outputUri
-                if (output != null && selection.resolution == null && selection.fps == null) {
-                    val result = saveCompletedExportToGallery(context, output)
-                    result.onSuccess {
-                        Toast.makeText(context, "Saved successfully", Toast.LENGTH_SHORT).show()
-                    }.onFailure { err ->
-                        Toast.makeText(context, err.message ?: "Save failed", Toast.LENGTH_LONG).show()
-                    }
-                } else {
-                    exportSawRunning = false
-                    pendingGallerySave = true
-                    Toast.makeText(context, "Exporting $res · ${fps}fps…", Toast.LENGTH_SHORT).show()
-                    vm.startExport(resolution = res, fps = fps)
-                }
-            },
-            onShareExport = { selection ->
-                vm.applyQualityExportSelection(selection)
-                val res = selection.resolution ?: exportState.settings.resolution
-                val fps = selection.fps ?: exportState.settings.frameRate
-                val output = exportState.outputUri
-                if (output != null && selection.resolution == null && selection.fps == null) {
-                    runCatching { shareCompletedExport(context, output) }
-                        .onFailure { err ->
-                            Toast.makeText(context, err.message ?: "Share failed", Toast.LENGTH_LONG).show()
-                        }
-                } else {
-                    exportSawRunning = false
-                    pendingShareAfterExport = true
-                    Toast.makeText(context, "Preparing export to share…", Toast.LENGTH_SHORT).show()
-                    vm.startExport(resolution = res, fps = fps)
-                }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            // Drag handle so the sheet is visibly grabbable and dismissable.
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp, 4.dp)
+                        .clip(RoundedCornerShape(2.dp))
+                        .background(EditorPalette.TextSecondary.copy(alpha = 0.32f))
+                )
             }
-        )
+            QualityEnhanceSheetContent(
+                state = state,
+                allFilters = allFilters,
+                customFilterIds = customFilterIds,
+                upscaleUi = upscaleUi,
+                isExporting = exportState.isExporting,
+                exportProgress = exportState.progress,
+                hasCompletedExport = exportState.outputUri != null,
+                onClose = { vm.closeQualityEnhancePanel() },
+                onUndo = { vm.undo() },
+                onRedo = { vm.redo() },
+                onCompareToggle = { enabled, pos -> vm.setQualitySplitCompare(enabled, pos) },
+                onSelectFilter = { id -> vm.selectFilter(id, state.filterIntensity) },
+                onFilterIntensityChange = { vm.setFilterIntensity(it) },
+                onSelectFx = { id -> vm.selectFx(id, state.fxIntensity) },
+                onFxIntensityChange = { vm.setFxIntensity(it) },
+                onAdjustChange = { field, value ->
+                    vm.updateColourAdjustments { field.applyDisplayValue(it, value) }
+                },
+                onAdjustReset = { field -> vm.resetQualityAdjustField(field) },
+                onAdjustRestore = { snapshot -> vm.restoreQualityAdjustments(snapshot) },
+                onHslUpdate = { update ->
+                    vm.updateColourAdjustments { it.copy(selectiveHsl = update(it.selectiveHsl)) }
+                },
+                onOpenCrop = {
+                    vm.closeQualityEnhancePanel()
+                    vm.setCropMode(true)
+                },
+                onApplyEnhanceMode = { mode, fps, is4k ->
+                    val status = vm.applyQualityEnhanceMode(mode, upscaleFpsCap = fps, upscale4k = is4k)
+                    if (status != null) {
+                        Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                onCancelUpscale = { vm.cancelExistingVideoUpscale() },
+                onSmartEnhance = { strength ->
+                    vm.applyColourAuto(ColourAutoMode.AUTO_ENHANCE, strength)
+                },
+                onSmartEnhanceLive = { strength ->
+                    vm.applyColourAutoLive(ColourAutoMode.AUTO_ENHANCE, strength)
+                },
+                onNextExport = { selection ->
+                    vm.applyQualityExportSelection(selection)
+                    vm.closeQualityEnhancePanel()
+                    onOpenExport()
+                },
+                onSaveToGallery = { selection ->
+                    vm.applyQualityExportSelection(selection)
+                    val res = selection.resolution ?: exportState.settings.resolution
+                    val fps = selection.fps ?: exportState.settings.frameRate
+                    val output = exportState.outputUri
+                    if (output != null && selection.resolution == null && selection.fps == null) {
+                        val result = saveCompletedExportToGallery(context, output)
+                        result.onSuccess {
+                            Toast.makeText(context, "Saved successfully", Toast.LENGTH_SHORT).show()
+                        }.onFailure { err ->
+                            Toast.makeText(context, err.message ?: "Save failed", Toast.LENGTH_LONG).show()
+                        }
+                    } else {
+                        exportSawRunning = false
+                        pendingGallerySave = true
+                        Toast.makeText(context, "Exporting $res · ${fps}fps…", Toast.LENGTH_SHORT).show()
+                        vm.startExport(resolution = res, fps = fps)
+                    }
+                },
+                onShareExport = { selection ->
+                    vm.applyQualityExportSelection(selection)
+                    val res = selection.resolution ?: exportState.settings.resolution
+                    val fps = selection.fps ?: exportState.settings.frameRate
+                    val output = exportState.outputUri
+                    if (output != null && selection.resolution == null && selection.fps == null) {
+                        runCatching { shareCompletedExport(context, output) }
+                            .onFailure { err ->
+                                Toast.makeText(context, err.message ?: "Share failed", Toast.LENGTH_LONG).show()
+                            }
+                    } else {
+                        exportSawRunning = false
+                        pendingShareAfterExport = true
+                        Toast.makeText(context, "Preparing export to share…", Toast.LENGTH_SHORT).show()
+                        vm.startExport(resolution = res, fps = fps)
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -363,49 +385,44 @@ internal fun QualityEnhanceSheetContent(
                     Text("HD", color = QualityAccentPurple, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(
+                PremiumGroupedButton(
+                    icon = Icons.Default.Compare,
+                    label = "",
                     onClick = {
                         val next = !compareEnabled
                         compareEnabled = next
                         onCompareToggle(next, compareSplit)
                     },
-                    modifier = Modifier.testTag("quality_compare_toggle")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Compare,
-                        contentDescription = "Before and after split compare",
-                        tint = if (compareEnabled) QualityAccentPurple else EditorPalette.TextSecondary
-                    )
-                }
-                IconButton(
+                    height = 44.dp,
+                    testTag = "quality_compare_toggle",
+                    contentDescription = "Before and after split compare"
+                )
+                PremiumGroupedButton(
+                    icon = Icons.Default.Undo,
+                    label = "",
                     onClick = onUndo,
                     enabled = state.canUndo,
-                    modifier = Modifier.testTag("quality_undo_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Undo,
-                        contentDescription = "Undo",
-                        tint = if (state.canUndo) EditorPalette.TextPrimary else EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                    )
-                }
-                IconButton(
+                    height = 44.dp,
+                    testTag = "quality_undo_button",
+                    contentDescription = "Undo"
+                )
+                PremiumGroupedButton(
+                    icon = Icons.Default.Redo,
+                    label = "",
                     onClick = onRedo,
                     enabled = state.canRedo,
-                    modifier = Modifier.testTag("quality_redo_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Redo,
-                        contentDescription = "Redo",
-                        tint = if (state.canRedo) EditorPalette.TextPrimary else EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                    )
-                }
-                IconButton(onClick = onClose, modifier = Modifier.testTag("quality_close_button")) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close Quality Enhance",
-                        tint = EditorPalette.TextPrimary
-                    )
-                }
+                    height = 44.dp,
+                    testTag = "quality_redo_button",
+                    contentDescription = "Redo"
+                )
+                PremiumGroupedButton(
+                    icon = Icons.Default.Close,
+                    label = "",
+                    onClick = onClose,
+                    height = 44.dp,
+                    testTag = "quality_close_button",
+                    contentDescription = "Close Quality Enhance"
+                )
             }
 
             // Live Before/After split drag control
@@ -1039,14 +1056,13 @@ private fun QualityEnhanceTabContent(
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedButton(
+                    PremiumGroupedButton(
+                        icon = null,
+                        label = "Cancel",
                         onClick = onCancelUpscale,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("quality_upscale_cancel_button")
-                    ) {
-                        Text("Cancel", color = Color(0xFFF87171), fontSize = 12.sp)
-                    }
+                        height = 48.dp,
+                        testTag = "quality_upscale_cancel_button"
+                    )
                 }
                 Spacer(Modifier.height(4.dp))
                 LinearProgressIndicator(
@@ -1073,21 +1089,17 @@ private fun QualityEnhanceTabContent(
         }
         QualityEnhanceSubTab.SMART_ENHANCE -> {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(
+                PremiumGroupedButton(
+                    icon = Icons.Default.AutoFixHigh,
+                    label = if (colourAutoBusy) "Analyzing…" else "Auto Enhance",
                     onClick = {
                         smartApplied = true
                         onSmartEnhance(smartIntensity)
                     },
                     enabled = !colourAutoBusy,
-                    colors = ButtonDefaults.buttonColors(containerColor = QualityAccentPurple),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("quality_smart_enhance_button")
-                ) {
-                    Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (colourAutoBusy) "Analyzing…" else "Auto Enhance")
-                }
+                    height = 48.dp,
+                    testTag = "quality_smart_enhance_button"
+                )
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = colourAutoStatus ?: "One-tap auto balance with manual intensity.",
@@ -1184,78 +1196,38 @@ private fun QualityExportStrip(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            ExportActionButton(
-                label = "Next",
+            PremiumGroupedButton(
                 icon = Icons.Default.NoteAdd,
-                tag = "quality_export_next",
-                onClick = onNext
+                label = "Next",
+                onClick = onNext,
+                testTag = "quality_export_next",
+                contentDescription = "Next"
             )
-            ExportActionButton(
-                label = "Save",
+            PremiumGroupedButton(
                 icon = Icons.Default.Download,
-                accent = true,
+                label = "Save",
+                onClick = onSave,
+                selected = true,
                 enabled = !isExporting,
-                tag = "quality_export_save",
-                onClick = onSave
+                testTag = "quality_export_save",
+                contentDescription = "Save"
             )
-            ExportActionButton(
-                label = "Ultra HD",
+            PremiumGroupedButton(
                 icon = Icons.Default.HighQuality,
-                tag = "quality_export_ultrahd",
-                onClick = onUltraHd
+                label = "Ultra HD",
+                onClick = onUltraHd,
+                testTag = "quality_export_ultrahd",
+                contentDescription = "Ultra HD"
             )
-            ExportActionButton(
-                label = "Share",
+            PremiumGroupedButton(
                 icon = Icons.Default.Share,
+                label = "Share",
+                onClick = onShare,
                 enabled = !isExporting,
-                tag = "quality_export_share",
-                onClick = onShare
+                testTag = "quality_export_share",
+                contentDescription = "Share"
             )
         }
-    }
-}
-
-@Composable
-private fun ExportActionButton(
-    label: String,
-    icon: ImageVector,
-    tag: String,
-    accent: Boolean = false,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .width(72.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (accent) QualityAccentPurple.copy(alpha = 0.2f) else Color.Transparent)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 6.dp)
-            .testTag(tag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = when {
-                !enabled -> EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                accent -> QualityAccentPurple
-                else -> EditorPalette.TextPrimary
-            },
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            text = label,
-            color = when {
-                !enabled -> EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                accent -> QualityAccentPurple
-                else -> EditorPalette.TextSecondary
-            },
-            fontSize = 10.sp,
-            fontWeight = if (accent) FontWeight.Bold else FontWeight.Medium
-        )
     }
 }
 

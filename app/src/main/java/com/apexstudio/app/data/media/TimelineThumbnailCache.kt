@@ -48,12 +48,16 @@ import java.security.MessageDigest
 object TimelineThumbnailCache {
 
     private const val TAG = "TimelineThumbnailCache"
+    // Ultra-HD filmstrip tiles: high-density phones request ~192-256dp
+    // tiles, so the old 160px cap upscaled and looked blurry. The cap now
+    // covers native 3x-4x cell sizes; the LruCache budget below still
+    // bounds memory and the disk cache still bounds storage.
     private const val MEMORY_MAX_BYTES = 80 * 1024 * 1024
-    private const val DISK_MAX_BYTES = 128L * 1024 * 1024
+    private const val DISK_MAX_BYTES = 256L * 1024 * 1024
     private const val DISK_DIR = "timeline_thumbs"
-    private const val JPEG_QUALITY = 92
+    private const val JPEG_QUALITY = 96
     private const val MAX_DECODE_WORKERS = 2
-    private const val MAX_TILE_WIDTH_PX = 160
+    private const val MAX_TILE_WIDTH_PX = 640
 
     @Volatile
     private var memoryCacheRef: LruCache<String, Bitmap>? = null

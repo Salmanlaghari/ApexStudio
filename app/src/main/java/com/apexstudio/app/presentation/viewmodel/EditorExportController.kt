@@ -71,6 +71,9 @@ internal fun buildPipOverlayExportConfigs(
     // the timeline lane, so it must composite in export too — type
     // alone dropped it silently (Prince, 17 Dec 2026).
     .filter { it.isOverlayLayerClip && it.trackIndex !in hiddenVideoLayers }
+    // Deterministic stacking order matching preview: ascending trackIndex so
+    // later/lower timeline overlay layers render last (on top) in export.
+    .sortedBy { it.trackIndex }
     .map { overlay ->
         ExportEngine.PipOverlayConfig(
             uri = overlay.uri,
@@ -358,6 +361,9 @@ fun EditorViewModel.startExport(
             denoiseStrength = selected?.denoiseStrength
                 ?: com.apexstudio.app.domain.model.DenoiseStrength.MEDIUM,
             voiceIsolateStrength = selected?.voiceIsolateStrength ?: 0f,
+            lowEQ = audioSt.lowEQ,
+            midEQ = audioSt.midEQ,
+            highEQ = audioSt.highEQ,
             reverbEnabled = audioSt.reverbEnabled,
             reverbPreset = audioSt.reverbPreset,
             echoEnabled = audioSt.echoEnabled,
@@ -542,6 +548,14 @@ fun EditorViewModel.startAudioExport(
         sources,
         ExportEngine.ExportConfig(
             pitchSemitones = audioSt.pitchSemitones,
+            lowEQ = audioSt.lowEQ,
+            midEQ = audioSt.midEQ,
+            highEQ = audioSt.highEQ,
+            reverbEnabled = audioSt.reverbEnabled,
+            reverbPreset = audioSt.reverbPreset,
+            echoEnabled = audioSt.echoEnabled,
+            bassBoostEnabled = audioSt.bassBoostEnabled,
+            bassBoostStrength = audioSt.bassBoostStrength,
             volume = if (audioSt.isMuted) 0f else audioSt.volume,
             // Retain the old global fallback for any source created by a
             // legacy caller without a constantSpeedOverride.

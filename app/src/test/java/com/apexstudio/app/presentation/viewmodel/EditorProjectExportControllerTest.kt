@@ -218,6 +218,6 @@ class EditorProjectExportControllerTest {
         assertNotNull(wholeProjectExportUnsupportedReason(state.copy(activeArFilterId = "festival"), AudioStudioState(), settings))
         assertNotNull(wholeProjectExportUnsupportedReason(state.copy(project = state.project!!.copy(
             clips = listOf(first.copy(type = ClipType.IMAGE), second))), AudioStudioState(), settings))
-        assertNotNull(wholeProjectExportUnsupportedReason(state, AudioStudioState(reverbEnabled = true), settings))
+        assertNull(wholeProjectExportUnsupportedReason(state, AudioStudioState(reverbEnabled = true, reverbPreset = 2), settings))
     }
 }

@@ -185,7 +185,11 @@ fun AudioStudioScreen(
                     EffectToggleRow(
                         label = "Reverb",
                         enabled = state.reverbEnabled,
-                        onToggle = { vm.enableReverb(!state.reverbEnabled, state.reverbPreset) }
+                        onToggle = {
+                            val nextEnabled = !state.reverbEnabled
+                            val nextPreset = if (nextEnabled && state.reverbPreset <= 0) 2.toShort() else state.reverbPreset
+                            vm.enableReverb(nextEnabled, nextPreset)
+                        }
                     )
                     if (state.reverbEnabled) {
                         Spacer(Modifier.height(4.dp))
@@ -204,7 +208,11 @@ fun AudioStudioScreen(
                     EffectToggleRow(
                         label = "Bass Boost",
                         enabled = state.bassBoostEnabled,
-                        onToggle = { vm.enableBassBoost(!state.bassBoostEnabled, state.bassBoostStrength) }
+                        onToggle = {
+                            val nextEnabled = !state.bassBoostEnabled
+                            val nextStrength = if (nextEnabled && state.bassBoostStrength <= 0) 500.toShort() else state.bassBoostStrength
+                            vm.enableBassBoost(nextEnabled, nextStrength)
+                        }
                     )
                     if (state.bassBoostEnabled) {
                         Spacer(Modifier.height(4.dp))

@@ -36,17 +36,32 @@ data class CaptionUiState(
 enum class CaptionTimingMode { PHRASE, ENGLISH_WORDS, ENGLISH_KARAOKE }
 enum class CaptionPhase { IDLE, NEED_DOWNLOAD, TRANSCRIBING, DONE, FAILED }
 
-/** Apply one of the five supported looks to the entire generated caption track. */
-fun EditorViewModel.setCaptionStyle(clipId: String, styleId: String) {
+/**
+ * Apply one of the supported caption looks to either the entire generated
+ * caption track ([applyToAll] = true) or only the selected caption overlay
+ * ([targetOverlayId]) when [applyToAll] is false.
+ */
+fun EditorViewModel.setCaptionStyle(
+    clipId: String,
+    styleId: String,
+    applyToAll: Boolean = true,
+    targetOverlayId: String? = null,
+) {
     val style = CaptionStyles.find(styleId) ?: return
     val clip = _state.value.project?.clips?.firstOrNull { it.id == clipId } ?: return
-    val captions = clip.textOverlays.filter { it.presetId == "caption_auto" }
-    if (captions.isEmpty()) return
-    if (captions.all { style.applyTo(it) == it }) return
+    val targets = if (applyToAll) {
+        clip.textOverlays.filter { it.presetId == "caption_auto" }
+    } else {
+        if (targetOverlayId == null) return
+        clip.textOverlays.filter { it.id == targetOverlayId && it.presetId == "caption_auto" }
+    }
+    if (targets.isEmpty()) return
+    if (targets.all { style.applyTo(it) == it }) return
+    val targetIds = targets.mapTo(mutableSetOf()) { it.id }
     pushUndo()
     updateClip(clipId) { current ->
         current.copy(textOverlays = current.textOverlays.map { overlay ->
-            if (overlay.presetId == "caption_auto") style.applyTo(overlay) else overlay
+            if (overlay.id in targetIds) style.applyTo(overlay) else overlay
         })
     }
 }

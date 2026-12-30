@@ -216,6 +216,7 @@ fun TextPanel(
     onCaptionTimingChange: (com.apexstudio.app.presentation.viewmodel.CaptionTimingMode) -> Unit = {},
     captionStyleId: String = CaptionStyles.CLASSIC_ID,
     onCaptionStyleChange: (String) -> Unit = {},
+    onCaptionStyleApply: ((styleId: String, applyToAll: Boolean) -> Unit)? = null,
     onCancelCaptions: () -> Unit = {},
     hasAutoCaptions: Boolean = false,
     fillerReviewState: CaptionFillerReviewState = CaptionFillerReviewState(),
@@ -321,6 +322,34 @@ fun TextPanel(
                 fontSize = 15.sp,
                 modifier = Modifier.weight(1f)
             )
+            // Always-visible top action: creates a new text layer from any
+            // tab (previously the only add chip sat inside a LazyRow under
+            // "1 · Add or select text" and was easy to miss / scroll away).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(ApexThemeTokens.current.primary)
+                    .clickable(onClick = onAdd)
+                    .testTag("text-add-top")
+                    .semantics { contentDescription = "Add Text" }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = null,
+                    tint = ApexThemeTokens.current.bgDeep,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    "Add Text",
+                    color = ApexThemeTokens.current.bgDeep,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             Icon(
                 Icons.Default.Close,
                 contentDescription = "Close text",
@@ -667,6 +696,7 @@ fun TextPanel(
                 hasAutoCaptions = hasAutoCaptions,
                 captionStyleId = captionStyleId,
                 onCaptionStyleChange = onCaptionStyleChange,
+                onCaptionStyleApply = onCaptionStyleApply,
                 fillerWords = fillerWords,
                 onFillerWordsChange = updateFillerWords,
                 fillerReviewState = fillerReviewState,
@@ -2428,6 +2458,7 @@ fun TextPanel(
                     hasAutoCaptions = hasAutoCaptions,
                     captionStyleId = captionStyleId,
                     onCaptionStyleChange = onCaptionStyleChange,
+                    onCaptionStyleApply = onCaptionStyleApply,
                     fillerWords = fillerWords,
                     onFillerWordsChange = updateFillerWords,
                     fillerReviewState = fillerReviewState,
@@ -2906,6 +2937,7 @@ private fun AutoCaptionsTab(
     hasAutoCaptions: Boolean,
     captionStyleId: String,
     onCaptionStyleChange: (String) -> Unit,
+    onCaptionStyleApply: ((styleId: String, applyToAll: Boolean) -> Unit)? = null,
     fillerWords: List<String>,
     onFillerWordsChange: (List<String>) -> Unit,
     fillerReviewState: CaptionFillerReviewState,
@@ -3023,33 +3055,25 @@ private fun AutoCaptionsTab(
             }
         }
         if (hasAutoCaptions) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Caption style", color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(CaptionStyles.presets) { style ->
-                        val isSelected = style.id == captionStyleId
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isSelected) ApexThemeTokens.current.primary.copy(alpha = 0.18f) else ApexThemeTokens.current.bgElevated)
-                                .border(1.dp, if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
-                                    RoundedCornerShape(16.dp))
-                                .clickable(enabled = !busy) { onCaptionStyleChange(style.id) }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(style.name, color = if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.textSecondary,
-                                fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
-                        }
-                    }
-                }
-                Text(CaptionStyles.find(captionStyleId)?.description.orEmpty(),
-                    color = ApexThemeTokens.current.textTertiary, fontSize = 10.sp)
-            }
+            var applyStyleToAll by remember { mutableStateOf(true) }
+            CaptionStylesGrid(
+                selectedStyleId = captionStyleId,
+                applyToAll = applyStyleToAll,
+                enabled = !busy,
+                onSelectStyle = { styleId ->
+                    onCaptionStyleApply?.invoke(styleId, applyStyleToAll)
+                        ?: onCaptionStyleChange(styleId)
+                },
+                onApplyToAllChange = { applyStyleToAll = it },
+                onResetStyle = {
+                    onCaptionStyleApply?.invoke(CaptionStyles.CLASSIC_ID, applyStyleToAll)
+                        ?: onCaptionStyleChange(CaptionStyles.CLASSIC_ID)
+                },
+            )
         }
         if (captionUiState.language == "ur") {
             Text(
-                "Urdu captions render right-to-left (RTL) in preview and export. Pick اردو above before generating.",
+                "Urdu captions render right-to-left (RTL) in preview and export using the device's Urdu/Arabic font (Nastaliq if installed). For Roman Urdu, generate in اردو or English and edit each caption line manually — automatic Roman Urdu transliteration is not bundled on-device.",
                 color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp,
                 modifier = Modifier.testTag("caption-urdu-rtl-hint")
             )

@@ -1,4 +1,5 @@
 package com.apexstudio.app.ui.screens.editor
+import androidx.compose.foundation.layout.widthIn
 
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.PickVisualMediaRequest
@@ -828,6 +829,16 @@ fun TextPanelOverlay(
                 captionStyleId = textOverlays.firstOrNull { it.presetId == "caption_auto" }?.captionStyleId
                     ?: CaptionStyles.CLASSIC_ID,
                 onCaptionStyleChange = { styleId -> textClip?.let { vm.setCaptionStyle(it.id, styleId) } },
+                onCaptionStyleApply = { styleId, applyAll ->
+                    textClip?.let {
+                        vm.setCaptionStyle(
+                            clipId = it.id,
+                            styleId = styleId,
+                            applyToAll = applyAll,
+                            targetOverlayId = if (applyAll) null else state.selectedTextOverlayId,
+                        )
+                    }
+                },
                 onCancelCaptions = { vm.cancelAutoCaptions() },
                 hasAutoCaptions = textOverlays.any { it.presetId == "caption_auto" },
                 fillerReviewState = captionFillerReview,
@@ -1618,9 +1629,14 @@ fun OverlayPropertiesPanelOverlay(
             .fillMaxSize()
             .background(Color.Transparent)
             .clickable { vm.closeOverlayPropsPanel() },
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = Alignment.BottomEnd
     ) {
-        Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+        Box(
+            modifier = Modifier
+                .padding(end = 10.dp, bottom = 150.dp)
+                .widthIn(max = 224.dp)
+                .clickable(enabled = false) {}
+        ) {
             OverlayPropertiesPanel(
                 clip = selectedClip,
                 isVideo = isVideo == true,
@@ -1667,6 +1683,7 @@ fun OverlayPropertiesPanelOverlay(
                 onRemoveKeyframe = { kfId ->
                     vm.removeOverlayKeyframe(selectedClip.id, kfId)
                 },
+                onSpeed = { vm.setClipSpeed(selectedClip.id, it) },
                 onClose = { vm.closeOverlayPropsPanel() }
             )
         }
@@ -2622,12 +2639,17 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
         // canvas shows the ones active at the playhead and lets the user
         // edit them. Hidden layers are skipped.
         val overlayClips = remember(state.project?.clips, state.hiddenVideoLayers, megaPreview) {
-            val overlays = state.project?.clips?.filter {
-                // isOverlayLayerClip, not type alone: a VIDEO/IMAGE clip
-                // on V2+ shows in the timeline overlay lane and must
-                // show in preview too (Prince, 17 Dec 2026).
-                it.isOverlayLayerClip && it.trackIndex !in state.hiddenVideoLayers
-            } ?: emptyList()
+            val overlays = state.project?.clips
+                ?.filter {
+                    // isOverlayLayerClip, not type alone: a VIDEO/IMAGE clip
+                    // on V2+ shows in the timeline overlay lane and must
+                    // show in preview too (Prince, 17 Dec 2026).
+                    it.isOverlayLayerClip && it.trackIndex !in state.hiddenVideoLayers
+                }
+                // Deterministic stacking order matching export: ascending
+                // trackIndex so lower timeline rows paint last (on top).
+                ?.sortedBy { it.trackIndex }
+                ?: emptyList()
             // Overlay-target grade preview: same gpuFilterConfig math
             // apply uses for overlays, on a copy — saved clip untouched.
             val grade = megaPreview?.preset?.grade
@@ -2876,6 +2898,7 @@ fun androidx.compose.foundation.layout.ColumnScope.EditorPreviewSection(
             },
             onOverlayGestureEnd = { vm.persistOverlayClipGesture(it) },
             onRemoveOverlayClip = { vm.removeOverlayClip(it) },
+            onDuplicateOverlayClip = { vm.duplicateOverlayClip(it) },
             onUpsertOverlayKeyframe = { id, timeMs, x, y, scale, rotation, opacity, persist ->
                 vm.upsertOverlayKeyframe(id, timeMs, x, y, scale, rotation, opacity, persist)
             },

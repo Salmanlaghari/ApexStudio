@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,16 +68,6 @@ import kotlin.math.sin
  * selection as the clip's ClipAnimationSettings — a preset layer that
  * renders through the same keyframe GL effect as manual keyframes in
  * both preview and export, without replacing the user's keyframe track.
- *
- * Legacy paths: when [onApplyConfiguredPreset] is supplied (without the
- * settings callbacks), card taps only select a preset; the explicit
- * Apply action sends its mode, duration and intensity to the caller,
- * which builds an [AnimationPresetOptions.createTrack] and replaces the
- * clip's track. With neither callback, cards instant-apply via
- * [onApplyPreset].
- *
- * If the configured callback is absent, cards retain the previous instant-apply
- * behavior via [onApplyPreset] and advanced controls are not shown.
  */
 @Composable
 fun KeyframePresetCards(
@@ -91,9 +81,6 @@ fun KeyframePresetCards(
     onApplyClipAnimation: ((com.apexstudio.app.data.animation.ClipAnimationCategory, String, Long, Float) -> Unit)? = null,
     onClearClipAnimation: (() -> Unit)? = null
 ) {
-    // Wave 4C settings mode: the panel edits the clip's declarative
-    // ClipAnimationSettings (In / Out / Combo preset layer). The legacy
-    // configured/instant paths below stay for any other caller.
     val settingsMode = onApplyClipAnimation != null
     val configured = onApplyConfiguredPreset != null || settingsMode
     var mode by remember { mutableStateOf(AnimationPresetMode.IN) }
@@ -108,12 +95,6 @@ fun KeyframePresetCards(
     var lastApplyAtMs by remember { mutableLongStateOf(0L) }
     var lastApplyType by remember { mutableStateOf<AnimationPresetType?>(null) }
 
-    // Settings-mode selection, re-seeded whenever the target clip's
-    // stored settings change (different clip, external clear, undo).
-    // Seed priority MUST match the render path
-    // (ClipAnimationPresets.createSubTracks: In > Out > Combo) so the
-    // panel opens on the tab that is actually rendered when a stored
-    // settings object somehow carries several slots.
     var category by remember(initialSettings) {
         mutableStateOf(
             when {
@@ -151,13 +132,13 @@ fun KeyframePresetCards(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .heightIn(max = if (settingsMode) 430.dp else 300.dp)
             .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .background(ApexPalette.BgElevated)
             .border(1.dp, ApexPalette.BorderGlass, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        // The close affordance stays pinned above the preset scroller.
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Default.Animation, contentDescription = null, tint = ApexPalette.NeonCyan, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(7.dp))
@@ -182,6 +163,7 @@ fun KeyframePresetCards(
             ) {
                 com.apexstudio.app.data.animation.ClipAnimationCategory.entries.forEach { option ->
                     val selected = category == option
+                    val count = com.apexstudio.app.data.animation.ClipAnimationPresets.entriesFor(option).size
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -191,9 +173,6 @@ fun KeyframePresetCards(
                             .border(1.dp, if (selected) ApexPalette.NeonCyan else ApexPalette.BorderGlass, RoundedCornerShape(9.dp))
                             .clickable {
                                 category = option
-                                // Keep the current selection if it exists in
-                                // the new tab; otherwise fall back to None so
-                                // Apply never fires a stale cross-tab preset.
                                 val ids = com.apexstudio.app.data.animation.ClipAnimationPresets.entriesFor(option).map { it.id }
                                 if (selectedEntryId !in ids) {
                                     selectedEntryId = null
@@ -202,17 +181,20 @@ fun KeyframePresetCards(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(option.label, color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "${option.label} ($count)",
+                            color = if (selected) ApexPalette.NeonCyan else ApexPalette.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
 
-            // CapCut-style preset grid: None tile first, then the
-            // category's preset tiles, then the manual keyframe editor.
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 100.dp),
-                modifier = Modifier.fillMaxWidth().height(196.dp),
-                contentPadding = PaddingValues(end = 2.dp),
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(min = 160.dp, max = 230.dp),
+                contentPadding = PaddingValues(end = 2.dp, bottom = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -271,7 +253,6 @@ fun KeyframePresetCards(
                                 selectedType = def.type
                             } else {
                                 val now = SystemClock.uptimeMillis()
-                                // Preserve the legacy same-card tap debounce.
                                 if (def.type == lastApplyType && now - lastApplyAtMs < 400L) return@PresetCard
                                 lastApplyAtMs = now
                                 lastApplyType = def.type
@@ -317,8 +298,8 @@ fun KeyframePresetCards(
                 }
             }
             Box(
-                modifier = Modifier.fillMaxWidth().height(30.dp)
-                    .clip(RoundedCornerShape(9.dp))
+                modifier = Modifier.fillMaxWidth().height(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .background(Brush.horizontalGradient(listOf(ApexPalette.NeonCyan, Color(0xFF6366F1))))
                     .clickable(enabled = canApply) {
                         if (settingsMode) {
@@ -350,9 +331,6 @@ fun KeyframePresetCards(
 private fun cardDefFor(entry: com.apexstudio.app.data.animation.ClipAnimationEntry): PresetCardDef {
     val art = PRESET_CARD_DEFS.firstOrNull { it.type == entry.artType }
     if (art == null) {
-        // A preset entry with no card art is a programming error (new
-        // preset added without a PRESET_CARD_DEFS entry) — make it
-        // visible in logcat instead of silently painting it generic.
         Log.w(
             "KeyframePresetCards",
             "No preset card art for artType=${entry.artType} (id=${entry.id}); using fallback gradient"
@@ -427,7 +405,19 @@ private val PRESET_CARD_DEFS = listOf(
     PresetCardDef(AnimationPresetType.SLIDE_BOUNCE_RIGHT, "Bounce Right", Color(0xFF0EA5E9), Color(0xFF22D3EE)),
     PresetCardDef(AnimationPresetType.POP_FADE_IN, "Pop + Fade", Color(0xFF22D3EE), Color(0xFF34D399)),
     PresetCardDef(AnimationPresetType.SPIN_ZOOM_IN, "Spin Zoom", Color(0xFF8B5CF6), Color(0xFF6366F1)),
-    PresetCardDef(AnimationPresetType.SLIDE_FADE_UP, "Rise + Fade", Color(0xFF8B5CF6), Color(0xFFEC4899))
+    PresetCardDef(AnimationPresetType.SLIDE_FADE_UP, "Rise + Fade", Color(0xFF8B5CF6), Color(0xFFEC4899)),
+    PresetCardDef(AnimationPresetType.SWING_IN, "Swing In", Color(0xFFF59E0B), Color(0xFFFB7185)),
+    PresetCardDef(AnimationPresetType.ROCK_VERTICAL, "Float Up/Down", Color(0xFF06B6D4), Color(0xFF10B981)),
+    PresetCardDef(AnimationPresetType.PENDULUM, "Pendulum", Color(0xFFA855F7), Color(0xFFF472B6)),
+    PresetCardDef(AnimationPresetType.WHIP_LEFT, "Whip Left", Color(0xFF3B82F6), Color(0xFF06B6D4)),
+    PresetCardDef(AnimationPresetType.WHIP_RIGHT, "Whip Right", Color(0xFF06B6D4), Color(0xFF3B82F6)),
+    PresetCardDef(AnimationPresetType.DROP_IN, "Drop In", Color(0xFFFB923C), Color(0xFFF43F5E)),
+    PresetCardDef(AnimationPresetType.UNFOLD, "Unfold", Color(0xFF14B8A6), Color(0xFF6366F1)),
+    PresetCardDef(AnimationPresetType.HEARTBEAT, "Heartbeat", Color(0xFFE11D48), Color(0xFFF43F5E)),
+    PresetCardDef(AnimationPresetType.FLOAT_GLIDE, "Drift", Color(0xFF0EA5E9), Color(0xFF34D399)),
+    PresetCardDef(AnimationPresetType.CRASH_ZOOM, "Crash Zoom", Color(0xFFEF4444), Color(0xFFF59E0B)),
+    PresetCardDef(AnimationPresetType.MINI_ZOOM_OUT, "Mini Zoom", Color(0xFF6366F1), Color(0xFF0EA5E9)),
+    PresetCardDef(AnimationPresetType.TILT_ZOOM_IN, "Tilt Zoom", Color(0xFF7C3AED), Color(0xFFEC4899))
 )
 
 private fun presetCardsFor(mode: AnimationPresetMode): List<PresetCardDef> {
@@ -438,13 +428,20 @@ private fun presetCardsFor(mode: AnimationPresetMode): List<PresetCardDef> {
             AnimationPresetType.ROTATE, AnimationPresetType.BOUNCE, AnimationPresetType.POP,
             AnimationPresetType.SPRING_IN, AnimationPresetType.BLUR_IN, AnimationPresetType.ZOOM_FADE_IN,
             AnimationPresetType.SLIDE_BOUNCE_LEFT, AnimationPresetType.SLIDE_BOUNCE_RIGHT,
-            AnimationPresetType.POP_FADE_IN, AnimationPresetType.SPIN_ZOOM_IN, AnimationPresetType.SLIDE_FADE_UP
+            AnimationPresetType.POP_FADE_IN, AnimationPresetType.SPIN_ZOOM_IN, AnimationPresetType.SLIDE_FADE_UP,
+            AnimationPresetType.SWING_IN, AnimationPresetType.WHIP_LEFT, AnimationPresetType.WHIP_RIGHT,
+            AnimationPresetType.DROP_IN, AnimationPresetType.UNFOLD, AnimationPresetType.CRASH_ZOOM,
+            AnimationPresetType.MINI_ZOOM_OUT, AnimationPresetType.TILT_ZOOM_IN
         )
         AnimationPresetMode.OUT -> setOf(
             AnimationPresetType.ZOOM_OUT, AnimationPresetType.FADE_OUT, AnimationPresetType.BLUR_OUT,
             AnimationPresetType.ZOOM_FADE_OUT
         )
-        AnimationPresetMode.LOOP -> setOf(AnimationPresetType.PULSE, AnimationPresetType.SPIN, AnimationPresetType.SHAKE)
+        AnimationPresetMode.LOOP -> setOf(
+            AnimationPresetType.PULSE, AnimationPresetType.SPIN, AnimationPresetType.SHAKE,
+            AnimationPresetType.ROCK_VERTICAL, AnimationPresetType.PENDULUM,
+            AnimationPresetType.HEARTBEAT, AnimationPresetType.FLOAT_GLIDE
+        )
     }
     return PRESET_CARD_DEFS.filter { it.type in types }
 }
@@ -516,8 +513,7 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
     }
 
     when (type) {
-        AnimationPresetType.ZOOM_IN -> {
-            // Small box → big box, expanding outward arrows
+        AnimationPresetType.ZOOM_IN, AnimationPresetType.ZOOM_FADE_IN -> {
             box(cx, cy, 10f, soft)
             box(cx, cy, 20f)
             val corners = listOf(
@@ -531,8 +527,7 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
                 drawCircle(ink, 3f, to)
             }
         }
-        AnimationPresetType.ZOOM_OUT -> {
-            // Big box → small box, inward arrows
+        AnimationPresetType.ZOOM_OUT, AnimationPresetType.ZOOM_FADE_OUT, AnimationPresetType.MINI_ZOOM_OUT -> {
             box(cx, cy, 22f, soft)
             box(cx, cy, 10f)
             val corners = listOf(
@@ -546,36 +541,38 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
                 drawCircle(ink, 3f, to)
             }
         }
-        AnimationPresetType.SLIDE_LEFT -> {
+        AnimationPresetType.CRASH_ZOOM -> {
+            box(cx, cy, 26f, soft, 3f)
+            box(cx, cy, 18f, Color.White.copy(alpha = 0.7f), 4f)
+            box(cx, cy, 9f, ink, 5f)
+        }
+        AnimationPresetType.SLIDE_LEFT, AnimationPresetType.SLIDE_BOUNCE_LEFT, AnimationPresetType.WHIP_LEFT -> {
             drawSlideTrail(dx = -1f)
             box(cx + 6f, cy, 14f)
         }
-        AnimationPresetType.SLIDE_RIGHT -> {
+        AnimationPresetType.SLIDE_RIGHT, AnimationPresetType.SLIDE_BOUNCE_RIGHT, AnimationPresetType.WHIP_RIGHT -> {
             drawSlideTrail(dx = 1f)
             box(cx - 6f, cy, 14f)
         }
-        AnimationPresetType.SLIDE_UP -> {
+        AnimationPresetType.SLIDE_UP, AnimationPresetType.SLIDE_FADE_UP -> {
             drawSlideTrail(dy = -1f)
             box(cx, cy + 6f, 14f)
         }
-        AnimationPresetType.SLIDE_DOWN -> {
+        AnimationPresetType.SLIDE_DOWN, AnimationPresetType.DROP_IN -> {
             drawSlideTrail(dy = 1f)
             box(cx, cy - 6f, 14f)
         }
         AnimationPresetType.FADE_IN -> {
-            // Faint rings → solid core
             drawCircle(soft, 24f, Offset(cx, cy), style = Stroke(4f))
             drawCircle(Color.White.copy(alpha = 0.7f), 16f, Offset(cx, cy), style = Stroke(4f))
             drawCircle(ink, 8f, Offset(cx, cy))
         }
         AnimationPresetType.FADE_OUT -> {
-            // Solid core → faint rings
             drawCircle(ink, 8f, Offset(cx, cy))
             drawCircle(Color.White.copy(alpha = 0.7f), 16f, Offset(cx, cy), style = Stroke(4f))
             drawCircle(soft, 24f, Offset(cx, cy), style = Stroke(4f))
         }
-        AnimationPresetType.ROTATE -> {
-            // Rotated square + curved arrow
+        AnimationPresetType.ROTATE, AnimationPresetType.SPIN_ZOOM_IN, AnimationPresetType.TILT_ZOOM_IN -> {
             drawRotatedBox(cx, cy, 16f, 30f)
             val radius = 30f
             val path = Path()
@@ -588,8 +585,14 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
             val tip = Offset(cx + radius * cos(20f * PI.toFloat() / 180f), cy + radius * sin(20f * PI.toFloat() / 180f))
             drawCircle(ink, 4f, tip)
         }
+        AnimationPresetType.SWING_IN, AnimationPresetType.PENDULUM -> {
+            drawLine(soft, Offset(cx, cy - 26f), Offset(cx - 16f, cy + 8f), 4f)
+            drawLine(ink, Offset(cx, cy - 26f), Offset(cx + 16f, cy + 8f), 4f)
+            drawCircle(ink, 4f, Offset(cx, cy - 26f))
+            drawCircle(soft, 6f, Offset(cx - 16f, cy + 8f))
+            drawCircle(ink, 7f, Offset(cx + 16f, cy + 8f))
+        }
         AnimationPresetType.BOUNCE -> {
-            // Bounce arc with dots
             val path = Path()
             path.moveTo(cx - 26f, cy - 18f)
             path.quadraticBezierTo(cx - 13f, cy + 14f, cx, cy - 6f)
@@ -599,14 +602,12 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
             drawCircle(ink, 7f, Offset(cx, cy - 6f))
             drawCircle(ink, 7f, Offset(cx + 26f, cy - 10f))
         }
-        AnimationPresetType.PULSE -> {
-            // Expanding heartbeat rings
+        AnimationPresetType.PULSE, AnimationPresetType.HEARTBEAT -> {
             drawCircle(soft, 26f, Offset(cx, cy), style = Stroke(4f))
             drawCircle(Color.White.copy(alpha = 0.7f), 18f, Offset(cx, cy), style = Stroke(5f))
             drawCircle(ink, 10f, Offset(cx, cy))
         }
         AnimationPresetType.SPIN -> {
-            // Full circular arrow
             val radius = 24f
             val path = Path()
             for (a in 0..320 step 6) {
@@ -619,8 +620,7 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
             drawCircle(ink, 5f, tip)
             drawCircle(ink, 6f, Offset(cx, cy), style = Stroke(4f))
         }
-        AnimationPresetType.POP -> {
-            // Starburst behind box
+        AnimationPresetType.POP, AnimationPresetType.POP_FADE_IN -> {
             for (i in 0 until 8) {
                 val rad = i * PI.toFloat() / 4f
                 val from = Offset(cx + 16f * cos(rad), cy + 16f * sin(rad))
@@ -629,8 +629,7 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
             }
             box(cx, cy, 13f)
         }
-        AnimationPresetType.SPRING_IN -> {
-            // Spring coil resolving into box
+        AnimationPresetType.SPRING_IN, AnimationPresetType.UNFOLD -> {
             val path = Path()
             val coils = 3
             for (i in 0..(coils * 20)) {
@@ -643,7 +642,6 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
             box(cx + 20f, cy, 11f)
         }
         AnimationPresetType.SHAKE -> {
-            // Horizontal zigzag motion
             val path = Path()
             val ys = listOf(0f, -8f, 8f, -8f, 8f, 0f)
             ys.forEachIndexed { i, dy ->
@@ -653,7 +651,15 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
             }
             drawPath(path, ink, style = Stroke(5f))
         }
-        // Combo presets reuse nearest base art if ever surfaced here.
+        AnimationPresetType.ROCK_VERTICAL, AnimationPresetType.FLOAT_GLIDE -> {
+            val path = Path()
+            path.moveTo(cx - 24f, cy)
+            path.quadraticBezierTo(cx - 12f, cy - 18f, cx, cy)
+            path.quadraticBezierTo(cx + 12f, cy + 18f, cx + 24f, cy)
+            drawPath(path, ink, style = Stroke(5f))
+            drawCircle(soft, 5f, Offset(cx - 24f, cy))
+            drawCircle(ink, 5f, Offset(cx + 24f, cy))
+        }
         AnimationPresetType.BLUR_IN -> {
             box(cx, cy, 16f, soft)
             box(cx, cy, 12f)
@@ -661,9 +667,6 @@ private fun DrawScope.drawPresetArt(type: AnimationPresetType) {
         AnimationPresetType.BLUR_OUT -> {
             box(cx, cy, 16f)
             box(cx, cy, 12f, soft)
-        }
-        else -> {
-            drawCircle(ink, 12f, Offset(cx, cy))
         }
     }
 }
@@ -715,7 +718,6 @@ private fun DrawScope.drawSlideTrail(dx: Float = 0f, dy: Float = 0f) {
     val h = size.height
     val cx = w / 2f
     val cy = h / 2f
-    // Three chevrons in the motion direction
     for (i in 0 until 3) {
         val off = (i - 1) * 14f
         val bx = cx + dx * (off - dx * 10f)

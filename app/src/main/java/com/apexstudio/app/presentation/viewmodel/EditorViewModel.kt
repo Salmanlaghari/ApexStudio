@@ -362,6 +362,20 @@ class EditorViewModel(
                             actualExportSummary = st.actualExportSummary
                         )
                     }
+                    // Auto-publish every finished export to Gallery (MediaStore) so it
+                    // appears there without tapping Save after export completes.
+                    val completedUri = st.outputUri
+                    val appContext = context
+                    if (appContext != null && completedUri != null &&
+                        !st.isExporting && st.error == null
+                    ) {
+                        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching {
+                                com.apexstudio.app.data.export.ExportGalleryPublisher
+                                    .publishCompletedOutputOnce(appContext.applicationContext, completedUri)
+                            }
+                        }
+                    }
                 }
             }
         }

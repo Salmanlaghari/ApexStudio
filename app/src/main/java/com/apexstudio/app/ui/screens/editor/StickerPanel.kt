@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -210,6 +212,8 @@ fun StickerPanel(
             AnimatedStickerGrid(onAddSticker = onAddSticker, canAddStickers = canAddStickers)
         } else {
         // Tag-based search
+        val focusManager = LocalFocusManager.current
+        val keyboardController = LocalSoftwareKeyboardController.current
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -232,7 +236,10 @@ fun StickerPanel(
             },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { }),
+            keyboardActions = KeyboardActions(onSearch = {
+                focusManager.clearFocus()
+                keyboardController?.hide()
+            }),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedTextColor = ApexPalette.TextPrimary,
                 unfocusedTextColor = ApexPalette.TextPrimary,

@@ -328,6 +328,11 @@ private fun EditorScreenContent(
     val denoiseProcessor = remember {
         com.apexstudio.app.data.audio.DenoiseAudioProcessor(enabled = false)
     }
+    // Shared Audio Studio DSP chain (3-band EQ, bass boost, echo, reverb):
+    // same processor class ExportEngine uses so preview == export.
+    val voiceEffectsProcessor = remember {
+        com.apexstudio.app.data.audio.VoiceEffectsAudioProcessor()
+    }
     // Dedicated muted player for the live video PiP overlay preview.
     // Bound to the active V2 video overlay clip by EditorPreviewSection.
     var overlayPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
@@ -700,9 +705,11 @@ private fun EditorScreenContent(
             // into the player's audio sink (the supported hook for custom
             // AudioProcessor instances; Player has no setAudioEffects API).
             val renderersFactory =
-                com.apexstudio.app.data.audio.DenoiseRenderersFactory(context) {
-                    denoiseProcessor
-                }
+                com.apexstudio.app.data.audio.DenoiseRenderersFactory(
+                    context = context,
+                    processorProvider = { denoiseProcessor },
+                    extraProcessorsProvider = { listOf(voiceEffectsProcessor) },
+                )
             val player = ExoPlayer.Builder(context, renderersFactory).build()
             // Wave 3: dropped-frame deltas feed the adaptive preview
             // downgrader (gap report §3).
@@ -1015,6 +1022,30 @@ private fun EditorScreenContent(
     // already sits in the player's audio chain (DenoiseRenderersFactory),
     // so toggling/sliding just flips its runtime fields — it takes effect
     // on the next queued audio buffer, no player rebuild, no seek.
+    // Sync global Audio Studio DSP settings live to the preview audio sink.
+    LaunchedEffect(
+        audioState.lowEQ,
+        audioState.midEQ,
+        audioState.highEQ,
+        audioState.reverbEnabled,
+        audioState.reverbPreset,
+        audioState.echoEnabled,
+        audioState.bassBoostEnabled,
+        audioState.bassBoostStrength,
+    ) {
+        voiceEffectsProcessor.settings =
+            com.apexstudio.app.data.audio.VoiceEffectsAudioProcessor.Settings(
+                lowEQ = audioState.lowEQ,
+                midEQ = audioState.midEQ,
+                highEQ = audioState.highEQ,
+                reverbEnabled = audioState.reverbEnabled,
+                reverbPreset = audioState.reverbPreset,
+                echoEnabled = audioState.echoEnabled,
+                bassBoostEnabled = audioState.bassBoostEnabled,
+                bassBoostStrength = audioState.bassBoostStrength,
+            )
+    }
+
     LaunchedEffect(
         mainPreviewClip?.id,
         mainPreviewClip?.denoiseEnabled,
@@ -3337,7 +3368,7 @@ private fun EditorScreenContent(
             contentAlignment = Alignment.BottomCenter
         ) {
             Box(modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
-                AutoTemplatesPanel(state = state, vm = vm, onClose = {})
+                AutoTemplatesPanel(state = state, vm = vm, onClose = { activeEditorPanel = null })
             }
         }
     }

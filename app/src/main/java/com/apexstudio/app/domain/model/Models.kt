@@ -1578,7 +1578,9 @@ data class Project(
     /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
     val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
-    val originalVideoMuted: Boolean = false
+    val originalVideoMuted: Boolean = false,
+    /** Global Audio Studio DSP settings (EQ, pitch, reverb, echo, bass boost); defaults keep legacy JSON valid. */
+    val audioEffects: ProjectAudioEffects = ProjectAudioEffects()
 ) {
     /** Conservative warning predicate for legacy projects affected by speed-based duration. */
     fun hasLegacyAbsolutePlacementTimingRisk(): Boolean {
@@ -1600,6 +1602,20 @@ data class Project(
         const val CURRENT_TIMELINE_AUTHORITY_VERSION: Int = 1
     }
 }
+
+@Serializable
+data class ProjectAudioEffects(
+    val volume: Float = 0.75f,
+    val lowEQ: Short = 0,
+    val midEQ: Short = 0,
+    val highEQ: Short = 0,
+    val pitchSemitones: Float = 0f,
+    val reverbEnabled: Boolean = false,
+    val reverbPreset: Short = 0,
+    val echoEnabled: Boolean = false,
+    val bassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Short = 0
+)
 
 /**
  * One volume keyframe on an [AudioTrack]: an absolute volume value

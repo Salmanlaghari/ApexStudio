@@ -23,11 +23,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = Color.Transparent
                 ) {
-                    val showStudio = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-if (showStudio.value) { com.apexstudio.app.studio.ui.ApexStudioPrototypeScreen() } else { ApexRoot() }
-androidx.compose.material3.Button(onClick = { showStudio.value = !showStudio.value }, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd)) { androidx.compose.material3.Text(if (showStudio.value) "Editor" else "Studio") }
-}
+                    ApexRoot()
                 }
             }
         }

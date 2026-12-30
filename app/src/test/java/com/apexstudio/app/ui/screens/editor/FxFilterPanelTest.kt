@@ -123,8 +123,14 @@ class FxFilterPanelTest {
             }
         }
 
-        compose.onNodeWithTag("fx-intensity-slider").performScrollTo().performTouchInput { swipeRight() }
-        compose.onNodeWithTag("fx-speed-slider").performScrollTo().performTouchInput { swipeRight() }
+        compose.onNodeWithTag("fx-intensity-slider").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithTag("fx-intensity-slider").assertIsDisplayed()
+            .performTouchInput { swipeRight() }
+        compose.onNodeWithTag("fx-speed-slider").performScrollTo()
+        compose.waitForIdle()
+        compose.onNodeWithTag("fx-speed-slider").assertIsDisplayed()
+            .performTouchInput { swipeRight() }
         compose.runOnIdle {
             assertEquals(1, intensityCommits)
             assertEquals(1, speedCommits)
@@ -272,7 +278,7 @@ class FxFilterPanelTest {
         }
 
         compose.onNodeWithTag("filter-category-portrait").performClick()
-        compose.onNodeWithTag("filter-chip-soft").performClick()
+        compose.onNodeWithTag("filter-card-soft").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals("portrait", category.value)
             assertEquals("soft", selected.value)

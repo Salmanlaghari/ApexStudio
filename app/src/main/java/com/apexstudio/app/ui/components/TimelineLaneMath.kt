@@ -144,6 +144,14 @@ fun capCutAboveMainStackOrder(trackIndices: List<Int>): List<Int> =
     trackIndices.filter { it in 1..9 }.distinct().sortedDescending()
 
 /**
+ * Below-main overlay row order (top-to-bottom: ascending trackIndex).
+ * V2 sits directly below the main video track; newer overlays (V3, V4...)
+ * sit further down the timeline and render on top in preview & export.
+ */
+fun overlayTimelineBelowMainOrder(trackIndices: List<Int>): List<Int> =
+    trackIndices.filter { it in 1..9 }.distinct().sorted()
+
+/**
  * Animation badge for a text segment (CapCut shows the animation on
  * the layer itself): prettified intro name, plus outro when both are
  * set ("Fade in · Fade out"). Null when neither animation is active,

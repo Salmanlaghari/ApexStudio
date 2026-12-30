@@ -1463,6 +1463,10 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
             c.trimStartMs + 100L, (c.trimEndMs - 100L).coerceAtLeast(c.trimStartMs + 100L)
         )
 
+        // Deep-clone the per-clip effect config so each split half owns an
+        // independent stack: applying/removing an effect on one half never
+        // touches the other half (per-clip effects isolation). Each half gets
+        // its own fresh copy (not a shared list/instance).
         val firstHalfEffects = c.workspaceEffects.map { it.copy() }
         val secondHalfEffects = c.workspaceEffects.map { it.copy() }
         val originalEnd = c.trimEndMs
@@ -1517,6 +1521,47 @@ fun EditorViewModel.splitClip(clipId: String, atMs: Long) {
     )
 }
 
+/**
+ * Auto-cut the selected clip at every detected beat inside its timeline span.
+ * Segments shorter than [minSegmentMs] are never produced: beats too close to
+ * an edge or to another cut are skipped. Splits run from the tail toward the
+ * head so each split point stays inside the shrinking original clip. One undo
+ * entry per cut (matching splitClip), so the whole auto-cut is undoable step
+ * by step. Does nothing when there are no beat markers or no usable cut point.
+ */
+fun EditorViewModel.splitClipAtBeats(
+    clipId: String,
+    minSegmentMs: Long = 600L
+) {
+    val project = _state.value.project ?: return
+    val clip = project.clips.firstOrNull { it.id == clipId } ?: return
+    val beats = _state.value.beatMarkersMs
+    if (beats.isEmpty()) return
+    val clips = project.clips
+    val isMain = isMainTrack(clip)
+    val spanStart = if (isMain) v1StartBefore(clips, clipId) else clip.timelineOffsetMs
+    val span = if (isMain) clip.effectiveDurationMs() else clip.overlayTimelineDurationMs()
+    val spanEnd = spanStart + span
+    val lo = spanStart + minSegmentMs
+    val hi = spanEnd - minSegmentMs
+    if (hi <= lo) return
+    // Candidate cut points strictly inside, spaced at least minSegmentMs apart
+    // (greedy from the head), then applied tail-to-head.
+    val candidates = beats.filter { it > lo && it < hi }
+        .sorted()
+    val selected = mutableListOf<Long>()
+    var lastCut = spanStart - minSegmentMs
+    for (b in candidates) {
+        if (b - lastCut >= minSegmentMs) {
+            selected += b
+            lastCut = b
+        }
+    }
+    if (selected.isEmpty()) return
+    for (b in selected.reversed()) {
+        splitClip(clipId, b)
+    }
+}
 
 fun EditorViewModel.duplicateClip(clipId: String) {
     pushUndo()
@@ -1529,6 +1574,8 @@ fun EditorViewModel.duplicateClip(clipId: String) {
         // would land precisely on top of the original (invisible,
         // unselectable underneath). CapCut-style: place the duplicate
         // right after the original on the same track.
+        // Deep-clone the per-clip effect/filter/animation/keyframe config so
+        // the duplicate owns an independent stack (per-clip effects isolation).
         val newClip = com.apexstudio.app.domain.model.ClipCategoryIsolation.deepCloneForBranch(
             target,
             newId = "clip_${System.currentTimeMillis()}_dup"
@@ -1621,7 +1668,8 @@ fun EditorViewModel.deleteClip(clipId: String) {
             // PiP canvas selection must follow the clip: a deleted
             // overlay cannot stay selected.
             selectedOverlayClipId = if (s.selectedOverlayClipId == clipId) null else s.selectedOverlayClipId,
-            colourTargetClipId = if (s.colourTargetClipId == clipId) null else s.colourTargetClipId
+            colourTargetClipId = if (s.colourTargetClipId == clipId) null else s.colourTargetClipId,
+            gpuFilterTargetClipId = if (s.gpuFilterTargetClipId == clipId) null else s.gpuFilterTargetClipId
         )
     }
     changedAudioTracks?.let { tracks -> _audio.update { it.copy(tracks = tracks) } }

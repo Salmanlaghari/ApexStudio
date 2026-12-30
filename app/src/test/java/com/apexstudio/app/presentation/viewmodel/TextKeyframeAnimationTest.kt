@@ -82,6 +82,21 @@ class TextKeyframeAnimationTest {
     }
 
     @Test
+    fun updateTextKeyframeRejectsDuplicateTimestamp() {
+        val vm = editorVm()
+        vm.addTextKeyframeAt("c", "t", 2_000L)
+        vm.upsertTextKeyframeParam("c", "t", 8_000L, KeyframeParam.TRANSLATE_X, 0.4f)
+        val before = overlayOf(vm).keyframes.keyframes
+        val firstId = before.first().id
+
+        vm.updateTextKeyframe("c", "t", firstId) { it.copy(timeMs = 8_000L) }
+
+        val after = overlayOf(vm).keyframes.keyframes
+        assertEquals(before.map { it.timeMs }, after.map { it.timeMs })
+        assertEquals(before.map { it.translateX }, after.map { it.translateX })
+    }
+
+    @Test
     fun firstKeyframeManualWhenTrackEmpty() {
         val vm = editorVm()
         vm.upsertTextKeyframeParam("c", "t", 5_000L, KeyframeParam.SCALE, 2f)

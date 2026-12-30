@@ -533,7 +533,9 @@ data class MediaClip(
     // Manual background replace (Picsart-style brush cutout) for photo
     // overlays. Null = untouched. When set, uri is the baked cutout PNG
     // and manualCutout.originalUri + strokes allow re-editing.
-    val manualCutout: ManualCutoutSettings? = null
+    val manualCutout: ManualCutoutSettings? = null,
+    // One-click Camera Tracking & synchronized Face Effects (preview == export GL stage).
+    val cameraTracking: CameraTrackingSettings = CameraTrackingSettings()
 ) {
     /**
      * True only for a freeze-frame clip: an IMAGE clip carrying freeze
@@ -770,10 +772,13 @@ data class TextMaskKeyframe(
 
 const val APEX_WATERMARK_OVERLAY_ID = "apexstudio-watermark"
 
+/** UI-only placeholder for empty text overlays; never persisted or rendered on export. */
+const val TEXT_OVERLAY_PLACEHOLDER = "TEXT"
+
 @Serializable
 data class TextOverlay(
     val id: String,
-    val text: String = "Text",
+    val text: String = "",
     // Normalised centre (0..1) inside the video frame.
     val x: Float = 0.5f,
     val y: Float = 0.5f,
@@ -907,7 +912,10 @@ data class TextOverlay(
     // the overlay (project snapshot), so save/load no longer drops them.
     // Default empty: older project JSONs deserialise unchanged, and the
     // renderer falls back to splitIntoWords over the visible window.
-    val captionWords: List<CaptionWord> = emptyList()
+    val captionWords: List<CaptionWord> = emptyList(),
+    // Clip-local keyframe track (position/scale/rotation/opacity/font/style).
+    val textKeyframes: List<TextKeyframe> = emptyList(),
+    val autoKeyframeEnabled: Boolean = false
 ) {
     fun isActiveAt(timeMs: Long): Boolean =
         timeMs >= startMs && if (rangeEndExclusive) timeMs < endMs else timeMs <= endMs
@@ -938,7 +946,7 @@ data class TextOverlay(
     companion object {
         fun of(
             id: String = java.util.UUID.randomUUID().toString(),
-            text: String = "Text",
+            text: String = "",
             x: Float = 0.5f,
             y: Float = 0.35f,
             sizeScale: Float = 1f,
@@ -1570,7 +1578,16 @@ data class Project(
     /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
     val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
-    val originalVideoMuted: Boolean = false
+    val originalVideoMuted: Boolean = false,
+    /**
+     * User watermark applied as a project-level layer. Preview and export both
+     * resolve it from this single source of truth, so what the user positions
+     * in the editor is exactly what bakes into the MP4. Default = off, so
+     * legacy project JSON without this field deserialises unchanged.
+     */
+    val watermark: WatermarkSettings = WatermarkSettings(),
+    /** Global Audio Studio DSP settings (EQ, pitch, reverb, echo, bass boost); defaults keep legacy JSON valid. */
+    val audioEffects: ProjectAudioEffects = ProjectAudioEffects()
 ) {
     /** Conservative warning predicate for legacy projects affected by speed-based duration. */
     fun hasLegacyAbsolutePlacementTimingRisk(): Boolean {
@@ -1592,6 +1609,20 @@ data class Project(
         const val CURRENT_TIMELINE_AUTHORITY_VERSION: Int = 1
     }
 }
+
+@Serializable
+data class ProjectAudioEffects(
+    val volume: Float = 0.75f,
+    val lowEQ: Short = 0,
+    val midEQ: Short = 0,
+    val highEQ: Short = 0,
+    val pitchSemitones: Float = 0f,
+    val reverbEnabled: Boolean = false,
+    val reverbPreset: Short = 0,
+    val echoEnabled: Boolean = false,
+    val bassBoostEnabled: Boolean = false,
+    val bassBoostStrength: Short = 0
+)
 
 /**
  * One volume keyframe on an [AudioTrack]: an absolute volume value

@@ -24,6 +24,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.scrollable
@@ -4350,6 +4351,122 @@ private fun TimelineTextLane(
                     // Leave clearance for the rotated mask diamond at the row edge.
                     .height(TEXT_LANE_ROW_HEIGHT_DP.dp)
                     .testTag("timeline-keyframe-layer-text-${textOverlay.id}")
+                    // Body drag lives on the whole row item (not just the
+                    // chip) so the trim handles can never swallow it: up/
+                    // down reorders the layer, left/right moves it in time.
+                    .then(
+                        if (ownerClipId != null && onSetTextOverlayRange != null) {
+                            Modifier.pointerInput(
+                                // Range in keys: a repeat drag must
+                                // base itself on the CURRENT range,
+                                // not the first-launch capture (Kilo).
+                                textOverlay.id, msToDp, density, timelineEndMs,
+                                baseStartMs, baseEndMs
+                            ) {
+                                // CapCut segment move: drag the body
+                                // in time, duration preserved, start
+                                // edge snaps like the trim handles.
+                                fun applyBodyDrag() {
+                                    val deltaMs = sourceTrimDeltaToMs(
+                                        bodyDragAccumPx, msToDp, density
+                                    )
+                                    val spanMs = bodyBaseEndMs - bodyBaseStartMs
+                                    var newStart = (bodyBaseStartMs + deltaMs)
+                                        .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
+                                    val snapResult = textRangeSnap(newStart)
+                                    onSnapGuideChange(snapResult?.snappedMs)
+                                    if (textSnapTracker.onSnapResult(snapResult)) {
+                                        onSnapTick()
+                                    }
+                                    if (snapResult != null) {
+                                        newStart = snapResult.snappedMs
+                                            .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
+                                    }
+                                    previewStartMs = newStart
+                                    previewEndMs = newStart + spanMs
+                                }
+                                detectDragGestures(
+                                    onDragStart = {
+                                        bodyDragAccumPx = 0f
+                                        bodyDragAccumYPx = 0f
+                                        bodyDragOffsetYPx = 0f
+                                        netReorderSwaps = 0
+                                        bodyBaseStartMs = ovStartMs
+                                        bodyBaseEndMs = ovEndMs
+                                        textSnapTracker.reset()
+                                        // Drag start = select only;
+                                        // tap-to-edit panel tap par
+                                        // khulta hai, drag par nahi.
+                                        onDragSelectTextOverlay(ownerClipId, textOverlay.id)
+                                        onDragSessionStart { step ->
+                                            bodyDragAccumPx =
+                                                dragOffsetAfterAutoScroll(bodyDragAccumPx, step)
+                                            applyBodyDrag()
+                                        }
+                                    },
+                                    onDrag = { change, dragAmount ->
+                                        change.consume()
+                                        bodyDragAccumPx += dragAmount.x
+                                        bodyDragAccumYPx += dragAmount.y
+                                        bodyDragOffsetYPx = bodyDragAccumYPx
+                                        // One row crossed = one
+                                        // stacking swap. Up =
+                                        // forward, down = backward.
+                                        val rowPx = TEXT_LANE_ROW_HEIGHT_DP * density
+                                        while (bodyDragAccumYPx <= -rowPx) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
+                                            netReorderSwaps += 1
+                                            bodyDragAccumYPx += rowPx
+                                        }
+                                        while (bodyDragAccumYPx >= rowPx) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
+                                            netReorderSwaps -= 1
+                                            bodyDragAccumYPx -= rowPx
+                                        }
+                                        bodyDragOffsetYPx = bodyDragAccumYPx
+                                        applyBodyDrag()
+                                    },
+                                    onDragEnd = {
+                                        onDragSessionEnd()
+                                        textSnapTracker.reset()
+                                        bodyDragAccumPx = 0f
+                                        bodyDragAccumYPx = 0f
+                                        bodyDragOffsetYPx = 0f
+                                        // Direction 0 = reorder commit
+                                        // (ek hi save, sirf jab reorder
+                                        // asal mein hua ho).
+                                        if (netReorderSwaps != 0) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
+                                        }
+                                        netReorderSwaps = 0
+                                        if (previewStartMs != baseStartMs ||
+                                            previewEndMs != baseEndMs
+                                        ) {
+                                            onSetTextOverlayRange(
+                                                ownerClipId, textOverlay.id,
+                                                previewStartMs, previewEndMs
+                                            )
+                                        }
+                                    },
+                                    onDragCancel = {
+                                        onDragSessionEnd()
+                                        textSnapTracker.reset()
+                                        bodyDragAccumPx = 0f
+                                        bodyDragAccumYPx = 0f
+                                        bodyDragOffsetYPx = 0f
+                                        // Cancel (direction 2): VM
+                                        // purani order wapas kar deta hai.
+                                        if (netReorderSwaps != 0) {
+                                            onReorderTextOverlay(ownerClipId, textOverlay.id, 2)
+                                        }
+                                        netReorderSwaps = 0
+                                        previewStartMs = baseStartMs
+                                        previewEndMs = baseEndMs
+                                    }
+                                )
+                            }
+                        } else Modifier
+                    )
             ) {
                 Box(
                     modifier = Modifier
@@ -4383,119 +4500,6 @@ private fun TimelineTextLane(
                                 }
                             }
                         }
-                        .then(
-                            if (ownerClipId != null && onSetTextOverlayRange != null) {
-                                Modifier.pointerInput(
-                                    // Range in keys: a repeat drag must
-                                    // base itself on the CURRENT range,
-                                    // not the first-launch capture (Kilo).
-                                    textOverlay.id, msToDp, density, timelineEndMs,
-                                    baseStartMs, baseEndMs
-                                ) {
-                                    // CapCut segment move: drag the body
-                                    // in time, duration preserved, start
-                                    // edge snaps like the trim handles.
-                                    fun applyBodyDrag() {
-                                        val deltaMs = sourceTrimDeltaToMs(
-                                            bodyDragAccumPx, msToDp, density
-                                        )
-                                        val spanMs = bodyBaseEndMs - bodyBaseStartMs
-                                        var newStart = (bodyBaseStartMs + deltaMs)
-                                            .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
-                                        val snapResult = textRangeSnap(newStart)
-                                        onSnapGuideChange(snapResult?.snappedMs)
-                                        if (textSnapTracker.onSnapResult(snapResult)) {
-                                            onSnapTick()
-                                        }
-                                        if (snapResult != null) {
-                                            newStart = snapResult.snappedMs
-                                                .coerceIn(0L, (timelineEndMs - spanMs).coerceAtLeast(0L))
-                                        }
-                                        previewStartMs = newStart
-                                        previewEndMs = newStart + spanMs
-                                    }
-                                    detectDragGestures(
-                                        onDragStart = {
-                                            bodyDragAccumPx = 0f
-                                            bodyDragAccumYPx = 0f
-                                            bodyDragOffsetYPx = 0f
-                                            netReorderSwaps = 0
-                                            bodyBaseStartMs = ovStartMs
-                                            bodyBaseEndMs = ovEndMs
-                                            textSnapTracker.reset()
-                                            // Drag start = select only;
-                                            // tap-to-edit panel tap par
-                                            // khulta hai, drag par nahi.
-                                            onDragSelectTextOverlay(ownerClipId, textOverlay.id)
-                                            onDragSessionStart { step ->
-                                                bodyDragAccumPx =
-                                                    dragOffsetAfterAutoScroll(bodyDragAccumPx, step)
-                                                applyBodyDrag()
-                                            }
-                                        },
-                                        onDrag = { change, dragAmount ->
-                                            change.consume()
-                                            bodyDragAccumPx += dragAmount.x
-                                            bodyDragAccumYPx += dragAmount.y
-                                            bodyDragOffsetYPx = bodyDragAccumYPx
-                                            // One row crossed = one
-                                            // stacking swap. Up =
-                                            // forward, down = backward.
-                                            val rowPx = TEXT_LANE_ROW_HEIGHT_DP * density
-                                            while (bodyDragAccumYPx <= -rowPx) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, +1)
-                                                netReorderSwaps += 1
-                                                bodyDragAccumYPx += rowPx
-                                            }
-                                            while (bodyDragAccumYPx >= rowPx) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, -1)
-                                                netReorderSwaps -= 1
-                                                bodyDragAccumYPx -= rowPx
-                                            }
-                                            bodyDragOffsetYPx = bodyDragAccumYPx
-                                            applyBodyDrag()
-                                        },
-                                        onDragEnd = {
-                                            onDragSessionEnd()
-                                            textSnapTracker.reset()
-                                            bodyDragAccumPx = 0f
-                                            bodyDragAccumYPx = 0f
-                                            bodyDragOffsetYPx = 0f
-                                            // Direction 0 = reorder commit
-                                            // (ek hi save, sirf jab reorder
-                                            // asal mein hua ho).
-                                            if (netReorderSwaps != 0) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, 0)
-                                            }
-                                            netReorderSwaps = 0
-                                            if (previewStartMs != baseStartMs ||
-                                                previewEndMs != baseEndMs
-                                            ) {
-                                                onSetTextOverlayRange(
-                                                    ownerClipId, textOverlay.id,
-                                                    previewStartMs, previewEndMs
-                                                )
-                                            }
-                                        },
-                                        onDragCancel = {
-                                            onDragSessionEnd()
-                                            textSnapTracker.reset()
-                                            bodyDragAccumPx = 0f
-                                            bodyDragAccumYPx = 0f
-                                            bodyDragOffsetYPx = 0f
-                                            // Cancel (direction 2): VM
-                                            // purani order wapas kar deta hai.
-                                            if (netReorderSwaps != 0) {
-                                                onReorderTextOverlay(ownerClipId, textOverlay.id, 2)
-                                            }
-                                            netReorderSwaps = 0
-                                            previewStartMs = baseStartMs
-                                            previewEndMs = baseEndMs
-                                        }
-                                    )
-                                }
-                            } else Modifier
-                        )
                         // mergeDescendants: segment apna alag semantics
                         // node rahe, lane ke merge mein ghul kar bounds
                         // poori lane jitne na ho jayein.
@@ -4623,15 +4627,18 @@ private fun TimelineTextLane(
                     val latestHandler by rememberUpdatedState(onSetTextOverlayRange)
                     @Composable
                     fun handle(isStart: Boolean) {
+                        // Keep the edge grab target generous but never wider
+                        // than a quarter of the segment: the old fixed 48dp
+                        // handles covered the whole chip on short / zoomed-out
+                        // titles and blocked body drag (move + reorder).
+                        val handleWidth = minOf(
+                            24.dp,
+                            (ovWidthDp * 0.25f).coerceAtLeast(10.dp)
+                        )
                         Box(
                             Modifier
                                 .align(if (isStart) Alignment.CenterStart else Alignment.CenterEnd)
-                                // Touch target >= 48dp wide so a finger
-                                // reliably grabs it instead of the lane
-                                // body / timeline scroll. Visual grip stays
-                                // a slim 6dp bar centred inside, clearly
-                                // visible with a grip affordance.
-                                .width(48.dp)
+                                .width(handleWidth)
                                 .height(32.dp)
                                 .semantics {
                                     contentDescription = if (isStart) {
@@ -4680,7 +4687,10 @@ private fun TimelineTextLane(
                                             rowIndices.getOrElse(itemIndex) { 0 } * 28 - 20
                                         )
                                     }
-                                    detectDragGestures(
+                                    // Horizontal-only trim gesture: a vertical
+                                    // swipe on the grip is ignored here so the
+                                    // parent row body drag can reorder layers.
+                                    detectHorizontalDragGestures(
                                         onDragStart = {
                                             dragAccumulatedPx = 0f
                                             dragBaseStartMs = ovStartMs
@@ -4697,9 +4707,9 @@ private fun TimelineTextLane(
                                                 applyTextDrag()
                                             }
                                         },
-                                        onDrag = { change, dragAmount ->
+                                        onHorizontalDrag = { change, dragAmount ->
                                             change.consume()
-                                            dragAccumulatedPx += dragAmount.x
+                                            dragAccumulatedPx += dragAmount
                                             applyTextDrag()
                                         },
                                         onDragEnd = {

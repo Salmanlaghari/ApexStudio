@@ -129,6 +129,7 @@ import com.apexstudio.app.presentation.viewmodel.startExport
 import com.apexstudio.app.presentation.viewmodel.undo
 import com.apexstudio.app.presentation.viewmodel.updateColourAdjustments
 import com.apexstudio.app.ui.screens.export.saveCompletedExportToGallery
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.ui.screens.export.shareCompletedExport
 import com.apexstudio.app.ui.theme.EditorPalette
 import kotlin.math.roundToInt
@@ -384,49 +385,44 @@ internal fun QualityEnhanceSheetContent(
                     Text("HD", color = QualityAccentPurple, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Spacer(Modifier.weight(1f))
-                IconButton(
+                PremiumGroupedButton(
+                    icon = Icons.Default.Compare,
+                    label = "",
                     onClick = {
                         val next = !compareEnabled
                         compareEnabled = next
                         onCompareToggle(next, compareSplit)
                     },
-                    modifier = Modifier.testTag("quality_compare_toggle")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Compare,
-                        contentDescription = "Before and after split compare",
-                        tint = if (compareEnabled) QualityAccentPurple else EditorPalette.TextSecondary
-                    )
-                }
-                IconButton(
+                    height = 44.dp,
+                    testTag = "quality_compare_toggle",
+                    contentDescription = "Before and after split compare"
+                )
+                PremiumGroupedButton(
+                    icon = Icons.Default.Undo,
+                    label = "",
                     onClick = onUndo,
                     enabled = state.canUndo,
-                    modifier = Modifier.testTag("quality_undo_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Undo,
-                        contentDescription = "Undo",
-                        tint = if (state.canUndo) EditorPalette.TextPrimary else EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                    )
-                }
-                IconButton(
+                    height = 44.dp,
+                    testTag = "quality_undo_button",
+                    contentDescription = "Undo"
+                )
+                PremiumGroupedButton(
+                    icon = Icons.Default.Redo,
+                    label = "",
                     onClick = onRedo,
                     enabled = state.canRedo,
-                    modifier = Modifier.testTag("quality_redo_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Redo,
-                        contentDescription = "Redo",
-                        tint = if (state.canRedo) EditorPalette.TextPrimary else EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                    )
-                }
-                IconButton(onClick = onClose, modifier = Modifier.testTag("quality_close_button")) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close Quality Enhance",
-                        tint = EditorPalette.TextPrimary
-                    )
-                }
+                    height = 44.dp,
+                    testTag = "quality_redo_button",
+                    contentDescription = "Redo"
+                )
+                PremiumGroupedButton(
+                    icon = Icons.Default.Close,
+                    label = "",
+                    onClick = onClose,
+                    height = 44.dp,
+                    testTag = "quality_close_button",
+                    contentDescription = "Close Quality Enhance"
+                )
             }
 
             // Live Before/After split drag control
@@ -1060,14 +1056,13 @@ private fun QualityEnhanceTabContent(
                         fontSize = 12.sp,
                         modifier = Modifier.weight(1f)
                     )
-                    OutlinedButton(
+                    PremiumGroupedButton(
+                        icon = null,
+                        label = "Cancel",
                         onClick = onCancelUpscale,
-                        modifier = Modifier
-                            .heightIn(min = 48.dp)
-                            .testTag("quality_upscale_cancel_button")
-                    ) {
-                        Text("Cancel", color = Color(0xFFF87171), fontSize = 12.sp)
-                    }
+                        height = 48.dp,
+                        testTag = "quality_upscale_cancel_button"
+                    )
                 }
                 Spacer(Modifier.height(4.dp))
                 LinearProgressIndicator(
@@ -1094,21 +1089,17 @@ private fun QualityEnhanceTabContent(
         }
         QualityEnhanceSubTab.SMART_ENHANCE -> {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Button(
+                PremiumGroupedButton(
+                    icon = Icons.Default.AutoFixHigh,
+                    label = if (colourAutoBusy) "Analyzing…" else "Auto Enhance",
                     onClick = {
                         smartApplied = true
                         onSmartEnhance(smartIntensity)
                     },
                     enabled = !colourAutoBusy,
-                    colors = ButtonDefaults.buttonColors(containerColor = QualityAccentPurple),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .testTag("quality_smart_enhance_button")
-                ) {
-                    Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (colourAutoBusy) "Analyzing…" else "Auto Enhance")
-                }
+                    height = 48.dp,
+                    testTag = "quality_smart_enhance_button"
+                )
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = colourAutoStatus ?: "One-tap auto balance with manual intensity.",
@@ -1205,78 +1196,38 @@ private fun QualityExportStrip(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            ExportActionButton(
-                label = "Next",
+            PremiumGroupedButton(
                 icon = Icons.Default.NoteAdd,
-                tag = "quality_export_next",
-                onClick = onNext
+                label = "Next",
+                onClick = onNext,
+                testTag = "quality_export_next",
+                contentDescription = "Next"
             )
-            ExportActionButton(
-                label = "Save",
+            PremiumGroupedButton(
                 icon = Icons.Default.Download,
-                accent = true,
+                label = "Save",
+                onClick = onSave,
+                selected = true,
                 enabled = !isExporting,
-                tag = "quality_export_save",
-                onClick = onSave
+                testTag = "quality_export_save",
+                contentDescription = "Save"
             )
-            ExportActionButton(
-                label = "Ultra HD",
+            PremiumGroupedButton(
                 icon = Icons.Default.HighQuality,
-                tag = "quality_export_ultrahd",
-                onClick = onUltraHd
+                label = "Ultra HD",
+                onClick = onUltraHd,
+                testTag = "quality_export_ultrahd",
+                contentDescription = "Ultra HD"
             )
-            ExportActionButton(
-                label = "Share",
+            PremiumGroupedButton(
                 icon = Icons.Default.Share,
+                label = "Share",
+                onClick = onShare,
                 enabled = !isExporting,
-                tag = "quality_export_share",
-                onClick = onShare
+                testTag = "quality_export_share",
+                contentDescription = "Share"
             )
         }
-    }
-}
-
-@Composable
-private fun ExportActionButton(
-    label: String,
-    icon: ImageVector,
-    tag: String,
-    accent: Boolean = false,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .heightIn(min = 48.dp)
-            .width(72.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(if (accent) QualityAccentPurple.copy(alpha = 0.2f) else Color.Transparent)
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 6.dp)
-            .testTag(tag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = when {
-                !enabled -> EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                accent -> QualityAccentPurple
-                else -> EditorPalette.TextPrimary
-            },
-            modifier = Modifier.size(20.dp)
-        )
-        Text(
-            text = label,
-            color = when {
-                !enabled -> EditorPalette.TextSecondary.copy(alpha = 0.4f)
-                accent -> QualityAccentPurple
-                else -> EditorPalette.TextSecondary
-            },
-            fontSize = 10.sp,
-            fontWeight = if (accent) FontWeight.Bold else FontWeight.Medium
-        )
     }
 }
 

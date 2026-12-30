@@ -49,6 +49,7 @@ import com.apexstudio.app.ui.components.BuildIdentityDialog
 import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 import com.apexstudio.app.ui.screens.editor.premium.PremiumViewModeBox
 import com.apexstudio.app.ui.theme.EditorPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 
 /**
  * Branded editor header: identity is in the mark, while project details remain semantic.
@@ -117,22 +118,13 @@ fun TopAppBarSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color.Transparent)
-                    .clickable(onClick = onBack, role = Role.Button)
-                    .semantics { contentDescription = "Back to projects" },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = null,
-                    tint = EditorPalette.TextPrimary,
-                    modifier = Modifier.size(25.dp)
-                )
-            }
+            PremiumGroupedButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                label = "",
+                onClick = onBack,
+                height = 44.dp,
+                contentDescription = "Back to projects"
+            )
 
             Column(
                 modifier = Modifier.weight(1f).combinedClickable(
@@ -267,33 +259,14 @@ fun TopAppBarSection(
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .height(48.dp)
-                    .widthIn(min = 74.dp)
-                    .clickable(enabled = exportEnabled, onClick = onExport, role = Role.Button)
-                    .semantics { contentDescription = "Export" },
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .height(36.dp)
-                        .widthIn(min = 72.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (exportEnabled) Color(0xFF00E5DF) else Color(0xFF1F2D36))
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "Export",
-                        color = if (exportEnabled) Color(0xFF0A0E12) else EditorPalette.TextMuted,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
+            PremiumGroupedButton(
+                icon = null,
+                label = "Export",
+                onClick = onExport,
+                enabled = exportEnabled,
+                height = 48.dp,
+                contentDescription = "Export"
+            )
         }
     }
 }

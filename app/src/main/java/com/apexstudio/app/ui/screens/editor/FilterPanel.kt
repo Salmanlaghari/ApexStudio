@@ -16,8 +16,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -41,6 +39,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.data.filter.FilterManifest
 import com.apexstudio.app.data.filter.FilterPreset
 import com.apexstudio.app.data.filter.FilterThumbnailAssetHandler
@@ -292,24 +291,12 @@ fun FilterPanel(
             }
 
             if (!isOriginal) {
-                Button(
+                PremiumGroupedButton(
+                    icon = Icons.Default.Clear,
+                    label = "Remove filter",
                     onClick = { onReset() },
-                    modifier = Modifier.testTag("filter-panel-reset"),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = EditorPalette.BgElevated,
-                        contentColor = palette.textSecondary
-                    ),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Clear,
-                        contentDescription = null,
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text("Remove filter", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
+                    modifier = Modifier.testTag("filter-panel-reset")
+                )
             }
         }
     }

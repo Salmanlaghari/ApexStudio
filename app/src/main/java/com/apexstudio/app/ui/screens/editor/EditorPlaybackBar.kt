@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.apexstudio.app.ui.screens.editor.premium.PremiumTokens
 import com.apexstudio.app.ui.theme.EditorPalette
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.util.TimeFormat
 import kotlinx.coroutines.delay
 
@@ -233,39 +234,14 @@ private fun TransportIconButton(
     prominent: Boolean = false,
     activeTint: Color? = null
 ) {
-    Box(
-        modifier = Modifier
-            .size(width = if (prominent) maxOf(buttonWidth, 48.dp) else buttonWidth, height = 44.dp)
-            .clickable(enabled = enabled, onClick = onClick, role = Role.Button)
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = if (prominent) {
-                Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(if (enabled) Color.White else Color.White.copy(alpha = 0.45f), CircleShape)
-            } else {
-                Modifier
-                    .padding(2.dp)
-                    .clip(RoundedCornerShape(8.dp))
-            },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = imageVector,
-                contentDescription = null,
-                tint = when {
-                    !enabled -> EditorPalette.TextMuted
-                    prominent -> Color(0xFF0A0E12)
-                    activeTint != null -> activeTint
-                    else -> EditorPalette.TextPrimary
-                },
-                modifier = Modifier.size(if (prominent) 24.dp else 20.dp)
-            )
-        }
-    }
+    PremiumGroupedButton(
+        icon = imageVector,
+        label = "",
+        onClick = onClick,
+        enabled = enabled,
+        height = 44.dp,
+        contentDescription = description
+    )
 }
 
 /** MM:SS:FF at [fps]; past an hour the HH:MM:SS:FF form is kept whole. */

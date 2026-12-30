@@ -222,6 +222,7 @@ fun PremiumGroupedButton(
     modifier: Modifier = Modifier,
     selected: Boolean = false,
     enabled: Boolean = true,
+    height: Dp = 56.dp,
     testTag: String? = null,
     contentDescription: String? = null
 ) {
@@ -238,7 +239,7 @@ fun PremiumGroupedButton(
 
     Box(
         modifier = modifier
-            .height(56.dp)
+            .height(height)
             .clip(RoundedCornerShape(14.dp))
             .background(gradient)
             .border(

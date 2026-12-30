@@ -175,22 +175,21 @@ import kotlin.math.roundToLong
 
 import com.apexstudio.app.domain.model.timeline.sharedKeyframeTrackFor
 internal const val TIMELINE_HEADER_HEIGHT_DP = 40
-internal const val TIMELINE_RULER_HEIGHT_DP = 28 // 24 (was 28): preview-space rebalance, Prince 10 Dec 2026
-internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 76
+internal const val TIMELINE_RULER_HEIGHT_DP = 24 // preview-space rebalance: thinner ruler, more preview
+internal const val MAIN_VIDEO_LANE_HEIGHT_DP = 60 // slimmer track height for more preview space
 /**
  * Round-2 lane-stack redesign (Prince, 10 Dec 2026: "Timeline bhi
  * ajeeb hai dekho"): slim CapCut-proportioned lanes, no per-lane "+"
  * chrome, tight spacing — reclaimed height goes to the preview via
- * compactTimelineHeight. Current values: main lane 76, overlay row
- * 48 (filmstrip/clip 40), text/sticker/FX rows 36, audio row 46
- * (item 40), inter-lane gap 4. Layer heights full rakhi hain
+ * compactTimelineHeight. Current values: main lane 60, overlay row 40,
+ * text/sticker/FX rows 36, audio row 46 (item 40), inter-lane gap 4.
  * (Prince, 15 Dec 2026: layers aadhi dikh rahi theen).
  */
 internal const val TIMELINE_LANE_GAP_DP = 4
 /** Slim "+ Add audio/text/overlay" row height (reference layout). */
 internal const val TIMELINE_ADD_ROW_HEIGHT_DP = 30
-/** One row per overlay trackIndex, 48dp tall (4dp pad + 40dp filmstrip + 4dp pad). */
-internal const val OVERLAY_LAYER_HEIGHT_DP = 48
+/** One row per overlay trackIndex, 40dp tall (slimmer track for more preview). */
+internal const val OVERLAY_LAYER_HEIGHT_DP = 40
 internal const val OVERLAY_FILMSTRIP_HEIGHT_DP = 40
 internal const val OVERLAY_CLIP_HEIGHT_DP = 40
 /** Width of the main-track add tiles (before-start / append, LN-8/LN-9). */
@@ -204,7 +203,7 @@ internal const val TEXT_LANE_ROW_HEIGHT_DP = 36
 internal const val STICKER_LANE_ROW_HEIGHT_DP = 36
 internal const val FX_LANE_HEIGHT_DP = 36
 private const val SOURCE_WAVEFORM_SPACING_DP = 10
-private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 6 // 6 (was 10): preview-space rebalance, Prince 10 Dec 2026
+private const val TIMELINE_HEADER_PAN_GAP_HEIGHT_DP = 4 // thinner gap
 private const val SOURCE_WAVEFORM_HEIGHT_DP = 36
 private const val COMPACT_SOURCE_WAVEFORM_SPACING_DP = 6
 private const val COMPACT_SOURCE_WAVEFORM_HEIGHT_DP = 20

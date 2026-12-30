@@ -51,6 +51,7 @@ import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.domain.model.ClipType
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.DenoiseStrength
+import com.apexstudio.app.ui.components.PremiumGroupedButton
 import com.apexstudio.app.ui.theme.EditorPalette as ApexPalette
 
 /**
@@ -105,76 +106,15 @@ internal fun ToolbarBarRow(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     items.forEach { item ->
-                        // Disabled items (TB-14) render dimmed and do not click.
-                        val itemTint = (if (item.label == selectedLabel) ApexPalette.NeonPurple else item.tint)
-                            .copy(alpha = if (item.enabled) 1f else 0.35f)
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier
-                                .width(targetWidth)
-                                .fillMaxHeight()
-                                .padding(horizontal = if (compact) 1.dp else 0.dp, vertical = 4.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (item.label == selectedLabel) ApexPalette.NeonPurple.copy(alpha = 0.20f) else Color.Transparent)
-                                .border(if (item.label == selectedLabel) 1.dp else 0.dp,
-                                    if (item.label == selectedLabel) ApexPalette.NeonPurple.copy(alpha = 0.5f) else Color.Transparent,
-                                    RoundedCornerShape(9.dp))
-                                .clickable(enabled = item.enabled, onClick = item.onClick)
-                                .testTag("toolbar_${item.label}")
-                        ) {
-                            if (item.glyph != null) {
-                                // Mockup text glyph (e.g. the bold "T" for the Text tab).
-                                Text(
-                                    text = item.glyph,
-                                    color = itemTint,
-                                    fontSize = 17.sp,
-                                    fontWeight = FontWeight.Black,
-                                    modifier = Modifier.size(20.dp),
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                                )
-                            } else {
-                                Box {
-                                    Icon(
-                                        imageVector = item.icon!!,
-                                        contentDescription = item.contentDescription ?: item.label,
-                                        tint = itemTint,
-                                        modifier = Modifier
-                                            .size(if (compact) 21.dp else 19.dp)
-                                            .graphicsLayer { rotationZ = item.iconRotationDeg }
-                                    )
-                                    if (item.badge != null) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .clip(RoundedCornerShape(3.dp))
-                                                .background(itemTint)
-                                                .padding(horizontal = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = item.badge,
-                                                color = Color.White,
-                                                fontSize = 6.sp,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                maxLines = 1
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(if (compact) 2.dp else 1.dp))
-                            Text(
-                                text = item.label,
-                                color = itemTint,
-                                fontSize = if (compact) 9.sp else 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.width(targetWidth),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
+                        PremiumGroupedButton(
+                            icon = item.icon,
+                            label = item.label,
+                            onClick = item.onClick,
+                            selected = item.label == selectedLabel,
+                            enabled = item.enabled,
+                            testTag = "toolbar_${item.label}",
+                            contentDescription = item.contentDescription ?: item.label
+                        )
                     }
                 }
                 // Edge fades (no touch handling — gestures pass

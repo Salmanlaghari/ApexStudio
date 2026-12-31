@@ -12,12 +12,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.*
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -371,6 +376,7 @@ private fun EditorScreenContent(
         activeMediaPickerRequest = req
     }
     var showRoyaltyFreeSheet by remember { mutableStateOf(false) }
+    var showEffectsBottomSheet by remember(projectId) { mutableStateOf(false) }
     var activeEditorPanel by remember(projectId) { mutableStateOf<EditorPanelKey?>(null) }
     val activateLocalEditorPanel: (EditorPanelKey) -> Unit = { panel ->
         activeEditorPanel = panel
@@ -2963,8 +2969,10 @@ private fun EditorScreenContent(
             },
             showVideoPropertiesAction = showWideWindowPropertiesAction,
             preview = {
+        val previewColumnScope = this
+        Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalEditorPreviewEffects provides currentEffects) {
-        EditorPreviewSection(
+        previewColumnScope.EditorPreviewSection(
             state = state,
             vm = vm,
             exoPlayer = exoPlayer,
@@ -3004,6 +3012,47 @@ private fun EditorScreenContent(
             drawingColorArgb = drawingColorArgb,
             drawingBrushWidth = drawingBrushWidth
         )
+        }
+
+        // Compact per-clip Effects grid, anchored to the bottom of the
+        // preview pane. It never covers the timeline or dock below it.
+        if (showEffectsBottomSheet && currentSelectedClip != null) {
+            EffectsBottomSheet(
+                originalClip = currentSelectedClip,
+                onConfirm = { updatedClip ->
+                    vm.applyWorkspaceEffects(
+                        projectId,
+                        currentSelectedClip,
+                        updatedClip.workspaceEffects
+                    )
+                    showEffectsBottomSheet = false
+                },
+                onCancel = { showEffectsBottomSheet = false },
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+
+        // Trigger for the compact effects grid (preview bottom-right).
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+                .testTag("open-effects-bottom-sheet")
+        ) {
+            IconButton(
+                onClick = { showEffectsBottomSheet = true },
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(ApexPalette.BgElevated.copy(alpha = 0.9f))
+            ) {
+                Icon(
+                    imageVector = Icons.Default.FilterList,
+                    contentDescription = "Open effects grid",
+                    tint = ApexPalette.NeonPurple
+                )
+            }
+        }
         }
             },
             timeline = { timelinePaneResized ->
@@ -3439,6 +3488,11 @@ private fun EditorScreenContent(
         overlayIsVideo = effectiveOverlayIsVideo,
         onOpenClipWorkspace = { workspaceIsFilters = false; openEffectsWorkspace(false) }
     )
+
+    // The compact per-clip Effects grid is hosted inside the preview
+    // pane (see the `preview = { ... }` lambda above) so it never covers
+    // the timeline or dock. `showEffectsBottomSheet` is its visibility
+    // state; the trigger lives in the preview as well.
     if (activeEditorPanel == EditorPanelKey.TRANSMISSION) {
         TransmissionTemplatesOverlay(state = state, vm = vm, templates = transmissionTemplates)
     }

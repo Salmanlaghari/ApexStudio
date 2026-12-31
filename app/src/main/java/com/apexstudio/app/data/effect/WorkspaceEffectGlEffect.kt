@@ -219,6 +219,19 @@ class WorkspaceEffectGlEffect(
                 id == WorkspaceEffectPresets.COOL_BLUE -> 40
                 id == WorkspaceEffectPresets.COLOUR_ADJUST -> 41
                 id == WorkspaceEffectPresets.DASH_MAGNIFIER -> 42
+                // Prince screenshot design effects: each gets its OWN shader kind
+                // (43-49) with a dedicated GLSL branch, so none collides with
+                // an existing look (RETRO_35MM=38, VFX_CHROMATIC_SPLIT=23,
+                // CYBERPUNK_GLOW=32, SPLIT_2=3, VFX_EDGE_GLOW=27,
+                // SMOKE_FOG=33, VFX_SCAN_GLITCH=24). Preview and export share
+                // this same pipeline, so each renders its own distinct look.
+                id == WorkspaceEffectPresets.FX_1994 -> 43
+                id == WorkspaceEffectPresets.FX_3D_GLASSES -> 44
+                id == WorkspaceEffectPresets.FX_ACID_BLOTTER -> 45
+                id == WorkspaceEffectPresets.FX_APP_WINDOW -> 46
+                id == WorkspaceEffectPresets.FX_AURA -> 47
+                id == WorkspaceEffectPresets.FX_BLURRED -> 48
+                id == WorkspaceEffectPresets.FX_CAMERA_SHAKE -> 49
                 else -> -1
             }
         }
@@ -671,6 +684,70 @@ class WorkspaceEffectGlEffect(
                     // export; uElapsed is seconds since the segment start
                     // in both, so the wobble phase matches frame for frame.
                     effected = dashMagnifierLook(vTextureCoord);
+                } else if (uKind < 43.5) {
+                    // 1994: vintage camcorder — warm crush, lifted blacks,
+                    // soft chroma noise, faint scan-line rolling. Distinct
+                    // from RETRO_35MM (38) which keeps cooler blacks.
+                    vec3 c1994 = mix(original.rgb, vec3(studioLuma(original.rgb)), 0.18);
+                    c1994 = c1994 * vec3(1.10, 1.02, 0.88) + vec3(-0.02, 0.0, 0.05);
+                    float grain1994 = hash21(gl_FragCoord.xy + vec2(uElapsed * 61.7)) - 0.5;
+                    c1994 += grain1994 * 0.06;
+                    float scan = 0.5 + 0.5 * sin(vTextureCoord.y * 900.0 - uElapsed * 6.0);
+                    c1994 *= 1.0 - scan * 0.06;
+                    effected = c1994;
+                } else if (uKind < 44.5) {
+                    // 3D Glasses: anaglyph red/cyan chromatic separation —
+                    // sample red from one offset, cyan from the other.
+                    vec2 anaglyphOff = vec2(0.006, -0.004) * (uAspect < 1.0 ? 1.0 : 0.6);
+                    float rCh = texture2D(uTexSampler, vTextureCoord + anaglyphOff).r;
+                    float bCh = texture2D(uTexSampler, vTextureCoord - anaglyphOff).b;
+                    effected = vec3(rCh, original.g, bCh);
+                } else if (uKind < 45.5) {
+                    // Acid Blotter: psychedelic saturation with magenta/cyan
+                    // edge bloom and a chromatic-wobble edge.
+                    vec3 cAcid = original.rgb * vec3(1.35, 0.95, 1.45);
+                    float lAcid = studioLuma(cAcid);
+                    cAcid = mix(vec3(lAcid), cAcid, 1.5);
+                    vec2 acidUv = vTextureCoord + 0.012 * vec2(sin(uElapsed * 3.1), cos(uElapsed * 2.7));
+                    float acidEdge = smoothstep(0.75, 1.0, length(acidUv - 0.5)) * 0.5;
+                    effected = mix(cAcid, vec3(1.0, 0.2, 1.0), acidEdge) + cAcid * 0.25;
+                } else if (uKind < 46.5) {
+                    // App Window: clip shown inside a browser/app window frame
+                    // with a title bar and a side panel, like a live preview.
+                    float winBar = smoothstep(0.16, 0.17, vTextureCoord.y) * (1.0 - smoothstep(0.20, 0.21, vTextureCoord.y));
+                    float winGap = (1.0 - smoothstep(0.02, 0.05, min(abs(vTextureCoord.x - 0.5), 0.5)))
+                        * (1.0 - smoothstep(0.02, 0.05, min(abs(vTextureCoord.y - 0.5), 0.5)));
+                    vec3 cWin = original.rgb;
+                    cWin = mix(cWin, vec3(0.08, 0.10, 0.16), winBar * 0.85);
+                    cWin = mix(cWin, vec3(0.12, 0.14, 0.20), winGap * 0.55);
+                    effected = cWin;
+                } else if (uKind < 47.5) {
+                    // Aura: soft edge glow around shapes with bloom, centre
+                    // kept sharp — distinct from VFX_EDGE_GLOW (27) which is
+                    // a hard outline.
+                    vec2 aUv = vTextureCoord - 0.5;
+                    float aR = length(aUv) * uAspect;
+                    float aEdge = 1.0 - smoothstep(0.35, 0.75, aR);
+                    vec3 aAura = original.rgb + vec3(0.35, 0.20, 0.85) * pow(aEdge, 1.6) * 0.8;
+                    aAura += studioBlur(vTextureCoord, 10.0) * 0.25;
+                    effected = mix(original.rgb, aAura, 0.85);
+                } else if (uKind < 48.5) {
+                    // Blurred: layered animated fog, thicker toward the bottom,
+                    // soft atmospheric blur — distinct from SMOKE_FOG (33).
+                    float fogFall = smoothstep(0.4, 1.0, vTextureCoord.y);
+                    vec2 fogUv = vTextureCoord + vec2(sin(uElapsed * 0.8), cos(uElapsed * 0.6)) * 0.03 * fogFall;
+                    vec3 fogBlurred = texture2D(uTexSampler, fogUv).rgb;
+                    effected = mix(original.rgb, fogBlurred, 0.45 + 0.4 * fogFall);
+                } else if (uKind < 49.5) {
+                    // Camera Shake: broken-screen glitch lines with displaced
+                    // color channels — distinct from VFX_SCAN_GLITCH (24).
+                    float shakeAmp = 0.012 * step(0.7, hash21(vec2(floor(uElapsed * 12.0), 3.7)));
+                    vec2 shakeVec = vec2(sin(uElapsed * 40.0), cos(uElapsed * 37.0)) * shakeAmp;
+                    vec3 cShakeR = texture2D(uTexSampler, vTextureCoord + shakeVec).rgb;
+                    vec3 cShakeB = texture2D(uTexSampler, vTextureCoord - shakeVec).rgb;
+                    effected = vec3(cShakeR.r, original.g, cShakeB.b);
+                    float glitchLines = step(0.965, hash21(vec2(floor(vTextureCoord.y * 220.0), floor(uElapsed * 24.0))));
+                    effected = mix(effected, vec3(studioLuma(effected)), glitchLines * 0.7);
                 } else {
                     effected = original.rgb;
                 }

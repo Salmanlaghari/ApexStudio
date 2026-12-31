@@ -169,6 +169,18 @@ object WorkspaceEffectPresets {
     // controls live on WorkspaceEffect.dash* fields.
     const val DASH_MAGNIFIER = "dash_magnifier"
 
+    // Prince screenshot design effects: real GLSL looks from the
+    // shared workspace renderer, each mapped to an existing kind so
+    // preview and export render them identically. Kind assignments are
+    // additive and never renumber existing entries.
+    const val FX_1994 = "fx_1994"
+    const val FX_3D_GLASSES = "fx_3d_glasses"
+    const val FX_ACID_BLOTTER = "fx_acid_blotter"
+    const val FX_APP_WINDOW = "fx_app_window"
+    const val FX_AURA = "fx_aura"
+    const val FX_BLURRED = "fx_blurred"
+    const val FX_CAMERA_SHAKE = "fx_camera_shake"
+
     /** These are lightweight GLSL looks, not neural filters, face tracking, or imported art. */
     val all: Set<String> = setOf(
         MONO, WARM, PIXELATE, SPLIT_2, SPLIT_3, CARTOON, BUBBLE, HEARTS, HEARTBEAT, ICE,
@@ -178,7 +190,8 @@ object WorkspaceEffectPresets {
         NEON_GLOW, CINEMATIC_FILM, SOFT_BOKEH, CYBERPUNK_GLOW, SMOKE_FOG,
         PORTRAIT_ENHANCE, BACKGROUND_BLUR, DRAMATIC_LIGHTING,
         CINEMATIC_NOIR, RETRO_35MM, DREAMY_GLOW, COOL_BLUE,
-        COLOUR_ADJUST, DASH_MAGNIFIER
+        COLOUR_ADJUST, DASH_MAGNIFIER,
+        FX_1994, FX_3D_GLASSES, FX_ACID_BLOTTER, FX_APP_WINDOW, FX_AURA, FX_BLURRED, FX_CAMERA_SHAKE
     ) + WorkspaceFilterPresetAdditions.ids
 
     val filterIds: Set<String> = setOf(
@@ -229,6 +242,13 @@ object WorkspaceEffectPresets {
         COOL_BLUE -> "Cool Blue"
         COLOUR_ADJUST -> "Colour adjust"
         DASH_MAGNIFIER -> "Dash Magnifier"
+        FX_1994 -> "1994"
+        FX_3D_GLASSES -> "3D Glasses"
+        FX_ACID_BLOTTER -> "Acid Blotter"
+        FX_APP_WINDOW -> "App Window"
+        FX_AURA -> "Aura"
+        FX_BLURRED -> "Blurred"
+        FX_CAMERA_SHAKE -> "Camera Shake"
         else -> WorkspaceFilterPresetAdditions.find(id)?.preset?.label ?: "Unknown effect"
     }
 }

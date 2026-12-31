@@ -2,10 +2,11 @@ package com.apexstudio.app.data.script
 
 import com.apexstudio.app.data.captions.CaptionStyles
 import com.apexstudio.app.data.stock.StockItem
-import com.apexstudio.app.domain.model.GpuFilterConfig
 import com.apexstudio.app.domain.model.AudioTrack
 import com.apexstudio.app.domain.model.CaptionWord
 import com.apexstudio.app.domain.model.ClipType
+import com.apexstudio.app.domain.model.GpuFilterConfig
+import com.apexstudio.app.domain.model.StylisticEffectType
 import com.apexstudio.app.domain.model.MediaClip
 import com.apexstudio.app.domain.model.TextOverlay
 import com.apexstudio.app.domain.model.TextOverlayKaraoke
@@ -54,7 +55,25 @@ data class ScriptScene(
     val candidates: List<StockItem> = emptyList(),
     val downloadedClipPath: String? = null,
     val voiceoverPath: String? = null,
-    val voiceoverDurationMs: Long = 0L
+    val voiceoverDurationMs: Long = 0L,
+    val filterPresetId: String? = null,
+    val stylisticEffect: StylisticEffectType = StylisticEffectType.NONE
+)
+
+enum class ScriptGenerationStage(val label: String) {
+    ANALYSING_SCRIPT("Analysing script"),
+    SEARCHING_MEDIA("Searching free stock"),
+    DOWNLOADING_CLIPS("Downloading & placing clips"),
+    GENERATING_VOICEOVER("Generating voiceover"),
+    SYNCING_CAPTIONS("Syncing captions & effects")
+}
+
+enum class ScriptStageState { PENDING, RUNNING, DONE, FAILED }
+
+data class ScriptStageItem(
+    val stage: ScriptGenerationStage,
+    val state: ScriptStageState = ScriptStageState.PENDING,
+    val detail: String = ""
 )
 
 data class ScriptCompositionBuild(
@@ -386,11 +405,14 @@ object ScriptToVideoEngine {
                 karaokePhraseGroupId = groupId
             )
             val template = style.captionStyleId?.let { CaptionStyles.find(it) }
+            // Apply the curated CaptionStyle look (bg, weight, stroke, glow, shadow),
+            // honoring explicit color/position overrides and keeping preview == export.
             template?.applyTo(overlay)?.copy(
                 fontFamily = style.fontFamily,
                 colorArgb = if (style.customColorsEnabled) style.textColorArgb else template.textColorArgb,
                 highlightColorArgb = if (style.customColorsEnabled) style.highlightColorArgb else template.highlightColorArgb,
                 y = if (style.customPositionEnabled) safeY else template.positionY,
+                sizeScale = style.sizeScale.coerceIn(0.6f, 2.0f),
                 animationType = style.animationType
             ) ?: overlay
         }
@@ -407,6 +429,116 @@ object ScriptToVideoEngine {
         } else {
             scene
         }
+    }
+
+    /** Real bundled LUT filter choices matching ApexTemplateCatalog.FILTER_IDS. */
+    val SCRIPT_FILTER_OPTIONS: List<Pair<String?, String>> = listOf(
+        null to "None",
+        "cinema_teal" to "Cinema Teal",
+        "sunset_gold" to "Sunset Gold",
+        "golden_hour" to "Golden Hour",
+        "forest_green" to "Forest",
+        "ocean_blue" to "Ocean",
+        "mountain_air" to "Alpine",
+        "blockbuster_warm" to "Warm",
+        "noir_classic" to "Noir",
+        "rainy_window" to "Rainy",
+        "street_blue" to "Urban",
+        "rose_gold" to "Rose",
+        "fresh_face" to "Fresh",
+        "hollywood" to "Film"
+    )
+
+    /** Real GPU stylistic effect choices supported by preview & export. */
+    val SCRIPT_EFFECT_OPTIONS: List<StylisticEffectType> = listOf(
+        StylisticEffectType.NONE,
+        StylisticEffectType.VIGNETTE,
+        StylisticEffectType.SHARPEN,
+        StylisticEffectType.SEPIA,
+        StylisticEffectType.GAUSSIAN_BLUR
+    )
+
+    fun recommendedFilterForKeyword(keyword: String): String? = when (keyword.lowercase()) {
+        "beach", "river", "waterfall" -> "ocean_blue"
+        "forest", "flowers" -> "forest_green"
+        "mountains" -> "mountain_air"
+        "sunset" -> "sunset_gold"
+        "city", "car", "technology" -> "street_blue"
+        "weather" -> "rainy_window"
+        "space" -> "noir_classic"
+        "food", "travel" -> "golden_hour"
+        "music", "sports", "business" -> "cinema_teal"
+        "animals" -> "fresh_face"
+        "people" -> "rose_gold"
+        else -> "blockbuster_warm"
+    }
+
+    fun recommendedEffectForKeyword(keyword: String): StylisticEffectType = when (keyword.lowercase()) {
+        "sunset", "weather", "space", "music" -> StylisticEffectType.VIGNETTE
+        "mountains", "city", "car", "technology", "sports" -> StylisticEffectType.SHARPEN
+        "forest", "flowers" -> StylisticEffectType.NONE
+        else -> StylisticEffectType.VIGNETTE
+    }
+
+    /** Applies suitable real LUT filter + GPU effect to each scene that has none set. */
+    fun applyAutoLooks(scenes: List<ScriptScene>): List<ScriptScene> = scenes.map { scene ->
+        scene.copy(
+            filterPresetId = scene.filterPresetId ?: recommendedFilterForKeyword(scene.keyword),
+            stylisticEffect = if (scene.stylisticEffect == StylisticEffectType.NONE) {
+                recommendedEffectForKeyword(scene.keyword)
+            } else {
+                scene.stylisticEffect
+            }
+        )
+    }
+
+    fun moveScene(scenes: List<ScriptScene>, fromIndex: Int, toIndex: Int): List<ScriptScene> {
+        if (fromIndex !in scenes.indices || toIndex !in scenes.indices || fromIndex == toIndex) return scenes
+        val mutable = scenes.toMutableList()
+        val item = mutable.removeAt(fromIndex)
+        mutable.add(toIndex, item)
+        return mutable.mapIndexed { idx, s -> s.copy(index = idx) }
+    }
+
+    fun removeScene(scenes: List<ScriptScene>, sceneId: String): List<ScriptScene> {
+        if (scenes.size <= 1) return scenes
+        return scenes.filterNot { it.id == sceneId }.mapIndexed { idx, s -> s.copy(index = idx) }
+    }
+
+    fun updateSceneFilter(
+        scenes: List<ScriptScene>,
+        sceneId: String,
+        filterPresetId: String?
+    ): List<ScriptScene> = scenes.map { s ->
+        if (s.id == sceneId) s.copy(filterPresetId = filterPresetId) else s
+    }
+
+    fun updateSceneEffect(
+        scenes: List<ScriptScene>,
+        sceneId: String,
+        effect: StylisticEffectType
+    ): List<ScriptScene> = scenes.map { s ->
+        if (s.id == sceneId) s.copy(stylisticEffect = effect) else s
+    }
+
+    fun updateSceneText(
+        scenes: List<ScriptScene>,
+        sceneId: String,
+        newText: String
+    ): List<ScriptScene> = scenes.map { s ->
+        if (s.id == sceneId) {
+            val staleClip = s.matchedClip?.takeIf { !matchesScene(newText, it.title) }
+            s.copy(
+                text = newText,
+                keyword = extractSceneKeyword(newText),
+                estimatedDurationMs = estimateDurationMs(newText),
+                matchedClip = if (staleClip != null) null else s.matchedClip,
+                candidates = if (staleClip != null) emptyList() else s.candidates,
+                downloadedClipPath = if (staleClip != null) null else s.downloadedClipPath,
+                voiceoverPath = null,
+                voiceoverDurationMs = 0L
+            )
+        } else s
     }
 
     /**
@@ -454,8 +586,21 @@ object ScriptToVideoEngine {
                     type = if (scene.matchedClip?.isVideo == false) ClipType.IMAGE else ClipType.VIDEO,
                     timelineOffsetMs = cursorMs,
                     videoFitMode = VideoFitMode.COVER,
-                    textOverlays = captionOverlays,
-                    gpuFilterConfig = filterConfig
+                    gpuFilterConfig = filterConfig.copy(
+                        filterPresetId = scene.filterPresetId ?: filterConfig.filterPresetId,
+                        filterIntensity = if (scene.filterPresetId != null) 0.72f else filterConfig.filterIntensity,
+                        stylisticEffect = if (scene.stylisticEffect != StylisticEffectType.NONE) {
+                            scene.stylisticEffect
+                        } else {
+                            filterConfig.stylisticEffect
+                        },
+                        stylisticIntensity = if (scene.stylisticEffect != StylisticEffectType.NONE) {
+                            0.35f
+                        } else {
+                            filterConfig.stylisticIntensity
+                        }
+                    ),
+                    textOverlays = captionOverlays
                 )
             )
             val voPath = scene.voiceoverPath

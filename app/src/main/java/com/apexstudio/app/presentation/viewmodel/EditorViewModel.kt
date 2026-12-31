@@ -195,6 +195,9 @@ class EditorViewModel(
      */
     internal var ttsSynthesizer: com.apexstudio.app.data.tts.TtsSynthesizer? = null
     internal var ttsGenerationJob: Job? = null
+    internal var ttsPreviewJob: Job? = null
+    internal var ttsPreviewPlayer: android.media.MediaPlayer? = null
+    internal var ttsPreviewFile: java.io.File? = null
 
     /** Test seam: when set, used to create the synthesizer instead of the stock engine. */
     internal var ttsSynthesizerFactory: (() -> com.apexstudio.app.data.tts.TtsSynthesizer)? = null
@@ -407,6 +410,7 @@ class EditorViewModel(
         hdVideoExportJob?.cancel()
         photoAiEnhanceJob?.cancel()
         ttsGenerationJob?.cancel()
+        stopTtsVoicePreview()
         ttsSynthesizer?.shutdown()
         endGestureEditing()
         audioEngine?.stopRecording()

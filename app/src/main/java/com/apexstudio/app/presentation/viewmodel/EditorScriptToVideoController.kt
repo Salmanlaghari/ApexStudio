@@ -22,6 +22,7 @@ fun EditorViewModel.openScriptToVideo() {
 }
 
 fun EditorViewModel.closeScriptToVideo() {
+    stopTtsVoicePreview()
     _state.update { it.copy(scriptToVideoOpen = false) }
 }
 

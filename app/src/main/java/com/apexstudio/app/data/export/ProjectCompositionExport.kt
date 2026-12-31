@@ -272,9 +272,8 @@ internal fun projectCompositionUnsupportedReason(
         return "Project export does not support global rotation or flips."
     }
     if (config.trimStartMs != 0L || config.trimEndMs != 0L) return "Project export trims must be set on each video clip."
-    if (config.reverbEnabled || config.echoEnabled || config.bassBoostEnabled) {
-        return "Project export does not support global reverb, echo, or bass boost."
-    }
+    // Global EQ, reverb, echo, and bass boost run in buildVideoExportAudioProcessors
+    // via VoiceEffectsAudioProcessor so whole-project export matches live preview.
     if (config.pipOverlays.isNotEmpty() || config.mask != null) return "Project export does not support PiP or masks."
     if (config.overlayAudioSources.isNotEmpty()) return "Project export does not support timeline audio overlays."
     // musicMixTracks are supported as an explicit postmix after video composition.

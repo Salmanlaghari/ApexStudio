@@ -216,6 +216,7 @@ fun TextPanel(
     onCaptionTimingChange: (com.apexstudio.app.presentation.viewmodel.CaptionTimingMode) -> Unit = {},
     captionStyleId: String = CaptionStyles.CLASSIC_ID,
     onCaptionStyleChange: (String) -> Unit = {},
+    onCaptionStyleApply: ((styleId: String, applyToAll: Boolean) -> Unit)? = null,
     onCancelCaptions: () -> Unit = {},
     hasAutoCaptions: Boolean = false,
     fillerReviewState: CaptionFillerReviewState = CaptionFillerReviewState(),
@@ -231,6 +232,14 @@ fun TextPanel(
     onCancelCaptionTranslation: () -> Unit = {},
     onClearTranslatedCaptions: () -> Unit = {},
     translatedCaptionLanguage: String? = null,
+    onToggleRomanUrdu: (Boolean) -> Unit = {},
+    onUrduFontSizeChange: (Float) -> Unit = {},
+    onUrduTextColorChange: (Long) -> Unit = {},
+    onUrduHighlightColorChange: (Long) -> Unit = {},
+    onUrduPositionChange: (Float) -> Unit = {},
+    onOpenManualLyrics: () -> Unit = {},
+    onCloseManualLyrics: () -> Unit = {},
+    onApplyManualLyrics: (String) -> Unit = {},
     // One-tap templates: "Text Reveal" adds editable text + walking
     // sticker + keyframed mask at the playhead. Disabled when the
     // project has no clip to attach the text to.
@@ -321,6 +330,34 @@ fun TextPanel(
                 fontSize = 15.sp,
                 modifier = Modifier.weight(1f)
             )
+            // Always-visible top action: creates a new text layer from any
+            // tab (previously the only add chip sat inside a LazyRow under
+            // "1 · Add or select text" and was easy to miss / scroll away).
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(ApexThemeTokens.current.primary)
+                    .clickable(onClick = onAdd)
+                    .testTag("text-add-top")
+                    .semantics { contentDescription = "Add Text" }
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Icon(
+                    Icons.Default.Add,
+                    contentDescription = null,
+                    tint = ApexThemeTokens.current.bgDeep,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(3.dp))
+                Text(
+                    "Add Text",
+                    color = ApexThemeTokens.current.bgDeep,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.width(8.dp))
             Icon(
                 Icons.Default.Close,
                 contentDescription = "Close text",
@@ -667,6 +704,7 @@ fun TextPanel(
                 hasAutoCaptions = hasAutoCaptions,
                 captionStyleId = captionStyleId,
                 onCaptionStyleChange = onCaptionStyleChange,
+                onCaptionStyleApply = onCaptionStyleApply,
                 fillerWords = fillerWords,
                 onFillerWordsChange = updateFillerWords,
                 fillerReviewState = fillerReviewState,
@@ -2428,6 +2466,7 @@ fun TextPanel(
                     hasAutoCaptions = hasAutoCaptions,
                     captionStyleId = captionStyleId,
                     onCaptionStyleChange = onCaptionStyleChange,
+                    onCaptionStyleApply = onCaptionStyleApply,
                     fillerWords = fillerWords,
                     onFillerWordsChange = updateFillerWords,
                     fillerReviewState = fillerReviewState,
@@ -2442,7 +2481,15 @@ fun TextPanel(
                 onConfirmCaptionDownload = onConfirmCaptionDownload,
                 onCancelCaptionTranslation = onCancelCaptionTranslation,
                 onClearTranslatedCaptions = onClearTranslatedCaptions,
-                translatedCaptionLanguage = translatedCaptionLanguage
+                translatedCaptionLanguage = translatedCaptionLanguage,
+                onToggleRomanUrdu = onToggleRomanUrdu,
+                onUrduFontSizeChange = onUrduFontSizeChange,
+                onUrduTextColorChange = onUrduTextColorChange,
+                onUrduHighlightColorChange = onUrduHighlightColorChange,
+                onUrduPositionChange = onUrduPositionChange,
+                onOpenManualLyrics = onOpenManualLyrics,
+                onCloseManualLyrics = onCloseManualLyrics,
+                onApplyManualLyrics = onApplyManualLyrics
                 )
             }
             }
@@ -2906,6 +2953,7 @@ private fun AutoCaptionsTab(
     hasAutoCaptions: Boolean,
     captionStyleId: String,
     onCaptionStyleChange: (String) -> Unit,
+    onCaptionStyleApply: ((styleId: String, applyToAll: Boolean) -> Unit)? = null,
     fillerWords: List<String>,
     onFillerWordsChange: (List<String>) -> Unit,
     fillerReviewState: CaptionFillerReviewState,
@@ -2920,7 +2968,15 @@ private fun AutoCaptionsTab(
     onConfirmCaptionDownload: () -> Unit = {},
     onCancelCaptionTranslation: () -> Unit = {},
     onClearTranslatedCaptions: () -> Unit = {},
-    translatedCaptionLanguage: String? = null
+    translatedCaptionLanguage: String? = null,
+    onToggleRomanUrdu: (Boolean) -> Unit = {},
+    onUrduFontSizeChange: (Float) -> Unit = {},
+    onUrduTextColorChange: (Long) -> Unit = {},
+    onUrduHighlightColorChange: (Long) -> Unit = {},
+    onUrduPositionChange: (Float) -> Unit = {},
+    onOpenManualLyrics: () -> Unit = {},
+    onCloseManualLyrics: () -> Unit = {},
+    onApplyManualLyrics: (String) -> Unit = {}
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -2954,6 +3010,7 @@ private fun AutoCaptionsTab(
         val langOptions = listOf(
             WhisperCaptionEngine.LANG_AUTO to "Auto",
             "ur" to "اردو",
+            "sd" to "سنڌي",
             "hi" to "हिन्दी",
             "en" to "English"
         )
@@ -3009,8 +3066,14 @@ private fun AutoCaptionsTab(
                     com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.PHRASE -> "Phrase timing"
                     com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.ENGLISH_WORDS -> "Word by word · English"
                     com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.ENGLISH_KARAOKE -> "Full-phrase karaoke · English"
+                    com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.URDU_KARAOKE -> "Urdu Karaoke (اردو / Roman)"
                 }
-                val enabled = !busy && (!englishMode || captionUiState.language == "en")
+                val enabled = !busy && when (mode) {
+                    com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.PHRASE -> true
+                    com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.ENGLISH_WORDS,
+                    com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.ENGLISH_KARAOKE -> captionUiState.language == "en"
+                    com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.URDU_KARAOKE -> captionUiState.language in setOf("ur", "sd", "hi")
+                }
                 OutlinedButton(
                     onClick = { onTimingChange(mode) }, enabled = enabled,
                     border = androidx.compose.foundation.BorderStroke(1.dp,
@@ -3023,42 +3086,134 @@ private fun AutoCaptionsTab(
             }
         }
         if (hasAutoCaptions) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Caption style", color = ApexThemeTokens.current.textSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(CaptionStyles.presets) { style ->
-                        val isSelected = style.id == captionStyleId
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isSelected) ApexThemeTokens.current.primary.copy(alpha = 0.18f) else ApexThemeTokens.current.bgElevated)
-                                .border(1.dp, if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.border,
-                                    RoundedCornerShape(16.dp))
-                                .clickable(enabled = !busy) { onCaptionStyleChange(style.id) }
-                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(style.name, color = if (isSelected) ApexThemeTokens.current.primary else ApexThemeTokens.current.textSecondary,
-                                fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium)
-                        }
-                    }
-                }
-                Text(CaptionStyles.find(captionStyleId)?.description.orEmpty(),
-                    color = ApexThemeTokens.current.textTertiary, fontSize = 10.sp)
-            }
-        }
-        if (captionUiState.language == "ur") {
-            Text(
-                "Urdu captions render right-to-left (RTL) in preview and export. Pick اردو above before generating.",
-                color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp,
-                modifier = Modifier.testTag("caption-urdu-rtl-hint")
+            var applyStyleToAll by remember { mutableStateOf(true) }
+            CaptionStylesGrid(
+                selectedStyleId = captionStyleId,
+                applyToAll = applyStyleToAll,
+                enabled = !busy,
+                onSelectStyle = { styleId ->
+                    onCaptionStyleApply?.invoke(styleId, applyStyleToAll)
+                        ?: onCaptionStyleChange(styleId)
+                },
+                onApplyToAllChange = { applyStyleToAll = it },
+                onResetStyle = {
+                    onCaptionStyleApply?.invoke(CaptionStyles.CLASSIC_ID, applyStyleToAll)
+                        ?: onCaptionStyleChange(CaptionStyles.CLASSIC_ID)
+                },
             )
         }
-        Text(
-            if (captionUiState.language != "en") "Select English to enable measured word timing and karaoke."
-            else "Word mode shows one word at a time. Full-phrase karaoke highlights each measured word. Some speech may not support word timing; captions stay unchanged if timing fails.",
-            color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp
-        )
+        val isUrduOrRegional = captionUiState.language in setOf("ur", "sd", "hi") ||
+            captionUiState.timingMode == com.apexstudio.app.presentation.viewmodel.CaptionTimingMode.URDU_KARAOKE
+        if (isUrduOrRegional) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(ApexThemeTokens.current.bgElevated)
+                    .border(1.dp, ApexThemeTokens.current.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "Urdu Karaoke & Nastaliq",
+                        color = ApexThemeTokens.current.textPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    OutlinedButton(
+                        onClick = onOpenManualLyrics,
+                        shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                        modifier = Modifier.height(28.dp).testTag("caption-manual-lyrics-trigger")
+                    ) {
+                        Text("Paste Lyrics", fontSize = 10.sp)
+                    }
+                }
+                Text(
+                    "Word-level timing in Nastaliq font (RTL), identical in preview & export. Toggle Roman Urdu for Latin script transliteration.",
+                    color = ApexThemeTokens.current.textSecondary,
+                    fontSize = 10.sp,
+                    modifier = Modifier.testTag("caption-urdu-rtl-hint")
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Roman Urdu Transliteration", color = ApexThemeTokens.current.textPrimary, fontSize = 11.sp)
+                    Switch(
+                        checked = captionUiState.romanUrduEnabled,
+                        onCheckedChange = onToggleRomanUrdu,
+                        modifier = Modifier.testTag("caption-roman-urdu-switch")
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Font Size", color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp)
+                        Text(String.format(java.util.Locale.ROOT, "%.1fx", captionUiState.urduKaraokeFontSize), color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp)
+                    }
+                    Slider(
+                        value = captionUiState.urduKaraokeFontSize,
+                        onValueChange = onUrduFontSizeChange,
+                        valueRange = 0.5f..1.5f,
+                        modifier = Modifier.height(24.dp).testTag("caption-urdu-fontsize-slider")
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Vertical Position", color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp)
+                        Text(String.format(java.util.Locale.ROOT, "%d%%", (captionUiState.urduKaraokePositionY * 100).toInt()), color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp)
+                    }
+                    Slider(
+                        value = captionUiState.urduKaraokePositionY,
+                        onValueChange = onUrduPositionChange,
+                        valueRange = 0.5f..0.95f,
+                        modifier = Modifier.height(24.dp).testTag("caption-urdu-position-slider")
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Highlight Color", color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                    val highlightColors = listOf(
+                        0xFFFFFF00L to "Yellow",
+                        0xFF00FFFFL to "Cyan",
+                        0xFF34D399L to "Emerald",
+                        0xFFFF4081L to "Pink",
+                        0xFFFF7A00L to "Orange"
+                    )
+                    highlightColors.forEach { (colorArgb, name) ->
+                        val isSelected = captionUiState.urduKaraokeHighlightColorArgb == colorArgb
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(Color(colorArgb.toInt()))
+                                .border(
+                                    if (isSelected) 2.dp else 1.dp,
+                                    if (isSelected) Color.White else Color.Black.copy(alpha = 0.4f),
+                                    CircleShape
+                                )
+                                .clickable { onUrduHighlightColorChange(colorArgb) }
+                                .testTag("caption-urdu-highlight-$name")
+                        )
+                    }
+                }
+            }
+        } else {
+            Text(
+                if (captionUiState.language != "en") "Select Urdu, Sindhi or Hindi to enable Urdu Karaoke with Nastaliq font."
+                else "Word mode shows one word at a time. Full-phrase karaoke highlights each measured word. Some speech may not support word timing; captions stay unchanged if timing fails.",
+                color = ApexThemeTokens.current.textSecondary, fontSize = 10.sp
+            )
+        }
 
         Column(
             modifier = Modifier
@@ -3128,6 +3283,52 @@ private fun AutoCaptionsTab(
                     Text("Review & Remove Fillers", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
+
+        if (captionUiState.manualLyricsOpen) {
+            var inputLyrics by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = onCloseManualLyrics,
+                title = { Text("Paste Song Lyrics / Timing Fallback", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            "Paste lyrics line-by-line (Urdu or Roman Urdu). Each line is given measured duration and word-by-word karaoke highlight with Nastaliq font.",
+                            fontSize = 11.sp,
+                            color = ApexThemeTokens.current.textSecondary
+                        )
+                        OutlinedTextField(
+                            value = inputLyrics,
+                            onValueChange = { inputLyrics = it },
+                            placeholder = { Text("ہم دیکھیں گے\nلازم ہے کہ ہم بھی دیکھیں گے") },
+                            modifier = Modifier.fillMaxWidth().height(140.dp).testTag("manual-lyrics-input"),
+                            minLines = 4,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ApexThemeTokens.current.primary,
+                                unfocusedBorderColor = ApexThemeTokens.current.border
+                            )
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            if (inputLyrics.isNotBlank()) {
+                                onApplyManualLyrics(inputLyrics)
+                            }
+                            onCloseManualLyrics()
+                        },
+                        modifier = Modifier.testTag("manual-lyrics-apply-button")
+                    ) {
+                        Text("Apply Lyrics")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = onCloseManualLyrics) {
+                        Text("Cancel")
+                    }
+                }
+            )
         }
 
         if (fillerReviewState.isOpen) {

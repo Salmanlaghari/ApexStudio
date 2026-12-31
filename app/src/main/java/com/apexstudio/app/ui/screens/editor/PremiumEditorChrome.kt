@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Lightbulb
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ZoomIn
@@ -37,7 +39,10 @@ import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import com.apexstudio.app.ui.components.PremiumGroupedButton
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -54,6 +59,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -499,59 +505,9 @@ fun SettingsGuidanceCard(
     }
 }
 
-@Composable
-fun PremiumSnapGuide(
-    modifier: Modifier = Modifier
-) {
-    val neonCyan = ApexPalette.NeonCyan
-    val neonPurple = ApexPalette.NeonPurple
 
-    Box(modifier = modifier) {
-        androidx.compose.foundation.Canvas(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            val centerX = size.width / 2f
-            val gradient = Brush.verticalGradient(
-                colors = listOf(
-                    neonCyan,
-                    neonPurple
-                ),
-                startY = 0f,
-                endY = size.height
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 8.dp.toPx(),
-                alpha = 0.25f
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 3.dp.toPx(),
-                alpha = 0.45f
-            )
-            drawLine(
-                brush = gradient,
-                start = Offset(centerX, 0f),
-                end = Offset(centerX, size.height),
-                strokeWidth = 2.dp.toPx(),
-                alpha = 1f
-            )
-        }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .size(10.dp)
-                .graphicsLayer { rotationZ = 45f }
-                .clip(RoundedCornerShape(2.dp))
-                .background(neonCyan)
-        )
-    }
-}
+
 
 @Composable
 fun TimelineChromeBar(
@@ -566,105 +522,109 @@ fun TimelineChromeBar(
     modifier: Modifier = Modifier
 ) {
     val neonCyan = ApexPalette.NeonCyan
-    val textPrimary = ApexPalette.TextPrimary
-    val textSecondary = ApexPalette.TextSecondary
-    val textTertiary = ApexPalette.TextTertiary
-    val borderGlass = ApexPalette.BorderGlass
-    val bgSurface = ApexPalette.BgSurface
-    val bgElevated = ApexPalette.BgElevated
     val bgDeep = ApexPalette.BgDeep
+    val pillTextOff = Color.White
+    val pillTextOn = Color(0xFF06201F)
+    val dividerColor = Color(0xFF3A3A3E)
 
+    // Reference layout (dark editor chrome): flat dark row with a bright
+    // cyan Snap pill, cyan diamond + Keyframes, zoom readout, a cyan link
+    // icon. The expand control lives beside this bar (TimelineOptionsMenuButton).
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(bgSurface.copy(alpha = 0.92f))
-            .border(1.dp, borderGlass, RoundedCornerShape(999.dp))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .fillMaxWidth()
+            .height(40.dp)
+            .background(bgDeep)
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Compact floating pill (Prince, 13 Dec): no full-width bar,
-        // timeline lanes get the space. Single clock is under preview.
-
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(
-                    if (magneticSnapOn) neonCyan.copy(alpha = 0.18f)
-                    else bgElevated.copy(alpha = 0.7f)
-                )
-                .border(
-                    width = 1.dp,
-                    color = if (magneticSnapOn) neonCyan.copy(alpha = 0.55f) else borderGlass,
-                    shape = RoundedCornerShape(999.dp)
-                )
-                .clickable { onToggleSnap() }
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.CenterFocusStrong,
-                contentDescription = "Toggle snap",
-                tint = if (magneticSnapOn) neonCyan else textSecondary,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = "Snap",
-                color = if (magneticSnapOn) neonCyan else textSecondary,
-                fontSize = 12.sp,
-                fontWeight = if (magneticSnapOn) FontWeight.SemiBold else FontWeight.Medium
-            )
-        }
-
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(999.dp))
-                .background(if (keyframeSubLanesOpen) neonCyan.copy(alpha = 0.25f) else bgElevated.copy(alpha = 0.7f))
-                .border(1.dp, if (keyframeSubLanesOpen) neonCyan else borderGlass, RoundedCornerShape(999.dp))
-                .clickable { onToggleKeyframeSubLanes() }
-                .testTag("keyframe-sublanes-toggle")
-                .padding(horizontal = 8.dp, vertical = 3.dp)
+                .background(if (magneticSnapOn) neonCyan else ApexPalette.BgElevated)
+                .clickable(role = Role.Button) { onToggleSnap() }
+                .testTag("timeline-snap-pill")
+                .semantics {
+                    contentDescription = "Toggle snap"
+                    selected = magneticSnapOn
+                }
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Text("◆ Keyframes", color = if (keyframeSubLanesOpen) neonCyan else textSecondary,
-                fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        }
-
-        IconButton(
-            onClick = onZoomOut,
-            modifier = Modifier.size(28.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.ZoomOut,
-                contentDescription = "Zoom out",
-                tint = textPrimary,
-                modifier = Modifier.size(20.dp)
+            Text(
+                text = "Snap",
+                color = if (magneticSnapOn) pillTextOn else pillTextOff,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
             )
         }
 
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button) { onToggleKeyframeSubLanes() }
+                .testTag("keyframe-sublanes-toggle")
+                .semantics {
+                    contentDescription = "Toggle keyframes"
+                    selected = keyframeSubLanesOpen
+                }
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Canvas(Modifier.size(13.dp)) {
+                val cx = size.width / 2f
+                val cy = size.height / 2f
+                val r = size.width * 0.46f
+                val diamond = Path().apply {
+                    moveTo(cx, cy - r)
+                    lineTo(cx + r, cy)
+                    lineTo(cx, cy + r)
+                    lineTo(cx - r, cy)
+                    close()
+                }
+                drawPath(
+                    path = diamond,
+                    color = if (keyframeSubLanesOpen) Color.White else neonCyan,
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
+            }
+            Text(
+                text = "Keyframes",
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1
+            )
+        }
+
+        Box(Modifier.width(1.dp).height(14.dp).background(dividerColor))
+
         Text(
-            text = "$zoomPercent% ⟲",
-            color = textPrimary,
+            text = "$zoomPercent%",
+            color = Color.White,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            fontFamily = FontFamily.Monospace,
             textAlign = TextAlign.Center,
-            modifier = Modifier.width(52.dp).clickable(role = androidx.compose.ui.semantics.Role.Button) { onZoomReset() }.semantics { contentDescription = "Reset timeline zoom to 100 percent" }.testTag("timeline-zoom-reset"),
+            modifier = Modifier
+                .width(44.dp)
+                .clickable(role = Role.Button) { onZoomReset() }
+                .semantics { contentDescription = "Reset timeline zoom to 100 percent" }
+                .testTag("timeline-zoom-reset"),
             maxLines = 1
         )
 
-        IconButton(
-            onClick = onZoomIn,
-            modifier = Modifier.size(28.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.ZoomIn,
-                contentDescription = "Zoom in",
-                tint = textPrimary,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        Box(Modifier.width(1.dp).height(14.dp).background(dividerColor))
 
+        Icon(
+            imageVector = Icons.Default.Link,
+            contentDescription = null,
+            tint = neonCyan,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(Modifier.weight(1f))
     }
 }
 

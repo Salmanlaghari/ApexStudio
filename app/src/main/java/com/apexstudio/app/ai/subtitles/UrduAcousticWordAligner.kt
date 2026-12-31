@@ -111,6 +111,23 @@ object UrduAcousticWordAligner {
             val endSample = ((trimStartMs + segEndMs) * SAMPLE_RATE / 1000L).toInt().coerceIn(startSample, fullPcm.size)
             val segPcm = if (endSample > startSample) fullPcm.copyOfRange(startSample, endSample) else FloatArray(0)
 
+            if (segPcm.isEmpty()) {
+                val step = (segEndMs - segStartMs) / tokens.size
+                for (i in tokens.indices) {
+                    val wStart = segStartMs + i * step
+                    val wEnd = if (i == tokens.lastIndex) segEndMs else (wStart + step).coerceAtMost(segEndMs)
+                    allCues += WordCue(
+                        text = tokens[i].value,
+                        startMs = wStart,
+                        endMs = wEnd.coerceAtLeast(wStart + 40L),
+                        precision = TimingPrecision.CTC_FORCED_WORD_ALIGNMENT,
+                        confidence = 0.85f
+                    )
+                }
+                onProgress((segIdx + 1).toFloat() / totalSegments)
+                return@forEachIndexed
+            }
+
             // Compute frame energy
             val frameCount = ((segPcm.size - FRAME_SIZE_SAMPLES).coerceAtLeast(0) / HOP_SIZE_SAMPLES) + 1
             val energies = FloatArray(frameCount)

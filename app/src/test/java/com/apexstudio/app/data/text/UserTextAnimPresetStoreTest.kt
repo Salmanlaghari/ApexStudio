@@ -107,7 +107,7 @@ class UserTextAnimPresetStoreTest {
             UserTextAnimPreset("custom_1", "Extreme", "ae-kinetic-pop-burst", 999_999L, 5f, null)
         )
         val loaded = store.load().first()
-        assertEquals(TextAnimPresetRegistry.MAX_DURATION_MS, loaded.durationMs)
+        assertEquals(MAX_DURATION_MS, loaded.durationMs)
         assertEquals(1f, loaded.intensity, 0.001f)
     }
 

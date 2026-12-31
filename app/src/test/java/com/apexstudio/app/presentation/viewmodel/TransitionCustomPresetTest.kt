@@ -58,7 +58,7 @@ class TransitionCustomPresetTest {
         // Simulate app restart: encode the project, then load it into a fresh VM.
         val reloaded = EditorViewModel()
         reloaded._state.value = reloaded.state.value.copy(
-            project = Json.decodeFromString<Project>(Json.encodeToString(vm.state.value.project))
+            project = Json.decodeFromString<Project>(Json.encodeToString(vm.state.value.project!!))
         )
         val reloadedFirst = reloaded.state.value.project!!.clips.first { it.id == "v1" }
         val reloadedSecond = reloaded.state.value.project!!.clips.first { it.id == "v2" }

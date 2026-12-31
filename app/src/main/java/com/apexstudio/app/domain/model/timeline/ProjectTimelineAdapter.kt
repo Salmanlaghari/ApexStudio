@@ -555,7 +555,6 @@ fun Project.updateSharedVideoClip(clipId: String, transform: (VideoClip) -> Vide
     // or preview would keep the old value after a manual drag.
     val updatedLegacy = originalLegacy.copy(
         mask = updated.mask?.toLegacyMask(),
-        opacity = if (updated.opacityKeyframes.isEmpty()) updated.opacity else originalLegacy.opacity,
         keyframes = updated.toLegacyKeyframeTrack(originalLegacy.keyframes)
     )
     val updatedDrawing = updated.drawingLayer?.toLegacyDrawingLayer(existingDrawing)

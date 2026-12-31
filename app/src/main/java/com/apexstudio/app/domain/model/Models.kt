@@ -1954,7 +1954,7 @@ object KeyframeCurveMath {
             KeyframeCurve.CUBE_OUT -> 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t)
             KeyframeCurve.CUBE_IN_OUT ->
                 if (t < 0.5) 4.0 * t * t * t
-                else 1.0 - pow(-2.0 * t + 2.0, 3.0) / 2.0
+                else 1.0 - (-2.0 * t + 2.0) * (-2.0 * t + 2.0) * (-2.0 * t + 2.0) / 2.0
         }
     }
 

@@ -307,10 +307,6 @@ object KeyframeRuntime {
     )
 }
 
-/** Removes only the opacity key at [timeMs]; every other property key stays. */
-fun VideoClip.removeOpacityKeyframeAt(timeMs: Long): VideoClip =
-    copy(opacityKeyframes = opacityKeyframes.removeKeyframeAt(timeMs))
-
 /** Clip-local time -> project-absolute time (overflow-safe). */
 fun VideoClip.toProjectTimeMs(clipLocalMs: Long): Long =
     KeyframeRuntime.toAbsoluteMs(clipLocalMs, inMs)

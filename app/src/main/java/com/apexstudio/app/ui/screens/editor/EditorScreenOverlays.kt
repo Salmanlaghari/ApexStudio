@@ -320,7 +320,7 @@ fun ColorGradingPanelOverlay(
     }
 }
 
-/** Adjustments bottom-sheet overlay. */
+/** Adjustments bottom-sheet overlay (Prince screenshot: round icon row + ruler slider). */
 @Composable
 fun AdjustmentsPanelOverlay(
     state: EditorState,

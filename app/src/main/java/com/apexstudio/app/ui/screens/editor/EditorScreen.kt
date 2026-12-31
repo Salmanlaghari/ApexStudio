@@ -66,6 +66,7 @@ import com.apexstudio.app.domain.model.VideoFitMode
 import com.apexstudio.app.domain.model.resolveMaskAt
 import com.apexstudio.app.domain.model.toVideoAdjustments
 import com.apexstudio.app.domain.model.timeline.animationKeyframeTimes
+import com.apexstudio.app.presentation.state.EditorState
 import com.apexstudio.app.presentation.state.ProjectSaveStatus
 import com.apexstudio.app.presentation.viewmodel.*
 import com.apexstudio.app.presentation.viewmodel.EditorViewModel
@@ -2948,164 +2949,90 @@ private fun EditorScreenContent(
         } else if (isExportWorkspace) {
             EditorPausedSourcePreview(state.project?.clips.orEmpty(), mainPreviewClip, state.playerPositionMs)
         } else {
-        AdaptiveEditorWorkspace(
-            // The editor follows the actual media aspect on every window size.
-            // The explicit side-inspector layout remains available to other hosts.
-            landscape = false,
-            horizontalProjectMode = horizontalProjectLayout,
-            previewAspectRatio = editorLayoutAspectRatio,
-            focused = isTimelineFocusMode,
-            fullscreen = state.isFullscreenPreview,
-            compactTimelinePaneHeight = compactTimelinePaneHeight,
-            manualTimelinePaneHeight = manualTimelinePaneHeight,
-            onManualTimelinePaneHeightChange = {
-                layoutPrefsSeeded = true
-                manualTimelinePaneHeightDp = it?.value
-            },
-            onManualTimelinePaneHeightFinished = { height ->
-                scope.launch {
-                    SettingsPreferences.setTimelinePaneHeightDp(context, height?.value)
-                }
-            },
-            showVideoPropertiesAction = showWideWindowPropertiesAction,
-            preview = {
-        val previewColumnScope = this
-        Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalEditorPreviewEffects provides currentEffects) {
-        previewColumnScope.EditorPreviewSection(
-            state = state,
-            vm = vm,
-            exoPlayer = exoPlayer,
-            previewPlayer = exoPlayer,
-            isTransitionPreview = transitionPreviewReady,
-            transitionPlayer = transitionPreviewPlayer.takeIf {
-                com.apexstudio.app.ui.screens.editor.shouldAttachTransitionSurface(
-                    eligible = transitionPreviewEligible,
-                    failed = transitionPreviewFailed,
-                    hasPlayer = it != null
-                )
-            },
-            transitionPlayerVisible = transitionPreviewReady,
-            transitionPreviewNotice = transitionPreviewNotice,
-            isCoverMode = isCoverMode,
-            isTimelineFocusMode = isTimelineFocusMode,
-            isFullscreenPreview = state.isFullscreenPreview,
-            onFullscreenToggle = { vm.toggleFullscreenPreview() },
-            currentSelectedClip = currentSelectedClip,
-            previewTierWidth = previewTierSize.width,
-            previewTierHeight = previewTierSize.height,
-            lowEndPerformanceMode = lowEndMode,
-            seekPlayerAndState = seekPlayerAndState,
-            onOpenAddMediaMenu = {
-                prepareMainMediaPickerLaunch(vm)
-                openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
-            },
-            overlayPlayer = overlayPlayer,
-            overlayIsVideo = effectiveOverlayIsVideo,
-            mediaImportProgress = mediaImportProgress,
-            onCancelMediaImport = mediaPicker::cancelImport,
-            fitAvailableHeight = true,
-            showTransformBox = editorLayoutPrefs.showTransformBox,
-            lockPreviewGeometry = workspaceTarget != null && !state.isFullscreenPreview,
-            drawingEnabled = isDrawingMode,
-            drawingTool = drawingTool,
-            drawingColorArgb = drawingColorArgb,
-            drawingBrushWidth = drawingBrushWidth
-        )
-        }
-
-        // Compact per-clip Effects grid, anchored to the bottom of the
-        // preview pane. It never covers the timeline or dock below it.
-        if (showEffectsBottomSheet && currentSelectedClip != null) {
-            EffectsBottomSheet(
-                originalClip = currentSelectedClip,
-                onConfirm = { updatedClip ->
-                    vm.applyWorkspaceEffects(
-                        projectId,
-                        currentSelectedClip,
-                        updatedClip.workspaceEffects
-                    )
-                    showEffectsBottomSheet = false
-                },
-                onCancel = { showEffectsBottomSheet = false },
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
-
-        // Trigger for the compact effects grid (preview bottom-right).
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(16.dp)
-                .testTag("open-effects-bottom-sheet")
-        ) {
-            IconButton(
-                onClick = { showEffectsBottomSheet = true },
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(ApexPalette.BgElevated.copy(alpha = 0.9f))
-            ) {
-                Icon(
-                    imageVector = Icons.Default.FilterList,
-                    contentDescription = "Open effects grid",
-                    tint = ApexPalette.NeonPurple
-                )
-            }
-        }
-        }
-            },
-            timeline = { timelinePaneResized ->
-        if (editorChromeVisible(state.isFullscreenPreview) && !previewPlaybackSuspended) {
-            if (premiumChrome) {
-                PremiumStatusChrome(premiumChromeState, Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
-                PremiumTransportChrome(premiumChromeState, premiumChromeActions)
-            }
-            // Premium chrome replaces only the playback bar; the real
-            // timeline (lanes, playhead, trim, transitions) renders in
-            // both modes. Replacing the whole section hid the timeline
-            // and left the timeline pane empty (Prince, 20 Dec 2026).
-            EditorTransportSection(
-                showPlaybackBar = !premiumChrome,
-                compactLandscape = false,
-                state = state,
-                vm = vm,
-                seekPlayerAndState = seekPlayerAndState,
-                isTimelineFocusMode = isTimelineFocusMode,
-                onTimelineFocusModeChange = { isTimelineFocusMode = it },
-                isFullscreenPreview = state.isFullscreenPreview,
-                horizontalProjectLayout = horizontalProjectLayout,
-                        timelinePaneResized = timelinePaneResized && manualTimelinePaneHeight != null,
-                fillTimelineViewport = timelinePaneResized,
-                onScrubActiveChange = { active -> previewScrubbing = active },
-                // V2 track "+" adds DIRECTLY as an overlay clip: the flag is
-                // set here and the picker launches immediately, so the pick
-                // can never be misrouted to V1 (the old bug: the ClipType was
-                // dropped and the generic menu's "Video" entry reset the flag).
-                onOpenAddMediaMenu = { type ->
-                    if (type == ClipType.OVERLAY) {
-                        vm.setPendingAddAsOverlay(true)
-                        vm.setPendingAddAsAudio(false)
-                        openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
-                    } else if (type == ClipType.AUDIO) {
-                        // A1 lane "+" — audio goes straight to the audio
-                        // picker and lands in project.audioTracks (A1 lane).
-                        vm.setPendingAddAsOverlay(false)
-                        vm.setPendingAddAsAudio(true)
-                        importPhoneMusic()
-                    } else {
-                        vm.setPendingAddAsOverlay(false)
-                        vm.setPendingAddAsAudio(false)
+            EditorWorkspace(
+                EditorWorkspaceProps(
+                    projectId = projectId,
+                    state = state,
+                    vm = vm,
+                    seekPlayerAndState = seekPlayerAndState,
+                    isFullscreenPreview = state.isFullscreenPreview,
+                    isTimelineFocusMode = isTimelineFocusMode,
+                    onTimelineFocusModeChange = { isTimelineFocusMode = it },
+                    horizontalProjectLayout = horizontalProjectLayout,
+                    previewAspectRatio = editorLayoutAspectRatio,
+                    compactTimelinePaneHeight = compactTimelinePaneHeight,
+                    manualTimelinePaneHeight = manualTimelinePaneHeight,
+                    onManualTimelinePaneHeightChange = {
+                        layoutPrefsSeeded = true
+                        manualTimelinePaneHeightDp = it?.value
+                    },
+                    onManualTimelinePaneHeightFinished = { height ->
+                        scope.launch {
+                            SettingsPreferences.setTimelinePaneHeightDp(context, height?.value)
+                        }
+                    },
+                    showVideoPropertiesAction = showWideWindowPropertiesAction,
+                    currentSelectedClip = currentSelectedClip,
+                    exoPlayer = exoPlayer,
+                    transitionPreviewPlayer = transitionPreviewPlayer,
+                    transitionPreviewReady = transitionPreviewReady,
+                    transitionPreviewEligible = transitionPreviewEligible,
+                    transitionPreviewFailed = transitionPreviewFailed,
+                    transitionPreviewNotice = transitionPreviewNotice,
+                    isCoverMode = isCoverMode,
+                    previewTierSize = previewTierSize,
+                    lowEndMode = lowEndMode,
+                    onOpenPreviewAddMediaMenu = {
                         prepareMainMediaPickerLaunch(vm)
                         openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
+                    },
+                    overlayPlayer = overlayPlayer,
+                    effectiveOverlayIsVideo = effectiveOverlayIsVideo,
+                    mediaImportProgress = mediaImportProgress,
+                    onCancelMediaImport = mediaPicker::cancelImport,
+                    showTransformBox = editorLayoutPrefs.showTransformBox,
+                    lockPreviewGeometry = workspaceTarget != null && !state.isFullscreenPreview,
+                    drawingEnabled = isDrawingMode,
+                    drawingTool = drawingTool,
+                    drawingColorArgb = drawingColorArgb,
+                    drawingBrushWidth = drawingBrushWidth,
+                    currentEffects = currentEffects,
+                    showEffectsBottomSheet = showEffectsBottomSheet,
+                    onShowEffectsBottomSheet = { showEffectsBottomSheet = true },
+                    onConfirmEffects = { updatedClip ->
+                        currentSelectedClip?.let { originalClip ->
+                            vm.applyWorkspaceEffects(
+                                projectId,
+                                originalClip,
+                                updatedClip.workspaceEffects
+                            )
+                        }
+                        showEffectsBottomSheet = false
+                    },
+                    onCancelEffects = { showEffectsBottomSheet = false },
+                    previewPlaybackSuspended = previewPlaybackSuspended,
+                    premiumChrome = premiumChrome,
+                    premiumChromeState = premiumChromeState,
+                    premiumChromeActions = premiumChromeActions,
+                    onScrubActiveChange = { active -> previewScrubbing = active },
+                    onOpenTimelineAddMediaMenu = { type ->
+                        if (type == ClipType.OVERLAY) {
+                            vm.setPendingAddAsOverlay(true)
+                            vm.setPendingAddAsAudio(false)
+                            openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
+                        } else if (type == ClipType.AUDIO) {
+                            vm.setPendingAddAsOverlay(false)
+                            vm.setPendingAddAsAudio(true)
+                            importPhoneMusic()
+                        } else {
+                            vm.setPendingAddAsOverlay(false)
+                            vm.setPendingAddAsAudio(false)
+                            prepareMainMediaPickerLaunch(vm)
+                            openMediaPicker(MediaPickerRequest(PickerMediaFilter.ALL, PickerMediaTab.VIDEOS))
+                        }
                     }
-                }
+                )
             )
-        }
-
-            },
-            inspector = { LandscapeVideoInspector(state, vm) }
-        )
         }
 
         if (isExportWorkspace) {
@@ -3601,19 +3528,7 @@ private fun EditorScreenContent(
             onImportLocalAudio = importPhoneMusic
         )
     }
-    if (activeEditorPanel == EditorPanelKey.SPEED) SpeedPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
-    NovaLayersOverlay(state = state, vm = vm)
-    StockLibraryOverlay(state = state, vm = vm)
-    ScriptToVideoOverlay(state = state, vm = vm)
-    if (state.sadSongOpen) {
-        SadSongOverlay(vm = vm, onDismiss = { vm.closeSadSongModal() })
-    }
-    UpscaleSheetOverlay(state = state, vm = vm)
-    AeScriptsOverlay(state = state, vm = vm)
-    NovaToolsOverlay(state = state, vm = vm)
-    LayoutPickerOverlay(state = state, vm = vm)
-    AdvancedSettingsOverlay(state = state, vm = vm)
+    EditorCoreToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
     if (activeEditorPanel == EditorPanelKey.SIGNATURE) SignaturePanelOverlay(
         state = state,
         vm = vm,
@@ -3629,9 +3544,7 @@ private fun EditorScreenContent(
             )
         }
     )
-    if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
+    EditorVoiceToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
     if (activeEditorPanel == EditorPanelKey.COVER) CoverPanelOverlay(
         state = state,
         vm = vm,
@@ -3647,25 +3560,13 @@ private fun EditorScreenContent(
             )
         }
     )
-    if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.CAMERA_TRACKING) CameraTrackingPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.WATERMARK) WatermarkPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.BEAT_SYNC) BeatSyncPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.OBJECT_TRACKING) ObjectTrackingPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
-    if (state.freeTransformOpen) FreeTransformPanelOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)
+    EditorClipToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
     if (activeEditorPanel == EditorPanelKey.MARKER_LIST) MarkerListPanelOverlay(
         state = state,
         vm = vm,
         onSeekToMarker = { targetMs -> seekPlayerAndState(targetMs) }
     )
-    if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
-    if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
+    EditorMarkerToolOverlays(state = state, vm = vm, activeEditorPanel = activeEditorPanel)
 
     // ---- Phase 3 overlays ----
     // Compound clips: nest render progress (with cancel) + result message.
@@ -3782,6 +3683,238 @@ private fun EditorScreenContent(
             )
         }
     )
+}
+
+
+private data class EditorWorkspaceProps(
+    val projectId: String,
+    val state: EditorState,
+    val vm: EditorViewModel,
+    val seekPlayerAndState: (Long) -> Unit,
+    val isFullscreenPreview: Boolean,
+    val isTimelineFocusMode: Boolean,
+    val onTimelineFocusModeChange: (Boolean) -> Unit,
+    val horizontalProjectLayout: Boolean,
+    val previewAspectRatio: Float?,
+    val compactTimelinePaneHeight: androidx.compose.ui.unit.Dp,
+    val manualTimelinePaneHeight: androidx.compose.ui.unit.Dp?,
+    val onManualTimelinePaneHeightChange: (androidx.compose.ui.unit.Dp?) -> Unit,
+    val onManualTimelinePaneHeightFinished: (androidx.compose.ui.unit.Dp?) -> Unit,
+    val showVideoPropertiesAction: Boolean,
+    val currentSelectedClip: MediaClip?,
+    val exoPlayer: ExoPlayer?,
+    val transitionPreviewPlayer: ExoPlayer?,
+    val transitionPreviewReady: Boolean,
+    val transitionPreviewEligible: Boolean,
+    val transitionPreviewFailed: Boolean,
+    val transitionPreviewNotice: String?,
+    val isCoverMode: Boolean,
+    val previewTierSize: com.apexstudio.app.data.preview.PreviewVideoSize,
+    val lowEndMode: Boolean,
+    val onOpenPreviewAddMediaMenu: () -> Unit,
+    val overlayPlayer: ExoPlayer?,
+    val effectiveOverlayIsVideo: Map<String, Boolean>,
+    val mediaImportProgress: com.apexstudio.app.data.picker.MediaImportProgress,
+    val onCancelMediaImport: () -> Unit,
+    val showTransformBox: Boolean,
+    val lockPreviewGeometry: Boolean,
+    val drawingEnabled: Boolean,
+    val drawingTool: com.apexstudio.app.domain.model.VideoDrawingTool,
+    val drawingColorArgb: Long,
+    val drawingBrushWidth: Float,
+    val currentEffects: List<androidx.media3.common.Effect>,
+    val showEffectsBottomSheet: Boolean,
+    val onShowEffectsBottomSheet: () -> Unit,
+    val onConfirmEffects: (MediaClip) -> Unit,
+    val onCancelEffects: () -> Unit,
+    val previewPlaybackSuspended: Boolean,
+    val premiumChrome: Boolean,
+    val premiumChromeState: PremiumChromeState,
+    val premiumChromeActions: PremiumChromeActions,
+    val onScrubActiveChange: (Boolean) -> Unit,
+    val onOpenTimelineAddMediaMenu: (ClipType) -> Unit,
+)
+
+@Composable
+private fun ColumnScope.EditorWorkspace(props: EditorWorkspaceProps) {
+    // The editor follows the actual media aspect on every window size.
+    // The explicit side-inspector layout remains available to other hosts.
+    AdaptiveEditorWorkspace(
+        landscape = false,
+        horizontalProjectMode = props.horizontalProjectLayout,
+        previewAspectRatio = props.previewAspectRatio,
+        focused = props.isTimelineFocusMode,
+        fullscreen = props.isFullscreenPreview,
+        compactTimelinePaneHeight = props.compactTimelinePaneHeight,
+        manualTimelinePaneHeight = props.manualTimelinePaneHeight,
+        onManualTimelinePaneHeightChange = props.onManualTimelinePaneHeightChange,
+        onManualTimelinePaneHeightFinished = props.onManualTimelinePaneHeightFinished,
+        showVideoPropertiesAction = props.showVideoPropertiesAction,
+        preview = {
+            val previewColumnScope = this
+            Box(Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalEditorPreviewEffects provides props.currentEffects) {
+                    previewColumnScope.EditorPreviewSection(
+                        state = props.state,
+                        vm = props.vm,
+                        exoPlayer = props.exoPlayer,
+                        previewPlayer = props.exoPlayer,
+                        isTransitionPreview = props.transitionPreviewReady,
+                        transitionPlayer = props.transitionPreviewPlayer.takeIf {
+                            com.apexstudio.app.ui.screens.editor.shouldAttachTransitionSurface(
+                                eligible = props.transitionPreviewEligible,
+                                failed = props.transitionPreviewFailed,
+                                hasPlayer = it != null
+                            )
+                        },
+                        transitionPlayerVisible = props.transitionPreviewReady,
+                        transitionPreviewNotice = props.transitionPreviewNotice,
+                        isCoverMode = props.isCoverMode,
+                        isTimelineFocusMode = props.isTimelineFocusMode,
+                        isFullscreenPreview = props.isFullscreenPreview,
+                        onFullscreenToggle = { props.vm.toggleFullscreenPreview() },
+                        currentSelectedClip = props.currentSelectedClip,
+                        previewTierWidth = props.previewTierSize.width,
+                        previewTierHeight = props.previewTierSize.height,
+                        lowEndPerformanceMode = props.lowEndMode,
+                        seekPlayerAndState = props.seekPlayerAndState,
+                        onOpenAddMediaMenu = props.onOpenPreviewAddMediaMenu,
+                        overlayPlayer = props.overlayPlayer,
+                        overlayIsVideo = props.effectiveOverlayIsVideo,
+                        mediaImportProgress = props.mediaImportProgress,
+                        onCancelMediaImport = props.onCancelMediaImport,
+                        fitAvailableHeight = true,
+                        showTransformBox = props.showTransformBox,
+                        lockPreviewGeometry = props.lockPreviewGeometry,
+                        drawingEnabled = props.drawingEnabled,
+                        drawingTool = props.drawingTool,
+                        drawingColorArgb = props.drawingColorArgb,
+                        drawingBrushWidth = props.drawingBrushWidth
+                    )
+                }
+
+                // Compact per-clip Effects grid stays anchored to the preview pane.
+                if (props.showEffectsBottomSheet && props.currentSelectedClip != null) {
+                    EffectsBottomSheet(
+                        originalClip = props.currentSelectedClip,
+                        onConfirm = props.onConfirmEffects,
+                        onCancel = props.onCancelEffects,
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(16.dp)
+                        .testTag("open-effects-bottom-sheet")
+                ) {
+                    IconButton(
+                        onClick = props.onShowEffectsBottomSheet,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(ApexPalette.BgElevated.copy(alpha = 0.9f))
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.FilterList,
+                            contentDescription = "Open effects grid",
+                            tint = ApexPalette.NeonPurple
+                        )
+                    }
+                }
+            }
+        },
+        timeline = { timelinePaneResized ->
+            if (editorChromeVisible(props.isFullscreenPreview) && !props.previewPlaybackSuspended) {
+                if (props.premiumChrome) {
+                    PremiumStatusChrome(props.premiumChromeState, Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
+                    PremiumTransportChrome(props.premiumChromeState, props.premiumChromeActions)
+                }
+                // Premium chrome replaces playback controls only; the real timeline remains visible.
+                EditorTransportSection(
+                    showPlaybackBar = !props.premiumChrome,
+                    compactLandscape = false,
+                    state = props.state,
+                    vm = props.vm,
+                    seekPlayerAndState = props.seekPlayerAndState,
+                    isTimelineFocusMode = props.isTimelineFocusMode,
+                    onTimelineFocusModeChange = props.onTimelineFocusModeChange,
+                    isFullscreenPreview = props.isFullscreenPreview,
+                    horizontalProjectLayout = props.horizontalProjectLayout,
+                    timelinePaneResized = timelinePaneResized && props.manualTimelinePaneHeight != null,
+                    fillTimelineViewport = timelinePaneResized,
+                    onScrubActiveChange = props.onScrubActiveChange,
+                    onOpenAddMediaMenu = props.onOpenTimelineAddMediaMenu
+                )
+            }
+        },
+        inspector = { LandscapeVideoInspector(props.state, props.vm) }
+    )
+}
+
+/**
+ * Keep editor overlay call trees outside the oversized content composable.
+ * EditorScreenContent is close to ART's DEX verifier register limit on device.
+ */
+@Composable
+private fun EditorCoreToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.SPEED) SpeedPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.STICKER) StickerPanelOverlay(state = state, vm = vm)
+    NovaLayersOverlay(state = state, vm = vm)
+    StockLibraryOverlay(state = state, vm = vm)
+    ScriptToVideoOverlay(state = state, vm = vm)
+    if (state.sadSongOpen) SadSongOverlay(vm = vm, onDismiss = { vm.closeSadSongModal() })
+    UpscaleSheetOverlay(state = state, vm = vm)
+    AeScriptsOverlay(state = state, vm = vm)
+    NovaToolsOverlay(state = state, vm = vm)
+    LayoutPickerOverlay(state = state, vm = vm)
+    AdvancedSettingsOverlay(state = state, vm = vm)
+}
+
+@Composable
+private fun EditorVoiceToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.VOICE_RECORDER) VoiceRecorderOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.TTS_VOICEOVER) TtsVoiceoverOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.AR_FILTER) ArFilterPanelOverlay(state = state, vm = vm)
+}
+
+@Composable
+private fun EditorClipToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.CHROMA_KEY) ChromaKeyPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.MASK) MaskPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.PIN_SWAY) PinSwayPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.CAMERA_TRACKING) CameraTrackingPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.WATERMARK) WatermarkPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.BEAT_SYNC) BeatSyncPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.OBJECT_TRACKING) ObjectTrackingPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.SLICE_REVEAL) SliceRevealPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.TEXT_MASK) TextMaskPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.OVERLAY_PROPERTIES) OverlayPropertiesPanelOverlay(state = state, vm = vm)
+    if (state.freeTransformOpen) FreeTransformPanelOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.HELP) HelpDialogOverlay(state = state, vm = vm)
+}
+
+@Composable
+private fun EditorMarkerToolOverlays(
+    state: EditorState,
+    vm: EditorViewModel,
+    activeEditorPanel: EditorPanelKey?,
+) {
+    if (activeEditorPanel == EditorPanelKey.MARKER_DIALOG) MarkerDialogOverlay(state = state, vm = vm)
+    if (activeEditorPanel == EditorPanelKey.KEYFRAME) KeyframePanelOverlay(state = state, vm = vm)
 }
 
 

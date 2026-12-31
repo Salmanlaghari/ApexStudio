@@ -46,11 +46,16 @@ object ApexTemplateCatalog {
     /** ShortsTemplateCatalog.VALID_ANIMATIONS. */
     val ANIMATIONS: Set<String> = setOf("FADE_IN", "SLIDE_UP", "SLIDE_BOUNCE", "BOUNCE")
 
-    /** The 23 gallery categories used by the Drive-hosted catalog. */
+    /** The gallery categories used by the Drive-hosted catalog, extended with the
+     * template-engine catalogue categories: Travel, Moments, Food, Fashion, Nature,
+     * Sad Song, Urdu. Lowercase / snake_case bundle categories (e.g. "sad_song") are
+     * canonicalised to these Title-Case forms by [canonicalCategory].
+     */
     val CATEGORIES: Set<String> = setOf(
         "Trending", "Social", "Holiday", "Calendar", "Anniversary", "Record", "Effects", "Industry",
         "Business", "Insights", "Wedding", "Birthday", "Travel", "Vlog", "Music", "Gaming", "Fashion",
-        "Food", "Fitness", "Education", "Real Estate", "Quotes", "Others"
+        "Food", "Fitness", "Education", "Real Estate", "Quotes", "Others", "Moments", "Nature",
+        "Sad Song", "Urdu"
     )
 
     /** Canonical gallery category for a category string.

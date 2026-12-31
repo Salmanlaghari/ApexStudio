@@ -1578,7 +1578,14 @@ data class Project(
     /** Adjustment layer ids locked against move/trim/delete/reorder (still apply normally). */
     val lockedAdjustmentLayers: Set<String> = emptySet(),
     /** Whether the original video audio is muted; missing legacy JSON defaults to unmuted. */
-    val originalVideoMuted: Boolean = false
+    val originalVideoMuted: Boolean = false,
+    /**
+     * ApexStudio watermark mandatory for this project. Set to [true] when the project was
+     * created by applying a template; the export pipeline then forces the watermark ON and
+     * the template flow must not offer its removal. Default [false] keeps legacy and
+     * free-form projects on the existing share-to-remove behaviour.
+     */
+    val watermarkEnabled: Boolean = false
 ) {
     /** Conservative warning predicate for legacy projects affected by speed-based duration. */
     fun hasLegacyAbsolutePlacementTimingRisk(): Boolean {
